@@ -1,0 +1,61 @@
+{
+  "name": "@paystage/x402-guarded-client",
+  "version": "0.1.0",
+  "description": "The PayStage gate installed in x402's own v2 client: guardedFetch and guardedAxios refuse a payment before it is signed. Fail-closed by construction — a check that errors, times out or answers something unreadable produces no signature.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "payment-safety",
+    "x402",
+    "x402-fetch",
+    "x402-axios",
+    "agent-payments",
+    "spend-limits",
+    "drainer",
+    "firewall",
+    "preflight",
+    "payments",
+    "agents",
+    "fail-closed",
+    "onBeforePaymentCreation"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/base-buzz/paystage.git",
+    "directory": "packages/x402-guarded-client"
+  },
+  "homepage": "https://paystage.xyz/x402-guard",
+  "dependencies": {
+    "@paystage/x402-guard": "^0.5.1",
+    "@x402/axios": "^2.32.0",
+    "@x402/fetch": "^2.32.0"
+  },
+  "peerDependencies": {
+    "axios": ">=1.20.0"
+  },
+  "devDependencies": {
+    "axios": "^1.21.1",
+    "vitest": "^4.1.12"
+  }
+}
