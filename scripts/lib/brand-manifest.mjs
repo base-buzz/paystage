@@ -15,11 +15,19 @@ import { join } from "node:path";
 
 /** The inputs that can change a pixel. If one of these changes, every generated asset is suspect. */
 export const MASTERS = Object.freeze([
+  "brand.json",
   "scripts/lib/mark.mjs",
   "scripts/lib/brand-manifest.mjs",
+  "scripts/lib/brand-binary.mjs",
+  "scripts/lib/brand-catalogue.mjs",
+  "scripts/lib/brand-inspect.mjs",
+  "scripts/lib/brand-pack.mjs",
+  "scripts/lib/brand-pack-manifest.mjs",
   "scripts/lib/pass-face.mjs",
   "scripts/lib/pass-story.mjs",
   "scripts/brand-kit.mjs",
+  "scripts/gen-brand-png-module.mjs",
+  "scripts/gen-brand-pack-manifest.mjs",
   "scripts/render-pass-assets.mjs",
   "scripts/render-loop.mjs",
   "scripts/sign-demo-pass.mjs",
@@ -28,7 +36,12 @@ export const MASTERS = Object.freeze([
 
 export const MANIFEST_PATH = "brand/asset-manifest.json";
 
-const BRAND_FILE = /^(mark|lockup|favicon|sheet|wordmark|og)-.*\.(svg|png)$/;
+/**
+ * The generated files. The name may be followed by `-` or `.` (so `favicon.svg`, `favicon.ico`,
+ * `favicon-16.png` and `wordmark.svg` all match), and the extensions include the ICO and PDF
+ * containers added for #514 — a generated file the ledger cannot see is a stale file nobody catches.
+ */
+const BRAND_FILE = /^(?:mark|lockup|favicon|sheet|wordmark|og|avatar)(?:[-.].*)?\.(?:svg|png|ico|pdf)$/;
 
 /** Every generated file, in a stable order. Missing directories are skipped rather than faked. */
 export function listGeneratedAssets() {
@@ -41,6 +54,12 @@ export function listGeneratedAssets() {
     }
   };
   walk("brand", (name) => BRAND_FILE.test(name));
+  /**
+   * The page's table is generated from the zip, but it is still a generated file: it must be
+   * rewritten when an entry, a dimension or a use line changes. Recording its hash here makes a
+   * stale table red on the same run as a stale raster.
+   */
+  if (existsSync("brand/pack-manifest.json")) assets.push("brand/pack-manifest.json");
   walk("brand/loop/stills", () => true);
   if (existsSync("brand/loop/README.md")) assets.push("brand/loop/README.md");
   walk("apps/console/public/pass", () => true);

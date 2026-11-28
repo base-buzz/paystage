@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { palette, posterTints } from "@/lib/tokens";
 import brand from "../../../../../brand.json";
+import packManifest from "../../../../../brand/pack-manifest.json";
 import { MARK, MARK_COLOURS } from "../../../../../scripts/lib/mark.mjs";
 
 /**
@@ -23,7 +24,11 @@ export const metadata: Metadata = {
     "Use this mark under MIT to make your own version, customised for your own business. Download the pack, the six steps, the commands, what you may change, what you may not, and where the mark must never appear.",
 };
 
-const VERSION = "2026-11-28";
+/**
+ * The version is the pack manifest's, so the page, the download and the README cannot name
+ * different spec dates. The manifest itself is regenerated from the zip the route serves.
+ */
+const VERSION = packManifest.version;
 
 const STEPS: { title: string; body: string; command?: string }[] = [
   {
@@ -85,15 +90,6 @@ const TESTS = [
   "Three-second test on the pass: a stranger says \"permits payment\", names the limit, names the teammate.",
   "29 px test: the tile reads as a mark — not a letter (V, B, O, 8) and not a smudge.",
   "One-colour test: printed black on white, the ticket still reads and the print is a knockout.",
-];
-
-const PACK_FILES = [
-  "svg/mark.svg · svg/mark-revoked.svg · svg/mark-expired.svg",
-  "svg/mark-mono.svg · svg/mark-icon.svg",
-  "svg/lockup-vertical.svg · svg/lockup-horizontal.svg",
-  "png/ — the 240/142/89/64 tickets, the 29/58/87 tiles, the revoked and expired proofs",
-  "brand.json · README.txt · VERSION",
-  "LICENCE (MIT) · LICENCE-LUCIDE (ISC)",
 ];
 
 const CLEAR_SPACE_SHARE = 0.25;
@@ -213,19 +209,39 @@ export default function BrandPage() {
           <span className="text-xs text-ink/60">Version {VERSION} · MIT, except the print (ISC)</span>
         </div>
 
-        <div className="mt-4 grid gap-x-6 gap-y-1 text-sm text-ink/80 sm:grid-cols-2">
-          {PACK_FILES.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
+        <h3 className="mt-8 text-base font-semibold text-ink">Every file in the pack</h3>
+        <p className="mt-1 text-sm leading-relaxed text-ink/60">
+          The table is the zip&apos;s own index. Names, dimensions and formats are measured from{" "}
+          <code className="rounded bg-ink/5 px-1 py-0.5">brand/pack-manifest.json</code>, which is generated from the
+          archive this route serves, so the page cannot list a file the download does not contain — or miss one it does.
+        </p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-ink/10 text-left text-xs uppercase tracking-wider text-muted">
+                <th className="py-2 pr-3">File</th>
+                <th className="py-2 pr-3">Dimensions</th>
+                <th className="py-2 pr-3">Format</th>
+                <th className="py-2">Use</th>
+              </tr>
+            </thead>
+            <tbody>
+              {packManifest.entries.map((file) => (
+                <tr key={file.name} className="border-b border-ink/5 align-top">
+                  <td className="whitespace-nowrap py-2 pr-3">
+                    <code className="text-xs text-ink">{file.name}</code>
+                  </td>
+                  <td className="whitespace-nowrap py-2 pr-3 text-ink/70">{file.dimensions}</td>
+                  <td className="py-2 pr-3 uppercase text-ink/60">{file.format}</td>
+                  <td className="py-2 text-ink/70">{file.use}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-
-        <h3 className="mt-6 text-base font-semibold text-ink">The masters, individually</h3>
-        <p className="mt-1 text-sm text-ink/60">
-          Prefer one file to the zip? Each master is a route, not a copy:{" "}
-          <a href="/brand/mark.svg" className="text-deep hover:underline">mark.svg</a>,{" "}
-          <a href="/brand/lockup-vertical.svg" className="text-deep hover:underline">lockup-vertical.svg</a>,{" "}
-          <a href="/brand/lockup-horizontal.svg" className="text-deep hover:underline">lockup-horizontal.svg</a>,{" "}
-          <a href="/brand/mark-mono.svg" className="text-deep hover:underline">mark-mono.svg</a>.
+        <p className="mt-2 text-xs text-ink/60">
+          {packManifest.entryCount} files · version {packManifest.version}. The marks and the two lockups are also served
+          individually at <code className="rounded bg-ink/5 px-1 py-0.5">/brand/&lt;master&gt;.svg</code>.
         </p>
 
         <h3 className="mt-8 text-base font-semibold text-ink">The mark and its print states</h3>
@@ -238,7 +254,7 @@ export default function BrandPage() {
 
         <h3 className="mt-8 text-base font-semibold text-ink">Both lockups</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Figure src="/brand/lockup-vertical.svg" width={900} height={589} alt={`The ${brand.name} vertical lockup: ticket above, wordmark beneath, the wordmark exactly as wide as the ticket.`} caption="Vertical lockup" />
+          <Figure src="/brand/lockup-vertical.svg" width={900} height={594} alt={`The ${brand.name} vertical lockup: ticket above, wordmark beneath, the wordmark exactly as wide as the ticket.`} caption="Vertical lockup" />
           <Figure src="/brand/lockup-horizontal.svg" width={1200} height={286} alt={`The ${brand.name} horizontal lockup: ticket left, wordmark right, gap half the ticket's width.`} caption="Horizontal lockup" />
         </div>
       </section>

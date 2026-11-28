@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="286" viewBox="0 0 1200 286">
   <rect width="1200" height="286" fill="#FFFFFF"/>
-  <g data-mark="paystage-ticket" data-state="active" transform="translate(99 67) scale(0.73)" aria-label="PayStage ticket">
+  <g data-mark="paystage-ticket" data-state="active" transform="translate(99 67) scale(0.73)" aria-label="VouchGuard ticket">
   <defs>
     <mask id="paystage-ticket-mask-13" maskUnits="userSpaceOnUse" x="0" y="0" width="356" height="208">
       <rect x="0" y="0" width="356" height="208" fill="#FFFFFF"/>
@@ -26,5 +26,5 @@
 </g>
   <text x="489" y="186" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="120"
         font-weight="700" letter-spacing="-2.4" fill="#101322" stroke="#101322"
-        stroke-width="2.28">PayStage</text>
+        stroke-width="2.28">VouchGuard</text>
 </svg>

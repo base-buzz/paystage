@@ -1,15 +1,15 @@
 import brandJson from "../../../../../../brand.json";
 import { buildBrandPack, PACK_VERSION_DATE } from "../../../../../../scripts/lib/brand-pack.mjs";
-import { BRAND_PNGS } from "@/lib/brand-pngs.generated.mjs";
+import { BRAND_FILES } from "@/lib/brand-pngs.generated.mjs";
 
 /**
  * `GET /brand/vg-brand-pack.zip` — the pack, assembled when the fork asks for it.
  *
  * The SVG masters are drawn from `scripts/lib/mark.mjs` and the lockups take their wordmark from
- * this repository's `brand.json`; the tier PNGs are the bytes `brand-kit.mjs` rendered from the same
- * module, embedded by `gen-brand-png-module.mjs` because a Worker has no `sharp`. Nothing here is a
- * hand-curated folder, and `scripts/check-brand-assets.mjs` fails if the zip's `brand.json` does not
- * match the repo's.
+ * this repository's `brand.json`; every other byte is the file `brand-kit.mjs` wrote into `brand/`,
+ * embedded by `gen-brand-png-module.mjs` because a Worker has no filesystem and no `sharp`. The
+ * entry list is `scripts/lib/brand-catalogue.mjs` — the same list `/brand`'s table and the check
+ * read — so the download cannot quietly omit a file.
  */
 export const dynamic = "force-dynamic";
 
@@ -21,10 +21,10 @@ function decodeBase64(value: string): Uint8Array {
 }
 
 export function GET() {
-  const pngs: Record<string, Uint8Array> = {};
-  for (const [name, base64] of Object.entries(BRAND_PNGS)) pngs[name] = decodeBase64(base64);
+  const files: Record<string, Uint8Array> = {};
+  for (const [name, base64] of Object.entries(BRAND_FILES)) files[name] = decodeBase64(base64);
 
-  const zip = buildBrandPack({ brand: brandJson, pngs, versionDate: PACK_VERSION_DATE });
+  const zip = buildBrandPack({ brand: brandJson, files, versionDate: PACK_VERSION_DATE });
 
   /**
    * `zip` is a `Uint8Array`, which the DOM `BodyInit` type in this TS version does not accept — the bytes are valid, the type is

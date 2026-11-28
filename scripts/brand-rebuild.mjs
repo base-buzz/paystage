@@ -32,7 +32,9 @@ const STEPS = [
   { label: "storyboard frames", args: ["scripts/render-pass-assets.mjs", "--out", "apps/console/public/mocks", "--frames"] },
   { label: "loop", args: ["scripts/render-loop.mjs", "--no-check"] },
   /* The pack route serves these bytes from a Worker, so they are embedded after the kit renders them. */
-  { label: "embed pack PNGs", args: ["scripts/gen-brand-png-module.mjs"] },
+  { label: "embed pack files", args: ["scripts/gen-brand-png-module.mjs"] },
+  /* The page's table is measured from the zip the route builds, so it runs after the kit and the embeds. */
+  { label: "pack manifest", args: ["scripts/gen-brand-pack-manifest.mjs"] },
   { label: "record ledger", args: ["scripts/record-brand-manifest.mjs"] },
   { label: "check brand", args: ["scripts/check-brand-assets.mjs"] },
   { label: "check pass", args: ["scripts/check-pass-assets.mjs"] },

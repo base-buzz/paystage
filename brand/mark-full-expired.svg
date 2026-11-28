@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="356" height="208" viewBox="0 0 356 208" role="img" aria-label="PayStage ticket" data-mark="paystage-ticket">
+<svg xmlns="http://www.w3.org/2000/svg" width="356" height="208" viewBox="0 0 356 208" role="img" aria-label="VouchGuard ticket, expired" data-mark="paystage-ticket">
   
-  <g data-mark="paystage-ticket" data-state="expired" transform="translate(0 0) scale(1)" aria-label="PayStage ticket">
+  <g data-mark="paystage-ticket" data-state="expired" transform="translate(0 0) scale(1)" aria-label="VouchGuard ticket, expired">
   <defs>
     <mask id="paystage-ticket-mask-2" maskUnits="userSpaceOnUse" x="0" y="0" width="356" height="208">
       <rect x="0" y="0" width="356" height="208" fill="#FFFFFF"/>

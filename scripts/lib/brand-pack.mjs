@@ -13,32 +13,17 @@
  */
 
 import { MARK, MARK_COLOURS, ticketGroup, ticketSvg, tileSvg } from "./mark.mjs";
+import { PACK_ENTRIES } from "./brand-catalogue.mjs";
 
 /** The spec this pack follows. The mark changed five times in one night; a fork needs to know which one it got. */
 export const PACK_VERSION_DATE = "2026-11-28";
 
-/** The tier raster exports. The route embeds these bytes; the check proves they still match `brand/`. */
-export const PACK_PNG_NAMES = Object.freeze([
-  "mark-full-240.png",
-  "mark-full-142.png",
-  "mark-reduced-89.png",
-  "mark-reduced-64.png",
-  "mark-full-240-revoked.png",
-  "mark-full-240-expired.png",
-  "mark-icon-87.png",
-  "mark-icon-58.png",
-  "mark-icon-29.png",
-]);
-
-export const PACK_SVG_NAMES = Object.freeze([
-  "mark.svg",
-  "mark-revoked.svg",
-  "mark-expired.svg",
-  "mark-mono.svg",
-  "mark-icon.svg",
-  "lockup-vertical.svg",
-  "lockup-horizontal.svg",
-]);
+/**
+ * The embedded bytes are the files `gen-brand-png-module.mjs` reads out of `brand/`; the set is
+ * defined once in `brand-catalogue.mjs`. Re-exported here because the route, the check and the
+ * tests all reach for the pack module first.
+ */
+export { PACK_EMBEDDED_NAMES, PACK_ENTRIES } from "./brand-catalogue.mjs";
 
 const MIT_LICENCE = `MIT License
 
@@ -119,9 +104,9 @@ export function lockupVerticalSvg({ brand, width = 900, markWidth = 560 } = {}) 
 /**
  * Horizontal lockup: symbol left, wordmark right, gap = half the symbol's width.
  *
- * @param {{ brand: { name: string, wordmark: string }, width?: number, markWidth?: number }} [options]
+ * @param {{ brand: { name: string, wordmark: string }, width?: number, markWidth?: number, mono?: boolean }} [options]
  */
-export function lockupHorizontalSvg({ brand, width = 1200, markWidth = 260 } = {}) {
+export function lockupHorizontalSvg({ brand, width = 1200, markWidth = 260, mono = false } = {}) {
   const markW = Number(markWidth);
   const markH = h(markW);
   const gap = Math.round(markW * 0.5);
@@ -135,9 +120,26 @@ export function lockupHorizontalSvg({ brand, width = 1200, markWidth = 260 } = {
   const markY = Math.round((height - markH) / 2);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(brand.name)} horizontal lockup">
   <rect width="${width}" height="${height}" fill="${MARK_COLOURS.paper}"/>
-  ${ticketGroup({ x, y: markY, width: markW, strokeScale: 1, label: `${brand.name} ticket` })}
+  ${ticketGroup({ x, y: markY, width: markW, mono, strokeScale: 1, label: `${brand.name} ticket` })}
   <text x="${x + markW + gap}" y="${Math.round(height / 2 + wordSize * 0.36)}" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif"
         font-size="${wordSize}" font-weight="700" letter-spacing="${-wordSize * 0.02}" fill="${MARK_COLOURS.ink}"${fit}>${esc(brand.wordmark)}</text>
+</svg>`;
+}
+
+/**
+ * The wordmark alone, word for word from `brand.json`. `background: null` gives the transparent
+ * master a back field needs; the default paper plate matches the lockups.
+ *
+ * @param {{ brand: { wordmark: string }, width?: number, background?: string | null }} [options]
+ */
+export function wordmarkSvg({ brand, width = 900, background = MARK_COLOURS.paper } = {}) {
+  const height = Math.round(Number(width) * 0.28);
+  const size = Math.round(height * 0.62);
+  const baseY = Math.round(height * 0.68);
+  const bg = background === null ? "" : `<rect width="${width}" height="${height}" fill="${background}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(brand.wordmark)}">
+  ${bg}<text x="${size * 0.1}" y="${baseY}" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif"
+        font-size="${size}" font-weight="700" letter-spacing="${-size * 0.02}" fill="${MARK_COLOURS.ink}">${esc(brand.wordmark)}</text>
 </svg>`;
 }
 
@@ -154,9 +156,13 @@ export function packSvgMasters(brand) {
     "mark-revoked.svg": ticketSvg({ width: MARK.width, state: "revoked", label: `${brand.name} ticket, revoked` }),
     "mark-expired.svg": ticketSvg({ width: MARK.width, state: "expired", label: `${brand.name} ticket, expired` }),
     "mark-mono.svg": ticketSvg({ width: MARK.width, mono: true, label: `${brand.name} ticket, one colour` }),
+    "mark-reduced.svg": ticketSvg({ width: 89, state: "active", label: `${brand.name} ticket` }),
     "mark-icon.svg": tileSvg({ size: 87, label: brand.name }),
     "lockup-vertical.svg": lockupVerticalSvg({ brand }),
     "lockup-horizontal.svg": lockupHorizontalSvg({ brand }),
+    "lockup-mono.svg": lockupHorizontalSvg({ brand, mono: true }),
+    "favicon.svg": tileSvg({ size: 32, label: brand.name }),
+    "wordmark.svg": wordmarkSvg({ brand, background: null }),
   };
   const stable = {};
   Object.entries(raw).forEach(([name, svg], index) => {
@@ -173,14 +179,30 @@ pictures somebody curated by hand.
 
 WHAT IS IN HERE
 
-  svg/    the masters: the ticket (active, revoked, expired), the one-colour
-          ticket, the square icon tile, and the vertical and horizontal lockups
-  png/    the tier exports: 240 full, 142 full, 89/64 reduced, 29/58/87 tiles,
-          and the revoked/expired proofs at 240
-  brand.json   the file that names the brand
-  VERSION      the spec date, repeated below
-  LICENCE      MIT — the ticket, the lockups, the tile and the code
-  LICENCE-LUCIDE  ISC — the print is Lucide's, not ours
+  README.txt          this file
+  VERSION             the spec date, repeated below
+  AGENTS.md           the rebrand contract: what a fork may change and must keep
+  BRAND.md            the normative brand spec (geometry, print, tiers, clear space)
+  brand.json          the file that names the brand
+  brand.schema.json   the JSON Schema a fork validates brand.json against
+
+  svg/                the masters: ticket (active/revoked/expired), one-colour,
+                      reduced and square icon; vertical, horizontal and
+                      one-colour lockups; the favicon; the transparent wordmark;
+                      and the editable 1200x630 social-card source
+  png/                the tier exports (240/142/89/64, the 29/58/87 tiles, the
+                      revoked and expired proofs), the favicon set
+                      16/32/48/180/512, avatars at 512/128, and the 1200x630
+                      and 1200x1200 social cards
+  favicon.ico         16 + 32 + 48 px in one container, for /favicon.ico
+  pdf/mark-mono.pdf   the one-colour ticket on a 356x208 pt print page
+
+  LICENCE             MIT — the ticket, the lockups, the tile and the code
+  LICENCE-LUCIDE      ISC — the print is Lucide's, not ours
+
+Every file in the repository's brand/ directory is either in this pack or listed
+with a reason in scripts/lib/brand-catalogue.mjs, and check-brand-assets.mjs
+fails when a new file is neither.
 
 VERSION
 
@@ -413,38 +435,54 @@ export function readStoreZip(bytes) {
 }
 
 /**
- * The pack. `pngs` is the map produced by `scripts/gen-brand-png-module.mjs` (or read from
- * `brand/` by the check); every name is required, because a pack missing a tier is a pack that
- * silently teaches the wrong size.
+ * The pack, assembled by walking `PACK_ENTRIES` — the same list `/brand`'s table and the check
+ * read. `files` is the map produced by `scripts/gen-brand-png-module.mjs` (or read from `brand/`
+ * by the check), keyed by the `brand/`-relative source name. Every embedded entry is required:
+ * a pack missing a tier is a pack that silently teaches the wrong size.
  *
- * @param {{ brand: { name: string, wordmark: string, [key: string]: unknown }, pngs: Record<string, Uint8Array | import("node:buffer").Buffer>, versionDate?: string }} options
+ * @param {{ brand: { name: string, wordmark: string, [key: string]: unknown }, files: Record<string, Uint8Array | import("node:buffer").Buffer>, versionDate?: string }} options
  * @returns {Uint8Array}
  */
-export function buildBrandPack({ brand, pngs, versionDate = PACK_VERSION_DATE } = {}) {
+export function buildBrandPack({ brand, files, versionDate = PACK_VERSION_DATE } = {}) {
   if (!brand || typeof brand !== "object") throw new TypeError("brand-pack: brand.json object is required");
   if (typeof brand.name !== "string" || brand.name.trim() === "") throw new TypeError("brand-pack: brand.name is required");
   if (typeof brand.wordmark !== "string" || brand.wordmark.trim() === "") {
     throw new TypeError("brand-pack: brand.wordmark is required");
   }
-  if (!pngs || typeof pngs !== "object") throw new TypeError("brand-pack: the PNG export map is required");
+  if (!files || typeof files !== "object") throw new TypeError("brand-pack: the embedded-file map is required");
 
   const entries = [];
   const add = (name, data) => entries.push({ name, data });
+  const svgMasters = packSvgMasters(brand);
 
-  add("README.txt", README({ brand, version: versionDate }));
-  add("VERSION", `${versionDate}\n`);
-  add("LICENCE", MIT_LICENCE);
-  add("LICENCE-LUCIDE", ISC_LICENCE);
-  add("brand.json", `${JSON.stringify(brand, null, 2)}\n`);
-
-  for (const [name, svg] of Object.entries(packSvgMasters(brand))) add(`svg/${name}`, svg);
-
-  for (const name of PACK_PNG_NAMES) {
-    const data = pngs[name];
-    if (!data) throw new Error(`brand-pack: missing PNG export ${name} — run \`npm run brand:rebuild\``);
-    const bytes = toBytes(data);
-    if (bytes.length === 0) throw new Error(`brand-pack: PNG export ${name} is 0 bytes`);
-    add(`png/${name}`, bytes);
+  for (const item of PACK_ENTRIES) {
+    if (item.kind === "literal") {
+      if (item.name === "README.txt") add(item.name, README({ brand, version: versionDate }));
+      else if (item.name === "VERSION") add(item.name, `${versionDate}\n`);
+      else if (item.name === "LICENCE") add(item.name, MIT_LICENCE);
+      else if (item.name === "LICENCE-LUCIDE") add(item.name, ISC_LICENCE);
+      else if (item.name === "brand.json") add(item.name, `${JSON.stringify(brand, null, 2)}\n`);
+      else throw new Error(`brand-pack: ${item.name} is marked literal but the builder does not know it`);
+      continue;
+    }
+    if (item.kind === "generated") {
+      const key = item.name.replace(/^svg\//, "");
+      const svg = svgMasters[key];
+      if (!svg) throw new Error(`brand-pack: ${item.name} is in the catalogue but packSvgMasters has no ${key}`);
+      add(item.name, svg);
+      continue;
+    }
+    if (item.kind === "embedded") {
+      const data = files[item.source];
+      if (!data) {
+        throw new Error(`brand-pack: missing brand/${item.source} — run \`npm run brand:rebuild\``);
+      }
+      const bytes = toBytes(data);
+      if (bytes.length === 0) throw new Error(`brand-pack: brand/${item.source} is 0 bytes`);
+      add(item.name, bytes);
+      continue;
+    }
+    throw new Error(`brand-pack: ${item.name} has unknown kind ${JSON.stringify(item.kind)}`);
   }
 
   return buildZip(entries);

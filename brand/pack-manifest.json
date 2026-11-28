@@ -1,0 +1,252 @@
+{
+  "version": "2026-11-28",
+  "entryCount": 41,
+  "entries": [
+    {
+      "name": "README.txt",
+      "format": "text",
+      "dimensions": "—",
+      "use": "How to use the pack, and what a fork must keep"
+    },
+    {
+      "name": "VERSION",
+      "format": "text",
+      "dimensions": "—",
+      "use": "The mark spec date this pack follows"
+    },
+    {
+      "name": "LICENCE",
+      "format": "text",
+      "dimensions": "—",
+      "use": "MIT licence: the ticket, the lockups, the tile and the code"
+    },
+    {
+      "name": "LICENCE-LUCIDE",
+      "format": "text",
+      "dimensions": "—",
+      "use": "ISC notice for the Lucide fingerprint print"
+    },
+    {
+      "name": "brand.json",
+      "format": "json",
+      "dimensions": "—",
+      "use": "The eight values a fork edits"
+    },
+    {
+      "name": "AGENTS.md",
+      "format": "text",
+      "dimensions": "—",
+      "use": "The rebrand contract for the agent doing the fork"
+    },
+    {
+      "name": "BRAND.md",
+      "format": "text",
+      "dimensions": "—",
+      "use": "The normative brand spec a fork must preserve"
+    },
+    {
+      "name": "brand.schema.json",
+      "format": "json",
+      "dimensions": "—",
+      "use": "JSON Schema that validates brand.json"
+    },
+    {
+      "name": "svg/mark.svg",
+      "format": "svg",
+      "dimensions": "356 × 208 px",
+      "use": "Active ticket, full colour"
+    },
+    {
+      "name": "svg/mark-revoked.svg",
+      "format": "svg",
+      "dimensions": "356 × 208 px",
+      "use": "Revoked state: the print turns red"
+    },
+    {
+      "name": "svg/mark-expired.svg",
+      "format": "svg",
+      "dimensions": "356 × 208 px",
+      "use": "Expired state: the print turns grey"
+    },
+    {
+      "name": "svg/mark-mono.svg",
+      "format": "svg",
+      "dimensions": "356 × 208 px",
+      "use": "One-colour ticket: ink body, paper print knockout"
+    },
+    {
+      "name": "svg/mark-reduced.svg",
+      "format": "svg",
+      "dimensions": "89 × 52 px",
+      "use": "Reduced tier below 142 px, print stroke thickened"
+    },
+    {
+      "name": "svg/mark-icon.svg",
+      "format": "svg",
+      "dimensions": "87 × 87 px",
+      "use": "Square tile master for favicons, PassKit and avatars"
+    },
+    {
+      "name": "svg/lockup-vertical.svg",
+      "format": "svg",
+      "dimensions": "900 × 594 px",
+      "use": "Symbol above, wordmark beneath, pinned to the symbol's width"
+    },
+    {
+      "name": "svg/lockup-horizontal.svg",
+      "format": "svg",
+      "dimensions": "1200 × 286 px",
+      "use": "Symbol left, wordmark right; for headers"
+    },
+    {
+      "name": "svg/lockup-mono.svg",
+      "format": "svg",
+      "dimensions": "1200 × 286 px",
+      "use": "One-colour horizontal lockup for print"
+    },
+    {
+      "name": "svg/favicon.svg",
+      "format": "svg",
+      "dimensions": "32 × 32 px",
+      "use": "Scalable favicon: the tile drawing, no raster needed"
+    },
+    {
+      "name": "svg/wordmark.svg",
+      "format": "svg",
+      "dimensions": "900 × 252 px",
+      "use": "The wordmark alone, transparent background"
+    },
+    {
+      "name": "svg/og-1200x630.svg",
+      "format": "svg",
+      "dimensions": "1200 × 630 px",
+      "use": "Editable source of the 1200 × 630 social card"
+    },
+    {
+      "name": "svg/og-1200x1200.svg",
+      "format": "svg",
+      "dimensions": "1200 × 1200 px",
+      "use": "Editable source of the 1200 × 1200 social card"
+    },
+    {
+      "name": "png/mark-full-240.png",
+      "format": "png",
+      "dimensions": "240 × 140 px",
+      "use": "Full ticket at the 240 px marketing size"
+    },
+    {
+      "name": "png/mark-full-142.png",
+      "format": "png",
+      "dimensions": "142 × 83 px",
+      "use": "Full ticket at its 142 px floor"
+    },
+    {
+      "name": "png/mark-reduced-89.png",
+      "format": "png",
+      "dimensions": "89 × 52 px",
+      "use": "Reduced ticket at 89 px"
+    },
+    {
+      "name": "png/mark-reduced-64.png",
+      "format": "png",
+      "dimensions": "64 × 37 px",
+      "use": "Reduced ticket at its 64 px floor"
+    },
+    {
+      "name": "png/mark-full-240-revoked.png",
+      "format": "png",
+      "dimensions": "240 × 140 px",
+      "use": "Revoked proof at 240 px"
+    },
+    {
+      "name": "png/mark-full-240-expired.png",
+      "format": "png",
+      "dimensions": "240 × 140 px",
+      "use": "Expired proof at 240 px"
+    },
+    {
+      "name": "png/mark-icon-87.png",
+      "format": "png",
+      "dimensions": "87 × 87 px",
+      "use": "PassKit icon slot at 87 px"
+    },
+    {
+      "name": "png/mark-icon-58.png",
+      "format": "png",
+      "dimensions": "58 × 58 px",
+      "use": "PassKit icon slot at 58 px"
+    },
+    {
+      "name": "png/mark-icon-29.png",
+      "format": "png",
+      "dimensions": "29 × 29 px",
+      "use": "PassKit icon slot at 29 px"
+    },
+    {
+      "name": "png/favicon-16.png",
+      "format": "png",
+      "dimensions": "16 × 16 px",
+      "use": "Browser tab icon at 16 px"
+    },
+    {
+      "name": "png/favicon-32.png",
+      "format": "png",
+      "dimensions": "32 × 32 px",
+      "use": "Browser tab and taskbar at 32 px"
+    },
+    {
+      "name": "png/favicon-48.png",
+      "format": "png",
+      "dimensions": "48 × 48 px",
+      "use": "Legacy desktop shortcut at 48 px"
+    },
+    {
+      "name": "png/favicon-180.png",
+      "format": "png",
+      "dimensions": "180 × 180 px",
+      "use": "Apple touch icon at 180 px"
+    },
+    {
+      "name": "png/favicon-512.png",
+      "format": "png",
+      "dimensions": "512 × 512 px",
+      "use": "PWA and high-DPI icon at 512 px"
+    },
+    {
+      "name": "png/avatar-512.png",
+      "format": "png",
+      "dimensions": "512 × 512 px",
+      "use": "Profile avatar at 512 px (GitHub, npm)"
+    },
+    {
+      "name": "png/avatar-128.png",
+      "format": "png",
+      "dimensions": "128 × 128 px",
+      "use": "Profile avatar at 128 px (Slack, chat)"
+    },
+    {
+      "name": "png/og-1200x630.png",
+      "format": "png",
+      "dimensions": "1200 × 630 px",
+      "use": "Open Graph card, 1.91:1"
+    },
+    {
+      "name": "png/og-1200x1200.png",
+      "format": "png",
+      "dimensions": "1200 × 1200 px",
+      "use": "Square social card for feeds that crop"
+    },
+    {
+      "name": "favicon.ico",
+      "format": "ico",
+      "dimensions": "16 / 32 / 48 px",
+      "use": "16 + 32 + 48 px in one container, for /favicon.ico"
+    },
+    {
+      "name": "pdf/mark-mono.pdf",
+      "format": "pdf",
+      "dimensions": "356 × 208 pt",
+      "use": "Print-ready one-colour ticket on a 356 × 208 pt page"
+    }
+  ]
+}

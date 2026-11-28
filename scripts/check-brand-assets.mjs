@@ -31,15 +31,18 @@ import { join } from "node:path";
 import { MARK, MARK_COLOURS, MARK_PALETTE, tierForWidth } from "./lib/mark.mjs";
 import { PAYSTAGE_MARK } from "./lib/paystage-mark.mjs";
 import {
-  PACK_PNG_NAMES,
-  PACK_SVG_NAMES,
-  PACK_VERSION_DATE,
-  buildBrandPack,
-  readStoreZip,
-} from "./lib/brand-pack.mjs";
+  PACK_EMBEDDED_NAMES,
+  PACK_ENTRIES,
+  PACK_EXCLUSIONS,
+  exclusionFor,
+  packedBrandPaths,
+} from "./lib/brand-catalogue.mjs";
+import { PACK_VERSION_DATE, buildBrandPack, readStoreZip } from "./lib/brand-pack.mjs";
+import { buildPackManifest, manifestProblems } from "./lib/brand-pack-manifest.mjs";
+import { schemaProblems, validate } from "./lib/brand-schema.mjs";
 import {
-  BRAND_PNG_SHA256,
-  BRAND_PNGS as EMBEDDED_BRAND_PNGS,
+  BRAND_FILE_SHA256,
+  BRAND_FILES as EMBEDDED_BRAND_FILES,
 } from "../apps/vouchguard/src/lib/brand-pngs.generated.mjs";
 import { freshnessProblems } from "./lib/brand-manifest.mjs";
 
@@ -68,7 +71,10 @@ const BRAND_PNGS = [
   ["favicon-48.png", 48, 48],
   ["favicon-180.png", 180, 180],
   ["favicon-512.png", 512, 512],
+  ["avatar-512.png", 512, 512],
+  ["avatar-128.png", 128, 128],
   ["og-1200x630.png", 1200, 630],
+  ["og-1200x1200.png", 1200, 1200],
   ["lockup-vertical.png", null, null],
   ["lockup-horizontal.png", null, null],
   ["lockup-mono.png", null, null],
@@ -84,6 +90,8 @@ const BRAND_SVGS = [
   "wordmark-solid.svg",
   "wordmark-split.svg",
   "wordmark-plain.svg",
+  "wordmark.svg",
+  "favicon.svg",
   "lockup-vertical.svg",
   "lockup-horizontal.svg",
   "lockup-mono.svg",
@@ -459,6 +467,10 @@ for (const [file, state] of [
 /* 8 · freshness: every generated asset matches the ledger, and the masters have not moved under it */
 for (const problem of freshnessProblems()) problems.push(problem);
 
+/** The pack rebuilt from `brand/` is read by several later sections; null when it could not be built. */
+let repoBrand = null;
+let packEntries = null;
+
 /* 9 · the downloadable pack and the repository's brand.json cannot disagree */
 {
   const BRAND_FILE = "brand.json";
@@ -473,42 +485,47 @@ for (const problem of freshnessProblems()) problems.push(problem);
     if (!/buildBrandPack\(\{\s*brand:\s*brandJson/.test(route)) {
       fail(PACK_ROUTE, "does not pass the repository's brand.json to buildBrandPack");
     }
-    if (!/BRAND_PNGS/.test(route)) {
-      fail(PACK_ROUTE, "does not use the generated PNG exports");
+    if (!/BRAND_FILES/.test(route)) {
+      fail(PACK_ROUTE, "does not use the generated embedded-file module");
+    }
+    if (/\bfiles\b/.test(route) === false) {
+      fail(PACK_ROUTE, "does not pass the embedded file map to buildBrandPack");
     }
   }
   if (!existsSync(BRAND_FILE)) {
     fail(BRAND_FILE, "is missing — the pack has nothing to name it");
   } else {
-    let brandJson;
     try {
-      brandJson = JSON.parse(readFileSync(BRAND_FILE, "utf8"));
+      repoBrand = JSON.parse(readFileSync(BRAND_FILE, "utf8"));
     } catch (error) {
       fail(BRAND_FILE, `is not valid JSON (${error instanceof Error ? error.message : String(error)})`);
     }
-    if (brandJson) {
-      const pngs = {};
-      for (const name of PACK_PNG_NAMES) {
+    if (repoBrand) {
+      const files = {};
+      for (const name of PACK_EMBEDDED_NAMES) {
         const path = join(BRAND, name);
-        if (!existsSync(path)) fail("brand-pack", `${name} is missing — the pack would be incomplete`);
-        else pngs[name] = readFileSync(path);
+        if (!existsSync(path)) fail("brand-pack", `brand/${name} is missing — the pack would be incomplete`);
+        else files[name] = readFileSync(path);
       }
-      if (Object.keys(pngs).length === PACK_PNG_NAMES.length) {
+      if (Object.keys(files).length === PACK_EMBEDDED_NAMES.length) {
         try {
-          const entries = readStoreZip(buildBrandPack({ brand: brandJson, pngs }));
+          const entries = readStoreZip(buildBrandPack({ brand: repoBrand, files }));
+          packEntries = entries;
           const decode = (name) => (entries.has(name) ? new TextDecoder().decode(entries.get(name)) : null);
-          const expected = [
-            "README.txt",
-            "VERSION",
-            "LICENCE",
-            "LICENCE-LUCIDE",
-            "brand.json",
-            ...PACK_SVG_NAMES.map((name) => `svg/${name}`),
-            ...PACK_PNG_NAMES.map((name) => `png/${name}`),
-          ];
-          for (const name of expected) {
-            if (!entries.has(name)) fail("brand-pack", `the zip has no ${name}`);
+
+          /**
+           * The entry list is the catalogue, exactly. Both directions: a promised file that is absent,
+           * and an archive entry nobody promised — the silent-omission failure and its mirror.
+           */
+          for (const item of PACK_ENTRIES) {
+            if (!entries.has(item.name)) fail("brand-pack", `the zip has no ${item.name}`);
           }
+          for (const name of entries.keys()) {
+            if (!PACK_ENTRIES.some((item) => item.name === name)) {
+              fail("brand-pack", `the zip has ${name}, which is not in scripts/lib/brand-catalogue.mjs`);
+            }
+          }
+
           const zippedBrand = decode("brand.json");
           if (zippedBrand === null) {
             fail("brand-pack", "the zip has no brand.json");
@@ -520,13 +537,13 @@ for (const problem of freshnessProblems()) problems.push(problem);
               fail("brand-pack", "the zip's brand.json is not JSON");
             }
             if (parsed) {
-              if (parsed.name !== brandJson.name) {
+              if (parsed.name !== repoBrand.name) {
                 fail(
                   "brand-pack",
-                  `the zip's brand.json names ${JSON.stringify(parsed.name)}, the repo's names ${JSON.stringify(brandJson.name)}`,
+                  `the zip's brand.json names ${JSON.stringify(parsed.name)}, the repo's names ${JSON.stringify(repoBrand.name)}`,
                 );
               }
-              if (JSON.stringify(parsed) !== JSON.stringify(brandJson)) {
+              if (JSON.stringify(parsed) !== JSON.stringify(repoBrand)) {
                 fail("brand-pack", "the zip's brand.json does not match the repository's brand.json");
               }
             }
@@ -539,16 +556,41 @@ for (const problem of freshnessProblems()) problems.push(problem);
           if (!readme.includes(`Version — ${PACK_VERSION_DATE}`)) {
             fail("brand-pack", `README.txt does not repeat "Version — ${PACK_VERSION_DATE}"`);
           }
-          for (const name of PACK_SVG_NAMES) {
-            const svg = decode(`svg/${name}`) ?? "";
-            if (!svg.includes('xmlns="http://www.w3.org/2000/svg"')) {
-              fail("brand-pack", `svg/${name} is not a complete SVG`);
-            }
-          }
-          for (const name of PACK_PNG_NAMES) {
-            const data = entries.get(`png/${name}`);
-            if (!data || data.length < 8 || data[0] !== 0x89 || data[1] !== 0x50 || data[2] !== 0x4e || data[3] !== 0x47) {
-              fail("brand-pack", `png/${name} is not a PNG`);
+
+          /** Every entry is the format the table claims, checked from its bytes. */
+          for (const item of PACK_ENTRIES) {
+            const data = entries.get(item.name);
+            if (!data) continue;
+            if (item.format === "png") {
+              if (data.length < 8 || data[0] !== 0x89 || data[1] !== 0x50 || data[2] !== 0x4e || data[3] !== 0x47) {
+                fail("brand-pack", `${item.name} is not a PNG`);
+              }
+            } else if (item.format === "svg") {
+              const svg = decode(item.name) ?? "";
+              if (!svg.includes('xmlns="http://www.w3.org/2000/svg"')) fail("brand-pack", `${item.name} is not a complete SVG`);
+            } else if (item.format === "ico") {
+              const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+              if (data.length < 6 || view.getUint16(2, true) !== 1) fail("brand-pack", `${item.name} is not an ICO container`);
+              const count = data.length >= 6 ? view.getUint16(4, true) : 0;
+              const sizes = [];
+              for (let index = 0; index < count; index += 1) {
+                const width = data[6 + index * 16];
+                sizes.push(width === 0 ? 256 : width);
+              }
+              if (sizes.join("/") !== "16/32/48") {
+                fail("brand-pack", `${item.name} carries ${sizes.join("/")} px, expected 16/32/48`);
+              }
+            } else if (item.format === "pdf") {
+              const text = decode(item.name) ?? "";
+              if (!text.startsWith("%PDF-1.4")) fail("brand-pack", `${item.name} is not a PDF 1.4 file`);
+              if (!text.includes("%%EOF")) fail("brand-pack", `${item.name} has no end-of-file marker`);
+              if (!/\/ColorSpace \/DeviceGray/.test(text)) fail("brand-pack", `${item.name} is not a one-channel print proof`);
+            } else if (item.format === "json") {
+              try {
+                JSON.parse(decode(item.name) ?? "");
+              } catch {
+                fail("brand-pack", `${item.name} is not JSON`);
+              }
             }
           }
         } catch (error) {
@@ -559,21 +601,21 @@ for (const problem of freshnessProblems()) problems.push(problem);
   }
 }
 
-/* 10 · the embedded tier PNGs are the bytes brand/ just rendered; a stale Worker copy is a red check */
+/* 10 · the embedded bytes are the files brand/ just wrote; a stale Worker copy is a red check */
 {
   const GENERATED = "apps/vouchguard/src/lib/brand-pngs.generated.mjs";
-  for (const name of PACK_PNG_NAMES) {
+  for (const name of PACK_EMBEDDED_NAMES) {
     const path = join(BRAND, name);
     if (!existsSync(path)) continue;
     const actual = createHash("sha256").update(readFileSync(path)).digest("hex");
-    if (BRAND_PNG_SHA256[name] !== actual) {
-      fail(GENERATED, `${name} is stale — run \`node scripts/gen-brand-png-module.mjs\``);
+    if (BRAND_FILE_SHA256[name] !== actual) {
+      fail(GENERATED, `brand/${name} is stale — run \`node scripts/gen-brand-png-module.mjs\``);
       continue;
     }
-    const decoded = Buffer.from(EMBEDDED_BRAND_PNGS[name] ?? "", "base64");
+    const decoded = Buffer.from(EMBEDDED_BRAND_FILES[name] ?? "", "base64");
     const embedded = createHash("sha256").update(decoded).digest("hex");
     if (embedded !== actual) {
-      fail(GENERATED, `${name} decodes to different bytes than brand/${name}`);
+      fail(GENERATED, `brand/${name} decodes to different bytes than brand/${name}`);
     }
   }
 }
@@ -823,6 +865,121 @@ for (const name of PS_SVG) {
   }
 }
 
+/* 13 · the page's table is the zip's entry list — the /brand page reads the generated manifest */
+{
+  const MANIFEST = "brand/pack-manifest.json";
+  const PAGE = "apps/vouchguard/src/app/brand/page.tsx";
+  let committed = null;
+  if (!existsSync(MANIFEST)) {
+    fail(MANIFEST, "is missing — run `node scripts/gen-brand-pack-manifest.mjs`");
+  } else {
+    try {
+      committed = JSON.parse(readFileSync(MANIFEST, "utf8"));
+    } catch (error) {
+      fail(MANIFEST, `is not valid JSON (${error instanceof Error ? error.message : String(error)})`);
+    }
+  }
+  if (committed && packEntries) {
+    const expected = buildPackManifest(PACK_VERSION_DATE, packEntries);
+    for (const problem of manifestProblems(committed, expected)) fail(MANIFEST, problem);
+  }
+  if (!existsSync(PAGE)) {
+    fail(PAGE, "is missing — there is no brand page to check");
+  } else {
+    const page = readFileSync(PAGE, "utf8");
+    if (!/from "\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/brand\/pack-manifest\.json"/.test(page)) {
+      fail(PAGE, "does not import brand/pack-manifest.json — the file table would be hand-written");
+    }
+    if (!/packManifest\.entries\.map\(/.test(page)) {
+      fail(PAGE, "does not render its file table from packManifest.entries");
+    }
+    if (/const PACK_FILES\b/.test(page)) {
+      fail(PAGE, "still defines a hand-written PACK_FILES list — delete it and render packManifest.entries");
+    }
+  }
+}
+
+/* 14 · every file in brand/ is either packed or excluded with a stated reason */
+{
+  const packed = packedBrandPaths();
+  const brandFiles = [];
+  const walk = (dir, prefix = "") => {
+    for (const item of readdirSync(dir, { withFileTypes: true })) {
+      const rel = prefix === "" ? item.name : `${prefix}/${item.name}`;
+      if (item.isDirectory()) walk(join(dir, item.name), rel);
+      else brandFiles.push(rel);
+    }
+  };
+  walk(BRAND);
+
+  const usedExclusions = new Set();
+  for (const rel of brandFiles) {
+    if (packed.has(rel)) continue;
+    const exclusion = exclusionFor(rel);
+    if (exclusion) {
+      usedExclusions.add(exclusion);
+      continue;
+    }
+    fail(`brand/${rel}`, "is neither in the pack nor excluded with a reason — add it to scripts/lib/brand-catalogue.mjs");
+  }
+  for (const rule of PACK_EXCLUSIONS) {
+    if (usedExclusions.has(rule)) continue;
+    fail("scripts/lib/brand-catalogue.mjs", `the exclusion ${rule.match} matches no file in brand/ — a stale rule hides nothing`);
+  }
+  for (const rel of packed) {
+    if (!existsSync(join(BRAND, rel))) {
+      fail(`brand/${rel}`, "is named by the catalogue but missing on disk");
+    }
+    if (exclusionFor(rel)) {
+      fail(`brand/${rel}`, "is both packed and excluded — remove one");
+    }
+  }
+}
+
+/* 15 · brand.json is valid under the schema the pack ships */
+{
+  const SCHEMA_PATH = "brand/brand.schema.json";
+  let schema = null;
+  if (!existsSync(SCHEMA_PATH)) {
+    fail(SCHEMA_PATH, "is missing — a fork would have no schema to validate against");
+  } else {
+    try {
+      schema = JSON.parse(readFileSync(SCHEMA_PATH, "utf8"));
+    } catch (error) {
+      fail(SCHEMA_PATH, `is not valid JSON (${error instanceof Error ? error.message : String(error)})`);
+    }
+  }
+  if (schema && repoBrand) {
+    for (const problem of schemaProblems(schema)) fail(SCHEMA_PATH, problem);
+    for (const problem of validate(repoBrand, schema)) fail("brand.json", problem);
+
+    /**
+     * A validator that answers "valid" for everything is worse than none: feed it the mistakes a
+     * fork actually makes, and require each one to be red.
+     */
+    const negative = [
+      ["an unknown key", { ...repoBrand, colour: "#000000" }],
+      ["a missing name", Object.fromEntries(Object.entries(repoBrand).filter(([key]) => key !== "name"))],
+      ["a tint that is not a hex colour", { ...repoBrand, tint: "teal" }],
+      ["a mode outside demo/hosted/apple", { ...repoBrand, mode: "production" }],
+    ];
+    for (const [label, instance] of negative) {
+      if (validate(instance, schema).length === 0) {
+        fail(SCHEMA_PATH, `accepts brand.json with ${label} — the schema is not checking it`);
+      }
+    }
+
+    if (packEntries) {
+      const shipped = packEntries.get("brand.schema.json");
+      if (!shipped) {
+        fail("brand-pack", "the zip has no brand.schema.json");
+      } else if (Buffer.compare(Buffer.from(shipped), readFileSync(SCHEMA_PATH)) !== 0) {
+        fail("brand-pack", "the zip's brand.schema.json differs from brand/brand.schema.json");
+      }
+    }
+  }
+}
+
 if (problems.length > 0) {
   console.error(`brand-assets: ${problems.length} problem(s)`);
   for (const problem of problems) console.error(`  ${problem}`);
@@ -838,6 +995,10 @@ console.log(
     `(${TICKET_RATIO}±${RATIO_TOLERANCE}) · ${MARK.scallop.count} scallops + ${MARK.notch.count} mid notches ` +
     `(r ${MARK.scallop.radius.toFixed(2)}/${MARK.notch.radius.toFixed(2)}) · print ${MARK.print.paths.length} Lucide paths, ` +
     `stroke ${MARK.print.stroke}/${MARK.print.grid} at ${(MARK.print.heightShare * 100).toFixed(0)}% H · no amber · tiers 142/89/64 + 29/58/87 · ledger fresh`,
+);
+console.log(
+  `brand-assets: pack ${packEntries?.size ?? 0} entry(ies) · page table ${packEntries ? "matches the zip" : "unbuilt"} · ` +
+    `every brand/ file packed or excluded · brand.json validates under brand.schema.json`,
 );
 console.log(
   `brand-assets: PayStage mark — ${PAYSTAGE_MARK.glyph.paths.length} Lucide paths · ` +

@@ -35,6 +35,20 @@ test("a missing key is named", () => {
   assert.throws(() => parseBrandConfig(raw, {}), /brand\.json: missing key "tint"\./);
 });
 
+test("apiBase and demoSerials may be omitted, as brand/AGENTS.md says", () => {
+  const raw = valid();
+  delete raw.apiBase;
+  delete raw.demoSerials;
+  const config = parseBrandConfig(raw, {});
+  assert.equal(config.apiBase, undefined);
+  assert.equal(config.demoSerials, undefined);
+});
+
+test("when present, apiBase and demoSerials are typed", () => {
+  assert.throws(() => parseBrandConfig({ ...valid(), apiBase: "not a url" }, {}), /"apiBase", when present/);
+  assert.throws(() => parseBrandConfig({ ...valid(), demoSerials: ["ok", ""] }, {}), /"demoSerials", when present/);
+});
+
 test('mode "apple" without APPLE_PASS_CERT fails loudly and names the variable', () => {
   const raw = { ...valid(), mode: "apple" };
   assert.throws(

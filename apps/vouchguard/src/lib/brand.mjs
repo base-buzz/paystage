@@ -26,6 +26,13 @@ export const BRAND_KEYS = Object.freeze([
   "demoSerials",
 ]);
 
+/**
+ * The six values a brand cannot exist without. `apiBase` and `demoSerials` are optional and are
+ * typed separately below: `live-passes.ts` already falls back for both, and calling them optional
+ * in the docs while rejecting them as missing here was a trap for a fork (#514).
+ */
+const REQUIRED_KEYS = Object.freeze(["name", "wordmark", "tint", "domain", "mode", "organizationName"]);
+
 /** @typedef {"demo" | "hosted" | "apple"} BrandMode */
 
 /**
@@ -37,6 +44,8 @@ export const BRAND_KEYS = Object.freeze([
  * @property {BrandMode} mode       `demo` for the reference instance, `hosted` for a tenant,
  *                                  `apple` for a deployment that signs its own passes.
  * @property {string} organizationName  Apple pass organisation name, shown to the holder.
+ * @property {string} [apiBase]     Optional: where the API the dashboard reads lives.
+ * @property {string[]} [demoSerials]  Optional: serials the demo dashboard reads.
  */
 
 /**
@@ -94,7 +103,7 @@ export function parseBrandConfig(raw, env = process.env) {
     );
   }
 
-  const missing = BRAND_KEYS.filter((key) => !(key in input));
+  const missing = REQUIRED_KEYS.filter((key) => !(key in input));
   if (missing.length > 0) {
     fail(
       `missing ${missing.length === 1 ? "key" : "keys"} ${missing
@@ -122,6 +131,22 @@ export function parseBrandConfig(raw, env = process.env) {
     fail(`"mode" must be one of ${MODES.map((mode) => JSON.stringify(mode)).join(", ")}`);
   }
 
+  /**
+   * The two optional keys are validated only when present, matching `live-passes.ts`, which falls
+   * back for both. Omitting them is a valid choice, not a missing value.
+   */
+  if ("apiBase" in input) {
+    if (typeof input.apiBase !== "string" || !/^https?:\/\/[^\s]+$/.test(input.apiBase)) {
+      fail(`"apiBase", when present, must be an http(s) URL`);
+    }
+  }
+  if ("demoSerials" in input) {
+    const serials = input.demoSerials;
+    if (!Array.isArray(serials) || serials.some((serial) => typeof serial !== "string" || serial.trim() === "")) {
+      fail(`"demoSerials", when present, must be an array of non-empty strings`);
+    }
+  }
+
   const mode = /** @type {BrandMode} */ (input.mode);
   if (mode === "apple") {
     const certificate = env?.[APPLE_PASS_CERT_ENV];
@@ -143,6 +168,8 @@ export function parseBrandConfig(raw, env = process.env) {
     domain: /** @type {string} */ (input.domain),
     mode,
     organizationName: /** @type {string} */ (input.organizationName),
+    ...("apiBase" in input ? { apiBase: /** @type {string} */ (input.apiBase) } : {}),
+    ...("demoSerials" in input ? { demoSerials: /** @type {string[]} */ (input.demoSerials) } : {}),
   };
 }
 
