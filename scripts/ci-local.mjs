@@ -131,6 +131,8 @@ if (reason === null) {
     /* #482: `/lab/mesh` renders a committed snapshot. A missing latest.json, a row without a tx, a
        filename/window mismatch, or aggregates that stop summing to the rows is red here. */
     "check-soak-mesh.mjs",
+    /* #498: the census page's figures are derived from the raw rows, not trusted from a JSON copy. */
+    "derive-census.mjs",
     /* #457: the kit's geometry, the generated sizes, the zero-byte class of failure, and — since the mark change —
        the freshness ledger: every asset is hashed against its masters, so a half-run `brand:rebuild` is red here. */
     "check-brand-assets.mjs",
@@ -182,6 +184,7 @@ if (reason === null) {
     if (!existsSync(join(ROOT, "scripts", script))) continue;
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
+  runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
   runFast("npm run build", "npm", ["run", "build", "--silent"], ROOT);
   for (const dir of readdirSync(join(ROOT, "packages"), { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
@@ -312,6 +315,8 @@ try {
     run("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], worktree);
   }
 
+  run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
+
   // The checks CI runs as separate steps.
   for (const check of [
     // Also enforces docs/state/measurements.json (#388): a registry entry past refresh_days, or a number a page
@@ -341,6 +346,9 @@ try {
     "check-brand-commands.mjs",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",
+    /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length
+       median rule (3,140 + 3,144 = 3,142). The committed fixture makes it a clean-checkout check, not an ops-volume one. */
+    "derive-census.mjs",
     "check-doc-links.mjs",
     "check-published-links.mjs",
     "check-badges.mjs",

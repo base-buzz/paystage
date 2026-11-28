@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "../landing.css";
 import Link from "next/link";
+import CENSUS from "@/lib/census.generated.json";
 
 /**
  * Issue 1 — the census, published with its method.
@@ -10,19 +11,27 @@ import Link from "next/link";
  * two or three months old, and a half-published number is exactly what this post exists to avoid.
  */
 /**
- * The supply side, from the weekly inventory (`ops/docs/state/supply/YYYY-MM-DD.json`).
+ * The supply side, from the newest inventory snapshot (`ops/docs/state/supply/YYYY-MM-DD.json`), through the single
+ * derivation in `scripts/lib/census.mjs` (#498).
  *
- * Two different questions live on this page and must not blur: the registry tells you what *exists*, the catalogues tell you what is *for sale*. A catalogue
- * entry is a seller's claim, not something we probed, and zero flagged out of 1,394 payees is the absence of a match against 23 cited addresses — not a
- * clean bill of health.
+ * These values used to be typed here — and they drifted: the page said 13,306 Base accepts and 7,314 Solana accepts,
+ * which were the 2026-11-22 numbers, while it named 2026-11-24 as the measurement date. `census.generated.json` is
+ * generated from the raw rows and `scripts/derive-census.mjs` fails the build when it stops matching them, so this page
+ * cannot quote a second copy.
+ *
+ * Two different questions live on this page and must not blur: the registry tells you what *exists*, the catalogues tell
+ * you what is *for sale*. A catalogue entry is a seller's claim, not something we probed, and zero flagged payees is the
+ * absence of a match against the cited lists — not a clean bill of health.
  */
+const supply = CENSUS.supply;
+const count = (value: number | null) => (value === null ? "—" : value.toLocaleString("en-US"));
 const SUPPLY = [
-  { value: "18,427", label: "resources advertised", note: "PayAI's public discovery endpoint" },
-  { value: "25,585", label: "accepts recorded", note: "one resource can offer several assets or networks" },
-  { value: "1,394", label: "distinct payees", note: "the rest Solana / Algorand / other alongside the EVM majority" },
-  { value: "29", label: "CAIP-2 networks", note: "13,306 accepts on eip155:8453 (Base) alone" },
-  { value: "0", label: "flagged by our lists", note: "against 24 cited addresses — see the caveat below" },
-  { value: "7,314", label: "accepts on Solana", note: "outside what an EVM policy can express today" },
+  { value: count(supply.totalAdvertised), label: "resources advertised", note: "PayAI's public discovery endpoint" },
+  { value: count(supply.accepts), label: "accepts recorded", note: "one resource can offer several assets or networks" },
+  { value: count(supply.payees), label: "distinct payees", note: "the rest Solana / Algorand / other alongside the EVM majority" },
+  { value: count(supply.networks), label: "network labels", note: `${count(supply.baseAccepts)} accepts on eip155:8453 (Base) alone` },
+  { value: count(supply.flagged), label: "flagged by our lists", note: "against 24 cited addresses — see the caveat below" },
+  { value: count(supply.solanaAccepts), label: "accepts on Solana", note: "outside what an EVM policy can express today" },
 ];
 
 export const metadata: Metadata = {
@@ -76,13 +85,13 @@ export default function StateOfX402() {
       <p>
         <strong>Zero flagged is not a clean bill of health.</strong> It means no payee in this catalogue matches one of 24 curated, cited
         addresses — a 2% hit rate would be the surprising number. The finding worth carrying is the coverage one:{" "}
-        <strong>6,742 accepts are on Solana</strong> and 1,704 use a bare <code>base</code> label instead of a CAIP-2 identifier, so a
+        <strong>{count(supply.solanaAccepts)} accepts are on Solana</strong> and {count(supply.bareLabelAccepts)} use a bare <code>base</code> label instead of a CAIP-2 identifier, so a
         large share of this market sits outside what an EVM-and-CAIP-2 policy can express at all.
       </p>
 
       <h2>Method</h2>
       <p>
-        Supply figures: one complete walk of PayAI&apos;s discovery endpoint on <strong>2026-11-24</strong>, refreshed weekly, screened against the same lists
+        Supply figures: one complete walk of PayAI&apos;s discovery endpoint on <strong>{CENSUS.snapshot.replace(".json", "")}</strong>, refreshed weekly, screened against the same lists
         the evaluator ships. The inventory is a catalogue read, not a probe of each seller — a listing is a claim, and the payee registry only accepts hosts
         whose 402 challenge we have read ourselves.
       </p>

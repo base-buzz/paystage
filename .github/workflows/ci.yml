@@ -70,6 +70,10 @@ jobs:
       # #482: the mesh page's five panels must still sum to the committed snapshot, and a row without
       # a tx hash is not a payment. No network: the snapshot is committed.
       - run: node scripts/check-soak-mesh.mjs
+      # #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows (gzipped fixture), including
+      # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
+      - run: node scripts/derive-census.mjs
+      - run: node --test scripts/derive-census.test.mjs
       # #490: the pricing page's incoming-payment counts must be the committed classifier snapshot, and every
       # transfer in it must be classified against the published ours-list. No network: the snapshot is committed.
       - run: node scripts/check-payments-incoming.mjs

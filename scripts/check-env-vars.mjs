@@ -24,6 +24,15 @@ const INTERNAL = new Set([
   "NODE_ENV", // set by the runtime, not by a caller
   "CI", // set by the runner
   "GITHUB_ACTIONS", // set by the runner
+  /**
+   * #498 test/ops overrides: these point the census checker at a fixture or a different copy of a source file. They are
+   * not production configuration — nothing in the deployed app reads them — and the test that spawns the checker is the
+   * only caller that needs them, so documenting them as settings would claim a knob no reader can use.
+   */
+  "PAYSTAGE_SUPPLY_FILE",
+  "PAYSTAGE_CENSUS_PUBLISHED",
+  "PAYSTAGE_CATALOGUE",
+  "PAYSTAGE_CHECKED_SELLERS_GENERATED",
 ]);
 
 function walk(dir, out = []) {

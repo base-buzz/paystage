@@ -1,0 +1,129 @@
+/**
+ * The two things #498 must never lose:
+ *
+ *   1. an even-length median averages the two middles — the exact 3,142-vs-3,144 case;
+ *   2. a disagreement between the published figure and the raw rows exits **10**, not 0.
+ *
+ * Run with `node --test scripts/derive-census.test.mjs` (also wired into `ci-local` and `ci.yml`).
+ */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  compareCensus,
+  deriveCheckedSellersCensus,
+  deriveSupplyCensus,
+  median,
+  upperMiddle,
+} from "./lib/census.mjs";
+
+const HERE = import.meta.dirname;
+
+test("an even-length median averages the two middles: 3,140 + 3,144 = 3,142, not the upper middle 3,144", () => {
+  assert.equal(median([3140, 3144]), 3142);
+  assert.equal(median([3140, 3144], { round: true }), 3142);
+  // The regression this row exists for: the old expression returns the wrong answer, and a test that
+  // only checked the average would not show which bug was being avoided.
+  assert.equal(upperMiddle([3140, 3144]), 3144);
+
+  const probe = {
+    verifiedOn: "2026-11-27",
+    rows: [
+      { host: "a.example", resource: "https://a.example/x", challenge_header_bytes: 3140 },
+      { host: "b.example", resource: "https://b.example/x", challenge_header_bytes: 3144 },
+    ],
+  };
+  const derived = deriveCheckedSellersCensus(probe);
+  assert.equal(derived.headerBytes.median, 3142);
+  assert.equal(derived.headerBytes.measured, 2);
+});
+
+test("the supply median follows the same rule when the sample length is even", () => {
+  const snapshot = {
+    measured_at: "2026-11-27T00:00:00.000Z",
+    source: "https://example.test/discovery/resources",
+    total_advertised: 2,
+    payees: 1,
+    items: [
+      { resource: "https://a.example/x", network: "eip155:8453", amount: "3140000", payee: "0xabc", screened: "clear-of-lists" },
+      { resource: "https://a.example/y", network: "eip155:8453", amount: "3144000", payee: "0xabc", screened: "clear-of-lists" },
+    ],
+  };
+  const derived = deriveSupplyCensus(snapshot);
+  assert.ok(Math.abs(derived.medianAskUsdc - 3.142) < 1e-12);
+  assert.ok(Math.abs(derived.medianAskUsdc - 3.144) > 1e-3);
+  assert.equal(derived.accepts, 2);
+  assert.equal(derived.payees, 1);
+});
+
+test("compareCensus marks a 3,144 published median as disagreeing with rows that say 3,142", () => {
+  const derived = { headerBytes: { measured: 2, median: 3142 } };
+  const rows = compareCensus(derived, { headerBytes: { measured: 2, median: 3144 } }, "checked.");
+  const medianRow = rows.find((row) => row.statistic === "checked.headerBytes.median");
+  assert.ok(medianRow);
+  assert.equal(medianRow.agree, false);
+  assert.equal(medianRow.published, 3144);
+  assert.equal(medianRow.derived, 3142);
+});
+
+test("the check exits 10 when the published median disagrees with the raw rows", () => {
+  const dir = mkdtempSync(join(tmpdir(), "derive-census-test-"));
+  try {
+    const snapshotPath = join(dir, "2026-11-27.json");
+    const snapshot = {
+      measured_at: "2026-11-27T00:00:00.000Z",
+      source: "https://example.test/discovery/resources",
+      total_advertised: 2,
+      rows: 2,
+      payees: 1,
+      networks: ["eip155:8453"],
+      by_screening: { "clear-of-lists": 2 },
+      items: [
+        { resource: "https://a.example/x", network: "eip155:8453", amount: "3140000", payee: "0xabc", screened: "clear-of-lists" },
+        { resource: "https://a.example/y", network: "eip155:8453", amount: "3144000", payee: "0xabc", screened: "clear-of-lists" },
+      ],
+    };
+    writeFileSync(snapshotPath, JSON.stringify(snapshot));
+
+    const derived = deriveSupplyCensus(snapshot);
+    derived.snapshot = "2026-11-27.json";
+    const published = {
+      snapshot: "2026-11-27.json",
+      measuredAt: derived.measuredAt,
+      source: derived.source,
+      supply: { ...derived, medianAskUsdc: 3144 },
+    };
+    const censusPath = join(dir, "census.generated.json");
+    writeFileSync(censusPath, JSON.stringify(published));
+    const cataloguePath = join(dir, "catalogue.json");
+    writeFileSync(
+      cataloguePath,
+      JSON.stringify({
+        snapshot: "2026-11-27.json",
+        rows: derived.accepts,
+        payees: derived.payees,
+        totalAdvertised: derived.totalAdvertised,
+      }),
+    );
+
+    const result = spawnSync("node", [join(HERE, "derive-census.mjs"), "--supply-only"], {
+      cwd: join(HERE, ".."),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PAYSTAGE_SUPPLY_FILE: snapshotPath,
+        PAYSTAGE_CENSUS_PUBLISHED: censusPath,
+        PAYSTAGE_CATALOGUE: cataloguePath,
+      },
+    });
+    assert.equal(result.status, 10, `expected exit 10, got ${result.status}\n${result.stdout}\n${result.stderr}`);
+    assert.match(result.stderr, /supply\.medianAskUsdc/);
+    assert.match(result.stderr, /3,144/);
+    assert.match(result.stderr, /3\.142/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

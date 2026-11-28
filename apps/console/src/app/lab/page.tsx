@@ -4,6 +4,7 @@ import { DemandSourcesPanel } from "@/components/DemandSourcesPanel";
 import { MarketDemandPanel } from "@/components/MarketDemandPanel";
 import { MarketMovementPanel } from "@/components/MarketMovementPanel";
 import { BAZAAR_DEMAND } from "@/lib/bazaar-demand";
+import CENSUS from "@/lib/census.generated.json";
 import { MarketSupplyPanel } from "@/components/MarketSupplyPanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { groupByChannel } from "@/lib/channel-counts";
@@ -234,8 +235,11 @@ type SupplyRow = MarketSupplyRow & {
   resources?: number | string | null;
   accepts?: number | string | null;
   hosts?: number | string | null;
-  median_price_usdc?: number | string | null;
-  p90_price_usdc?: number | string | null;
+  /*
+   * `median_price_usdc` / `p90_price_usdc` are deliberately absent: the database row still carries them for the collector's
+   * own use, but the page must not read a stored copy of a derived figure (#498). The supply headline takes its median and
+   * p90 from `census.generated.json`, which `scripts/derive-census.mjs` checks against the raw rows.
+   */
   top_payees?: unknown;
   networks?: Record<string, number>;
 };
@@ -371,7 +375,17 @@ export default async function LabPage() {
   const marketSeriesReason = supplyMarket.reason ?? demandMarket.reason;
   const marketSeries =
     marketSeriesReason === null ? buildMarketSeries({ supply: supplyMarket.rows, demand: demandMarket.rows }) : null;
-  const latestSupply = supplyMarket.rows[0] ?? null;
+  /*
+   * The supply headline is the committed census snapshot, not the database row. `/lab` used to read
+   * `market_supply.median_price_usdc` — a value the ops collector computed and stored beside the raw rows — so a bug in
+   * that one median (2026-11-27: 3,144 where the rows say 3,142) reached the page with nothing to compare it against.
+   * The snapshot is now derived from the rows by `scripts/lib/census.mjs`, committed, and checked by
+   * `scripts/derive-census.mjs`; the database still supplies the 30-day series and the payee panel below.
+   */
+  const supplyCensus = CENSUS.supply;
+  const dateOfCensus = CENSUS.snapshot.replace(/\.json$/, "");
+  const usdc = (value: number | null) =>
+    value === null ? "\u2014" : value.toLocaleString("en-US", { maximumFractionDigits: 6 });
 
   const today = new Date().toISOString().slice(0, 10);
   const measured = data.filter((p) => p.series.length > 0);
@@ -457,39 +471,27 @@ export default async function LabPage() {
           What sellers advertise
         </h2>
 
-        {latestSupply ? (
-          <p style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6 }}>
-            <strong>{Number(latestSupply.resources).toLocaleString("en-US")}</strong> resources across{" "}
-            <strong>{Number(latestSupply.accepts).toLocaleString("en-US")}</strong> accepts, from{" "}
-            <strong>{Number(latestSupply.payees).toLocaleString("en-US")}</strong> distinct payees on{" "}
-            {Number(latestSupply.hosts).toLocaleString("en-US")} hosts
-            {latestSupply.median_price_usdc != null ? (
-              <>
-                {" "}
-                · median ask <strong>{Number(latestSupply.median_price_usdc).toLocaleString("en-US")} USDC</strong>, p90{" "}
-                {Number(latestSupply.p90_price_usdc ?? 0).toLocaleString("en-US")}
-              </>
-            ) : null}
-            . Read {latestSupply.run_date}.{" "}
-            {/*
-              #483: the denominator is ours, and it is smaller than a public one. x402scan paginates 6,200 settlement
-              recipients while this row counts payees that list a resource — a resource-side sample cannot see a recipient
-              who never advertises one. Saying 1,394 next to 6,200 without this sentence is the credibility failure we
-              spend the rest of this page catching.
-            */}
-            <em>
-              This count is resource-side: a payee appears here only if it lists something in the catalogue, so a recipient
-              that settles on chain without advertising is invisible to it — x402scan&apos;s 6,200 settlement recipients and this
-              figure measure different populations. Their top-ten average ask, $0.0147, sits beside our median $0.0100: two
-              methods, same order of magnitude.
-            </em>{" "}
-            A catalogue entry is a seller&apos;s claim, not a probe of that seller — we have not paid these endpoints.
-          </p>
-        ) : (
-          <p style={{ marginTop: 12, fontSize: 14, opacity: 0.8 }}>
-            No catalogue reading stored{supplyMarket.reason ? ` — ${supplyMarket.reason}` : ""}. Half the market picture is missing; the demand panel below is unaffected.
-          </p>
-        )}
+        <p style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6 }}>
+          <strong>{supplyCensus.resources.toLocaleString("en-US")}</strong> resources across{" "}
+          <strong>{supplyCensus.accepts.toLocaleString("en-US")}</strong> accepts, from{" "}
+          <strong>{supplyCensus.payees.toLocaleString("en-US")}</strong> distinct payees on{" "}
+          {supplyCensus.hosts.toLocaleString("en-US")} hosts · median ask{" "}
+          <strong>{usdc(supplyCensus.medianAskUsdc)} USDC</strong>, p90 {usdc(supplyCensus.p90AskUsdc)}. Read{" "}
+          {dateOfCensus}.{" "}
+          {/*
+            #483: the denominator is ours, and it is smaller than a public one. x402scan paginates 6,200 settlement
+            recipients while this row counts payees that list a resource — a resource-side sample cannot see a recipient
+            who never advertises one. Saying 1,394 next to 6,200 without this sentence is the credibility failure we
+            spend the rest of this page catching.
+          */}
+          <em>
+            This count is resource-side: a payee appears here only if it lists something in the catalogue, so a recipient
+            that settles on chain without advertising is invisible to it — x402scan&apos;s 6,200 settlement recipients and this
+            figure measure different populations. Their top-ten average ask sits beside our median: two methods, same
+            order of magnitude.
+          </em>{" "}
+          A catalogue entry is a seller&apos;s claim, not a probe of that seller — we have not paid these endpoints.
+        </p>
 
         <MarketSupplyPanel rows={supplyMarket.rows} reason={supplyMarket.reason} />
 

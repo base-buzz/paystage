@@ -26,6 +26,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { median } from "./lib/census.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_JSON = "/work/ops/docs/state/checked-sellers-probe.json";
@@ -250,9 +251,9 @@ function fromProbeJson(path) {
   const headerBytes = {
     measured: headerSizes.length,
     min: headerSizes[0] ?? null,
-    median: headerSizes.length === 0 ? null : headerSizes.length % 2 === 1
-      ? headerSizes[(headerSizes.length - 1) / 2]
-      : Math.round((headerSizes[headerSizes.length / 2 - 1] + headerSizes[headerSizes.length / 2]) / 2),
+    /* #498: the even-length rule lives in `scripts/lib/census.mjs`, once, so the published 3,142 and the check that
+       verifies it cannot disagree about how a median is computed. */
+    median: median(headerSizes, { round: true }),
     max: headerSizes.at(-1) ?? null,
     limit: 8192,
     oversize,
