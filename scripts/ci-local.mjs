@@ -328,6 +328,8 @@ try {
     "check-client-manifests.mjs",
     "check-agent-tool-parity.mjs --live",
     "gen-lists-manifest.mjs --check",
+    // #528: the origin table on /state-of-x402 is derived from the classifier rows, so a stale generated copy is red.
+    "gen-origin-categories.mjs --check",
     // The Bazaar snapshot's source lives on the ops volume, so this one runs only where that volume is mounted and
     // exits 2 (not silently green) when it is not — GitHub's checkout has no /work/ops, so it stays out of ci.yml.
     "gen-bazaar-demand.mjs --check",

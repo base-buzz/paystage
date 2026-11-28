@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "../landing.css";
 import Link from "next/link";
 import CENSUS from "@/lib/census.generated.json";
+import ORIGINS from "@/lib/origin-categories.generated.json";
 import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { supplyMethodSentence } from "@/lib/census-method";
 
@@ -26,6 +27,15 @@ import { supplyMethodSentence } from "@/lib/census-method";
  * absence of a match against the cited lists — not a clean bill of health.
  */
 const supply = CENSUS.supply;
+const origin = ORIGINS;
+const spendControl =
+  origin.byCategory.find((category) => category.slug === "agent-spend-control") ?? {
+    slug: "agent-spend-control",
+    label: "Sells or gates agent spend",
+    note: "",
+    count: 0,
+    share: 0,
+  };
 const count = (value: number | null) => (value === null ? "—" : value.toLocaleString("en-US"));
 const SUPPLY = [
   { value: count(supply.totalAdvertised), label: "resources advertised", note: "PayAI's public discovery endpoint" },
@@ -90,6 +100,75 @@ export default function StateOfX402() {
         <strong>{count(supply.solanaAccepts)} accepts are on Solana</strong> and {count(supply.bareLabelAccepts)} use a bare <code>base</code> label instead of a CAIP-2 identifier, so a
         large share of this market sits outside what an EVM-and-CAIP-2 policy can express at all.
       </p>
+
+      <h2>What the origins sell</h2>
+      <p>
+        The catalogue above counts endpoints. This counts the organisations behind them: all {count(origin.denominator)}{" "}
+        origins in the sweep, classified by the title each one publishes. {count(origin.classified)} of{" "}
+        {count(origin.denominator)} were classified ({(origin.coverage * 100).toFixed(1)}%) on {origin.date}.
+      </p>
+      {origin.publishable ? (
+        <>
+          <table className="lp-table">
+            <thead>
+              <tr>
+                <th>category</th>
+                <th>origins</th>
+                <th>share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {origin.byCategory.map((category) => (
+                <tr key={category.slug}>
+                  <td>
+                    {category.label}
+                    <br />
+                    <span className="sx-stat-note">{category.note}</span>
+                  </td>
+                  <td>{count(category.count)}</td>
+                  <td>{(category.share * 100).toFixed(1)}%</td>
+                </tr>
+              ))}
+              {origin.unclassified > 0 ? (
+                <tr>
+                  <td>
+                    Unclassified
+                    <br />
+                    <span className="sx-stat-note">no batch placed this row; rerunning retries it</span>
+                  </td>
+                  <td>{count(origin.unclassified)}</td>
+                  <td>{((origin.unclassified / origin.denominator) * 100).toFixed(1)}%</td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+          <p>
+            <strong>
+              {count(spendControl.count)} origins sell or gate how agents spend.
+            </strong>{" "}
+            That category is deliberately narrow: the title has to name spending, a budget, spend limits or a treasury
+            desk. Generic payment gateways, pay-per-call APIs, preflight checks and wallet trust sit in the platform
+            category instead, so {count(spendControl.count)} is a floor on spend-related services, not a ceiling. It is{" "}
+            {(spendControl.share * 100).toFixed(1)}% of the sweep.
+          </p>
+          <p>
+            <strong>Method.</strong> Each origin was classified from its published title alone by{" "}
+            <code>{origin.model}</code>, in batches of {origin.batchSize}, with a fixed taxonomy of{" "}
+            {origin.byCategory.length} categories. This
+            is classification, not judgement: the model was not asked whether a service works, is safe, or is worth
+            paying for, and its confidence was not used to exclude a row. Titles are untrusted data and were not
+            executed. A row the classifier could not place would be published as <code>unclassified</code>; the
+            coverage figure above is the share that were placed.
+          </p>
+        </>
+      ) : (
+        <p>
+          <strong>No distribution is published.</strong> Only {count(origin.classified)} of {count(origin.denominator)}{" "}
+          origins were classified ({(origin.coverage * 100).toFixed(1)}%), below the {origin.threshold * 100}%
+          threshold set before the run. A distribution built on a fifth of the data is not worth publishing; the
+          coverage failure is the finding.
+        </p>
+      )}
 
       <h2>Method</h2>
       <p>

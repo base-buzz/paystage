@@ -20,6 +20,7 @@ import {
   median,
   upperMiddle,
 } from "./lib/census.mjs";
+import { PUBLISH_THRESHOLD, deriveOriginCensus } from "./lib/origin-categories.mjs";
 
 const HERE = import.meta.dirname;
 
@@ -198,3 +199,44 @@ test("the check exits 10 when the published POST-only count or price-shape map d
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/**
+ * #528: the drop condition is arithmetic. Under 80% coverage the derived reading must say `publishable: false`, so the
+ * page renders the coverage failure instead of a distribution — not a table with a polite caveat.
+ */
+test("origin coverage under the 80% threshold is not publishable, and the counts still add up", () => {
+  const rows = [];
+  for (let i = 0; i < 7; i += 1) {
+    rows.push({ url: `https://a${i}.example`, title: `Search API ${i}`, category: "search-web-retrieval" });
+  }
+  for (let i = 0; i < 3; i += 1) {
+    rows.push({ url: `https://u${i}.example`, title: `Unknown ${i}`, category: "unclassified" });
+  }
+  const derived = deriveOriginCensus({
+    date: "2026-11-28",
+    model: "test-model",
+    method: { batchSize: 10 },
+    rows,
+  });
+  assert.equal(derived.denominator, 10);
+  assert.equal(derived.classified, 7);
+  assert.equal(derived.unclassified, 3);
+  assert.equal(derived.coverage, 0.7);
+  assert.equal(derived.publishable, false);
+  assert.equal(derived.threshold, PUBLISH_THRESHOLD);
+  assert.equal(derived.byCategory.reduce((sum, category) => sum + category.count, 0), derived.classified);
+});
+
+test("an origin in a category outside the taxonomy is an error, not silently counted as other", () => {
+  assert.throws(
+    () =>
+      deriveOriginCensus({
+        date: "2026-11-28",
+        model: "test-model",
+        method: { batchSize: 10 },
+        rows: [{ url: "https://x.example", title: "x", category: "made-up-category" }],
+      }),
+    /outside the taxonomy/,
+  );
+});
+

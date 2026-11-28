@@ -36,9 +36,11 @@ import {
   compareCensus,
   sameNumber,
 } from "./lib/census.mjs";
+import { deriveOriginCensus } from "./lib/origin-categories.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OPS_SUPPLY_DIR = "/work/ops/docs/state/supply";
+const OPS_STATE_DIR = "/work/ops/docs/state";
 const FIXTURE_SUPPLY_DIR = join(ROOT, "scripts/fixtures/supply");
 const FIXTURE_CHECKED = join(ROOT, "scripts/fixtures/checked-sellers-probe-2026-11-27.json.gz");
 const OPS_CHECKED_DIR = "/work/ops/docs/state";
@@ -46,6 +48,8 @@ const CENSUS_PUBLISHED = process.env.PAYSTAGE_CENSUS_PUBLISHED ?? join(ROOT, "ap
 const CATALOGUE = process.env.PAYSTAGE_CATALOGUE ?? join(ROOT, "apps/console/src/lib/catalogue.json");
 const CHECKED_PUBLISHED =
   process.env.PAYSTAGE_CHECKED_SELLERS_GENERATED ?? join(ROOT, "apps/console/src/lib/checked-sellers.generated.json");
+const ORIGIN_PUBLISHED =
+  process.env.PAYSTAGE_ORIGIN_GENERATED ?? join(ROOT, "apps/console/src/lib/origin-categories.generated.json");
 const supplyOnly = process.argv.includes("--supply-only");
 
 function fail(code, message) {
@@ -93,6 +97,33 @@ function checkedSource(publishedChecked) {
   return null;
 }
 
+/** The classifier run the published origin table was built from, matched by its `date`. */
+function originSource(publishedOrigin) {
+  if (process.env.PAYSTAGE_ORIGINS_CLASSIFIED) return process.env.PAYSTAGE_ORIGINS_CLASSIFIED;
+  const date = publishedOrigin?.date;
+  if (typeof date === "string") {
+    const ops = join(OPS_STATE_DIR, `origins-classified-${date}.json`);
+    if (existsSync(ops)) return ops;
+    const fixture = join(ROOT, "scripts/fixtures", `origins-classified-${date}.json.gz`);
+    if (existsSync(fixture)) return fixture;
+  }
+  const newestOps = existsSync(OPS_STATE_DIR)
+    ? readdirSync(OPS_STATE_DIR)
+        .filter((name) => /^origins-classified-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+        .sort()
+        .at(-1)
+    : null;
+  if (newestOps) return join(OPS_STATE_DIR, newestOps);
+  const fixtureDir = join(ROOT, "scripts/fixtures");
+  const newestFixture = existsSync(fixtureDir)
+    ? readdirSync(fixtureDir)
+        .filter((name) => /^origins-classified-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(name))
+        .sort()
+        .at(-1)
+    : null;
+  return newestFixture ? join(fixtureDir, newestFixture) : null;
+}
+
 function formatValue(value) {
   if (value === undefined) return "(missing)";
   if (value === null) return "null";
@@ -118,13 +149,16 @@ function printRows(rows) {
 let publishedCensus;
 let catalogue;
 let publishedChecked;
+let publishedOrigin;
 let supplySnapshot;
 let supplySourcePath;
 let checkedProbe;
+let originSnapshot;
 try {
   publishedCensus = readJson(CENSUS_PUBLISHED);
   catalogue = readJson(CATALOGUE);
   publishedChecked = supplyOnly ? null : readJson(CHECKED_PUBLISHED);
+  publishedOrigin = readJson(ORIGIN_PUBLISHED);
   supplySourcePath = supplySource();
   supplySnapshot = readJson(supplySourcePath);
   const source = supplyOnly ? null : checkedSource(publishedChecked);
@@ -132,12 +166,18 @@ try {
     fail(2, "derive-census: no checked-seller probe source — cannot verify the /lists median");
   }
   checkedProbe = source === null ? null : readJson(source);
+  const originPath = originSource(publishedOrigin);
+  if (originPath === null) {
+    fail(2, "derive-census: no origin classifier run and no committed fixture — cannot verify the origin table");
+  }
+  originSnapshot = readJson(originPath);
 } catch (error) {
   fail(2, `derive-census: a source is unreadable — ${error instanceof Error ? error.message : String(error)}`);
 }
 
 let derivedSupply;
 let derivedChecked;
+let derivedOrigin;
 try {
   derivedSupply = deriveSupplyCensus(supplySnapshot);
   /**
@@ -147,6 +187,7 @@ try {
    */
   derivedSupply.snapshot = basename(supplySourcePath).replace(/\.gz$/, "");
   derivedChecked = checkedProbe === null ? null : deriveCheckedSellersCensus(checkedProbe);
+  derivedOrigin = deriveOriginCensus(originSnapshot);
 } catch (error) {
   fail(2, `derive-census: the raw rows cannot be derived — ${error instanceof Error ? error.message : String(error)}`);
 }
@@ -191,6 +232,21 @@ if (derivedChecked !== null && publishedChecked !== null) {
   });
 }
 
+/**
+ * #528: the origin-category table is a census figure too. Its denominator, coverage, publish/drop decision and every
+ * per-category count are re-derived from the classifier rows. A table that says "21 sell or gate agent spend" fails
+ * here if the rows say 20.
+ */
+rows.push(...compareCensus(derivedOrigin, publishedOrigin, "origin."));
+rows.push({
+  statistic: "origin.categorySum",
+  published: publishedOrigin?.classified,
+  derived: derivedOrigin.byCategory.reduce((sum, category) => sum + category.count, 0),
+  agree:
+    publishedOrigin?.classified ===
+    derivedOrigin.byCategory.reduce((sum, category) => sum + category.count, 0),
+});
+
 printRows(rows);
 
 const disagreements = rows.filter((row) => !row.agree);
@@ -199,7 +255,7 @@ if (disagreements.length > 0) {
   for (const row of disagreements) {
     console.error(`  ${row.statistic}: published ${formatValue(row.published)}, rows say ${formatValue(row.derived)}`);
   }
-  console.error("  regenerate with `node scripts/gen-catalogue-snapshot.mjs` (supply) or `node scripts/gen-checked-sellers.mjs` (checked)");
+  console.error("  regenerate with `node scripts/gen-catalogue-snapshot.mjs` (supply), `node scripts/gen-checked-sellers.mjs` (checked) or `node scripts/gen-origin-categories.mjs` (origins)");
   process.exit(10);
 }
 

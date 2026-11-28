@@ -33,6 +33,12 @@ const INTERNAL = new Set([
   "PAYSTAGE_CENSUS_PUBLISHED",
   "PAYSTAGE_CATALOGUE",
   "PAYSTAGE_CHECKED_SELLERS_GENERATED",
+  /**
+   * #528 test/ops overrides, same rule as the census overrides above: `PAYSTAGE_ORIGINS_CLASSIFIED` points the checker
+   * at a classifier run, `PAYSTAGE_ORIGIN_GENERATED` at a different published copy, and neither is read by the app.
+   */
+  "PAYSTAGE_ORIGINS_CLASSIFIED",
+  "PAYSTAGE_ORIGIN_GENERATED",
 ]);
 
 function walk(dir, out = []) {
