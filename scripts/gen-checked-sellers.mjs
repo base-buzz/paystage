@@ -26,7 +26,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { median } from "./lib/census.mjs";
+import { derivePriceShapeSummary, median } from "./lib/census.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_JSON = "/work/ops/docs/state/checked-sellers-probe.json";
@@ -147,6 +147,8 @@ function finalize(snapshot) {
     /** The published method split (#466), derived from the probe's own per-resource method counts. Null when the
      * source run did not record it, in which case the page says it is not recorded rather than inventing a count. */
     methodSplit: snapshot.methodSplit ?? null,
+    /** The price-shape census (#466): per-shape counts from each row's decoded challenge, plus the unknown rows. */
+    priceShapes: snapshot.priceShapes ?? null,
     dialectSplit: snapshot.dialectSplit ?? null,
     /** Both denominators (#499): resources and hosts. One host can carry 29 of the 100 resources. */
     denominators: snapshot.denominators ?? null,
@@ -309,6 +311,8 @@ function fromProbeJson(path) {
       tail: data.aggregate?.tail,
     },
     methodSplit,
+    /* #466: re-decode each row's own challenge with the shared extractor; the page's shape map is this object, not prose. */
+    priceShapes: derivePriceShapeSummary(rows),
     rows: [...hosts]
       .sort((left, right) => right.calls30d - left.calls30d || left.host.localeCompare(right.host))
       .slice(0, named),

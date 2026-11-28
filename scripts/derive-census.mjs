@@ -10,9 +10,11 @@
  * This script checks both census surfaces:
  *
  *   supply   `/state-of-x402` and `/lab` — resources, accepts, payees, hosts, networks, screening, Base/Solana/bare
- *            accepts, median ask, p90 ask, top-10 concentration. Raw source: the newest ops supply snapshot's `items[]`.
- *   checked  `/lists` — header-byte min/median/max, oversize count and both resource/host denominators. Raw source: the
- *            checked-seller probe's `rows[].challenge_header_bytes`.
+ *            accepts, median ask, p90 ask, top-10 concentration, the row schema and whether a method is recorded. Raw
+ *            source: the newest ops supply snapshot's `items[]`.
+ *   checked  `/lists` — header-byte min/median/max, oversize count, both resource/host denominators, the GET/POST method
+ *            split (#466) and the price-shape map with its unknown rows (#466). Raw source: the checked-seller probe's
+ *            `rows[]` challenge headers.
  *
  * `node scripts/derive-census.mjs` prints `statistic · published · derived · agree`.
  *
@@ -138,7 +140,12 @@ let derivedSupply;
 let derivedChecked;
 try {
   derivedSupply = deriveSupplyCensus(supplySnapshot);
-  derivedSupply.snapshot = basename(supplySourcePath);
+  /**
+   * The fixture is the same snapshot, gzipped — so the name must be compared without its compression suffix. CI reads
+   * `2026-11-24.json.gz` while a developer's volume holds `2026-11-24.json`, and treating those as different snapshots made the check fail on
+   * the file extension rather than on a number.
+   */
+  derivedSupply.snapshot = basename(supplySourcePath).replace(/\.gz$/, "");
   derivedChecked = checkedProbe === null ? null : deriveCheckedSellersCensus(checkedProbe);
 } catch (error) {
   fail(2, `derive-census: the raw rows cannot be derived — ${error instanceof Error ? error.message : String(error)}`);
@@ -163,6 +170,13 @@ rows.push(
 if (derivedChecked !== null && publishedChecked !== null) {
   rows.push(...compareCensus(derivedChecked.headerBytes, publishedChecked.headerBytes, "checked."));
   rows.push(...compareCensus(derivedChecked.denominators, publishedChecked.denominators, "checked."));
+  /**
+   * #466: the method split and the price-shape map are census figures too. The POST-only count is derived per row from
+   * `method_that_402s`, and the shape map re-decodes each `payment-required` challenge with the shared extractor — so a
+   * page that says "22 POST-only" or "96 read at accepts[0].amount" goes red here if the rows stop saying it.
+   */
+  rows.push(...compareCensus(derivedChecked.methodSplit, publishedChecked.methodSplit, "checked.methodSplit."));
+  rows.push(...compareCensus(derivedChecked.priceShapes, publishedChecked.priceShapes, "checked.priceShapes."));
   rows.push({
     statistic: "checked.headerBytes.oversizeCount",
     published: Array.isArray(publishedChecked.headerBytes?.oversize) ? publishedChecked.headerBytes.oversize.length : undefined,

@@ -185,6 +185,8 @@ if (reason === null) {
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
+  /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
+  runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
   runFast("npm run build", "npm", ["run", "build", "--silent"], ROOT);
   for (const dir of readdirSync(join(ROOT, "packages"), { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
@@ -316,6 +318,7 @@ try {
   }
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
+  run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [

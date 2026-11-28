@@ -84,6 +84,18 @@ export interface CheckedSellersSnapshot {
     postOnlyFirstStatus: Record<string, number>;
   } | null;
   /**
+   * The price-shape map (#466): each decoded challenge's price path, counted by the shared extractor, plus the rows whose
+   * price matched no known shape. Null when the source run did not carry the raw challenges, so the page says the map
+   * was not recorded rather than printing an empty one. `shapes` always carries every documented shape, zero included.
+   */
+  priceShapes: {
+    measured: number;
+    shapes: Record<string, number>;
+    compared: number;
+    matched: number;
+    unknown: { host: string; resource: string; reason: string }[];
+  } | null;
+  /**
    * The challenge composition (#495), counted per resource from the probe rows: which x402 dialect each answered. `none` are
    * the resources that answered no challenge at all, named with the status each returned. Null when the run did not record it.
    */
@@ -195,8 +207,29 @@ export function checkedSellersMethodSplit(snapshot: CheckedSellersSnapshot): str
   return `${formatCount(split.post)} of ${formatCount(split.answered)} resources answer only on POST${statusPhrase}; either way a GET-only client gets no price.`;
 }
 
-/** The run-level summaries above the table; each is built from the record, so a changed record changes the sentence. */
-export function checkedSellersSummaries(snapshot: CheckedSellersSnapshot): string[] {
+/**
+ * The price-shape map in one sentence (#466), from the challenges the probe decoded.
+ *
+ * A reader who is told only "96 of 96 matched" cannot tell whether the extractor read a price or whether 96 rows all
+ * happened to be the one shape it knows. So this names every shape in the map — the observed ones and the documented
+ * ones that were not seen — and gives the unknown count its own number. An unknown row is named, never folded into a
+ * zero or dropped from the denominator.
+ */
+export function checkedSellersPriceShapes(snapshot: CheckedSellersSnapshot): string {
+  const shapes = snapshot.priceShapes;
+  if (!shapes || !Number.isFinite(shapes.measured) || shapes.measured <= 0) {
+    return "The price-shape map for this run was not recorded from the raw challenges, so the page does not publish it.";
+  }
+  const at = (id: string) => formatCount(shapes.shapes?.[id] ?? 0);
+  const unknownRows = (shapes.unknown ?? []).map((row) => row.host);
+  const named =
+    unknownRows.length === 0
+      ? ""
+      : ` The unknown ${unknownRows.length === 1 ? "row is" : "rows are"} ${unknownRows.join(", ")}.`;
+  return `Across ${formatCount(shapes.measured)} decoded challenges, ${at("accepts[0].amount")} put the price at accepts[0].amount, ${at("accepts[0].maxAmountRequired")} at the legacy accepts[0].maxAmountRequired, ${at("price (atomic)")} in a top-level price, ${at("price ($ display)")} as a $-prefixed display string, and ${at("absent")} carried no price at all. An atomic amount was read from ${formatCount(shapes.compared)} and equalled the advertised price in ${formatCount(shapes.matched)}; ${at("unknown")} matched no known shape and ${at("unknown") === "1" ? "is" : "are"} counted as unknown, not as $0.${named}`;
+}
+
+/** The run-level summaries above the table; each is built from the record, so a changed record changes the sentence. */export function checkedSellersSummaries(snapshot: CheckedSellersSnapshot): string[] {
   const { aggregate } = snapshot;
   const { sample, result } = aggregate;
   return [

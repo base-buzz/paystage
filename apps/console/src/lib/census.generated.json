@@ -86,8 +86,26 @@
         "hosts": 2
       }
     ],
+    "rowFields": [
+      "amount",
+      "asset",
+      "network",
+      "payee",
+      "price_note",
+      "resource",
+      "screened"
+    ],
+    "methods": {
+      "recorded": false,
+      "measured": 0,
+      "get": null,
+      "post": null,
+      "postOnly": null,
+      "denominator": 25585
+    },
     "notDerived": [
-      "totalAdvertised (the discovery endpoint's pagination total, read from the snapshot header)"
+      "totalAdvertised (the discovery endpoint's pagination total, read from the snapshot header)",
+      "request methods (no supply row carries a method field; see methods.recorded)"
     ]
   }
 }

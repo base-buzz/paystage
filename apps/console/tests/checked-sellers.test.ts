@@ -124,13 +124,35 @@ describe("the page names its verification date and method", () => {
     expect(html).not.toContain("no-price.example</td><td>0</td>");
   });
 
-  it("states the price's JSON path and that an unknown shape is not $0", () => {
+  it("states the price shape map and that an unknown shape is not $0", () => {
     const html = render(CHECKED_SELLERS);
-    expect(html).toContain("accepts[].amount");
-    expect(html).toContain("unknown");
-    expect(html).toContain("not");
+    expect(html).toContain("accepts[0].amount");
+    expect(html).toContain("accepts[0].maxAmountRequired");
+    expect(html).toContain("matched no known shape");
     expect(html).toContain("$0");
-    expect(html).toContain("left out of the price comparison");
+    expect(html).toContain("never");
+  });
+
+  it("names an unknown price shape instead of folding it into the denominator (#466)", () => {
+    const changed = snapshot();
+    changed.priceShapes = {
+      measured: 2,
+      shapes: {
+        "accepts[0].amount": 1,
+        "accepts[0].maxAmountRequired": 0,
+        "price (atomic)": 0,
+        "price ($ display)": 0,
+        absent: 0,
+        unknown: 1,
+      },
+      compared: 1,
+      matched: 1,
+      unknown: [{ host: "unknown.example", resource: "https://unknown.example/x", reason: "no shape matched" }],
+    };
+    const html = render(changed);
+    expect(html).toContain("Across 2 decoded challenges, 1 put the price at accepts[0].amount");
+    expect(html).toContain("1 matched no known shape");
+    expect(html).toContain("The unknown row is unknown.example.");
   });
 
   it("builds the method paragraph from the record's figures, not from typed numbers", () => {

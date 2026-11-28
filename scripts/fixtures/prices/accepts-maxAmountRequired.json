@@ -1,0 +1,9 @@
+{
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:8453",
+      "maxAmountRequired": "20000"
+    }
+  ]
+}

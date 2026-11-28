@@ -1,0 +1,8 @@
+{
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:8453"
+    }
+  ]
+}

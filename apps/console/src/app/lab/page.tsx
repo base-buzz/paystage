@@ -5,6 +5,8 @@ import { MarketDemandPanel } from "@/components/MarketDemandPanel";
 import { MarketMovementPanel } from "@/components/MarketMovementPanel";
 import { BAZAAR_DEMAND } from "@/lib/bazaar-demand";
 import CENSUS from "@/lib/census.generated.json";
+import { CHECKED_SELLERS } from "@/lib/checked-sellers";
+import { supplyMethodSentence } from "@/lib/census-method";
 import { MarketSupplyPanel } from "@/components/MarketSupplyPanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { groupByChannel } from "@/lib/channel-counts";
@@ -491,6 +493,10 @@ export default async function LabPage() {
             order of magnitude.
           </em>{" "}
           A catalogue entry is a seller&apos;s claim, not a probe of that seller — we have not paid these endpoints.
+        </p>
+
+        <p style={{ marginTop: 10, fontSize: 13, lineHeight: 1.65, opacity: 0.85 }}>
+          <strong>Request method.</strong> {supplyMethodSentence(supplyCensus, CHECKED_SELLERS.methodSplit)}
         </p>
 
         <MarketSupplyPanel rows={supplyMarket.rows} reason={supplyMarket.reason} />

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "../landing.css";
 import Link from "next/link";
 import CENSUS from "@/lib/census.generated.json";
+import { CHECKED_SELLERS } from "@/lib/checked-sellers";
+import { supplyMethodSentence } from "@/lib/census-method";
 
 /**
  * Issue 1 — the census, published with its method.
@@ -94,6 +96,9 @@ export default function StateOfX402() {
         Supply figures: one complete walk of PayAI&apos;s discovery endpoint on <strong>{CENSUS.snapshot.replace(".json", "")}</strong>, refreshed weekly, screened against the same lists
         the evaluator ships. The inventory is a catalogue read, not a probe of each seller — a listing is a claim, and the payee registry only accepts hosts
         whose 402 challenge we have read ourselves.
+      </p>
+      <p>
+        <strong>Request method.</strong> {supplyMethodSentence(supply, CHECKED_SELLERS.methodSplit)}
       </p>
       <p>
         Source: the official MCP Registry, queried in full and deduplicated by server name — 683 rows collapse to 348

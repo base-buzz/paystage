@@ -19,6 +19,8 @@
  *     behind `/lists`' "median 3,142".
  */
 
+import { PRICE_ABSENT, PRICE_SHAPES, PRICE_UNKNOWN, extractAtomicPrice } from "./price-shape.mjs";
+
 /** Keep only finite numbers; the raw rows contain strings, nulls and non-USDC amounts. */
 function finite(values) {
   return values.map(Number).filter((value) => Number.isFinite(value));
@@ -97,6 +99,31 @@ export function deriveSupplyCensus(snapshot) {
   let bareLabelAccepts = 0;
   let flagged = 0;
 
+  /**
+   * Request method (#466). The supply rows are discovery entries, and the 2026-11-24 fixture records no verb at all —
+   * `resource, network, asset, amount, price_note, payee, screened` and nothing else. So this is derived rather than
+   * assumed: if a future snapshot adds a method field, `recorded` flips and the counts below are computed from the rows,
+   * which means the page and the check move together instead of a hand-written "POST-only = 0" becoming a lie.
+   *
+   * A row counts as POST-only when the only method it records is `POST`; a row with a known `GET` is not. No field means
+   * `postOnly` is null, not 0: "we did not measure" and "we measured zero" are different sentences.
+   */
+  const METHOD_FIELDS = ["method", "request_method", "http_method", "verb", "method_that_402s"];
+  let methodRows = 0;
+  let getRows = 0;
+  let postRows = 0;
+  for (const row of rows) {
+    const field = METHOD_FIELDS.find(
+      (name) => typeof row?.[name] === "string" && row[name].trim() !== "",
+    );
+    if (field === undefined) continue;
+    methodRows += 1;
+    const value = row[field].trim().toUpperCase();
+    if (value.includes("GET")) getRows += 1;
+    else if (value === "POST" || value.includes("POST")) postRows += 1;
+  }
+  const rowFields = [...new Set(rows.flatMap((row) => Object.keys(row ?? {})))].sort();
+
   for (const row of rows) {
     const resource = String(row?.resource ?? "");
     if (resource) resources.add(resource);
@@ -165,7 +192,20 @@ export function deriveSupplyCensus(snapshot) {
     topTenAccepts,
     topTenShare: rows.length === 0 ? null : topTenAccepts / rows.length,
     topPayees,
-    notDerived: ["totalAdvertised (the discovery endpoint's pagination total, read from the snapshot header)"],
+    /** The field names the rows actually carry, so the page can show the schema it is speaking about. */
+    rowFields,
+    methods: {
+      recorded: methodRows > 0,
+      measured: methodRows,
+      get: methodRows > 0 ? getRows : null,
+      post: methodRows > 0 ? postRows : null,
+      postOnly: methodRows > 0 ? postRows : null,
+      denominator: rows.length,
+    },
+    notDerived: [
+      "totalAdvertised (the discovery endpoint's pagination total, read from the snapshot header)",
+      "request methods (no supply row carries a method field; see methods.recorded)",
+    ],
   };
 }
 
@@ -220,7 +260,83 @@ export function deriveCheckedSellersCensus(probe) {
       ).size,
       largestHost: largestHost ? [largestHost[0], largestHost[1]] : null,
     },
+    methodSplit: deriveMethodSplit(rows),
+    priceShapes: derivePriceShapeSummary(rows),
   };
+}
+
+/**
+ * Which verb produced the 402, counted per resource from the probe rows (#466).
+ *
+ * `method_that_402s` is the probe's own per-row answer: `GET` means a plain GET got the challenge, `POST` means only a
+ * POST did. A resource that answered no challenge has `none` and is not counted in `answered`; the page says so rather
+ * than folding it into GET. `postOnlyFirstStatus` counts what a GET got instead, which is the concrete cost of a
+ * GET-only crawler: 16 of the 22 returned 404 and 6 returned 405 on 2026-11-27, so a crawler counting 404s as "missing"
+ * understates the market.
+ */
+export function deriveMethodSplit(rows) {
+  let get = 0;
+  let post = 0;
+  const postOnlyFirstStatus = {};
+  for (const row of rows) {
+    const method = String(row?.method_that_402s ?? "").toUpperCase();
+    if (method === "GET") get += 1;
+    else if (method === "POST") {
+      post += 1;
+      if (row?.status === 402 && row?.firstStatus != null) {
+        const status = String(row.firstStatus);
+        postOnlyFirstStatus[status] = (postOnlyFirstStatus[status] ?? 0) + 1;
+      }
+    }
+  }
+  return { get, post, answered: get + post, postOnlyFirstStatus };
+}
+
+/**
+ * The price-shape census (#466): decode each row's own challenge, run the shared extractor, and count what it read.
+ *
+ * `compared` is the number of challenges from which an atomic amount was read; `matched` is how many of those equal the
+ * `advertisedPriceAtomic` the catalogue listed. An `unknown` row is named, never dropped: the page can then say which
+ * resources the extractor could not read instead of publishing a comparison rate over a denominator it shrank secretly.
+ * Rows with no `payment-required` header are not challenges and are not counted as `absent` prices.
+ */
+export function derivePriceShapeSummary(rows) {
+  const shapes = {};
+  for (const shape of PRICE_SHAPES) shapes[shape.id] = 0;
+  shapes[PRICE_ABSENT] = 0;
+  shapes[PRICE_UNKNOWN] = 0;
+  let measured = 0;
+  let compared = 0;
+  let matched = 0;
+  const unknown = [];
+
+  for (const row of rows) {
+    const header = row?.challenge_headers?.["payment-required"];
+    if (typeof header !== "string" || header.trim() === "") continue;
+    let payload;
+    try {
+      payload = JSON.parse(Buffer.from(header, "base64").toString("utf8"));
+    } catch {
+      measured += 1;
+      shapes[PRICE_UNKNOWN] += 1;
+      unknown.push({ host: String(row?.host ?? ""), resource: String(row?.resource ?? ""), reason: "challenge is not decodable JSON" });
+      continue;
+    }
+    measured += 1;
+    const result = extractAtomicPrice(payload);
+    shapes[result.shape] = (shapes[result.shape] ?? 0) + 1;
+    if (result.atomic === null) {
+      if (result.shape === PRICE_UNKNOWN) {
+        unknown.push({ host: String(row?.host ?? ""), resource: String(row?.resource ?? ""), reason: "no shape matched" });
+      }
+      continue;
+    }
+    compared += 1;
+    const advertised = String(row?.advertisedPriceAtomic ?? "");
+    if (advertised !== "" && result.atomic === advertised) matched += 1;
+  }
+
+  return { measured, shapes, compared, matched, unknown };
 }
 
 /** Numeric equality that does not make a float representation difference look like drift. */

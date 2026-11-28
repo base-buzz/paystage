@@ -9,6 +9,7 @@ import {
   checkedSellersMethod,
   checkedSellersMethodSplit,
   checkedSellersOversize,
+  checkedSellersPriceShapes,
   checkedSellersSummaries,
   formatCheckedCalls,
   priceMatchLabel,
@@ -117,8 +118,9 @@ export function CheckedSellersPanel({ snapshot = CHECKED_SELLERS }: { snapshot?:
       </table>
 
       <p className="lp-list-caption">
-        Prices are read from <code>accepts[].amount</code>. A resource whose price shape we do not recognise is{" "}
-        <strong>unknown</strong>, not <code>$0</code>: it is left out of the price comparison rather than counted as free.
+        <strong>Price shapes.</strong> {checkedSellersPriceShapes(snapshot)} The shape map is pinned by one fixture per
+        shape in <code>scripts/fixtures/prices/</code>; a resource whose price matches none stays{" "}
+        <strong>unknown</strong>, never <code>$0</code>.
       </p>
 
       {view.withheld > 0 ? (

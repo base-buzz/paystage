@@ -46,6 +46,20 @@
       "405": 6
     }
   },
+  "priceShapes": {
+    "measured": 96,
+    "shapes": {
+      "accepts[0].amount": 96,
+      "accepts[0].maxAmountRequired": 0,
+      "price (atomic)": 0,
+      "price ($ display)": 0,
+      "absent": 0,
+      "unknown": 0
+    },
+    "compared": 96,
+    "matched": 96,
+    "unknown": []
+  },
   "dialectSplit": {
     "v2": 96,
     "legacy": 0,

@@ -6,10 +6,11 @@
  *
  * Run with `node --test scripts/derive-census.test.mjs` (also wired into `ci-local` and `ci.yml`).
  */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -123,6 +124,76 @@ test("the check exits 10 when the published median disagrees with the raw rows",
     assert.match(result.stderr, /supply\.medianAskUsdc/);
     assert.match(result.stderr, /3,144/);
     assert.match(result.stderr, /3\.142/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the check exits 10 when the published POST-only count or price-shape map drifts (#466)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "derive-census-shapes-"));
+  try {
+    const supplyPath = join(HERE, "fixtures/supply/2026-11-24.json.gz");
+    const probePath = join(HERE, "fixtures/checked-sellers-probe-2026-11-27.json.gz");
+    const supply = JSON.parse(gunzipSync(readFileSync(supplyPath)).toString("utf8"));
+    const probe = JSON.parse(gunzipSync(readFileSync(probePath)).toString("utf8"));
+
+    const derivedSupply = deriveSupplyCensus(supply);
+    derivedSupply.snapshot = "2026-11-24.json";
+    const censusPath = join(dir, "census.generated.json");
+    writeFileSync(
+      censusPath,
+      JSON.stringify({
+        snapshot: "2026-11-24.json",
+        measuredAt: derivedSupply.measuredAt,
+        source: derivedSupply.source,
+        supply: derivedSupply,
+      }),
+    );
+    const cataloguePath = join(dir, "catalogue.json");
+    writeFileSync(
+      cataloguePath,
+      JSON.stringify({
+        snapshot: "2026-11-24.json",
+        rows: derivedSupply.accepts,
+        payees: derivedSupply.payees,
+        totalAdvertised: derivedSupply.totalAdvertised,
+      }),
+    );
+
+    const derivedChecked = deriveCheckedSellersCensus(probe);
+    const checkedPath = join(dir, "checked-sellers.generated.json");
+    writeFileSync(
+      checkedPath,
+      JSON.stringify({
+        verifiedOn: derivedChecked.measuredAt,
+        headerBytes: derivedChecked.headerBytes,
+        denominators: derivedChecked.denominators,
+        /* The two drifts this test exists for: a page that publishes 23 POST-only or 95 matched. */
+        methodSplit: {
+          ...derivedChecked.methodSplit,
+          post: derivedChecked.methodSplit.post + 1,
+          answered: derivedChecked.methodSplit.answered + 1,
+        },
+        priceShapes: { ...derivedChecked.priceShapes, matched: derivedChecked.priceShapes.matched - 1 },
+      }),
+    );
+
+    const result = spawnSync("node", [join(HERE, "derive-census.mjs")], {
+      cwd: join(HERE, ".."),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PAYSTAGE_SUPPLY_FILE: supplyPath,
+        PAYSTAGE_CENSUS_PUBLISHED: censusPath,
+        PAYSTAGE_CATALOGUE: cataloguePath,
+        PAYSTAGE_CHECKED_SELLERS_GENERATED: checkedPath,
+        PAYSTAGE_CHECKED_SELLERS_JSON: probePath,
+      },
+    });
+    assert.equal(result.status, 10, `expected exit 10, got ${result.status}\n${result.stdout}\n${result.stderr}`);
+    assert.match(result.stderr, /checked\.methodSplit\.post/);
+    assert.match(result.stderr, /checked\.priceShapes\.matched/);
+    assert.match(result.stderr, /checked\.methodSplit\.answered/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
