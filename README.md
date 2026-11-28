@@ -444,6 +444,8 @@ frameworks, a policy schema and a skill — hence sixteen packages and ten tools
 | `@paystage/velocity` | rate and spend-pattern checks | [npm](https://www.npmjs.com/package/@paystage/velocity) |
 | `@paystage/x-evm` | chain-agnostic EVM helpers | [npm](https://www.npmjs.com/package/@paystage/x-evm) |
 <!-- packages:table:end -->
+Run it without a key or a network: `node examples/guarded-client.mjs`.
+
 
 ## Verify it yourself
 

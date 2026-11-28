@@ -54,6 +54,9 @@ jobs:
       - run: node starter/check.mjs
       - run: node scripts/sync-glossary.mjs --check
       - run: node examples/run.mjs
+      # #526: the gate inside @x402/fetch, end to end against a fake 402 — an over-cap challenge must leave
+      # the scheme unsignalled, so removing the hook turns this red.
+      - run: node examples/guarded-client.mjs
       # The seller example's critical test: an over-cap challenge must be refused with
       # `blocked-by-rule: accept.max_amount`. Removing the gate call turns this red.
       - run: node --test examples/seller/seller.test.mjs
