@@ -65,12 +65,13 @@ const PACKAGE_ROLES = {
   "@paystage/receipt-verify": "verify a signed receipt without the server",
   "@paystage/mandate": "issue, verify and evaluate a scoped, revocable authority",
   "@paystage/channel": "read-only x402 deposit-channel state",
+  "@paystage/x402-guarded-client": "the gate installed in @x402/fetch and @x402/axios, fail-closed before signing",
 };
 
 /**
  * Packages that exist in the repo but not yet on npm. Emptying this list is the publish step for #88 and #89.
  */
-const PENDING_PUBLISH = new Set(["@paystage/n8n", "@paystage/eliza-plugin", "@paystage/mandate"]);
+const PENDING_PUBLISH = new Set(["@paystage/n8n", "@paystage/eliza-plugin", "@paystage/mandate", "@paystage/x402-guarded-client"]);
 
 const PKG_START = "<!-- packages:table:start -->";
 const PKG_END = "<!-- packages:table:end -->";
