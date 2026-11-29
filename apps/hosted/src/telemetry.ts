@@ -286,6 +286,13 @@ export function sourceFromHeaders(req: {
   return isKnownSource(raw) ? canonicalSource(raw) : "unknown-agent";
 }
 
+const STORAGE_SOURCE: Readonly<Record<TelemetrySource, string>> = {
+  "dev-loadgen": "synthetic", // provenance-wording: stored-value
+  "our-probe": "test",
+  "operator-agent": "real",
+  "unknown-agent": "real",
+};
+
 /**
  * Record a telemetry event. Non-blocking: schedules a fetch POST to
  * Supabase REST and returns immediately. Never throws.
@@ -312,9 +319,19 @@ export function recordEvent(
   const endpoint = `${url.replace(/\/+$/, "")}/rest/v1/events`;
 
   const row: Record<string, unknown> = {
-    // Canonicalise at the write boundary as well: a caller that still passes a legacy value must not
-    // put it back into the table after the read path has moved on.
-    source: canonicalSource(event.source),
+    /**
+     * What the table stores, which is NOT the same as what the code speaks.
+     *
+     * The live `public.events` table still carries the pre-vocabulary CHECK constraint
+     * (the four pre-vocabulary stored values in `LEGACY_SOURCE_ALIAS`) because the widening migration has not been applied to the database. Inserting one of
+     * the four new labels is rejected with 23514, and telemetry swallows the failure by design — which is how every event stopped
+     * landing at 2026-11-29T18:34Z, the minute the canonical writer deployed (#552).
+     *
+     * So the write boundary converts back to the stored vocabulary and the read path maps both, which is what the one-release
+     * dual-read was for: the site still prints the four labels because mapping happens on read. Delete this map when
+     * `supabase/migrations/20261129181500_events_source_provenance_vocabulary.sql` is applied.
+     */
+    source: STORAGE_SOURCE[canonicalSource(event.source)],
     tool: event.tool,
     decision: event.decision,
     reason_codes: event.reason_codes ?? [],

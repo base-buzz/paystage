@@ -153,7 +153,9 @@ describe("caller_provenance reaches the event log", () => {
     expect(bodies[0]?.caller_provenance).toBe("own-loadgen");
     // The default is unknown, never a guess and never "external".
     expect(bodies[1]?.caller_provenance).toBe("unknown");
-    expect(bodies[1]?.source).toBe("unknown-agent");
+    // The stored value, not the label: the live constraint still rejects the canonical vocabulary until the widening migration
+    // is applied, and a rejected insert is silently swallowed (#552). Flips together with STORAGE_SOURCE.
+    expect(bodies[1]?.source).toBe("real");
   });
 
   it("surfaces a rejected caller_provenance through the dropped-field signal", async () => {
