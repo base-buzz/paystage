@@ -89,7 +89,7 @@ curl -sS 'https://paystage.xyz/lab/refusals/export?from=2026-11-29&to=2026-11-29
 grep -n '0x9c40a2f5fd1d675121484546f43dad0d1c66353b61ec7e4e2f118aa03f70ba90' /tmp/paystage-refusals-2026-11-29.csv
 ```
 
-## The remainder: the refusal is not in `/lab/refusals/export`
+## The remainder at the first run (resolved at 22:50Z, below)
 
 The export was fetched after every run. It has **no row** for any of the three settlement
 tx hashes and no `accept.mandate.revoked` row. Two independent blockers, both outside this
@@ -119,3 +119,43 @@ row's writable scope:
 Until (1) is migrated **and** (2) is pointed at the same project, the run is real but the
 export line does not exist. Do not insert the row by hand to make the export look complete:
 that would be a fabricated audit trail.
+
+## Closed: the refusal is in `/lab/refusals/export` — 2026-11-29T22:50Z
+
+After the `events.source` migration was applied, the same script was replayed with the same
+revoked serial (`vch_gTKNWbbue_J3AI0UNvoKow`) and the provisioned test key
+(`LOADGEN_KEY_1` → `PAYSTAGE_E2E_KEY`), testnet only:
+
+```sh
+/work/ops/bin/with-secret LOADGEN_KEY_1 sh -c '
+  export PAYSTAGE_E2E_KEY="$LOADGEN_KEY_1"
+  exec /work/ops/bin/with-secret PAYSTAGE_PROVENANCE_KEY /work/ops/bin/with-secret supabase \
+    node apps/hosted/scripts/revoked-mandate-refusal.mjs vch_gTKNWbbue_J3AI0UNvoKow'
+```
+
+Run output: HTTP 200, `decision: do_not_pay`,
+`reason_codes: ["accept.mandate.revoked"]`, payment settled on `eip155:84532`
+(tx `0x32b0f6449e1b75a831d90c020faedb0d62d254924d708a764d511661edd0bedb`).
+
+Export fetched from `https://paystage.xyz/lab/refusals/export?from=2026-11-29&to=2026-11-30`
+(535 lines, last two rows verbatim):
+
+```csv
+2026-11-29T22:50:16.717718+00:00,settled,not recorded,0xc64a71e150cd21ebc4b12695850bed6b067743bc,0.002,0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae,0x32b0f6449e1b75a831d90c020faedb0d62d254924d708a764d511661edd0bedb,dev-loadgen,evaluate_mcp_payment
+2026-11-29T22:50:16.71947+00:00,do_not_pay,accept.mandate.revoked,0xc64a71e150cd21ebc4b12695850bed6b067743bc,,,,dev-loadgen,evaluate_mcp_payment
+```
+
+The two rows were also read back from `public.events` directly: the `settled` row carries
+`network = eip155:84532`, `tx_hash = 0x32b0…0bedb`, `source = dev-loadgen`; the `do_not_pay`
+row carries `reason_codes = ["accept.mandate.revoked"]` and the same payer and source.
+
+### Correction to the earlier diagnosis
+
+The earlier note above treated this as **two** blockers. It was **one**: the stale
+`events_source_check` constraint. `sourceFromHeaders` maps `synthetic` to `dev-loadgen`
+before insert (`apps/hosted/src/telemetry.ts:28`), so both the first run's `synthetic` label
+and the current `dev-loadgen` label were rejected by the old constraint — and
+`recordEvent` swallowed the error. The Sepolia deployment **does** write to the shared
+project: `public.events` holds 273 `eip155:84532` rows, including a `settled` row at
+`2026-11-29T17:26:20Z`, and this run wrote both its rows there. There was never a separate
+telemetry target to point; no SQL was hand-applied and nothing was deployed for this replay.
