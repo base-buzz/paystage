@@ -28,6 +28,16 @@ function fail(code, message) {
 }
 
 if (!existsSync(SOURCE)) {
+  /**
+   * The collector lives on the ops volume, which this repo does not ship. An absent input with nobody naming one is
+   * DEGRADED: the committed copy is compared against itself, the check says so, and the build continues — the
+   * 2026-11-28 deletion removed docs/state and this then blocked every push for a day. A caller who names a file
+   * gets the old hard failure, because then the absence is a fact about their command, not about the tree.
+   */
+  if (!process.env.PAYSTAGE_BAZAAR_DEMAND) {
+    console.log(`bazaar-demand: DEGRADED — no collector state at ${SOURCE}; leaving the committed copy as-is`);
+    process.exit(0);
+  }
   fail(2, `bazaar-demand: no collector state at ${SOURCE} — cannot verify or refresh the page copy; set PAYSTAGE_BAZAAR_DEMAND to the collector's output`);
 }
 

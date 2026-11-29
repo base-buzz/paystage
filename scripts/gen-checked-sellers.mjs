@@ -452,6 +452,11 @@ if (JSON_SOURCE && existsSync(JSON_SOURCE)) {
     `checked-sellers: ERROR: no probe JSON at ${JSON_SOURCE ?? "(explicit markdown source)"}; falling back to the markdown research record ${MARKDOWN_SOURCE} for one release. Run ops/bin/checked-sellers-probe.mjs and promote its JSON — a missing JSON must not silently produce a page.`,
   );
   output = fromMarkdown(readFileSync(MARKDOWN_SOURCE, "utf8"), MARKDOWN_SOURCE);
+} else if (process.argv.includes("--check") && !explicit && !existsSync(JSON_SOURCE) && !existsSync(MARKDOWN_SOURCE)) {
+  // Same degradation rule as the bazaar copy: the verification record lives on the ops volume, which died on
+  // 2026-11-28. Absent-with-nobody-naming-it is a skip; the committed copy stands and the line names why.
+  console.log(`checked-sellers: DEGRADED — no verification record at ${MARKDOWN_SOURCE}; leaving the committed copy as-is`);
+  process.exit(0);
 } else {
   fail(
     2,
