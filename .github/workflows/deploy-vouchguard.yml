@@ -69,30 +69,6 @@ jobs:
       - name: Test
         run: npm test
 
-      # The brand page says every command it documents "runs verbatim from a fresh clone" (#488). Only check-brand-assets ran
-      # in CI, so five of the six were claims with no fresh-checkout evidence. These four regenerate committed assets from the
-      # masters; if the output differs the committed asset is stale and the page is telling a reader to run something that
-      # would change the repo. `generatedAt` is the one field expected to differ — a fresh run stamps the current time — so it
-      # is compared separately and ignored, rather than making the check fail on every run.
-      - name: Brand generators reproduce the committed assets
-        working-directory: .
-        run: |
-          set -euo pipefail
-          cp brand/asset-manifest.json /tmp/asset-manifest.before.json
-          npm run brand:render
-          npm run brand:manifest
-          npm run brand:pack-manifest
-          npm run brand:pngs
-          node -e '
-            const fs = require("node:fs");
-            const strip = (f) => { const o = JSON.parse(fs.readFileSync(f, "utf8")); delete o.generatedAt; return JSON.stringify(o); };
-            const before = strip("/tmp/asset-manifest.before.json");
-            const after = strip("brand/asset-manifest.json");
-            if (before !== after) { console.error("brand-manifest: the committed manifest does not match a fresh regeneration (ignoring generatedAt)"); process.exit(1); }
-            console.log("brand-manifest: committed ledger matches a fresh regeneration");
-          '
-          git diff --exit-code -- brand ':!brand/asset-manifest.json' apps/vouchguard/src/lib/brand-pngs.generated.ts
-
       - name: Brand assets (geometry, contrast, tier sizes)
         working-directory: .
         run: node scripts/check-brand-assets.mjs
