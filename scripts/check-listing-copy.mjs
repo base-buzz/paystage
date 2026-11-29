@@ -12,14 +12,21 @@
  *   node scripts/check-listing-copy.mjs
  *   node scripts/check-listing-copy.mjs --json
  *
- * Exit 0 aligned · 1 drift · 2 could not read a source.
+ * Exit 0 aligned · 1 drift · 2 a source was pointed at and could not be read.
+ *
+ * The inventory is an ops file and this is a product repo, so it may legitimately be absent on a build machine — the
+ * 2026-11-28 deletion removed it, and this check then blocked every push for a day. Absent-with-no-env-var is DEGRADED
+ * (the two public copies still get compared, which is the part this repo owns); absent-because-you-set-the-var, or
+ * present-but-unparseable, is still exit 2. A check that cannot read its input must say so and keep going, not stop a
+ * release it never tested.
  */
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const INVENTORY = process.env.PAYSTAGE_DISTRIBUTION ?? "/work/ops/docs/state/distribution.json";
+const INVENTORY_ENV = process.env.PAYSTAGE_DISTRIBUTION;
+const INVENTORY = INVENTORY_ENV ?? "/work/ops/docs/state/distribution.json";
 
 /** A destination is identified by its host, normalised. */
 function hostOf(url) {
@@ -55,8 +62,16 @@ function fromLander() {
 }
 
 function fromInventory() {
-  if (!existsSync(INVENTORY)) return null;
-  const data = JSON.parse(readFileSync(INVENTORY, "utf8"));
+  if (!existsSync(INVENTORY)) {
+    // Absent and nobody asked for it: degraded, not broken. Absent because the caller named it: broken.
+    return INVENTORY_ENV ? { error: `could not read inventory (${INVENTORY} missing)` } : { degraded: true, hosts: null };
+  }
+  let data;
+  try {
+    data = JSON.parse(readFileSync(INVENTORY, "utf8"));
+  } catch (err) {
+    return { error: `inventory unparseable (${INVENTORY}: ${String(err.message ?? err).slice(0, 60)})` };
+  }
   const hosts = new Map();
   for (const surface of data.surfaces ?? []) {
     // Only the states that are a claim about being listed. A PR in flight is not a listing yet.
@@ -68,16 +83,23 @@ function fromInventory() {
     const host = hostOf(surface.url);
     if (host) hosts.set(host, surface.name);
   }
-  return hosts;
+  return { hosts };
 }
 
-const sources = { readme: fromReadme(), lander: fromLander(), inventory: fromInventory() };
+const inv = fromInventory();
+const sources = { readme: fromReadme(), lander: fromLander(), inventory: inv.error ? null : inv.hosts };
 const problems = [];
+const notes = [];
 
+// Order matters: an error is reported before a degradation, because "I was told to read this and could not" is not the
+// same fact as "nobody gave me one".
 for (const [name, hosts] of Object.entries(sources)) {
   if (hosts === null) {
-    problems.push(`could not read ${name} (${INVENTORY} missing?)`);
-    continue;
+    if (inv.degraded && name === "inventory") {
+      notes.push(`DEGRADED no inventory at ${INVENTORY} — compared README against the lander only, which is the part this repo owns`);
+      continue;
+    }
+    problems.push(inv.error ?? `could not read ${name} (${INVENTORY} missing?)`);
   }
 }
 
@@ -98,7 +120,7 @@ if (problems.length === 0) {
     }
   }
 
-  for (const host of sources.inventory.keys()) {
+  for (const host of (sources.inventory ?? new Map()).keys()) {
     const missing = [
       !sources.readme.has(host) ? "readme" : null,
       !sources.lander.has(host) ? "lander" : null,
@@ -119,7 +141,8 @@ if (process.argv.includes("--json")) {
   console.log(JSON.stringify({ ...payload, exitMeaning: "findings present, not a failure" }, null, 2));
 } else {
   console.log(`listing copy: readme ${payload.counts.readme}, lander ${payload.counts.lander}, inventory ${payload.counts.inventory}`);
+  for (const n of notes) console.log(`  ${n}`);
   for (const p of problems) console.log(`  DRIFT ${p}`);
-  if (problems.length === 0) console.log("  all three copies list the same destinations");
+  if (problems.length === 0) console.log(`  the ${notes.length ? "readable" : "three"} copies list the same destinations`);
 }
 process.exit(problems.length === 0 ? 0 : 1);
