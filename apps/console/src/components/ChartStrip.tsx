@@ -1,17 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  emptyProvenanceCounts,
+  PROVENANCE_COLORS,
+  PROVENANCE_LABELS,
+  type ProvenanceLabel,
+} from "@/lib/provenance";
 
 /**
  * The activity strip as charts rather than counters.
  *
  * A number says how much. A shape says whether it is growing, whether it stopped, and whether the
  * growth is us. Both series carry the caveat they need: installs include our own CI, and the request
- * bars separate external callers from our own loadgen and probes, because a tall bar of our own traffic
- * read as adoption would be the single most dishonest pixel on this site.
+ * bars are split by all four provenance labels, so our own loadgen and probes are visible instead of
+ * being folded into a "not ours" claim the stored values cannot support.
  */
 type NpmWeek = { week: string; installs: number };
-type RequestDay = { day: string; real: number; synthetic: number; test: number };
+type RequestDay = { day: string } & Record<ProvenanceLabel, number>;
 
 export function ChartStrip() {
   const [npm, setNpm] = useState<NpmWeek[] | null>(null);
@@ -73,36 +79,59 @@ function NpmChart({ weeks }: { weeks: NpmWeek[] }) {
 }
 
 function RequestChart({ days }: { days: RequestDay[] }) {
-  const max = Math.max(...days.map((d) => d.real + d.synthetic + d.test), 1);
-  const realTotal = days.reduce((s, d) => s + d.real, 0);
+  const totals = emptyProvenanceCounts();
+  for (const day of days) {
+    for (const label of PROVENANCE_LABELS) totals[label] += day[label];
+  }
+  const all = PROVENANCE_LABELS.reduce((sum, label) => sum + totals[label], 0);
+  const max = Math.max(
+    ...days.map((day) => PROVENANCE_LABELS.reduce((sum, label) => sum + day[label], 0)),
+    1,
+  );
+  const breakdown = PROVENANCE_LABELS.map(
+    (label) => `${label} ${totals[label].toLocaleString("en-US")}`,
+  ).join(" · ");
 
   return (
     <figure className="lp-chart">
       <figcaption className="lp-chart-head">
         <span>requests per day, 30 days</span>
         <span className="lp-chart-note">
-          {realTotal.toLocaleString("en-US")} external · grey is our own loadgen and probes
+          {all.toLocaleString("en-US")} total · {breakdown}
         </span>
       </figcaption>
-      <div className="lp-chart-bars" role="img" aria-label={`requests per day for 30 days, ${realTotal} unlabelled`}>
+      <div
+        className="lp-chart-bars"
+        role="img"
+        aria-label={`requests per day for 30 days, ${all} total by provenance: ${breakdown}`}
+      >
         {days.map((d) => {
-          const total = d.real + d.synthetic + d.test;
-          const realShare = total === 0 ? 0 : d.real / total;
+          const total = PROVENANCE_LABELS.reduce((sum, label) => sum + d[label], 0);
           return (
             <span
               key={d.day}
               className="lp-chart-bar is-stacked"
               style={{ height: `${Math.max((total / max) * 100, total > 0 ? 3 : 1)}%` }}
-              title={`${d.day}: ${d.real} unlabelled, ${d.synthetic} synthetic, ${d.test} test`}
+              title={`${d.day}: ${PROVENANCE_LABELS.map((label) => `${d[label]} ${label}`).join(", ")}`}
             >
-              <span className="lp-chart-fill-real" style={{ height: `${realShare * 100}%` }} />
+              {PROVENANCE_LABELS.map((label) => (
+                <span
+                  key={label}
+                  style={{
+                    width: "100%",
+                    height: `${total === 0 ? 0 : (d[label] / total) * 100}%`,
+                    background: PROVENANCE_COLORS[label],
+                    opacity: 0.8,
+                  }}
+                />
+              ))}
             </span>
           );
         })}
       </div>
       <div className="lp-chart-axis">
         <span>{days[0]?.day.slice(5)}</span>
-        <span>labelled where known</span>
+        <span>all four labels counted</span>
         <span>today</span>
       </div>
     </figure>

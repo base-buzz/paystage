@@ -39,6 +39,6 @@ export function publicWalletList(
   return wallets.map((w) => ({
     index: w.index,
     address: w.address,
-    label: "PayStage synthetic load",
+    label: "PayStage dev load",
   }));
 }

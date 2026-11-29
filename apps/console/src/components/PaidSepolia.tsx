@@ -122,7 +122,7 @@ export function PaidSepolia() {
         body: preset.body,
         debug,
         requestId: debug.requestId,
-        source: "test",
+        source: "our-probe",
       });
 
       setHttpStatus(result.status);
@@ -147,7 +147,7 @@ export function PaidSepolia() {
     <div className="paid-sepolia" style={{ marginTop: 12 }}>
       <p className="panel-sub" style={{ marginBottom: 8 }}>
         Full x402 Sign &amp; pay · Base Sepolia only ·{" "}
-        <code>x-paystage-source: test</code>. No mainnet from this control.
+        <code>x-paystage-source: our-probe</code>. No mainnet from this control.
       </p>
 
       <div

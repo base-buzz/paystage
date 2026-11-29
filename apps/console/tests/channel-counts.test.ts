@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { groupByChannel, unknownSentence } from "@/lib/channel-counts";
+import { emptyProvenanceCounts } from "@/lib/provenance";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 
 /**
@@ -25,6 +26,8 @@ describe("groupByChannel", () => {
     ]);
     expect(counts.unknown).toBe(0);
     expect(counts.total).toBe(4);
+    // No source on these rows: an unlabelled call is `unknown-agent`, not "not ours".
+    expect(counts.provenance).toEqual({ ...emptyProvenanceCounts(), "unknown-agent": 4 });
   });
 
   it("keeps null as its own row, never as a channel and never dropped from the total", () => {
@@ -49,7 +52,12 @@ describe("groupByChannel", () => {
   });
 
   it("returns a zero total for an empty window", () => {
-    expect(groupByChannel([])).toEqual({ channels: [], unknown: 0, total: 0 });
+    expect(groupByChannel([])).toEqual({
+      channels: [],
+      unknown: 0,
+      total: 0,
+      provenance: emptyProvenanceCounts(),
+    });
   });
 
   it("states the unknown count and share in words", () => {
@@ -79,6 +87,9 @@ describe("ChannelAttributionPanel", () => {
     expect(html).toContain("2 of 4 events");
     expect(html).toContain("glama");
     expect(html).not.toContain(">direct<");
+    // The count is printed with its provenance breakdown, using the four names — not "external".
+    expect(html).toContain("Included by provenance:");
+    expect(html).toContain("unknown-agent 4");
   });
 
   it("says a failed read is absent, not zero", () => {

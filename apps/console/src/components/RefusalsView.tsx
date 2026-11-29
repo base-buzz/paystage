@@ -173,9 +173,10 @@ export function RefusalsView({
               <code>{label}</code>
             </span>
           ))}
-          ; a row that does not prove one is <code>unknown-agent</code>. The table still stores the older{" "}
-          <code>events.source</code> path value, and the finer #430 caller label lives in{" "}
-          <code>caller_provenance</code>. We print both raw values below instead of relabelling them.
+          ; a row that does not prove one is <code>unknown-agent</code>. Both columns are counted
+          through those labels. Older rows keep their stored <code>events.source</code> value and are
+          mapped on read, never rewritten; the finer signed label lives in{" "}
+          <code>caller_provenance</code>.
         </p>
         <div className="refusals-provenance-grid">
           <div>

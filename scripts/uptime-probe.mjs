@@ -86,7 +86,7 @@ async function probe(target, init) {
       ...init,
       // Label our own probe so it is never counted as a real caller in /api/metrics, and prove it is ours.
       headers: {
-        "x-paystage-source": "test",
+        "x-paystage-source": "our-probe",
         ...(init?.headers ?? {}),
         ...(await provenanceHeaders("own-probe")),
       },
@@ -117,7 +117,7 @@ for (const target of TARGETS) results.push(await probe(target));
 results.push(
   await probe(CHALLENGE, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-paystage-source": "test" },
+    headers: { "content-type": "application/json", "x-paystage-source": "our-probe" },
     body: JSON.stringify({ payment_required: REAL_CHALLENGE, policy: REAL_POLICY }),
   }),
 );

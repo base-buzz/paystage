@@ -28,16 +28,28 @@ to any client bundle.
 Every request may include:
 
 ```
-x-paystage-source: real | synthetic | test
+x-paystage-source: dev-loadgen | our-probe | operator-agent | unknown-agent
 ```
 
-- `real` — genuine end-user traffic (default when the header is absent).
-- `synthetic` — internal probes / uptime checks.
-- `test` — CI and integration tests.
+- `dev-loadgen` — traffic this project generated with its load generator.
+- `our-probe` — traffic this project generated to check the service (uptime probe,
+  canary, conformance, CI/e2e, the try-it demo).
+- `operator-agent` — a caller that labels itself as an agent acting for its operator.
+  It is a claim by the caller, never inferred from an IP, user agent or referrer.
+- `unknown-agent` — no label arrived, or a label this reader cannot place. It is not
+  a claim that the caller is external.
 
-The header is normalized to `real` if missing or unrecognized. The console
-aggregates `real` and `synthetic` separately and excludes `test` from volume
-charts.
+An absent or unrecognised header is recorded as `unknown-agent`. `events.source`
+records who caused the call; a free call is recorded as `decision = "free"`, because
+price is not provenance.
+
+### One release of dual-read
+
+Rows written before this vocabulary still store `real`, `synthetic`, `test` or
+`free-tier`. The header accepts those values and the console maps them on read —
+`synthetic` → `dev-loadgen`, `test` → `our-probe`, `real` and `free-tier` →
+`unknown-agent` — without rewriting the rows, so historical counts stay in one
+bucket. New writes use the four labels above.
 
 ## Caller provenance (#430)
 

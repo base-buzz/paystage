@@ -3,7 +3,7 @@
 Synthetic mainnet load for PayStage. Cloudflare Worker cron, hard caps, kill switch.
 **Disabled by default** (`LOADGEN_ENABLED=0`). Do not enable until wallets are funded and Dave confirms.
 
-Public label: **PayStage synthetic load**. Every call sets `X-PayStage-Source: synthetic`.
+Public label: **PayStage dev load**. Every call sets `X-PayStage-Source: dev-loadgen`.
 
 ## Caps (code constants)
 - `$50` total budget over 30 days (`BUDGET_USD_TOTAL`)

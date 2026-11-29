@@ -26,8 +26,8 @@ export default async function TryPage({
         below, each one a payment an agent could plausibly be asked to sign.
       </p>
       <p style={{ marginTop: 10, fontSize: 14, maxWidth: 720, opacity: 0.6 }}>
-        Every call from this page is labelled <code>x-paystage-source: test</code> so it is
-        never counted as a real caller. The verdicts are computed by the same evaluator the
+        Every call from this page is labelled <code>x-paystage-source: our-probe</code> so it is
+        never counted as an operator caller. The verdicts are computed by the same evaluator the
         npm packages ship.
       </p>
 

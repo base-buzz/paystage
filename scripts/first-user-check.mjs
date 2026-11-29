@@ -92,7 +92,7 @@ function payerFieldOf(event) {
 }
 
 async function main() {
-  // 1. Fetch realCount24h plus the events list.
+  // 1. Fetch the provenance counts plus the events list.
   let payload;
   try {
     const res = await fetch(METRICS_URL, { headers: { accept: "application/json" } });
@@ -102,19 +102,19 @@ async function main() {
     die(`could not fetch ${METRICS_URL}: ${err.message}`, 2);
   }
 
-  const realCount24h = payload.realCount24h;
+  const provenanceCounts = payload.provenanceCounts24h ?? null;
   const events = Array.isArray(payload.events) ? payload.events : null;
   if (events === null) die("metrics payload has no events array", 2);
 
   console.log(`metrics: fetched ${METRICS_URL}`);
-  console.log(`realCount24h: ${realCount24h ?? "(absent)"}`);
+  console.log(`provenanceCounts24h: ${provenanceCounts ? JSON.stringify(provenanceCounts) : "(absent)"}`);
   console.log(`events in payload: ${events.length}`);
 
-  // 2. Real (non-synthetic, non-test) events from today, UTC.
+  // 2. Events from today, UTC, whose label does not claim this project.
   const today = todayUtc();
   const realToday = events.filter((e) => {
     const src = String(e.source ?? "").toLowerCase();
-    if (src === "synthetic" || src === "test") return false;
+    if (src === "synthetic" || src === "test" || src === "dev-loadgen" || src === "our-probe") return false;
     const ts = Date.parse(e.created_at);
     if (Number.isNaN(ts)) return false;
     return new Date(ts).toISOString().slice(0, 10) === today;

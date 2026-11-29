@@ -217,7 +217,7 @@ export function mcpHandler(
     const req = ctx?.requestInfo;
     const source = req
       ? sourceFromHeaders({ header: (name: string) => req.headers.get(name) ?? undefined })
-      : "real";
+      : "unknown-agent";
     const callerProvenance = req
       ? await provenanceFromHeaders({ header: (name: string) => req.headers.get(name) ?? undefined }, provenanceKeyFrom(env))
       : "unknown";

@@ -45,8 +45,8 @@ async function attempt(url, init, started) {
     const res = await fetch(url, {
       ...init,
       // Our own checks must never be counted as real callers. `/api/metrics` treats an
-      // unlabelled request as real, so omitting this inflated realCount24h.
-      headers: { "x-paystage-source": "test", ...(init.headers ?? {}) },
+      // unlabelled request as real, so omitting this inflated the unlabelled count.
+      headers: { "x-paystage-source": "our-probe", ...(init.headers ?? {}) },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const text = await res.text().catch(() => "");
@@ -275,7 +275,7 @@ async function checkUnpaidChallenge() {
   //   503 upstream_timeout-> documented fail-closed degradation (SLO.md), retryable
   const { res, text } = await get(`${API}/v1/evaluate_mcp_payment`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-paystage-source": "test", ...PROVENANCE },
+    headers: { "content-type": "application/json", "x-paystage-source": "our-probe", ...PROVENANCE },
     body: JSON.stringify({ payment_required: REAL_CHALLENGE, policy: REAL_POLICY }),
   });
 
@@ -352,7 +352,7 @@ async function checkToolParity() {
     headers: {
       "content-type": "application/json",
       accept: "application/json, text/event-stream",
-      "x-paystage-source": "test",
+      "x-paystage-source": "our-probe",
       ...PROVENANCE,
     },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),

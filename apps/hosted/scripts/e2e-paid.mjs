@@ -131,7 +131,7 @@ async function main() {
       headers: {
         ...(await provenanceHeaders("own-ci")),
         "content-type": "application/json",
-        "x-paystage-source": "synthetic",
+        "x-paystage-source": "dev-loadgen",
         "x-paystage-force-payment": "1",
       },
       body: JSON.stringify(body),

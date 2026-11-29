@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import { selectRows, isSupabaseConfigured } from "@/lib/supabase";
+import {
+  emptyProvenanceCounts,
+  normalizeSource,
+  type ProvenanceLabel,
+} from "@/lib/provenance";
 
 /**
  * The series behind the lander's charts.
@@ -86,7 +91,9 @@ type DailyRow = { day: string; source: string; n: number };
  * traffic charted as three days. `events_daily` counts in Postgres, so the 30 rows we need are exactly
  * 30 rows, and no cap can silently truncate a chart again.
  */
-async function requestsDaily(): Promise<Array<{ day: string; real: number; synthetic: number; test: number }> | null> {
+type DailyCounts = { day: string } & Record<ProvenanceLabel, number>;
+
+async function requestsDaily(): Promise<DailyCounts[] | null> {
   if (!isSupabaseConfigured()) return null;
   const since = new Date(Date.now() - 30 * DAY_MS).toISOString().slice(0, 10);
   const rows = await selectRows<DailyRow>(
@@ -95,19 +102,19 @@ async function requestsDaily(): Promise<Array<{ day: string; real: number; synth
   );
   if (rows === null) return null;
 
-  const byDay = new Map<string, { real: number; synthetic: number; test: number }>();
+  // `events_daily` groups by the stored value. Old rows still say `real`/`synthetic`/`test`, so the // provenance-wording: stored-value
+  // read maps both vocabularies onto the four labels before adding the day up. Nothing is rewritten.
+  const byDay = new Map<string, Record<ProvenanceLabel, number>>();
   for (const row of rows) {
-    const bucket = byDay.get(row.day) ?? { real: 0, synthetic: 0, test: 0 };
-    if (row.source === "synthetic") bucket.synthetic += row.n;
-    else if (row.source === "test") bucket.test += row.n;
-    else bucket.real += row.n;
+    const bucket = byDay.get(row.day) ?? emptyProvenanceCounts();
+    bucket[normalizeSource(row.source)] += row.n;
     byDay.set(row.day, bucket);
   }
 
-  const days: Array<{ day: string; real: number; synthetic: number; test: number }> = [];
+  const days: DailyCounts[] = [];
   for (let i = 29; i >= 0; i--) {
     const day = new Date(Date.now() - i * DAY_MS).toISOString().slice(0, 10);
-    days.push({ day, ...(byDay.get(day) ?? { real: 0, synthetic: 0, test: 0 }) });
+    days.push({ day, ...(byDay.get(day) ?? emptyProvenanceCounts()) });
   }
   return days;
 }
@@ -134,7 +141,7 @@ export async function GET() {
       npm: weekly,
       requests: daily,
       latency: lat,
-      note: "npm installs include our own CI and mirrors; requests are labelled by the caller.",
+      note: "npm installs include our own CI and mirrors; request bars are split by the four events.source labels, including our own load and probes.",
     },
     { headers: { "cache-control": "no-store" } },
   );

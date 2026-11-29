@@ -1,3 +1,11 @@
+import { normalizeSource, PROVENANCE_LABELS } from "./provenance";
+
+/**
+ * Re-exported so the refusals view and the rest of the console read one list. The vocabulary lives in
+ * `lib/provenance.ts`, beside the legacy map the read paths share.
+ */
+export { PROVENANCE_LABELS };
+
 /**
  * Refusals (#472): group `decision = do_not_pay` by the rule that fired and by payer.
  *
@@ -20,14 +28,6 @@ export const REFUSAL_CONTROL_LINE =
 export const RULE_NOT_RECORDED = "not recorded";
 /** Bucket for rows with no payer address. */
 export const PAYER_NOT_RECORDED = "not recorded";
-
-/** The labels the project records provenance with (AGENTS.md rule 3). */
-export const PROVENANCE_LABELS = [
-  "dev-loadgen",
-  "our-probe",
-  "operator-agent",
-  "unknown-agent",
-] as const;
 
 export type RefusalRow = {
   id?: string;
@@ -185,7 +185,8 @@ export function buildRefusalView(
       payerCounts.set(label, (payerCounts.get(label) ?? 0) + 1);
     }
 
-    const source = (row.source ?? "").trim() || "unknown";
+    // Old rows keep their stored bytes; the page counts the four labels they map onto.
+    const source = normalizeSource(row.source);
     sourceCounts.set(source, (sourceCounts.get(source) ?? 0) + 1);
     const label = provenanceLabel(row.caller_provenance);
     provenanceCounts.set(label, (provenanceCounts.get(label) ?? 0) + 1);

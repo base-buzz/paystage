@@ -5,9 +5,31 @@
 //   * Never throw to caller; all failures are logged and swallowed.
 //   * Never log secrets (URL/key) — only reason codes.
 
-// `free-tier` is a real caller who did not pay: labelled separately so the free funnel can
-// be measured without ever inflating the count of paying customers.
-export type TelemetrySource = "real" | "synthetic" | "test" | "free-tier";
+/**
+ * Who caused a call, recorded as a plain fact (AGENTS.md rule 3).
+ *
+ * There is no "real" or "synthetic" here: a bot's payment is the payment of the person behind it, and // provenance-wording: stored-value
+ * a call this project generated on purpose is work we did, not a fake one. `operator-agent` is a label
+ * the caller sends; it is never inferred from an IP, user agent or referrer. `unknown-agent` is the
+ * default when no label arrives — it is not a claim that the caller is external.
+ *
+ * `free-tier` is not provenance: it says what a call cost. That fact lives in `decision`.
+ */
+export type TelemetrySource = "dev-loadgen" | "our-probe" | "operator-agent" | "unknown-agent";
+
+/**
+ * Stored values that predate the vocabulary. Read for one release, never written again.
+ *
+ * `real` was the default for an absent or invalid header, so it never proved the caller was external;
+ * it maps to `unknown-agent`. `free-tier` says what a call cost, not who caused it, so it also maps to
+ * `unknown-agent` while `decision = "free"` keeps the funnel.
+ */
+export const LEGACY_SOURCE_ALIAS: Readonly<Record<string, TelemetrySource>> = {
+  "synthetic": "dev-loadgen", // provenance-wording: stored-value
+  "test": "our-probe",
+  "real": "unknown-agent",
+  "free-tier": "unknown-agent",
+};
 
 /**
  * Dropped-field signals, visible from outside.
@@ -198,14 +220,32 @@ function nonEmpty(v: string | undefined | null): v is string {
   return typeof v === "string" && v.length > 0;
 }
 
-function isValidSource(v: string | null | undefined): v is TelemetrySource {
-  return v === "real" || v === "synthetic" || v === "test" || v === "free-tier";
+const NEW_SOURCE_VALUES: ReadonlySet<string> = new Set([
+  "dev-loadgen",
+  "our-probe",
+  "operator-agent",
+  "unknown-agent",
+]);
+
+/** True for both vocabularies, so the old header keeps working for one release. */
+function isKnownSource(v: string | null | undefined): v is string {
+  return typeof v === "string" && (NEW_SOURCE_VALUES.has(v) || v in LEGACY_SOURCE_ALIAS);
+}
+
+/** Map either vocabulary onto the labels the code now writes. */
+export function canonicalSource(raw: string | null | undefined): TelemetrySource {
+  const value = (raw ?? "").trim().toLowerCase();
+  if (NEW_SOURCE_VALUES.has(value)) return value as TelemetrySource;
+  return LEGACY_SOURCE_ALIAS[value] ?? "unknown-agent";
 }
 
 /**
- * Determine telemetry source from request headers.
- * Header `x-paystage-source` wins if it is one of the valid values,
- * otherwise defaults to `real`.
+ * Choose the provenance label from `x-paystage-source`.
+ *
+ * The new values are written as themselves. The old values are accepted and mapped: `synthetic` was // provenance-wording: stored-value
+ * our load generator, `test` was our probes and CI, `real` was the default for an unlabelled call, and
+ * `free-tier` described price rather than cause. Anything else — including an absent header — is
+ * `unknown-agent`, which is the absence of a label, not a claim that the caller is external.
  */
 /**
  * Which client package and version made this call (#52).
@@ -241,8 +281,9 @@ export function sourceFromHeaders(req: {
   header(name: string): string | undefined;
 }): TelemetrySource {
   const raw = req.header("x-paystage-source");
-  if (isValidSource(raw)) return raw;
-  return "real";
+  // `isKnownSource` is kept separate from `canonicalSource` so an unknown value is visibly a default,
+  // not a silent cast: both paths end at `unknown-agent`, but only one of them saw a label.
+  return isKnownSource(raw) ? canonicalSource(raw) : "unknown-agent";
 }
 
 /**
@@ -271,7 +312,9 @@ export function recordEvent(
   const endpoint = `${url.replace(/\/+$/, "")}/rest/v1/events`;
 
   const row: Record<string, unknown> = {
-    source: event.source,
+    // Canonicalise at the write boundary as well: a caller that still passes a legacy value must not
+    // put it back into the table after the read path has moved on.
+    source: canonicalSource(event.source),
     tool: event.tool,
     decision: event.decision,
     reason_codes: event.reason_codes ?? [],

@@ -109,7 +109,7 @@ const account = privateKeyToAccount(key.trim().startsWith("0x") ? key.trim() : `
 const provenance = await provenanceHeaders("own-loadgen");
 const headers = {
   "content-type": "application/json",
-  "x-paystage-source": "test",
+  "x-paystage-source": "our-probe",
   ...provenance,
 };
 

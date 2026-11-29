@@ -110,7 +110,7 @@ describe("settlementEvent", () => {
       receipt: { success: true, payer: "0xABCDEF0123456789ABCDEF0123456789ABCDEF01", transaction: "0xfeed", amount: "2000" },
       paymentHeader,
       tool: "evaluate_mcp_payment",
-      source: "synthetic",
+      source: "dev-loadgen",
       channel: "glama",
     });
     expect(row.decision).toBe("settled");
@@ -125,7 +125,7 @@ describe("settlementEvent", () => {
       receipt: { success: true, payer: "0xABCDEF0123456789ABCDEF0123456789ABCDEF01" },
       paymentHeader,
       tool: "evaluate_mcp_payment",
-      source: "synthetic",
+      source: "dev-loadgen",
     });
     expect(row.amount_usdc).toBe(0.002);
   });
@@ -135,7 +135,7 @@ describe("settlementEvent", () => {
       receipt: { success: true },
       paymentHeader: null,
       tool: "evaluate_mcp_payment",
-      source: "real",
+      source: "unknown-agent",
     });
     expect(row.amount_usdc).toBeNull();
     expect(row.reason_codes).toEqual(

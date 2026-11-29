@@ -132,7 +132,7 @@ and rule, no addresses, no identities.
 | Metric | Source | Honest? |
 |---|---|---|
 | npm downloads per package | npm registry downloads API | Real, but noisy; never optimise it |
-| Hosted calls | `/v1/public/status`, Supabase `events` | Count **non-synthetic only**; synthetic rows stay labelled |
+| Hosted calls | `/v1/public/status`, Supabase `events` | Count only rows whose `events.source` is `operator-agent` or `unknown-agent`; our loadgen and probe rows stay labelled and excluded |
 | Receipts issued | receipt endpoint counters | Real |
 | Directory presence | the Phase-0 inventory script | Binary, dated |
 | X impressions | X analytics | Read, never quoted as users |

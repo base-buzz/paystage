@@ -36,8 +36,10 @@ export default function PrivacyPage() {
           <strong>when</strong> — a timestamp
         </li>
         <li>
-          <strong>source</strong> — <code>real</code>, <code>synthetic</code> or <code>test</code>, as the caller {/* provenance-wording: stored-value */}
-          labels it (unlabelled is recorded as <code>real</code>)
+          <strong>source</strong> — <code>dev-loadgen</code>, <code>our-probe</code>,{" "}
+          <code>operator-agent</code> or <code>unknown-agent</code>, as the caller labels it. An
+          unlabelled call is <code>unknown-agent</code>, not a claim about who the caller is; older
+          rows keep their stored value and are mapped to these four on read
         </li>
         <li>
           <strong>tool</strong> — which of the tools was called

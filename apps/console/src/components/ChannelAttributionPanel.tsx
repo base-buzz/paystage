@@ -1,5 +1,6 @@
 import type { ChannelCounts } from "@/lib/channel-counts";
 import { unknownSentence } from "@/lib/channel-counts";
+import { PROVENANCE_LABELS } from "@/lib/provenance";
 
 /**
  * `/lab` — which listing actually sent anyone (#326).
@@ -42,9 +43,11 @@ export function ChannelAttributionPanel({
         <>
           <p style={{ marginTop: 10, fontSize: 13, opacity: 0.75 }}>
             {unknownSentence(counts)}{" "}
+            Included by provenance:{" "}
+            {PROVENANCE_LABELS.map((label) => `${label} ${counts.provenance[label]}`).join(" · ")}.{" "}
             {truncated
               ? "This is the newest slice of the window, not every event in it — the counts are a floor."
-              : "Counted from external events only; our loadgen and probes are excluded."}
+              : "Only labels that do not claim this project are read; our loadgen and probes are excluded."}
           </p>
           <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 10, fontSize: 13.5 }}>
             <thead>

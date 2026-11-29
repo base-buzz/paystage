@@ -54,7 +54,7 @@ async function handshake(url) {
     headers: {
       "content-type": "application/json",
       accept: "application/json, text/event-stream",
-      "x-paystage-source": "test",
+      "x-paystage-source": "our-probe",
     },
     body: JSON.stringify({
       jsonrpc: "2.0",

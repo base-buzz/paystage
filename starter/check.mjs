@@ -16,7 +16,7 @@ const PAYEE = "0xc64a71e150cd21ebc4b12695850bed6b067743bc";
 async function mcpSession() {
   const init = await fetch(MCP, {
     method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "x-paystage-source": "test" },
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "x-paystage-source": "our-probe" },
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
@@ -48,7 +48,7 @@ async function mcpSession() {
 async function oneVerdict() {
   const res = await fetch(`${API}/v1/evaluate_mcp_payment`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-paystage-source": "test" },
+    headers: { "content-type": "application/json", "x-paystage-source": "our-probe" },
     body: JSON.stringify({
       payment_required: {
         x402Version: 2,

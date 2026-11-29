@@ -115,9 +115,10 @@ describe("the refusal view", () => {
   });
 
   it("states provenance from the columns it read", () => {
+    // Stored values `real` and `test` are read through the new vocabulary, not renamed in the table.
     expect(view.sources).toEqual([
-      { label: "real", count: 2 },
-      { label: "test", count: 2 },
+      { label: "our-probe", count: 2 },
+      { label: "unknown-agent", count: 2 },
     ]);
     expect(view.provenance).toEqual([
       { label: "unknown-agent", count: 2 },

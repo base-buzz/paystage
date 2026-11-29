@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 import { getMetrics } from "@/lib/metrics";
+import {
+  isOwnProvenance,
+  PROVENANCE_COLORS,
+  PROVENANCE_LABELS,
+  PROVENANCE_TITLES,
+} from "@/lib/provenance";
 import { StatusStrip } from "@/components/StatusStrip";
 import { IssueFlags } from "@/components/IssueFlags";
 import { VolumeChart } from "@/components/VolumeChart";
@@ -30,9 +36,13 @@ export default async function Page() {
     updated_at: m.generatedAt,
   };
 
-  // Real is the headline; keep test/synth in feed with badges.
+  // Not-ours first, then our own load; every row keeps its badge either way.
   const feed = [...m.events].sort((a, b) => {
-    const rank = (s: string) => (s === "real" ? 0 : s === "synthetic" ? 1 : 2);
+    const rank = (source: string) => {
+      const index = PROVENANCE_LABELS.indexOf(source as (typeof PROVENANCE_LABELS)[number]);
+      const position = index === -1 ? PROVENANCE_LABELS.length : index;
+      return (isOwnProvenance(source as (typeof PROVENANCE_LABELS)[number]) ? 10 : 0) + position;
+    };
     return rank(a.source) - rank(b.source);
   });
 
@@ -86,25 +96,21 @@ export default async function Page() {
               display: "flex",
               gap: 16,
               flexWrap: "wrap",
+              alignItems: "baseline",
               fontSize: 13,
               marginBottom: 8,
               padding: "0 4px",
             }}
           >
-            <span>
-              <strong style={{ color: "var(--good)" }}>{m.realCount24h}</strong>{" "}
-              <span className="muted">not our load / 24h</span>
-            </span>
-            <span>
-              <strong style={{ color: "var(--synth)" }}>
-                {m.syntheticCount24h}
-              </strong>{" "}
-              <span className="muted">our load</span>
-            </span>
-            <span>
-              <strong style={{ color: "var(--warn)" }}>{m.testCount24h}</strong>{" "}
-              <span className="muted">test</span>
-            </span>
+            <span className="muted">calls / 24h by source —</span>
+            {PROVENANCE_LABELS.map((label) => (
+              <span key={label}>
+                <strong style={{ color: PROVENANCE_COLORS[label] }}>
+                  {m.provenanceCounts24h[label]}
+                </strong>{" "}
+                <code title={PROVENANCE_TITLES[label]}>{label}</code>
+              </span>
+            ))}
           </div>
           <EventFeed events={feed} />
         </div>

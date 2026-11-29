@@ -105,7 +105,7 @@ export async function runPaidSyntheticCall(args: {
       ...(await provenanceHeaders('own-loadgen')),
       'content-type': 'application/json',
       accept: 'application/json',
-      'X-PayStage-Source': 'synthetic',
+      'X-PayStage-Source': 'dev-loadgen',
       'x-paystage-request-id': requestId,
     },
     body: JSON.stringify(body),

@@ -1,6 +1,10 @@
 # PayStage Console v1 — Spec
 
-Status: draft for build. Scope: migrate the static lander at `https://paystage.xyz` to a Next.js public seatbelt console + telemetry dashboard, and add a labelled mainnet synthetic load program. This document is the build contract; it is not marketing copy.
+Status: historical build contract (2026-11). The source vocabulary below is the one this draft shipped with;
+`events.source` now uses the four labels in `apps/hosted/TELEMETRY.md` (`dev-loadgen`, `our-probe`,
+`operator-agent`, `unknown-agent`) and reads the old values for one release. Scope: migrate the static lander at
+`https://paystage.xyz` to a Next.js public seatbelt console + telemetry dashboard, and add a labelled mainnet load
+program. This document is the build contract; it is not marketing copy.
 
 ## Decision summary
 

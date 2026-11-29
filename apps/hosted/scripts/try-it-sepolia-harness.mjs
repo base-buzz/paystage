@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sepolia harness — same browser module as the console's Try-it widget
-// (apps/console/src/lib/try-it/pay.js). Sends X-PayStage-Source: synthetic.
+// (apps/console/src/lib/try-it/pay.js). Sends X-PayStage-Source: dev-loadgen.
 // Key ONLY from PAYSTAGE_E2E_KEY_FILE. Never prints the key. Testnet only.
 
 import { readFileSync } from "node:fs";

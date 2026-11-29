@@ -136,7 +136,7 @@ receipt. No output is pasted here because there is no hash in this revision.
 - **It is one run, not a benchmark.** It shows the path works, not that it works under load; it says
   nothing about throughput, latency, retries, or behaviour when the facilitator is slow.
 - **It is a test payment this project caused**, recorded as `dev-loadgen` (the request carries a
-  signed `own-loadgen` provenance header and `x-paystage-source: test`). It is not a customer, not
+  signed `own-loadgen` provenance header and `x-paystage-source: our-probe`). It is not a customer, not
   revenue, and not demand.
 - **It does not settle yet.** The 402 and the gate decision are real; the on-chain half is blocked on
   the operator's kill switch. A green dry run is not a settlement.

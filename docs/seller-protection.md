@@ -61,7 +61,7 @@ JSON
 
 curl -s -X POST https://api.paystage.xyz/v1/evaluate_mcp_payment \
   -H 'content-type: application/json' \
-  -H 'x-paystage-source: test' \
+  -H 'x-paystage-source: our-probe' \
   -d @ask.json
 ```
 

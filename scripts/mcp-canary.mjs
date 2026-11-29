@@ -47,7 +47,7 @@ const drainer = {
 const headers = {
   'content-type': 'application/json',
   accept: 'application/json, text/event-stream',
-  'x-paystage-source': 'test',
+  'x-paystage-source': 'our-probe',
   ...(await provenanceHeaders('own-probe')),
 };
 

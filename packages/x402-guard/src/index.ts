@@ -68,8 +68,14 @@ export interface GuardOptions {
    * problem than the one it solves.
    */
   telemetryUrl?: string;
-  /** Source label sent with the telemetry row; defaults to `test` so our own runs are never counted as callers. */
-  telemetrySource?: "real" | "synthetic" | "test";
+  /**
+   * Source label sent with the telemetry row. Defaults to `unknown-agent`: the guard cannot know who
+   * is behind the caller, and a label it invented would be a claim it cannot support.
+   *
+   * The four current labels are accepted, and the three legacy values still map on the server for one
+   * release, so an integrator's pinned config does not break.
+   */
+  telemetrySource?: "dev-loadgen" | "our-probe" | "operator-agent" | "unknown-agent" | "real" | "synthetic" | "test";
   /** Injected for tests; defaults to `x402-fetch`'s wrapFetchWithPayment. */
   wrap?: (
     fetchImpl: typeof fetch,
@@ -158,7 +164,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-paystage-source": options.telemetrySource ?? "test",
+          "x-paystage-source": options.telemetrySource ?? "unknown-agent",
         },
         body: JSON.stringify(record),
       }).catch(() => {

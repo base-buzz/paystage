@@ -262,14 +262,17 @@ async function readMarketRows<T>(table: "market_supply" | "market_demand"): Prom
 /**
  * Channel counts (#326): the newest seven days of `events`, grouped in the application.
  *
- * `source=eq.real` keeps our own demo and loadgen labels out of a "which listing sent anyone" number. The query uses
- * `events_source_ts_idx (source, ts)`; grouping in JS is why no new index was added. Ten thousand rows is a page cap,
- * not a claim about the window — when the cap is hit the panel says the counts are a floor.
+ * The filter names the values that do not claim this project: the new `operator-agent` and
+ * `unknown-agent`, plus the legacy `real` and `free-tier` that old rows still store. The old
+ * synthetic and test values, and the new `dev-loadgen`/`our-probe`, are excluded — this is a "which listing sent anyone" number, not // provenance-wording: stored-value
+ * a measure of our own traffic. The query uses `events_source_ts_idx (source, ts)`; grouping in JS is
+ * why no new index was added. Ten thousand rows is a page cap, not a claim about the window — when the
+ * cap is hit the panel says the counts are a floor.
  */
 const CHANNEL_WINDOW_DAYS = 7;
 const CHANNEL_ROW_CAP = 10_000;
 
-type ChannelEventRow = { channel: string | null };
+type ChannelEventRow = { channel: string | null; source: string | null };
 
 async function readChannels(): Promise<{
   rows: ChannelEventRow[];
@@ -279,7 +282,7 @@ async function readChannels(): Promise<{
   const since = new Date(Date.now() - CHANNEL_WINDOW_DAYS * DAY).toISOString();
   const result = await selectRowsStrict<ChannelEventRow>(
     "events",
-    `select=channel&ts=gte.${encodeURIComponent(since)}&source=eq.real&order=ts.desc&limit=${CHANNEL_ROW_CAP}`,
+    `select=channel,source&ts=gte.${encodeURIComponent(since)}&source=in.(real,free-tier,operator-agent,unknown-agent)&order=ts.desc&limit=${CHANNEL_ROW_CAP}`,
   );
   if (!result.ok) return { rows: [], reason: channelReason(result.reason), truncated: false };
   return { rows: result.rows, reason: null, truncated: result.rows.length >= CHANNEL_ROW_CAP };

@@ -104,7 +104,7 @@ async function callApi(
 ): Promise<Response> {
   const base = env.API_BASE || "https://api.paystage.xyz";
   const headers = new Headers(init.headers || {});
-  headers.set("X-PayStage-Source", "synthetic");
+  headers.set("X-PayStage-Source", "dev-loadgen");
   // #431: sign every call the loadgen makes, including the free-path dry runs. Absent key → no headers.
   for (const [name, value] of Object.entries(await provenanceHeaders("own-loadgen"))) {
     headers.set(name, value);
@@ -194,7 +194,7 @@ async function policyBlock(env: Env): Promise<CallResult> {
       body: JSON.stringify({
         maxAmountRequired: "999999",
         network: "eip155:8453",
-        source: "synthetic",
+        source: "dev-loadgen",
       }),
     });
     return {
@@ -223,7 +223,7 @@ async function velocityDeny(env: Env): Promise<CallResult> {
           body: JSON.stringify({
             maxAmountRequired: "0.002",
             network: "eip155:8453",
-            source: "synthetic",
+            source: "dev-loadgen",
           }),
         }).catch(() => null),
       ),
@@ -366,7 +366,7 @@ export default {
         projectedSpend: projectedSpend(state.totalCalls),
         budgetUsd: BUDGET_USD_TOTAL,
         stoppedReason: state.stoppedReason,
-        label: "PayStage synthetic load",
+        label: "PayStage dev load",
         caps: {
           DAILY_MAX_CALLS,
           MAX_DAYS,
@@ -381,7 +381,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/wallets") {
       const wallets = loadWallets(env);
       return Response.json({
-        label: "PayStage synthetic load",
+        label: "PayStage dev load",
         wallets: publicWalletList(wallets),
       });
     }

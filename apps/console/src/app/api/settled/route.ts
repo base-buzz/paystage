@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { selectRows, isSupabaseConfigured } from "@/lib/supabase";
+import {
+  emptyProvenanceCounts,
+  isOwnProvenance,
+  normalizeSource,
+  PROVENANCE_LABELS,
+} from "@/lib/provenance";
 
 /**
  * Settled totals, as data rather than as part of the page.
@@ -35,7 +41,13 @@ export async function GET() {
 
   const total = rows.reduce((sum, r) => sum + Number(r.amount_usdc ?? 0), 0);
   const priced = rows.filter((r) => r.amount_usdc !== null && r.amount_usdc !== undefined).length;
-  const external = rows.filter((r) => r.source === "real").length;
+  // Old rows still store `real`/`synthetic`/`test`; map both vocabularies before counting. // provenance-wording: stored-value
+  const provenance = emptyProvenanceCounts();
+  for (const row of rows) provenance[normalizeSource(row.source)] += 1;
+  const external = PROVENANCE_LABELS.filter((label) => !isOwnProvenance(label)).reduce(
+    (sum, label) => sum + provenance[label],
+    0,
+  );
 
   return NextResponse.json(
     {
@@ -47,6 +59,7 @@ export async function GET() {
       // count of unpriced rows is part of the answer, not a footnote.
       priced,
       withoutAmount: rows.length - priced,
+      provenance,
       external,
       ours: rows.length - external,
       last: rows[0]?.ts ?? null,

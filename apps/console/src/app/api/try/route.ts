@@ -4,8 +4,8 @@ import { NextResponse } from "next/server";
  * The try-it demo's backend.
  *
  * Proxied through the server for two reasons: no CORS surface to get wrong, and the label.
- * Every call this route makes is tagged `x-paystage-source: test`, because it is our own
- * tooling — a demo request must never be counted as a real caller or as demand.
+ * Every call this route makes is tagged `x-paystage-source: our-probe`, because it is our own
+ * tooling — a demo request must never be counted as an operator caller or as demand.
  */
 
 const SCENARIOS = {
@@ -109,8 +109,8 @@ export async function POST(request: Request) {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        // Our own demo traffic, labelled so it is never counted as a real caller.
-        "x-paystage-source": "test",
+        // Our own demo traffic, labelled so it is never counted as an operator caller.
+        "x-paystage-source": "our-probe",
       },
       body: JSON.stringify({ payment_required: SCENARIOS[scenario].payment, policy: POLICY }),
       signal: AbortSignal.timeout(10_000),

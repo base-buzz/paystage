@@ -6,14 +6,15 @@ Recharts. Server components fetch Supabase REST + public status.
 ## Layout
 
 - Public status strip (top)
-- Headline metrics: real calls (24h), issues open, uptime
+- Headline metrics: calls by provenance label (24h), issues open, uptime
 - Issue flags
-- Volume chart (real vs synthetic)
+- Volume chart, one series per provenance label
 - Event feed (source-badged)
 - Incidents
 
-Synthetic and test traffic are always badged and never counted in the
-headline "Real calls" metric.
+Every call carries one of four provenance labels (`dev-loadgen`, `our-probe`,
+`operator-agent`, `unknown-agent`); the headline count prints all four, so no
+label is folded into a claim it cannot support.
 
 ## Environment
 
@@ -35,7 +36,8 @@ are still fetched from `NEXT_PUBLIC_STATUS_URL`.
 ## Expected tables
 
 - `telemetry_events(id, created_at, source, kind, status, latency_ms, route, message)`
-  - `source` ∈ `real | synthetic | test`
+  - `source` ∈ `dev-loadgen | our-probe | operator-agent | unknown-agent`
+    (older rows may still store `real | synthetic | test | free-tier`; they are mapped on read)
 - `incidents(id, created_at, title, severity, status, summary)`
 
 ## Dev

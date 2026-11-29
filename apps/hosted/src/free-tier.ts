@@ -14,7 +14,7 @@
  */
 
 import type { MiddlewareHandler } from "hono";
-import { provenanceFromHeaders, provenanceKeyFrom, recordEvent } from "./telemetry.js";
+import { provenanceFromHeaders, provenanceKeyFrom, recordEvent, sourceFromHeaders } from "./telemetry.js";
 
 const DAY_MS = 86_400_000;
 const FREE_PATHS = new Set([
@@ -89,7 +89,9 @@ export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler 
     // PAYMENT-RESPONSE. Scoped to the caller's own source header so a caller who does not claim our load cannot
     // skip paying, and recorded in telemetry like every other call.
     const forcePayment = c.req.header("x-paystage-force-payment") === "1";
-    const ours = c.req.header("x-paystage-source") === "synthetic";
+    // Accept the new label and the old one for one release: the loadgen now sends `dev-loadgen`, an
+    // older deployed copy still sends `synthetic`, and both name the same caller. // provenance-wording: stored-value
+    const ours = sourceFromHeaders(c.req) === "dev-loadgen";
     if (forcePayment && ours) {
       c.header("x-paystage-free-tier", "forced-paid");
       return next();
@@ -142,9 +144,10 @@ export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler 
 
     await next();
 
-    // Label it, do not hide it: a free-tier call is a real caller who did not pay.
-    // Wrapped because telemetry must never be able to fail a request — it did, once, by
-    // reading a binding that is absent in tests.
+    // Label it, do not hide it: a free call is a caller who did not pay. `source` records who caused
+    // it (the caller's own label, or `unknown-agent`); `decision = "free"` keeps the funnel, because
+    // price is not provenance. Wrapped because telemetry must never be able to fail a request — it did,
+    // once, by reading a binding that is absent in tests.
     let waitUntil: ((p: Promise<unknown>) => void) | undefined;
     try {
       waitUntil = (p) => c.executionCtx?.waitUntil?.(p);
@@ -156,7 +159,7 @@ export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler 
       recordEvent(
         (c.env ?? {}) as never,
         {
-        source: "free-tier",
+        source: sourceFromHeaders(c.req),
         tool: c.req.path.replace("/v1/", ""),
         decision: c.res.status >= 400 ? "error" : "free",
         reason_codes: [],

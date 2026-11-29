@@ -2,32 +2,38 @@ import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } fr
 import { recordEvent, sourceFromHeaders } from "../src/telemetry.js";
 
 describe("sourceFromHeaders", () => {
-  it("defaults to real when header missing", () => {
-    const req = { header: (_: string) => undefined };
-    expect(sourceFromHeaders(req)).toBe("real");
+  const reqWith = (value: string | undefined) => ({
+    header: (n: string) => (n === "x-paystage-source" ? value : undefined),
   });
 
-  it("returns test when header is test", () => {
-    const req = {
-      header: (n: string) => (n === "x-paystage-source" ? "test" : undefined),
-    };
-    expect(sourceFromHeaders(req)).toBe("test");
+  it("defaults to unknown-agent when the header is missing", () => {
+    expect(sourceFromHeaders(reqWith(undefined))).toBe("unknown-agent");
   });
 
-  it("returns synthetic when header is synthetic", () => {
-    const req = {
-      header: (n: string) =>
-        n === "x-paystage-source" ? "synthetic" : undefined,
-    };
-    expect(sourceFromHeaders(req)).toBe("synthetic");
+  it("falls back to unknown-agent for an unrecognised value", () => {
+    expect(sourceFromHeaders(reqWith("bogus"))).toBe("unknown-agent");
   });
 
-  it("falls back to real for invalid header value", () => {
-    const req = {
-      header: (n: string) =>
-        n === "x-paystage-source" ? "bogus" : undefined,
-    };
-    expect(sourceFromHeaders(req)).toBe("real");
+  it.each([
+    ["dev-loadgen", "dev-loadgen"],
+    ["our-probe", "our-probe"],
+    ["operator-agent", "operator-agent"],
+    ["unknown-agent", "unknown-agent"],
+  ] as const)("writes the new value %s as itself", (header, expected) => {
+    expect(sourceFromHeaders(reqWith(header))).toBe(expected);
+  });
+
+  /**
+   * One release of dual-read: an older deployed caller still sends the old value, and it must land in
+   * the label that means the same thing. `real` was the unlabelled default, so it is NOT operator-agent.
+   */
+  it.each([
+    ["synthetic", "dev-loadgen"],
+    ["test", "our-probe"],
+    ["real", "unknown-agent"],
+    ["free-tier", "unknown-agent"],
+  ] as const)("maps the legacy value %s to %s", (header, expected) => {
+    expect(sourceFromHeaders(reqWith(header))).toBe(expected);
   });
 });
 
@@ -48,7 +54,7 @@ describe("recordEvent", () => {
   });
 
   const baseEvent = {
-    source: "real" as const,
+    source: "unknown-agent" as const,
     tool: "evaluate_mcp_payment",
     decision: "allow",
     reason_codes: [] as string[],
@@ -99,7 +105,7 @@ describe("recordEvent", () => {
     expect(headers["Authorization"]).toBe("Bearer service-key");
     expect(headers["Prefer"]).toBe("return=minimal");
     const body = JSON.parse(String(init.body));
-    expect(body.source).toBe("real");
+    expect(body.source).toBe("unknown-agent");
     expect(body.tool).toBe("evaluate_mcp_payment");
     expect(body.decision).toBe("allow");
     expect(body.latency_ms).toBe(42);

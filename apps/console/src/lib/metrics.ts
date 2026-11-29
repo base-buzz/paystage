@@ -1,13 +1,18 @@
 import "server-only";
 
 import type {
-  EventSource,
   Incident,
   MetricsSummary,
   StatusFlag,
   TelemetryEvent,
   VolumePoint,
 } from "@/lib/types";
+import {
+  emptyProvenanceCounts,
+  isOwnProvenance,
+  normalizeSource,
+  PROVENANCE_LABELS,
+} from "@/lib/provenance";
 import { isSupabaseConfigured, selectRows } from "@/lib/supabase";
 
 type EventRow = {
@@ -55,18 +60,6 @@ const LATENCY_THRESHOLD_MS = 5000;
 const HOUR_MS = 60 * 60 * 1000;
 const WINDOW_HOURS = 24;
 
-/**
- * Normalize a raw source value into a known EventSource.
- * Anything unrecognized is treated as real traffic.
- */
-function normalizeSource(raw: string | null | undefined): EventSource {
-  const value = (raw ?? "").trim().toLowerCase();
-  if (value === "synthetic") return "synthetic";
-  if (value === "test") return "test";
-  if (value === "real") return "real";
-  return "real";
-}
-
 function mapEvent(row: EventRow): TelemetryEvent {
   return {
     id: row.id,
@@ -113,7 +106,10 @@ function mapIncident(row: IncidentRow): Incident {
 
 /**
  * Build 24 hourly volume buckets ending at `now`.
- * Only not-ours and our-load events are counted; `test` events are ignored.
+ *
+ * All four labels are counted, including our own traffic. Hiding our load from a volume chart is the
+ * same mistake as counting it as demand: the chart can only be read if every cause is visible and
+ * named. The legend and the totals under the heading spell the labels out.
  */
 function buildVolume(events: TelemetryEvent[], now: Date): VolumePoint[] {
   const endMs = now.getTime();
@@ -124,14 +120,11 @@ function buildVolume(events: TelemetryEvent[], now: Date): VolumePoint[] {
     const bucketStart = startMs + i * HOUR_MS;
     buckets.push({
       bucket: new Date(bucketStart).toISOString(),
-      real: 0,
-      synthetic: 0,
+      ...emptyProvenanceCounts(),
     });
   }
 
   for (const event of events) {
-    if (event.source !== "real" && event.source !== "synthetic") continue;
-
     const ts = Date.parse(event.created_at);
     if (Number.isNaN(ts)) continue;
     if (ts < startMs || ts >= endMs) continue;
@@ -140,11 +133,7 @@ function buildVolume(events: TelemetryEvent[], now: Date): VolumePoint[] {
     const bucket = buckets[index];
     if (!bucket) continue;
 
-    if (event.source === "real") {
-      bucket.real += 1;
-    } else {
-      bucket.synthetic += 1;
-    }
+    bucket[event.source] += 1;
   }
 
   return buckets;
@@ -152,9 +141,11 @@ function buildVolume(events: TelemetryEvent[], now: Date): VolumePoint[] {
 
 function deriveFlags(events: TelemetryEvent[]): StatusFlag[] {
   const flags: StatusFlag[] = [];
-  const real = events.filter((e) => e.source === "real");
+  // Live issue flags are about traffic we did not cause. Our own labels stay out; `unknown-agent`
+  // stays in, because a caller we cannot name is still a caller who met a broken endpoint.
+  const notOurs = events.filter((e) => !isOwnProvenance(e.source));
 
-  const facilitatorErrors = real.filter((e) =>
+  const facilitatorErrors = notOurs.filter((e) =>
     (e.message ?? "").toLowerCase().includes("facilitator"),
   );
   if (facilitatorErrors.length > 0) {
@@ -167,7 +158,7 @@ function deriveFlags(events: TelemetryEvent[]): StatusFlag[] {
     });
   }
 
-  const settlementErrors = real.filter((e) => {
+  const settlementErrors = notOurs.filter((e) => {
     const msg = (e.message ?? "").toLowerCase();
     const status = (e.status ?? "").toLowerCase();
     return msg.includes("settlement") || status.includes("settle");
@@ -182,7 +173,7 @@ function deriveFlags(events: TelemetryEvent[]): StatusFlag[] {
     });
   }
 
-  const slow = real.filter(
+  const slow = notOurs.filter(
     (e) => typeof e.latency_ms === "number" && e.latency_ms > 5000,
   );
   if (slow.length > 0) {
@@ -201,10 +192,8 @@ function deriveFlags(events: TelemetryEvent[]): StatusFlag[] {
 function emptySummary(note?: string): MetricsSummary {
   return {
     configured: false,
-    realCount24h: 0,
+    provenanceCounts24h: emptyProvenanceCounts(),
     uniquePayers24h: 0,
-    syntheticCount24h: 0,
-    testCount24h: 0,
     issuesOpen: 0,
     uptimePct: 100,
     flags: [],
@@ -292,12 +281,12 @@ export async function getMetrics(): Promise<MetricsSummary> {
     const events = (eventRows ?? []).map(mapEvent);
     const incidents = (incidentRows ?? []).map(mapIncident);
 
-    // Distinct addresses that actually settled, over real traffic only. A payer is counted
-    // once no matter how many calls they made, and only when a settlement receipt gave us an
+    // Distinct addresses that actually settled, over traffic we did not label as our own. A payer is
+    // counted once no matter how many calls they made, and only when a settlement receipt gave us an
     // address — an unparseable receipt contributes nothing rather than a placeholder.
     const payers = new Set<string>();
     for (const event of events) {
-      if (event.source !== "real") continue;
+      if (isOwnProvenance(event.source)) continue;
       if (!event.tx_hash) continue;
       if (typeof event.payer === "string" && /^0x[0-9a-f]{40}$/i.test(event.payer)) {
         payers.add(event.payer.toLowerCase());
@@ -305,14 +294,9 @@ export async function getMetrics(): Promise<MetricsSummary> {
     }
     const uniquePayers24h = payers.size;
 
-    let realCount24h = 0;
-    let syntheticCount24h = 0;
-    let testCount24h = 0;
-    for (const event of events) {
-      if (event.source === "real") realCount24h += 1;
-      else if (event.source === "synthetic") syntheticCount24h += 1;
-      else if (event.source === "test") testCount24h += 1;
-    }
+    // The one count every headline prints is this record: all four labels, never a subset.
+    const provenanceCounts24h = emptyProvenanceCounts();
+    for (const event of events) provenanceCounts24h[event.source] += 1;
 
     // The funnel, in the order a stranger experiences it:
     //   saw a 402 challenge  →  asked for a verdict  →  settled
@@ -334,16 +318,17 @@ export async function getMetrics(): Promise<MetricsSummary> {
 
     const volume = buildVolume(events, now);
 
-    const totalReal = volume.reduce((sum, b) => sum + b.real, 0);
+    const totalNotOurs = PROVENANCE_LABELS.filter((label) => !isOwnProvenance(label)).reduce(
+      (sum, label) => sum + volume.reduce((bucketSum, bucket) => bucketSum + bucket[label], 0),
+      0,
+    );
     const uptimePct =
-      totalReal === 0 ? 100 : Math.max(0, Math.min(100, 100 - (flags.length / totalReal) * 100));
+      totalNotOurs === 0 ? 100 : Math.max(0, Math.min(100, 100 - (flags.length / totalNotOurs) * 100));
 
     return {
       configured: true,
-      realCount24h,
-    uniquePayers24h,
-      syntheticCount24h,
-      testCount24h,
+      provenanceCounts24h,
+      uniquePayers24h,
       issuesOpen,
       uptimePct: Math.round(uptimePct * 100) / 100,
       flags,

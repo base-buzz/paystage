@@ -20,14 +20,16 @@ type FeedRow = {
 };
 
 const LOOK: Record<string, { label: string; color: string }> = {
-  real: { label: "settled", color: "#6ee7b7" },
   "dev-loadgen": { label: "our loadgen", color: "#8bb4ff" },
-  "operator-agent": { label: "operator agent", color: "#8bb4ff" },
-  probe: { label: "our probe", color: "#9aa0b0" },
-  "free-tier": { label: "free tier", color: "#9aa0b0" },
-  // Kept for one release so an older row still renders a label instead of a blank chip.
+  "our-probe": { label: "our probe", color: "#9aa0b0" },
+  "operator-agent": { label: "operator agent", color: "#6ee7b7" },
+  "unknown-agent": { label: "unknown agent", color: "#c9a86a" },
+  // Kept for one release so an older row still renders a label instead of a blank chip. `real` was
+  // the unlabelled default, so it is "unknown agent", never "not ours" or "settled".
+  real: { label: "unknown agent", color: "#c9a86a" },
+  "free-tier": { label: "unknown agent", color: "#c9a86a" },
   synthetic: { label: "our loadgen", color: "#8bb4ff" },
-  test: { label: "our loadgen", color: "#8bb4ff" },
+  test: { label: "our probe", color: "#9aa0b0" },
 };
 
 export function LiveFeed() {
@@ -111,9 +113,9 @@ export function LiveFeed() {
           <p className="lp-live-row lp-live-empty">nothing yet — the feed shows every evaluation, labelled</p>
         )}
         <p className="lp-live-note">
-          Every call, labelled by the source that caused it. <strong>Our loadgen</strong> is our own
-          traffic; a payment is <strong>settled</strong> once the chain has it. Nothing here is a
-          customer count.
+          Every call, labelled by the source that caused it: our loadgen, our probe, an operator
+          agent, or an unknown agent when no label arrived. A payment is <strong>settled</strong> once
+          the chain has it. Nothing here is a customer count.
         </p>
       </div>
     </section>

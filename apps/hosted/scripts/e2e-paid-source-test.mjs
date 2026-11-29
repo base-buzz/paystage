@@ -125,7 +125,7 @@ async function main() {
       headers: {
         ...(await provenanceHeaders("own-ci")),
         "content-type": "application/json",
-        "x-paystage-source": "test",
+        "x-paystage-source": "our-probe",
         "x-paystage-request-id": `test-${Date.now()}`,
       },
       body: JSON.stringify(body),

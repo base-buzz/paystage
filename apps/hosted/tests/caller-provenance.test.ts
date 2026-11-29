@@ -37,7 +37,7 @@ function request(headers: Record<string, string>) {
 
 function event(overrides: Partial<TelemetryEvent> = {}): TelemetryEvent {
   return {
-    source: "real",
+    source: "unknown-agent",
     tool: "evaluate_mcp_payment",
     decision: "allow",
     reason_codes: [],
@@ -153,7 +153,7 @@ describe("caller_provenance reaches the event log", () => {
     expect(bodies[0]?.caller_provenance).toBe("own-loadgen");
     // The default is unknown, never a guess and never "external".
     expect(bodies[1]?.caller_provenance).toBe("unknown");
-    expect(bodies[1]?.source).toBe("real");
+    expect(bodies[1]?.source).toBe("unknown-agent");
   });
 
   it("surfaces a rejected caller_provenance through the dropped-field signal", async () => {

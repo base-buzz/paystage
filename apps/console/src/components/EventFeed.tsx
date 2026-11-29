@@ -1,4 +1,9 @@
 import type { TelemetryEvent } from "@/lib/types";
+import {
+  emptyProvenanceCounts,
+  PROVENANCE_LABELS,
+  PROVENANCE_TITLES,
+} from "@/lib/provenance";
 
 function basescanUrl(network: string | null, tx: string): string {
   const n = (network ?? "").toLowerCase();
@@ -8,14 +13,26 @@ function basescanUrl(network: string | null, tx: string): string {
   return `${host}/tx/${tx}`;
 }
 
+const BADGE_CLASS: Record<TelemetryEvent["source"], string> = {
+  "dev-loadgen": "badge badge-synth",
+  "our-probe": "badge badge-test",
+  "operator-agent": "badge badge-real",
+  "unknown-agent": "badge badge-test",
+};
+
 function sourceBadge(source: TelemetryEvent["source"]) {
-  if (source === "real") return <span className="badge badge-real">not ours</span>;
-  if (source === "synthetic")
-    return <span className="badge badge-synth">our load</span>;
-  return <span className="badge badge-test">test</span>;
+  return (
+    <span className={BADGE_CLASS[source]} title={PROVENANCE_TITLES[source]}>
+      {source}
+    </span>
+  );
 }
 
 export function EventFeed({ events }: { events: TelemetryEvent[] }) {
+  const counts = emptyProvenanceCounts();
+  for (const event of events) counts[event.source] += 1;
+  const breakdown = PROVENANCE_LABELS.map((label) => `${label} ${counts[label]}`).join(" · ");
+
   return (
     <section className="panel" style={{ padding: 16 }}>
       <header
@@ -29,8 +46,8 @@ export function EventFeed({ events }: { events: TelemetryEvent[] }) {
         <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>
           Event feed
         </h2>
-        <span style={{ fontSize: 12, color: "var(--muted)" }}>
-          {events.length} recent
+        <span style={{ fontSize: 12, color: "var(--muted)", textAlign: "right" }}>
+          {events.length} recent · {breakdown}
         </span>
       </header>
 

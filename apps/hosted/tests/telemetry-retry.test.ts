@@ -20,7 +20,7 @@ import { recordEvent } from "../src/telemetry.js";
  */
 
 const EVENT = {
-  source: "real" as const,
+  source: "unknown-agent" as const,
   tool: "evaluate_mcp_payment",
   decision: "allow",
   reason_codes: [] as string[],

@@ -17,6 +17,7 @@ type Totals = {
   configured?: boolean;
   settled?: number;
   totalUsdc?: number;
+  provenance?: Record<string, number>;
   external?: number;
   ours?: number;
   last?: string | null;
@@ -52,6 +53,10 @@ export function SettledStrip() {
   if (!data || data.configured === false || data.error || typeof data.settled !== "number") return null;
 
   const external = data.external ?? 0;
+  const provenance = data.provenance ?? {};
+  const breakdown = ["dev-loadgen", "our-probe", "operator-agent", "unknown-agent"]
+    .map((label) => `${label} ${provenance[label] ?? 0}`)
+    .join(" · ");
 
   return (
     <div className="lp-settled">
@@ -62,17 +67,18 @@ export function SettledStrip() {
         <strong>{(data.totalUsdc ?? 0).toFixed(3)}</strong> USDC
       </span>
       <span className="lp-settled-item">
-        from outside <strong>{external}</strong>
+        not labelled ours <strong>{external}</strong>
       </span>
       <span className="lp-settled-item">
-        <strong>{data.ours ?? 0}</strong> ours
+        <strong>{data.ours ?? 0}</strong> our load
       </span>
+      <span className="lp-settled-item">by source: {breakdown}</span>
       {data.last && <span className="lp-settled-item">last {ago(data.last)}</span>}
       {/* The label does the work a spinner cannot: it says whose money this is. */}
       <span className="lp-settled-note">
         {external === 0
-          ? "no external payer yet — settlements above come from our own loadgen and probes"
-          : "external settles counted only when a payer address outside our own loadgen signed the receipt"}
+          ? "no operator-agent or unknown-agent payer yet — the settlements above are labelled our loadgen or our probe"
+          : "operator-agent and unknown-agent settles are not proof of an external customer; unknown-agent is the absence of a label"}
       </span>
     </div>
   );
