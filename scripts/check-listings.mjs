@@ -90,7 +90,21 @@ const fromInventory = (inventory ?? [])
   }));
 
 const rows = [];
-for (const surface of (fromInventory.length > 0 ? fromInventory : SURFACES)) {
+/**
+ * Falling back to the five hardcoded surfaces is a degradation, not a pass.
+ *
+ * The inventory is the only list that can notice a surface we forgot; the 2026-11-28 deletion removed it, and this script
+ * then went green while mcp.so read 3/10, LobeHub 4 tools and x402scan 2/10 — nine surfaces unchecked, a clean report. The
+ * check still runs (five surfaces are better than none) but it says out loud what it could not see.
+ */
+const degraded = fromInventory.length === 0;
+const surfaces = degraded ? SURFACES : fromInventory;
+if (degraded) {
+  console.error(
+    `listings: DEGRADED — no inventory at ${INVENTORY}; checking ${SURFACES.length} hardcoded surface(s). Every other listing is UNCHECKED, so a green result below is not clearance.`,
+  );
+}
+for (const surface of surfaces) {
   const { text, status } = await fetchText(surface.url);
   if (text === null) {
     rows.push({ ...surface, found: null, status, note: "unreadable" });
