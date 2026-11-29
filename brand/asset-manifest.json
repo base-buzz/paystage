@@ -1,6 +1,6 @@
 {
   "tool": "scripts/record-brand-manifest.mjs",
-  "generatedAt": "2026-11-28T15:11:00.537Z",
+  "generatedAt": "2026-11-29T09:20:18.519Z",
   "masterHash": "16ff16022aa8f10d4fc916065f8e95d96007d7789a6a1842a354efefae2aa327",
   "masters": {
     "brand.json": "09474af174ec337eb60fdef52f8b9577047579adc3b0e2ab4e3f4cde6b8b6ea8",

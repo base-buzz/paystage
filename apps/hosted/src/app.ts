@@ -495,7 +495,14 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       if (method !== "OPTIONS" && tool !== null) {
         const parsed = threw ? null : await parseDecisionFromResponse(c.res);
         const decision = parsed ? parsed.decision : String(status);
-        const reason_codes = parsed ? parsed.reason_codes : [];
+        /**
+         * A rejection with no JSON body still has a reason, and leaving it empty made "not recorded" the largest
+         * category in the refusal export: 4,231 of the 402 rows carried no code at all (#489). The protocol status is
+         * the rule that fired — a payment challenge, a missing route, a malformed body — so it is recorded as one.
+         */
+        const STATUS_REASON: Record<number, string> = { 402: "payment_required", 400: "request_malformed", 404: "not_found" };
+        const statusReason = STATUS_REASON[Number(status)];
+        const reason_codes: string[] = parsed ? parsed.reason_codes : statusReason !== undefined ? [statusReason] : [];
         const { facilitator_status, error_class } = classifyStatus(status);
 
         let waitUntil: ((p: Promise<unknown>) => void) | undefined;
