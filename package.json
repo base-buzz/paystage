@@ -10,13 +10,14 @@
     "typecheck": "npm run typecheck -w @paystage/policy -w @paystage/payment-policy -w @paystage/receipt-verify -w @paystage/mandate -w @paystage/pass -w @paystage/preflight -w @paystage/auth-watch -w @paystage/velocity -w @paystage/trade-preflight -w @paystage/mcp -w paystage-hosted -w @paystage/x402-guarded-client",
     "check:dep-pins": "node scripts/check-dep-pins.mjs",
     "conformance": "node scripts/conformance.mjs",
-    "check:live": "node scripts/check-deployed-sha.mjs --remote && node scripts/check-mcp-live.mjs && node scripts/check-receipt-live.mjs && node scripts/check-sanctions-live.mjs",
+    "check:live": "node scripts/check-deployed-sha.mjs --remote && node scripts/check-mcp-live.mjs && node scripts/check-receipt-live.mjs && node scripts/check-sanctions-live.mjs && node scripts/interop-check.mjs",
     "brand:render": "node scripts/brand-kit.mjs",
     "brand:rebuild": "node scripts/brand-rebuild.mjs",
     "brand:manifest": "node scripts/record-brand-manifest.mjs",
     "brand:pack-manifest": "node scripts/gen-brand-pack-manifest.mjs",
     "brand:pngs": "node scripts/gen-brand-png-module.mjs",
-    "brand:verify": "node scripts/check-brand-assets.mjs"
+    "brand:verify": "node scripts/check-brand-assets.mjs",
+    "interop": "node scripts/interop-check.mjs"
   },
   "devDependencies": {
     "sharp": "^0.35.5",
