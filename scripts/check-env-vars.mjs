@@ -39,6 +39,12 @@ const INTERNAL = new Set([
    */
   "PAYSTAGE_ORIGINS_CLASSIFIED",
   "PAYSTAGE_ORIGIN_GENERATED",
+  /**
+   * #157 research probe: the free model key used by `scripts/agent-plan-probe.mjs` to drive an agent
+   * against the MCP server. It is an ops-vault credential for a local measurement, not configuration
+   * of anything we deploy, and a reader cannot supply it to a production process.
+   */
+  "NVIDIA_NEMOTRON_3_5_BOLT_E4B",
 ]);
 
 function walk(dir, out = []) {
