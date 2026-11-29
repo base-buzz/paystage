@@ -10,7 +10,9 @@
  *   - every `file` that is referenced exists under `apps/console/public/mocks/`;
  *   - a `drawn` frame has a real file, and a `not built` frame has none;
  *   - each story's card chip is as mature as its best frame (`live` if any frame is live, else `drawn`);
- *   - `index.json` is exactly the projection of `mocks-stories.json`, so it was generated, not hand-edited.
+ *   - `index.json` is exactly the projection of `mocks-stories.json`, so it was generated, not hand-edited;
+ *   - the index card and every story frame actually render a `<StatusChip>` — valid data nobody displays is still a
+ *     reader guessing, and this is the one defect the rest of this file cannot see.
  *
  * Exit 0 clean · 1 a problem · 2 cannot read the source or index.
  */
@@ -170,6 +172,27 @@ for (const story of EXPECTED_STORIES) {
   if (!seenStoryNumbers.has(story.n)) fail(`story ${story.n} (${story.slug}) is missing from ${INDEX_PATH}`);
 }
 if (!existsSync(join(APP, "page.tsx"))) fail(`${APP_MOCKS}: the index has no page.tsx`);
+
+/**
+ * The chip has to reach the page, not only the JSON.
+ *
+ * A status field that renders nothing leaves a reader exactly where the old single scroll did — judging from the
+ * picture — and every check above would still pass. The markup assertions live in `apps/console/tests/mocks.test.ts`;
+ * these two source checks are cheap enough to run before `npm ci`, so a refactor that drops the chip is red either way.
+ *
+ * The match is intentionally the rendered call, not "the word StatusChip appears": an import kept only for a type, or
+ * a chip placed in the header, would not put a chip on a card or a frame.
+ */
+const indexSource = readFileSync(join(APP, "page.tsx"), "utf8");
+if (!/<StatusChip\s+status=\{story\.status\}\s*\/>/.test(indexSource)) {
+  fail(`${APP_MOCKS}/page.tsx: the index card no longer renders <StatusChip status={story.status} /> — a card without a chip is the defect #480 exists to fix`);
+}
+
+const STORY_COMPONENT = join(ROOT, "apps/console/src/components/mocks/MocksStoryPage.tsx");
+const storySource = readFileSync(STORY_COMPONENT, "utf8");
+if (!/<StatusChip\s+status=\{frame\.status\}\s*\/>/.test(storySource)) {
+  fail(`MocksStoryPage.tsx: the frame caption no longer renders <StatusChip status={frame.status} /> — every frame has to say what it is`);
+}
 
 if (problems.length > 0) {
   console.error(`mocks-index: ${problems.length} problem(s) in /mocks/index.json`);
