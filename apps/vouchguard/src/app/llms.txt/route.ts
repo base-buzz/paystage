@@ -26,6 +26,13 @@ authority: it is not a payment card, it holds no money, and it cannot tap to pay
 - ${site}/brand — the mark and the kit, MIT, with the six steps to fork it for your own business
 - ${site}/dashboard — the passes this instance knows about, read live from the API
 - ${site}/pricing — free while in build, and what free does not include
+- ${site}/stories — six stories about authority, each labelled live or not built
+- ${site}/stories/counterparty-scan — a seller checks a serial before serving
+- ${site}/stories/seller-preflight — the seller-side preflight, and the header it still needs
+- ${site}/stories/single-use — one payment, one seller, one day; the consumed state it still needs
+- ${site}/stories/sub-mandate — a child mandate can only be narrower than its parent
+- ${site}/stories/revoke — revoke one serial while a sibling keeps spending
+- ${site}/stories/point-in-time — was this valid at a past instant, not just now
 - ${site}/ask — one counted question about visible agent spending limits
 - ${site}/privacy — what this instance holds, and what deleting it does
 - ${site}/terms — what the software is, and what it is not
