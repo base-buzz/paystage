@@ -28,7 +28,7 @@
     "transfers": 205,
     "ours": 205,
     "external": 0,
-    "unknown": 0,
+    "unattributed": 0,
     "distinctPayers": 2
   },
   "totals": {

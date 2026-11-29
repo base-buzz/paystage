@@ -10,7 +10,8 @@
  * Checks:
  *   - the snapshot parses as `paystage-incoming-payments/v1` and has a dated 30-day window;
  *   - counts sum to the rows, the total sums to the amounts, and the last external date is the newest external row;
- *   - every transfer is classified exactly once against the published list (ours / external / unknown);
+ *   - every transfer is classified exactly once against the published list (ours / external); a transfer with no
+ *     readable payer is external, not a third bucket (#490);
  *   - the snapshot's copied list is the published list, so the page cannot show a different list from the classifier;
  *   - the page formats the snapshot through `formatSentence` and does not type a count into JSX.
  */
@@ -22,7 +23,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SNAPSHOT = join(ROOT, "apps/console/src/lib/payments-incoming.generated.json");
 const KNOWN = join(ROOT, "data/payments/known-payers.json");
 const PAGE = join(ROOT, "apps/console/src/app/pricing/page.tsx");
-const BUCKETS = new Set(["ours", "external", "unknown"]);
+const BUCKETS = new Set(["ours", "external"]);
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 
 const problems = [];
@@ -72,7 +73,7 @@ const transfers = Array.isArray(snapshot.transfers) ? snapshot.transfers : [];
 if (transfers.length === 0) fail("snapshot has no transfers — an empty window must be stated, not hidden");
 if (snapshot.counts?.transfers !== transfers.length) fail(`counts.transfers ${snapshot.counts?.transfers} != ${transfers.length} rows`);
 
-const counts = { ours: 0, external: 0, unknown: 0 };
+const counts = { ours: 0, external: 0, unattributed: 0 };
 let totalAtomic = 0n;
 let lastExternal = null;
 for (const [index, transfer] of transfers.entries()) {
@@ -83,7 +84,8 @@ for (const [index, transfer] of transfers.entries()) {
   if (!BUCKETS.has(transfer.bucket)) fail(`${where}: unclassified bucket ${JSON.stringify(transfer.bucket)}`);
   else counts[transfer.bucket] += 1;
   if (transfer.payer === null) {
-    if (transfer.bucket !== "unknown") fail(`${where}: no payer but bucket ${transfer.bucket}`);
+    if (transfer.bucket !== "external") fail(`${where}: no payer but bucket ${transfer.bucket}`);
+    counts.unattributed += 1;
   } else {
     if (!ADDRESS_RE.test(String(transfer.payer))) fail(`${where}: payer is not an address`);
     const expected = publishedAddresses.has(String(transfer.payer).toLowerCase()) ? "ours" : "external";
@@ -96,10 +98,14 @@ for (const [index, transfer] of transfers.entries()) {
   }
   if (transfer.bucket === "external" && (!lastExternal || transfer.at > lastExternal.at)) lastExternal = transfer;
 }
-for (const bucket of ["ours", "external", "unknown"]) {
+for (const bucket of ["ours", "external"]) {
   if (snapshot.counts?.[bucket] !== counts[bucket]) fail(`counts.${bucket} ${snapshot.counts?.[bucket]} != ${counts[bucket]} rows`);
 }
-if (snapshot.counts?.transfers !== counts.ours + counts.external + counts.unknown) fail("counts do not sum to the row count");
+if (snapshot.counts?.unattributed !== counts.unattributed) {
+  fail(`counts.unattributed ${snapshot.counts?.unattributed} != ${counts.unattributed} external rows with no payer`);
+}
+if (snapshot.counts?.transfers !== counts.ours + counts.external) fail("counts do not sum to the row count");
+if (counts.unattributed > counts.external) fail("more unattributed transfers than external transfers");
 if (snapshot.totals?.amountAtomic !== totalAtomic.toString()) fail(`totals.amountAtomic ${snapshot.totals?.amountAtomic} != ${totalAtomic}`);
 if (lastExternal === null) {
   if (snapshot.lastExternal !== null) fail("snapshot lastExternal is not null, but no external transfer exists");
@@ -120,7 +126,8 @@ else {
 
 if (problems.length === 0) {
   console.log(
-    `payments-incoming-check: clean — ${counts.ours} ours, ${counts.external} external, ${counts.unknown} unknown; ` +
+    `payments-incoming-check: clean — ${counts.ours} ours, ${counts.external} external ` +
+      `(${counts.unattributed} with no readable payer); ` +
       `last external ${snapshot.lastExternal?.date ?? "none"}`,
   );
   process.exit(0);

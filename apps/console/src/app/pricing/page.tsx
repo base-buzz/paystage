@@ -71,7 +71,9 @@ export default function PricingPage() {
         </p>
         <p className="mt-2 text-xs leading-relaxed text-ink/60">
           Checked {CHECKED_ON} over Base mainnet blocks {INCOMING.window.fromBlock.toLocaleString("en-US")}–
-          {INCOMING.window.toBlock.toLocaleString("en-US")} ({INCOMING.window.label}). This sentence is generated from{" "}
+          {INCOMING.window.toBlock.toLocaleString("en-US")} ({INCOMING.window.label}). In that window the classifier
+          counted <strong className="text-ink/80">{INCOMING.counts.external} external</strong> and{" "}
+          {INCOMING.counts.ours} ours. It is generated from{" "}
           <code className="rounded bg-ink/5 px-1 py-0.5">apps/console/src/lib/payments-incoming.generated.json</code>, the
           committed output of <code className="rounded bg-ink/5 px-1 py-0.5">bin/payments-incoming.mjs</code>; the
           classifier and the address list are in the repository.
@@ -118,8 +120,9 @@ export default function PricingPage() {
             ))}
           </ul>
           <p className="mt-2 text-xs leading-relaxed text-ink/60">
-            Published in <code className="rounded bg-ink/5 px-1 py-0.5">{INCOMING.knownPayersSource}</code>. Any readable
-            payer not on this list is external; a transfer with no readable payer is unknown.
+            Published in <code className="rounded bg-ink/5 px-1 py-0.5">{INCOMING.knownPayersSource}</code>. A payer on this
+            list is ours; every other transfer is external, including one whose payer cannot be read at all. There is no
+            third bucket to hide a payment in.
           </p>
         </details>
       </section>
