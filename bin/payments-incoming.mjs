@@ -8,10 +8,15 @@
  *
  * Read-only: `eth_getLogs` and `eth_getBlockByNumber` against a public Base RPC. It never signs, sends, or spends.
  *
- * Three buckets, never two:
+ * Two buckets, never three (#490):
  *   ours     — the payer is on the published list in `data/payments/known-payers.json`
- *   external — the payer is readable and not on that list
- *   unknown  — the transfer carries no readable payer (a log with no `from` topic)
+ *   external — every other transfer, including one whose payer cannot be read at all
+ *
+ * There is no `unknown` bucket. A transfer we cannot attribute is counted as external, and the snapshot keeps a
+ * separate `unattributed` diagnostic so the page can say how many of those external rows had no readable payer.
+ * That is the safe direction for this measurement: an external count that includes our own traffic is corrected
+ * by adding an address to the published list, while a payment we can see but cannot attribute must never be
+ * hidden under a third label.
  *
  * The address list is published in the repository and copied into the output, because a classifier whose "ours"
  * list is hidden is a classifier nobody can check.
@@ -269,7 +274,8 @@ function readKnownPayers() {
 }
 
 function classify(payer, ours) {
-  if (!payer || !EVM_ADDRESS_RE.test(payer)) return "unknown";
+  // No readable payer is not a third answer: it is external until the published list says otherwise.
+  if (!payer || !EVM_ADDRESS_RE.test(payer)) return "external";
   return ours.has(payer) ? "ours" : "external";
 }
 
@@ -335,13 +341,14 @@ const transfers = decoded
   })
   .sort((a, b) => (a.block - b.block) || (a.logIndex - b.logIndex));
 
-const counts = { transfers: transfers.length, ours: 0, external: 0, unknown: 0 };
+const counts = { transfers: transfers.length, ours: 0, external: 0, unattributed: 0 };
 const payerMap = new Map();
 let totalAtomic = 0n;
 for (const transfer of transfers) {
   counts[transfer.bucket] += 1;
+  if (transfer.payer === null) counts.unattributed += 1;
   if (transfer.amountAtomic !== null) totalAtomic += BigInt(transfer.amountAtomic);
-  const key = transfer.payer ?? "unknown";
+  const key = transfer.payer ?? "external-unattributed";
   const existing = payerMap.get(key) ?? {
     payer: transfer.payer,
     bucket: transfer.bucket,
@@ -401,7 +408,7 @@ writeFileSync(OUT, `${JSON.stringify(snapshot, null, 2)}\n`);
 console.log(`payments-incoming: ${counts.transfers} USDC Transfer(s) to ${PAY_TO} in the last ${days} days`);
 console.log(`  window: ${window.start} .. ${window.end} (blocks ${window.fromBlock}..${window.toBlock})`);
 console.log(`  total: ${snapshot.totals.amountUsdc} USDC across ${counts.distinctPayers} distinct payer(s)`);
-console.log(`  ours ${counts.ours} · external ${counts.external} · unknown ${counts.unknown}`);
+console.log(`  ours ${counts.ours} · external ${counts.external} (${counts.unattributed} with no readable payer)`);
 console.log(`  last external payment: ${lastExternal ? lastExternal.at.slice(0, 10) : "none"}`);
 console.log(`  ours list (${known.addresses.length} published in ${snapshot.knownPayersSource}):`);
 for (const entry of known.addresses) {
@@ -409,8 +416,10 @@ for (const entry of known.addresses) {
 }
 console.log(`  logs read via: ${logsEndpoint ?? "none"}`);
 console.log(`  snapshot: ${OUT}`);
-if (counts.unknown > 0) {
-  console.error(`  WARNING: ${counts.unknown} transfer(s) carry no readable payer and are unknown, not external.`);
+if (counts.unattributed > 0) {
+  console.error(
+    `  NOTE: ${counts.unattributed} external transfer(s) carry no readable payer; they are counted external, not dropped.`,
+  );
 }
 
 if (PRINT_JSON) console.log(JSON.stringify(snapshot, null, 2));

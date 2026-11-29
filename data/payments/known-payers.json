@@ -1,6 +1,6 @@
 {
   "schema": "paystage-known-payers/v1",
-  "note": "Wallets this project operates or has operated. The incoming-payment classifier treats a payer on this list as ours and any other readable payer as external. An address we cannot name here is never guessed into 'ours': it lands in 'external', and a transfer whose payer cannot be read at all lands in 'unknown'.",
+  "note": "Wallets this project operates or has operated. The classifier treats a payer on this list as ours and every other transfer as external. An address we cannot name here is never guessed into 'ours': it lands in 'external', and a transfer whose payer cannot be read at all also lands in 'external' (#490). The snapshot counts those unattributed rows separately so the page can say how many of its external transfers had no readable payer.",
   "updated": "2026-11-28",
   "addresses": [
     {

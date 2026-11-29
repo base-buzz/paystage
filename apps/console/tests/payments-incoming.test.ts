@@ -16,7 +16,7 @@ const EXPECTED = {
   transfers: 205,
   ours: 205,
   external: 0,
-  unknown: 0,
+  unattributed: 0,
   amountUsdc: "0.410000",
   days: 30,
   fromBlock: 53_222_129,
@@ -31,8 +31,8 @@ describe("incoming payments snapshot", () => {
     expect(INCOMING.counts.transfers).toBe(EXPECTED.transfers);
     expect(INCOMING.counts.ours).toBe(EXPECTED.ours);
     expect(INCOMING.counts.external).toBe(EXPECTED.external);
-    expect(INCOMING.counts.unknown).toBe(EXPECTED.unknown);
-    expect(INCOMING.counts.transfers).toBe(INCOMING.counts.ours + INCOMING.counts.external + INCOMING.counts.unknown);
+    expect(INCOMING.counts.unattributed).toBe(EXPECTED.unattributed);
+    expect(INCOMING.counts.transfers).toBe(INCOMING.counts.ours + INCOMING.counts.external);
     expect(INCOMING.totals.amountUsdc).toBe(EXPECTED.amountUsdc);
     expect(INCOMING.window.days).toBe(EXPECTED.days);
     expect(INCOMING.window.fromBlock).toBe(EXPECTED.fromBlock);
@@ -43,7 +43,7 @@ describe("incoming payments snapshot", () => {
   it("shows no external payment yet, and says 'none' rather than inventing a date", () => {
     expect(INCOMING.lastExternal).toBeNull();
     expect(formatSentence()).toBe(
-      "205 transfers to our payee in the last 30 days: 205 ours, 0 external, 0 unknown. Last external payment: none.",
+      "205 transfers to our payee in the last 30 days: 205 ours, 0 external. Last external payment: none.",
     );
   });
 
@@ -63,7 +63,7 @@ describe("incoming payments snapshot", () => {
   it("classifies every transfer against the published list", () => {
     expect(() => assertClassified(INCOMING)).not.toThrow();
     for (const transfer of INCOMING.transfers) {
-      expect(["ours", "external", "unknown"]).toContain(transfer.bucket);
+      expect(["ours", "external"]).toContain(transfer.bucket);
       expect(transfer.payer).toMatch(/^0x[0-9a-f]{40}$/);
     }
   });
@@ -77,11 +77,53 @@ describe("incoming payments snapshot", () => {
     mismatched.transfers[0].payer = "0x000000000000000000000000000000000000dEaD";
     mismatched.transfers[0].bucket = "ours";
     expect(() => assertClassified(mismatched)).toThrow(/is external/);
+  });
 
+  it("classifies a transfer with an unknown payer as external, not a third bucket", () => {
     const unreadable = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
     unreadable.transfers[0].payer = null;
     unreadable.transfers[0].bucket = "external";
-    expect(() => assertClassified(unreadable)).toThrow(/no payer/);
+    unreadable.counts.ours -= 1;
+    unreadable.counts.external += 1;
+    unreadable.counts.unattributed = 1;
+    expect(() => assertClassified(unreadable)).not.toThrow();
+
+    const unreadableButOurs = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
+    unreadableButOurs.transfers[0].payer = null;
+    unreadableButOurs.transfers[0].bucket = "ours";
+    unreadableButOurs.counts.unattributed = 1;
+    expect(() => assertClassified(unreadableButOurs)).toThrow(/no payer but bucket ours/);
+  });
+
+  it("classifies a transfer from our own payer as ours", () => {
+    const own = INCOMING.knownPayers[0].address;
+    const snapshot = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
+    snapshot.transfers[0].payer = own;
+    snapshot.transfers[0].bucket = "ours";
+    expect(() => assertClassified(snapshot)).not.toThrow();
+
+    const mislabelled = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
+    mislabelled.transfers[0].payer = own;
+    mislabelled.transfers[0].bucket = "external";
+    expect(() => assertClassified(mislabelled)).toThrow(/is ours/);
+  });
+
+  it("derives the sentence from the counts, so a different count changes it", () => {
+    const changed = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
+    changed.counts.ours -= 2;
+    changed.counts.external += 2;
+    changed.lastExternal = {
+      date: "2026-11-27",
+      at: "2026-11-27T00:00:00.000Z",
+      tx: "0x" + "1".repeat(64),
+      payer: "0x000000000000000000000000000000000000dEaD",
+    };
+    expect(formatSentence(changed)).toContain("2 external");
+    expect(formatSentence(changed)).toContain("Last external payment: 2026-11-27.");
+    expect(formatSentence(changed)).not.toBe(formatSentence());
+
+    changed.counts.unattributed = 1;
+    expect(formatSentence(changed)).toContain("2 external (1 with no readable payer)");
   });
 });
 
