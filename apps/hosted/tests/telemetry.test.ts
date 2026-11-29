@@ -105,14 +105,7 @@ describe("recordEvent", () => {
     expect(headers["Authorization"]).toBe("Bearer service-key");
     expect(headers["Prefer"]).toBe("return=minimal");
     const body = JSON.parse(String(init.body));
-    /**
-     * The stored value, not the label the code speaks (#552).
-     *
-     * The live table's CHECK constraint still allows only the legacy vocabulary until the widening migration is applied, and a
-     * canonical value there is rejected with 23514 — silently, because telemetry swallows failures. So the write boundary converts and
-     * the read path maps back. When the migration is applied this assertion flips to "unknown-agent" together with STORAGE_SOURCE.
-     */
-    expect(body.source).toBe("real");
+    expect(body.source).toBe("unknown-agent");
     expect(body.tool).toBe("evaluate_mcp_payment");
     expect(body.decision).toBe("allow");
     expect(body.latency_ms).toBe(42);
