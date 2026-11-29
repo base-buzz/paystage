@@ -332,6 +332,7 @@ write one policy file, ask for a verdict, and keep the receipt. `curl` and `node
 - [npm](https://www.npmjs.com/package/@paystage/mcp?from=npm)
 - [GitHub](https://github.com/base-buzz/paystage?from=github)
 - [mcp.so](https://mcp.so/servers/paystage-6d8a8f?from=mcp.so) — lists an older tool count; the endpoint and npm are authoritative
+- [LobeHub MCP directory](https://lobehub.com/mcp/paystage?from=lobehub) — lists an older version; the registry entry is current
 
 The `?from=` token on each link names the listing channel; the API records it on the first call and `/lab` reports the counts with unknown as its own row.
 
