@@ -40,7 +40,7 @@ const count = (value: number | null) => (value === null ? "—" : value.toLocale
 const SUPPLY = [
   { value: count(supply.totalAdvertised), label: "resources advertised", note: "PayAI's public discovery endpoint" },
   { value: count(supply.accepts), label: "accepts recorded", note: "one resource can offer several assets or networks" },
-  { value: count(supply.payees), label: "distinct payees", note: "the rest Solana / Algorand / other alongside the EVM majority" },
+  { value: count(supply.payees), label: "distinct payees", note: "counted from the catalogue: every payee address a listed resource advertises. A settlement-recipient count — wallets that actually received a transfer, as x402scan publishes — is a different measurement and will be larger; the two are not comparable." },
   { value: count(supply.networks), label: "network labels", note: `${count(supply.baseAccepts)} accepts on eip155:8453 (Base) alone` },
   { value: count(supply.flagged), label: "flagged by our lists", note: "against 24 cited addresses — see the caveat below" },
   { value: count(supply.solanaAccepts), label: "accepts on Solana", note: "outside what an EVM policy can express today" },
