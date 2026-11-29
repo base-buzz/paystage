@@ -10,10 +10,11 @@ Observed `2026-11-29T09:05Z`. Each row's source is the URL in the last column; t
 |---|---|---|---|---|---|
 | PayAI | 1 | `exact` | `base`, `base-sepolia`, `avalanche`, `avalanche-fuji`, `sei`, `sei-testnet`, `polygon…` (list truncated at 400 chars in the probe) | not published | `https://facilitator.payai.network/supported` — 200 |
 | x402.org (Coinbase reference) | 2 | `exact`, `upto`, `batch-settlement` | `eip155:84532`, `solana:EtWTRABZ…` | not published | `https://x402.org/facilitator/supported` — 200 |
-| Coinbase (CDP) | — | — | — | — | `https://facilitator.coinbase.com/supported` → **000 (no response)**; compare against the CDP docs page instead |
-| FluxA | — | — | — | — | not probed |
-| Meridian | — | — | — | — | not probed |
-| Ultravioleta | — | — | — | — | not probed |
+| Daydreams (OpenFacilitator) | 2 | `exact` | `eip155:1` and others | not published | `https://facilitator.daydreams.systems/supported` — 200 |
+| Coinbase (CDP) | — | — | — | — | `facilitator.coinbase.com` does not answer (000); documented at `docs.cdp.coinbase.com` — docs not read yet |
+| FluxA | — | — | — | — | `fluxapay.xyz/supported` returns **HTML, not JSON** — no machine-readable `/supported` |
+| Meridian | — | — | — | — | `docs.mrdn.finance` is the documentation; `merit.systems/supported` → 404 |
+| Ultravioleta | 1 | `exact` | `hyperevm-testnet` (alias `eip155:998`) with a named USDC token | not published | `https://facilitator.ultravioletadao.xyz/supported` — 200 |
 
 ## What this already says
 
