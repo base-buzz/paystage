@@ -171,6 +171,7 @@ if (reason === null) {
     "check-no-keys.mjs",
     /* #465: llms.txt is the first thing an agent reads, and nothing parsed it. */
     "check-llms-txt.mjs",
+    "check-median-population.mjs",
     /* #468: every domain we own must have an agent entry point, and the two brands must name each other. */
     "check-agent-entry.mjs",
     /* The agent-facing endpoint lists and the OpenAPI document must be the same list. Sub-second, no network, and
