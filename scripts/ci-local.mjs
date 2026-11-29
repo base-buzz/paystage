@@ -188,6 +188,12 @@ if (reason === null) {
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
+  /**
+   * #552: the decision log stopped taking rows for hours and nothing was red. The live check reads the events table,
+   * so it cannot gate here — but the rule that makes it fail (a 20-minute off-peak ceiling, stale exits 10, unreadable
+   * exits 2 and never counts as fresh) is pure, and a ceiling that silently drifts is the same failure again.
+   */
+  runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   runFast("npm run build", "npm", ["run", "build", "--silent"], ROOT);
   for (const dir of readdirSync(join(ROOT, "packages"), { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
@@ -320,6 +326,8 @@ try {
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
+  // #552: threshold logic only — the live check is a network read and belongs in pipeline-status, not CI.
+  run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
