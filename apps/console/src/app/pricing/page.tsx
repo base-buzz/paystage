@@ -59,6 +59,18 @@ export default function PricingPage() {
             processor charges about 2.9% + $0.30, which a two-decimal currency cannot express at all below a dollar. This is the
             band where a per-call charge is arithmetic rather than positioning.
           </p>
+
+          <p className="mt-3 text-sm leading-relaxed text-ink/60">
+            <strong className="text-ink/80">Checked against someone else&rsquo;s measurement.</strong> Our catalogue median ask is{" "}
+            <strong className="text-ink/80">$0.0075</strong> over 18,299 resources from 1,394 payees.{" "}
+            <a className="underline decoration-ink/20 underline-offset-2" href="https://x402-list.com/api/v1/stats">
+              x402 List
+            </a>{" "}
+            publishes <strong className="text-ink/80">$0.01</strong> over 1,484 services and 12,323 endpoints, computed hourly. The
+            two agree on the order of magnitude and differ by about a quarter, which is what two different populations should do: they
+            count services and endpoints, we count advertised resources. Neither number is &ldquo;the&rdquo; market price, which is the
+            reason both are on the record with their populations attached.
+          </p>
         </div>
       </div>
 

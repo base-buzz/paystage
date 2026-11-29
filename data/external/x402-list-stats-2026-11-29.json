@@ -1,0 +1,14 @@
+{
+ "source": "https://x402-list.com/api/v1/stats",
+ "fetchedAt": "2026-11-29T22:50:32.696Z",
+ "computed_at": "2026-11-29T22:50:14.091Z",
+ "services": 1484,
+ "endpoints": 12323,
+ "pricing": {
+  "avg_price_usd": 7.246,
+  "min_price_usd": 0,
+  "max_price_usd": 10000,
+  "median_price_usd": 0.01
+ },
+ "networks": 46
+}
