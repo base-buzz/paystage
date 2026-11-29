@@ -16,6 +16,23 @@ Every call carries one of four provenance labels (`dev-loadgen`, `our-probe`,
 `operator-agent`, `unknown-agent`); the headline count prints all four, so no
 label is folded into a claim it cannot support.
 
+## 402board (`/board`)
+
+`/board` is 402board (#553): one page ranking x402 sellers by attributed
+settlements on Base mainnet. It lives in this app rather than a second Next
+deployment so it reuses the same `events` read helper (`src/lib/supabase.ts`)
+and the committed probe snapshot (`directory.generated.json`) — one data path,
+one build, one lockfile. `/board/method` is the method note: the attribution
+rule, the exact query, the status vocabulary and the live coverage numbers.
+
+The page is server-rendered and dynamic (`force-dynamic`), reads the index at
+request time, and prints the empty board as a sentence ("0 attributed
+settlements in the last 24 hours") and an unreadable index as unavailable —
+never as zero. `scripts/check-board.mjs` fails the build if a settlement
+literal appears, if the page starts fetching on its own, or if the two states
+stop being distinct. The domain (`402board.com`) is wired at deploy time, not
+in the app.
+
 ## Environment
 
 Create `apps/console/.env.local` (never commit):

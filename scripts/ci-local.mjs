@@ -144,6 +144,10 @@ if (reason === null) {
     /* #490: the pricing page's "has anyone paid us" sentence must be the committed classifier snapshot, every transfer
        must be classified against the published list, and the last-external date must be derived, not typed. */
     "check-payments-incoming.mjs",
+    /* #553: 402board may not hold a settlement literal, must read through one Supabase helper, must render the empty
+       board as a sentence and the unreadable board as unavailable, and must keep `no settlement attributed` a fact
+       about the index rather than a verdict on the seller. */
+    "check-board.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",
@@ -386,6 +390,10 @@ try {
     /* #490: the pricing page's "has anyone paid us" sentence must be the committed classifier snapshot, every transfer
        must be classified against the published list, and the last-external date must be derived, not typed. */
     "check-payments-incoming.mjs",
+    /* #553: 402board may not hold a settlement literal, must read through one Supabase helper, must render the empty
+       board as a sentence and the unreadable board as unavailable, and must keep `no settlement attributed` a fact
+       about the index rather than a verdict on the seller. */
+    "check-board.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",

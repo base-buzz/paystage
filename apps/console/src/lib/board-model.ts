@@ -1,0 +1,627 @@
+/**
+ * 402board — the pure half: types, the attribution rule, and every derivation the page renders.
+ *
+ * The board ranks x402 sellers by **attributed settlements on Base mainnet (eip155:8453)**, not by calls, not by
+ * listings and not by price. Nothing here holds a number: each figure is a function of the settlement rows and the
+ * probe snapshot it is handed, so a page that shows `0` is a page whose query returned rows and whose rows summed to
+ * zero — never a page that lost its data and printed a zero instead.
+ *
+ * Two facts this module refuses to blur (#553):
+ *
+ *  - `verified` / `unverified` are facts about **our probe** — did the host answer a payment challenge, and when.
+ *  - `no settlement attributed` is a fact about **our index** — we recorded no settlement to that payee. It is not a
+ *    verdict on the seller and it is never rendered as a fault of theirs.
+ *
+ * A row only exists here when the settlement behind it is a real transfer with a hash we can link to Basescan. A
+ * seller with no attributed settlement is not on the board at all; it is counted in the coverage panel with the
+ * `no settlement attributed` label.
+ */
+import {
+  DIRECTORY,
+  categoryLabel,
+  formatPrice,
+  resourcePath,
+  type DirectorySnapshot,
+} from "@/lib/directory";
+import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
+
+/** The one-line summary above the board. Load-bearing: it says settlements, not calls. */
+export const BOARD_METHOD_SUMMARY =
+  "settlements we attribute to x402 payees on Base, by this method — not HTTP calls";
+
+/**
+ * The attribution rule, stated once and linked from every number on the page.
+ *
+ * The first sentence is the rule. The rest is what the number is not, because "settlement" is the word a reader
+ * most easily hears as "sale" or "invoice".
+ */
+export const ATTRIBUTION_RULE =
+  "A settlement is one USDC transfer on Base mainnet (eip155:8453) to a payee address we have seen an x402 seller " +
+  "quote. We attribute it to that seller when the payee is the address the seller listed in our probe of 2026-11-27 " +
+  "and the amount is one of the prices that seller quoted; we mark it unattributed when either check fails, and it " +
+  "still counts as a settlement. A settlement is not an HTTP call, not an HTLC, not an invoice and not revenue: it " +
+  "is the transfer itself, and every one on this page links to Basescan.";
+
+/** The status vocabulary, in one place so the page and its tests cannot drift. */
+export const STATUS = {
+  verified: "verified",
+  unverified: "unverified",
+  noSettlement: "no settlement attributed",
+} as const;
+
+/** The empty board is a sentence, not a blank table. It says zero and it says what zero means. */
+export function attributedSentence(count: number): string {
+  const noun = count === 1 ? "settlement" : "settlements";
+  return `${count} attributed ${noun} in the last 24 hours`;
+}
+
+export const INDEX_UNAVAILABLE_TITLE = "The settlement index is unavailable";
+export const INDEX_UNAVAILABLE_BODY =
+  "We could not read the events table, so the board shows no figures rather than zero. An unreadable index is not an empty one.";
+
+export const BASESCAN_TX = (hash: string) => `https://basescan.org/tx/${hash}`;
+export const BASESCAN_ADDRESS = (address: string) => `https://basescan.org/address/${address}`;
+
+const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const TX_HASH = /^0x[0-9a-fA-F]{64}$/;
+
+const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+
+/** A row as `events` stores it. Only the columns the board reads; the query in `board.ts` selects exactly these. */
+export interface SettlementRow {
+  tx_hash: string | null;
+  ts: string | null;
+  pay_to: string | null;
+  payer: string | null;
+  amount_usdc: string | number | null;
+  source: string | null;
+}
+
+export interface Settlement {
+  tx: string;
+  at: number;
+  payee: string;
+  payer: string | null;
+  amountUsd: number;
+  provenance: ProvenanceLabel;
+}
+
+export interface Seller {
+  host: string;
+  category: string;
+  /** Lower-case EVM payees only: the board is Base mainnet, so a Solana payee cannot be ranked here. */
+  payees: string[];
+  prices: number[];
+  priceMin: number;
+  priceMax: number;
+  routes: number;
+  /** The path of the cheapest probed resource, used as "what it sells". */
+  route: string;
+  verifiedOn: string | null;
+  probeStatus: typeof STATUS.verified | typeof STATUS.unverified;
+}
+
+export interface ExcludedSeller {
+  host: string;
+  payee: string;
+  reason: "payee is not a Base address";
+}
+
+export interface BoardRow {
+  rank: number;
+  host: string;
+  category: string;
+  route: string;
+  priceBand: string;
+  settlements: number;
+  buyers: number;
+  usd: number;
+  lastAt: number;
+  /** The hash of the row's most recent settlement. The row links to it; a row that cannot is not on the board. */
+  lastTx: string;
+  status: typeof STATUS.verified | typeof STATUS.unverified;
+  verifiedOn: string | null;
+  heat: "HEATING UP" | "PARABOLIC" | null;
+  payees: string[];
+}
+
+export interface KingView {
+  host: string;
+  priceBand: string;
+  status: typeof STATUS.verified | typeof STATUS.unverified;
+  settlementsInHour: number;
+  buyersInHour: number;
+  usdInHour: number;
+  /** The settlement time at which the current leader last took the lead; the reign clock counts from here. */
+  reignStart: number;
+  reignMs: number;
+  runnerUp: {
+    host: string;
+    settlementsInHour: number;
+    usdInHour: number;
+    gapSettlements: number;
+    gapUsd: number;
+    /** How full the dethrone bar is: the runner-up's hourly count as a share of the leader's. */
+    share: number;
+  } | null;
+}
+
+export interface SprintRow {
+  rank: number;
+  host: string;
+  settlements: number;
+  buyers: number;
+  usd: number;
+}
+
+export interface TickerLine {
+  tx: string;
+  href: string;
+  at: number;
+  payer: string | null;
+  payee: string;
+  amountUsd: number;
+  provenance: ProvenanceLabel;
+  /** The seller this settlement was attributed to, or null when no probed listing matched the payee. */
+  seller: string | null;
+  /** True when this is the first settlement we ever recorded for its payee. */
+  firstBlood: boolean;
+}
+
+export interface UnmatchedPayee {
+  payee: string;
+  settlements: number;
+  usd: number;
+  lastAt: number;
+}
+
+export interface BoardIndex {
+  settlements: number;
+  firstAt: number | null;
+  lastAt: number | null;
+  payees: number;
+  payers: number;
+  provenance: Record<ProvenanceLabel, number>;
+  /** Settlements whose payee matches a probed seller, and those whose payee does not (still settlements). */
+  matched: number;
+  unmatched: UnmatchedPayee[];
+  unmatchedTotal: number;
+  /** True when the query returned its row limit, so the totals describe the most recent rows only. */
+  truncated: boolean;
+}
+
+export interface BoardView {
+  now: number;
+  window: { dayStart: number; hourStart: number; sprintStart: number; nextSprint: number };
+  summary: {
+    attributed24h: number;
+    unattributed24h: number;
+    sellersRanked: number;
+    /** Settlements in the 24h window that carry a tx hash and a payee (attributed + unattributed). */
+    settlements24h: number;
+  };
+  rows: BoardRow[];
+  king: KingView | null;
+  sprint: { count: number; rows: SprintRow[]; resetsInMs: number };
+  ticker: TickerLine[];
+  coverage: {
+    probedSellers: number;
+    sellersWithSettlements: number;
+    excluded: ExcludedSeller[];
+    probeDate: string | null;
+  };
+  index: BoardIndex;
+}
+
+export const EMPTY_INDEX: BoardIndex = {
+  settlements: 0,
+  firstAt: null,
+  lastAt: null,
+  payees: 0,
+  payers: 0,
+  provenance: { "dev-loadgen": 0, "our-probe": 0, "operator-agent": 0, "unknown-agent": 0 },
+  matched: 0,
+  unmatched: [],
+  unmatchedTotal: 0,
+  truncated: false,
+};
+
+/** Group the probe snapshot into sellers. A host is kept only if it lists an EVM payee; the rest are counted. */
+export function sellersFromDirectory(snapshot: DirectorySnapshot = DIRECTORY): {
+  sellers: Seller[];
+  excluded: ExcludedSeller[];
+} {
+  const byHost = new Map<string, { rows: DirectorySnapshot["rows"] }>();
+  for (const row of snapshot.rows) {
+    const entry = byHost.get(row.host) ?? { rows: [] };
+    entry.rows.push(row);
+    byHost.set(row.host, entry);
+  }
+
+  const sellers: Seller[] = [];
+  const excluded: ExcludedSeller[] = [];
+  for (const [host, entry] of byHost) {
+    const rows = [...entry.rows].sort((a, b) => a.priceUsd - b.priceUsd || a.resource.localeCompare(b.resource));
+    const payees = new Set<string>();
+    const prices = new Set<number>();
+    let verifiedOn: string | null = null;
+    for (const row of rows) {
+      if (EVM_ADDRESS.test(row.payTo)) payees.add(row.payTo.toLowerCase());
+      if (Number.isFinite(row.priceUsd) && row.priceUsd > 0) prices.add(row.priceUsd);
+      if (row.lastVerifiedOn && (!verifiedOn || row.lastVerifiedOn > verifiedOn)) verifiedOn = row.lastVerifiedOn;
+    }
+    if (payees.size === 0) {
+      for (const payee of new Set(rows.map((row) => row.payTo))) {
+        excluded.push({ host, payee, reason: "payee is not a Base address" });
+      }
+      continue;
+    }
+    const priceList = [...prices].sort((a, b) => a - b);
+    sellers.push({
+      host,
+      category: categoryLabel(snapshot, rows[0]?.category ?? "other"),
+      payees: [...payees],
+      prices: priceList,
+      priceMin: priceList[0] ?? 0,
+      priceMax: priceList[priceList.length - 1] ?? 0,
+      routes: rows.length,
+      route: resourcePath(rows[0]?.resource ?? ""),
+      verifiedOn,
+      // Every row in this snapshot answered a payment challenge — the directory only carries rows that did.
+      probeStatus: STATUS.verified,
+    });
+  }
+  sellers.sort((a, b) => a.host.localeCompare(b.host));
+  excluded.sort((a, b) => a.host.localeCompare(b.host));
+  return { sellers, excluded };
+}
+
+/**
+ * Turn `events` rows into settlements, dropping anything a click could not resolve.
+ *
+ * A settlement needs a 32-byte tx hash (so the row links to Basescan), an address-shaped payee, a positive amount
+ * and a readable timestamp. Rows that fail are counted by the caller as dropped, not rendered.
+ */
+export function normalizeSettlements(rows: SettlementRow[]): { settlements: Settlement[]; dropped: number } {
+  const seen = new Map<string, Settlement>();
+  let dropped = 0;
+  for (const row of rows) {
+    const tx = (row.tx_hash ?? "").trim();
+    const payee = (row.pay_to ?? "").trim().toLowerCase();
+    const at = Date.parse(row.ts ?? "");
+    const amount = Number(row.amount_usdc);
+    if (!TX_HASH.test(tx) || !EVM_ADDRESS.test(payee) || !Number.isFinite(at) || !Number.isFinite(amount) || amount <= 0) {
+      dropped += 1;
+      continue;
+    }
+    const key = tx.toLowerCase();
+    const existing = seen.get(key);
+    if (existing && existing.at >= at) continue;
+    seen.set(key, { tx, at, payee, payer: row.payer ? row.payer.toLowerCase() : null, amountUsd: amount, provenance: normalizeSource(row.source) });
+  }
+  const settlements = [...seen.values()].sort((a, b) => b.at - a.at);
+  return { settlements, dropped };
+}
+
+function startOfUtcDay(ms: number): number {
+  const date = new Date(ms);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
+function groupBySettlements(
+  settlements: Settlement[],
+  match: (settlement: Settlement) => Seller | null,
+  since: number,
+  until: number,
+  now: number,
+): Array<{ seller: Seller; settlements: number; usd: number; lastAt: number; lastTx: string; buyers: number; hourly: number }> {
+  const groups = new Map<
+    string,
+    { seller: Seller; settlements: number; usd: number; lastAt: number; lastTx: string; buyers: Set<string>; hourly: number }
+  >();
+  for (const settlement of settlements) {
+    if (settlement.at < since || settlement.at > until) continue;
+    const seller = match(settlement);
+    if (!seller) continue;
+    const group = groups.get(seller.host) ?? {
+      seller,
+      settlements: 0,
+      usd: 0,
+      lastAt: 0,
+      lastTx: settlement.tx,
+      buyers: new Set<string>(),
+      hourly: 0,
+    };
+    group.settlements += 1;
+    group.usd += settlement.amountUsd;
+    if (settlement.at > group.lastAt) {
+      group.lastAt = settlement.at;
+      group.lastTx = settlement.tx;
+    }
+    if (settlement.payer) group.buyers.add(settlement.payer);
+    if (settlement.at > now - HOUR_MS) group.hourly += 1;
+    groups.set(seller.host, group);
+  }
+  return [...groups.values()].map((group) => ({
+    seller: group.seller,
+    settlements: group.settlements,
+    usd: group.usd,
+    lastAt: group.lastAt,
+    lastTx: group.lastTx,
+    buyers: group.buyers.size,
+    hourly: group.hourly,
+  }));
+}
+
+function priceBand(seller: Seller): string {
+  if (seller.prices.length === 0) return "not quoted";
+  if (seller.priceMin === seller.priceMax) return formatPrice(seller.priceMin);
+  return `${formatPrice(seller.priceMin)}–${formatPrice(seller.priceMax)}`;
+}
+
+function heatFor(hourly: number): BoardRow["heat"] {
+  if (hourly >= 10) return "PARABOLIC";
+  if (hourly >= 3) return "HEATING UP";
+  return null;
+}
+
+/**
+ * Who led the hour ending at `at`. Ties go to the leader by dollars, then to the earlier settlement, so a replay is
+ * deterministic instead of depending on invoice order.
+ */
+function leaderAt(
+  windowSettlements: Settlement[],
+  match: (settlement: Settlement) => Seller | null,
+  at: number,
+): { host: string; count: number; usd: number } | null {
+  const counts = groupBySettlements(windowSettlements, match, at - HOUR_MS, at, at);
+  if (counts.length === 0) return null;
+  counts.sort((a, b) => b.settlements - a.settlements || b.usd - a.usd || a.seller.host.localeCompare(b.seller.host));
+  return { host: counts[0].seller.host, count: counts[0].settlements, usd: counts[0].usd };
+}
+
+export function deriveBoard(settlements: Settlement[], sellers: Seller[], now: number, truncated = false): BoardView {
+  const dayStart = now - DAY_MS;
+  const hourStart = now - HOUR_MS;
+  const sprintStart = startOfUtcDay(now);
+  const nextSprint = sprintStart + DAY_MS;
+
+  // Newest first, whatever order the caller passed: the ticker and First Blood both depend on it.
+  const byTime = [...settlements].sort((a, b) => b.at - a.at);
+  const ordered = [...sellers].sort((a, b) => a.host.localeCompare(b.host));
+  const byPayee = new Map<string, Seller>();
+  for (const seller of ordered) for (const payee of seller.payees) if (!byPayee.has(payee)) byPayee.set(payee, seller);
+
+  /**
+   * Attribution is the payee **and** a price the seller quoted. A transfer to a probed seller's address at an amount
+   * that seller never quoted is counted as a settlement but not attributed: we cannot tell what was bought, and
+   * guessing would invent a sale.
+   */
+  const match = (settlement: Settlement): Seller | null => {
+    const seller = byPayee.get(settlement.payee);
+    if (!seller) return null;
+    return seller.prices.some((price) => Math.abs(price - settlement.amountUsd) < 1e-9) ? seller : null;
+  };
+
+  const daySettlements = byTime.filter((settlement) => settlement.at >= dayStart && settlement.at <= now);
+  const hourSettlements = byTime.filter((settlement) => settlement.at >= hourStart && settlement.at <= now);
+  const sprintSettlements = byTime.filter((settlement) => settlement.at >= sprintStart && settlement.at <= now);
+
+  const dayGroups = groupBySettlements(daySettlements, match, dayStart, now, now);
+  dayGroups.sort((a, b) => b.settlements - a.settlements || b.usd - a.usd || b.lastAt - a.lastAt || a.seller.host.localeCompare(b.seller.host));
+
+  const rows: BoardRow[] = dayGroups.map((group, index) => ({
+    rank: index + 1,
+    host: group.seller.host,
+    category: group.seller.category,
+    route: group.seller.route,
+    priceBand: priceBand(group.seller),
+    settlements: group.settlements,
+    buyers: group.buyers,
+    usd: group.usd,
+    lastAt: group.lastAt,
+    lastTx: group.lastTx,
+    status: group.seller.probeStatus,
+    verifiedOn: group.seller.verifiedOn,
+    heat: heatFor(group.hourly),
+    payees: group.seller.payees,
+  }));
+
+  // The king is the leader of the hour ending now; the reign is measured from the last settlement at which that
+  // seller was already the leader, replaying the 24h window. Sparse data makes this cheap; a dense hour still
+  // replays at most the settlements in the window.
+  let king: KingView | null = null;
+  const currentLeader = leaderAt(daySettlements, match, now);
+  if (currentLeader) {
+    const leaderSettlements = hourSettlements.filter((settlement) => match(settlement)?.host === currentLeader.host);
+    const leaderGroup = hourSettlements.length > 0 ? groupBySettlements(hourSettlements, match, hourStart, now, now) : [];
+    const leaderStats = leaderGroup.find((group) => group.seller.host === currentLeader.host) ?? null;
+
+    const replay = [...daySettlements].sort((a, b) => a.at - b.at);
+    let reignStart = now;
+    for (let i = replay.length - 1; i >= 0; i -= 1) {
+      const at = replay[i].at;
+      const leader = leaderAt(replay, match, at);
+      if (leader && leader.host === currentLeader.host) reignStart = at;
+      else break;
+    }
+
+    const runnerGroup = leaderGroup.find((group) => group.seller.host !== currentLeader.host) ?? null;
+    const seller = byPayee.get(leaderSettlements[0]?.payee ?? "") ?? ordered.find((entry) => entry.host === currentLeader.host) ?? null;
+    king = {
+      host: currentLeader.host,
+      priceBand: seller ? priceBand(seller) : "not quoted",
+      status: seller?.probeStatus ?? STATUS.verified,
+      settlementsInHour: leaderStats?.settlements ?? currentLeader.count,
+      buyersInHour: leaderStats?.buyers ?? 0,
+      usdInHour: leaderStats?.usd ?? currentLeader.usd,
+      reignStart,
+      reignMs: Math.max(0, now - reignStart),
+      runnerUp: runnerGroup
+        ? {
+            host: runnerGroup.seller.host,
+            settlementsInHour: runnerGroup.settlements,
+            usdInHour: runnerGroup.usd,
+            gapSettlements: Math.max(0, (leaderStats?.settlements ?? 0) - runnerGroup.settlements),
+            gapUsd: Math.max(0, (leaderStats?.usd ?? 0) - runnerGroup.usd),
+            share:
+              (leaderStats?.settlements ?? 0) > 0
+                ? Math.min(1, runnerGroup.settlements / (leaderStats?.settlements ?? 1))
+                : 0,
+          }
+        : null,
+    };
+  }
+
+  const sprintGroups = groupBySettlements(sprintSettlements, match, sprintStart, now, now);
+  sprintGroups.sort((a, b) => b.settlements - a.settlements || b.usd - a.usd || a.seller.host.localeCompare(b.seller.host));
+  const sprintRows: SprintRow[] = sprintGroups.map((group, index) => ({
+    rank: index + 1,
+    host: group.seller.host,
+    settlements: group.settlements,
+    buyers: group.buyers,
+    usd: group.usd,
+  }));
+
+  // First Blood: for each payee we have ever recorded, the earliest settlement. The banner belongs on that line.
+  const firstSeen = new Map<string, number>();
+  for (const settlement of byTime) {
+    const existing = firstSeen.get(settlement.payee);
+    if (existing === undefined || settlement.at < existing) firstSeen.set(settlement.payee, settlement.at);
+  }
+  const ticker: TickerLine[] = byTime.slice(0, 20).map((settlement) => {
+    const seller = match(settlement);
+    return {
+      tx: settlement.tx,
+      href: BASESCAN_TX(settlement.tx),
+      at: settlement.at,
+      payer: settlement.payer,
+      payee: settlement.payee,
+      amountUsd: settlement.amountUsd,
+      provenance: settlement.provenance,
+      seller: seller?.host ?? null,
+      firstBlood: !truncated && firstSeen.get(settlement.payee) === settlement.at,
+    };
+  });
+
+  const provenance: Record<ProvenanceLabel, number> = {
+    "dev-loadgen": 0,
+    "our-probe": 0,
+    "operator-agent": 0,
+    "unknown-agent": 0,
+  };
+  const payees = new Set<string>();
+  const payers = new Set<string>();
+  let firstAt: number | null = null;
+  let lastAt: number | null = null;
+  for (const settlement of settlements) {
+    provenance[settlement.provenance] += 1;
+    payees.add(settlement.payee);
+    if (settlement.payer) payers.add(settlement.payer);
+    firstAt = firstAt === null ? settlement.at : Math.min(firstAt, settlement.at);
+    lastAt = lastAt === null ? settlement.at : Math.max(lastAt, settlement.at);
+  }
+
+  const unmatchedGroups = new Map<string, UnmatchedPayee>();
+  for (const settlement of byTime) {
+    if (match(settlement)) continue;
+    const entry = unmatchedGroups.get(settlement.payee) ?? {
+      payee: settlement.payee,
+      settlements: 0,
+      usd: 0,
+      lastAt: settlement.at,
+    };
+    entry.settlements += 1;
+    entry.usd += settlement.amountUsd;
+    entry.lastAt = Math.max(entry.lastAt, settlement.at);
+    unmatchedGroups.set(settlement.payee, entry);
+  }
+  const unmatched = [...unmatchedGroups.values()].sort(
+    (a, b) => b.settlements - a.settlements || b.lastAt - a.lastAt || a.payee.localeCompare(b.payee),
+  );
+  const unmatchedTotal = unmatched.reduce((total, entry) => total + entry.settlements, 0);
+
+  const attributed24h = daySettlements.filter((settlement) => match(settlement) !== null).length;
+
+  return {
+    now,
+    window: { dayStart, hourStart, sprintStart, nextSprint },
+    summary: {
+      attributed24h,
+      unattributed24h: daySettlements.length - attributed24h,
+      sellersRanked: rows.length,
+      settlements24h: daySettlements.length,
+    },
+    rows,
+    king,
+    sprint: {
+      count: sprintRows.reduce((total, row) => total + row.settlements, 0),
+      rows: sprintRows,
+      resetsInMs: Math.max(0, nextSprint - now),
+    },
+    ticker,
+    coverage: {
+      probedSellers: sellers.length,
+      sellersWithSettlements: rows.length,
+      excluded: sellersFromDirectory(DIRECTORY).excluded,
+      probeDate: DIRECTORY.verifiedOn,
+    },
+    index: {
+      settlements: settlements.length,
+      firstAt,
+      lastAt,
+      payees: payees.size,
+      payers: payers.size,
+      provenance,
+      matched: settlements.length - unmatchedTotal,
+      unmatched,
+      unmatchedTotal,
+      truncated,
+    },
+  };
+}
+
+/* ---------- formatting: one place, so the page and its tests read the same sentence ---------- */
+
+const PAD = (value: number) => String(value).padStart(2, "0");
+
+/** `2026-11-27 23:26:06 UTC` — always UTC, never a visitor's zone. */
+export function formatUtc(ms: number): string {
+  const iso = new Date(ms).toISOString();
+  return `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`;
+}
+
+/** `2d 11h ago` / `3h 12m ago` / `41s ago`. */
+export function formatAgo(now: number, at: number): string {
+  const seconds = Math.max(0, Math.round((now - at) / 1000));
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours}h ${minutes % 60}m ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ${hours % 24}h ago`;
+}
+
+/** `04h 12m 39s`, the reign clock. */
+export function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${PAD(Math.floor(total / 3600))}h ${PAD(Math.floor((total % 3600) / 60))}m ${PAD(total % 60)}s`;
+}
+
+/** `00:12:39.1234` — the time left before the Daily Sprint resets. */
+export function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${PAD(Math.floor(total / 3600))}:${PAD(Math.floor((total % 3600) / 60))}:${PAD(total % 60)}`;
+}
+
+/** `$0.1620` — four decimals, because settlement amounts on x402 live at the sub-cent end. */
+export function formatUsd(value: number): string {
+  return `$${value.toFixed(4)}`;
+}
+
+/** `0xc64a…43bc`. */
+export function shortAddress(address: string): string {
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}

@@ -69,6 +69,14 @@ export function SiteHeader() {
     };
   }, [menuOpen]);
 
+  /**
+   * `/board` is 402board (#553) — a separate product on its own domain, served from this build so it reuses the
+   * settlement query and the committed probe snapshot instead of standing up a second data path. PayStage's site nav
+   * belongs to paystage.xyz; rendering it above a board that disclaims every seller would blur which brand is
+   * speaking. Placed after every hook, so both branches keep the same hook order.
+   */
+  if (pathname?.startsWith("/board")) return null;
+
   return (
     <header className="site-header" data-scrolled={scrolled ? "true" : "false"}>
       <div className="site-header-inner">
