@@ -8,12 +8,12 @@ export function SyntheticWallets() {
   return (
     <section className="panel" style={{ padding: 16 }} aria-labelledby="synth-wallets-h">
       <h2 id="synth-wallets-h" className="panel-title">
-        PayStage synthetic load
+        PayStage load wallets
       </h2>
       <p className="panel-sub">
-        Dedicated mainnet wallets used only for our labelled loadgen and probes
-        (<code>source=synthetic</code>). Not revenue. Not users. Loadgen starts
-        disabled until funded.
+        The mainnet wallets our loadgen and probes pay from. Every event they
+        cause records the source that caused it, so any figure can say what it
+        includes. Loadgen starts disabled until funded.
       </p>
       <ul className="reason-list">
         {WALLETS.map((a) => (

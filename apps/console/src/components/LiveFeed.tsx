@@ -111,8 +111,9 @@ export function LiveFeed() {
           <p className="lp-live-row lp-live-empty">nothing yet — the feed shows every evaluation, labelled</p>
         )}
         <p className="lp-live-note">
-          Every call, labelled by origin. <strong>synthetic</strong> is our own testing; a real payment
-          shows as <strong>settled</strong>. Nothing here is a customer count.
+          Every call, labelled by the source that caused it. <strong>Our loadgen</strong> is our own
+          traffic; a payment is <strong>settled</strong> once the chain has it. Nothing here is a
+          customer count.
         </p>
       </div>
     </section>

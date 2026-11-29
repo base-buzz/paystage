@@ -113,7 +113,7 @@ function mapIncident(row: IncidentRow): Incident {
 
 /**
  * Build 24 hourly volume buckets ending at `now`.
- * Only `real` and `synthetic` events are counted; `test` events are ignored.
+ * Only not-ours and our-load events are counted; `test` events are ignored.
  */
 function buildVolume(events: TelemetryEvent[], now: Date): VolumePoint[] {
   const endMs = now.getTime();

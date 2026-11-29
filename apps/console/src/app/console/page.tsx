@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Console",
   description:
-    "Public seatbelt console: run payment safety scenarios, see the live Real/Synthetic/Test feed, and read issue flags.",
+    "Public seatbelt console: run payment safety scenarios, see the live payment feed with the source of every call recorded, and read issue flags.",
 };
 
 export default async function Page() {
@@ -93,13 +93,13 @@ export default async function Page() {
           >
             <span>
               <strong style={{ color: "var(--good)" }}>{m.realCount24h}</strong>{" "}
-              <span className="muted">real / 24h (headline)</span>
+              <span className="muted">not our load / 24h</span>
             </span>
             <span>
               <strong style={{ color: "var(--synth)" }}>
                 {m.syntheticCount24h}
               </strong>{" "}
-              <span className="muted">synthetic</span>
+              <span className="muted">our load</span>
             </span>
             <span>
               <strong style={{ color: "var(--warn)" }}>{m.testCount24h}</strong>{" "}

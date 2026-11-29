@@ -26,8 +26,8 @@ export function VolumeChart({ data }: { data: VolumePoint[] }) {
           Call volume · 24h
         </h2>
         <div style={{ display: "flex", gap: 12, fontSize: 12 }}>
-          <span style={{ color: "var(--good)" }}>● Real</span>
-          <span style={{ color: "var(--synth)" }}>● Synthetic</span>
+          <span style={{ color: "var(--good)" }}>● Not ours</span>
+          <span style={{ color: "var(--synth)" }}>● Our load</span>
         </div>
       </header>
       <div style={{ width: "100%", height: 220 }}>
@@ -80,7 +80,7 @@ export function VolumeChart({ data }: { data: VolumePoint[] }) {
               stroke="#a06bff"
               strokeWidth={2}
               fill="url(#synthFill)"
-              name="Synthetic"
+              name="Our load"
             />
           </AreaChart>
         </ResponsiveContainer>

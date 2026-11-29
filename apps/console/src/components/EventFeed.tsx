@@ -9,9 +9,9 @@ function basescanUrl(network: string | null, tx: string): string {
 }
 
 function sourceBadge(source: TelemetryEvent["source"]) {
-  if (source === "real") return <span className="badge badge-real">real</span>;
+  if (source === "real") return <span className="badge badge-real">not ours</span>;
   if (source === "synthetic")
-    return <span className="badge badge-synth">synthetic</span>;
+    return <span className="badge badge-synth">our load</span>;
   return <span className="badge badge-test">test</span>;
 }
 

@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           <strong>when</strong> — a timestamp
         </li>
         <li>
-          <strong>source</strong> — <code>real</code>, <code>synthetic</code> or <code>test</code>, as the caller
+          <strong>source</strong> — <code>real</code>, <code>synthetic</code> or <code>test</code>, as the caller {/* provenance-wording: stored-value */}
           labels it (unlabelled is recorded as <code>real</code>)
         </li>
         <li>

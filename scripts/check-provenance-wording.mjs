@@ -22,7 +22,7 @@ const DOCS = ["README.md", "docs/why-preflight.md", "docs/pricing.md", "SECURITY
 
 /** Phrases that are forbidden in copy. Case-insensitive, word-boundary where it matters. */
 const FORBIDDEN = [
-  /\bsynthetic (traffic|probe|payment|user)s?\b/i,
+  /\bsynthetic\b/i,
   /\btest (traffic|user)s?\b/i,
   /\bfake (traffic|user|payment)s?\b/i,
   /\bnot a real (user|customer|payer)\b/i,
@@ -30,6 +30,14 @@ const FORBIDDEN = [
 
 /** Lines that are code, not copy: an identifier, a data value, or a comment explaining the schema. */
 const CODE_SHAPE = /source\s*[:=]|===?\s*"synthetic"|"synthetic"\s*===?|synthetic:\s*0|syntheticCount|\bsynthetic\b\s*\+?\+?;|import |export type/;
+
+/**
+ * Identifiers and stored values may carry the old name; rendered text may not. A line that must quote the stored value — the privacy page
+ * documents the column, it does not label traffic — says so with this marker, so the allowance is visible in review rather than implied by a
+ * regex that happens to match.
+ */
+const ALLOW = /provenance-wording:\s*stored-value/;
+const IDENTIFIER_SHAPE = /\.synthetic\b|synthetic:\s*(number|\{)|dataKey="synthetic"|synthetic\s*\+|\+\s*synthetic|synthetic\s*\*|,\s*synthetic\b/i;
 
 const walk = (dir, out = []) => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -53,7 +61,7 @@ for (const file of files) {
     continue;
   }
   text.split("\n").forEach((line, i) => {
-    if (CODE_SHAPE.test(line)) return;
+    if (CODE_SHAPE.test(line) || IDENTIFIER_SHAPE.test(line) || ALLOW.test(line)) return;
     for (const pattern of FORBIDDEN) {
       if (pattern.test(line)) {
         hits.push({ file: file.replace(`${ROOT}/`, ""), line: i + 1, text: line.trim().slice(0, 100) });

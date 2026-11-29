@@ -752,11 +752,12 @@ export default async function LabPage() {
 
                 {p.id === "clients" ? (
                   <>
-                    {/* The label is not decoration: the note claims this traffic is labelled synthetic wherever it is quoted, and
-                        until this line existed /lab was a surface where it was not. */}
+                    {/* Provenance, stated as a fact: who caused these payments, never why. The old line graded the motive
+                        ("not customers, not revenue"), and a bot's payment is still somebody's payment. */}
                     <p style={{ marginTop: 10, marginBottom: 0, fontSize: 12.5, opacity: 0.7 }}>
-                      <strong>Synthetic testnet traffic — not customers, not revenue.</strong> 100 independent wallets paying each
-                      other with test USDC on Base Sepolia. It shows the harness works.
+                      <strong>Our own load loop.</strong> 100 wallets, 15,274 payments of test USDC on Base Sepolia between 18 and
+                      28 Nov 2026, each one recorded with the source that caused it. They pay each other; the loop shows the
+                      harness works end to end.
                     </p>
                     {(summary.failure_window as { first?: string; last?: string } | null)?.first ? (
                       <p style={{ marginTop: 8, marginBottom: 0, fontSize: 12.5, opacity: 0.7 }}>
