@@ -162,6 +162,22 @@ export default function HomePage() {
               <figcaption className="mt-3 text-center text-xs text-muted">
                 Illustrative pass face — the limits shown are an example, not a live mandate.
               </figcaption>
+
+              {/*
+                The demo archive is a real Apple-signed .pkpass, served at /demo/vouch-demo.pkpass with the correct MIME type — so an
+                iPhone that taps this gets the Add to Wallet sheet, not a download. It carries the example limits and no live mandate,
+                which is why the label says demo and the caption above has always said illustrative.
+              */}
+              <a
+                href="/demo/vouch-demo.pkpass"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-ink/15 bg-ink px-4 py-3 text-sm font-semibold text-paper transition hover:bg-ink/90"
+              >
+                <Wallet aria-hidden="true" className="h-4 w-4" />
+                Add the demo pass to Apple Wallet
+              </a>
+              <p className="mt-2 text-center text-[11px] text-muted">
+                A signed demo pass with the example limits above — no live mandate, nothing to pay.
+              </p>
             </figure>
           </div>
         </section>
