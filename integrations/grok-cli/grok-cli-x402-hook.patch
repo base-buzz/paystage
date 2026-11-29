@@ -1,0 +1,326 @@
+diff --git a/package.json b/package.json
+index 9d79374..09f7962 100644
+--- a/package.json
++++ b/package.json
+@@ -51,6 +51,7 @@
+     "@npmcli/arborist": "^9.4.2",
+     "@opentui/core": "^0.1.88",
+     "@opentui/react": "^0.1.88",
++    "@paystage/x402-guard": "^0.5.1",
+     "agent-desktop": "^0.1.11",
+     "ai": "^6.0.116",
+     "commander": "^12.1.0",
+diff --git a/src/payments/agentkit-loader.test.ts b/src/payments/agentkit-loader.test.ts
+new file mode 100644
+index 0000000..0f4a00d
+--- /dev/null
++++ b/src/payments/agentkit-loader.test.ts
+@@ -0,0 +1,97 @@
++import { createServer, type Server } from "node:http";
++import { afterEach, describe, expect, it } from "vitest";
++import { createX402Fetch } from "./agentkit-loader";
++
++/**
++ * The seam this file pins is the one `createX402Fetch` used to have: it took a key,
++ * wrapped `fetch`, and signed every 402. These tests drive the real `@x402/fetch`
++ * client against a loopback 402 so the assertion is about the payment path, not a mock
++ * of it. No key is funded; the "payment" is EIP-712 signing and a retry to localhost.
++ */
++
++const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
++const PAY_TO = "0x9999999999999999999999999999999999999999";
++/** Throwaway literal key. Never funded, never used outside tests. */
++const THROWAWAY = "0x1111111111111111111111111111111111111111111111111111111111111111";
++
++const policy = {
++  version: 1 as const,
++  max_amount: { value: "0.05", asset: "USDC", decimals: 6 },
++  allowed_pay_to: [PAY_TO],
++  allowed_assets: [{ symbol: "USDC", decimals: 6, address: USDC, network: "eip155:8453" }],
++  allowed_networks: ["eip155:8453"],
++  max_timeout_seconds: 300,
++  unknown_payee: "deny" as const,
++};
++
++function challenge(amount: string) {
++  return {
++    x402Version: 2,
++    resource: { url: "http://127.0.0.1/paid", description: "test fixture" },
++    accepts: [
++      {
++        scheme: "exact",
++        network: "eip155:8453",
++        amount,
++        asset: USDC,
++        payTo: PAY_TO,
++        maxTimeoutSeconds: 300,
++        extra: { name: "USDC", version: "2" },
++      },
++    ],
++  };
++}
++
++let server: Server | undefined;
++
++afterEach(async () => {
++  await new Promise<void>((resolve) => {
++    if (!server) return resolve();
++    server.close(() => resolve());
++    server = undefined;
++  });
++});
++
++async function serve402(amount: string): Promise<{ url: string; requests: () => number }> {
++  let requests = 0;
++  const body = challenge(amount);
++  server = createServer((req, res) => {
++    requests += 1;
++    const paid = Boolean(req.headers["payment-signature"] || req.headers["x-payment"]);
++    if (paid) {
++      res.writeHead(200, { "content-type": "application/json" });
++      res.end(JSON.stringify({ paid: true }));
++      return;
++    }
++    const payload = JSON.stringify(body);
++    res.writeHead(402, {
++      "content-type": "application/json",
++      "PAYMENT-REQUIRED": Buffer.from(payload).toString("base64"),
++    });
++    res.end(payload);
++  });
++  await new Promise<void>((resolve) => server?.listen(0, "127.0.0.1", resolve));
++  const address = server.address();
++  if (!address || typeof address === "string") throw new Error("no test server port");
++  return { url: `http://127.0.0.1:${address.port}/paid`, requests: () => requests };
++}
++
++describe("createX402Fetch with a guard", () => {
++  it("refuses an over-cap 402 before signing or retrying", async () => {
++    const fixture = await serve402("1000000"); // 1.00 USDC, policy cap is 0.05
++    const x402Fetch = await createX402Fetch(THROWAWAY, "base", { guard: policy });
++
++    await expect(x402Fetch(fixture.url)).rejects.toThrow(/exceeds max_amount/);
++    expect(fixture.requests()).toBe(1); // challenge only; no payment header was sent
++  });
++
++  it("still pays a challenge inside the cap", async () => {
++    const fixture = await serve402("10000"); // 0.01 USDC
++    const x402Fetch = await createX402Fetch(THROWAWAY, "base", { guard: policy });
++
++    const response = await x402Fetch(fixture.url);
++    expect(response.status).toBe(200);
++    expect(await response.json()).toEqual({ paid: true });
++    expect(fixture.requests()).toBe(2); // challenge, then the signed retry
++  });
++});
+diff --git a/src/payments/agentkit-loader.ts b/src/payments/agentkit-loader.ts
+index 0a84b57..553c9a2 100644
+--- a/src/payments/agentkit-loader.ts
++++ b/src/payments/agentkit-loader.ts
+@@ -1,11 +1,17 @@
+ import { createWalletClient, http } from "viem";
+ import { privateKeyToAccount } from "viem/accounts";
+ import { base, baseSepolia } from "viem/chains";
+-import type { PaymentChain } from "../utils/settings";
++import type { PaymentChain, PaymentGuardSettings } from "../utils/settings";
++
++export interface CreateX402FetchOptions {
++  /** PayStage policy. When present, every 402 is evaluated before a payment payload is created. */
++  guard?: PaymentGuardSettings;
++}
+ 
+ export async function createX402Fetch(
+   privateKey: `0x${string}`,
+   chain: PaymentChain,
++  options: CreateX402FetchOptions = {},
+ ): Promise<typeof globalThis.fetch> {
+   const { x402Client, wrapFetchWithPayment } = await import("@x402/fetch");
+   const { registerExactEvmScheme } = await import("@x402/evm/exact/client");
+@@ -25,6 +31,11 @@ export async function createX402Fetch(
+   };
+ 
+   const client = new x402Client();
++  // The hook runs before createPaymentPayload, so a refusal aborts before the wallet signs.
++  if (options.guard) {
++    const { paystageClientHook } = await import("@paystage/x402-guard");
++    client.onBeforePaymentCreation(paystageClientHook({ policy: options.guard, onReview: "refuse" }));
++  }
+   registerExactEvmScheme(client, { signer: signer as never });
+ 
+   return wrapFetchWithPayment(fetch, client) as typeof globalThis.fetch;
+diff --git a/src/payments/service.ts b/src/payments/service.ts
+index a0e6a5c..e7721db 100644
+--- a/src/payments/service.ts
++++ b/src/payments/service.ts
+@@ -152,14 +152,48 @@ export class X402Service {
+     const amount = getAmountLabel(selected);
+ 
+     const stored = this.walletManager.getStoredWallet();
+-    const x402Fetch = await createX402Fetch(stored.privateKey, stored.chain);
+-
+-    const paidResponse = await x402Fetch(args.url, {
+-      method,
+-      headers: args.headers,
+-      body: method !== "GET" ? args.body : undefined,
++    const x402Fetch = await createX402Fetch(stored.privateKey, stored.chain, {
++      guard: this.settings.guard,
+     });
+ 
++    let paidResponse: Response;
++    try {
++      paidResponse = await x402Fetch(args.url, {
++        method,
++        headers: args.headers,
++        body: method !== "GET" ? args.body : undefined,
++      });
++    } catch (error) {
++      const message = error instanceof Error ? error.message : String(error);
++      const guardRefusal = message.match(/Payment creation aborted: (.*)$/);
++      if (!guardRefusal) throw error;
++
++      this.history.record({
++        id: crypto.randomUUID(),
++        sessionId: sessionId ?? null,
++        url: args.url,
++        domain: getDomain(args.url),
++        method,
++        chain: this.settings.chain,
++        network: selected.network,
++        asset: selected.asset,
++        amount,
++        txHash: null,
++        status: "blocked_by_guard",
++        createdAt: new Date().toISOString(),
++      });
++      return {
++        success: false,
++        output: [
++          `Payment BLOCKED — ${guardRefusal[1]}`,
++          `Requested: ${amount} via ${selected.network} (${selected.asset})`,
++          `Payee: ${selected.payTo ?? "unknown"}`,
++          "",
++          "The transaction was not signed.",
++        ].join("\n"),
++      };
++    }
++
+     const responseText = await paidResponse.text();
+     const success = paidResponse.ok;
+ 
+diff --git a/src/payments/types.ts b/src/payments/types.ts
+index 489bbf0..6126d73 100644
+--- a/src/payments/types.ts
++++ b/src/payments/types.ts
+@@ -22,7 +22,7 @@ export interface PaymentAuditRecord {
+   asset: string;
+   amount: string;
+   txHash?: string | null;
+-  status: "success" | "failed" | "requires_approval" | "blocked_by_brin";
++  status: "success" | "failed" | "requires_approval" | "blocked_by_brin" | "blocked_by_guard";
+   createdAt: string;
+ }
+ 
+diff --git a/src/ui/app.tsx b/src/ui/app.tsx
+index 6c2eab4..ddece77 100644
+--- a/src/ui/app.tsx
++++ b/src/ui/app.tsx
+@@ -48,6 +48,7 @@ import {
+   type McpRemoteTransport,
+   type McpServerConfig,
+   type PaymentChain,
++  type NormalizedPaymentSettings,
+   type PaymentSettings,
+   type SandboxMode,
+   type SandboxSettings,
+@@ -468,9 +469,9 @@ interface WalletRow {
+   key: string;
+   label: string;
+   type: "toggle" | "readonly";
+-  getDisplay: (settings: Required<PaymentSettings>, info: WalletDisplayInfo) => string;
++  getDisplay: (settings: NormalizedPaymentSettings, info: WalletDisplayInfo) => string;
+   getOptions?: () => string[];
+-  apply?: (settings: Required<PaymentSettings>, value: string) => Partial<PaymentSettings>;
++  apply?: (settings: NormalizedPaymentSettings, value: string) => Partial<PaymentSettings>;
+ }
+ 
+ const WALLET_ROWS: WalletRow[] = [
+@@ -618,7 +619,7 @@ export function App({ agent, startupConfig, initialMessage, onExit }: AppProps)
+   const [showRecapPicker, setShowRecapPicker] = useState(false);
+   const [recapsEnabled, setRecapsEnabledState] = useState(() => agent.getRecapsEnabled());
+   const [showWalletPicker, setShowWalletPicker] = useState(false);
+-  const [walletSettings, setWalletSettings] = useState<Required<PaymentSettings>>(() => loadPaymentSettings());
++  const [walletSettings, setWalletSettings] = useState<NormalizedPaymentSettings>(() => loadPaymentSettings());
+   const [walletFocusIndex, setWalletFocusIndex] = useState(0);
+   const [walletDisplayInfo, setWalletDisplayInfo] = useState<WalletDisplayInfo>({
+     address: null,
+@@ -883,7 +884,7 @@ export function App({ agent, startupConfig, initialMessage, onExit }: AppProps)
+     setShowRecapPicker(true);
+   }, []);
+ 
+-  const applyWalletSettings = useCallback((next: Required<PaymentSettings>) => {
++  const applyWalletSettings = useCallback((next: NormalizedPaymentSettings) => {
+     setWalletSettings(next);
+     savePaymentSettings(next);
+   }, []);
+@@ -5696,7 +5697,7 @@ function WalletPickerModal({
+   height,
+ }: {
+   t: Theme;
+-  settings: Required<PaymentSettings>;
++  settings: NormalizedPaymentSettings;
+   walletInfo: WalletDisplayInfo;
+   focusIndex: number;
+   width: number;
+diff --git a/src/utils/settings.ts b/src/utils/settings.ts
+index 6a4f2ed..c2ca5c8 100644
+--- a/src/utils/settings.ts
++++ b/src/utils/settings.ts
+@@ -20,13 +20,30 @@ export interface PaymentApprovalSettings {
+   autoApprove?: boolean;
+ }
+ 
++export interface PaymentGuardSettings {
++  version: 1;
++  max_amount: { value: string; asset: string; decimals: number };
++  allowed_pay_to: string[];
++  allowed_assets: Array<{ symbol: string; decimals: number; address: string; network: string }>;
++  allowed_networks: string[];
++  max_timeout_seconds: number;
++  unknown_payee: "deny" | "review";
++}
++
+ export interface PaymentSettings {
+   enabled?: boolean;
+   chain?: PaymentChain;
+   approval?: PaymentApprovalSettings;
++  /** PayStage policy evaluated before any 402 is signed. Omit to keep the old behaviour. */
++  guard?: PaymentGuardSettings;
+ }
+ 
+-const DEFAULT_PAYMENT_SETTINGS: Required<PaymentSettings> = {
++/** `guard` has no default: absent means the upstream behaviour, no hook. */
++export type NormalizedPaymentSettings = Omit<Required<PaymentSettings>, "guard"> & {
++  guard?: PaymentGuardSettings;
++};
++
++const DEFAULT_PAYMENT_SETTINGS: NormalizedPaymentSettings = {
+   enabled: false,
+   chain: "base-sepolia",
+   approval: {
+@@ -652,7 +669,7 @@ export function saveMcpServers(servers: McpServerConfig[]): void {
+   saveUserSettings({ mcp: { servers } });
+ }
+ 
+-export function loadPaymentSettings(): Required<PaymentSettings> {
++export function loadPaymentSettings(): NormalizedPaymentSettings {
+   const payments = loadUserSettings().payments;
+   return {
+     enabled: payments?.enabled ?? DEFAULT_PAYMENT_SETTINGS.enabled,
+@@ -663,6 +680,7 @@ export function loadPaymentSettings(): Required<PaymentSettings> {
+     approval: {
+       autoApprove: payments?.approval?.autoApprove ?? DEFAULT_PAYMENT_SETTINGS.approval.autoApprove,
+     },
++    ...(payments?.guard ? { guard: payments.guard } : {}),
+   };
+ }
+ 
