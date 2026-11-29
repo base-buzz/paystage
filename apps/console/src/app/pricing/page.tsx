@@ -51,6 +51,14 @@ export default function PricingPage() {
             verdicts.
           </p>
           <p className="mt-2 text-sm text-ink/50">0.002 USDC at $1 ≈ $0.002. Ten thousand calls ≈ $20.</p>
+          <p className="mt-3 text-sm leading-relaxed text-ink/60">
+            <strong className="text-ink/80">Why the price sits in a band, not anywhere.</strong> A call smaller than about
+            <strong className="text-ink/80"> $0.002</strong> costs more in Base gas than it moves — at 0.006 gwei and 65,000 gas
+            the transfer is roughly $0.00065, a third of a two-mill payment (gas re-checked 2026-11-27). A call much above
+            <strong className="text-ink/80"> $0.50</strong> starts to be dominated by rail fees rather than by the work: a card
+            processor charges about 2.9% + $0.30, which a two-decimal currency cannot express at all below a dollar. This is the
+            band where a per-call charge is arithmetic rather than positioning.
+          </p>
         </div>
       </div>
 
