@@ -229,3 +229,25 @@ Collapsing 3 into 0 would overstate what we know, which is why it has its own co
 - **That the payment happened.** Settlement is a separate event on chain.
 - **Who called us.** No caller identity is bound into the payload by design — we do not
   collect it, so we cannot attest to it.
+
+## Mapping to the Evidence Chain RFP (wg-identity #49)
+
+Written 2026-11-29 in answer to [x402-foundation/wg-identity#49](https://github.com/x402-foundation/wg-identity/issues/49),
+which asks for criteria declared before the transaction, an indeterminate default, and a verdict a third party can
+recompute. Three of its determinations map onto fields in this receipt; the rest we do not cover, and say so.
+
+| RFP requirement | Its determination | This receipt's field | Reproducible by a stranger? |
+|---|---|---|---|
+| 4.4.1, 4.4.3 | the verdict, and the clause that decided it | `verdict.decision` (`pay` / `review` / `do_not_pay`) and `verdict.reasons` (rule texts) | yes — the reasons are the names of rules that fired, and the payload is signed |
+| 4.2.2, 4.2.3, 4.3.1, 4.7.1 | was the purchase within the Principal's authority | `policy_sha256` (the policy that decided), plus `payment` / `payment_digest` for the terms it decided over | yes for *which policy and which terms*; the policy is supplied by the caller, so "within authority" is checkable against it |
+| UC1.7 | is the buyer eligible for a gated resource | not covered — eligibility is not a field we record; our decision is about the payment, not the buyer | no |
+| 4.6.8, 4.6.9 | does the payment, with tax, fit the limit | `payment.amount` and the `max_amount` rule in the policy that produced `policy_sha256` | partially — we check the amount against the policy, we do not model tax |
+| S7, UC3.1 | did delivery meet predeclared criteria | not covered — the receipt covers the authorisation, not the delivery | no |
+| UC15 | hold, release or return from an unresolved payer | not covered | no |
+
+**The indeterminate default** is `review`, not `pay`: an unknown payee under `unknown_payee: "review"` produces a verdict that
+does not settle, and `pay` is never the default for anything the policy did not name.
+
+**What a stranger needs to recompute**: the request, the policy, and the key at
+`https://api.paystage.xyz/.well-known/paystage-receipt-key.json`. Canonicalisation is recursively sorted JSON with no
+insignificant whitespace, so two implementations produce identical bytes or the digest is not reproducible.
