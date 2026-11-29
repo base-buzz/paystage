@@ -9,8 +9,14 @@
  *
  *   node scripts/assert-artifact.mjs @paystage/mcp 0.4.0
  *   node scripts/assert-artifact.mjs @paystage/mcp --latest
+ *   node scripts/assert-artifact.mjs @paystage/mcp --latest --pending-ok
  *
  * Exit 0 pass · 1 mismatch · 2 unable to check (which is not a pass)
+ *
+ * `--pending-ok` is for the daily cadence and nothing else: it treats "this package has never been published" as a skip
+ * rather than a failure. Without it, merging a package before its first release turns the cadence red every day for as
+ * long as the merge is older than the publish — which is exactly what @paystage/x402-guarded-client did from 2026-11-28.
+ * The release workflow must never pass it: there, "never published" is the whole point of the release.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -36,6 +42,7 @@ const local = JSON.parse(readFileSync(join(ROOT, "packages", pkg.replace("@payst
 // npm's registry lagged about four minutes behind a successful publish once, which is exactly long
 // enough to declare a good release broken. `--wait` retries the version lookup instead of inventing a
 // failure; anything longer than that is a real problem, not propagation.
+const pendingOk = process.argv.includes("--pending-ok");
 const waitArg = process.argv.indexOf("--wait");
 const waitSeconds = waitArg > 0 ? Number(process.argv[waitArg + 1] ?? 0) : 0;
 
@@ -43,8 +50,27 @@ function npmVersion() {
   return execFileSync("npm", ["view", pkg, "version"], { encoding: "utf8" }).trim();
 }
 
+/** True when npm answers 404/E404 for the package itself — unpublished, not unreachable. */
+function neverPublished() {
+  try {
+    npmVersion();
+    return false;
+  } catch (error) {
+    const text = String(error?.stderr ?? "") + String(error?.stdout ?? "") + String(error?.message ?? "");
+    return /E404|404 Not Found|is not in this registry/i.test(text);
+  }
+}
+
 function resolveVersion() {
   if (versionArg !== "--latest") return versionArg;
+  if (neverPublished()) {
+    if (pendingOk) {
+      console.log(`assert-artifact: ${pkg} has never been published — skipped (pending first release)`);
+      process.exit(0);
+    }
+    console.error(`assert-artifact: ${pkg} is not on npm at all, so there is no artifact to compare`);
+    process.exit(1);
+  }
   const deadline = Date.now() + waitSeconds * 1000;
   let seen = npmVersion();
   while (seen !== local.version && Date.now() < deadline) {

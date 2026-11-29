@@ -103,12 +103,16 @@ jobs:
         # Every published package, not just the umbrella (#341). On 2026-11-20 `c6da068` changed both `packages/mcp` and `packages/preflight` without a version bump: the mcp half turned this job
         # red and the preflight half drifted in silence, because this step named one package. A loop over the same list `release.yml` publishes is the only version where a new package is
         # covered the day it is added.
+        #
+        # --pending-ok belongs here and nowhere else. A package merged before its first release is a normal state; the
+        # cadence's job is to check what IS on npm, not to make every merge red until someone publishes. release.yml
+        # deliberately does not pass it — there, "never published" is the thing being fixed.
         run: |
           set -euo pipefail
           PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel"
           for pkg in $PKGS; do
             echo "--- @paystage/$pkg"
-            node scripts/assert-artifact.mjs "@paystage/$pkg" --latest
+            node scripts/assert-artifact.mjs "@paystage/$pkg" --latest --pending-ok
           done
       - name: The canary itself is alive
         # Dead-man switch: the canary is what notices a broken payment path, and its own silence has to be noticed
