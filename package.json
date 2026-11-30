@@ -22,5 +22,19 @@
   "devDependencies": {
     "sharp": "^0.35.5",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "@walletconnect/utils": {
+      "ws": "8.21.0"
+    },
+    "@reown/appkit": {
+      "ws": "8.21.0"
+    },
+    "@reown/appkit-controllers": {
+      "ws": "8.21.0"
+    },
+    "@reown/appkit-utils": {
+      "ws": "8.21.0"
+    }
   }
 }
