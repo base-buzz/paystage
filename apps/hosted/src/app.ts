@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { healthRoutes } from "./routes/health.js";
 import { createEvaluateRoutes } from "./routes/evaluate.js";
-import { intel402Routes } from "./routes/intel402.js";
+import { createIntel402Routes, intel402ReceiptMiddleware } from "./routes/intel402.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
@@ -697,6 +697,9 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // before the response leaves payMw — so `PAYMENT-RESPONSE` does not exist yet and every real
     // settlement was recorded as payer:null. Proven on the first mainnet payment: 0.002 USDC moved,
     // the receipt echoed the payer, and the row still said null.
+    // The intel402 receipt is added to the body after settlement, so this must wrap the payment
+    // middleware (registered before it) and is a no-op on every other path.
+    app.use("*", intel402ReceiptMiddleware());
     app.use("*", settlementCaptureMiddleware());
 
     const payMw = buildPaymentMiddleware(
@@ -707,7 +710,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   }
 
   app.route("/", createEvaluateRoutes({ mandateSource }));
-  app.route("/", intel402Routes);
+  app.route("/", createIntel402Routes({ network: cfg.network }));
 
   // Remote MCP endpoint. Mounted outside the payment gate on purpose: the gate protects the
   // *evaluation* service, and an MCP client that cannot complete an x402 handshake still

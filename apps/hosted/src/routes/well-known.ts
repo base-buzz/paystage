@@ -19,6 +19,11 @@ const RESOURCES = [
   `${BASE}/v1/evaluate_mcp_payment`,
   `${BASE}/v1/evaluate_outstanding_auths`,
   `${BASE}/mcp`,
+  // intel402 (#594): three separately priced intelligence routes. Documented here so an indexer
+  // finds all of them from one file; each still has to answer a real 402 to be payable.
+  `${BASE}/v1/intel402/seller`,
+  `${BASE}/v1/intel402/category`,
+  `${BASE}/v1/intel402/cost`,
 ];
 
 wellKnownRoutes.get("/.well-known/x402", (c) => {

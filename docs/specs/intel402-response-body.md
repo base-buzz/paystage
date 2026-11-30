@@ -6,7 +6,7 @@ not a pixel decision — an agent buys a response shape, and the page must show 
 ## The endpoint
 
 ```
-POST /v1/intel/seller?host=ax1-new.vercel.app
+POST /v1/intel402/seller?host=ax1-new.vercel.app
 402 → PAYMENT-REQUIRED (20000 atomic USDC, eip155:8453)
      → sign → retry with PAYMENT-SIGNATURE
 200 → the body below + PAYMENT-RESPONSE (settlement receipt)
@@ -52,8 +52,8 @@ POST /v1/intel/seller?host=ax1-new.vercel.app
 
 | route | `question` | answer block |
 |---|---|---|
-| `/v1/intel/category?c=agent-console` | *"what does this category cost"* | `sellers`, `price_p50_usd`, `price_p90_usd`, `share_answering`, `top_sellers` (3) |
-| `/v1/intel/cost?host=…&calls=100` | *"what will 100 calls cost"* | `total_usd`, `per_call_usd`, `category_median_usd`, `difference_pct` |
+| `/v1/intel402/category?c=agent-console` | *"what does this category cost"* | `sellers`, `price_p50_usd`, `price_p90_usd`, `share_answering`, `top_sellers` (3) |
+| `/v1/intel402/cost?host=…&calls=100` | *"what will 100 calls cost"* | `total_usd`, `per_call_usd`, `category_median_usd`, `difference_pct` |
 
 ## Where it renders
 
@@ -63,7 +63,7 @@ live dataset, dated."*
 
 ## Acceptance
 
-- [ ] `POST /v1/intel/seller?host=ax1-new.vercel.app` returns **402** with a valid challenge, and a paid retry returns the body
+- [ ] `POST /v1/intel402/seller?host=ax1-new.vercel.app` returns **402** with a valid challenge, and a paid retry returns the body
 - [ ] the body validates against the JSON above (schema check in CI)
 - [ ] the page's rendered body is **generated from the same fixture** the test uses, so the page cannot show a shape the API
       does not return
