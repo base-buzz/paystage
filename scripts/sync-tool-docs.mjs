@@ -19,7 +19,7 @@
  *
  * Anything tool-shaped *outside* a marked block is reported too: that is how a second, stale table survived.
  */
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -80,7 +80,16 @@ function packagesTable() {
   const dirs = readdirSync(join(ROOT, "packages"), { withFileTypes: true }).filter((d) => d.isDirectory());
   const rows = [];
   for (const dir of dirs) {
-    const manifest = JSON.parse(readFileSync(join(ROOT, "packages", dir.name, "package.json"), "utf8"));
+    /**
+     * A package directory without a manifest is not an npm package.
+     *
+     * `packages/session-key-contract` is a Foundry project (#560): Solidity, `foundry.toml`, no `package.json`, deliberately outside the npm
+     * workspace so it cannot affect the root install. Skipping it is correct; crashing on it meant the tool table could not be regenerated
+     * and the pre-push gate blocked every push that touched the tree.
+     */
+    const manifestPath = join(ROOT, "packages", dir.name, "package.json");
+    if (!existsSync(manifestPath)) continue;
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
     if (manifest.private) continue;
     const role = PACKAGE_ROLES[manifest.name];
     if (!role) {
