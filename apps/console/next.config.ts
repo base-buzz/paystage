@@ -26,6 +26,15 @@ const nextConfig: NextConfig = {
 
   async redirects() {
     return [
+      /**
+       * One board, one home (operator, 2026-11-30). `paystage.xyz/board` served the pre-#562 page while `402board.com` serves the built site — two
+       * implementations of the same product, and the older one is the one the console links to. The canonical address of the board is its own domain,
+       * so `/board` and its `/board-site` build go there instead of shadowing it.
+       */
+      { source: "/board", destination: `https://${BOARD_HOST}/`, statusCode: 301 },
+      { source: "/board/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
+      { source: "/board-site/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
+
       // `www` and the `.xyz` alias are the same site; the canonical host is 402board.com.
       {
         source: "/:path*",

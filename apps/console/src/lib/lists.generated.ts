@@ -103,7 +103,7 @@ export const LISTS = {
       "verified_at": "2026-11-18"
     }
   ],
-  "generatedAt": "2026-11-29",
+  "generatedAt": "2026-11-30",
   "coverage": {
     "numerator": 229,
     "rawTotal": 233,
@@ -142,17 +142,17 @@ export const LISTS = {
         ]
       }
     ],
-    "denominator": 1481,
+    "denominator": 1487,
     "denominatorKind": "distinct payees in the supply catalogue",
-    "ratio": 0.15462525320729237,
-    "percent": 15.462525320729236,
+    "ratio": 0.15400134498991258,
+    "percent": 15.400134498991259,
     "enforcedNumerator": 229,
     "collectedOnly": 0,
-    "catalogueSnapshot": "2026-11-29.json",
-    "catalogueMeasuredAt": "2026-11-29T23:31:04.449Z",
+    "catalogueSnapshot": "2026-11-30.json",
+    "catalogueMeasuredAt": "2026-11-30T20:02:51.751Z",
     "catalogueSource": "https://facilitator.payai.network/discovery/resources",
-    "catalogueRows": 26145,
-    "catalogueTotalAdvertised": 18453
+    "catalogueRows": 26166,
+    "catalogueTotalAdvertised": 18448
   },
   "ofac": {
     "name": "OFAC SDN — Digital Currency Address, ETH",
