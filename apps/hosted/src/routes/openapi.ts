@@ -705,7 +705,7 @@ export const OPENAPI_DOCUMENT = {
       "What is this seller",
       "One x402 seller as measured in the checked-sellers snapshot: liveness and when it was verified, its lowest " +
         "advertised price, its category and that category's median, and x402scan's attributed income when it has one. " +
-        "Use it before paying an origin the agent has not paid before. It does NOT say whether the seller's output is " +
+        "Use it before paying an origin the agent has not paid before. Do not use it to judge whether the seller's output is " +
         "correct, and a field the snapshot cannot support is absent with a note, never null. " +
         "Input is the query string: ?host=<seller host>. " +
         "The 200 body carries price_paid and a receipt, so the answer states what it cost and proves it was paid for.",
@@ -721,7 +721,8 @@ export const OPENAPI_DOCUMENT = {
       "What does this category cost",
       "A category's seller count and its price distribution (p50 and p90 of each seller's lowest advertised price), " +
         "plus the three sellers x402scan attributes the most payments to, captured and dated. Use it to judge whether " +
-        "a price is normal. The seller count is of this snapshot, not of the whole market, and `share_answering` is absent " +
+        "a price is normal. Do not use it as a market-wide price index, or to compare categories against each other. The seller count is of this snapshot, " +
+        "not of the whole market, and `share_answering` is absent " +
         "with a note because the snapshot only lists sellers that answered a challenge. " +
         "Input is the query string: ?c=<category slug>; an unknown slug answers 404 with the available list.",
       { type: "object", properties: {} },
@@ -735,7 +736,7 @@ export const OPENAPI_DOCUMENT = {
     "/v1/intel402/cost": paidOperation(
       "What will N calls cost",
       "Arithmetic from the seller's advertised price: total for N calls, per-call price, the category median and the " +
-        "percentage difference. Use it to compare an actual quote against the category. It is not a quote and excludes " +
+        "percentage difference. Use it to compare an actual quote against the category. Do not use it as a quote, or to decide whether to pay: it excludes " +
         "the buyer's gas and any upstream surcharge; the body's notes say so. " +
         "Input is the query string: ?host=<seller host>&calls=<1..1000000>; calls defaults to 100.",
       { type: "object", properties: {} },
