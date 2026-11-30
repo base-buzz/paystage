@@ -465,7 +465,8 @@ export default async function LabPage() {
         {stale.length > 0 ? (
           <p style={{ marginTop: 14, fontSize: 13, color: "var(--lp-amber, #b45309)" }}>
             Stale: {stale.map((p) => p.label).join(", ")} — no run in the last 48 hours. The score above is the last
-            measurement, not today&apos;s.
+            measurement, not today&apos;s. The collector runs daily, so 48 hours is one missed day rather than a slow cadence;
+            a gap longer than that is a real gap, and it is shown rather than interpolated.
           </p>
         ) : null}
       </section>
