@@ -1,12 +1,62 @@
 [
-  { "url": "https://paystage.xyz/", "expect": ["PayStage"] },
-  { "url": "https://paystage.xyz/lab", "expect": ["Discovery", "Decision"] },
-  { "url": "https://paystage.xyz/directory", "expect": ["directory"] },
-  { "url": "https://paystage.xyz/status", "expect": ["status"] },
-  { "url": "https://vouchguard.app/", "expect": ["VouchGuard"] },
-  { "url": "https://intel402.xyz/", "expect": ["intel402"] },
-  { "url": "https://402board.com/", "expect": ["board"] },
-  { "url": "https://awatere.pages.dev/", "expect": ["Awatere"] },
-  { "url": "https://api.paystage.xyz/openapi.json", "json": true },
-  { "url": "https://paystage.xyz/llms.txt", "text": true, "expect": ["paystage"] }
+  {
+    "url": "https://paystage.xyz/",
+    "expect": [
+      "PayStage"
+    ]
+  },
+  {
+    "url": "https://paystage.xyz/lab",
+    "expect": [
+      "Discovery",
+      "Decision"
+    ]
+  },
+  {
+    "url": "https://paystage.xyz/directory",
+    "expect": [
+      "directory"
+    ]
+  },
+  {
+    "url": "https://paystage.xyz/state-of-x402",
+    "expect": [
+      "x402"
+    ]
+  },
+  {
+    "url": "https://vouchguard.app/",
+    "expect": [
+      "VouchGuard"
+    ]
+  },
+  {
+    "url": "https://intel402.xyz/",
+    "expect": [
+      "intel402"
+    ]
+  },
+  {
+    "url": "https://402board.com/",
+    "expect": [
+      "board"
+    ]
+  },
+  {
+    "url": "https://awatere.pages.dev/",
+    "expect": [
+      "Awatere"
+    ]
+  },
+  {
+    "url": "https://api.paystage.xyz/openapi.json",
+    "json": true
+  },
+  {
+    "url": "https://paystage.xyz/llms.txt",
+    "text": true,
+    "expect": [
+      "paystage"
+    ]
+  }
 ]

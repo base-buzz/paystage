@@ -611,7 +611,35 @@ export default async function LabPage() {
       {data.map((p) => {
         const latestRow = p.rows[0];
         const summary = (latestRow?.summary ?? {}) as Record<string, unknown>;
-        const queries = Array.isArray(summary.queries) ? (summary.queries as Array<Record<string, unknown>>) : null;
+        /**
+         * The probe writes `queries` as an array of **strings** and the per-query outcome in `results`. This table used to read
+         * `summary.queries` as if each entry were an object, so every cell rendered `undefined` — a public page printing `undefined`
+         * in ten rows, found by `check-live-pages` (#593).
+         *
+         * The rows are normalised here instead of in the template: `results` is authoritative when it is there, `queries` is the
+         * fallback (a query with no result is `absent`, not an error), and nothing downstream has to guess a shape.
+         */
+        const rawResults = Array.isArray(summary.results) ? (summary.results as Array<Record<string, unknown>>) : null;
+        const rawQueries = Array.isArray(summary.queries) ? summary.queries : null;
+        const queries: Array<{ channel: unknown; query: unknown; present: boolean; rank: unknown }> | null = rawResults
+          ? rawResults.map((r) => ({
+              channel: r.channel,
+              query: r.query,
+              present: typeof r.rank === "number" && r.rank > 0,
+              rank: typeof r.rank === "number" ? r.rank : r.rank === null ? null : undefined,
+            }))
+          : rawQueries
+            ? rawQueries.map((q) =>
+                typeof q === "string"
+                  ? { channel: undefined, query: q, present: false, rank: undefined }
+                  : {
+                      channel: (q as Record<string, unknown>).channel,
+                      query: (q as Record<string, unknown>).query,
+                      present: typeof (q as Record<string, unknown>).rank === "number",
+                      rank: (q as Record<string, unknown>).rank,
+                    },
+              )
+            : null;
         const agents = Array.isArray(summary.agentsDetail) ? (summary.agentsDetail as Array<Record<string, unknown>>) : null;
         /** Per-channel answer state, needed by the table as well as the ratio note below it. */
         const by = (summary.by_channel ?? {}) as Record<string, { answered?: boolean; present?: number; measured?: number; planned?: number }>;
@@ -698,8 +726,8 @@ export default async function LabPage() {
                           key={`${String(q.channel)}-${String(q.query)}-${i}`}
                           style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}
                         >
-                          <td style={{ padding: "6px 8px", opacity: 0.75 }}>{String(q.channel)}</td>
-                          <td style={{ padding: "6px 8px" }}>{String(q.query)}</td>
+                          <td style={{ padding: "6px 8px", opacity: 0.75 }}>{q.channel === undefined ? "\u2014" : String(q.channel)}</td>
+                          <td style={{ padding: "6px 8px" }}>{q.query === undefined ? "\u2014" : String(q.query)}</td>
                           {(() => {
                             /**
                              * A channel whose search cannot answer a phrase query returns zero rows for every publisher. Painting
@@ -884,7 +912,17 @@ export default async function LabPage() {
 
                     <p style={{ marginTop: 10, fontSize: 12.5, opacity: 0.6 }}>
                       versions producing traffic:{" "}
-                      {Object.entries((summary.versions ?? {}) as Record<string, number>).map(([v, n]) => `${v} ×${n}`).join(", ") || "none"} ·
+                      {(() => {
+                        /**
+                         * A version key that is literally `null`/`undefined` reaches this line because the probe writes a JSON object keyed by
+                         * what it saw, and a missing version becomes the string `"null"`. Printing `15538 ×null` reads as a broken page; naming it
+                         * `unreported` is the same fact stated once (#593).
+                         */
+                        const entries = Object.entries((summary.versions ?? {}) as Record<string, number>).map(
+                          ([v, n]) => `${v === "null" || v === "undefined" || v === "" ? "unreported" : v} ×${n}`,
+                        );
+                        return entries.join(", ") || "none";
+                      })()} ·
                       a refusal is the policy working, a failure is not
                     </p>
                   </>
