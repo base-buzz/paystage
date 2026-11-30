@@ -5,6 +5,18 @@ import { MarketDemandPanel } from "@/components/MarketDemandPanel";
 import { MarketMovementPanel } from "@/components/MarketMovementPanel";
 import { BAZAAR_DEMAND } from "@/lib/bazaar-demand";
 import CENSUS from "@/lib/census.generated.json";
+import PAYER_ALERT_JSON from "@/lib/payer-alert.generated.json";
+
+/**
+ * The generated file carries the *current* state, so TypeScript narrows `external` to `null` whenever the last run saw no stranger. The page
+ * has to render the other state too, so the shape is declared rather than inferred from today's data (#561).
+ */
+const PAYER_ALERT = PAYER_ALERT_JSON as {
+  state: "unknown" | "none" | "external";
+  lastCheckedAt: string | null;
+  knownPayers: number | null;
+  external: { payer: string; amount: string; tool: string; ts: string } | null;
+};
 import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { supplyMethodSentence } from "@/lib/census-method";
 import { MarketSupplyPanel } from "@/components/MarketSupplyPanel";
@@ -538,6 +550,42 @@ export default async function LabPage() {
         <DemandSourcesPanel view={demandView} bazaar={BAZAAR_DEMAND} />
         <MarketMovementPanel series={marketSeries} reason={marketSeriesReason} />
         <MarketDemandPanel view={demandView} />
+      </section>
+
+      {/* ---- payer alert: has a payment settled from somebody who is not us (#561) ---- */}
+      <section style={{ marginTop: 28, padding: 18, borderRadius: 12, border: "1px solid var(--lp-line, #6b7280)" }}>
+        <h2 style={{ fontSize: 15, margin: 0, textTransform: "uppercase", letterSpacing: "0.1em", opacity: 0.65 }}>
+          Has anyone who is not us paid?
+        </h2>
+        {/*
+          The detector (`ops/bin/payer-alert.mjs`) writes its state in the ops tree, which this page cannot read; the committed snapshot mirrors
+          the one fact needed. `unknown` before the detector has run is a state, not an error — a reassuring zero we cannot support is worse
+          than an honest blank.
+        */}
+        <p style={{ marginTop: 10, fontSize: 14, lineHeight: 1.6 }}>
+          {PAYER_ALERT.state === "external" && PAYER_ALERT.external ? (
+            <>
+              <strong>{PAYER_ALERT.external.amount} USDC</strong> settled from{" "}
+              <code style={{ fontSize: 12 }}>{PAYER_ALERT.external.payer}</code> on{" "}
+              {new Date(PAYER_ALERT.external.ts).toISOString().slice(0, 16).replace("T", " ")}Z via{" "}
+              {PAYER_ALERT.external.tool}. This is the event the whole record is built to notice.
+            </>
+          ) : PAYER_ALERT.state === "none" ? (
+            <>
+              <strong>No external payer yet.</strong> Every settled payment in the record is ours — loadgen and probe addresses,{" "}
+              {PAYER_ALERT.knownPayers ?? "unknown"} of them recognised by the detector
+              {PAYER_ALERT.lastCheckedAt
+                ? `, last checked ${new Date(PAYER_ALERT.lastCheckedAt).toISOString().slice(0, 16).replace("T", " ")}Z`
+                : ""}
+              .
+            </>
+          ) : (
+            <>
+              <strong>unknown</strong> — the payer detector has not run yet, so this page cannot say whether anyone outside the project has
+              paid.
+            </>
+          )}
+        </p>
       </section>
 
       {/* ---- channel: which listing sent anyone ---- */}

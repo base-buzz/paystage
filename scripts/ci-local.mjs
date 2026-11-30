@@ -127,6 +127,7 @@ if (reason === null) {
     "check-pass-assets.mjs",
     /* #480: `/mocks/index.json` is generated from the page's own data. A hand edit, a missing image, a fifth frame
        or a card chip more mature than its frames is red here, not in a review. */
+    "gen-payer-alert.mjs --check",
     "check-mocks-index.mjs",
     /* #482: `/lab/mesh` renders a committed snapshot. A missing latest.json, a row without a tx, a
        filename/window mismatch, or aggregates that stop summing to the rows is red here. */
@@ -375,6 +376,7 @@ try {
     "check-pass-assets.mjs",
     "check-brand-assets.mjs",
     "check-brand-commands.mjs",
+    "gen-payer-alert.mjs --check",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length
