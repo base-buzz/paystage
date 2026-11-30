@@ -1,0 +1,38 @@
+{
+  "measuredAt": "2026-11-29",
+  "generatedFrom": "ops/docs/state/tools-atlas.jsonl",
+  "atlasBytes": 56914275,
+  "denominator": 2350,
+  "predicate": "an origin counts when its atlas entry has sources[surface] > 0 — tools recovered through that surface, not merely a file that exists",
+  "surfaces": [
+    {
+      "id": "openapi",
+      "label": "/openapi.json",
+      "question": "Can an agent read a machine contract before calling?",
+      "origins": 1822,
+      "share": 0.7753
+    },
+    {
+      "id": "llms",
+      "label": "/llms.txt",
+      "question": "Is there a prose summary an agent can read first?",
+      "origins": 362,
+      "share": 0.154
+    },
+    {
+      "id": "mcp",
+      "label": "/mcp",
+      "question": "Is there a protocol endpoint an agent can speak to?",
+      "origins": 234,
+      "share": 0.0996
+    },
+    {
+      "id": "wellKnown",
+      "label": "/.well-known/x402",
+      "question": "Is the resource list published for an indexer?",
+      "origins": 20,
+      "share": 0.0085
+    }
+  ],
+  "note": "The research note quoted these shares against 1,239 origins; 77% of 1,239 is 954, so the denominator was wrong while the counts were right. The atlas holds the counts, so the atlas supplies the denominator too."
+}

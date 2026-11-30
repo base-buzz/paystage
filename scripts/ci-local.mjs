@@ -195,6 +195,8 @@ const runFast = (label, command, commandArgs, cwd) => {
        exactly the kind of hand-maintained surface that drifts while every local run is green. */
     "check-route-docs.mjs",
     "check-openapi-parity.mjs",
+    /* #586: the discovery shares are derived from the atlas; the snapshot must match the rows it claims to summarise. */
+    "gen-discovery-shares.mjs",
     /* #476: reads the built HTML, so it runs after the build in both passes. */
     "check-structured-data.mjs",
     /* #572: the board host's rewrites must each have a page and every board page must be reachable — a dropped
