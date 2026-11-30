@@ -918,9 +918,15 @@ export default async function LabPage() {
                          * what it saw, and a missing version becomes the string `"null"`. Printing `15538 ×null` reads as a broken page; naming it
                          * `unreported` is the same fact stated once (#593).
                          */
-                        const entries = Object.entries((summary.versions ?? {}) as Record<string, number>).map(
-                          ([v, n]) => `${v === "null" || v === "undefined" || v === "" ? "unreported" : v} ×${n}`,
-                        );
+                        const entries = Object.entries((summary.versions ?? {}) as Record<string, number | null>).map(([v, n]) => {
+                          /**
+                            * The count can be missing as well as the name — the probe writes a key per version it saw and a null count where it
+                            * could not attribute one. `15538 ×null` was the second half of this defect: the first fix guarded the key, not the value.
+                            */
+                          const name = v === "null" || v === "undefined" || v === "" ? "unreported" : v;
+                          const count = n === null || n === undefined ? "unreported" : n;
+                          return `${name} ×${count}`;
+                        });
                         return entries.join(", ") || "none";
                       })()} ·
                       a refusal is the policy working, a failure is not
