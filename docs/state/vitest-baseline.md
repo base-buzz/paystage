@@ -3,6 +3,11 @@
 Row: #451 — upgrade vitest v2 → v5 in `apps/console`.
 Branch: `lane-451`. Recorded: 2026-11-30.
 
+> **Trap: `apps/console` is not an npm workspace.** Root `workspaces` covers
+> `packages/*` only, so a root `npm ci` never installs the console's dependencies and
+> `npx vitest run --root apps/console` run from the repo root loads a *different* vitest
+> binary (the hoisted one). Always `cd apps/console` and run its own `npx vitest`.
+
 ## Numbers
 
 | measure | value |
@@ -48,3 +53,18 @@ absolute path. That produced a misleading `16 failed | 19 passed (35)` /
 
 The suite must be run from `apps/console` after installing its own dependencies.
 The number to hold constant across the upgrade is **414 passing tests in 35 files**.
+
+## Outcome on vitest 5.1.2
+
+After upgrading to vitest **5.1.2** (vite **7.3.8**), the unmodified suite reported
+**35 passed (35) / 414 passed (414)** — identical to the baseline. No test file was
+skipped, excluded or rewritten, and `apps/console/vitest.config.ts` needed no change:
+it uses no `workspace`/`projects`, no `globals`, no `poolOptions`, no
+`environmentMatchGlobs`, and an explicit `include`. The upgrade is therefore a runner
+and dependency change, not a config rewrite.
+
+The v5 defaults that could have changed behaviour silently were checked rather than
+assumed: `clearMocks: true` (no test depends on mock call history surviving between
+tests — the counts are unchanged) and hoisted-mock placement (`vi.mock`/`vi.hoisted`
+are already top-level in the two files that use them).
+
