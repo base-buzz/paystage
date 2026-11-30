@@ -69,3 +69,21 @@ live dataset, dated."*
       does not return
 - [ ] `notes` contains at least one comparison when the seller's price differs >2× from its category median, and is `[]` otherwise
 - [ ] no `null` anywhere in a live response
+
+## Status: what is proven, and what is not (2026-11-30)
+
+The routes exist and are live (`/v1/intel402/{seller,category,cost}` on `api.paystage.xyz`, §594). The checklist above is answered as follows:
+
+- [x] **402 with a valid challenge** — verified against the deployed host, not a local build: `x402Version: 2`, `eip155:8453`, `amount 20000`
+      (2¢ for `seller`), USDC, facilitator fields in `extra`.
+- [x] **the body validates against a schema in CI** — `apps/hosted/tests/intel402.test.ts` asserts `price_paid` (amount, network, asset), the
+      `receipt`, the echoed question and every answer field, using the same fixture the routes build from.
+- [ ] **the page's rendered body is generated from that fixture** — *not implemented*: the page shows a hand-written specimen with the same
+      shape. Recorded here rather than claimed, because a specimen can drift from the fixture while both look right.
+- [x] **`notes` carries a comparison when the price is >2× the category median, `[]` otherwise** — asserted in the same suite.
+- [x] **no `null` in a response** — absent fields are omitted and named in `notes`; the suite fails on a `null`.
+
+**What is not proven:** a *live* paid 200. The paid path is exercised against a mocked facilitator, because a real settlement needs a funded payer key and
+that is an operator decision, not a build step. The claim this document can make is therefore: **the challenge, the price and the host are verified on the
+wire; the paid body is verified against a schema, not against a settlement.** Anything that says "the paid route works end to end" is unsupported until
+one real payment happens.
