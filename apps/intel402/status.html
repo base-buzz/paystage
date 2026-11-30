@@ -7,10 +7,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Status — intel402</title>
-<meta name="description" content="Current intel402 availability: the three routes are specified, not deployed. Last sweep 2026-11-29 with 1,239 origins covered.">
+<meta name="description" content="Current intel402 availability: the three routes are live at api.paystage.xyz/v1/intel402. Last sweep 2026-11-29 with 1,239 origins covered.">
 <link rel="canonical" href="https://intel402.xyz/status">
 <meta property="og:title" content="Status — intel402">
-<meta property="og:description" content="Current intel402 availability: the three routes are specified, not deployed. Last sweep 2026-11-29 with 1,239 origins covered.">
+<meta property="og:description" content="Current intel402 availability: the three routes are live at api.paystage.xyz/v1/intel402. Last sweep 2026-11-29 with 1,239 origins covered.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://intel402.xyz/status">
 <link rel="stylesheet" href="/tokens.css">
@@ -33,17 +33,17 @@
   </div>
 </header>
 <div class="not-live" role="status">
-  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
 </div>
 <main id="main" class="wrap">
 <section class="page-head">
   <p class="eyebrow">Status</p>
-  <h1>Routes specified, not deployed.</h1>
-  <p class="lead">Current availability as of 30 November 2026. This page changes on the day a route returns a real 402, not before.</p>
+  <h1>Routes live at api.paystage.xyz/v1/intel402.</h1>
+  <p class="lead">Current availability as of 30 November 2026. This page changes when a route changes, not before.</p>
 </section>
 
 <div class="warn-note">
-  <p><strong>Not yet live.</strong> The three routes are specified, not deployed. Every API path returns the static site, not a 402 challenge. No payment should be sent.</p>
+  <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. Every route answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge when unpaid, and the body when paid.</p>
 </div>
 
 <h2>Surfaces</h2>
@@ -53,10 +53,10 @@
   <tbody>
     <tr><td>The static pages</td><td>Static HTML, no build step</td><td>The copy, prices and shapes on this site.</td></tr>
     <tr><td><code>/llms.txt</code></td><td>Static text</td><td>The three routes and their prices.</td></tr>
-    <tr><td><code>GET /v1/intel/seller</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
-    <tr><td><code>GET /v1/intel/category</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
-    <tr><td><code>POST /v1/intel/cost</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
-    <tr><td>Payments</td><td>Not open</td><td>Nothing to pay; no payment should be sent.</td></tr>
+    <tr><td><code>POST /v1/intel402/seller</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the certificate paid.</td></tr>
+    <tr><td><code>POST /v1/intel402/category</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the category body paid.</td></tr>
+    <tr><td><code>POST /v1/intel402/cost</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the cost body paid.</td></tr>
+    <tr><td>Payments</td><td>Open</td><td>USDC on Base via x402; the challenge carries price, payee and network.</td></tr>
   </tbody>
 </table>
 </div>
@@ -72,14 +72,14 @@
 
 <h2>What would change this page</h2>
 <ul>
-  <li>a route returning a real <code>402</code> with <code>PAYMENT-REQUIRED</code>, price, payee and network;</li>
   <li>the first settled external payment, which moves the caller line off zero;</li>
-  <li>a new sweep, which moves the origin count and its date.</li>
+  <li>a new sweep, which moves the origin count and its date;</li>
+  <li>a price or body change, which changes the 402 challenge and this page.</li>
 </ul>
 
 <h2>How to check for yourself</h2>
-<div class="code"><code>curl -i "https://intel402.xyz/v1/intel/seller?origin=https://example.com"</code></div>
-<p>Today that returns the static site's 404 page, not a 402. When it returns a 402, this page is stale and must be updated.</p>
+<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"</code></div>
+<p>That returns a <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge. If it returns something else, this page is stale and must be updated.</p>
 
 <div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. The line changes when the number does, in both directions.</p></div>
 </main>

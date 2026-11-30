@@ -9,8 +9,9 @@
  *   2. every internal href/src resolves to a file in the directory (the failure mode is a
  *      nav link to a page that was renamed, or to `/openapi.json` before the API exists);
  *   3. every page is reachable from the real nav on every other page;
- *   4. every page that prices a route carries the not-yet-live sentence, and every page
- *      carries it while the routes are undeployed — the honesty rule is not a one-page strip;
+ *   4. every page names the host that actually serves the routes, every priced page carries a
+ *      runnable curl example, and no page still claims the routes are undeployed (the honesty
+ *      rule flips with the deployment — a stale "no payment should be sent" is now the false claim);
  *   5. the three prices are 2¢ / 3¢ / 1¢ and each route page states its own price;
  *   6. sitemap.xml, robots.txt, llms.txt and .well-known/security.txt agree with the pages;
  *   7. no external font, CDN or script is loaded, and the CSS is responsive at the widths
@@ -57,13 +58,32 @@ const PRICE_PAGES = new Map([
 ]);
 
 const ROUTE_PRICES = new Map([
-  ["/v1/intel/seller", "$0.02"],
-  ["/v1/intel/category", "$0.03"],
-  ["/v1/intel/cost", "$0.01"],
+  ["/v1/intel402/seller", "$0.02"],
+  ["/v1/intel402/category", "$0.03"],
+  ["/v1/intel402/cost", "$0.01"],
 ]);
 
 const PRICE_PATTERN = /\$0\.0[123]\b|\b[123]¢/;
-const NOT_LIVE = [/the three routes are specified, not deployed/i, /no payment should be sent/i];
+
+/** The host that serves the routes (the 402board lesson: intel402.xyz is a Pages project). */
+const API_HOST = "https://api.paystage.xyz/v1/intel402";
+
+/** A page must name where the API lives, and a priced page must show how to call it. */
+const LIVE_LINE = /api\.paystage\.xyz\/v1\/intel402/;
+const CURL_EXAMPLE = /curl[^<]*api\.paystage\.xyz\/v1\/intel402/;
+
+/**
+ * The old honesty rule, inverted. These sentences were true until the routes shipped; leaving one
+ * on a page is now a false claim about a live, payable API, which is the failure this check exists
+ * to catch — not "the check must keep finding the old sentence".
+ */
+const STALE_CLAIMS = [
+  /not yet live/i,
+  /specified, not deployed/i,
+  /no payment should be sent/i,
+  /route is not deployed/i,
+  /returns the static site/i,
+];
 
 if (!existsSync(SITE) || !statSync(SITE).isDirectory()) {
   console.error(`intel402-site: cannot read ${SITE}`);
@@ -110,8 +130,12 @@ function internalTargets(pageFile) {
   return [...new Set(targets)];
 }
 
-function includesNotLive(source) {
-  return NOT_LIVE.every((re) => re.test(source));
+function namesLiveHost(source) {
+  return LIVE_LINE.test(source);
+}
+
+function staleClaim(source) {
+  return STALE_CLAIMS.find((re) => re.test(source)) ?? null;
 }
 
 // 1. Required pages exist and are non-trivial.
@@ -154,16 +178,19 @@ for (const [url, file] of REQUIRED) {
   if (!/<main id="main"/.test(source)) fail(`${label}: missing <main id="main">`);
 }
 
-// 4. The honesty rule: every page carries the not-live sentence, and the pages that price a
-//    route are the ones the check must never silently stop seeing.
+// 4. The honesty rule, post-deployment: every page names the real host, every priced page shows
+//    a working curl example, and no page repeats the claims that were only true while undeployed.
 const pricedPages = [];
 for (const [url, file] of REQUIRED) {
   if (!html.has(file)) continue;
   const source = html.get(file);
   if (PRICE_PATTERN.test(source)) pricedPages.push(url);
-  if (!includesNotLive(source)) {
-    fail(`${url} (${file}): no not-yet-live sentence ("specified, not deployed" and "no payment should be sent")`);
+  if (!namesLiveHost(source)) fail(`${url} (${file}): does not name the host that serves the routes (${API_HOST})`);
+  if (PRICE_PAGES.has(url) && !CURL_EXAMPLE.test(source)) {
+    fail(`${url} (${file}): prices a route but carries no curl example against ${API_HOST}`);
   }
+  const stale = staleClaim(source);
+  if (stale) fail(`${url} (${file}): still claims the routes are undeployed (matched ${stale})`);
 }
 for (const [url, expected] of PRICE_PAGES) {
   if (!pricedPages.includes(url)) fail(`${url}: expected a price but the check found none — is the copy missing or the price removed?`);
@@ -185,7 +212,9 @@ if (!existsSync(join(SITE, "llms.txt"))) {
     if (!line) fail(`llms.txt: does not list ${route}`);
     else if (!line.includes(price)) fail(`llms.txt: ${route} line does not carry ${price}`);
   }
-  if (!includesNotLive(llms)) fail("llms.txt: missing the not-yet-live sentence");
+  if (!namesLiveHost(llms)) fail(`llms.txt: does not name the host that serves the routes (${API_HOST})`);
+  const staleLlms = staleClaim(llms);
+  if (staleLlms) fail(`llms.txt: still claims the routes are undeployed (matched ${staleLlms})`);
   for (const url of REQUIRED.keys()) {
     if (!llms.includes(`${HOST}${url === "/" ? "/" : url}`)) fail(`llms.txt: does not link ${url}`);
   }
@@ -260,7 +289,14 @@ console.log(
   `intel402-site: ${htmlFiles.length} HTML pages, ${REQUIRED.size} required, ${internalLinks} internal links, ${pricedPages.length} price-bearing pages`,
 );
 console.log(`  prices: ${[...ROUTE_PRICES].map(([route, price]) => `${route} ${price}`).join(" · ")}`);
-console.log(`  not-live sentence: present on ${[...REQUIRED.values()].filter((f) => html.has(f) && includesNotLive(html.get(f))).length}/${REQUIRED.size} required pages`);
+const pricedWithCurl = [...PRICE_PAGES.keys()].filter((url) => {
+  const file = REQUIRED.get(url);
+  return file !== undefined && html.has(file) && CURL_EXAMPLE.test(html.get(file) ?? "");
+}).length;
+console.log(
+  `  live host named on ${[...REQUIRED.values()].filter((f) => html.has(f) && namesLiveHost(html.get(f))).length}/${REQUIRED.size} required pages` +
+    ` · ${pricedWithCurl}/${PRICE_PAGES.size} price-bearing pages carry a curl example`,
+);
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`  FAIL  ${problem}`);

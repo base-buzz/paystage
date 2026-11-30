@@ -2,15 +2,15 @@
 
 > Before an agent pays an unknown endpoint, someone has to know whether it answers, what it charges, and whether the price is normal. We probed 1,239 x402 origins.
 
-**Not yet live: the three routes are specified, not deployed.** As of 2026-11-30 every API path returns the static site, not a 402 challenge. No payment should be sent.
+**Live: the three routes are served at https://api.paystage.xyz/v1/intel402.** An unpaid call answers 402 with a PAYMENT-REQUIRED challenge; a paid retry returns the body with price_paid and a settlement receipt.
 
-Pay with USDC on Base via x402. No account, no API key. Prices are flat per call; the launch pack specifies the first 100 calls free and no volume tiers.
+Pay with USDC on Base via x402. No account, no API key. Prices are flat per call, with no volume tiers.
 
 ## Routes
 
-- GET /v1/intel/seller?origin=    $0.02 (2¢)   What one seller is: routes, price band, dialect, header size, liveness, category mix, last verified.
-- GET /v1/intel/category?name=    $0.03 (3¢)   What a category costs and whether it is alive: seller count, p50/p90 price, share still answering, top sellers.
-- POST /v1/intel/cost             $0.01 (1¢)   What N calls will cost here versus the category median.
+- POST /v1/intel402/seller?host=   $0.02 (2¢)   What one seller is: liveness and last verified, lowest price, category and median, x402scan income when it has one.
+- POST /v1/intel402/category?c=   $0.03 (3¢)   What a category costs: seller count, p50/p90 price, top sellers by x402scan attribution.
+- POST /v1/intel402/cost          $0.01 (1¢)   What N calls will cost here versus the category median (query: host, calls).
 
 ## Pages
 
@@ -21,7 +21,7 @@ Pay with USDC on Base via x402. No account, no API key. Prices are flat per call
 - https://intel402.xyz/pricing          The three prices and what calls cost at volume.
 - https://intel402.xyz/quickstart       How an agent or a person calls it, with the current status.
 - https://intel402.xyz/method           How a settlement is attributed, the populations, and what the numbers do not mean.
-- https://intel402.xyz/status           Current availability: routes specified, not deployed.
+- https://intel402.xyz/status           Current availability: routes live at api.paystage.xyz/v1/intel402.
 - https://intel402.xyz/terms            Short, plain terms.
 - https://intel402.xyz/privacy          Short, plain privacy page.
 

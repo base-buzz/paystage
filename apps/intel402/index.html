@@ -31,14 +31,14 @@
     </nav>
   </div>
   <div class="wrap status-line">
-    <span><span class="dot"></span><b>Routes specified, not deployed</b></span>
+    <span><span class="dot"></span><b>Live at api.paystage.xyz/v1/intel402</b></span>
     <span><b>1,239</b> origins covered</span>
     <span><b>96 of 100</b> answered a v2 challenge</span>
     <span>Last sweep <b>2026-11-29</b></span>
   </div>
 </header>
 <div class="not-live" role="status">
-  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
 </div>
 <main id="main" class="wrap">
 <section class="hero">
@@ -61,25 +61,25 @@
 <section class="assay-section">
   <div class="section-head">
     <h2>One seller, one certificate</h2>
-    <p class="sub">What 2¢ buys once the route is deployed: a dated specimen of a single seller, with the fields an agent needs before it signs.</p>
+    <p class="sub">What 2¢ buys: a dated certificate about a single seller, with the fields an agent needs before it signs.</p>
   </div>
   <div class="certificate">
-    <div class="cert-stamp">specimen · route not deployed</div>
+    <div class="cert-stamp">specimen · live route</div>
     <div class="cert-main">
-      <p class="cert-eyebrow">Specimen certificate — field names only</p>
-      <p class="cert-host">https://example.com</p>
+      <p class="cert-eyebrow">Certificate — the body the route returns</p>
+      <p class="cert-host">api.arkm.com</p>
       <div class="badges"><span class="badge ok">answers</span><span class="badge pay">x402 dialect</span><span class="badge">price band</span><span class="badge">liveness</span></div>
       <dl class="cert-data">
-        <dt>origin</dt><dd>&lt;the origin asked about&gt;</dd>
-        <dt>verified_at</dt><dd>&lt;ISO-8601 timestamp&gt;</dd>
-        <dt>dialect</dt><dd>&lt;x402 dialect&gt;</dd>
-        <dt>header_bytes</dt><dd>&lt;integer&gt;</dd>
-        <dt>answers</dt><dd>&lt;true | false&gt;</dd>
-        <dt>price_band</dt><dd>p50 / p90 &lt;USDC amount&gt;</dd>
-        <dt>routes</dt><dd>&lt;integer&gt;</dd>
-        <dt>categories</dt><dd>&lt;category&gt;</dd>
+        <dt>host</dt><dd>api.arkm.com</dd>
+        <dt>question</dt><dd>what is this seller</dd>
+        <dt>live</dt><dd>true · verified 2026-11-27</dd>
+        <dt>price_usd</dt><dd>$0.2 · per call</dd>
+        <dt>category</dt><dd>data · p50 $0.0025</dd>
+        <dt>settlement_7d</dt><dd>income_usd when x402scan has one</dd>
+        <dt>price_paid</dt><dd>20000 atomic USDC · eip155:8453</dd>
+        <dt>receipt</dt><dd>tx + settled_at</dd>
       </dl>
-      <p class="plain"><span>In plain words</span>The certificate is the answer shape, not a live record: every value is a placeholder because no route is deployed, so no seller has been measured yet.</p>
+      <p class="plain"><span>In plain words</span>The certificate is the body the route returns: a dated record from the checked-sellers snapshot, with a price and a settlement receipt.</p>
     </div>
     <aside class="cert-side">
       <p class="cert-label">Price for this answer</p>
@@ -98,23 +98,29 @@
   <div class="products">
     <a class="product" href="/seller">
       <p class="q">What <em>is</em> this seller?</p>
-      <p class="desc">Routes, price band, dialect, header size, liveness, category mix, last verified.</p>
+      <p class="desc">Liveness and last verified, lowest price, category and its median, and x402scan income when it has one.</p>
       <p class="plain"><span>In plain words</span>Is this counterparty answering, and what will it charge me?</p>
-      <p class="p-meta">$0.02 · GET /v1/intel/seller</p>
+      <p class="p-meta">$0.02 · POST /v1/intel402/seller</p>
     </a>
     <a class="product" href="/category">
       <p class="q">What does this category cost?</p>
-      <p class="desc">Seller count, p50/p90 price, share still answering, top sellers.</p>
+      <p class="desc">Seller count, p50/p90 price, and the top sellers by x402scan attribution.</p>
       <p class="plain"><span>In plain words</span>Is the price in front of me normal for its market?</p>
-      <p class="p-meta">$0.03 · GET /v1/intel/category</p>
+      <p class="p-meta">$0.03 · POST /v1/intel402/category</p>
     </a>
     <a class="product" href="/cost">
       <p class="q">What will N calls cost?</p>
       <p class="desc">Total, per-call price, and the comparison against the category median.</p>
       <p class="plain"><span>In plain words</span>What is the bill, and how does it compare with the median?</p>
-      <p class="p-meta">$0.01 · POST /v1/intel/cost</p>
+      <p class="p-meta">$0.01 · POST /v1/intel402/cost</p>
     </a>
   </div>
+</section>
+
+<section class="assay-section">
+  <div class="section-head"><h2>Call it</h2></div>
+  <p>Each route is a POST to <code>https://api.paystage.xyz/v1/intel402</code>. An unpaid call returns a <code>402</code> challenge; sign it and retry for the body.</p>
+  <div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"   # $0.02</code></div>
 </section>
 
 <section class="assay-section">

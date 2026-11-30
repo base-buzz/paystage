@@ -33,13 +33,13 @@
   </div>
 </header>
 <div class="not-live" role="status">
-  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
 </div>
 <main id="main" class="wrap">
 <section class="page-head">
   <p class="eyebrow">404</p>
   <h1>Page not found.</h1>
-  <p class="lead">That path does not exist on this site. The API routes are specified, not deployed; if you were looking for one, read <a href="/status">/status</a>.</p>
+  <p class="lead">That path does not exist on this site. The API routes are served at <code>https://api.paystage.xyz/v1/intel402</code>; read <a href="/status">/status</a> for the current list.</p>
   <div class="cta-row">
     <a class="btn" href="/">Home</a>
     <a class="btn secondary" href="/quickstart">Quickstart</a>
