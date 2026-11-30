@@ -68,6 +68,14 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      # #562: 402board.com is served from this app. The guard is source-only, but it belongs in the workflow that
+      # compiles the routes it checks.
+      - name: Check the 402board site
+        working-directory: .
+        run: |
+          node scripts/check-board-site.mjs
+          node --test scripts/check-board-site.test.mjs
+
       - name: Test
         run: npm test
 

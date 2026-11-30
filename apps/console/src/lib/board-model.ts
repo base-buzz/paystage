@@ -354,7 +354,7 @@ function groupBySettlements(
   }));
 }
 
-function priceBand(seller: Seller): string {
+export function priceBand(seller: Seller): string {
   if (seller.prices.length === 0) return "not quoted";
   if (seller.priceMin === seller.priceMax) return formatPrice(seller.priceMin);
   return `${formatPrice(seller.priceMin)}–${formatPrice(seller.priceMax)}`;

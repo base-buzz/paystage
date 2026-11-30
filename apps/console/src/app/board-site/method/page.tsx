@@ -1,0 +1,227 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { readBoard, unavailableReason } from "@/lib/board";
+import {
+  ATTRIBUTION_RULE,
+  BOARD_METHOD_SUMMARY,
+  INDEX_UNAVAILABLE_BODY,
+  STATUS,
+  formatAgo,
+  formatUtc,
+} from "@/lib/board-model";
+import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const page = BOARD_PAGES.find((entry) => entry.path === "/method")!;
+
+export const metadata: Metadata = {
+  title: page.title,
+  description: page.description,
+  alternates: { canonical: boardUrl(page.path) },
+  robots: { index: true, follow: true },
+};
+
+/**
+ * `/method` — the method note, one click from every number on the site.
+ *
+ * The page has to do four things or the board is a chart with no argument: state the attribution rule, name the
+ * populations being compared, print the exact query, and say plainly what the numbers do not mean. It reads the same
+ * `readBoard()` as the board, so its coverage figures cannot disagree with the board's.
+ */
+export default async function MethodPage() {
+  const read = await readBoard();
+
+  return (
+    <main className="board board-method-page bs-page">
+      <header className="bs-page-head">
+        <h1>How attribution works</h1>
+        <p>
+          <strong>{BOARD_METHOD_SUMMARY}.</strong> This page is the method note: the rule, the query, the populations and
+          the limits. Every figure on the board is computed at request time from the query below plus the committed
+          probe snapshot.
+        </p>
+      </header>
+
+      <section className="bs-section" aria-labelledby="rule">
+        <h2 id="rule">The rule</h2>
+        <p className="bs-prose">{ATTRIBUTION_RULE}</p>
+        <ol className="bs-prose">
+          <li>
+            <strong>One settlement is one transfer.</strong> A row is a USDC <code>Transfer</code> (or an EIP-3009{" "}
+            <code>AuthorizationUsed</code> that moved USDC) on Base mainnet, chain id 8453, asset{" "}
+            <code>0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</code>, with a transaction hash. Nothing without a hash is
+            a settlement on this board.
+          </li>
+          <li>
+            <strong>The payee and the price are matched to a probed seller.</strong> We attribute a transfer to the
+            seller whose listed <code>payTo</code> equals the recipient, and only when the amount equals one of the
+            prices that seller quoted for a probed route. A transfer to a probed seller&rsquo;s address at an amount it
+            never quoted still counts as a settlement, but is shown as unattributed: we cannot tell what was bought, and
+            guessing would invent a sale.
+          </li>
+          <li>
+            <strong>No match is still a settlement.</strong> A transfer to a payee we never probed is counted, appears in
+            the ticker, and cannot rank a seller we have no listing for.
+          </li>
+          <li>
+            <strong>The windows are UTC and derived, not stored.</strong> The board and King of the Hill replay the last
+            24 hours of rows from the query; the Daily Sprint starts at 00:00 UTC. No counter is persisted, so a window
+            cannot be stale relative to the rows.
+          </li>
+        </ol>
+      </section>
+
+      <section className="bs-section" aria-labelledby="query">
+        <h2 id="query">The query</h2>
+        <p className="bs-prose">
+          The board runs exactly this read against the <code>events</code> table our x402 call log already writes. There
+          is one query and one read function; the seller cards read the same result rather than a second path.
+        </p>
+        <pre className="board-code">
+          <code>GET /rest/v1/events?{read.query}</code>
+        </pre>
+      </section>
+
+      <section className="bs-section" aria-labelledby="populations">
+        <h2 id="populations">The populations</h2>
+        <dl className="bs-kv">
+          <div>
+            <dt>Sellers probed</dt>
+            <dd>
+              {read.ok
+                ? `${read.board.coverage.probedSellers} hosts with a Base payee answered our payment challenge on ${read.board.coverage.probeDate ?? "an unrecorded date"}.`
+                : "Unavailable this request — an unreadable index is not an empty one."}
+            </dd>
+          </div>
+          <div>
+            <dt>Ranked on the board</dt>
+            <dd>
+              Sellers with at least one attributed settlement in the last 24 hours. A row exists only when it can link
+              to a transfer, which is why the board is not a directory.
+            </dd>
+          </div>
+          <div>
+            <dt>{STATUS.noSettlement}</dt>
+            <dd>
+              Sellers in the probe with no transfer to their listed payee in the window. This is a fact about our index.
+              It does not mean the seller has no buyers, and it is not a verdict on the business.
+            </dd>
+          </div>
+          <div>
+            <dt>Outside the probe</dt>
+            <dd>
+              Transfers to payees no probed seller lists. They are counted as settlements and shown in the ticker, but
+              they cannot rank an unlisted seller.
+            </dd>
+          </div>
+          <div>
+            <dt>Provenance</dt>
+            <dd>
+              Every settlement is counted by who caused it: our loadgen, our probe, an operator agent, or an unknown
+              agent. The board states what a number includes, not whether its cause was worthy.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="bs-section" aria-labelledby="vocabulary">
+        <h2 id="vocabulary">The three status words</h2>
+        <dl className="board-vocab">
+          <div>
+            <dt>{STATUS.verified}</dt>
+            <dd>
+              Our probe asked this host for a resource without paying and got a correct x402 payment challenge back.
+              The date beside it is the last day that happened. It is a fact about the listing, not about sales.
+            </dd>
+          </div>
+          <div>
+            <dt>{STATUS.unverified}</dt>
+            <dd>
+              We could not check the host: it did not answer, or answered something we do not accept as a payment
+              challenge. That is our failure, and it is not a statement that the seller has closed.
+            </dd>
+          </div>
+          <div>
+            <dt>{STATUS.noSettlement}</dt>
+            <dd>
+              We recorded no settlement to this seller&rsquo;s listed payee in the window. It is a fact about our index,
+              not a verdict on the seller.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="bs-section" aria-labelledby="not">
+        <h2 id="not">What the numbers do not mean</h2>
+        <ul className="bs-prose">
+          <li>
+            <strong>Not HTTP calls.</strong> A request that received a 402 and stayed unpaid is not a settlement. Calls
+            and settlements are different measurements, and this site publishes the second.
+          </li>
+          <li>
+            <strong>Not revenue.</strong> A settlement is the transfer, after the fact. Nothing here records what was
+            ordered, delivered or owed.
+          </li>
+          <li>
+            <strong>Not an HTLC.</strong> There is no hashlock, timelock or escrow in the number.
+          </li>
+          <li>
+            <strong>Not complete.</strong> We index transfers we know about, to payees we have probed. A seller whose
+            address is not in the probe is invisible to the ranking even if it is busy — a coverage gap, stated rather
+            than filled.
+          </li>
+          <li>
+            <strong>Not a judgement.</strong> <code>{STATUS.unverified}</code> and <code>{STATUS.noSettlement}</code> are
+            facts about our instrument, never a claim that a business is failing.
+          </li>
+        </ul>
+      </section>
+
+      <section className="bs-section" aria-labelledby="now">
+        <h2 id="now">What the index holds right now</h2>
+        {read.ok ? (
+          <dl className="board-facts">
+            <div>
+              <dt>Settlements</dt>
+              <dd>{read.board.index.settlements} rows in the index</dd>
+            </div>
+            <div>
+              <dt>Last settlement</dt>
+              <dd>
+                {read.board.index.lastAt
+                  ? `${formatUtc(read.board.index.lastAt)} (${formatAgo(read.board.now, read.board.index.lastAt)})`
+                  : "none recorded"}
+              </dd>
+            </div>
+            <div>
+              <dt>Attributed in 24h</dt>
+              <dd>
+                {read.board.summary.attributed24h} of {read.board.summary.settlements24h} settlements in the window
+              </dd>
+            </div>
+            <div>
+              <dt>Provenance</dt>
+              <dd>
+                our loadgen {read.board.index.provenance["dev-loadgen"]} · our probe{" "}
+                {read.board.index.provenance["our-probe"]} · operator agent{" "}
+                {read.board.index.provenance["operator-agent"]} · unknown agent{" "}
+                {read.board.index.provenance["unknown-agent"]}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="bs-callout">
+            {INDEX_UNAVAILABLE_BODY} Reason: {unavailableReason(read.reason)}.
+          </p>
+        )}
+      </section>
+
+      <p className="board-method-links">
+        <Link href="/">← back to the board</Link>
+        <Link href="/list">Add your project →</Link>
+      </p>
+    </main>
+  );
+}

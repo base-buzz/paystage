@@ -6,7 +6,8 @@
   margin: 0 auto;
   padding: 28px 24px 64px;
   color: var(--lp-text, #eceef4);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   font-size: 15px;
   line-height: 1.55;
 }

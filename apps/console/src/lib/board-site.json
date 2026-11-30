@@ -1,0 +1,82 @@
+{
+  "host": "https://402board.com",
+  "name": "402board",
+  "issueTemplate": "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml",
+  "sellerPattern": "/seller/[address]",
+  "sellerFile": "seller/[address]/page.tsx",
+  "pages": [
+    {
+      "path": "/",
+      "file": "page.tsx",
+      "title": "402board — x402 sellers ranked by attributed settlements on Base",
+      "description": "x402 sellers ranked by USDC settlements we can attribute on Base mainnet in the last 24 hours, with every row one click from its settlement on Basescan. Settlements, not HTTP calls.",
+      "priority": "1.0",
+      "changeFrequency": "hourly",
+      "navLabel": "Board"
+    },
+    {
+      "path": "/sellers",
+      "file": "sellers/page.tsx",
+      "title": "Sellers",
+      "description": "Every seller in the 402board probe: its routes, price band, settlements and attribution status. A seller with no attributed settlement says no settlement attributed.",
+      "priority": "0.9",
+      "changeFrequency": "hourly",
+      "navLabel": "Sellers"
+    },
+    {
+      "path": "/method",
+      "file": "method/page.tsx",
+      "title": "How attribution works",
+      "description": "How 402board attributes a settlement, which populations the board measures, and what the numbers do not mean. The query, the vocabulary and the limits.",
+      "priority": "0.8",
+      "changeFrequency": "weekly",
+      "navLabel": "Method"
+    },
+    {
+      "path": "/status",
+      "file": "status/page.tsx",
+      "title": "Status",
+      "description": "Whether the 402board settlement index is readable right now, what it last measured, and what the page does when it cannot read it.",
+      "priority": "0.6",
+      "changeFrequency": "hourly",
+      "navLabel": "Status"
+    },
+    {
+      "path": "/about",
+      "file": "about/page.tsx",
+      "title": "About",
+      "description": "What 402board is, who it is for, and the family of PayStage measurement properties it belongs to.",
+      "priority": "0.5",
+      "changeFrequency": "monthly",
+      "navLabel": null
+    },
+    {
+      "path": "/terms",
+      "file": "terms/page.tsx",
+      "title": "Terms",
+      "description": "The terms for reading 402board: public on-chain settlements, no account, no paid placement, and no warranty.",
+      "priority": "0.3",
+      "changeFrequency": "yearly",
+      "navLabel": null
+    },
+    {
+      "path": "/privacy",
+      "file": "privacy/page.tsx",
+      "title": "Privacy",
+      "description": "What 402board does and does not collect: no accounts, no tracking scripts, no cookies, and public chain data only.",
+      "priority": "0.3",
+      "changeFrequency": "yearly",
+      "navLabel": null
+    },
+    {
+      "path": "/list",
+      "file": "list/page.tsx",
+      "title": "Add your project",
+      "description": "Ask for an x402 seller to be measured on 402board. Three fields and a pre-filled GitHub issue; a place cannot be bought.",
+      "priority": "0.8",
+      "changeFrequency": "monthly",
+      "navLabel": null,
+      "cta": true
+    }
+  ]
+}

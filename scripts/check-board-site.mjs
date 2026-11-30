@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+/**
+ * 402board.com site guard (#562).
+ *
+ * The site is not one page any more: it is a board, a seller list, seller cards, a method note, four trust pages, the
+ * listing CTA and four machine files, served from the console Worker by host-scoped rewrites. Nothing compiles the
+ * promises those files make, so this check does:
+ *
+ *   1. every required page exists as a route file, and the nav/chrome is on all of them;
+ *   2. every internal `href`/`src` in the site's source resolves to a declared page, a machine file or a real asset;
+ *   3. the drawn wordmark and favicon are the copied brand files, and the layout points at them;
+ *   4. `/list` links the committed issue template, says a place cannot be bought, and carries the
+ *      `no settlement attributed` promise; it has no backend form;
+ *   5. `sitemap.xml`, `robots.txt`, `llms.txt` and `security.txt` all derive from the one page inventory and the one
+ *      host, and the sitemap also lists the seller cards;
+ *   6. no external font, CDN or script is loaded;
+ *   7. the board's locked mechanics are present in the rendering: King + reign clock + dethrone bar, Daily Sprint since
+ *      00:00 UTC, heat badges, a 20-line ticker, the method note above the board, and a Basescan link per row.
+ *
+ *   node scripts/check-board-site.mjs
+ *
+ * Exit 0 every page and machine surface agrees · 1 a problem · 2 the site directory is unreadable.
+ * No network, so it runs in `ci-local` and in CI. The negative test is `scripts/check-board-site.test.mjs`.
+ */
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const APP = join(ROOT, "apps/console/src/app/board-site");
+const COMPONENTS = join(ROOT, "apps/console/src/components/board-site");
+const LIB = join(ROOT, "apps/console/src/lib");
+const PUBLIC = join(ROOT, "apps/console/public");
+const INVENTORY = join(LIB, "board-site.json");
+
+/** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
+const REQUIRED = ["/", "/sellers", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
+const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
+const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
+const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
+
+function walk(dir, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+/**
+ * Read every source the site is made of. Exported for the negative test, which mutates one entry so a guard that cannot
+ * fail is visible as a test failure rather than assumed.
+ */
+export function loadSite(root = ROOT) {
+  const app = join(root, "apps/console/src/app/board-site");
+  const components = join(root, "apps/console/src/components/board-site");
+  const lib = join(root, "apps/console/src/lib");
+  const publicDir = join(root, "apps/console/public");
+  const files = new Map();
+  for (const full of [...walk(app), ...walk(components)]) {
+    const rel = relative(root, full);
+    if (/\.(?:tsx?|css|json)$/.test(full)) files.set(rel, readFileSync(full, "utf8"));
+  }
+  const inventory = JSON.parse(readFileSync(join(lib, "board-site.json"), "utf8"));
+  const brand = new Map();
+  for (const name of BRAND) {
+    const full = join(publicDir, "board-brand", name);
+    brand.set(name, existsSync(full) ? readFileSync(full, "utf8") : null);
+  }
+  const config = readFileSync(join(root, "apps/console/next.config.ts"), "utf8");
+  const middleware = readFileSync(join(root, "apps/console/src/middleware.ts"), "utf8");
+  return { root, files, inventory, brand, config, middleware };
+}
+
+/** Failures, as sentences a reader can act on. Pure over the loaded site. */
+export function evaluate(site) {
+  const problems = [];
+  const fail = (message) => problems.push(message);
+  const page = (rel) => site.files.get(`apps/console/src/app/board-site/${rel}`) ?? site.files.get(`apps/console/src/components/board-site/${rel}`);
+
+  const { inventory } = site;
+  if (!inventory || !Array.isArray(inventory.pages)) {
+    return ["board-site.json has no pages array"];
+  }
+  if (inventory.host !== "https://402board.com") fail(`inventory host is ${inventory.host}, expected https://402board.com`);
+
+  const declared = new Set(inventory.pages.map((entry) => entry.path));
+  for (const path of REQUIRED) {
+    if (!declared.has(path)) fail(`required page ${path} is not in board-site.json`);
+  }
+  if (!inventory.sellerPattern || !inventory.sellerFile) fail("sellerPattern/sellerFile is missing from the inventory");
+
+  // 1. Every page and machine file exists, and every page is advertised with metadata and a canonical URL.
+  for (const entry of inventory.pages) {
+    const full = join(APP, entry.file);
+    if (!existsSync(full) || !statSync(full).isFile()) {
+      fail(`page ${entry.path} is advertised but ${entry.file} does not exist`);
+      continue;
+    }
+    const source = readFileSync(full, "utf8");
+    if (!source.includes("canonical: boardUrl(")) fail(`page ${entry.path} does not set a canonical boardUrl()`);
+    if (!source.includes(entry.title) && !/page\.title/.test(source)) {
+      fail(`page ${entry.path} does not use its inventory title`);
+    }
+  }
+  if (inventory.sellerPattern && inventory.sellerFile) {
+    const full = join(APP, inventory.sellerFile);
+    if (!existsSync(full)) fail(`seller page ${inventory.sellerPattern} has no route file at ${inventory.sellerFile}`);
+  }
+  for (const route of [
+    "sitemap.xml/route.ts",
+    "robots.txt/route.ts",
+    "llms.txt/route.ts",
+    ".well-known/security.txt/route.ts",
+  ]) {
+    if (!existsSync(join(APP, route))) fail(`machine file route is missing: ${route}`);
+  }
+
+  // 2. The nav and the mandatory CTA are in the shared chrome, which the layout renders on every page.
+  const layout = page("layout.tsx") ?? "";
+  const chrome = page("BoardSiteChrome.tsx") ?? "";
+  if (!/BoardSiteHeader/.test(layout) || !/BoardSiteFooter/.test(layout)) {
+    fail("the board-site layout does not render the shared header and footer");
+  }
+  if (!/href="\/list"/.test(chrome) || !/Add your project/.test(chrome)) {
+    fail('the shared header has no "Add your project" link to /list');
+  }
+  if (!/href="\/method"/.test(chrome)) fail("the shared footer does not link the method note");
+
+  // 3. Internal links resolve to a declared page, a machine file or a real asset.
+  const knownPages = new Set([...REQUIRED, ...MACHINE, ...declared]);
+  const knownAsset = (path) => existsSync(join(PUBLIC, path.replace(/^\//, "")));
+  let linkCount = 0;
+  for (const [rel, source] of site.files) {
+    if (!rel.endsWith(".tsx")) continue;
+    for (const match of source.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+      let target = match[1].trim();
+      if (!target || target.startsWith("#")) continue;
+      if (/^(?:https?:|mailto:|tel:|data:|\/\/)/i.test(target)) continue;
+      target = target.split("#")[0].split("?")[0];
+      if (!target) continue;
+      linkCount += 1;
+      if (target.startsWith("/board-brand/")) {
+        if (!knownAsset(target)) fail(`${rel}: missing brand asset ${target}`);
+        continue;
+      }
+      if (target.startsWith("/seller/")) {
+        const rest = target.slice("/seller/".length);
+        if (rest === "[address]" || /^0x[0-9a-fA-F]{40}$/.test(rest)) continue;
+        fail(`${rel}: seller link does not resolve -> ${target}`);
+        continue;
+      }
+      if (!knownPages.has(target)) fail(`${rel}: dead internal link -> ${target}`);
+    }
+  }
+  if (linkCount === 0) fail("no internal links were found — the site tree looks unreadable");
+
+  // 4. The brand files are the copied SVG masters, and the layout uses them.
+  for (const name of BRAND) {
+    const content = site.brand.get(name);
+    if (!content) {
+      fail(`public/board-brand/${name} is missing`);
+      continue;
+    }
+    if (!/<svg[\s>]/.test(content)) fail(`public/board-brand/${name} is not an SVG`);
+    if (!content.includes("M12 10a2")) fail(`public/board-brand/${name} does not carry the fingerprint paths`);
+  }
+  if ((site.brand.get("favicon.svg") ?? "").includes("<text")) fail("favicon.svg contains text — it must be the mark alone");
+  if (!/board-brand\/favicon\.svg/.test(layout)) fail("the layout does not point at the drawn favicon");
+  if (!/board-brand\/wordmark\.svg/.test(chrome)) fail("the header does not use the drawn wordmark");
+
+  // 5. /list: the template, the promise, and no backend.
+  const listPage = page("list/page.tsx") ?? "";
+  const listForm = page("ListIssueForm.tsx") ?? "";
+  if (!listPage.includes(ISSUE_TEMPLATE)) fail("/list does not link the committed issue template");
+  if (!/cannot be bought/i.test(listPage)) fail('/list is missing the sentence "a place cannot be bought"');
+  if (!/no settlement attributed/i.test(listPage)) fail("/list does not state that a new origin reads no settlement attributed");
+  if (/\bmethod\s*=\s*["']post["']/i.test(`${listPage}\n${listForm}`)) fail("/list has a POST form — submission must be a GitHub issue");
+  if (/\baction\s*=/.test(`${listPage}\n${listForm}`)) fail("/list has a form action — it must not post to a backend");
+  if (/\bfetch\s*\(/.test(`${listPage}\n${listForm}`)) fail("/list calls fetch() — there is no backend");
+  if (!/issueTemplate/.test(listForm)) fail("the list form does not prefill from the issue template constant");
+
+  // 6. Machine files agree on one host and one page inventory.
+  const robot = page("robots.txt/route.ts") ?? "";
+  const sitemap = page("sitemap.xml/route.ts") ?? "";
+  const llms = page("llms.txt/route.ts") ?? "";
+  const security = page(".well-known/security.txt/route.ts") ?? "";
+  if (!/Sitemap:\s*\$\{BOARD_SITE\.host\}\/sitemap\.xml/.test(robot)) {
+    fail("robots.txt does not declare the sitemap on BOARD_SITE.host");
+  }
+  if (!/BOARD_PAGES/.test(sitemap) || !/sellerPath/.test(sitemap) || !/boardUrl\(/.test(sitemap)) {
+    fail("sitemap.xml does not derive from BOARD_PAGES/boardUrl and does not include seller cards");
+  }
+  if (!/BOARD_PAGES/.test(llms) || !/boardUrl\(/.test(llms)) fail("llms.txt does not list the page inventory");
+  if (!/settlements, not HTTP calls/.test(llms)) fail("llms.txt does not state settlements, not HTTP calls");
+  if (!/Canonical: https:\/\/402board\.com\/\.well-known\/security\.txt/.test(security)) {
+    fail("security.txt does not name its 402board.com canonical URL");
+  }
+  for (const entry of inventory.pages) {
+    if (!entry.title) fail(`page ${entry.path} has no title for the sitemap/llms inventory`);
+  }
+
+  // The clean URLs are host-scoped rewrites, not a second deployment. Every advertised page needs its mapping or
+  // 402board.com would serve a PayStage 404 for a page the sitemap lists.
+  for (const entry of inventory.pages) {
+    if (!site.config.includes(`boardRewrite("${entry.path}"`)) {
+      fail(`next.config.ts has no 402board.com rewrite for ${entry.path}`);
+    }
+  }
+  if (!site.config.includes("boardRewrite(\"/seller/:address\"")) {
+    fail("next.config.ts has no 402board.com rewrite for seller cards");
+  }
+  for (const machine of MACHINE) {
+    if (!site.config.includes(`boardRewrite("${machine}"`)) {
+      fail(`next.config.ts has no 402board.com rewrite for ${machine}`);
+    }
+  }
+  if (!/BOARD_HOSTS\.has\(host\)/.test(site.middleware)) {
+    fail("middleware does not leave board hosts untouched, so PayStage's markdown/x402 rewrites could answer for 402board");
+  }
+
+  // 7. No external font, CDN or script, and no tracking.
+  const EXTERNAL = /fonts\.googleapis|fonts\.gstatic|cdn\.|unpkg|jsdelivr|googletagmanager|google-analytics|@import\s+url\(/i;
+  for (const [rel, source] of site.files) {
+    if (/\.(?:tsx?|css|json)$/.test(rel) && EXTERNAL.test(source)) {
+      fail(`${rel}: loads an external font/CDN/tracker`);
+    }
+    if (/<script[\s>]/i.test(source)) fail(`${rel}: contains a <script> tag`);
+    if (/\bsrc="(?:https?:)?\/\//i.test(source)) fail(`${rel}: loads a remote resource`);
+  }
+
+  // 8. The board's locked mechanics are rendered by the site, from the model.
+  const sections = page("BoardSections.tsx") ?? "";
+  const home = page("page.tsx") ?? "";
+  const stylesheet = site.files.get("apps/console/src/app/board-site/board-site.css") ?? "";
+  for (const token of ["BOARD_METHOD_SUMMARY", "formatDuration(king.reignMs)", "board-bar-fill"]) {
+    if (!sections.includes(token)) fail(`BoardSections.tsx is missing ${token}`);
+  }
+  for (const token of ["KingCard", "SprintCard", "BoardTable", "Ticker", "BoardMethodNote", "Coverage"]) {
+    if (!home.includes(token)) fail(`the board page does not render ${token}`);
+  }
+  if (!/since 00:00 UTC/.test(sections)) fail("the Daily Sprint does not state its 00:00 UTC window");
+  if (!/HEATING UP/.test(sections) || !/PARABOLIC/.test(sections)) fail("the heat badges are missing");
+  if (!/BASESCAN_TX\(row\.lastTx\)/.test(sections)) fail("a ranked row is not linked to its own settlement on Basescan");
+  if (!/@media \(max-width: 860px\)/.test(stylesheet) || !/@media \(max-width: 560px\)/.test(stylesheet)) {
+    fail("board-site.css has no narrow-screen blocks for the 375/768 widths");
+  }
+
+  return problems;
+}
+
+export function main() {
+  if (!existsSync(APP) || !statSync(APP).isDirectory()) {
+    console.error(`check-board-site: cannot read ${APP}`);
+    process.exit(2);
+  }
+  let site;
+  try {
+    site = loadSite(ROOT);
+  } catch (error) {
+    console.error(`check-board-site: cannot read the site inventory — ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(2);
+  }
+  const problems = evaluate(site);
+  if (problems.length > 0) {
+    console.error("check-board-site: FAIL");
+    for (const message of problems.slice(0, 30)) console.error(`  - ${message}`);
+    if (problems.length > 30) console.error(`  … and ${problems.length - 30} more`);
+    process.exit(1);
+  }
+  console.log(
+    "check-board-site: ok — required pages, internal links, brand assets, /list promise, machine files and the locked board mechanics all agree",
+  );
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();

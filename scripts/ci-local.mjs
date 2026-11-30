@@ -152,6 +152,9 @@ if (reason === null) {
        board as a sentence and the unreadable board as unavailable, and must keep `no settlement attributed` a fact
        about the index rather than a verdict on the seller. */
     "check-board.mjs",
+    /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
+       agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
+    "check-board-site.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",
@@ -209,6 +212,8 @@ if (reason === null) {
    * exits 2 and never counts as fresh) is pure, and a ceiling that silently drifts is the same failure again.
    */
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
+  /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
+  runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
   runFast("npm run build", "npm", ["run", "build", "--silent"], ROOT);
   for (const dir of readdirSync(join(ROOT, "packages"), { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
@@ -343,6 +348,8 @@ try {
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
   // #552: threshold logic only — the live check is a network read and belongs in pipeline-status, not CI.
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
+  // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
+  run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
@@ -409,6 +416,9 @@ try {
        board as a sentence and the unreadable board as unavailable, and must keep `no settlement attributed` a fact
        about the index rather than a verdict on the seller. */
     "check-board.mjs",
+    /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
+       agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
+    "check-board-site.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",

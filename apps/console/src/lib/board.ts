@@ -5,6 +5,7 @@ import {
   normalizeSettlements,
   sellersFromDirectory,
   type BoardView,
+  type Settlement,
   type SettlementRow,
 } from "@/lib/board-model";
 import { selectRowsStrict } from "@/lib/supabase";
@@ -33,7 +34,18 @@ export const SETTLEMENTS_QUERY =
   `&limit=${SETTLEMENTS_LIMIT}`;
 
 export type BoardRead =
-  | { ok: true; board: BoardView; query: string; dropped: number; truncated: boolean }
+  | {
+      ok: true;
+      board: BoardView;
+      /**
+       * Every settlement behind `board`, newest first, from the same query. The seller pages read this so a
+       * per-seller list cannot come from a second query that drifts from the board's totals.
+       */
+      settlements: Settlement[];
+      query: string;
+      dropped: number;
+      truncated: boolean;
+    }
   | { ok: false; reason: "not_configured" | "no_service_key" | "forbidden" | "unreachable"; query: string };
 
 /** Why the index could not be read, in words a visitor can act on — never "0 settlements". */
@@ -58,5 +70,5 @@ export async function readBoard(now: number = Date.now()): Promise<BoardRead> {
   const { sellers } = sellersFromDirectory();
   const truncated = result.rows.length >= SETTLEMENTS_LIMIT;
   const board = deriveBoard(settlements, sellers, now, truncated);
-  return { ok: true, board, query: SETTLEMENTS_QUERY, dropped, truncated };
+  return { ok: true, board, settlements, query: SETTLEMENTS_QUERY, dropped, truncated };
 }

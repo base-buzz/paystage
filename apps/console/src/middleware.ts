@@ -29,13 +29,26 @@ const WELL_KNOWN_X402 = "/.well-known/x402";
  */
 const INDEX_MD = "/index.md";
 
+/** The hosts that serve 402board (#562). Their routes are host-scoped rewrites in `next.config.ts`. */
+const BOARD_HOSTS = new Set(["402board.com", "www.402board.com", "402board.xyz", "www.402board.xyz"]);
+
 function acceptsMarkdown(request: NextRequest): boolean {
   const accept = request.headers.get("accept") ?? "";
   return /\btext\/markdown\b/i.test(accept);
 }
 
 export function middleware(request: NextRequest) {
-  const host = request.headers.get("host") || "";
+  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+
+  /**
+   * 402board.com is a different property on the same Worker (#562).
+   *
+   * The markdown negotiation, `/.well-known/x402` and the PayStage agent manifest are PayStage's answers. Serving them
+   * on 402board.com would hand an agent a document about the wrong product, so board hosts fall through untouched and
+   * the host-scoped redirects/rewrites in `next.config.ts` decide the page.
+   */
+  if (BOARD_HOSTS.has(host)) return NextResponse.next();
+
   if (host === "www.paystage.xyz") {
     const url = request.nextUrl.clone();
     url.host = "paystage.xyz";

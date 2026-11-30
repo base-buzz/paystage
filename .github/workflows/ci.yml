@@ -95,6 +95,10 @@ jobs:
       - run: node scripts/check-payments-incoming.mjs
       # #553: 402board's guard — no fabricated settlement, one data path, and the empty/unavailable states kept apart.
       - run: node scripts/check-board.mjs
+      # #562: the full site — every required page, internal link, brand file, the /list promise, and sitemap/robots/
+      # llms/security.txt agreeing with the one page inventory. Includes its own negative test.
+      - run: node scripts/check-board-site.mjs
+      - run: node --test scripts/check-board-site.test.mjs
       - run: node scripts/check-provenance.mjs
       - run: node scripts/check-new-deps.mjs --base origin/main
       - run: node scripts/check-i18n-discovery.mjs

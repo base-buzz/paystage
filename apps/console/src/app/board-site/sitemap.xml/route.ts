@@ -1,0 +1,57 @@
+import { readBoard } from "@/lib/board";
+import { BOARD_PAGES, BOARD_SITE, boardUrl, sellerPath } from "@/lib/board-site";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+/**
+ * `/sitemap.xml` — the pages in `board-site.json` plus a card for every payee currently on the board.
+ *
+ * The static section comes from the same JSON the nav and `llms.txt` read, so a page cannot be added to the site and
+ * forgotten here. Seller cards are appended from the board's own rows; they get a `lastmod` from the board's clock.
+ */
+export async function GET() {
+  const read = await readBoard();
+  const entries: Array<{ loc: string; lastmod?: string; changefreq: string; priority: string }> = BOARD_PAGES.map(
+    (page) => ({
+      loc: boardUrl(page.path),
+      changefreq: page.changeFrequency,
+      priority: page.priority,
+    }),
+  );
+
+  if (read.ok) {
+    const lastmod = new Date(read.board.now).toISOString().slice(0, 10);
+    for (const row of read.board.rows) {
+      entries.push({
+        loc: boardUrl(sellerPath(row.payees[0])),
+        lastmod,
+        changefreq: "hourly",
+        priority: "0.7",
+      });
+    }
+  }
+
+  const body = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries
+  .map(
+    (entry) => `  <url>
+    <loc>${entry.loc}</loc>${entry.lastmod ? `\n    <lastmod>${entry.lastmod}</lastmod>` : ""}
+    <changefreq>${entry.changefreq}</changefreq>
+    <priority>${entry.priority}</priority>
+  </url>`,
+  )
+  .join("\n")}
+</urlset>
+`;
+
+  return new Response(body, {
+    headers: {
+      "content-type": "application/xml; charset=utf-8",
+      "cache-control": "public, max-age=300",
+      "x-robots-tag": "noindex",
+      "content-location": `${BOARD_SITE.host}/sitemap.xml`,
+    },
+  });
+}
