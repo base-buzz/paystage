@@ -1,7 +1,7 @@
 {
   "name": "@paystage/agentkit-provider",
   "version": "0.1.0",
-  "description": "Guarded x402 action provider for @coinbase/agentkit: the same payment actions, with PayStage's payment gate attached to the x402Client AgentKit builds — so a payment the policy refuses is never signed.",
+  "description": "Guarded x402 action provider for @coinbase/agentkit: the same payment actions, with PayStage's payment gate attached to the x402Client AgentKit builds \u2014 so a payment the policy refuses is never signed.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/base-buzz/paystage.git",
@@ -57,5 +57,6 @@
     "@coinbase/agentkit": {
       "optional": true
     }
-  }
+  },
+  "private": true
 }
