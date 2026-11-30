@@ -115,11 +115,7 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
   vars, endpoints, \`holds_keys\`, provenance and audit links.
 - \`/llms-full.txt\` — tool schemas, verdict semantics, policy schema, access surface.
 - \`/openapi.json\` — the OpenAPI 3.1 description of every hosted endpoint.
-- \`https://api.paystage.xyz/SKILL.md\` — what the hosted checks are for, in the form an agent's skill loader reads (#585).
-- \`https://api.paystage.xyz/v1/capabilities\` — the machine list: each capability, its path and its per-call price, so a caller can plan without
-  a 402 round-trip.
-- \`https://api.paystage.xyz/.well-known/agent-registration.json\` — who operates the service and where its documentation is, the file a registry
-  fetches first.
+- \`api.paystage.xyz/SKILL.md\` · \`/v1/capabilities\` · \`/.well-known/agent-registration.json\` — what the checks are for, what each costs, who operates them.
 - \`/health\`, \`/v1/public/status\` — liveness and the operational flags (failed settlements, facilitator errors).
 - \`GET /supported\` — the x402 facilitator discovery document (\`{ kinds, extensions, signers }\`). Answers 200 even when this
   host is not settling; the \`x-paystage-facilitator\` header says \`self\`, \`self-unconfigured\` or \`cdp\`, and \`/verify\` and

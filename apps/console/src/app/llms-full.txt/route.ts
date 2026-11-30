@@ -170,6 +170,9 @@ access table: ${m.repository}/blob/main/SECURITY.md.
 - \`/llms.txt\` — short map (this file's summary).
 - \`/llms-full.txt\` — this file.
 - \`/.well-known/paystage.json\` — JSON manifest with versions and access facts.
+- \`https://api.paystage.xyz/SKILL.md\` — what the hosted checks are for, as a single markdown skill description.
+- \`https://api.paystage.xyz/v1/capabilities\` — the machine list: capability, path, per-call price. Plan a call without a 402 round-trip.
+- \`https://api.paystage.xyz/.well-known/agent-registration.json\` — operator, documentation pointers, network; the file a registry fetches first.
 - MCP Registry: ${m.machine_surfaces.mcp_registry}
 - Curated ChatGPT-facing MCP: \`https://api.paystage.xyz/mcp/chatgpt\` — the read-only payment tools only
   (gate, decode, verify). The testnet faucet writer and the trade preflight remain on \`/mcp\`; the curated path
