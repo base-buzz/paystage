@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status — intel402</title>
+<meta name="description" content="Current intel402 availability: the three routes are specified, not deployed. Last sweep 2026-11-29 with 1,239 origins covered.">
+<link rel="canonical" href="https://intel402.xyz/status">
+<meta property="og:title" content="Status — intel402">
+<meta property="og:description" content="Current intel402 availability: the three routes are specified, not deployed. Last sweep 2026-11-29 with 1,239 origins covered.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://intel402.xyz/status">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="intel402 home">intel402<span aria-hidden="true">.</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/seller">Seller</a>
+      <a href="/category">Category</a>
+      <a href="/cost">Cost</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/quickstart">Quickstart</a>
+      <a href="/method">Method</a>
+      <a href="/status" aria-current="page">Status</a>
+    </nav>
+  </div>
+</header>
+<div class="not-live" role="status">
+  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+</div>
+<main id="main" class="wrap">
+<section class="page-head">
+  <p class="eyebrow">Status</p>
+  <h1>Routes specified, not deployed.</h1>
+  <p class="lead">Current availability as of 30 November 2026. This page changes on the day a route returns a real 402, not before.</p>
+</section>
+
+<div class="warn-note">
+  <p><strong>Not yet live.</strong> The three routes are specified, not deployed. Every API path returns the static site, not a 402 challenge. No payment should be sent.</p>
+</div>
+
+<h2>Surfaces</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Surface</th><th>State</th><th>What a caller sees</th></tr></thead>
+  <tbody>
+    <tr><td>The static pages</td><td>Static HTML, no build step</td><td>The copy, prices and shapes on this site.</td></tr>
+    <tr><td><code>/llms.txt</code></td><td>Static text</td><td>The three routes and their prices.</td></tr>
+    <tr><td><code>GET /v1/intel/seller</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
+    <tr><td><code>GET /v1/intel/category</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
+    <tr><td><code>POST /v1/intel/cost</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
+    <tr><td>Payments</td><td>Not open</td><td>Nothing to pay; no payment should be sent.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Data behind the routes</h2>
+<div class="stat-strip">
+  <span>Last sweep <strong>2026-11-29</strong></span>
+  <span><strong>1,239</strong> origins covered</span>
+  <span><strong>96 of 100</strong> answered a v2 challenge</span>
+  <span><strong>0</strong> external callers as of 2026-11-29</span>
+</div>
+<p>The sweep is dated 2026-11-29 and is not presented as today's data: <a href="/method">method and populations</a>.</p>
+
+<h2>What would change this page</h2>
+<ul>
+  <li>a route returning a real <code>402</code> with <code>PAYMENT-REQUIRED</code>, price, payee and network;</li>
+  <li>the first settled external payment, which moves the caller line off zero;</li>
+  <li>a new sweep, which moves the origin count and its date.</li>
+</ul>
+
+<h2>How to check for yourself</h2>
+<div class="code"><code>curl -i "https://intel402.xyz/v1/intel/seller?origin=https://example.com"</code></div>
+<p>Today that returns the static site's 404 page, not a 402. When it returns a 402, this page is stale and must be updated.</p>
+
+<div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. The line changes when the number does, in both directions.</p></div>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/">intel402<span aria-hidden="true">.</span></a>
+      <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
+    </div>
+    <div>
+      <h2>Routes</h2>
+      <ul>
+        <li><a href="/seller">Seller · $0.02</a></li>
+        <li><a href="/category">Category · $0.03</a></li>
+        <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Site</h2>
+      <ul>
+        <li><a href="/quickstart">Quickstart</a></li>
+        <li><a href="/method">Method</a></li>
+        <li><a href="/status">Status</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Machine &amp; legal</h2>
+      <ul>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a></li>
+        <li><a href="/.well-known/security.txt">security.txt</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p>© 2026 the project team.</p>
+  </div>
+</footer>
+</body>
+</html>

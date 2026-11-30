@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy — intel402</title>
+<meta name="description" content="What intel402 records today (nothing tied to you) and what will change when the API is deployed.">
+<link rel="canonical" href="https://intel402.xyz/privacy">
+<meta property="og:title" content="Privacy — intel402">
+<meta property="og:description" content="What intel402 records today (nothing tied to you) and what will change when the API is deployed.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://intel402.xyz/privacy">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="intel402 home">intel402<span aria-hidden="true">.</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/seller">Seller</a>
+      <a href="/category">Category</a>
+      <a href="/cost">Cost</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/quickstart">Quickstart</a>
+      <a href="/method">Method</a>
+      <a href="/status">Status</a>
+    </nav>
+  </div>
+</header>
+<div class="not-live" role="status">
+  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+</div>
+<main id="main" class="wrap">
+<section class="page-head">
+  <p class="eyebrow">Legal</p>
+  <h1>Privacy</h1>
+  <p class="lead">What this site records today, and what changes when the API is deployed.</p>
+</section>
+
+<h2>Today</h2>
+<p>This is a static site. It has no accounts, no cookies, no analytics, no tracking pixels, and no third-party fonts or scripts. Nothing you read here is tied to an identifier by us.</p>
+<p>Our host, Cloudflare, serves these files and may keep standard request logs under its own policy. We do not use them to profile visitors.</p>
+
+<h2>When the API is live</h2>
+<p>The API does not exist yet, so there is no call data to describe. Before it is switched on, this page will list what a paid call stores: at minimum the settlement transaction, the payer address and the route inputs. A settlement is public on Base and cannot be deleted by us or by anyone else.</p>
+
+<h2>No accounts and no keys</h2>
+<p>intel402 asks for no account, email address or API key. It never holds a private key and cannot sign for you; the wallet that signs a payment is yours.</p>
+
+<h2>Contact</h2>
+<p>Privacy questions: open an issue at <a href="https://github.com/base-buzz/paystage/issues" rel="noopener">github.com/base-buzz/paystage/issues</a>. Security reports: <a href="/.well-known/security.txt">security.txt</a>. We cannot delete an on-chain transaction, because nobody can.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/">intel402<span aria-hidden="true">.</span></a>
+      <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
+    </div>
+    <div>
+      <h2>Routes</h2>
+      <ul>
+        <li><a href="/seller">Seller · $0.02</a></li>
+        <li><a href="/category">Category · $0.03</a></li>
+        <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Site</h2>
+      <ul>
+        <li><a href="/quickstart">Quickstart</a></li>
+        <li><a href="/method">Method</a></li>
+        <li><a href="/status">Status</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Machine &amp; legal</h2>
+      <ul>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a></li>
+        <li><a href="/.well-known/security.txt">security.txt</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p>© 2026 the project team.</p>
+  </div>
+</footer>
+</body>
+</html>

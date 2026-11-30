@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quickstart — intel402</title>
+<meta name="description" content="How an agent or a person calls intel402 — the x402 handshake, the three routes, and the honest current status.">
+<link rel="canonical" href="https://intel402.xyz/quickstart">
+<meta property="og:title" content="Quickstart — intel402">
+<meta property="og:description" content="How an agent or a person calls intel402 — the x402 handshake, the three routes, and the honest current status.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://intel402.xyz/quickstart">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="intel402 home">intel402<span aria-hidden="true">.</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/seller">Seller</a>
+      <a href="/category">Category</a>
+      <a href="/cost">Cost</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/quickstart" aria-current="page">Quickstart</a>
+      <a href="/method">Method</a>
+      <a href="/status">Status</a>
+    </nav>
+  </div>
+</header>
+<div class="not-live" role="status">
+  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+</div>
+<main id="main" class="wrap">
+<section class="page-head">
+  <p class="eyebrow">Quickstart</p>
+  <h1>How to call it, and what works today.</h1>
+  <p class="lead">One paid HTTP request per answer. This page shows the handshake for an agent and for a person, and states plainly what is not deployed.</p>
+</section>
+
+<div class="warn-note">
+  <p><strong>Current status: routes specified, not deployed.</strong> The static pages are here; the three API routes are not. Every API path returns the static site's 404 page, not a 402. <strong>No payment should be sent.</strong> <a href="/status">Full status</a>.</p>
+</div>
+
+<h2>For an agent</h2>
+<ol>
+  <li>Read <a href="/llms.txt">/llms.txt</a> first. It lists the three routes with prices inline.</li>
+  <li>Pick one route: <a href="/seller">seller</a> $0.02, <a href="/category">category</a> $0.03, <a href="/cost">cost</a> $0.01.</li>
+  <li>Call it. An unpaid call returns <code>402</code> with <code>PAYMENT-REQUIRED</code>: the price, the payee and the network.</li>
+  <li>Sign an EIP-3009 <code>TransferWithAuthorization</code> from a wallet that holds USDC on Base.</li>
+  <li>Retry with <code>PAYMENT-SIGNATURE</code>. Read the answer, and read <code>PAYMENT-RESPONSE</code> for the settlement.</li>
+</ol>
+
+<div class="code"><code># 1 · what is this seller?
+curl -i "https://intel402.xyz/v1/intel/seller?origin=https://example.com"          # $0.02
+
+# 2 · what does this category cost, and is it alive?
+curl -i "https://intel402.xyz/v1/intel/category?name=crypto-intel"                  # $0.03
+
+# 3 · what will N calls cost here versus the median?
+curl -i -X POST "https://intel402.xyz/v1/intel/cost" \
+  -H 'content-type: application/json' \
+  -d '{"challenge":"&lt;PAYMENT-REQUIRED value&gt;","n":100}'                        # $0.01</code></div>
+
+<h2>For a person</h2>
+<p>You need <code>curl</code> and a wallet that can sign EIP-3009. There is no dashboard, no key to create and no account to sign up for.</p>
+<p>If you only want to see what the answers will look like, read <a href="/seller">/seller</a>, <a href="/category">/category</a> and <a href="/cost">/cost</a>. That needs no wallet today, because there is nothing to pay yet.</p>
+
+<h2>What works today</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Surface</th><th>Status</th><th>What you get</th></tr></thead>
+  <tbody>
+    <tr><td>The static pages</td><td>Static HTML</td><td>The copy, prices and request/response shapes on this site.</td></tr>
+    <tr><td><code>/llms.txt</code></td><td>Static text</td><td>The route list and prices for an agent.</td></tr>
+    <tr><td><code>/v1/intel/seller</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
+    <tr><td><code>/v1/intel/category</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
+    <tr><td><code>/v1/intel/cost</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
+    <tr><td>Payments</td><td>Not open</td><td>Nothing to pay; no payment should be sent.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>What you will need when it is live</h2>
+<ul>
+  <li>a wallet holding USDC on Base, and a way to sign EIP-3009;</li>
+  <li>an x402-aware client, or <code>curl</code> plus a signing step;</li>
+  <li>nothing else: no account, no API key, no email address.</li>
+</ul>
+
+<div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. When the routes are deployed this page and <a href="/status">/status</a> change on the same day.</p></div>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/">intel402<span aria-hidden="true">.</span></a>
+      <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
+    </div>
+    <div>
+      <h2>Routes</h2>
+      <ul>
+        <li><a href="/seller">Seller · $0.02</a></li>
+        <li><a href="/category">Category · $0.03</a></li>
+        <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Site</h2>
+      <ul>
+        <li><a href="/quickstart">Quickstart</a></li>
+        <li><a href="/method">Method</a></li>
+        <li><a href="/status">Status</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Machine &amp; legal</h2>
+      <ul>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a></li>
+        <li><a href="/.well-known/security.txt">security.txt</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p>© 2026 the project team.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seller intelligence — intel402</title>
+<meta name="description" content="What one x402 seller is — routes, price band, dialect, header size, liveness, category mix and last verified — for $0.02 per call.">
+<link rel="canonical" href="https://intel402.xyz/seller">
+<meta property="og:title" content="Seller intelligence — intel402">
+<meta property="og:description" content="What one x402 seller is — routes, price band, dialect, header size, liveness, category mix and last verified — for $0.02 per call.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://intel402.xyz/seller">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="intel402 home">intel402<span aria-hidden="true">.</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/seller" aria-current="page">Seller</a>
+      <a href="/category">Category</a>
+      <a href="/cost">Cost</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/quickstart">Quickstart</a>
+      <a href="/method">Method</a>
+      <a href="/status">Status</a>
+    </nav>
+  </div>
+</header>
+<div class="not-live" role="status">
+  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+</div>
+<main id="main" class="wrap">
+<section class="page-head">
+  <p class="eyebrow">Route 1 of 3</p>
+  <h1>Seller intelligence</h1>
+  <p class="lead">Everything we have verified about one x402 seller, as of the last sweep.</p>
+</section>
+
+<p class="answer"><strong>What it answers:</strong> What <em>is</em> this seller?</p>
+<p>One origin in, one description out: its routes, price band, dialect, header size, liveness, category mix and the date it was last verified.</p>
+
+<h2>Price</h2>
+<p><strong>$0.02</strong> (2¢) per call, flat. The launch pack specifies the first 100 calls free and no volume tiers. <strong>The route is specified, not deployed</strong>: nothing can be bought yet, and no payment should be sent.</p>
+
+<h2>Request</h2>
+<div class="code"><code>curl -i "https://intel402.xyz/v1/intel/seller?origin=https://example.com"</code></div>
+<p>An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header carrying the price, the payee and the network. Pay it and the same call returns the answer.</p>
+
+<h2>Response shape</h2>
+<div class="code"><code>{
+  "origin": "https://example.com",
+  "verified_at": "&lt;ISO-8601 timestamp&gt;",
+  "dialect": "&lt;x402 dialect&gt;",
+  "header_bytes": &lt;integer&gt;,
+  "answers": &lt;true | false&gt;,
+  "price_band": { "p50": "&lt;USDC amount&gt;", "p90": "&lt;USDC amount&gt;" },
+  "routes": &lt;integer&gt;,
+  "categories": ["&lt;category&gt;"]
+}</code></div>
+<p class="muted">Field names follow the launch pack's output list; values are placeholders, not a live response — no route is deployed.</p>
+
+<h2>What it does not tell you</h2>
+<p>Whether the seller's output is any good. It tells you whether the seller answers, what it charges, and whether that price is normal — not whether the data is correct. A seller that answers reliably can still sell bad data.</p>
+
+<h2>When to call it</h2>
+<ul>
+  <li>before paying an origin the agent has not paid before;</li>
+  <li>before committing to N calls against one seller;</li>
+  <li>when a 402's price looks abnormal for its category.</li>
+</ul>
+
+<div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. This route is not deployed, so the count cannot move yet.</p></div>
+
+<div class="cta-row">
+  <a class="btn" href="/quickstart">How to call it</a>
+  <a class="btn secondary" href="/pricing">Pricing</a>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/">intel402<span aria-hidden="true">.</span></a>
+      <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
+    </div>
+    <div>
+      <h2>Routes</h2>
+      <ul>
+        <li><a href="/seller">Seller · $0.02</a></li>
+        <li><a href="/category">Category · $0.03</a></li>
+        <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Site</h2>
+      <ul>
+        <li><a href="/quickstart">Quickstart</a></li>
+        <li><a href="/method">Method</a></li>
+        <li><a href="/status">Status</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Machine &amp; legal</h2>
+      <ul>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a></li>
+        <li><a href="/.well-known/security.txt">security.txt</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p>© 2026 the project team.</p>
+  </div>
+</footer>
+</body>
+</html>

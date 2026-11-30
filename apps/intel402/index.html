@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intelligence about x402 sellers — intel402</title>
+<meta name="description" content="Before an agent pays an unknown x402 endpoint, someone has to know whether it answers, what it charges, and whether the price is normal. We probed 1,239 of them.">
+<link rel="canonical" href="https://intel402.xyz/">
+<meta property="og:title" content="Intelligence about x402 sellers — intel402">
+<meta property="og:description" content="Before an agent pays an unknown x402 endpoint, someone has to know whether it answers, what it charges, and whether the price is normal. We probed 1,239 of them.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://intel402.xyz/">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="intel402 home">intel402<span aria-hidden="true">.</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/seller">Seller</a>
+      <a href="/category">Category</a>
+      <a href="/cost">Cost</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/quickstart">Quickstart</a>
+      <a href="/method">Method</a>
+      <a href="/status">Status</a>
+    </nav>
+  </div>
+</header>
+<div class="not-live" role="status">
+  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+</div>
+<main id="main" class="wrap">
+<section class="page-head">
+  <p class="eyebrow">x402 seller intelligence</p>
+  <h1>Intelligence about x402 sellers, bought one call at a time.</h1>
+  <p class="lead">Before an agent pays an unknown endpoint, someone has to know whether it answers, what it charges, and whether the price is normal. We probed <strong>1,239</strong> x402 origins. Ask about one, for 2¢.</p>
+  <div class="cta-row">
+    <a class="btn" href="/quickstart">Quickstart</a>
+    <a class="btn secondary" href="/status">Current status</a>
+  </div>
+</section>
+
+<div class="code"><code>curl -i "https://intel402.xyz/v1/intel/seller?origin=https://blockrun.ai"
+# HTTP/2 402
+# PAYMENT-REQUIRED: &lt;base64 challenge: $0.02, USDC on Base&gt;
+# PAYMENT-RESPONSE: &lt;settlement, with a receipt you can verify&gt;</code></div>
+<p class="muted">No account, no API key. USDC on Base via x402. The 402 above is the real shape — pay it and the same call returns the answer. Today it does not: the routes are specified, not deployed.</p>
+
+<div class="stat-strip">
+  <span><strong>1,239</strong> origins covered</span>
+  <span><strong>96 of 100</strong> answered a v2 challenge</span>
+  <span>Last sweep <strong>2026-11-29</strong></span>
+  <span><strong>0</strong> external callers as of 2026-11-29</span>
+</div>
+
+<h2>The three products</h2>
+<div class="cards">
+  <article class="card">
+    <div class="card-top"><h3>Seller</h3><span class="price">$0.02</span></div>
+    <p>What <em>is</em> this seller? Routes, price band, dialect, header size, liveness, category mix, last verified.</p>
+    <a class="more" href="/seller">Seller intelligence →</a>
+  </article>
+  <article class="card">
+    <div class="card-top"><h3>Category</h3><span class="price">$0.03</span></div>
+    <p>What does this category cost, and is it alive? Seller count, price p50/p90, share still answering, top sellers.</p>
+    <a class="more" href="/category">Category intelligence →</a>
+  </article>
+  <article class="card">
+    <div class="card-top"><h3>Cost</h3><span class="price">$0.01</span></div>
+    <p>What will N calls cost me here versus the category median? Total, per-call, and the comparison.</p>
+    <a class="more" href="/cost">Cost estimate →</a>
+  </article>
+</div>
+
+<h2>Why buy a check before a payment</h2>
+<p>A 2¢ question in front of a 50¢ run is cheap insurance against paying the wrong counterparty. The buyer does not need a catalogue of 240,000 routes; they need a verdict about one seller, one category, or one bill.</p>
+<p>Each route answers one question, priced at the size of the decision rather than the size of the data.</p>
+
+<h2>What this is not</h2>
+<div class="note">
+  <p><strong>Not a safety verdict and not advice.</strong> intel402 tells you whether a seller answers, what it charges, and whether that price is normal. It does not certify that a seller's output is correct or that paying it is safe. <a href="/method">Read the method</a> for the populations and the limits.</p>
+</div>
+
+<h2>Machine-readable</h2>
+<p><a href="/llms.txt">/llms.txt</a> is the entry point for an agent. <a href="/status">/status</a> states current availability. When the API is deployed it will also publish an OpenAPI document, an x402 discovery file and a capabilities route; none of those exists yet.</p>
+
+<div class="note">
+  <p><strong>Honesty strip:</strong> <strong>0</strong> external callers as of 29 November 2026. This line is updated when the number changes, in both directions.</p>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/">intel402<span aria-hidden="true">.</span></a>
+      <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
+    </div>
+    <div>
+      <h2>Routes</h2>
+      <ul>
+        <li><a href="/seller">Seller · $0.02</a></li>
+        <li><a href="/category">Category · $0.03</a></li>
+        <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Site</h2>
+      <ul>
+        <li><a href="/quickstart">Quickstart</a></li>
+        <li><a href="/method">Method</a></li>
+        <li><a href="/status">Status</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Machine &amp; legal</h2>
+      <ul>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a></li>
+        <li><a href="/.well-known/security.txt">security.txt</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p>© 2026 the project team.</p>
+  </div>
+</footer>
+</body>
+</html>

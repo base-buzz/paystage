@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# The API is specified, not deployed. These pages are the only public surface today.
+Sitemap: https://intel402.xyz/sitemap.xml

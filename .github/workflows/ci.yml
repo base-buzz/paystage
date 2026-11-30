@@ -24,6 +24,10 @@ jobs:
       # Copy drift, with the network check on: a README is what a stranger evaluates us on,
       # and a dead listing link or a stale version is invisible to every other test.
       - run: node scripts/check-copy.mjs --network
+      # #558: intel402.xyz is static files in apps/intel402 with no build step. This asserts the
+      # required pages, every internal link, the three prices, the not-yet-live sentence on every
+      # priced page, and sitemap/robots/llms/security.txt agreement. No network.
+      - run: node scripts/check-intel402-site.mjs
       - run: node scripts/check-provenance-wording.mjs
       # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
       # numbers are worse than none, so a content change without regeneration fails here.
