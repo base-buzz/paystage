@@ -197,6 +197,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-openapi-parity.mjs",
     /* #586: the discovery shares are derived from the atlas; the snapshot must match the rows it claims to summarise. */
     "gen-discovery-shares.mjs",
+    /* #328/#34: the published reason-code list must match the guards that raise them. */
+    "gen-reason-codes.mjs",
     /* #476: reads the built HTML, so it runs after the build in both passes. */
     "check-structured-data.mjs",
     /* #572: the board host's rewrites must each have a page and every board page must be reachable — a dropped
