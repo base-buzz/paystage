@@ -1,6 +1,13 @@
 # Upstream offer: let the x402 client be injected
 
-**Status: written, not sent.** The Master decides who sends it and from which account.
+**Status: sent 2026-11-30** — as a comment on an issue that already existed, not as a new one:
+[coinbase/agentkit#1576](https://github.com/coinbase/agentkit/issues/1576#issuecomment-7283684882), *"x402 action provider: optional
+beforePayment hook to approve or block a payment"*, with an earlier sibling in
+[#1402](https://github.com/coinbase/agentkit/issues/1402) *"a neutral pre-payment recipient hook"*.
+
+**The finding that changed the plan:** opening a new issue would have been the third ask for the same seam. The offer is now a comment that adds
+the file:line evidence, the working subclass approach, and the named fragility — what a maintainer needs to decide, without another duplicate
+thread. `#1576` even frames it the way this project does: the cap is not a policy.
 
 ## Where to send it
 
