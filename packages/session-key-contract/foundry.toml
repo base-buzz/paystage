@@ -1,0 +1,13 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.24"
+optimizer = true
+optimizer_runs = 200
+# The validator is deployed once per account; size matters less than clarity. Keep the default EVM.
+evm_version = "prague"
+
+[fuzz]
+runs = 256

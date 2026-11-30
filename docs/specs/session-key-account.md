@@ -243,22 +243,19 @@ itself"*; we hold no paymaster account either.
 **Unblocks with:** a throwaway Sepolia key funded from a faucet, **or** a paymaster with a Sepolia gas
 tank. Neither spends mainnet money; both are operator decisions under the funding rule.
 
-### B4 — No account/validator contract in this tree
+### B4 — The module now exists, but as source, not bytecode
 
-`packages/session-key` is TypeScript, not Solidity. There is no contract to deploy:
+As of #560 the validator module is in this tree: `packages/session-key-contract` holds the Solidity
+source, a Foundry suite that mirrors the TypeScript refusal cases, and the P-256 finding. It is not
+deployed, audited or covered by `scripts/ci-local.mjs` (the runner has no Foundry), so it still needs
+an audit and a deployment before anything can call it enforcement.
 
-```
-$ git ls-files | grep -iE 'hardhat|foundry|\.sol$|(^|/)contracts/'
-(no output)
-```
+The P-256 half of this blocker is cleared, not assumed: the RIP-7212 `P256VERIFY` precompile answered a
+known-good signature with `1` and a corrupted one with empty data on Base Sepolia at block `65621918`
+on 2026-11-30 (`packages/session-key-contract/p256-probe.json`).
 
-So even with a bundler, a passkey and gas, the module described in §2 does not exist as bytecode. A
-P-256 signature check on-chain also needs either the RIP-7212 precompile (availability on Base Sepolia
-must be checked, not assumed) or a deployed verifier. That is new contract code, and it needs an audit
-before it is described as enforcement.
-
-**Unblocks with:** a minimal Solidity module + tests, then an audit, then a deployment. That is its own
-row; this one delivers the specification that row implements.
+**Unblocks with:** an audit and a deployment of `SessionKeyValidator` by the account — plus B1, B2 and
+B3 above, which are unchanged.
 
 ### What does work today
 
@@ -302,5 +299,7 @@ deploying at all, and the blocker statement above is the honest completion of th
 - Digest the passkey signs: `packages/session-key/src/digest.ts`
 - Mandate mapping: `packages/session-key/src/mandate.ts`
 - Tests: `packages/session-key/tests/session-key.test.ts`
+- Enforcing module, tests and the P-256 finding: `packages/session-key-contract` (#560; compiled and
+  tested with Foundry, not deployed)
 - Read-only Sepolia probe: `scripts/session-key-sepolia-probe.mjs`
 - Mandate (the document this maps from): `docs/specs/mandate.md`
