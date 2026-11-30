@@ -13,9 +13,10 @@ import { Hono } from "hono";
  *
  * ## The document covers both surfaces
  *
- * **The paid surface** is three operations, all `POST`, and each carries `x-payment-info` plus a declared
+ * **The paid surface** is six operations, all `POST`, and each carries `x-payment-info` plus a declared
  * 402: `/v1/evaluate_mcp_payment`, `/v1/paid/evaluate_mcp_payment` (the always-challenging alias) and
- * `/v1/evaluate_outstanding_auths`. Those are the operations x402scan indexes, and their detail is kept
+ * `/v1/evaluate_outstanding_auths`, plus intel402's `/v1/intel402/seller` (2¢), `/v1/intel402/category`
+ * (3¢) and `/v1/intel402/cost` (1¢). Those are the operations x402scan indexes, and their detail is kept
  * deliberately richer than the rest.
  *
  * **Everything else is a free, public route**: facilitator discovery and verification (`/supported`,
@@ -24,7 +25,7 @@ import { Hono } from "hono";
  * bearer-token-gated mandate writes (`POST /v1/mandate`, `POST /v1/mandate/:serial/revoke`), the
  * telemetry collector (`/v1/guard-verdict`), the testnet faucet, the two MCP transports, `/health`, and
  * this document. None of them is payable and none declares `x-payment-info`; a caller that needs a
- * verdict either uses the free tier or one of the three paid operations above.
+ * verdict either uses the free tier or one of the paid operations above.
  *
  * The path list is checked against the routes `apps/hosted/src/app.ts` actually serves by
  * `scripts/check-openapi-parity.mjs`, which reuses the same derivation as `check-route-docs.mjs`.
@@ -422,16 +423,32 @@ const FAUCET_BODY = {
   properties: { address: { type: "string", description: "0x-prefixed 20-byte Base Sepolia address." } },
 } as const;
 
-function paidOperation(summary: string, description: string, bodySchema: unknown) {
+interface PaidOperationOptions {
+  /** Atomic/USD price for `x-payment-info`; defaults to the evaluation price. */
+  price?: string;
+  /** The intel402 routes take their input in the query string, so their body is optional. */
+  bodyRequired?: boolean;
+  /** Query parameters, for the routes whose input is not a body. */
+  parameters?: unknown[];
+  ok?: { description: string; schema: unknown };
+}
+
+function paidOperation(
+  summary: string,
+  description: string,
+  bodySchema: unknown,
+  options: PaidOperationOptions = {},
+) {
   return {
     post: {
       summary,
       description,
       operationId: summary.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
       requestBody: {
-        required: true,
+        required: options.bodyRequired ?? true,
         content: { "application/json": { schema: bodySchema } },
       },
+      ...(options.parameters ? { parameters: options.parameters } : {}),
       responses: {
         "400": {
           description:
@@ -447,8 +464,8 @@ function paidOperation(summary: string, description: string, bodySchema: unknown
           content: { "application/problem+json": { schema: PROBLEM_SCHEMA } },
         },
         "200": {
-          description: "A verdict. Free-tier calls answer this without payment.",
-          content: { "application/json": { schema: VERDICT_SCHEMA } },
+          description: options.ok?.description ?? "A verdict. Free-tier calls answer this without payment.",
+          content: { "application/json": { schema: options.ok?.schema ?? VERDICT_SCHEMA } },
         },
         "402": {
           description:
@@ -466,11 +483,132 @@ function paidOperation(summary: string, description: string, bodySchema: unknown
       "x-payment-info": {
         protocols: ["x402"],
         network: NETWORK,
-        price: { mode: "fixed", currency: "USD", amount: PRICE },
+        price: { mode: "fixed", currency: "USD", amount: options.price ?? PRICE },
       },
     },
   };
 }
+
+const INTEL402_PRICE_PAID = {
+  type: "object",
+  required: ["amount_atomic", "network", "asset"],
+  properties: {
+    amount_atomic: { type: "string", description: "Atomic USDC (6 decimals): 20000 = $0.02 on the seller route." },
+    network: { type: "string", description: "CAIP-2 network the payment settled on." },
+    asset: { type: "string", description: "Settlement asset symbol, USDC." },
+  },
+} as const;
+
+const INTEL402_RECEIPT = {
+  type: "object",
+  required: ["tx", "settled_at"],
+  properties: {
+    tx: { type: "string", description: "Settlement transaction hash, the same value PAYMENT-RESPONSE carried." },
+    settled_at: { type: "string", format: "date-time", description: "When this host recorded the settlement." },
+    network: { type: "string" },
+    payer: { type: "string", description: "Payer address when the facilitator echoed one." },
+  },
+} as const;
+
+const INTEL402_SELLER_BODY = {
+  type: "object",
+  required: ["host", "question", "answer", "price_paid", "receipt"],
+  properties: {
+    host: { type: "string" },
+    question: { type: "string", description: "Echoed: `what is this seller`." },
+    answer: {
+      type: "object",
+      required: ["live", "verified_by", "last_verified", "price_usd", "category", "notes"],
+      properties: {
+        live: { type: "boolean", description: "Whether the checked-sellers probe got a challenge. Not a request-time check." },
+        verified_by: { type: "string", description: "The source of the verification, e.g. `checked-sellers-probe`." },
+        last_verified: { type: "string", description: "The date that verification ran." },
+        price_usd: {
+          type: "object",
+          required: ["min", "unit"],
+          properties: { min: { type: "number" }, unit: { type: "string", enum: ["per call"] } },
+        },
+        settlement_7d: {
+          type: "object",
+          description: "Absent when x402scan has no attribution for the payout address. When present only `income_usd` is a figure this snapshot holds.",
+          properties: { income_usd: { type: "number", description: "x402scan's recipient-level valueUsd, captured on the date named in notes." } },
+        },
+        category: {
+          type: "object",
+          required: ["slug", "sellers", "price_p50_usd"],
+          properties: {
+            slug: { type: "string" },
+            sellers: { type: "integer" },
+            price_p50_usd: { type: "number" },
+          },
+        },
+        notes: { type: "array", items: { type: "string" }, description: "Comparisons with a number and unknown fields named; never adjectives." },
+      },
+    },
+    price_paid: INTEL402_PRICE_PAID,
+    receipt: INTEL402_RECEIPT,
+  },
+} as const;
+
+const INTEL402_CATEGORY_BODY = {
+  type: "object",
+  required: ["category", "question", "answer", "price_paid", "receipt"],
+  properties: {
+    category: { type: "string" },
+    question: { type: "string", description: "Echoed: `what does this category cost`." },
+    answer: {
+      type: "object",
+      required: ["sellers", "price_p50_usd", "price_p90_usd", "top_sellers", "notes"],
+      properties: {
+        sellers: { type: "integer" },
+        price_p50_usd: { type: "number" },
+        price_p90_usd: { type: "number" },
+        top_sellers: {
+          type: "array",
+          maxItems: 3,
+          items: {
+            type: "object",
+            required: ["host", "price_usd", "routes", "attributed_payments", "attributed_value_usd", "captured_on"],
+            properties: {
+              host: { type: "string" },
+              price_usd: { type: "number" },
+              routes: { type: "integer" },
+              attributed_payments: { type: "integer" },
+              attributed_value_usd: { type: "number" },
+              captured_on: { type: "string" },
+            },
+          },
+        },
+        notes: { type: "array", items: { type: "string" } },
+      },
+    },
+    price_paid: INTEL402_PRICE_PAID,
+    receipt: INTEL402_RECEIPT,
+  },
+} as const;
+
+const INTEL402_COST_BODY = {
+  type: "object",
+  required: ["host", "calls", "question", "answer", "price_paid", "receipt"],
+  properties: {
+    host: { type: "string" },
+    calls: { type: "integer" },
+    question: { type: "string", description: "Echoed with the call count: `what will 100 calls cost`." },
+    answer: {
+      type: "object",
+      required: ["total_usd", "per_call_usd", "category_median_usd", "difference_pct", "notes"],
+      properties: {
+        total_usd: { type: "number" },
+        per_call_usd: { type: "number" },
+        category_median_usd: { type: "number" },
+        difference_pct: { type: "number", description: "Negative when the seller is cheaper than the category median." },
+        notes: { type: "array", items: { type: "string" } },
+      },
+    },
+    price_paid: INTEL402_PRICE_PAID,
+    receipt: INTEL402_RECEIPT,
+  },
+} as const;
 
 export const OPENAPI_DOCUMENT = {
   openapi: "3.1.0",
@@ -555,6 +693,60 @@ export const OPENAPI_DOCUMENT = {
           auths: { type: "array", items: { type: "object" }, description: "Authorisations to evaluate" },
           policy: { type: "object" },
         },
+      },
+    ),
+
+    /* ------------------------------------------------------------------------------------------------------------
+     * intel402 (#594): three separately priced intelligence routes, served here because intel402.xyz is a
+     * Cloudflare Pages project a Worker cannot claim. The site quotes these prices; a change here must change
+     * the page too, which `check-intel402-site.mjs` enforces from the other side.
+     * --------------------------------------------------------------------------------------------------------- */
+    "/v1/intel402/seller": paidOperation(
+      "What is this seller",
+      "One x402 seller as measured in the checked-sellers snapshot: liveness and when it was verified, its lowest " +
+        "advertised price, its category and that category's median, and x402scan's attributed income when it has one. " +
+        "Use it before paying an origin the agent has not paid before. It does NOT say whether the seller's output is " +
+        "correct, and a field the snapshot cannot support is absent with a note, never null. " +
+        "Input is the query string: ?host=<seller host>. " +
+        "The 200 body carries price_paid and a receipt, so the answer states what it cost and proves it was paid for.",
+      { type: "object", properties: {} },
+      {
+        price: "0.02",
+        bodyRequired: false,
+        parameters: [{ name: "host", in: "query", required: true, schema: { type: "string" }, description: "Seller host, with or without a scheme." }],
+        ok: { description: "The seller certificate, with price_paid and the settlement receipt.", schema: INTEL402_SELLER_BODY },
+      },
+    ),
+    "/v1/intel402/category": paidOperation(
+      "What does this category cost",
+      "A category's seller count and its price distribution (p50 and p90 of each seller's lowest advertised price), " +
+        "plus the three sellers x402scan attributes the most payments to, captured and dated. Use it to judge whether " +
+        "a price is normal. The seller count is of this snapshot, not of the whole market, and `share_answering` is absent " +
+        "with a note because the snapshot only lists sellers that answered a challenge. " +
+        "Input is the query string: ?c=<category slug>; an unknown slug answers 404 with the available list.",
+      { type: "object", properties: {} },
+      {
+        price: "0.03",
+        bodyRequired: false,
+        parameters: [{ name: "c", in: "query", required: true, schema: { type: "string" }, description: "Category slug, e.g. `data` or `search`." }],
+        ok: { description: "The category price distribution and top sellers, with price_paid and the receipt.", schema: INTEL402_CATEGORY_BODY },
+      },
+    ),
+    "/v1/intel402/cost": paidOperation(
+      "What will N calls cost",
+      "Arithmetic from the seller's advertised price: total for N calls, per-call price, the category median and the " +
+        "percentage difference. Use it to compare an actual quote against the category. It is not a quote and excludes " +
+        "the buyer's gas and any upstream surcharge; the body's notes say so. " +
+        "Input is the query string: ?host=<seller host>&calls=<1..1000000>; calls defaults to 100.",
+      { type: "object", properties: {} },
+      {
+        price: "0.01",
+        bodyRequired: false,
+        parameters: [
+          { name: "host", in: "query", required: true, schema: { type: "string" }, description: "Seller host, with or without a scheme." },
+          { name: "calls", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 1000000, default: 100 }, description: "How many calls to price." },
+        ],
+        ok: { description: "The cost comparison, with price_paid and the settlement receipt.", schema: INTEL402_COST_BODY },
       },
     ),
 

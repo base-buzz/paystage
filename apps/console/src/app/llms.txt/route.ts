@@ -78,6 +78,10 @@ ${m.tools.length} for callers that want the whole gate.
   registry carries older entries under other namespaces (\`xyz.paystage/*\`, older \`io.github.base-buzz\` versions, some
   with no remote endpoint); this URL is the one to call, and the canonical registry entry is
   \`io.github.base-buzz/mcp\` at the newest version.
+- **intel402 routes: \`https://api.paystage.xyz/v1/intel402/seller\` (2¢), \`/v1/intel402/category\` (3¢),
+  \`/v1/intel402/cost\` (1¢)** — one seller's certificate, a category's price distribution, and the cost of N calls,
+  paid per call over x402 like the evaluation routes. The pages are at https://intel402.xyz; the API is on this host
+  because intel402.xyz is a static Pages project. Input is the query string (\`?host=\`, \`?c=\`, \`?calls=\`).
 - **Curated ChatGPT-facing subset: \`https://api.paystage.xyz/mcp/chatgpt\`** — the read-only payment tools only
   (gate, decode, verify), on the same free tier (1,000 calls/day per Worker instance); past the cap it says so and
   names the paid path. The testnet faucet writer and the trade preflight stay on \`/mcp\`, so "read-only" describes

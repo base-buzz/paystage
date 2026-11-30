@@ -33,7 +33,7 @@
   </div>
 </header>
 <div class="not-live" role="status">
-  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
 </div>
 <main id="main" class="wrap">
 <section class="page-head">
@@ -46,23 +46,28 @@
 <p>Total, per-call price, and the comparison to the category median — the arithmetic that turns a 402's per-call price into a bill.</p>
 
 <h2>Price</h2>
-<p><strong>$0.01</strong> (1¢) per call, flat. The launch pack specifies the first 100 calls free and no volume tiers. <strong>The route is specified, not deployed</strong>: nothing can be bought yet, and no payment should be sent.</p>
+<p><strong>$0.01</strong> (1¢) per call, flat, paid in USDC on Base over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/cost</code> — no account, no API key, no volume tiers.</p>
 
 <h2>Request</h2>
-<div class="code"><code>curl -i -X POST "https://intel402.xyz/v1/intel/cost" \
-  -H 'content-type: application/json' \
-  -d '{"challenge":"&lt;PAYMENT-REQUIRED value&gt;","n":100}'</code></div>
-<p>The body carries the challenge being priced and the number of calls, <code>n</code>. An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header.</p>
+<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp;calls=100"</code></div>
+<p>The query string carries the host and the number of calls. An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header; sign it and retry for the body.</p>
 
 <h2>Response shape</h2>
 <div class="code"><code>{
-  "n": 100,
-  "total": "&lt;USDC amount&gt;",
-  "per_call": "&lt;USDC amount&gt;",
-  "category_median": "&lt;USDC amount&gt;",
-  "comparison": "&lt;above | at | below the category median&gt;"
+  "host": "api.arkm.com",
+  "calls": 100,
+  "question": "what will 100 calls cost",
+  "answer": {
+    "total_usd": 20,
+    "per_call_usd": 0.2,
+    "category_median_usd": 0.0025,
+    "difference_pct": 7900,
+    "notes": ["100 calls at $0.2 is 7900.0% above the data category median of $0.0025 per call"]
+  },
+  "price_paid": { "amount_atomic": "10000", "network": "eip155:8453", "asset": "USDC" },
+  "receipt": { "tx": "0x…", "settled_at": "2026-12-01T04:21:07Z", "network": "eip155:8453" }
 }</code></div>
-<p class="muted">Field names follow the launch pack's output list; values are placeholders, not a live response — no route is deployed.</p>
+<p class="muted">The exact body comes from <code>docs/specs/intel402-response-body.md</code>. It is arithmetic on the advertised price, not a quote, and the body's notes say so.</p>
 
 <h2>What it does not tell you</h2>
 <p>Whether the calls are worth making. A cost estimate is arithmetic on a price, not a judgement on the seller's output and not a recommendation to buy.</p>
@@ -74,7 +79,7 @@
   <li>when a budget in USDC has to be turned into a call count.</li>
 </ul>
 
-<div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. The cost route is not deployed, so there is no bill to compute yet.</p></div>
+<div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. The route is live; the count moves when someone pays it.</p></div>
 
 <div class="cta-row">
   <a class="btn" href="/quickstart">How to call it</a>

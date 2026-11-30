@@ -33,7 +33,7 @@
   </div>
 </header>
 <div class="not-live" role="status">
-  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
 </div>
 <main id="main" class="wrap">
 <section class="page-head">
@@ -43,22 +43,22 @@
 </section>
 
 <div class="warn-note">
-  <p><strong>Not yet live.</strong> The three routes are specified, not deployed. Nothing on this page can be bought today, and no payment should be sent. The prices below are the launch pack's prices.</p>
+  <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code> and each answers an x402 challenge when unpaid. The prices below are the prices the challenge carries.</p>
 </div>
 
 <div class="table-wrap">
 <table>
   <thead><tr><th>Route</th><th>The question</th><th class="num">Price per call</th></tr></thead>
   <tbody>
-    <tr><td><a href="/seller"><code>GET /v1/intel/seller</code></a></td><td>What is this seller?</td><td class="num"><strong>$0.02</strong> · 2¢</td></tr>
-    <tr><td><a href="/category"><code>GET /v1/intel/category</code></a></td><td>What does this category cost, and is it alive?</td><td class="num"><strong>$0.03</strong> · 3¢</td></tr>
-    <tr><td><a href="/cost"><code>POST /v1/intel/cost</code></a></td><td>What will N calls cost here versus the category median?</td><td class="num"><strong>$0.01</strong> · 1¢</td></tr>
+    <tr><td><a href="/seller"><code>POST /v1/intel402/seller</code></a></td><td>What is this seller?</td><td class="num"><strong>$0.02</strong> · 2¢</td></tr>
+    <tr><td><a href="/category"><code>POST /v1/intel402/category</code></a></td><td>What does this category cost, and is it alive?</td><td class="num"><strong>$0.03</strong> · 3¢</td></tr>
+    <tr><td><a href="/cost"><code>POST /v1/intel402/cost</code></a></td><td>What will N calls cost here versus the category median?</td><td class="num"><strong>$0.01</strong> · 1¢</td></tr>
   </tbody>
 </table>
 </div>
 
 <h2>What a call costs at volume</h2>
-<p>The launch pack specifies a flat per-call price and no volume tiers. These totals are arithmetic on that price, not a discount.</p>
+<p>The price is flat per call, with no volume tiers. These totals are arithmetic on that price, not a discount.</p>
 <div class="table-wrap">
 <table>
   <thead><tr><th>Calls</th><th class="num">Seller at $0.02</th><th class="num">Category at $0.03</th><th class="num">Cost at $0.01</th></tr></thead>
@@ -70,8 +70,11 @@
 </table>
 </div>
 
-<h2>The first 100 calls</h2>
-<p>The launch pack specifies the first 100 calls free. That offer is not in force while nothing is deployed; there are no free calls to make yet, and no paid ones either.</p>
+<h2>There is no free tier on these routes</h2>
+<p>Every call is paid: an unpaid request gets the <code>402</code> challenge, never a free answer. Call the route yourself before paying anything — the challenge is free to read.</p>
+<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"   # $0.02
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/category?c=search"           # $0.03
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp;calls=100"   # $0.01</code></div>
 
 <h2>How you pay</h2>
 <ol>

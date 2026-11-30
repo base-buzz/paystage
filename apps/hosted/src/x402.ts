@@ -134,6 +134,17 @@ const PAYMENT_BODY_SCHEMA = {
 };
 
 /**
+ * The intel402 routes take their input in the query string (`?host=`, `?c=`, `?calls=`), so the
+ * body is empty. Declared as an object rather than omitted because the bazaar extension requires
+ * an input descriptor, and an empty object is the true one.
+ */
+const QUERY_ONLY_BODY = {
+  type: "object",
+  properties: {},
+  description: "No body; the input is in the query string (see the OpenAPI operation).",
+};
+
+/**
  * Who verifies the payment, by what key, under what terms, and where the result can be
  * re-checked (#484).
  *
@@ -168,11 +179,16 @@ export const VERIFIER_STATEMENT = {
     "authority, not delivery or quality: it checks the payment was authorised, not that what was bought was any good",
 } as const;
 
-/** One payment option with the verifier attached. All paid routes share it. */
-function paymentOption(cfg: X402Config) {
+/**
+ * One payment option with the verifier attached. All paid routes share the shape; a route with its
+ * own price (the intel402 routes, 2¢ / 3¢ / 1¢) passes `price`, so the challenge says 20000 atomic
+ * USDC rather than the default 2,000. The shape is deliberately identical: a client that already
+ * parses one Payment-Required header parses these without a second code path.
+ */
+function paymentOption(cfg: X402Config, price: string = cfg.price) {
   return {
     scheme: "exact",
-    price: cfg.price,
+    price,
     network: cfg.network,
     payTo: cfg.payTo,
     extra: { verifier: VERIFIER_STATEMENT },
@@ -201,6 +217,30 @@ export function buildRoutesConfig(cfg: X402Config) {
       description: "Evaluate an MCP payment",
       mimeType: "application/json",
       extensions: bazaarInfo("Sign this payment?", PAYMENT_BODY_SCHEMA),
+    },
+    /**
+     * intel402 (#594): three separately priced routes served on this host because intel402.xyz is
+     * a Cloudflare Pages project a Worker cannot claim. Prices are set by the site and are not
+     * configurable at runtime: a route whose price can drift from the page that quotes it is a
+     * route that will quote the wrong price.
+     */
+    "POST /v1/intel402/seller": {
+      accepts: [paymentOption(cfg, "$0.02")],
+      description: "What is this seller?",
+      mimeType: "application/json",
+      extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY),
+    },
+    "POST /v1/intel402/category": {
+      accepts: [paymentOption(cfg, "$0.03")],
+      description: "What does this category cost?",
+      mimeType: "application/json",
+      extensions: bazaarInfo("What does this category cost, and is it alive?", QUERY_ONLY_BODY),
+    },
+    "POST /v1/intel402/cost": {
+      accepts: [paymentOption(cfg, "$0.01")],
+      description: "What will N calls cost versus the category median?",
+      mimeType: "application/json",
+      extensions: bazaarInfo("What will N calls cost here versus the category median?", QUERY_ONLY_BODY),
     },
     "POST /v1/evaluate_outstanding_auths": {
       accepts: [paymentOption(cfg)],

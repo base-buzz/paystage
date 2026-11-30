@@ -33,7 +33,7 @@
   </div>
 </header>
 <div class="not-live" role="status">
-  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
 </div>
 <main id="main" class="wrap">
 <section class="page-head">
@@ -43,26 +43,33 @@
 </section>
 
 <p class="answer"><strong>What it answers:</strong> What does this category cost, and is it alive?</p>
-<p>Seller count, price p50 and p90, the share still answering, and the top sellers in the sample.</p>
+<p>Seller count, price p50 and p90, and the top sellers by x402scan attribution. <code>share_answering</code> is absent with a note: the snapshot lists only sellers that answered a challenge, so a share would describe the filter, not the category.</p>
 
 <h2>Price</h2>
-<p><strong>$0.03</strong> (3¢) per call, flat. The launch pack specifies the first 100 calls free and no volume tiers. <strong>The route is specified, not deployed</strong>: nothing can be bought yet, and no payment should be sent.</p>
+<p><strong>$0.03</strong> (3¢) per call, flat, paid in USDC on Base over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/category</code> — no account, no API key, no volume tiers.</p>
 
 <h2>Request</h2>
-<div class="code"><code>curl -i "https://intel402.xyz/v1/intel/category?name=crypto-intel"</code></div>
+<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/category?c=search"</code></div>
 <p>An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header. The paid response is JSON.</p>
 
 <h2>Response shape</h2>
 <div class="code"><code>{
-  "category": "crypto-intel",
-  "verified_at": "&lt;ISO-8601 timestamp&gt;",
-  "seller_count": &lt;integer&gt;,
-  "price_p50": "&lt;USDC amount&gt;",
-  "price_p90": "&lt;USDC amount&gt;",
-  "share_answering": &lt;fraction 0–1&gt;,
-  "top_sellers": ["&lt;origin&gt;"]
+  "category": "search",
+  "question": "what does this category cost",
+  "answer": {
+    "sellers": 5,
+    "price_p50_usd": 0.005,
+    "price_p90_usd": 0.04,
+    "top_sellers": [
+      { "host": "win.oneshotagent.com", "price_usd": 0.001, "routes": 12,
+        "attributed_payments": 105, "attributed_value_usd": 0.686, "captured_on": "2026-11-27" }
+    ],
+    "notes": ["prices are each seller's lowest advertised price in the 2026-11-27 snapshot"]
+  },
+  "price_paid": { "amount_atomic": "30000", "network": "eip155:8453", "asset": "USDC" },
+  "receipt": { "tx": "0x…", "settled_at": "2026-12-01T04:21:07Z", "network": "eip155:8453" }
 }</code></div>
-<p class="muted">Field names follow the launch pack's output list; values are placeholders, not a live response — no route is deployed.</p>
+<p class="muted">The exact body comes from <code>docs/specs/intel402-response-body.md</code>; the numbers above are a specimen from the <code>?c=search</code> snapshot, not a quote for today.</p>
 
 <h2>What it does not tell you</h2>
 <p>Whether any individual seller in the category is worth paying. A category median describes the sampled population; it is not a verdict on one member of it, and it is not advice to pay or not pay.</p>

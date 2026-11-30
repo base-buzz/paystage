@@ -33,11 +33,11 @@
   <div class="wrap status-line">
     <span><span class="dot"></span><b>Route 1 of 3 · $0.02</b></span>
     <span><b>0</b> external callers as of 2026-11-29</span>
-    <span>Fields are placeholders until the route is deployed</span>
+    <span>Fields come from the checked-sellers snapshot, dated 2026-11-27</span>
   </div>
 </header>
 <div class="not-live" role="status">
-  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
 </div>
 <main id="main" class="wrap assay-article">
 <section class="hero">
@@ -50,12 +50,12 @@
 <section class="assay-section">
   <div class="section-head">
     <h2>The certificate</h2>
-    <p class="sub">Every field below is what a paid call returns. The values are placeholders because no route is deployed — the certificate is a specimen of the shape, not a live record.</p>
+    <p class="sub">Every field below is what a paid call returns, in the order the body carries it. The values are a specimen from the checked-sellers snapshot; call the route for the record about the host you choose.</p>
   </div>
   <div class="certificate">
-    <div class="cert-stamp">specimen · route not deployed</div>
+    <div class="cert-stamp">specimen · live route</div>
     <div class="cert-main">
-      <p class="cert-eyebrow">Specimen certificate — field names only</p>
+      <p class="cert-eyebrow">Certificate — the body the route returns</p>
       <p class="cert-host">https://example.com</p>
       <div class="badges"><span class="badge ok">answers</span><span class="badge pay">x402 dialect</span><span class="badge">price band</span><span class="badge">liveness</span></div>
       <dl class="cert-data">
@@ -81,13 +81,13 @@
 
 <section class="assay-section">
   <h2>Price</h2>
-  <p><strong>$0.02</strong> (2¢) per call, flat. The launch pack specifies the first 100 calls free and no volume tiers. <strong>The route is specified, not deployed</strong>: nothing can be bought yet, and no payment should be sent.</p>
+  <p><strong>$0.02</strong> (2¢) per call, flat, paid in USDC on Base over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/seller</code> — no account, no API key, no volume tiers.</p>
   <p class="plain"><span>In plain words</span>Two cents buys one certificate about one seller — not a subscription, not a data dump.</p>
 </section>
 
 <section class="assay-section">
   <h2>Request</h2>
-  <div class="code"><code>curl -i "https://intel402.xyz/v1/intel/seller?origin=https://example.com"</code></div>
+  <div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"</code></div>
   <p>An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header carrying the price, the payee and the network. Pay it and the same call returns the answer.</p>
   <p class="plain"><span>In plain words</span>Call the URL, get a 402 with a price, pay it in USDC on Base, call again and receive the certificate.</p>
 </section>
@@ -95,17 +95,21 @@
 <section class="assay-section">
   <h2>Response shape</h2>
   <div class="code"><code>{
-  "origin": "https://example.com",
-  "verified_at": "&lt;ISO-8601 timestamp&gt;",
-  "dialect": "&lt;x402 dialect&gt;",
-  "header_bytes": &lt;integer&gt;,
-  "answers": &lt;true | false&gt;,
-  "price_band": { "p50": "&lt;USDC amount&gt;", "p90": "&lt;USDC amount&gt;" },
-  "routes": &lt;integer&gt;,
-  "categories": ["&lt;category&gt;"]
+  "host": "api.arkm.com",
+  "question": "what is this seller",
+  "answer": {
+    "live": true,
+    "verified_by": "checked-sellers-probe",
+    "last_verified": "2026-11-27",
+    "price_usd": { "min": 0.2, "unit": "per call" },
+    "category": { "slug": "data", "sellers": 15, "price_p50_usd": 0.0025 },
+    "notes": ["price is 80.0x the data category median of $0.0025 per call", "unknown: no settlement observed"]
+  },
+  "price_paid": { "amount_atomic": "20000", "network": "eip155:8453", "asset": "USDC" },
+  "receipt": { "tx": "0x…", "settled_at": "2026-12-01T04:21:07Z", "network": "eip155:8453" }
 }</code></div>
-  <p class="muted">Field names follow the launch pack's output list; values are placeholders, not a live response — no route is deployed.</p>
-  <p class="plain"><span>In plain words</span>An agent can read the answer mechanically: eight fields, dated, with no prose to parse.</p>
+  <p class="muted">The exact body comes from <code>docs/specs/intel402-response-body.md</code>. A field the snapshot cannot support is absent with a <code>notes</code> entry, never null; <code>settlement_7d</code> is absent when x402scan has no attribution.</p>
+  <p class="plain"><span>In plain words</span>An agent can read the answer mechanically: dated fields, a price, and a settlement receipt, with no prose to parse.</p>
 </section>
 
 <section class="assay-section">
@@ -122,7 +126,7 @@
     <li>when a 402's price looks abnormal for its category.</li>
   </ul>
   <p class="plain"><span>In plain words</span>Use it at the moment a payment decision is about to be made, not as background reading.</p>
-  <div class="honesty"><strong>Honesty strip</strong><strong>0</strong> external callers as of 2026-11-29. This route is not deployed, so the count cannot move yet.</div>
+  <div class="honesty"><strong>Honesty strip</strong><strong>0</strong> external callers as of 2026-11-29. The route is live; the count moves when someone pays it.</div>
 </section>
 
 <div class="cta-row">

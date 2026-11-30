@@ -33,17 +33,17 @@
   </div>
 </header>
 <div class="not-live" role="status">
-  <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
 </div>
 <main id="main" class="wrap">
 <section class="page-head">
   <p class="eyebrow">Quickstart</p>
   <h1>How to call it, and what works today.</h1>
-  <p class="lead">One paid HTTP request per answer. This page shows the handshake for an agent and for a person, and states plainly what is not deployed.</p>
+  <p class="lead">One paid HTTP request per answer. This page shows the handshake for an agent and for a person, against the real host.</p>
 </section>
 
 <div class="warn-note">
-  <p><strong>Current status: routes specified, not deployed.</strong> The static pages are here; the three API routes are not. Every API path returns the static site's 404 page, not a 402. <strong>No payment should be sent.</strong> <a href="/status">Full status</a>.</p>
+  <p><strong>Current status: live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. An unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge; a paid retry returns the body. <a href="/status">Full status</a>.</p>
 </div>
 
 <h2>For an agent</h2>
@@ -56,19 +56,17 @@
 </ol>
 
 <div class="code"><code># 1 · what is this seller?
-curl -i "https://intel402.xyz/v1/intel/seller?origin=https://example.com"          # $0.02
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"          # $0.02
 
 # 2 · what does this category cost, and is it alive?
-curl -i "https://intel402.xyz/v1/intel/category?name=crypto-intel"                  # $0.03
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/category?c=search"                  # $0.03
 
 # 3 · what will N calls cost here versus the median?
-curl -i -X POST "https://intel402.xyz/v1/intel/cost" \
-  -H 'content-type: application/json' \
-  -d '{"challenge":"&lt;PAYMENT-REQUIRED value&gt;","n":100}'                        # $0.01</code></div>
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp;calls=100"  # $0.01</code></div>
 
 <h2>For a person</h2>
 <p>You need <code>curl</code> and a wallet that can sign EIP-3009. There is no dashboard, no key to create and no account to sign up for.</p>
-<p>If you only want to see what the answers will look like, read <a href="/seller">/seller</a>, <a href="/category">/category</a> and <a href="/cost">/cost</a>. That needs no wallet today, because there is nothing to pay yet.</p>
+<p>If you only want to see what the answers look like, read <a href="/seller">/seller</a>, <a href="/category">/category</a> and <a href="/cost">/cost</a> for the body shape, or call the route with <code>curl</code> and read the 402 before paying anything.</p>
 
 <h2>What works today</h2>
 <div class="table-wrap">
@@ -77,15 +75,15 @@ curl -i -X POST "https://intel402.xyz/v1/intel/cost" \
   <tbody>
     <tr><td>The static pages</td><td>Static HTML</td><td>The copy, prices and request/response shapes on this site.</td></tr>
     <tr><td><code>/llms.txt</code></td><td>Static text</td><td>The route list and prices for an agent.</td></tr>
-    <tr><td><code>/v1/intel/seller</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
-    <tr><td><code>/v1/intel/category</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
-    <tr><td><code>/v1/intel/cost</code></td><td><strong>Specified, not deployed</strong></td><td>The static site's 404 page, not a 402.</td></tr>
-    <tr><td>Payments</td><td>Not open</td><td>Nothing to pay; no payment should be sent.</td></tr>
+    <tr><td><code>POST /v1/intel402/seller</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the certificate body paid.</td></tr>
+    <tr><td><code>POST /v1/intel402/category</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the category body paid.</td></tr>
+    <tr><td><code>POST /v1/intel402/cost</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the cost body paid.</td></tr>
+    <tr><td>Payments</td><td>Open</td><td>USDC on Base via x402; the 402 challenge carries the price, payee and network.</td></tr>
   </tbody>
 </table>
 </div>
 
-<h2>What you will need when it is live</h2>
+<h2>What you will need</h2>
 <ul>
   <li>a wallet holding USDC on Base, and a way to sign EIP-3009;</li>
   <li>an x402-aware client, or <code>curl</code> plus a signing step;</li>
