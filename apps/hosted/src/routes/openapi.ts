@@ -13,9 +13,10 @@ import { Hono } from "hono";
  *
  * ## The document covers both surfaces
  *
- * **The paid surface** is three operations, all `POST`, and each carries `x-payment-info` plus a declared
+ * **The paid surface** is six operations, all `POST`, and each carries `x-payment-info` plus a declared
  * 402: `/v1/evaluate_mcp_payment`, `/v1/paid/evaluate_mcp_payment` (the always-challenging alias) and
- * `/v1/evaluate_outstanding_auths`. Those are the operations x402scan indexes, and their detail is kept
+ * `/v1/evaluate_outstanding_auths`, plus intel402's `/v1/intel402/seller` (2¢), `/v1/intel402/category`
+ * (3¢) and `/v1/intel402/cost` (1¢). Those are the operations x402scan indexes, and their detail is kept
  * deliberately richer than the rest.
  *
  * **Everything else is a free, public route**: facilitator discovery and verification (`/supported`,
@@ -24,7 +25,7 @@ import { Hono } from "hono";
  * bearer-token-gated mandate writes (`POST /v1/mandate`, `POST /v1/mandate/:serial/revoke`), the
  * telemetry collector (`/v1/guard-verdict`), the testnet faucet, the two MCP transports, `/health`, and
  * this document. None of them is payable and none declares `x-payment-info`; a caller that needs a
- * verdict either uses the free tier or one of the three paid operations above.
+ * verdict either uses the free tier or one of the paid operations above.
  *
  * The path list is checked against the routes `apps/hosted/src/app.ts` actually serves by
  * `scripts/check-openapi-parity.mjs`, which reuses the same derivation as `check-route-docs.mjs`.
