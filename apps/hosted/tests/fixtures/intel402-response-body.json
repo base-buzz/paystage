@@ -1,0 +1,32 @@
+{
+  "spec": "docs/specs/intel402-response-body.md",
+  "note": "The body fields the contract requires, per route. The conformance test drives a paid call and asserts the live body against this, so the page's specimen and the API cannot show different shapes.",
+  "written": "2026-12-01",
+  "rules": {
+    "no_null_anywhere": true,
+    "notes_are_strings": true
+  },
+  "routes": {
+    "/v1/intel402/seller": {
+      "query": "?host=api.arkm.com",
+      "price_atomic": "20000",
+      "required": ["host", "question", "answer", "price_paid", "receipt"],
+      "question": "what is this seller",
+      "answer_required": ["live", "verified_by", "last_verified", "price_usd", "category", "notes"]
+    },
+    "/v1/intel402/category": {
+      "query": "?c=search",
+      "price_atomic": "30000",
+      "required": ["category", "question", "answer", "price_paid", "receipt"],
+      "question": "what does this category cost",
+      "answer_required": ["sellers", "price_p50_usd", "price_p90_usd", "top_sellers", "notes"]
+    },
+    "/v1/intel402/cost": {
+      "query": "?host=api.arkm.com&calls=100",
+      "price_atomic": "10000",
+      "required": ["host", "calls", "question", "answer", "price_paid", "receipt"],
+      "question": "what will 100 calls cost",
+      "answer_required": ["total_usd", "per_call_usd", "category_median_usd", "difference_pct", "notes"]
+    }
+  }
+}
