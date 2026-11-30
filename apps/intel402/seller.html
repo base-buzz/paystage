@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#0B1020">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seller intelligence — intel402</title>
@@ -12,13 +12,14 @@
 <meta property="og:description" content="What one x402 seller is — routes, price band, dialect, header size, liveness, category mix and last verified — for $0.02 per call.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://intel402.xyz/seller">
+<link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
+<body class="assay">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="/" aria-label="intel402 home">intel402<span aria-hidden="true">.</span></a>
+    <a class="brand" href="/" aria-label="intel402 home"><img class="mark" src="/mark.svg" alt="" width="26" height="26"><span>intel402</span></a>
     <nav class="site-nav" aria-label="Primary">
       <a href="/seller" aria-current="page">Seller</a>
       <a href="/category">Category</a>
@@ -29,29 +30,71 @@
       <a href="/status">Status</a>
     </nav>
   </div>
+  <div class="wrap status-line">
+    <span><span class="dot"></span><b>Route 1 of 3 · $0.02</b></span>
+    <span><b>0</b> external callers as of 2026-11-29</span>
+    <span>Fields are placeholders until the route is deployed</span>
+  </div>
 </header>
 <div class="not-live" role="status">
   <div class="wrap"><strong>Not yet live.</strong> The three routes are specified, not deployed — as of 30 November 2026, every API path returns the static site, not a 402 challenge, and no payment should be sent. <a href="/status">Status</a></div>
 </div>
-<main id="main" class="wrap">
-<section class="page-head">
-  <p class="eyebrow">Route 1 of 3</p>
-  <h1>Seller intelligence</h1>
-  <p class="lead">Everything we have verified about one x402 seller, as of the last sweep.</p>
+<main id="main" class="wrap assay-article">
+<section class="hero">
+  <p class="kicker">Route 1 of 3 · seller intelligence</p>
+  <h1>One seller, measured before you pay it.</h1>
+  <p class="answer"><strong>What it answers:</strong> What <em>is</em> this seller?</p>
+  <p class="lede">One origin in, one certificate out: its routes, price band, dialect, header size, liveness, category mix and the date it was last verified. <strong>$0.02</strong> per call, flat.</p>
 </section>
 
-<p class="answer"><strong>What it answers:</strong> What <em>is</em> this seller?</p>
-<p>One origin in, one description out: its routes, price band, dialect, header size, liveness, category mix and the date it was last verified.</p>
+<section class="assay-section">
+  <div class="section-head">
+    <h2>The certificate</h2>
+    <p class="sub">Every field below is what a paid call returns. The values are placeholders because no route is deployed — the certificate is a specimen of the shape, not a live record.</p>
+  </div>
+  <div class="certificate">
+    <div class="cert-stamp">specimen · route not deployed</div>
+    <div class="cert-main">
+      <p class="cert-eyebrow">Specimen certificate — field names only</p>
+      <p class="cert-host">https://example.com</p>
+      <div class="badges"><span class="badge ok">answers</span><span class="badge pay">x402 dialect</span><span class="badge">price band</span><span class="badge">liveness</span></div>
+      <dl class="cert-data">
+        <dt>origin</dt><dd>&lt;the origin asked about&gt;</dd>
+        <dt>verified_at</dt><dd>&lt;ISO-8601 timestamp&gt;</dd>
+        <dt>dialect</dt><dd>&lt;x402 dialect&gt;</dd>
+        <dt>header_bytes</dt><dd>&lt;integer&gt;</dd>
+        <dt>answers</dt><dd>&lt;true | false&gt;</dd>
+        <dt>price_band</dt><dd>p50 / p90 &lt;USDC amount&gt;</dd>
+        <dt>routes</dt><dd>&lt;integer&gt;</dd>
+        <dt>categories</dt><dd>&lt;category&gt;</dd>
+      </dl>
+      <p class="plain"><span>In plain words</span>This is the form an answer will take. No seller has been measured yet because no route is deployed, so no value here is a claim about anybody.</p>
+    </div>
+    <aside class="cert-side">
+      <p class="cert-label">Price for this answer</p>
+      <p class="big-price">$0.02<small>USDC on Base · per call</small></p>
+      <p class="muted">No account, no API key. The first 100 calls are free when live; there are no volume tiers.</p>
+      <a class="btn" href="/quickstart">How to call it</a>
+    </aside>
+  </div>
+</section>
 
-<h2>Price</h2>
-<p><strong>$0.02</strong> (2¢) per call, flat. The launch pack specifies the first 100 calls free and no volume tiers. <strong>The route is specified, not deployed</strong>: nothing can be bought yet, and no payment should be sent.</p>
+<section class="assay-section">
+  <h2>Price</h2>
+  <p><strong>$0.02</strong> (2¢) per call, flat. The launch pack specifies the first 100 calls free and no volume tiers. <strong>The route is specified, not deployed</strong>: nothing can be bought yet, and no payment should be sent.</p>
+  <p class="plain"><span>In plain words</span>Two cents buys one certificate about one seller — not a subscription, not a data dump.</p>
+</section>
 
-<h2>Request</h2>
-<div class="code"><code>curl -i "https://intel402.xyz/v1/intel/seller?origin=https://example.com"</code></div>
-<p>An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header carrying the price, the payee and the network. Pay it and the same call returns the answer.</p>
+<section class="assay-section">
+  <h2>Request</h2>
+  <div class="code"><code>curl -i "https://intel402.xyz/v1/intel/seller?origin=https://example.com"</code></div>
+  <p>An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header carrying the price, the payee and the network. Pay it and the same call returns the answer.</p>
+  <p class="plain"><span>In plain words</span>Call the URL, get a 402 with a price, pay it in USDC on Base, call again and receive the certificate.</p>
+</section>
 
-<h2>Response shape</h2>
-<div class="code"><code>{
+<section class="assay-section">
+  <h2>Response shape</h2>
+  <div class="code"><code>{
   "origin": "https://example.com",
   "verified_at": "&lt;ISO-8601 timestamp&gt;",
   "dialect": "&lt;x402 dialect&gt;",
@@ -61,19 +104,26 @@
   "routes": &lt;integer&gt;,
   "categories": ["&lt;category&gt;"]
 }</code></div>
-<p class="muted">Field names follow the launch pack's output list; values are placeholders, not a live response — no route is deployed.</p>
+  <p class="muted">Field names follow the launch pack's output list; values are placeholders, not a live response — no route is deployed.</p>
+  <p class="plain"><span>In plain words</span>An agent can read the answer mechanically: eight fields, dated, with no prose to parse.</p>
+</section>
 
-<h2>What it does not tell you</h2>
-<p>Whether the seller's output is any good. It tells you whether the seller answers, what it charges, and whether that price is normal — not whether the data is correct. A seller that answers reliably can still sell bad data.</p>
+<section class="assay-section">
+  <h2>What it does not tell you</h2>
+  <p>Whether the seller's output is any good. It tells you whether the seller answers, what it charges, and whether that price is normal — not whether the data is correct. A seller that answers reliably can still sell bad data.</p>
+  <p class="plain"><span>In plain words</span>A live seller is not a good seller; this certificate is not a safety verdict.</p>
+</section>
 
-<h2>When to call it</h2>
-<ul>
-  <li>before paying an origin the agent has not paid before;</li>
-  <li>before committing to N calls against one seller;</li>
-  <li>when a 402's price looks abnormal for its category.</li>
-</ul>
-
-<div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. This route is not deployed, so the count cannot move yet.</p></div>
+<section class="assay-section">
+  <h2>When to call it</h2>
+  <ul>
+    <li>before paying an origin the agent has not paid before;</li>
+    <li>before committing to N calls against one seller;</li>
+    <li>when a 402's price looks abnormal for its category.</li>
+  </ul>
+  <p class="plain"><span>In plain words</span>Use it at the moment a payment decision is about to be made, not as background reading.</p>
+  <div class="honesty"><strong>Honesty strip</strong><strong>0</strong> external callers as of 2026-11-29. This route is not deployed, so the count cannot move yet.</div>
+</section>
 
 <div class="cta-row">
   <a class="btn" href="/quickstart">How to call it</a>
@@ -83,7 +133,7 @@
 <footer class="site-footer">
   <div class="wrap footer-grid">
     <div class="footer-brand">
-      <a class="brand" href="/">intel402<span aria-hidden="true">.</span></a>
+      <a class="brand" href="/"><img class="mark" src="/mark.svg" alt="" width="26" height="26"><span>intel402</span></a>
       <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
     </div>
     <div>
