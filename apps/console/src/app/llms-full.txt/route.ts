@@ -221,6 +221,22 @@ https://paystage.xyz/glossary
 关键词：x402、支付安全、支付前校验、智能体支付、agent 支付拦截、盗币地址检查、钱包授权检查、消费限额、
 MCP 工具、USDC、Base。
 
+
+## What the three intel402 routes take
+
+\`/v1/intel402/seller\` takes \`?host=<seller host>\` and answers one seller's certificate. \`/v1/intel402/category\` takes \`?c=<category slug>\` and answers that
+category's price distribution, p50 and p90 over each seller's lowest advertised price, plus the three sellers with the most attributed payments. An unknown
+slug answers 404 with the list of slugs that exist rather than an empty distribution — an empty distribution would read as "this category is empty", which is a
+different and usually false claim. \`/v1/intel402/cost\` takes \`?host=<seller host>&calls=<1..1000000>\` and answers arithmetic: the total for N calls, the
+per-call price, the category median and the percentage difference. It is arithmetic on an advertised price, not a quote, and it excludes the buyer's gas and
+any upstream surcharge; the body's notes say so.
+
+## The shape of a paid answer
+
+Every paid 200 carries \`price_paid\` (amount in atomic units, asset, network) and a \`receipt\`, so an answer states what it cost and proves the payment. The
+findings follow, and comparisons live in \`notes\` rather than being recomputed per call. A field the committed snapshot cannot support is **absent and named
+in \`notes\`** — never \`null\`, because a null reads as a measurement of zero, and this API does not publish measurements it does not have.
+
 `;
 
   return new Response(body, {

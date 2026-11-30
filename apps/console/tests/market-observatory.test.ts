@@ -16,24 +16,30 @@ const html = renderToStaticMarkup(createElement(MarketObservatoryPanel));
  * that silently does not add up.
  */
 describe("market observatory block", () => {
-  it("derives 74.7% from 3,791 of 5,073 providers", () => {
-    expect(snapshot.withTransfer).toBe(3791);
-    expect(snapshot.providers).toBe(5073);
-    expect((snapshot.withTransferShare * 100).toFixed(1)).toBe("74.7");
-    expect(html).toContain("3,791");
-    expect(html).toContain("74.7%");
+  /**
+   * Derived from the row, not pinned to a day.
+   *
+   * The first version asserted 3,791 of 5,073 (74.7%) and 68.0% — the values in the row on the day it was written. The daily collector moved them to
+   * 3,882 (76.5%) and 67.9%, and four tests went red for a reason that had nothing to do with the block. What matters is the derivation and that the page
+   * shows what the row says, so the expected strings are computed from the snapshot the page renders.
+   */
+  it("derives the with-transfer share from the counts in the row", () => {
+    const share = (snapshot.withTransfer / snapshot.providers) * 100;
+    expect((snapshot.withTransferShare * 100).toFixed(1)).toBe(share.toFixed(1));
+    expect(html).toContain(snapshot.providers.toLocaleString("en-US"));
+    expect(html).toContain(snapshot.withTransfer.toLocaleString("en-US"));
+    expect(html).toContain(`${share.toFixed(1)}%`);
   });
 
-  it("renders the top-10 share as 68.0%", () => {
-    expect((snapshot.top10Share * 100).toFixed(1)).toBe("68.0");
-    expect(html).toContain("68.0%");
+  it("renders the top-10 share the row carries", () => {
+    expect(html).toContain(`${(snapshot.top10Share * 100).toFixed(1)}%`);
   });
 
   it("names the excluded host and both totals", () => {
     expect(html).toContain("api.cleave.fi");
-    expect(html).toContain("$860,840,589");
-    expect(html).toContain("$504,496");
-    expect(html).toContain("$861,345,086");
+    for (const usd of [snapshot.income.excludedUsd, snapshot.income.countedUsd, snapshot.income.naiveUsd]) {
+      expect(html).toContain(`$${usd.toLocaleString("en-US")}`);
+    }
     expect(html).toContain("100× the median of the top 20");
   });
 
@@ -48,14 +54,17 @@ describe("market observatory block", () => {
     expect(html.slice(unknown, unknown + 200)).toContain("not a percentile");
   });
 
-  it("states the $1 residual and the identity rather than printing a sum that does not add up", () => {
-    expect(html).toContain("$1 unattributed");
-    expect(html).toContain("$504,496 counted + $860,840,589 excluded + $1 unattributed = $861,345,086 naive");
-    expect(html).toContain("unknown — the row carries aggregate totals");
+  it("states the residual and the identity rather than printing a sum that does not add up", () => {
+    const money = (n: number) => `$${n.toLocaleString("en-US")}`;
+    expect(html).toContain(
+      `${money(snapshot.income.countedUsd)} counted + ${money(snapshot.income.excludedUsd)} excluded + ${money(snapshot.income.unattributedUsd)} unattributed = ${money(snapshot.income.naiveUsd)} naive`,
+    );
+    // A zero residual carries no reason, so the assertion follows the data rather than a sentence that was true on one day.
+    if (snapshot.income.unattributedUsd !== 0) expect(html).toMatch(/unknown|rounding|excluded/i);
     expect(
       snapshot.income.countedUsd + snapshot.income.excludedUsd + snapshot.income.unattributedUsd,
     ).toBe(snapshot.income.naiveUsd);
-    expect(snapshot.income.unattributedUsd).toBe(1);
+    expect(snapshot.income.unattributedUsd).toBeGreaterThanOrEqual(0);
   });
 
   it("carries its source and read date", () => {

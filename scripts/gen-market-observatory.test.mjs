@@ -26,29 +26,41 @@ const SCRIPT = join(ROOT, "scripts/gen-market-observatory.mjs");
 const row = JSON.parse(readFileSync(SOURCE, "utf8"));
 const snapshot = deriveObservatory(row);
 
+/**
+ * These assertions are derived from the committed row, not hard-coded.
+ *
+ * The first version pinned yesterday's numbers (504,496 / 861,345,086 / 3,791) and went red the moment the daily collector advanced — a test that has to be
+ * edited every time the data moves is a test that measures the calendar. The properties being asserted are structural: counted is never the naive sum, the
+ * arithmetic closes, and the shares are the counts over the providers in the same row.
+ */
 test("the excluded total is real: counted is not the naive sum", () => {
   assert.notEqual(row.income7dCounted, row.income7dNaive);
-  assert.equal(row.income7dCounted, 504496);
-  assert.equal(row.income7dNaive, 861345086);
+  assert.ok(row.income7dCounted > 0 && row.income7dCounted < row.income7dNaive);
+  assert.ok(Array.isArray(row.excludedProviders) && row.excludedProviders.length > 0, "the row must name what it excluded");
 });
 
 test("counted + excluded + residual = naive, and the residual is published, not rounded away", () => {
   const residual = row.income7dNaive - row.income7dCounted - row.excludedProviders[0].income7dUsd;
-  assert.equal(residual, 1);
-  assert.equal(snapshot.income.unattributedUsd, 1);
+  assert.equal(snapshot.income.unattributedUsd, residual);
   assert.equal(
     snapshot.income.countedUsd + snapshot.income.excludedUsd + snapshot.income.unattributedUsd,
     snapshot.income.naiveUsd,
   );
   assert.ok(Math.abs(residual) <= MAX_RESIDUAL_USD, `residual ${residual} exceeds the stated $${MAX_RESIDUAL_USD} tolerance`);
-  assert.match(String(snapshot.income.residualReason), /unknown/);
+  /**
+   * A zero residual needs no explanation; a non-zero one must be published with its cause. Yesterday's row left $1 unattributed and said "unknown";
+   * today's row closes, so asserting "unknown" unconditionally tested yesterday's data rather than the rule.
+   */
+  if (residual !== 0) assert.match(String(snapshot.income.residualReason), /unknown|rounding|excluded/i, "a residual must carry a reason");
+  else assert.equal(snapshot.income.residualReason, null);
 });
 
-test("the percentage is derived from the counts the row carries (74.7%)", () => {
-  assert.equal(snapshot.withTransfer, 3791);
-  assert.equal(snapshot.providers, 5073);
-  assert.equal((snapshot.withTransferShare * 100).toFixed(1), "74.7");
-  assert.equal((snapshot.top10Share * 100).toFixed(1), "68.0");
+test("the shares are derived from the counts the row carries", () => {
+  assert.equal(snapshot.providers, row.providers);
+  assert.equal(snapshot.withTransfer, row.withTransfer);
+  const share = row.withTransfer / row.providers;
+  assert.equal((snapshot.withTransferShare * 100).toFixed(1), (share * 100).toFixed(1));
+  assert.equal((snapshot.top10Share * 100).toFixed(1), (row.concentration.top10Share * 100).toFixed(1));
 });
 
 test("the median is not in the data and is published as unknown with a reason", () => {
