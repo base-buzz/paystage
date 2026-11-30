@@ -1,0 +1,45 @@
+name: List a project on 402board
+description: Ask for an x402 seller to be measured and ranked on 402board.com
+title: "[board] list: <origin>"
+labels: ["board-listing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **402board ranks sellers by settlements we can attribute on Base mainnet** — it is not a directory, and a place cannot be bought.
+        Give us the origin and we add it to the sweep. The board will say `no settlement attributed` until a payment we can attribute arrives,
+        which is a fact about our instrumentation, not a judgement about you.
+
+  - type: input
+    id: origin
+    attributes:
+      label: Origin
+      description: The https origin that serves your x402 resources.
+      placeholder: https://api.example.com
+    validations:
+      required: true
+
+  - type: input
+    id: payee
+    attributes:
+      label: Payee address (optional)
+      description: The Base mainnet address that receives your payments. Leave blank if your catalogue advertises it.
+      placeholder: "0x…"
+
+  - type: input
+    id: category
+    attributes:
+      label: What do you sell, in one line?
+      placeholder: Weather observations for agritech, per call
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: One real settlement (optional but fastest)
+      description: A transaction hash that paid your payee, so we can check attribution immediately.
+      placeholder: "0x…"
+
+  - type: markdown
+    attributes:
+      value: |
+        We add the origin to the next sweep and reply here when it appears. Nothing is paid for, and nothing is ranked by request.
