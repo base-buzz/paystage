@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+/**
+ * Publish the market observatory's supply/demand block from the committed row copy (#579, #581).
+ *
+ * The row is one line copied byte-for-byte from `/work/ops/docs/state/market-series.jsonl` into
+ * `apps/console/src/lib/market-observatory.source.json`. This script reads that committed copy — never the
+ * network — and writes the small snapshot `/lab` renders, with the outlier excluded from the aggregate, the
+ * excluded host named, and the median recorded as `unknown` with its reason.
+ *
+ *   node scripts/gen-market-observatory.mjs           # write apps/console/src/lib/market-observatory.generated.json
+ *   node scripts/gen-market-observatory.mjs --check   # fail when the committed snapshot is out of step
+ *
+ * `--check` verifies three things:
+ *   1. the source row's invariants (the counted figure is not the naive one, the excluded host is named, and
+ *      the parts add up within the stated residual — see `scripts/lib/market-observatory.mjs`);
+ *   2. the committed generated JSON equals what the source row derives;
+ *   3. when the ops volume is mounted, the committed source copy is still byte-identical to the ops row.
+ *
+ * `PAYSTAGE_MARKET_SERIES` overrides the source path. The tests use it to feed a doctored row, which is how
+ * `income7dCounted === income7dNaive` is proven to fail rather than render.
+ *
+ * Exit 0 written/in step · 10 out of step or row invalid · 2 the source row is unreadable.
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { deriveObservatory, rowProblems } from "./lib/market-observatory.mjs";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const OPS = "/work/ops/docs/state/market-series.jsonl";
+const SOURCE = join(ROOT, "apps/console/src/lib/market-observatory.source.json");
+const OUT = join(ROOT, "apps/console/src/lib/market-observatory.generated.json");
+const CHECK = process.argv.includes("--check");
+
+const fail = (code, message) => {
+  console.error(message);
+  process.exit(code);
+};
+
+const override = process.env.PAYSTAGE_MARKET_SERIES;
+const sourcePath = override ? resolve(override) : SOURCE;
+
+if (!existsSync(sourcePath)) {
+  fail(2, `market-observatory: no source row at ${sourcePath} — copy the ops row into apps/console/src/lib/market-observatory.source.json`);
+}
+
+let row;
+try {
+  row = JSON.parse(readFileSync(sourcePath, "utf8"));
+} catch (error) {
+  fail(2, `market-observatory: could not parse ${sourcePath}: ${error instanceof Error ? error.message : String(error)}`);
+}
+
+const problems = rowProblems(row);
+if (problems.length > 0) {
+  for (const problem of problems) console.error(`market-observatory: ${problem}`);
+  process.exit(10);
+}
+
+const snapshot = deriveObservatory(row);
+const serialise = (value) => `${JSON.stringify(value, null, 2)}\n`;
+
+if (CHECK) {
+  if (!existsSync(OUT)) {
+    fail(10, "market-observatory: the generated file is missing — run without --check");
+  }
+
+  const committed = JSON.parse(readFileSync(OUT, "utf8"));
+  /**
+   * `generatedAt` is the clock, not a published figure. Comparing it would turn a healthy re-run into a red
+   * gate for a change that touched nothing — the same lesson `gen-payer-alert.mjs` records.
+   */
+  const { generatedAt: _committedAt, ...committedBody } = committed;
+  const { generatedAt: _derivedAt, ...derivedBody } = snapshot;
+  if (JSON.stringify(committedBody) !== JSON.stringify(derivedBody)) {
+    console.error(
+      "market-observatory: out of step — the committed snapshot disagrees with the source row; run `node scripts/gen-market-observatory.mjs`",
+    );
+    process.exit(10);
+  }
+
+  /**
+   * The committed copy is the build's source of truth, so it must also still be the ops row. This comparison
+   * is skipped when there is no ops volume (a GitHub checkout), where the committed bytes are all there is.
+   */
+  if (!override && existsSync(OPS) && readFileSync(OPS).compare(readFileSync(sourcePath)) !== 0) {
+    console.error(
+      "market-observatory: out of step — apps/console/src/lib/market-observatory.source.json no longer matches /work/ops/docs/state/market-series.jsonl",
+    );
+    process.exit(10);
+  }
+
+  console.log(
+    `market-observatory: in step — ${snapshot.providers.toLocaleString("en-US")} providers, ${snapshot.withTransfer.toLocaleString("en-US")} with a transfer, $${snapshot.income.countedUsd.toLocaleString("en-US")} counted, $${snapshot.income.unattributedUsd} unattributed`,
+  );
+  process.exit(0);
+}
+
+writeFileSync(OUT, serialise(snapshot));
+console.log(
+  `market-observatory: ${snapshot.at} · ${snapshot.providers.toLocaleString("en-US")} providers · $${snapshot.income.countedUsd.toLocaleString("en-US")} counted of $${snapshot.income.naiveUsd.toLocaleString("en-US")} naive (excluded ${snapshot.income.excluded.map((e) => e.host).join(", ") || "none"}) → apps/console/src/lib/market-observatory.generated.json`,
+);

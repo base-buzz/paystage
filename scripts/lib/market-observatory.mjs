@@ -1,0 +1,164 @@
+/**
+ * Derive the published supply/demand snapshot from the committed observatory row (#579, #581).
+ *
+ * The row is one line copied byte-for-byte from `/work/ops/docs/state/market-series.jsonl` into
+ * `apps/console/src/lib/market-observatory.source.json`. Nothing here reads the network: the committed
+ * bytes are the source of truth, so a build cannot fail because a third party is down.
+ *
+ * Two rules from the backlog rows are encoded here, not in JSX:
+ *
+ * 1. **The outlier rule applies to the aggregate.** The naive 7-day sum includes a host reporting ~$860.8M,
+ *    which is more than 100× the median of the top 20. That host is named and still displayed, but it is
+ *    excluded from the counted sum. Publishing the naive total is the failure #579 exists to prevent.
+ * 2. **The median is not in the data.** The series records totals and a concentration share, not a
+ *    percentile, so the median is published as `null` with an explicit reason — never inferred, never
+ *    borrowed from a research note.
+ *
+ * The row's own arithmetic carries a **$1 residual**: `counted + excluded` is one dollar short of
+ * `naive`. That is not hidden and not forced to balance; `unattributedUsd` records it and
+ * `residualReason` says the cause is unknown, because the row's aggregate totals cannot establish it.
+ * The guard allows a stated $2 and fails when the gap widens, so a future real exclusion cannot hide
+ * behind "close enough".
+ */
+
+/** The rule sentence rendered beside the excluded host. */
+export const OUTLIER_RULE =
+  "A provider reporting more than 100× the median of the top 20 providers is an outlier: it stays displayed but is excluded from the 7-day income sum.";
+
+/** Why the median is not published as a number. This is the exact sentence the page renders. */
+export const MEDIAN_UNKNOWN_REASON =
+  "the series records totals and a concentration share, not a percentile";
+
+/** The population definition the row itself carries. */
+export const OUTLIER_TOP_N = 20;
+export const OUTLIER_MULTIPLE = 100;
+
+/**
+ * The row's rounding slop. The committed row leaves exactly **$1** unexplained between
+ * `counted + excluded` and `naive`. A dollar in an $861M aggregate is a rounding artefact, but the same
+ * check on a smaller series could hide a real, unnamed exclusion — so the guard allows a stated **$2**
+ * and no more, publishes the residual rather than folding it into a figure, and fails when the gap widens.
+ */
+export const MAX_RESIDUAL_USD = 2;
+
+/** Why the $1 exists. The row cannot establish the cause, and the snapshot says so rather than guessing. */
+export const RESIDUAL_REASON =
+  "unknown — the row carries aggregate totals and does not say whether this is rounding in the upstream figures or a second exclusion it does not name";
+
+const isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
+
+/**
+ * Validate the invariants the published figures depend on.
+ *
+ * Returns a list of human-readable problems; an empty list means the row is publishable. The negative
+ * case this exists for is `income7dCounted === income7dNaive`: that is exactly the naive-total defect
+ * the row was filed for, so it must fail the check rather than render.
+ */
+export function rowProblems(row) {
+  const problems = [];
+
+  if (row === null || typeof row !== "object") return ["the source row is not an object"];
+  if (typeof row.at !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(row.at)) problems.push("the row has no usable `at` date");
+  if (typeof row.source !== "string" || !/^https?:\/\//.test(row.source)) problems.push("the row has no source URL");
+
+  for (const field of ["providers", "withTransfer", "income7dCounted", "income7dNaive"]) {
+    if (!isFiniteNumber(row[field])) problems.push(`\`${field}\` is not a finite number`);
+  }
+
+  if (!Array.isArray(row.excludedProviders)) {
+    problems.push("`excludedProviders` is not an array");
+    return problems;
+  }
+  if (row.excludedProviders.length === 0) {
+    problems.push("no host is excluded, so the aggregate cannot be the counted figure");
+  }
+
+  let excludedUsd = 0;
+  for (const [index, provider] of row.excludedProviders.entries()) {
+    if (typeof provider?.host !== "string" || provider.host.length === 0) {
+      problems.push(`excludedProviders[${index}] has no host`);
+    }
+    if (!isFiniteNumber(provider?.income7dUsd)) {
+      problems.push(`excludedProviders[${index}] has no finite income7dUsd`);
+    } else {
+      excludedUsd += provider.income7dUsd;
+    }
+  }
+
+  if (
+    isFiniteNumber(row.income7dCounted) &&
+    isFiniteNumber(row.income7dNaive) &&
+    row.income7dCounted === row.income7dNaive
+  ) {
+    problems.push(
+      "income7dCounted equals income7dNaive — the outlier was not excluded, so the published total is the naive sum",
+    );
+  }
+
+  if (isFiniteNumber(row.income7dNaive) && isFiniteNumber(row.income7dCounted) && excludedUsd > 0) {
+    const residual = row.income7dNaive - row.income7dCounted - excludedUsd;
+    if (Math.abs(residual) > MAX_RESIDUAL_USD) {
+      problems.push(
+        `counted + excluded is ${Math.abs(residual).toLocaleString("en-US")} USD away from naive (tolerance ${MAX_RESIDUAL_USD}) — the sum is inconsistent`,
+      );
+    }
+  }
+
+  if (isFiniteNumber(row.providers) && row.providers <= 0) problems.push("`providers` is not a positive count");
+  if (isFiniteNumber(row.providers) && isFiniteNumber(row.withTransfer) && row.withTransfer > row.providers) {
+    problems.push("`withTransfer` exceeds `providers`");
+  }
+
+  const top10 = row.concentration?.top10Share;
+  if (!isFiniteNumber(top10) || top10 < 0 || top10 > 1) problems.push("`concentration.top10Share` is not a share in [0,1]");
+
+  return problems;
+}
+
+/**
+ * The committed JSON: the four supply/demand figures, the excluded host, the rule, the source and its date.
+ *
+ * Deterministic apart from `generatedAt`, which the check strips before comparing so a clean run does not
+ * go red merely because time passed. Every derived number is recorded as a ratio *and* the page formats it;
+ * the test asserts the formatted value, not a second transcription of it.
+ */
+export function deriveObservatory(row) {
+  const excluded = row.excludedProviders.map((provider) => ({
+    host: provider.host,
+    income7dUsd: provider.income7dUsd,
+  }));
+  const excludedUsd = excluded.reduce((sum, provider) => sum + provider.income7dUsd, 0);
+  const residual = row.income7dNaive - row.income7dCounted - excludedUsd;
+
+  return {
+    schema: 1,
+    at: row.at,
+    window: row.window ?? null,
+    source: row.source,
+    providers: row.providers,
+    withTransfer: row.withTransfer,
+    withTransferShare: row.withTransfer / row.providers,
+    top10Share: row.concentration.top10Share,
+    median: {
+      value: null,
+      reason: MEDIAN_UNKNOWN_REASON,
+    },
+    income: {
+      countedUsd: row.income7dCounted,
+      naiveUsd: row.income7dNaive,
+      excludedUsd,
+      unattributedUsd: residual,
+      residualReason: residual === 0 ? null : RESIDUAL_REASON,
+      excluded,
+      outlierCutUsd: row.outlierCutUsd ?? null,
+      rule: OUTLIER_RULE,
+      definitions: row.definitions ?? null,
+    },
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+/** One decimal place, the precision the page and the tests share. */
+export function formatShare(share) {
+  return `${(share * 100).toFixed(1)}%`;
+}

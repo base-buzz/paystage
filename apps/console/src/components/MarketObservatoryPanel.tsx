@@ -1,0 +1,129 @@
+import type { CSSProperties } from "react";
+import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
+
+/**
+ * The supply/demand block beside the catalogue panel (#579, #581).
+ *
+ * Four published figures, and the honesty is in the edges:
+ *
+ * - **Providers, with a transfer, top-10 share** come from the committed observatory row. The percentage is
+ *   derived from the counts here, so a reader can reproduce 74.7% from 3,791 / 5,073.
+ * - **The median is `unknown`, not a number.** The series records totals and a concentration share, not a
+ *   percentile; quoting one from a research note would publish a figure the committed bytes cannot
+ *   reproduce. The tile says so with the reason.
+ * - **The aggregate excludes a named host.** `api.cleave.fi` is displayed in full but left out of the counted
+ *   sum, because it is above the >100×-median-of-top-20 rule. The naive total is shown beside the counted one.
+ * - **The parts do not add up to the dollar.** The row leaves $1 unattributed. The block prints the residual
+ *   in the identity rather than letting a reader discover it, and names the cause as unknown.
+ */
+
+export type MarketObservatorySnapshot = {
+  at: string;
+  source: string;
+  providers: number;
+  withTransfer: number;
+  withTransferShare: number;
+  top10Share: number;
+  median: { value: number | null; reason: string };
+  income: {
+    countedUsd: number;
+    naiveUsd: number;
+    excludedUsd: number;
+    unattributedUsd: number;
+    residualReason: string | null;
+    excluded: { host: string; income7dUsd: number }[];
+    outlierCutUsd: number | null;
+    rule: string;
+  };
+};
+
+const SNAPSHOT = SNAPSHOT_JSON as MarketObservatorySnapshot;
+
+const LABEL_STYLE: CSSProperties = {
+  fontSize: 11,
+  opacity: 0.55,
+  textTransform: "uppercase",
+  letterSpacing: "0.08em",
+};
+
+const usd = (value: number) => `$${value.toLocaleString("en-US")}`;
+const share = (value: number) => `${(value * 100).toFixed(1)}%`;
+
+export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: MarketObservatorySnapshot }) {
+  const { income } = snapshot;
+  const identity = `${usd(income.countedUsd)} counted + ${usd(income.excludedUsd)} excluded + ${usd(income.unattributedUsd)} unattributed = ${usd(income.naiveUsd)} naive`;
+
+  return (
+    <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid rgba(128,128,128,0.25)" }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between" }}>
+        <h3 style={{ fontSize: 13, margin: 0, textTransform: "uppercase", letterSpacing: "0.08em", opacity: 0.65 }}>
+          Supply and demand · {snapshot.at}
+        </h3>
+        <span style={{ fontSize: 11.5, opacity: 0.55 }}>
+          source <code style={{ fontSize: 11 }}>{snapshot.source}</code>, read {snapshot.at}
+        </span>
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gap: 16,
+          marginTop: 12,
+        }}
+      >
+        <div>
+          <div style={LABEL_STYLE}>Providers listed</div>
+          <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>{snapshot.providers.toLocaleString("en-US")}</div>
+        </div>
+        <div>
+          <div style={LABEL_STYLE}>With a transfer · 7 days</div>
+          <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>
+            {snapshot.withTransfer.toLocaleString("en-US")}{" "}
+            <span style={{ fontSize: 15, fontWeight: 500, opacity: 0.75 }}>({share(snapshot.withTransferShare)})</span>
+          </div>
+        </div>
+        <div>
+          <div style={LABEL_STYLE}>Top-10 share</div>
+          <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>{share(snapshot.top10Share)}</div>
+        </div>
+        <div>
+          <div style={LABEL_STYLE}>Median</div>
+          {/*
+            `unknown` is the published answer, not a placeholder. If `value` ever becomes a number this branch
+            still refuses to print it until the row actually carries a percentile — the reason sentence is the
+            evidence for the blank.
+          */}
+          <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>unknown</div>
+          <div style={{ fontSize: 11.5, opacity: 0.6, lineHeight: 1.45, marginTop: 2 }}>
+            not published — {snapshot.median.reason}
+          </div>
+        </div>
+      </div>
+
+      <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
+        <strong>Income, 7 days.</strong> <strong>{usd(income.countedUsd)}</strong> counted of a naive{" "}
+        <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
+        {income.excluded.map((provider) => (
+          <span key={provider.host}>
+            <code style={{ fontSize: 12 }}>{provider.host}</code> at <strong>{usd(provider.income7dUsd)}</strong>
+            {income.excluded.length > 1 ? "; " : ""}
+          </span>
+        ))}
+        . {income.rule}
+      </p>
+
+      <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }}>
+        <strong>The parts do not balance to the dollar:</strong> {identity}.{" "}
+        {income.unattributedUsd !== 0 ? (
+          <>
+            <strong>{usd(income.unattributedUsd)} unattributed</strong>
+            {income.residualReason ? ` — ${income.residualReason}` : "."}
+          </>
+        ) : (
+          "No residual: counted + excluded equals the naive total."
+        )}
+      </p>
+    </div>
+  );
+}

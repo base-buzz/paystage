@@ -20,6 +20,7 @@ const PAYER_ALERT = PAYER_ALERT_JSON as {
 import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { supplyMethodSentence } from "@/lib/census-method";
 import { MarketSupplyPanel } from "@/components/MarketSupplyPanel";
+import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
 import { groupByChannel } from "@/lib/channel-counts";
@@ -517,6 +518,13 @@ export default async function LabPage() {
         </p>
 
         <MarketSupplyPanel rows={supplyMarket.rows} reason={supplyMarket.reason} />
+
+        {/*
+          #579/#581: the committed observatory row beside the catalogue panel. It is the only block on the page
+          whose numbers do not come from the database, so it names its source and date, the excluded host and the
+          $1 residual the row leaves — and it publishes the median as `unknown`, because the row has no percentile.
+        */}
+        <MarketObservatoryPanel />
 
         {/*
           The categories the market itself uses, with the caveat attached to them rather than in a footnote.

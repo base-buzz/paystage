@@ -131,6 +131,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #480: `/mocks/index.json` is generated from the page's own data. A hand edit, a missing image, a fifth frame
        or a card chip more mature than its frames is red here, not in a review. */
     "gen-payer-alert.mjs --check",
+    /* #579/#581: /lab publishes the observatory row's four supply/demand figures. A snapshot that drifts from the
+       committed source row, or a row whose counted total collapses back to the naive sum, is red here. */
+    "gen-market-observatory.mjs --check",
     "check-mocks-index.mjs",
     /* #482: `/lab/mesh` renders a committed snapshot. A missing latest.json, a row without a tx, a
        filename/window mismatch, or aggregates that stop summing to the rows is red here. */
@@ -226,6 +229,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
+  runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).
@@ -367,6 +372,8 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
+  run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
@@ -401,6 +408,9 @@ try {
     "check-brand-assets.mjs",
     "check-brand-commands.mjs",
     "gen-payer-alert.mjs --check",
+    /* #579/#581: /lab publishes the observatory row's four supply/demand figures. A snapshot that drifts from the
+       committed source row, or a row whose counted total collapses back to the naive sum, is red here. */
+    "gen-market-observatory.mjs --check",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length
