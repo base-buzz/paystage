@@ -71,6 +71,16 @@ test("negative: a counted total equal to the naive total fails the row guard", (
   );
 });
 
+test("negative: a residual wider than the stated tolerance fails the guard", () => {
+  const doctored = structuredClone(row);
+  doctored.income7dNaive += 10;
+  const problems = rowProblems(doctored);
+  assert.ok(
+    problems.some((problem) => /away from naive/.test(problem)),
+    `expected the widened-gap guard to fire, got: ${problems.join("; ")}`,
+  );
+});
+
 test("negative: --check exits 10 on a row whose counted total equals the naive total", () => {
   const dir = mkdtempSync(join(tmpdir(), "market-observatory-"));
   try {

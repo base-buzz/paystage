@@ -24,6 +24,7 @@ export type MarketObservatorySnapshot = {
   withTransfer: number;
   withTransferShare: number;
   top10Share: number;
+  /** No percentile over the provider rows exists in the series, so the published median is null. */
   median: { value: number | null; reason: string };
   income: {
     countedUsd: number;
@@ -90,9 +91,9 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         <div>
           <div style={LABEL_STYLE}>Median</div>
           {/*
-            `unknown` is the published answer, not a placeholder. If `value` ever becomes a number this branch
-            still refuses to print it until the row actually carries a percentile — the reason sentence is the
-            evidence for the blank.
+            `unknown` is the published answer, not a placeholder. The row carries no percentile over its provider
+            rows; if `value` ever becomes a number this branch still refuses to print it until the source does,
+            and the reason sentence is the evidence for the blank.
           */}
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>unknown</div>
           <div style={{ fontSize: 11.5, opacity: 0.6, lineHeight: 1.45, marginTop: 2 }}>
