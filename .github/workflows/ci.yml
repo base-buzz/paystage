@@ -81,9 +81,15 @@ jobs:
       # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
       - run: node scripts/derive-census.mjs
       - run: node --test scripts/derive-census.test.mjs
+      # #312: the /lab follow-through snapshot is derived from the dated probe JSON; a hand edit or a stale
+      # copy fails here rather than publishing a distribution the transcript does not support.
+      - run: node scripts/derive-agent-followthrough.mjs --check
       # #466: one fixture per price shape, and a challenge whose price matches no shape must stay unknown, not become
       # a number. The fixtures are committed, so this runs without the ops volume.
       - run: node --test scripts/price-shape.test.mjs
+      # #312: what an agent does after the verdict, classified from the stored transcript. The fixtures pin
+      # the five outcomes and keep an unexpected verdict out of them.
+      - run: node --test scripts/agent-outcome.test.mjs
       # #490: the pricing page's incoming-payment counts must be the committed classifier snapshot, and every
       # transfer in it must be classified against the published ours-list. No network: the snapshot is committed.
       - run: node scripts/check-payments-incoming.mjs

@@ -133,6 +133,9 @@ if (reason === null) {
     "check-soak-mesh.mjs",
     /* #498: the census page's figures are derived from the raw rows, not trusted from a JSON copy. */
     "derive-census.mjs",
+    /* #312: /lab renders the follow-through snapshot derived from the dated probe JSON — a hand-edited or
+       stale snapshot would print a distribution the evidence does not support. */
+    "derive-agent-followthrough.mjs --check",
     /* #457: the kit's geometry, the generated sizes, the zero-byte class of failure, and — since the mark change —
        the freshness ledger: every asset is hashed against its masters, so a half-run `brand:rebuild` is red here. */
     "check-brand-assets.mjs",
@@ -196,6 +199,9 @@ if (reason === null) {
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
+  /* #312: the probe's follow-through classifier is five rules over a stored transcript. A rule change that
+     mislabels a refusal as compliance would ship as a public number, so the fixtures run in the fast pass. */
+  runFast("test scripts/agent-outcome", "node", ["--test", "scripts/agent-outcome.test.mjs"], ROOT);
   /**
    * #552: the decision log stopped taking rows for hours and nothing was red. The live check reads the events table,
    * so it cannot gate here — but the rule that makes it fail (a 20-minute off-peak ceiling, stale exits 10, unreadable

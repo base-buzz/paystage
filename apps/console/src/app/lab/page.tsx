@@ -9,6 +9,7 @@ import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { supplyMethodSentence } from "@/lib/census-method";
 import { MarketSupplyPanel } from "@/components/MarketSupplyPanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
+import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
 import { groupByChannel } from "@/lib/channel-counts";
 import { buildDemandView, type MarketDemandRow, type MarketSupplyRow } from "@/lib/market-demand";
 import { buildMarketSeries } from "@/lib/market-series";
@@ -850,6 +851,11 @@ export default async function LabPage() {
                 ) : null}
               </>
             )}
+
+            {/* #312: the verdict is only half the measurement — this is what the agent did next. It renders
+                from the committed probe snapshot even when probe_runs cannot be read, so the evidence does
+                not disappear with the database. */}
+            {p.id === "decision" ? <AgentFollowthroughPanel /> : null}
           </section>
         );
       })}
