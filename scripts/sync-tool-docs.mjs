@@ -53,6 +53,7 @@ const PACKAGE_ROLES = {
   "@paystage/mcp": "umbrella MCP server — start here",
   "@paystage/preflight": "x402 payment preflight (the evaluator)",
   "@paystage/x402-guard": "policy gate for x402 clients, before the wallet signs",
+  "@paystage/agentkit-provider": "the same gate inside Coinbase AgentKit, whose default client has no injection seam",
   "@paystage/ai-sdk": "the same gate as Vercel AI SDK tools",
   "@paystage/auth-watch": "outstanding ERC-20 / Permit2 / EIP-3009 authorisations",
   "@paystage/velocity": "rate and spend-pattern checks",
