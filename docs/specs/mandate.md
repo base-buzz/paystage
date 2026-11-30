@@ -208,7 +208,7 @@ trust the pass. Offline verification of a mandate you were handed does not depen
 ## What a verified mandate does not prove
 
 A verified mandate does not prove that the seller will deliver, that the caps are enforced on-chain
-(#437), or that the holder of the key is the person you think.
+([#437](session-key-account.md)), or that the holder of the key is the person you think.
 
 It also does not prove that the agent has actually spent less than the window (the evaluator needs a
 spend history you supply), that the mandate was issued by a legal entity behind `principal`, or that
