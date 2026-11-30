@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { healthRoutes } from "./routes/health.js";
 import { createEvaluateRoutes } from "./routes/evaluate.js";
+import { intel402Routes } from "./routes/intel402.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
@@ -706,6 +707,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   }
 
   app.route("/", createEvaluateRoutes({ mandateSource }));
+  app.route("/", intel402Routes);
 
   // Remote MCP endpoint. Mounted outside the payment gate on purpose: the gate protects the
   // *evaluation* service, and an MCP client that cannot complete an x402 handshake still
