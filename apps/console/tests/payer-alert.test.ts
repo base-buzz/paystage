@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import snapshot from "@/lib/payer-alert.generated.json";
+import snapshotJson from "@/lib/payer-alert.generated.json";
+
+/** Same declaration as the page: the generated file's `external` narrows to null, but the other state must still be assertable. */
+const snapshot = snapshotJson as {
+  state: "unknown" | "none" | "external";
+  lastCheckedAt: string | null;
+  knownPayers: number | null;
+  external: { payer: string; amount: string; tool: string; ts: string } | null;
+};
 
 /**
  * #561: the page renders three states and must never invent the reassuring one.
