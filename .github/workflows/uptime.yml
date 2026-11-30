@@ -55,6 +55,33 @@ jobs:
           '
         continue-on-error: true
 
+      # The pages, read the way a stranger reads them.
+      #
+      # `uptime-probe` answers "does it return 200?" and `mcp-canary` answers "does the protocol work?". Neither reads the page:
+      # on 2026-12-01 `/lab` returned 200 while printing `15538 ×null` and `rank undefined undefined`, and `/status` 404'd from
+      # the site navigation. A customer sees the rendered text, so the rendered text is what this asserts.
+      - name: Read the public pages
+        id: pages
+        run: |
+          set +e
+          node scripts/check-live-pages.mjs --json > pages.json
+          rc=$?
+          echo "exit=$rc" >> "$GITHUB_OUTPUT"
+          node -e '
+            const d = require("./pages.json");
+            const broken = d.results.filter((r) => !r.ok);
+            const lines = broken.map((r) => `| **FAIL** | ${r.url} | ${r.status} | ${r.problems.join("; ")} |`);
+            console.log("## Public pages\n");
+            console.log("checked " + d.checked + ", broken " + d.broken + "\n");
+            if (broken.length) {
+              console.log("| | url | status | problems |");
+              console.log("|---|---|---|---|");
+              console.log(lines.join("\n"));
+              require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, ["## Public pages", "", ...lines].join("\n") + "\n");
+            }
+          '
+          exit $rc
+
       # The protocol assertions the HTTP probe cannot make (#325).
       #
       # uptime-probe checks reachability; it cannot tell a working endpoint from one that answers 200 with an empty tool list. `mcp-canary` speaks the real protocol over Streamable

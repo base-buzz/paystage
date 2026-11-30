@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   applicationName: brand.name,
   robots: { index: true, follow: true },
   alternates: { canonical: view.homepage },
-  icons: { icon: "/pass/icon-2x.png", apple: "/pass/icon-3x.png" },
+  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }, { url: "/pass/icon-2x.png", sizes: "64x64" }], apple: "/pass/icon-3x.png" },
   openGraph: {
     type: "website",
     url: view.homepage,
