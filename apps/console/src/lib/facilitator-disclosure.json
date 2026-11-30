@@ -1,0 +1,13 @@
+{
+  "readOn": "2026-12-01",
+  "source": "ops/docs/research/r8-facilitator-terms.md",
+  "claim": "not published on the page a buyer lands on",
+  "rows": [
+    { "name": "PayAI", "fee": "published", "feeNote": "per settlement, gas + 30%, live rate table", "latency": "not published", "uptime": "not published", "verifier": "not published" },
+    { "name": "OpenFacilitator", "fee": "published", "feeNote": "\"free\", open source, no account, no rate limit", "latency": "not published", "uptime": "not published", "verifier": "not published" },
+    { "name": "Coinbase CDP", "fee": "not published", "feeNote": "the documented facilitator URL returns 404", "latency": "not published", "uptime": "not published", "verifier": "not published" },
+    { "name": "FluxA", "fee": "not published", "feeNote": "site is a JavaScript shell; nothing server-rendered", "latency": "not published", "uptime": "not published", "verifier": "not published" },
+    { "name": "Meridian", "fee": "not published", "feeNote": "presents as a trading venue, not a facilitator page", "latency": "not published", "uptime": "not published", "verifier": "not published" },
+    { "name": "Ultravioleta", "fee": "unknown", "feeNote": "not located in this pass", "latency": "unknown", "uptime": "unknown", "verifier": "unknown" }
+  ]
+}

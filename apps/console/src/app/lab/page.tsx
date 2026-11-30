@@ -20,6 +20,7 @@ const PAYER_ALERT = PAYER_ALERT_JSON as {
 import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { supplyMethodSentence } from "@/lib/census-method";
 import { MarketSupplyPanel } from "@/components/MarketSupplyPanel";
+import { FacilitatorDisclosurePanel } from "@/components/FacilitatorDisclosurePanel";
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
@@ -518,6 +519,8 @@ export default async function LabPage() {
         </p>
 
         <MarketSupplyPanel rows={supplyMarket.rows} reason={supplyMarket.reason} />
+
+        <FacilitatorDisclosurePanel />
 
         {/*
           #579/#581: the committed observatory row beside the catalogue panel. It is the only block on the page
