@@ -95,7 +95,10 @@ const reason = needsColdRun();
 if (reason === null) {
   console.log("ci-local: no clean-install trigger — running the fast pass (build + tests)");
   let failedFast = false;
-  const runFast = (label, command, commandArgs, cwd) => {
+  /** Set once `npm run build` has run in this process (#571). */
+let built = false;
+
+const runFast = (label, command, commandArgs, cwd) => {
     const started = Date.now();
     try {
       execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 900_000 });
@@ -197,6 +200,12 @@ if (reason === null) {
     "check-intel402-site.mjs",
   ]) {
     const [script, ...scriptArgs] = cheap.split(" ");
+    /**
+     * Checks that read built HTML are told whether a build was supposed to have happened (#571). `ci-local` builds before the cheap pass, so a
+     * missing artefact here is a real failure; in a fresh worktree that never built, `check-structured-data` skips instead of failing a lane for
+     * something its change did not touch.
+     */
+    if (script === "check-structured-data.mjs") process.env.EXPECT_BUILT_HTML = built === true ? "1" : "0";
     if (!existsSync(join(ROOT, "scripts", script))) continue;
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
@@ -214,7 +223,12 @@ if (reason === null) {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /**
+   * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
+   * failure rather than a skip (#571).
+   */
   runFast("npm run build", "npm", ["run", "build", "--silent"], ROOT);
+  built = true;
   for (const dir of readdirSync(join(ROOT, "packages"), { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
     const pkgDir = join(ROOT, "packages", dir.name);

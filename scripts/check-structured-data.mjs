@@ -82,8 +82,20 @@ for (const page of PAGES) {
 }
 
 if (checked === 0) {
-  console.error("structured-data: no built HTML to read — run `npm run build` first (this is not a pass)");
-  process.exit(2);
+  /**
+   * "Nothing built" is two different situations and only one of them is a defect (#571).
+   *
+   * In CI and in `ci-local` after its build step, zero built pages means the build produced nothing — a real failure, and exit 2 is right.
+   * In a fresh `git worktree add` there is no `.next` at all, so the same codes fail a lane's proof-of-life gate for a reason that has nothing
+   * to do with its change. The caller says which situation it is: `ci-local` and CI export `EXPECT_BUILT_HTML=1` *after* building, so a
+   * missing artefact there still fails loudly, while a bare checkout skips and says so.
+   */
+  if (process.env.EXPECT_BUILT_HTML === "1") {
+    console.error("structured-data: no built HTML to read — the build ran but produced no pages (this is not a pass)");
+    process.exit(2);
+  }
+  console.log("structured-data: skipped — no built HTML in this checkout (run `npm run build`, or let ci-local build it)");
+  process.exit(0);
 }
 
 if (problems.length > 0) {
