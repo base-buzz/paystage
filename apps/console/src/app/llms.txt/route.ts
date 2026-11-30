@@ -179,6 +179,8 @@ An agent that reads only the API misses the pages a person reads. These are cano
 - https://paystage.xyz/docs — quickstart: evaluate, the hosted endpoint, verify a receipt
 - https://paystage.xyz/pricing — 0.002 USDC per hosted evaluation, and the free self-hosted path
 - https://vouchguard.app — the reference instance: a wallet pass carrying an SME's agent limits, plus the MIT brand pack to fork it
+- https://402board.com — 402board: x402 sellers ranked by attributed settlements on Base mainnet, with the method stated on the page
+- https://intel402.xyz — intelligence about x402 sellers, sold one question at a time
 
 ## Links
 
