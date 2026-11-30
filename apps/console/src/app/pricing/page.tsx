@@ -153,6 +153,53 @@ export default function PricingPage() {
         </p>
       </section>
 
+      {/*
+        Three caps that get confused with each other (#583). Each belongs to somebody different, and a reader deciding what to set needs all three
+        plus who says so. Every number here is quoted from the source named beside it, with the date it was read — a cap written from memory is how
+        the off-peak rule ended up backwards.
+      */}
+      <section className="mt-10">
+        <h2 className="text-base font-semibold text-ink">The three caps, and whose they are</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/80">
+          None of these is a recommendation dressed as a limit. Each is a different thing, set by a different party:
+        </p>
+        <dl className="mt-4 grid gap-3 text-sm">
+          <div className="rounded-lg border border-ink/10 p-4">
+            <dt className="font-medium text-ink">0.05 USDC — our examples</dt>
+            <dd className="mt-1 text-ink/70">
+              The <code className="rounded bg-ink/5 px-1 py-0.5">max_amount</code> in the guard&apos;s README and the starter is 0.05 USDC: a policy
+              an integrator writes for a loop of sub-cent calls, not a default the library applies. A policy without{" "}
+              <code className="rounded bg-ink/5 px-1 py-0.5">max_amount</code> is invalid — there is no silent fallback, because a cap nobody chose
+              is a cap nobody can defend.
+            </dd>
+          </div>
+          <div className="rounded-lg border border-ink/10 p-4">
+            <dt className="font-medium text-ink">$1.00 — the x402 client&apos;s own spend control</dt>
+            <dd className="mt-1 text-ink/70">
+              <code className="rounded bg-ink/5 px-1 py-0.5">@x402/core</code> declares{" "}
+              <code className="rounded bg-ink/5 px-1 py-0.5">DEFAULT_MAX_AMOUNT_PER_PAYMENT = &quot;$1&quot;</code> in{" "}
+              <code className="rounded bg-ink/5 px-1 py-0.5">dist/cjs/client/index.js:174</code> (read 2026-11-30). It applies to the client whether
+              or not our guard is attached, so a policy above $1 does not raise it — it only stops our check from adding a second, looser opinion.
+            </dd>
+          </div>
+          <div className="rounded-lg border border-ink/10 p-4">
+            <dt className="font-medium text-ink">5 USDC — the protocol&apos;s per-payment ceiling</dt>
+            <dd className="mt-1 text-ink/70">
+              Coinbase&apos;s x402 documentation caps a single payment at 5 USDC (read 2026-11-30). That is the ceiling, not a default: nothing about
+              it makes a $4 policy sensible for a 0.2¢ call.
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-3 text-sm leading-relaxed text-ink/80">
+          <strong>What we set for ourselves:</strong> the hosted evaluation is {<span>0.002</span>} USDC per call, and our own loadgen runs under the
+          published 30-day cap below. If you are choosing a number for your agent, pick it from what the calls cost — ours is written in{" "}
+          <a href="https://github.com/base-buzz/paystage/blob/main/packages/x402-guard/README.md" className="text-deep hover:underline">
+            the guard&apos;s README
+          </a>
+          , not inherited from any of the three above.
+        </p>
+      </section>
+
       <p className="mt-10 text-sm text-ink/60">
         The SM E-facing side is free while it is in build — see{" "}
         <a href="https://vouchguard.app/pricing" className="text-deep hover:underline">
