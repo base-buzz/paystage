@@ -22,6 +22,7 @@ import { supplyMethodSentence } from "@/lib/census-method";
 import { MarketSupplyPanel } from "@/components/MarketSupplyPanel";
 import { FacilitatorDisclosurePanel } from "@/components/FacilitatorDisclosurePanel";
 import { DiscoverySharesPanel } from "@/components/DiscoverySharesPanel";
+import { HeaderClientsPanel } from "@/components/HeaderClientsPanel";
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
@@ -524,6 +525,8 @@ export default async function LabPage() {
         <FacilitatorDisclosurePanel />
 
         <DiscoverySharesPanel />
+
+        <HeaderClientsPanel />
 
         {/*
           #579/#581: the committed observatory row beside the catalogue panel. It is the only block on the page
