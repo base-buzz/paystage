@@ -1,0 +1,61 @@
+{
+  "name": "@paystage/agentkit-provider",
+  "version": "0.1.0",
+  "description": "Guarded x402 action provider for @coinbase/agentkit: the same payment actions, with PayStage's payment gate attached to the x402Client AgentKit builds — so a payment the policy refuses is never signed.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/base-buzz/paystage.git",
+    "directory": "packages/agentkit-provider"
+  },
+  "homepage": "https://paystage.xyz/x402-guard",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md",
+    "UPSTREAM-OFFER.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@paystage/x402-guarded-client": "0.1.0"
+  },
+  "peerDependencies": {
+    "@coinbase/agentkit": ">=0.10.4"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.12"
+  },
+  "keywords": [
+    "paystage",
+    "agentkit",
+    "coinbase",
+    "x402",
+    "agent-payments",
+    "payment-safety",
+    "fail-closed",
+    "spend-limit",
+    "guard",
+    "action-provider"
+  ],
+  "peerDependenciesMeta": {
+    "@coinbase/agentkit": {
+      "optional": true
+    }
+  }
+}
