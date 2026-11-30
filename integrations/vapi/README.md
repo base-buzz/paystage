@@ -20,9 +20,20 @@ Step 3 is the point. A refusal that happens after `payRequest` has signed is a l
 We do not fork vAPI, do not monkey-patch `payRequest`, and do not claim their cap is wrong — a cap and a payee policy answer different
 questions, and both are worth having. The adapter is additive: it sits in front of their call.
 
-## Status
+## Status: shipped
 
-- **written:** this note and the seam, read from their source at v0.16.0.
-- **next:** `gate.mjs` (the wrapper), and a demo against a local 402 server with a drainer payee proving **no `payRequest` call** on
-  `do_not_pay`. The demo needs no wallet and no chain: the assertion is that the wrapper returns the refusal and never reaches the payment
-  function.
+`gate.mjs` is the wrapper, and `gate.test.mjs` proves the claim without a wallet, a chain or a network:
+
+| test | assertion |
+|---|---|
+| drainer payee, `do_not_pay` | `refused: true`, reasons carried, **`pay()` called 0 times** |
+| `review` | also refuses (`review_requires_operator`) — vAPI has no prompt channel, so allowing it would turn a gate into a log |
+| `pay` | reaches the payment function exactly once |
+| non-402 response | passed through untouched, nothing paid |
+
+```
+node --test integrations/vapi/gate.test.mjs
+```
+
+The evaluator is **injected**, not imported, so this file has no build dependency and the test needs nothing installed. Wire it to
+`@paystage/preflight`'s `evaluatePayment` in a real integration.
