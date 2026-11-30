@@ -130,5 +130,9 @@ went last, inside the `vitest` 5 upgrade.
 | `c8f2438` | hosted `vitest` 2.1.9 → 5.1.2, which brings `vite` 7.3.8, `@vitest/mocker` 5.1.2, `esbuild` 0.28.2 and removes `tinypool`; `vite` and `@types/node` ^22 declared to satisfy vitest 5's peers; `@cloudflare/workers-types` ^4 → ^5.20261104.1 to match wrangler 4.158's optional peer | hosted: 354 tests pass, `tsc --noEmit` clean, `npm audit` reduced to the zod chain |
 | final doc commit | decisions above | `node scripts/ci-local.mjs` (see below) |
 
-**ci-local:** run once at the end of this pass; result recorded in the commit message and in
-the row report.
+**ci-local:** run once at the end of this pass on commit `9551d34` (the commit that adds this
+line is docs-only). Last line:
+
+```
+ci-local: clean install, build, tests and checks all pass — CI should go green.
+```
