@@ -178,6 +178,10 @@ $0.002 per call, the same order as the calls around it — so the gate is one mo
 
 A refusal costs nothing; a loop that pays a drainer costs every iteration.
 
+**Already using a client?** The three we have gated — vAPI, Coinbase AgentKit and the clawrouter LLM router — each had a seam that existed and was wired for
+spending rather than for a rule about who gets paid. [docs/integrations.md](docs/integrations.md) shows the file and line for each, the wrapper we built,
+and the two questions that decide whether your client can be gated at all.
+
 ## Quick start
 
 ```bash
