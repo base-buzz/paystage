@@ -48,3 +48,35 @@ project its credibility the first time it is checked.
 - `x402-payee-guard` 0.1.3 — PyPI JSON API (`pypi.org/pypi/x402-payee-guard/json`), published 2026-11-30T02:57:50Z, README text as shipped.
 - Market median — `apps/console/src/lib/census.generated.json`, `supply.medianAskUsdc = 0.005`, measured 2026-11-29T23:31:04Z over snapshot
   `2026-11-29.json`.
+
+## Added 2026-11-30, from their source rather than their README
+
+`x402-payee-guard` 0.1.3 sdist (`x402_payee_guard-0.1.3.tar.gz`, sha256 fetched from the PyPI JSON API), `src/x402_payee_guard/guard.py`:
+
+```python
+# :131
+on_error: str = "allow",
+
+# :177-185  — the decision
+def _allowed(self, v: Verdict) -> bool:
+    if v.verdict == DO_NOT_PAY:
+        return False
+    if v.verdict == INCOMPLETE:
+        return self.on_incomplete == "allow"
+    if v.verdict == ERROR:
+        return self.on_error == "allow"
+    return True
+```
+
+So the README's `on_error="allow"` is not documentation drift — it is **the constructor default**, and an error on their lookup returns `True` from the
+decision function. Two consequences worth stating precisely:
+
+- **Their guard pays on a lookup error.** If their API is down, rate-limited, or slow past its timeout, the payment proceeds. Ours refuses — an
+  undecided challenge is `review`, not a pass.
+- **`incomplete` is separate and also defaults to its own setting**, so a partial answer (some checks answered, some did not) is judged by
+  `on_incomplete` rather than by `on_error`. A reader tuning one and not the other leaves half the failure surface open.
+
+The licence (`LICENSE` in the sdist) is the standard text; the package metadata declares no `license` field, which is why the table above says nothing
+about it. That is a packaging gap on their side, not a legal conclusion on ours.
+
+**Still `unknown`:** coverage. Nothing here compares their monitoring to our lists, and this addition does not either.
