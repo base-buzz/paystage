@@ -46,8 +46,15 @@ const serialise = (o) => `${JSON.stringify(o, null, 2)}\n`;
 if (CHECK) {
   if (!existsSync(OUT)) { console.error("payer-alert: the generated file is missing — run without --check"); process.exit(10); }
   const prev = JSON.parse(readFileSync(OUT, "utf8"));
-  const same = prev.state === snapshot.state && prev.lastCheckedAt === snapshot.lastCheckedAt && JSON.stringify(prev.external) === JSON.stringify(snapshot.external);
-  if (!same) { console.error(`payer-alert: out of step — committed ${prev.state}/${prev.lastCheckedAt ?? "never"}, ops ${snapshot.state}/${snapshot.lastCheckedAt ?? "never"}`); process.exit(10); }
+  /**
+   * Compare the **state**, not the clock (#559 follow-up).
+   *
+   * The detector runs hourly, so `lastCheckedAt` is stale within the hour and a check that compared it went red on a clean tree every time a
+   * dependency bump was tested — the lane that upgraded vitest hit it, and confirmed the same failure on a pristine `origin/main`. A gate
+   * that fails because a healthy hourly job ran is not a gate; it is noise that teaches people to pass `--no-verify`.
+   */
+  const same = prev.state === snapshot.state && JSON.stringify(prev.external) === JSON.stringify(snapshot.external);
+  if (!same) { console.error(`payer-alert: out of step — committed ${prev.state}, ops ${snapshot.state}`); process.exit(10); }
   console.log("payer-alert: the page's copy matches the detector's state");
   process.exit(0);
 }
