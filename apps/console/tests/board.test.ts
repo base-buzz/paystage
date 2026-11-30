@@ -108,6 +108,17 @@ describe("ranking by the last 24 hours", () => {
     expect(board.rows[0].settlements).toBe(12);
   });
 
+  it("shows the listing count but never ranks on it (#580)", () => {
+    /**
+     * beta.test has the most settlements and alpha.test has more routes. If the order ever followed listings, alpha would lead — so this asserts
+     * the two facts separately: the count is carried for display, and the order is untouched by it.
+     */
+    const listings = board.rows.map((row) => row.listings);
+    expect(listings.every((n) => typeof n === "number")).toBe(true);
+    expect(board.rows[0].host).toBe("beta.test");
+    expect(board.rows[0].settlements).toBeGreaterThan(board.rows[1].settlements);
+  });
+
   it("keeps settlements outside the window out of the row and the summary", () => {
     expect(board.rows[2].settlements).toBe(1); // gamma's 25h settlement is excluded
     expect(board.summary.settlements24h).toBe(18); // 12 + 4 + 1 + 1 unattributed

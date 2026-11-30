@@ -191,6 +191,9 @@ export function BoardTable({ board }: { board: BoardView }) {
                 <th scope="col">Price band</th>
                 <th scope="col">Settlements 24h</th>
                 <th scope="col">Buyers 24h</th>
+                <th scope="col" title="Resources advertised. Shown, never ranked on: the order is settlements in the last 24 hours.">
+                  Listings
+                </th>
                 <th scope="col">Last settlement</th>
                 <th scope="col">Status</th>
               </tr>
@@ -221,6 +224,7 @@ export function BoardTable({ board }: { board: BoardView }) {
                     ) : null}
                   </td>
                   <td className="board-num">{row.buyers}</td>
+                  <td className="board-num board-dim">{row.listings}</td>
                   <td>
                     <a className="board-tx" href={BASESCAN_TX(row.lastTx)} target="_blank" rel="noopener noreferrer">
                       {formatUtc(row.lastAt).slice(11, 19)} UTC · {formatAgo(board.now, row.lastAt)}

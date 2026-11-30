@@ -123,6 +123,11 @@ export interface BoardRow {
   status: typeof STATUS.verified | typeof STATUS.unverified;
   verifiedOn: string | null;
   heat: "HEATING UP" | "PARABOLIC" | null;
+  /**
+   * How many resources this host advertises. It is shown, never ranked on (#580): the board orders by settlements in the last 24 hours, and a
+   * listing count is a different question — a host with 200 routes and no settlement is not doing better than one with 3 and a payer.
+   */
+  listings: number;
   payees: string[];
 }
 
@@ -426,6 +431,7 @@ export function deriveBoard(settlements: Settlement[], sellers: Seller[], now: n
     verifiedOn: group.seller.verifiedOn,
     heat: heatFor(group.hourly),
     payees: group.seller.payees,
+    listings: group.seller.routes,
   }));
 
   // The king is the leader of the hour ending now; the reign is measured from the last settlement at which that
