@@ -22,6 +22,8 @@ export {
   type VerdictLike,
 } from "./hook.js";
 
+export { verdictPolicy, type PaymentPolicyLike, type PolicyDecision, type PolicyOptions } from "./policy.js";
+
 export {
   createGuardedFetch,
   guardedFetch,
