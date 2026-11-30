@@ -485,6 +485,32 @@ export const OPENAPI_DOCUMENT = {
   servers: [{ url: "https://api.paystage.xyz" }],
   paths: {
     /**
+     * The three agent-facing files (#585). They are free and static, and they are documented because `check-openapi-parity` is right: a route an
+     * agent cannot find in the document is a route that does not exist for it.
+     */
+    "/SKILL.md": {
+      get: {
+        operationId: "skillMarkdown",
+        summary: "What this server is for, as markdown",
+        description: "A single-file skill description: what the checks answer, how to call them, what they are not.",
+        responses: { "200": { description: "text/markdown", content: { "text/markdown": { schema: { type: "string" } } } } },
+      },
+    },
+    "/v1/capabilities": {
+      get: {
+        operationId: "capabilities",
+        summary: "Machine list of capabilities and prices",
+        description: "Each capability with its method, path, per-call USDC price and the question it answers.",
+        responses: {
+          "200": {
+            description: "Capability list",
+            content: { "application/json": { schema: { type: "object", additionalProperties: true } } },
+          },
+        },
+      },
+    },
+    // `/.well-known/*` is deliberately excluded from the agent route list (check-route-docs INTERNAL) and covered by its own tests.
+    /**
      * The paid-only alias (#150). It is documented as its own operation because its purpose is different — an indexer or
      * crawler probing it must see a challenge, and a caller that needs the free tier should use the canonical path.
      */

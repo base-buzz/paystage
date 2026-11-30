@@ -39,3 +39,114 @@ wellKnownRoutes.get("/.well-known/x402", (c) => {
     { "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" },
   );
 });
+
+/**
+ * The three files an agent looks for and we did not serve (#585).
+ *
+ * Of the 25 largest x402 servers, 2 publish `/SKILL.md`, 2 publish `/v1/capabilities` and 1 publishes `/.well-known/agent-registration.json` — so
+ * publishing all three is cheap differentiation, and each answers a different question:
+ *
+ *  - `/SKILL.md` — what this server is for, in the form an agent's skill loader reads;
+ *  - `/v1/capabilities` — the machine list of what it can do, with prices, so a caller can plan without a 402 round-trip;
+ *  - `/.well-known/agent-registration.json` — who the operator is and how to reach them, the file a registry fetches first.
+ *
+ * All three are static and free: they advertise, they do not vouch. A route listed here still has to answer a real 402 to be payable.
+ */
+const CAPABILITIES = [
+  {
+    id: "evaluate_mcp_payment",
+    method: "POST",
+    path: "/v1/evaluate_mcp_payment",
+    price_usdc: "0.002",
+    answers: "Does this x402 challenge belong to a payee we trust, and may this agent afford it?",
+  },
+  {
+    id: "evaluate_outstanding_auths",
+    method: "POST",
+    path: "/v1/evaluate_outstanding_auths",
+    price_usdc: "0.002",
+    answers: "Is there an outstanding ERC-20 / Permit2 / EIP-3009 authorisation that can still be drawn down?",
+  },
+  {
+    id: "mcp",
+    method: "POST",
+    path: "/mcp",
+    price_usdc: "0",
+    answers: "The same checks as MCP tools, for an agent that speaks Streamable HTTP instead of REST.",
+  },
+];
+
+const STATIC_HEADERS = { "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" } as const;
+
+wellKnownRoutes.get("/SKILL.md", (c) =>
+  c.text(
+    `# PayStage — payment safety for x402 agents
+
+Before your agent signs a payment, ask whether the payee is one it should pay. This server answers that, and answers it with a verdict rather than a score.
+
+## Use it
+
+\`\`\`bash
+curl -X POST ${BASE}/v1/evaluate_mcp_payment \\
+  -H 'content-type: application/json' \\
+  -d '{"x402Version":1,"accepts":[{"scheme":"exact","network":"eip155:8453","asset":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","amount":"10000","payTo":"0x..."}]}'
+\`\`\`
+
+The call itself is paid over x402 at **0.002 USDC**. The verdict is one of \`pay\`, \`review\` or \`do_not_pay\`, with the reasons named. A refusal costs
+nothing beyond the call.
+
+## What it is not
+
+It is not a seller directory, not a guarantee of delivery, and not advice. Coverage is published: sanctions lists, Circle USDC freezes and a known-drainer
+list, plus your own caps and allowlists.
+
+## Machine-readable
+
+- \`${BASE}/v1/capabilities\` — what this server does and what each route costs
+- \`${BASE}/.well-known/x402\` — every paid resource, for an indexer
+- \`https://paystage.xyz/llms.txt\` — the one-file summary
+- \`${BASE}/openapi.json\` — the contract
+`,
+    200,
+    { ...STATIC_HEADERS, "content-type": "text/markdown; charset=utf-8" },
+  ),
+);
+
+wellKnownRoutes.get("/v1/capabilities", (c) =>
+  c.json(
+    {
+      server: "paystage",
+      version: 1,
+      description: "Pre-payment checks for x402 agents: payee safety plus the caller's own policy.",
+      network: "eip155:8453",
+      asset: { symbol: "USDC", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 },
+      capabilities: CAPABILITIES,
+      notes: [
+        "Every paid route answers an x402 v2 challenge; prices are per call, in USDC, on Base mainnet.",
+        "A verdict is pay | review | do_not_pay with named reasons. review means a human or a stricter policy must decide.",
+        "This list is static; the contract is /openapi.json and the paid resources are /.well-known/x402.",
+      ],
+    },
+    200,
+    STATIC_HEADERS,
+  ),
+);
+
+wellKnownRoutes.get("/.well-known/agent-registration.json", (c) =>
+  c.json(
+    {
+      schema: "agent-registration/1",
+      name: "PayStage",
+      description: "Independent pre-payment checks for x402 agents — payee safety and the buyer's own policy.",
+      url: BASE,
+      documentation: `${BASE}/SKILL.md`,
+      capabilities: `${BASE}/v1/capabilities`,
+      paid_resources: `${BASE}/.well-known/x402`,
+      operator: { role: "project team", contact: `${BASE}/v1/capabilities` },
+      network: "eip155:8453",
+      note: "A registry may list these endpoints; none of them is a claim about delivery, only about what the check answers.",
+    },
+    200,
+    STATIC_HEADERS,
+  ),
+);
