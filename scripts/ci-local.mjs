@@ -194,6 +194,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-openapi-parity.mjs",
     /* #476: reads the built HTML, so it runs after the build in both passes. */
     "check-structured-data.mjs",
+    /* #572: the board host's rewrites must each have a page and every board page must be reachable — a dropped
+       line breaks 402board.com while paystage.xyz/board keeps answering 200. Static, no server. */
+    "check-board-hosts.mjs",
     /* #558: the intel402 site is plain HTML with no build step, so this checker is the only
        thing that notices a renamed page, a dead nav link or a priced page that lost the
        "not yet live" sentence. Static files only, no network. */
