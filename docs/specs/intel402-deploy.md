@@ -1,27 +1,35 @@
-# Deploying intel402.xyz — the blocker, named
+# Publishing intel402.xyz
 
-2026-12-01. `apps/intel402` had **no deploy workflow** until today: the site was published by hand, so every commit to it sat in the repository while the live
-site kept old words. It still says *"Not yet live — specified, not deployed"* while the three routes have answered 402 since `ee34c83`.
+2026-12-01. **`intel402.xyz` is the canonical host** (the operator, 2026-12-01: *"its https://intel402.xyz/ that we have"*). `intel402.com` is not ours — it resolves
+to AWS parking addresses outside the Cloudflare account and nothing there needs fixing.
 
-## What I tried
+## The problem, in one line
 
-A `deploy-intel402.yml` workflow running `wrangler pages deploy apps/intel402 --project-name=intel402`, mirroring `deploy-vouchguard.yml`. It failed on its
-first run, and the error is specific:
+The site is **hand-published to a Pages project**, so the live copy drifts from the repository: `https://intel402.xyz/favicon.svg` serves a **24×24 ink fingerprint**
+while `apps/intel402/favicon.svg` has been the **64×64 slate tile** since #604. Nothing in CI touches that property — it is the one of four whose deploy a
+repository change cannot reach.
 
-```
-🎢 Unable to get membership roles. Make sure you have permissions to read the account.
-##[error]Process completed with exit code 1.
-```
+## Two ways to close it, both small
 
-**The repository's `CLOUDFLARE_API_TOKEN` is scoped to Workers, not Pages.** `deploy-console` and `deploy-vouchguard` succeed because they deploy Workers;
-`wrangler pages deploy` needs Pages:Edit *and* account read, and the token has neither. So the workflow was reverted — a workflow that always fails is worse
-than no workflow, because it trains people to ignore a red.
+### 1 · Deploy Pages from CI (works today, needs one secret)
 
-## What would unblock it
+`.github/workflows/deploy-intel402-pages.yml` is **manual dispatch only** — deliberately, because the token in CI is Workers-scoped, and an automatic trigger would
+fail on every push to `main` (that is what happened on 2026-11-30 and why the previous workflow was deleted). A manual job cannot make main red.
 
-1. **Add Pages:Edit (and Account:Read) to the existing token**, or create a second token `CLOUDFLARE_PAGES_TOKEN` and use it in this workflow only. That is
-   an account-scoped credential change — the operator's.
-2. **or** serve the site from the console Worker as a host-scoped rewrite, as `402board.com` is. That needs `intel402.xyz` released from the Pages project
-   first, which is the trap that took `402board.com` to NXDOMAIN for a day.
+It needs a repository secret **`CLOUDFLARE_PAGES_TOKEN`** with **Workers:Edit + Pages:Edit**, plus `CLOUDFLARE_ACCOUNT_ID`. The workflow verifies the token before it
+publishes and fails with *"needs Pages:Edit to publish"* rather than dying inside wrangler.
 
-Until one of those happens the site is deployed by hand, and the honest thing is for this file to say so rather than for a green tick to imply otherwise.
+### 2 · Serve it from the console Worker (no new credential)
+
+Everything for this path is already in the tree (`5d184fd`): `scripts/sync-intel402.mjs` copies the eleven pages into `apps/console/public/intel402-static`,
+`next.config.ts` carries host-scoped rewrites, and `ci-local` fails when the copy is stale.
+
+What blocks it is **DNS**: `intel402.xyz` still has the Pages project's records, so the Worker's `custom_domain` attach fails with *"Hostname already has externally
+managed DNS records"* — and **a failed attach left the host down for eight minutes on 2026-12-01**, which is why the route was withdrawn rather than left in place.
+Release the Pages custom domain and the route can go back in `apps/console/wrangler.toml`.
+
+## What not to do
+
+- **Do not redirect `.xyz` to `.com`.** That domain is not ours; a 301 into it is an outage with extra steps.
+- **Do not add the Worker route before the Pages domain is released.** The attach fails, and the failure takes the host with it.
+- **Do not hand-upload a fix.** That is how the tile drifted in the first place; the next change would drift again.

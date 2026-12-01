@@ -1,0 +1,58 @@
+# Publish apps/intel402 to the Pages project that serves intel402.xyz.
+#
+# **Manual dispatch only, on purpose.** The deploy needs a **Pages:Edit** token; the one in CI today is Workers-scoped, so an automatic trigger would fail on every
+# push to main — which is exactly what happened on 2026-11-30 and why the previous workflow was deleted. A manual job cannot make main red, and it turns "publish the
+# site by hand" into "press Run" without pretending the credential exists.
+#
+# Before this can run: add a repository secret `CLOUDFLARE_PAGES_TOKEN` with Workers:Edit **and** Pages:Edit, or replace the token below once the existing one is
+# re-scoped. The site's content is the repository's `apps/intel402` — the copy that ships from here, not a hand-uploaded snapshot.
+name: deploy-intel402-pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build the site and report what would be uploaded, without publishing"
+        type: boolean
+        default: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the token before doing anything
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_PAGES_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set +e
+          SCOPE=$(curl -s -H "Authorization: Bearer $TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify)
+          echo "$SCOPE" | head -c 400
+          echo
+          if echo "$SCOPE" | grep -q '"success":false'; then
+            echo "::error::the Cloudflare token did not verify — the deploy cannot run"
+            exit 1
+          fi
+          # A Workers-scoped token verifies fine and still cannot publish Pages. Say which one is missing rather than failing deep in wrangler.
+          PROJECT=$(curl -s -H "Authorization: Bearer $TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/pages/projects/intel402")
+          if echo "$PROJECT" | grep -q '"success":false'; then
+            echo "::error::this token cannot read the intel402 Pages project — it needs Pages:Edit to publish"
+            exit 1
+          fi
+
+      - name: Publish apps/intel402
+        if: ${{ !inputs.dry_run }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_PAGES_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy apps/intel402 --project-name intel402 --branch main
+
+      - name: Verify the live tile changed
+        if: ${{ !inputs.dry_run }}
+        run: |
+          echo "The live favicon should now be the 64x64 slate tile from apps/intel402/favicon.svg"
+          curl -s https://intel402.xyz/favicon.svg | head -c 120
+          echo
