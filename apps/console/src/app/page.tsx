@@ -5,6 +5,7 @@ import { ChartStrip } from "@/components/ChartStrip";
 import { CopyCommand } from "@/components/CopyCommand";
 import { LogoBanner } from "@/components/LogoBanner";
 import { AgentPrompt } from "@/components/AgentPrompt";
+import { PageviewBeacon } from "@/components/PageviewBeacon";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { CadencePanel } from "@/components/CadencePanel";
 import { LiveFeed } from "@/components/LiveFeed";
@@ -185,6 +186,9 @@ export default function LandingPage() {
       </div>
       <div className="lp-grain" aria-hidden="true" />
       <ScrollReveal />
+      {/* #407: the first-party page-view count. Renders nothing, sends one beacon per load, and is inert
+          under prefers-reduced-data. The seven-day agent share is computed from the rows it writes. */}
+      <PageviewBeacon enabled={process.env.NODE_ENV !== "test"} />
         {listing ? (
         <p className="lp-hero-note" style={{ marginBottom: 12, opacity: 0.75 }}>
           {listing}
