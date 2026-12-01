@@ -2,12 +2,15 @@ import "server-only";
 
 import {
   deriveBoard,
+  deriveMarket,
   normalizeSettlements,
   sellersFromDirectory,
   type BoardView,
+  type MarketView,
   type Settlement,
   type SettlementRow,
 } from "@/lib/board-model";
+import { marketSellers } from "@/lib/listings";
 import { countRows, selectRowsStrict } from "@/lib/supabase";
 
 /**
@@ -37,6 +40,8 @@ export type BoardRead =
   | {
       ok: true;
       board: BoardView;
+      /** The market population (#598): the 5,705 listings snapshot, ranked separately from the probe tab. */
+      market: MarketView;
       /**
        * Every settlement behind `board`, newest first, from the same query. The seller pages read this so a
        * per-seller list cannot come from a second query that drifts from the board's totals.
@@ -81,10 +86,15 @@ export async function readBoard(now: number = Date.now()): Promise<BoardRead> {
   const truncated = result.rows.length >= SETTLEMENTS_LIMIT;
   const board = deriveBoard(settlements, sellers, now, truncated);
   /**
+   * The market tab (#598). Same settlement rows, a different population: the committed listings snapshot, ranked by the
+   * observatory's 7-day settlement count, with our own settlements joined by lower-cased payee where we know one.
+   */
+  const market = deriveMarket(marketSellers(), settlements, now, truncated);
+  /**
    * A count for the scope line. Failure is not fatal: the board is still correct without it, so a testnet read that errors reports `null` rather than
    * turning a working board into an unavailable one.
    */
   const testnet = await countRows("events", TESTNET_COUNT_QUERY);
   const testnetSettled = testnet.ok ? testnet.count : null;
-  return { ok: true, board, settlements, query: SETTLEMENTS_QUERY, dropped, truncated, testnetSettled };
+  return { ok: true, board, market, settlements, query: SETTLEMENTS_QUERY, dropped, truncated, testnetSettled };
 }

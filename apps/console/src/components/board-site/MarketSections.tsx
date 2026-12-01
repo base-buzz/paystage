@@ -1,0 +1,210 @@
+import Link from "next/link";
+import {
+  formatAgo,
+  formatUtc,
+  type MarketRow,
+  type MarketView,
+} from "@/lib/board-model";
+import { MARKET_NOTE, marketCounts } from "@/lib/listings";
+
+/** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
+function money(value: number | null): string {
+  if (value === null) return "unknown";
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function count(value: number | null): string {
+  if (value === null) return "unknown";
+  return value.toLocaleString("en-US");
+}
+
+/**
+ * The market tab's default table (#598). Every figure comes from the committed listings snapshot; the last column is
+ * the only one joined to our own `events` index, and it says `unknown` when no payee is known rather than `0`.
+ */
+export function MarketTable({ market }: { market: MarketView }) {
+  const rows = market.rows.slice(0, 25);
+  return (
+    <section className="board-section" aria-labelledby="market-heading">
+      <div className="board-section-head">
+        <h2 id="market-heading">Market sellers</h2>
+        <span className="board-section-sub">
+          ranked by settlements in {market.source.windowDays} days · {market.summary.marketSellers.toLocaleString("en-US")}{" "}
+          settled sellers
+        </span>
+      </div>
+      <div className="board-table-wrap">
+        <table className="board-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Seller</th>
+              <th scope="col">Settlements 7d</th>
+              <th scope="col">Buyers 7d</th>
+              <th scope="col">Income 7d</th>
+              <th scope="col" title="The networks the observatory reports for this seller. Base mainnet is highlighted.">
+                Networks
+              </th>
+              <th
+                scope="col"
+                title="Settlements in our own events index in the same 7 days, joined by lower-cased payee. unknown means we have no payee for this host."
+              >
+                Our index 7d
+              </th>
+              <th scope="col">Checked</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <MarketRowView key={row.host} row={row} now={market.now} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="board-note">{MARKET_NOTE}</p>
+    </section>
+  );
+}
+
+function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
+  return (
+    <tr>
+      <td className="board-rank">{row.rank}</td>
+      <td>
+        <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
+          {row.host}
+        </a>
+        {row.name ? <span className="board-route">{row.name}</span> : null}
+        <span className="board-route">
+          {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
+        </span>
+      </td>
+      <td className="board-num">{count(row.settlements7d)}</td>
+      <td className="board-num">{count(row.payers7d)}</td>
+      <td className="board-num">{money(row.income7dUsd)}</td>
+      <td>
+        {row.networks.length === 0 ? (
+          <span className="board-dim">not recorded</span>
+        ) : (
+          row.networks.map((network) => (
+            <span key={network} className={network === "eip155:8453" ? "board-cat" : "board-dim"}>
+              {network}
+            </span>
+          ))
+        )}
+      </td>
+      <td className="board-num">
+        {row.indexed === null ? (
+          <span className="board-dim" title="No payee for this host is in our probe, so our settlements cannot be joined to it.">
+            unknown
+          </span>
+        ) : row.indexed.settlements === 0 ? (
+          <span className="board-dim" title="We know this host's payee and recorded no settlement to it in the last 7 days.">
+            0
+          </span>
+        ) : (
+          <a
+            className="board-tx"
+            href={`https://basescan.org/tx/${row.indexed.lastTx}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`Last of our recorded settlements: ${formatUtc(row.indexed.lastAt)}`}
+          >
+            {row.indexed.settlements} · {formatAgo(now, row.indexed.lastAt)}
+          </a>
+        )}
+      </td>
+      <td>
+        {row.checkedAt ? <span className="board-dim">{formatUtc(Date.parse(row.checkedAt))}</span> : <span className="board-dim">unknown</span>}
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * The market tab's method note. It names the source, the window and the capture date, and keeps the network scope
+ * sentence (#597): our own index counts Base mainnet, and the testnet count is stated rather than silently excluded.
+ */
+export function MarketMethodNote({ market, testnetSettled }: { market: MarketView; testnetSettled?: number | null }) {
+  const counts = marketCounts();
+  const showTestnet = typeof testnetSettled === "number" && testnetSettled > 0;
+  return (
+    <>
+      <p className="board-summary">
+        This tab ranks <strong>market sellers</strong>, not the hosts we probed: {counts.total.toLocaleString("en-US")}{" "}
+        listings from the {market.source.source}, of which{" "}
+        <strong>{counts.settledWithCount.toLocaleString("en-US")}</strong> have a settlement in the last{" "}
+        {market.source.windowDays} days. The count is a USDC transfer to the seller&apos;s payout address, all networks —
+        the observatory&apos;s measurement, captured {market.source.capturedOn}, not ours.
+      </p>
+      <p className="board-summary board-scope">
+        Our own index is still <strong>Base mainnet</strong> (<code>eip155:8453</code>) and is joined by payee where we
+        know one.
+        {showTestnet ? (
+          <>
+            {" "}
+            <strong>{testnetSettled}</strong> settlement{testnetSettled === 1 ? "" : "s"} landed on Base Sepolia in the
+            same window {testnetSettled === 1 ? "and is" : "and are"} deliberately excluded — testnet activity is not
+            demand.
+          </>
+        ) : null}
+      </p>
+    </>
+  );
+}
+
+/** What the join placed, and what it could not — a dropped row is counted, never silently lost. */
+export function MarketCoverage({ market }: { market: MarketView }) {
+  const { summary } = market;
+  return (
+    <section className="board-section board-coverage" aria-labelledby="market-coverage-heading">
+      <div className="board-section-head">
+        <h2 id="market-coverage-heading">What this tab covers</h2>
+        <span className="board-section-sub">the limits are part of the measurement</span>
+      </div>
+      <dl className="board-facts">
+        <div>
+          <dt>Market sellers</dt>
+          <dd>
+            {summary.marketSellers.toLocaleString("en-US")} sellers have a settlement in the observatory&apos;s 7-day
+            window. All of them rank; the table above shows the top 25.
+          </dd>
+        </div>
+        <div>
+          <dt>Joinable to our index</dt>
+          <dd>
+            {summary.withKnownPayee.toLocaleString("en-US")} of {summary.ranked.toLocaleString("en-US")} sellers have a
+            payee our probe recorded, so our settlements can be attributed to them. The other{" "}
+            {summary.withoutPayee.toLocaleString("en-US")} show <strong>unknown</strong> in the “Our index 7d” column —
+            we do not print a zero for a join we never made.
+          </dd>
+        </div>
+        <div>
+          <dt>Our settlements, 7d</dt>
+          <dd>
+            {summary.indexSettlements7d.toLocaleString("en-US")} in the index ·{" "}
+            {summary.indexAttributed7d.toLocaleString("en-US")} joined a market host by lower-cased payee ·{" "}
+            {summary.indexDropped7d.toLocaleString("en-US")} did not. The dropped rows are counted here rather than
+            silently omitted.
+          </dd>
+        </div>
+        <div>
+          <dt>Source</dt>
+          <dd>
+            {market.source.source} · window {market.source.windowDays} days · captured {market.source.capturedOn} ·
+            generated {formatUtc(Date.parse(market.source.generatedAt))}. {market.source.definition}.
+          </dd>
+        </div>
+      </dl>
+      {summary.truncated ? (
+        <p className="board-note">
+          The settlement read returned its row limit, so the join describes the most recent rows only.
+        </p>
+      ) : null}
+      <p className="board-note">
+        The probe&apos;s own 27–30 hosts are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
+        their own method note. The two populations are kept apart rather than blended.
+      </p>
+    </section>
+  );
+}

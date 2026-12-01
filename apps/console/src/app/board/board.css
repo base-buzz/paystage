@@ -715,3 +715,39 @@
   max-width: 78ch;
   color: var(--lp-dim, #9aa0b0);
 }
+
+/* ---------- population tabs (#598) ---------- */
+
+.board-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 20px 0 4px;
+  border-bottom: 1px solid var(--border, #232733);
+}
+
+.board-tab {
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  color: var(--lp-dim, #9aa0b0);
+  font-size: 13px;
+}
+
+.board-tab:hover {
+  color: var(--lp-text, #eceef4);
+}
+
+.board-tab-active {
+  border-color: var(--border, #232733);
+  background: var(--panel, #111318);
+  color: var(--lp-text, #eceef4);
+  font-weight: 600;
+}
+
+.board-dim {
+  color: var(--lp-dim, #9aa0b0);
+  font-size: 12px;
+}
+

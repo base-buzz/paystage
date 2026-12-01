@@ -1,0 +1,131 @@
+/**
+ * The market population (#598).
+ *
+ * The board used to rank only the hosts our probe had called — 27–30 of them — and called that "the board". The market
+ * is larger: `listings.generated.json` is a committed copy of the listings ingest (`bin/ingest-listings.mjs`), 5,705
+ * hosts, 3,787 of which have a settlement in its 7-day window. This module loads that copy and exposes it as
+ * `marketSellers()`; it never reads `/work/ops` at request time, because a deploy must not depend on the ops tree.
+ *
+ * Two rules it enforces, and the page repeats in prose:
+ *
+ *  - **A listing is a claim; a settlement is evidence.** `settled` and `transfers7d` come from the x402 Observatory,
+ *    which counts USDC transfers to payout addresses over 7 days. They are not our index and the page says so.
+ *  - **Missing is `unknown`, never 0.** 632 atlas-only listings carry no transfer fields at all; a seller whose
+ *    `transfers7d` is absent is not ranked with a zero, it is kept out of the settled population and counted.
+ *
+ * The join to `events` is not done here: the listings file carries **no payee address**, so this module also exposes the
+ * host→payee index the board has from its own probe (`directory.generated.json`). `deriveMarket()` in board-model joins
+ * the two by lower-cased host and payee.
+ */
+import generated from "@/lib/listings.generated.json";
+
+export interface MarketListing {
+  host: string;
+  listed: boolean;
+  settled: boolean;
+  provenance: string[];
+  name: string | null;
+  live: boolean | null;
+  uptime72h: number | null;
+  responseMs: number | null;
+  cheapestUsd: number | null;
+  /** USDC transfers to payout addresses in the observatory's 7-day window. Absent (not zero) on atlas-only rows. */
+  transfers7d: number | null;
+  payers7d: number | null;
+  income7dUsd: number | null;
+  networks: string[];
+  sharedPayout: boolean;
+  verifiedBy: string | null;
+  checkedAt: string | null;
+  routes: number | null;
+  minPriceUsd: number | null;
+  toolList: boolean;
+}
+
+export interface ListingsSnapshot {
+  generatedAt: string;
+  sources: { observatory: number; atlas: number; censusAdvertised: number | null };
+  counts: { total: number; listed: number; withToolList: number; priced: number; settled: number; bothPricedAndSettled: number };
+  listings: MarketListing[];
+}
+
+/** The committed snapshot. Regenerate by copying the market file, never by editing this one. */
+export const MARKET: ListingsSnapshot = generated as ListingsSnapshot;
+
+/** Where the snapshot came from and when it was captured — printed beside every number it supplies. */
+export const MARKET_SOURCE = {
+  source: "x402 Observatory",
+  capturedOn: "2026-12-01",
+  generatedAt: MARKET.generatedAt,
+  windowDays: 7,
+  definition:
+    "USDC transfers to payout addresses over 7 days, all networks — the observatory's count, not our index and not HTTP calls",
+} as const;
+
+export interface MarketSeller {
+  host: string;
+  name: string | null;
+  /** The observatory's 7-day settlement count. A number or `null` — never a zero standing in for missing. */
+  settlements7d: number | null;
+  payers7d: number | null;
+  income7dUsd: number | null;
+  networks: string[];
+  checkedAt: string | null;
+  provenance: string[];
+  /** True when the seller names Base mainnet among its networks. */
+  base: boolean;
+  /** Payee addresses our own probe recorded for this host, lower-cased. Empty when the probe never saw it. */
+  payees: string[];
+}
+
+function asNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/** The settled population, ranked by the observatory's 7-day settlement count, then by host. */
+export function marketSellers(snapshot: ListingsSnapshot = MARKET): MarketSeller[] {
+  const sellers: MarketSeller[] = [];
+  for (const listing of snapshot.listings) {
+    if (!listing.settled) continue;
+    const settlements7d = asNumber(listing.transfers7d);
+    if (settlements7d === null) continue; // a settled flag with no count is not a ranking fact
+    sellers.push({
+      host: listing.host.trim().toLowerCase(),
+      name: listing.name,
+      settlements7d,
+      payers7d: asNumber(listing.payers7d),
+      income7dUsd: asNumber(listing.income7dUsd),
+      networks: Array.isArray(listing.networks) ? listing.networks : [],
+      checkedAt: listing.checkedAt,
+      provenance: Array.isArray(listing.provenance) ? listing.provenance : [],
+      base: Array.isArray(listing.networks) && listing.networks.includes("eip155:8453"),
+      payees: [],
+    });
+  }
+  sellers.sort((a, b) => (b.settlements7d ?? 0) - (a.settlements7d ?? 0) || a.host.localeCompare(b.host));
+  return sellers;
+}
+
+/** From `snapshot.listings` to the settled rows the board ranks. The difference is reported, not lost. */
+export function marketCounts(snapshot: ListingsSnapshot = MARKET): {
+  total: number;
+  settledFlag: number;
+  settledWithCount: number;
+  withoutTransferFields: number;
+} {
+  let settledFlag = 0;
+  let withoutTransferFields = 0;
+  for (const listing of snapshot.listings) {
+    if (listing.settled) settledFlag += 1;
+    if (asNumber(listing.transfers7d) === null) withoutTransferFields += 1;
+  }
+  return { total: snapshot.listings.length, settledFlag, settledWithCount: marketSellers(snapshot).length, withoutTransferFields };
+}
+
+/** The page's tab label. One place, so the label and the count cannot drift. */
+export function marketTabLabel(snapshot: ListingsSnapshot = MARKET): string {
+  return `Market · ${snapshot.counts.settled.toLocaleString("en-US")} settled in 7d`;
+}
+
+export const MARKET_NOTE =
+  "These are market sellers, not the hosts we probed. A settlement here is a USDC transfer to the seller's payout address in the x402 Observatory's 7-day window — the observatory's count, all networks, not our index and not an HTTP call.";

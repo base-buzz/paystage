@@ -24,6 +24,7 @@ import {
   type DirectorySnapshot,
 } from "@/lib/directory";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
+import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
 
 /** The one-line summary above the board. Load-bearing: it says settlements, not calls. */
 export const BOARD_METHOD_SUMMARY =
@@ -586,6 +587,167 @@ export function deriveBoard(settlements: Settlement[], sellers: Seller[], now: n
       truncated,
     },
   };
+}
+
+/* ---------- the market population (#598): a second, separate tab ---------- */
+
+export interface MarketIndexJoin {
+  settlements: number;
+  lastAt: number;
+  lastTx: string;
+}
+
+export interface MarketRow {
+  rank: number;
+  host: string;
+  name: string | null;
+  /** The observatory's 7-day settlement count — the ranking fact. */
+  settlements7d: number | null;
+  payers7d: number | null;
+  income7dUsd: number | null;
+  networks: string[];
+  base: boolean;
+  checkedAt: string | null;
+  provenance: string[];
+  /** The payees our own probe recorded for this host. Empty means we cannot join our index to it. */
+  payees: string[];
+  /** Settlements in our `events` index in the same 7 days, joined by payee, or `null` when no payee is known. */
+  indexed: MarketIndexJoin | null;
+}
+
+export interface MarketView {
+  now: number;
+  source: typeof MARKET_SOURCE;
+  rows: MarketRow[];
+  summary: {
+    /** Every settled market seller, before the page's top-N cut. */
+    marketSellers: number;
+    ranked: number;
+    /** Sellers with at least one payee in our probe — the only ones a settlement can be joined to. */
+    withKnownPayee: number;
+    /** Sellers with no known payee: their `indexed` cell says `unknown`. */
+    withoutPayee: number;
+    /** Settlements in `events` inside the 7-day window. */
+    indexSettlements7d: number;
+    /** Those that joined a market host by lower-cased payee. */
+    indexAttributed7d: number;
+    /** Those that did not — counted, never silently dropped. */
+    indexDropped7d: number;
+    /** True when the `events` read hit its row limit, so the join describes the most recent rows only. */
+    truncated: boolean;
+  };
+}
+
+/**
+ * Rank the market sellers by the observatory's 7-day settlement count, then join our `events` settlements to them by
+ * lower-cased payee.
+ *
+ * The join is deliberately narrower than the ranking: the listings file carries no payee address, so a host only gets
+ * an `indexed` figure when our probe recorded a payee for it. Every other row says `unknown`; it is never shown as 0.
+ * Settlements whose payee matches no market host are counted in `indexDropped7d` so the page can say how many rows the
+ * join could not place — a join that silently loses rows is the bug this count exists to prevent.
+ */
+export function deriveMarket(
+  sellers: MarketSeller[],
+  settlements: Settlement[],
+  now: number,
+  truncated = false,
+  payeesByHost: Map<string, string[]> = directoryPayees(),
+): MarketView {
+  const since = now - 7 * DAY_MS;
+  const byHost = new Map<string, MarketSeller>();
+  for (const seller of sellers) byHost.set(seller.host.toLowerCase(), seller);
+
+  // Payee → host, only for hosts that are in the settled market population. Lower-cased on both sides.
+  const byPayee = new Map<string, string>();
+  for (const seller of sellers) {
+    for (const payee of payeesByHost.get(seller.host.toLowerCase()) ?? []) {
+      const key = payee.trim().toLowerCase();
+      if (key && !byPayee.has(key)) byPayee.set(key, seller.host.toLowerCase());
+    }
+  }
+
+  const joined = new Map<string, MarketIndexJoin>();
+  let indexAttributed7d = 0;
+  let indexDropped7d = 0;
+  for (const settlement of settlements) {
+    if (settlement.at < since || settlement.at > now) continue;
+    const host = byPayee.get(settlement.payee);
+    if (!host) {
+      indexDropped7d += 1;
+      continue;
+    }
+    indexAttributed7d += 1;
+    const entry = joined.get(host) ?? { settlements: 0, lastAt: settlement.at, lastTx: settlement.tx };
+    entry.settlements += 1;
+    if (settlement.at > entry.lastAt) {
+      entry.lastAt = settlement.at;
+      entry.lastTx = settlement.tx;
+    }
+    joined.set(host, entry);
+  }
+
+  const rows: MarketRow[] = sellers.map((seller) => {
+    const payees = (payeesByHost.get(seller.host.toLowerCase()) ?? []).map((payee) => payee.toLowerCase());
+    return {
+      rank: 0,
+      host: seller.host,
+      name: seller.name,
+      settlements7d: seller.settlements7d,
+      payers7d: seller.payers7d,
+      income7dUsd: seller.income7dUsd,
+      networks: seller.networks,
+      base: seller.base,
+      checkedAt: seller.checkedAt,
+      provenance: seller.provenance,
+      payees,
+      indexed: payees.length === 0 ? null : (joined.get(seller.host.toLowerCase()) ?? { settlements: 0, lastAt: 0, lastTx: "" }),
+    };
+  });
+  rows.sort(
+    (a, b) =>
+      (b.settlements7d ?? -1) - (a.settlements7d ?? -1) ||
+      a.host.localeCompare(b.host),
+  );
+  rows.forEach((row, index) => {
+    row.rank = index + 1;
+  });
+
+  const windowSettlements = settlements.filter((settlement) => settlement.at >= since && settlement.at <= now);
+  return {
+    now,
+    source: MARKET_SOURCE,
+    rows,
+    summary: {
+      marketSellers: sellers.length,
+      ranked: rows.length,
+      withKnownPayee: rows.filter((row) => row.indexed !== null).length,
+      withoutPayee: rows.filter((row) => row.indexed === null).length,
+      indexSettlements7d: windowSettlements.length,
+      indexAttributed7d,
+      indexDropped7d,
+      truncated,
+    },
+  };
+}
+
+/** host (lower-cased) → the Base payees our probe recorded for it. The join's only source, and it is committed data. */
+export function directoryPayees(snapshot: DirectorySnapshot = DIRECTORY): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  for (const row of snapshot.rows) {
+    if (!EVM_ADDRESS.test(row.payTo)) continue;
+    const host = row.host.trim().toLowerCase();
+    const payee = row.payTo.trim().toLowerCase();
+    const payees = map.get(host) ?? [];
+    if (!payees.includes(payee)) payees.push(payee);
+    map.set(host, payees);
+  }
+  return map;
+}
+
+/** The tab label for the probe population — the second tab, never the default. */
+export function probeTabLabel(probedSellers: number): string {
+  return `Probed sample · ${probedSellers} hosts`;
 }
 
 /* ---------- formatting: one place, so the page and its tests read the same sentence ---------- */
