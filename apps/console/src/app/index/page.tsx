@@ -3,8 +3,12 @@ import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
+/**
+ * **Rendered on request, not prerendered.** `force-static` failed the build on this route with Next's `Expected clientReferenceManifest to be defined` — a
+ * framework invariant, not a data problem — and the console deploys through OpenNext, where the rest of the pages are dynamic. The data is a committed snapshot either
+ * way; a page that cannot build is not a page that is fast.
+ */
+export const dynamic = "force-dynamic";
 
 /**
  * **The x402 price index** (#640, the fifth property — `docs/specs/x402-price-index.md`).
