@@ -24,7 +24,12 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = join(ROOT, "apps/console/src/lib/market-observatory.source.json");
 const SCRIPT = join(ROOT, "scripts/gen-market-observatory.mjs");
 
-const row = JSON.parse(readFileSync(SOURCE, "utf8"));
+/**
+ * The committed copy is a JSONL **series** (#618), so the fixture reads its last line — the same row the generator treats as today. Parsing the whole file as one
+ * JSON object was right when it held one row and is the sort of fixture that goes red for a reason unrelated to what it asserts.
+ */
+const lines = readFileSync(SOURCE, "utf8").trim().split("\n").filter(Boolean);
+const row = JSON.parse(lines[lines.length - 1]);
 const snapshot = deriveObservatory(row);
 
 /**
