@@ -15,7 +15,14 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(ROOT, "apps/console/src/lib/build-info.generated.ts");
+/**
+ * **Every property, not just the console (#629).** `vouchguard.app/api/build` returned 404 while the console and the board answered — one property with a blind
+ * spot is how a monitor reports green about a deploy nobody can check. The same generator writes both modules, so the shape cannot drift.
+ */
+const OUTS = [
+  join(ROOT, "apps/console/src/lib/build-info.generated.ts"),
+  join(ROOT, "apps/vouchguard/src/lib/build-info.generated.ts"),
+];
 
 const sha =
   process.env.PAYSTAGE_BUILD_SHA ??
@@ -40,13 +47,20 @@ export const BUILD_INFO = ${JSON.stringify({ sha, built_at: builtAt, source }, n
 `;
 
 if (process.argv.includes("--check")) {
-  if (!existsSync(OUT) || !/export const BUILD_INFO/.test(readFileSync(OUT, "utf8"))) {
-    console.error("build-info: missing or malformed — run node scripts/gen-build-info.mjs");
+  /**
+   * A missing module in **any** property fails the check (#629): the point of baking the commit in is that every deployment can be asked what it is serving, and
+   * a check that passes while one app has no module is the blind spot this row exists to close.
+   */
+  const missing = OUTS.filter((out) => !existsSync(out) || !/export const BUILD_INFO/.test(readFileSync(out, "utf8")));
+  if (missing.length) {
+    console.error(`build-info: missing or malformed in ${missing.map((m) => m.replace(ROOT, "")).join(", ")} — run node scripts/gen-build-info.mjs`);
     process.exit(1);
   }
-  console.log("build-info: present");
+  console.log(`build-info: present in ${OUTS.length} app(s)`);
   process.exit(0);
 }
 
-writeFileSync(OUT, body);
+for (const out of OUTS) {
+  writeFileSync(out, body);
+}
 console.log(`build-info: ${sha.slice(0, 8)} (${source})`);
