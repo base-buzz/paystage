@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01
+- **`v2026.12.01-registry-mcp-0.8.19`** — a registry *check*, not a release: tagged to run the MCP-registry job while `publish` was red. It reported
+  `cannot publish duplicate version: io.github.base-buzz/x402-payment-safety@0.8.19 already exists`, which settled a false alarm — the official
+  registry is current under `io.github.base-buzz/*`, and the `xyz.paystage/*` entries that stop at 0.3.2 are the legacy namespace, not a missed
+  publish. The `registry-mcp` job keeps its `always()`: it exists to check the registry, not to inherit an unrelated publish failure.
+
 ## 2026-11-28
 - `@paystage/receipt-verify@0.1.1` and `@paystage/x402-guard@0.5.1` — the last two packages whose published `dist/` disagreed with the repo.
   Found by walking every package with `assert-artifact --latest` instead of fixing one per release tag: each tag published what it could and
