@@ -21,6 +21,9 @@ interface PkgStat {
   name: string;
   version: string | null;
   downloads: number | null;
+  /** Published versions, so the total can be read as a rate (#627). */
+  versions?: number | null;
+  perVersion?: number | null;
 }
 
 interface CommitRow {
@@ -51,6 +54,24 @@ async function fetchVersion(name: string): Promise<string | null> {
     if (!res.ok) return null;
     const data = (await res.json()) as { version?: string };
     return typeof data.version === "string" ? data.version : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * How many versions exist, so the download total can be read as a rate per version (#627).
+ *
+ * R42 measured **r = 0.98** between publishes/day and downloads/day, and ~180–200 fetches per published version. The number tracks **releases**, not people —
+ * which is why it must never be called installs or users, and why the version count belongs beside it.
+ */
+async function fetchVersions(name: string): Promise<number | null> {
+  try {
+    const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`, { next: { revalidate: 3600 } });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { versions?: Record<string, unknown> };
+    const count = data.versions ? Object.keys(data.versions).length : null;
+    return typeof count === "number" && count > 0 ? count : null;
   } catch {
     return null;
   }
@@ -149,13 +170,20 @@ export async function ProgressStrip() {
     fetchStars(),
     fetchCommits(),
     fetchLatestRelease(),
-    ...PACKAGES.flatMap((p) => [fetchDownloads(p.name), fetchVersion(p.name)]),
+    ...PACKAGES.flatMap((p) => [fetchDownloads(p.name), fetchVersion(p.name), fetchVersions(p.name)]),
   ]);
-  const pkgs: PkgStat[] = PACKAGES.map((p, i) => ({
-    ...p,
-    downloads: (rest[i * 2] as number | null) ?? null,
-    version: (rest[i * 2 + 1] as string | null) ?? null,
-  }));
+  const pkgs: PkgStat[] = PACKAGES.map((p, i) => {
+    const downloads = (rest[i * 3] as number | null) ?? null;
+    const versions = (rest[i * 3 + 2] as number | null) ?? null;
+    return {
+      ...p,
+      downloads,
+      version: (rest[i * 3 + 1] as string | null) ?? null,
+      versions,
+      /** The per-version constant: a rate, not a count of people. Null when either figure is missing — never a zero standing in. */
+      perVersion: downloads !== null && versions ? Math.round(downloads / versions) : null,
+    };
+  });
 
   return (
     <section
@@ -171,7 +199,14 @@ export async function ProgressStrip() {
           <div key={p.name} className="progress-item">
             <code className="progress-name">{p.name}</code>
             <span className="muted">{p.version ? `v${p.version}` : "version unknown"}</span>
-            <span className="progress-dl">{fmt(p.downloads)} /mo</span>
+            <span className="progress-dl">
+              {fmt(p.downloads)} /mo
+              {p.versions && p.perVersion != null ? (
+                <span className="muted" style={{ display: "block", fontSize: 11.5 }}>
+                  across {p.versions} version{p.versions === 1 ? "" : "s"} · ~{fmt(p.perVersion ?? null)} each
+                </span>
+              ) : null}
+            </span>
           </div>
         ))}
       </div>
@@ -181,7 +216,8 @@ export async function ProgressStrip() {
         * A download figure without that sentence beside it is a vanity metric wearing a denominator it does not have.
         */}
       <p className="muted" style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.6 }}>
-        <strong>What these numbers include:</strong> npm&apos;s last-month download count — every install of the tarball, <strong>including our own CI</strong> on
+        <strong>What these numbers include:</strong> npm&apos;s last-month download count, stated with the number of published versions and the per-version
+        constant, because the figure tracks **releases, not people** — every fetch of a tarball, <strong>including our own CI</strong> on
         every push, registry mirrors and cache misses. It is not a count of people, and it does not move when a listing changes: across five weeks our own figure
         swung from 0 to 5,983 with nothing announced, and weekday downloads are only 1.25× weekend ones. Treat it as liveness, not demand.
       </p>
