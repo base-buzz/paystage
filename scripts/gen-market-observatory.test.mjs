@@ -16,6 +16,7 @@ import {
   MAX_RESIDUAL_USD,
   MEDIAN_UNKNOWN_REASON,
   deriveObservatory,
+  latestRowLine,
   rowProblems,
 } from "./lib/market-observatory.mjs";
 
@@ -118,4 +119,15 @@ test("--check passes on the committed source row", () => {
     encoding: "utf8",
   });
   assert.equal(result.status, 0, `expected exit 0, got ${result.status}: ${result.stderr}`);
+});
+
+test("latestRowLine picks the newest row of an append-only series, not the whole file", () => {
+  const first = JSON.stringify({ at: "2026-11-30" });
+  const second = JSON.stringify({ at: "2026-12-01" });
+  assert.equal(latestRowLine(`${first}\n${second}\n`), second);
+  assert.equal(latestRowLine(`${first}\n${second}`), second);
+  assert.equal(latestRowLine(first), first);
+  assert.equal(latestRowLine(`${first}\n\n`), first);
+  assert.equal(latestRowLine(""), "");
+  assert.equal(latestRowLine(undefined), "");
 });

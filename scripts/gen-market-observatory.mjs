@@ -24,7 +24,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deriveObservatory, rowProblems } from "./lib/market-observatory.mjs";
+import { deriveObservatory, latestRowLine, rowProblems } from "./lib/market-observatory.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OPS = "/work/ops/docs/state/market-series.jsonl";
@@ -46,7 +46,8 @@ if (!existsSync(sourcePath)) {
 
 let row;
 try {
-  row = JSON.parse(readFileSync(sourcePath, "utf8"));
+  // The file is a JSONL series: the committed copy is the latest row, not the whole history.
+  row = JSON.parse(latestRowLine(readFileSync(sourcePath, "utf8")));
 } catch (error) {
   fail(2, `market-observatory: could not parse ${sourcePath}: ${error instanceof Error ? error.message : String(error)}`);
 }
@@ -83,11 +84,15 @@ if (CHECK) {
    * The committed copy is the build's source of truth, so it must also still be the ops row. This comparison
    * is skipped when there is no ops volume (a GitHub checkout), where the committed bytes are all there is.
    */
-  if (!override && existsSync(OPS) && readFileSync(OPS).compare(readFileSync(sourcePath)) !== 0) {
-    console.error(
-      "market-observatory: out of step — apps/console/src/lib/market-observatory.source.json no longer matches /work/ops/docs/state/market-series.jsonl",
-    );
-    process.exit(10);
+  if (!override && existsSync(OPS)) {
+    const opsLatest = latestRowLine(readFileSync(OPS, "utf8")).trim();
+    const committedLatest = latestRowLine(readFileSync(sourcePath, "utf8")).trim();
+    if (opsLatest !== committedLatest) {
+      console.error(
+        "market-observatory: out of step — apps/console/src/lib/market-observatory.source.json no longer matches the latest row of /work/ops/docs/state/market-series.jsonl",
+      );
+      process.exit(10);
+    }
   }
 
   console.log(
