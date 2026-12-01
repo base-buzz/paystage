@@ -139,6 +139,26 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
           {row.host}
         </a>
         {row.name ? <span className="board-route">{row.name}</span> : null}
+        {/*
+          * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two
+          * settlements — because an absolute threshold only ever badges the biggest sellers. First blood is the earliest settlement we can attribute, which is
+          * where a new seller's story starts; both carry their measurement window in the tooltip, and neither is shown when we cannot attribute anything.
+          */}
+        {row.heat ? (
+          <span
+            className="board-badge"
+            title={
+              row.heat === "hot"
+                ? "the last hour ran at more than 3x this seller's average hour, from settlements we can attribute"
+                : "the last hour ran above this seller's average hour"
+            }
+          >
+            {row.heat}
+          </span>
+        ) : null}
+        {row.firstAt ? (
+          <span className="board-route">first blood {new Date(row.firstAt).toISOString().slice(5, 16).replace("T", " ")} UTC</span>
+        ) : null}
         <span className="board-route">
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
         </span>

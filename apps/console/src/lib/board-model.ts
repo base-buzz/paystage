@@ -596,6 +596,10 @@ export interface MarketIndexJoin {
   settlements: number;
   lastAt: number;
   lastTx: string;
+  /** Earliest attributed settlement in the window — `first blood` for this seller (#605). */
+  firstAt?: number;
+  /** Settlements inside the last hour, the input to the heat badge. */
+  lastHour?: number;
 }
 
 export interface MarketRow {
@@ -614,6 +618,14 @@ export interface MarketRow {
   payees: string[];
   /** Settlements in our `events` index in the same 7 days, joined by payee, or `null` when no payee is known. */
   indexed: MarketIndexJoin | null;
+  /**
+   * **Heat, relative to this seller's own baseline** (#605 follow-up): `hot` means the last hour ran at more than three times the seller's average hour *and*
+   * carried at least two settlements. Relative, because an absolute threshold would only ever badge the biggest sellers; two settlements, because one payment is
+   * an event, not a heat wave.
+   */
+  heat?: "hot" | "warm" | null;
+  /** The earliest attributed settlement in the window — the row's `first blood` (#605 follow-up). */
+  firstAt?: number | null;
 }
 
 export interface MarketView {
@@ -688,8 +700,11 @@ export function deriveMarket(
       continue;
     }
     indexAttributed7d += 1;
-    const entry = joined.get(host) ?? { settlements: 0, lastAt: settlement.at, lastTx: settlement.tx };
+    const entry = joined.get(host) ?? { settlements: 0, lastAt: settlement.at, lastTx: settlement.tx, firstAt: settlement.at, lastHour: 0 };
     entry.settlements += 1;
+    /** First blood (#605): the earliest settlement we can attribute to this seller inside the window — the clock a new seller's story starts from. */
+    if (entry.firstAt === undefined || settlement.at < entry.firstAt) entry.firstAt = settlement.at;
+    if (settlement.at > now - 3_600_000) entry.lastHour = (entry.lastHour ?? 0) + 1;
     if (settlement.at > entry.lastAt) {
       entry.lastAt = settlement.at;
       entry.lastTx = settlement.tx;
@@ -701,6 +716,9 @@ export function deriveMarket(
    * The pair, computed from the same listing set the ranking uses (#625) — so the two figures can never describe different populations.
    */
   const operatorSummary = summariseOperators(sellers.map((seller) => seller.host));
+
+  /** A seller's own hourly baseline over the window — the only fair comparison for "is this hot right now". */
+  const hourlyBaseline = (settlements7d: number | null) => (settlements7d && settlements7d > 0 ? settlements7d / (7 * 24) : 0);
 
   const rows: MarketRow[] = sellers.map((seller) => {
     const payees = (payeesByHost.get(seller.host.toLowerCase()) ?? []).map((payee) => payee.toLowerCase());
@@ -716,6 +734,8 @@ export function deriveMarket(
       checkedAt: seller.checkedAt,
       provenance: seller.provenance,
       payees,
+      heat: null,
+      firstAt: null,
       indexed: payees.length === 0 ? null : (joined.get(seller.host.toLowerCase()) ?? { settlements: 0, lastAt: 0, lastTx: "" }),
     };
   });
@@ -726,6 +746,13 @@ export function deriveMarket(
   );
   rows.forEach((row, index) => {
     row.rank = index + 1;
+    /**
+     * Heat and first blood are computed **after** the join is attached, because both are facts about the settlements rather than about the listing.
+     */
+    const hour = row.indexed?.lastHour ?? 0;
+    const expected = hourlyBaseline(row.settlements7d);
+    row.heat = hour >= 2 && expected > 0 && hour > expected * 3 ? "hot" : hour >= 2 && expected > 0 && hour > expected * 1.5 ? "warm" : null;
+    row.firstAt = row.indexed?.firstAt ?? null;
   });
 
   const windowSettlements = settlements.filter((settlement) => settlement.at >= since && settlement.at <= now);

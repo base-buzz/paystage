@@ -840,3 +840,17 @@
   margin-right: 0.6rem;
   white-space: nowrap;
 }
+
+/* Heat, relative to the seller's own baseline (#605). Small, quiet, and never the loudest thing in the row. */
+.board-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  opacity: 0.85;
+}
