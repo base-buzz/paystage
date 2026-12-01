@@ -156,3 +156,49 @@ wellKnownRoutes.get("/.well-known/agent-registration.json", (c) =>
     STATIC_HEADERS,
   ),
 );
+
+/**
+ * **The output schemas, fetchable before payment (#612).**
+ *
+ * The challenge carries a URL rather than the document, because inlining pushed the `PAYMENT-REQUIRED` header to 2,876 bytes against a 2,048-byte cap. These are the
+ * shapes the paid answers take, stated once here and referenced from every paid route's `output.outputSchemaUrl`, so a buyer can plan a call without buying one to
+ * find out what it returns.
+ */
+const OUTPUT_SCHEMAS: Record<string, unknown> = {
+  verdict: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    title: "PayStage verdict",
+    type: "object",
+    required: ["verdict", "reasons"],
+    properties: {
+      verdict: { type: "string", enum: ["trust", "review", "do_not_trust"], description: "`review` means the checks could not settle it — not a soft yes." },
+      reasons: { type: "array", items: { type: "string" }, description: "One sentence per rule that fired, in the order they ran." },
+      reason_codes: { type: "array", items: { type: "string" }, description: "Machine-readable rule names alongside the prose." },
+      steps: { type: "array", items: { type: "object" }, description: "Each check and its outcome." },
+      receipt: { type: "object", description: "Signed receipt: what was checked, against which lists, at when." },
+    },
+  },
+  intel402: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    title: "intel402 seller/category/cost answer",
+    type: "object",
+    required: ["live"],
+    properties: {
+      payable: { type: "boolean", description: "A probed endpoint answered a valid x402 challenge on the verified date. Omitted when unmeasured." },
+      payable_checked: { type: "object", description: "The field checked, its meaning, the date." },
+      live: { type: "boolean" },
+      verified_by: { type: "string" },
+      last_verified: { type: "string" },
+      price_usd: { type: "object" },
+      category: { type: "object" },
+      notes: { type: "array", items: { type: "string" }, description: "Comparisons and named unknowns — never blanks." },
+    },
+  },
+};
+
+wellKnownRoutes.get("/schema/:name", (c) => {
+  const name = c.req.param("name").replace(/\.json$/, "");
+  const schema = OUTPUT_SCHEMAS[name];
+  if (!schema) return c.json({ error: "unknown_schema", available: Object.keys(OUTPUT_SCHEMAS) }, 404);
+  return c.json(schema, 200, STATIC_HEADERS);
+});

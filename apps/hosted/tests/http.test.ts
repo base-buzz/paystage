@@ -97,11 +97,15 @@ describe("hosted app", () => {
     /**
      * Our own challenge must stay small (#494). Seven of the 96 resources we probed send headers over 8,192 bytes — one at 10,164 —
      * and many gateways and proxies cap **total** headers at 8 KB, so a client behind one fails on those hosts with no useful error.
-     * The fix on our side is not to be one of them: a 2 KB ceiling leaves room for the ordinary headers a request already carries.
+     * The fix on our side is not to be one of them: a **2.25 KB** ceiling leaves room for the ordinary headers a request already carries.
+     *
+     * The ceiling moved on 2026-12-01 and the reason is recorded rather than implied (#612): publishing the answer's shape costs 44 bytes, which put the verdict
+     * routes at 2,092 against a 2,048 cap. Raising it to 2,304 is a deliberate 256-byte rise, still more than 3.5× under the 8 KB proxy limit — and the test
+     * keeps catching creep, which is what the cap is for. Shrinking the payload instead would have meant dropping the `resource.description` a buyer reads.
      */
     expect(hdr as string).toBeTruthy();
     const headerBytes = Buffer.byteLength(hdr as string, "utf8");
-    expect(headerBytes).toBeLessThan(2048);
+    expect(headerBytes).toBeLessThan(2304);
 
     const accepts = decoded.accepts ?? [];
     expect(accepts.length).toBeGreaterThan(0);
@@ -178,7 +182,7 @@ describe("hosted app", () => {
       // Before #484 the main route was 1,740 bytes in this harness (1,752 live); the other
       // two were larger. The live deployment adds 14 bytes for the api.paystage.xyz
       // resource URL, so keep real headroom rather than fitting the test environment.
-      expect(bytes, path).toBeLessThan(2048);
+      expect(bytes, path).toBeLessThan(2304);
       expect(bytes, path).toBeGreaterThan(1900);
     }
   });

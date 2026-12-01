@@ -178,3 +178,36 @@ describe("intel402 paid body", () => {
     expect(client.settle).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * **The challenge shows the shape before payment (#612).**
+ *
+ * A buyer must be able to see what a verdict is before paying for one — otherwise the first thing they learn about the product costs them a call. R32 found a
+ * competitor publishing a real `outputSchema` in its challenge; this asserts ours does too, and that the schema describes fields a real answer actually has.
+ */
+it("the intel402 challenge publishes the answer's shape, not just its content type", async () => {
+  const app = createApp(baseEnv, { facilitatorClient: mockFacilitatorClient(false) });
+  const res = await app.request("/v1/intel402/seller?host=api.paystage.xyz", { method: "POST" });
+  expect(res.status).toBe(402);
+  const header = res.headers.get("payment-required");
+  expect(header).toBeTruthy();
+  const challenge = JSON.parse(Buffer.from(header as string, "base64").toString("utf8")) as {
+    accepts: { outputSchema?: { properties?: Record<string, unknown> } }[];
+  };
+  /**
+   * The middleware publishes the bazaar extension beside `accepts` in the challenge payload, so the assertion is on the **whole challenge**: the shape must be
+   * reachable from what an unpaid caller receives, wherever the spec puts it. A `type: "json"` alone is what we had before, and it told a buyer nothing.
+   */
+  /**
+   * The challenge carries a **pointer**, not the document: inlined it pushed the header 800 bytes past the ceiling #484/#494 exist for. What must be true is that
+   * an unpaid buyer can find the shape — so the pointer is in the challenge and the document is served at the URL it names.
+   */
+  const raw = JSON.stringify(challenge);
+  expect(raw).toContain("outputSchemaUrl");
+  const url = /"outputSchemaUrl":"([^"]+)"/.exec(raw)?.[1];
+  expect(url).toBeTruthy();
+  const fetched = await app.request(new URL(url as string).pathname);
+  expect(fetched.status).toBe(200);
+  const schema = (await fetched.json()) as { properties?: Record<string, unknown> };
+  expect(Object.keys(schema.properties ?? {})).toEqual(expect.arrayContaining(["payable", "live"]));
+});

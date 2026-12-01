@@ -647,6 +647,29 @@ export const OPENAPI_DOCUMENT = {
         },
       },
     },
+    /**
+     * The output schemas (#612): what a paid answer looks like, fetchable before paying. Referenced from every paid route's `output.outputSchemaUrl` in the
+     * challenge, so an agent can plan a call without buying one to discover its shape.
+     */
+    "/schema/{name}": {
+      get: {
+        operationId: "outputSchema",
+        summary: "The shape of a paid answer, before you pay for one",
+        description: "`verdict` (the evaluate routes) or `intel402` (the seller, category and cost routes). Each paid challenge names its schema by URL.",
+        parameters: [
+          {
+            name: "name",
+            in: "path",
+            required: true,
+            schema: { type: "string", enum: ["verdict", "intel402"] },
+          },
+        ],
+        responses: {
+          "200": { description: "A JSON Schema for the paid body", content: { "application/json": { schema: { type: "object", additionalProperties: true } } } },
+          "404": { description: "Unknown schema name; the body lists the available ones" },
+        },
+      },
+    },
     // `/.well-known/*` is deliberately excluded from the agent route list (check-route-docs INTERNAL) and covered by its own tests.
     /**
      * The paid-only alias (#150). It is documented as its own operation because its purpose is different — an indexer or

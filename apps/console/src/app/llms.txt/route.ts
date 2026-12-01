@@ -119,6 +119,8 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
   vars, endpoints, \`holds_keys\`, provenance and audit links.
 - \`/llms-full.txt\` — tool schemas, verdict semantics, policy schema, access surface.
 - \`/openapi.json\` — the OpenAPI 3.1 description of every hosted endpoint.
+- \`/schema/:name\` \`{name}\` = \`verdict\` or \`intel402\` — the shape of a paid answer, free and before payment; every paid
+  challenge names its schema by URL.
 - \`api.paystage.xyz/SKILL.md\` · \`/v1/capabilities\` · \`/.well-known/agent-registration.json\` — what the checks are for, what each costs, who operates them.
 - \`/health\`, \`/v1/public/status\` — liveness and the operational flags (failed settlements, facilitator errors).
 - \`GET /supported\` — the x402 facilitator discovery document (\`{ kinds, extensions, signers }\`). Answers 200 even when this

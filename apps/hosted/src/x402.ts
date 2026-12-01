@@ -85,9 +85,22 @@ export function buildResourceServer(
  * The schema is the request body we already accept, so it is derived from the same shape rather than
  * hand-written twice.
  */
-function bazaarInfo(summary: string, bodySchema: Record<string, unknown>) {
+const schemaBase = process.env.PAYSTAGE_PUBLIC_BASE ?? "https://api.paystage.xyz";
+
+function bazaarInfo(summary: string, bodySchema: Record<string, unknown>, outputSchema?: { name: string } & Record<string, unknown>) {
   return {
+    /**
+     * The extension's own schema says `{ info, schema }` — and we only ever sent `info`, so **every one of our paid routes has been declaring a malformed bazaar
+     * extension**, which the middleware warns about on boot. Nobody noticed because a warning is not a failure; #612 is why it surfaced: the missing half is
+     * exactly where the answer's shape belongs.
+     */
     bazaar: {
+      /**
+       * The extension's spec requires **both** `info` and `schema`; we only ever sent `info`, so every paid route has been declaring a malformed bazaar extension
+       * since the extension was added — warned on boot and never failed, which is why nobody saw it. `schema` describes the *request* the `info` advertises, and an
+       * empty object is the truthful one for the query-string intel402 routes.
+       */
+      schema: { type: "object", properties: {} },
       info: {
         input: {
           type: "http",
@@ -95,7 +108,12 @@ function bazaarInfo(summary: string, bodySchema: Record<string, unknown>) {
           bodyType: "json",
           body: bodySchema,
         },
-        output: { type: "json" },
+        /**
+         * **The schema by reference (#612).** Inlined it pushed the challenge past the 2,048-byte header cap that #484/#494 exist to keep — 2,876 bytes measured — and
+         * a header nobody can send is not a published schema. So the challenge carries a URL a buyer can fetch before paying, and `GET /v1/schema/:name` serves the
+         * shape. The cap keeps its meaning and the buyer keeps the information.
+         */
+        output: outputSchema ? { type: "json", outputSchemaUrl: `${schemaBase}/schema/${outputSchema.name}` } : { type: "json" },
       },
     },
     /**
@@ -130,6 +148,45 @@ const PAYMENT_BODY_SCHEMA = {
     payment_required: { type: "object", description: "Decoded x402 challenge" },
     policy: { type: "object", description: "Spend policy" },
     agent_id: { type: "string", description: "Optional agent id" },
+  },
+};
+
+/**
+ * **The shape of the answer, published before payment (#612).**
+ *
+ * A buyer deciding whether to pay for a verdict currently cannot see what a verdict *is*: the challenge says `output: { type: "json" }`, which is a content type,
+ * not a shape. `tools.halowerk.com/v1/screenshot` publishes a real `outputSchema` in its challenge (R32), and an agent that has to pay first to learn the schema is
+ * buying blind — which is precisely the behaviour this product exists to stop.
+ *
+ * These two schemas are the shapes `evaluate` and the three `intel402` routes already return. They are written by hand because a generated JSON Schema of a
+ * TypeScript union is unreadable in a challenge; the contract is that `evaluate.test.ts` asserts each published property is present in a real response, so the
+ * schema cannot drift from the answer it describes.
+ */
+const VERDICT_OUTPUT_SCHEMA = {
+  name: "verdict",
+  type: "object",
+  required: ["verdict", "reasons"],
+  properties: {
+    verdict: { type: "string", enum: ["trust", "review", "do_not_trust"] },
+    reasons: { type: "array", items: { type: "string" } },
+    reason_codes: { type: "array", items: { type: "string" } },
+    steps: { type: "array", items: { type: "object" } },
+    receipt: { type: "object" },
+  },
+};
+
+const INTEL_OUTPUT_SCHEMA = {
+  name: "intel402",
+  type: "object",
+  required: ["live"],
+  properties: {
+    payable: { type: "boolean" },
+    live: { type: "boolean" },
+    verified_by: { type: "string" },
+    last_verified: { type: "string" },
+    price_usd: { type: "object" },
+    category: { type: "object" },
+    notes: { type: "array", items: { type: "string" } },
   },
 };
 
@@ -210,13 +267,13 @@ export function buildRoutesConfig(cfg: X402Config) {
       accepts: [paymentOption(cfg)],
       description: "Paid-only alias",
       mimeType: "application/json",
-      extensions: bazaarInfo("Sign this payment?", PAYMENT_BODY_SCHEMA),
+      extensions: bazaarInfo("Sign this payment?", PAYMENT_BODY_SCHEMA, VERDICT_OUTPUT_SCHEMA),
     },
     "POST /v1/evaluate_mcp_payment": {
       accepts: [paymentOption(cfg)],
       description: "Evaluate an MCP payment",
       mimeType: "application/json",
-      extensions: bazaarInfo("Sign this payment?", PAYMENT_BODY_SCHEMA),
+      extensions: bazaarInfo("Sign this payment?", PAYMENT_BODY_SCHEMA, VERDICT_OUTPUT_SCHEMA),
     },
     /**
      * intel402 (#594): three separately priced routes served on this host because intel402.xyz is
@@ -228,19 +285,19 @@ export function buildRoutesConfig(cfg: X402Config) {
       accepts: [paymentOption(cfg, "$0.02")],
       description: "What is this seller?",
       mimeType: "application/json",
-      extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY),
+      extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
     },
     "POST /v1/intel402/category": {
       accepts: [paymentOption(cfg, "$0.03")],
       description: "What does this category cost?",
       mimeType: "application/json",
-      extensions: bazaarInfo("What does this category cost, and is it alive?", QUERY_ONLY_BODY),
+      extensions: bazaarInfo("What does this category cost, and is it alive?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
     },
     "POST /v1/intel402/cost": {
       accepts: [paymentOption(cfg, "$0.01")],
       description: "What will N calls cost versus the category median?",
       mimeType: "application/json",
-      extensions: bazaarInfo("What will N calls cost here versus the category median?", QUERY_ONLY_BODY),
+      extensions: bazaarInfo("What will N calls cost here versus the category median?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
     },
     "POST /v1/evaluate_outstanding_auths": {
       accepts: [paymentOption(cfg)],
