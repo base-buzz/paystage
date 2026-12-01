@@ -203,6 +203,14 @@ export interface TelemetryEvent {
    */
   channel?: string | null;
   /**
+   * **The seller host an agent asked intel402 about (#662).** Null for every call that does not name one.
+   *
+   * This is the only demand signal the product can actually collect: an agent that asks "what is this seller" naming a host we have never verified is a **lead with
+   * intent attached** — better than any list of businesses, because nobody had to guess that it was wanted. It records a hostname the caller typed, never a person,
+   * an IP or a user agent.
+   */
+  demand_host?: string | null;
+  /**
    * Who caused the call (#430), proven by a signed header or `unknown`. Never guessed from IP, user agent or
    * referrer. An external caller is indistinguishable from an unlabelled one and both are `unknown`.
    */
@@ -332,6 +340,7 @@ export function recordEvent(
     client_package: event.client_package ?? null,
     client_version: event.client_version ?? null,
     channel: event.channel ?? null,
+    demand_host: event.demand_host ?? null,
     caller_provenance: event.caller_provenance ?? "unknown",
     facilitator_status: event.facilitator_status ?? null,
     error_class: event.error_class ?? null,

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
 import { decodeSettlement } from "../settlement.js";
+import { recordEvent, sourceFromHeaders } from "../telemetry.js";
 import {
   SNAPSHOT,
   categorySlugs,
@@ -198,6 +199,29 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
         404,
       );
     }
+    /**
+     * **Demand is recorded here, and only when it names a host (#662).**
+     *
+     * A caller that pays to ask "what is this seller" about a host we have not verified is the warmest lead the product can produce: an agent looked for it and found
+     * nothing. It records a hostname the caller typed — no person, no IP, no user agent — and it is written with `waitUntil` so the write outlives the response; the
+     * missing `waitUntil` is why `x402_guard` rows were silently absent for a month (measured 2026-11-25).
+     */
+    /** `c.env` is undefined in unit tests that call the app directly; an absent binding must skip telemetry, not throw a 500. */
+    const env = (c.env ?? {}) as { SUPABASE_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string };
+    recordEvent(
+      { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY },
+      {
+        tool: "intel402.seller",
+        decision: "answered",
+        network,
+        source: sourceFromHeaders({ header: (n: string) => c.req.header(n) }),
+        reason_codes: [],
+        channel: null,
+        demand_host: seller.host,
+      },
+      (p: Promise<unknown>) => c.executionCtx?.waitUntil?.(p),
+    );
+
     return c.json({
       host: seller.host,
       question: "what is this seller",

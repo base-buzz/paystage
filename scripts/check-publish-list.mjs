@@ -73,6 +73,17 @@ for (const rel of WORKFLOWS) {
 
 const problems = [];
 
+/**
+ * **Names that are publishable in the repo but do not exist on npm yet** — so listing them would kill the release job.
+ *
+ * There is a real order to this and it cannot be short-circuited: a brand-new scoped package cannot be published by a Trusted Publisher, because npm has nothing to
+ * attach the publisher to. Manual bootstrap → publisher entry → list. Until the bootstrap happens these names are excluded from every list, and
+ * `scripts/check-release-list.mjs` is the check on the other side: it fails if a listed name answers 404 on the registry.
+ *
+ * Emptying this list is the done-when of the bootstrap row.
+ */
+const PENDING_BOOTSTRAP = new Set(["x402-guarded-client"]);
+
 // 1. The lists must agree with each other. Different orders are fine; different sets are not.
 const first = lists[0];
 for (const other of lists.slice(1)) {
@@ -92,6 +103,7 @@ for (const other of lists.slice(1)) {
 // 2. Every publishable package must appear in every list, by its short name.
 for (const list of lists) {
   for (const p of publishable) {
+    if (PENDING_BOOTSTRAP.has(p.short)) continue;
     if (!list.pkgs.includes(p.short)) {
       problems.push(
         `${p.name}@${p.version} is publishable but missing from ${list.file}:${list.line} — it would never be released`,
