@@ -53,6 +53,36 @@ export type SelectResult<T> =
   | { ok: true; rows: T[] }
   | { ok: false; reason: "not_configured" | "no_service_key" | "forbidden" | "unreachable"; status?: number };
 
+/**
+ * Count rows without transferring them (#597).
+ *
+ * `select=id&limit=1` returns one row, so `rows.length` is 1 — the first version of the board's testnet count reported "1 settlement" when 85 had settled.
+ * A count is a header, not a body: PostgREST returns it in `content-range` when asked with `Prefer: count=exact`.
+ */
+export async function countRows(
+  table: string,
+  query: string,
+): Promise<{ ok: true; count: number } | { ok: false; reason: "not_configured" | "no_service_key" | "forbidden" | "unreachable" }> {
+  if (!SUPABASE_URL) return { ok: false, reason: "not_configured" };
+  if (!SERVICE_KEY) return { ok: false, reason: "no_service_key" };
+  const url = `${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${table}?${query}&select=id`;
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, Prefer: "count=exact" },
+      cache: "no-store",
+    });
+    if (res.status === 401 || res.status === 403) return { ok: false, reason: "forbidden" };
+    if (!res.ok) return { ok: false, reason: "unreachable" };
+    // `content-range: 0-84/85` — the total is after the slash; `*` means unknown.
+    const total = res.headers.get("content-range")?.split("/")?.[1];
+    const count = Number(total);
+    return Number.isFinite(count) ? { ok: true, count } : { ok: false, reason: "unreachable" };
+  } catch {
+    return { ok: false, reason: "unreachable" };
+  }
+}
+
 export async function selectRowsStrict<T>(table: string, query: string): Promise<SelectResult<T>> {
   if (!SUPABASE_URL) return { ok: false, reason: "not_configured" };
   // Refuse the anon-key fallback rather than silently reading zero rows from an RLS-protected table.

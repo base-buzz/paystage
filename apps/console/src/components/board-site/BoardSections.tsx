@@ -412,8 +412,8 @@ export function BoardMethodNote({ board, testnetSettled }: { board: BoardView; t
         {showTestnet ? (
           <>
             {" "}
-            <strong>{testnetSettled}</strong> settlement{testnetSettled === 1 ? "" : "s"} landed on Base Sepolia in the same window and are
-            deliberately excluded — testnet activity is not demand.
+            <strong>{testnetSettled}</strong> settlement{testnetSettled === 1 ? "" : "s"} landed on Base Sepolia in the same window{" "}
+            {testnetSettled === 1 ? "and is" : "and are"} deliberately excluded — testnet activity is not demand.
           </>
         ) : null}
       </p>

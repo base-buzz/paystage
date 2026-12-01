@@ -8,7 +8,7 @@ import {
   type Settlement,
   type SettlementRow,
 } from "@/lib/board-model";
-import { selectRowsStrict } from "@/lib/supabase";
+import { countRows, selectRowsStrict } from "@/lib/supabase";
 
 /**
  * The board's only data read (#553).
@@ -70,7 +70,7 @@ export function unavailableReason(reason: Extract<BoardRead, { ok: false }>["rea
  * empty board reads as a scope statement instead of a broken product.
  */
 export const TESTNET_COUNT_QUERY =
-  `select=id&network=eq.eip155:84532&tx_hash=not.is.null&decision=in.(settled,pay)&amount_usdc=gt.0&limit=1`;
+  `network=eq.eip155:84532&tx_hash=not.is.null&decision=in.(settled,pay)&amount_usdc=gt.0`;
 
 export async function readBoard(now: number = Date.now()): Promise<BoardRead> {
   const result = await selectRowsStrict<SettlementRow>("events", SETTLEMENTS_QUERY);
@@ -84,7 +84,7 @@ export async function readBoard(now: number = Date.now()): Promise<BoardRead> {
    * A count for the scope line. Failure is not fatal: the board is still correct without it, so a testnet read that errors reports `null` rather than
    * turning a working board into an unavailable one.
    */
-  const testnet = await selectRowsStrict<{ id: number }>("events", TESTNET_COUNT_QUERY);
-  const testnetSettled = testnet.ok ? testnet.rows.length : null;
+  const testnet = await countRows("events", TESTNET_COUNT_QUERY);
+  const testnetSettled = testnet.ok ? testnet.count : null;
   return { ok: true, board, settlements, query: SETTLEMENTS_QUERY, dropped, truncated, testnetSettled };
 }
