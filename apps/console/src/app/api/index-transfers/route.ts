@@ -19,7 +19,13 @@ import { selectRowsStrict } from "@/lib/supabase";
  */
 export const dynamic = "force-dynamic";
 
-const COLUMNS = ["tx_hash", "settled_at", "network", "amount_usdc", "pay_to", "source", "facilitator_status"] as const;
+/**
+ * **The table calls it `ts`; the file calls it `settled_at`.** The first version selected `settled_at` from the table, PostgREST answered `42703 column does not exist`,
+ * and the route reported it as "unreachable" — a 400 dressed up as an outage, which is exactly how a real outage gets missed. The alias is `settled_at:ts`, so the CSV
+ * keeps the name a reader understands while the query names the column that exists.
+ */
+const COLUMNS = ["tx_hash", "settled_at:ts", "network", "amount_usdc", "pay_to", "source", "facilitator_status"] as const;
+const FAILURE_STATUS = 503;
 
 const escape = (value: unknown) => {
   const text = value === null || value === undefined ? "" : String(value);
@@ -35,16 +41,20 @@ export async function GET(): Promise<Response> {
 
   if (!result.ok) {
     /** A CSV endpoint that returns an empty file on a database error would look like "no transfers" — the failure is named instead. */
-    return new Response(`# the index could not be read: ${result.reason}\n`, {
+    /** The status is named, not just the class: "unreachable" and "unreachable (400)" send a reader to different places. */
+    const detail = result.status ? `${result.reason} (HTTP ${result.status})` : result.reason;
+    return new Response(`# the index could not be read: ${detail}\n`, {
       status: 503,
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
     });
   }
 
   const rows = result.rows;
+  /** The select uses PostgREST aliases (`settled_at:ts`); the CSV header and the row keys are the plain names. */
+  const header = COLUMNS.map((column) => column.split(":")[0]);
   const body = [
-    COLUMNS.join(","),
-    ...rows.map((row) => COLUMNS.map((column) => escape(row[column])).join(",")),
+    header.join(","),
+    ...rows.map((row) => header.map((name) => escape(row[name])).join(",")),
   ].join("\n");
 
   return new Response(`${body}\n`, {
