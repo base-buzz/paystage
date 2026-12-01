@@ -29,12 +29,6 @@ custom_domain = true
 pattern = "www.402board.com"
 custom_domain = true
 
-# intel402.xyz moves from its Pages project to this Worker (#622), so the site deploys with the console instead of being hand-published. The `.com` host is
-# deliberately absent: the domain is not in the Cloudflare account (no zone, no DNS, curl 000 on 2026-12-01), so the operator owns that decision.
-[[routes]]
-pattern = "intel402.xyz"
-custom_domain = true
-
-[[routes]]
-pattern = "www.intel402.xyz"
-custom_domain = true
+# intel402.xyz is NOT attached yet (#622). The attempt failed with: `Hostname 'intel402.xyz' already has externally managed DNS records (A, CNAME, etc).
+# Delete them first or try a different hostname.` Those records belong to the `intel402` **Pages project**, so attaching the Worker needs the Pages custom
+# domain released first — a DNS change, which the operator owns. Leaving the route here would fail every console deploy, so it comes back when the host is free.
