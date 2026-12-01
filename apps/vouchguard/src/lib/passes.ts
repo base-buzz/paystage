@@ -55,7 +55,7 @@ export const PASS_STORE_ERRORS: Record<string, string> = {
   "not-authorised": "The pass store refused this session. Sign in again.",
   "store-unreachable": "The pass store could not be reached. Nothing was read or written.",
   "invalid-response": "The pass store answered with a shape this page does not understand. Nothing was shown.",
-  "invalid-amount": "Enter a positive USDC amount, for example 0.50.",
+  "invalid-amount": "Enter a positive amount in dollars, for example 0.50.",
   "invalid-expiry": "Choose an expiry in the future.",
   "invalid-payees": "Add at least one allowed payee.",
   "email-hash-unavailable": "This deployment has no email-hash salt, so a pass cannot be recorded without storing an address in the clear. Set VOUCHGUARD_EMAIL_SALT (or SURVEY_IP_SALT) first.",

@@ -296,11 +296,11 @@ async function SignedInPasses({
         <CardContent>
           <form action={issuePassAction} className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="max_per_call_usdc">Max per call (USDC)</Label>
+              <Label htmlFor="max_per_call_usdc">Max per call (USD)</Label>
               <Input id="max_per_call_usdc" name="max_per_call_usdc" inputMode="decimal" defaultValue="0.50" required />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="max_per_day_usdc">Max per day (USDC)</Label>
+              <Label htmlFor="max_per_day_usdc">Max per day (USD)</Label>
               <Input id="max_per_day_usdc" name="max_per_day_usdc" inputMode="decimal" defaultValue="5.00" required />
             </div>
             <div className="space-y-1.5">
