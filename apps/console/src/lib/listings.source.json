@@ -1,0 +1,19 @@
+{
+  "file": "listings.generated.json",
+  "generatedAt": "2026-11-30T22:00:37.633Z",
+  "capturedOn": "2026-12-01",
+  "source": "/work/ops/docs/state/listings.json",
+  "generator": "bin/ingest-listings.mjs",
+  "upstream": {
+    "observatory": "https://logicnodes.io/v1/observatory/providers",
+    "atlas": "our 1,237-origin tools atlas",
+    "census": "the PayAI discovery census"
+  },
+  "counts": {
+    "total": 5705,
+    "settled": 3787,
+    "priced": 5218,
+    "withToolList": 1237
+  },
+  "note": "A copied snapshot, never a runtime read of /work/ops: a deploy must not depend on the ops tree. Regenerate by copying the market file over this one and updating generatedAt/capturedOn here. It carries no payee address, so settlements in `events` are attributed by the payee index in directory.generated.json where one is known; elsewhere the page says `unknown`, never 0."
+}
