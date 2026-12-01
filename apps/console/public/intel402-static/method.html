@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0B1020">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method — intel402</title>
+<meta name="description" content="How intel402 attributes a settlement, which populations its numbers describe, and what those numbers do not mean.">
+<link rel="canonical" href="https://intel402.xyz/method">
+<meta property="og:title" content="Method — intel402">
+<meta property="og:description" content="How intel402 attributes a settlement, which populations its numbers describe, and what those numbers do not mean.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://intel402.xyz/method">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="intel402 home">intel402<span aria-hidden="true">.</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/seller">Seller</a>
+      <a href="/category">Category</a>
+      <a href="/cost">Cost</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/quickstart">Quickstart</a>
+      <a href="/method" aria-current="page">Method</a>
+      <a href="/status">Status</a>
+    </nav>
+  </div>
+</header>
+<div class="not-live" role="status">
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
+</div>
+<main id="main" class="wrap">
+<section class="page-head">
+  <p class="eyebrow">Method</p>
+  <h1>How a settlement is attributed, and what the numbers do not mean.</h1>
+  <p class="lead">A number on this site is only useful with the population beside it. This page states that population, how a paid call is attributed, and the limits.</p>
+</section>
+
+<h2>What a call is</h2>
+<p>One paid HTTP request to one route. The route does not run until its x402 payment settles, so a call that returns an answer is also a settlement.</p>
+
+<h2>How a settlement is attributed</h2>
+<p>A paid call settles as a USDC transfer on Base. The payer address in that transfer is the attribution: it is the public fact that says which wallet caused the call. We do not infer identity from it and do not attach a motive to it.</p>
+<p>Our own traffic — load generation and probe sweeps — pays from addresses we publish. Those addresses are excluded from the external-caller count. An address that is not on that list counts as external, whatever software is behind it. A bot is one-to-one with the person behind it; its payment is that person's payment.</p>
+<p>The exclusion list is published alongside the first deployed route. Until then there is no caller count to attribute, which is why the line reads zero rather than unknown.</p>
+
+<h2>The populations</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Population</th><th>What it counts</th><th>Latest</th></tr></thead>
+  <tbody>
+    <tr><td>Origins covered</td><td>x402 origins in the last sweep</td><td><strong>1,239</strong> (sweep 2026-11-29)</td></tr>
+    <tr><td>Liveness sample</td><td>origins that answered a v2 challenge, per 100 tried</td><td><strong>96 of 100</strong></td></tr>
+    <tr><td>External callers</td><td>payer addresses not on our published own-traffic list</td><td><strong>0</strong> as of 2026-11-29</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The first two populations describe origins we probed. The third describes wallets that paid us. They are different populations and are never added together.</p>
+
+<h2>What the numbers do not mean</h2>
+<ul>
+  <li><strong>Not demand.</strong> Zero external callers today is expected, because nothing is deployed. It is not evidence anyone wants this, and it is not evidence they do not.</li>
+  <li><strong>Not quality.</strong> An origin answering a challenge says it is alive and which dialect it speaks. It says nothing about whether its output is correct.</li>
+  <li><strong>Not the whole market.</strong> 1,239 origins is the population we probed, not every x402 seller. A category median describes that sample and no more.</li>
+  <li><strong>Not a forecast or advice.</strong> A price band measures observed challenges; it is not a recommendation to pay or not to pay.</li>
+  <li><strong>Not a safety verdict.</strong> intel402 describes a counterparty's surface. It does not certify that paying that counterparty is safe.</li>
+</ul>
+
+<h2>Staleness</h2>
+<p>Every answer carries the date it was last verified. A sweep that stops is visible as an old date rather than hidden as a fresh answer. If a figure on this page disagrees with its source, this page is wrong and is corrected.</p>
+
+<h2>The one number we watch</h2>
+<p>The launch test is external payers only, with our own loadgen and probes excluded by address and the exclusion published. Zero external payers in 14 days would mean the data belongs back in the free lab. That is a stated test, not a promise about the outcome.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/">intel402<span aria-hidden="true">.</span></a>
+      <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
+    </div>
+    <div>
+      <h2>Routes</h2>
+      <ul>
+        <li><a href="/seller">Seller · $0.02</a></li>
+        <li><a href="/category">Category · $0.03</a></li>
+        <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Site</h2>
+      <ul>
+        <li><a href="/quickstart">Quickstart</a></li>
+        <li><a href="/method">Method</a></li>
+        <li><a href="/status">Status</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Machine &amp; legal</h2>
+      <ul>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a></li>
+        <li><a href="/.well-known/security.txt">security.txt</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p>© 2026 the project team.</p>
+  </div>
+</footer>
+</body>
+</html>

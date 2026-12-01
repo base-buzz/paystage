@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0B1020">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing — intel402</title>
+<meta name="description" content="intel402 prices: seller $0.02, category $0.03, cost $0.01 per call. Flat per call, no account, no API key, paid in USDC on Base.">
+<link rel="canonical" href="https://intel402.xyz/pricing">
+<meta property="og:title" content="Pricing — intel402">
+<meta property="og:description" content="intel402 prices: seller $0.02, category $0.03, cost $0.01 per call. Flat per call, no account, no API key, paid in USDC on Base.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://intel402.xyz/pricing">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="intel402 home">intel402<span aria-hidden="true">.</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/seller">Seller</a>
+      <a href="/category">Category</a>
+      <a href="/cost">Cost</a>
+      <a href="/pricing" aria-current="page">Pricing</a>
+      <a href="/quickstart">Quickstart</a>
+      <a href="/method">Method</a>
+      <a href="/status">Status</a>
+    </nav>
+  </div>
+</header>
+<div class="not-live" role="status">
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
+</div>
+<main id="main" class="wrap">
+<section class="page-head">
+  <p class="eyebrow">Pricing</p>
+  <h1>Three prices, paid per call.</h1>
+  <p class="lead">No account, no API key, no invoice. When live, each paid call is a separate x402 payment in USDC on Base; the launch pack specifies the first 100 calls free.</p>
+</section>
+
+<div class="warn-note">
+  <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code> and each answers an x402 challenge when unpaid. The prices below are the prices the challenge carries.</p>
+</div>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Route</th><th>The question</th><th class="num">Price per call</th></tr></thead>
+  <tbody>
+    <tr><td><a href="/seller"><code>POST /v1/intel402/seller</code></a></td><td>What is this seller?</td><td class="num"><strong>$0.02</strong> · 2¢</td></tr>
+    <tr><td><a href="/category"><code>POST /v1/intel402/category</code></a></td><td>What does this category cost, and is it alive?</td><td class="num"><strong>$0.03</strong> · 3¢</td></tr>
+    <tr><td><a href="/cost"><code>POST /v1/intel402/cost</code></a></td><td>What will N calls cost here versus the category median?</td><td class="num"><strong>$0.01</strong> · 1¢</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>What a call costs at volume</h2>
+<p>The price is flat per call, with no volume tiers. These totals are arithmetic on that price, not a discount.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Calls</th><th class="num">Seller at $0.02</th><th class="num">Category at $0.03</th><th class="num">Cost at $0.01</th></tr></thead>
+  <tbody>
+    <tr><td>100</td><td class="num">$2.00</td><td class="num">$3.00</td><td class="num">$1.00</td></tr>
+    <tr><td>1,000</td><td class="num">$20.00</td><td class="num">$30.00</td><td class="num">$10.00</td></tr>
+    <tr><td>10,000</td><td class="num">$200.00</td><td class="num">$300.00</td><td class="num">$100.00</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>There is no free tier on these routes</h2>
+<p>Every call is paid: an unpaid request gets the <code>402</code> challenge, never a free answer. Call the route yourself before paying anything — the challenge is free to read.</p>
+<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"   # $0.02
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/category?c=search"           # $0.03
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp;calls=100"   # $0.01</code></div>
+
+<h2>How you pay</h2>
+<ol>
+  <li>Call the route. It returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header.</li>
+  <li>Sign an EIP-3009 <code>TransferWithAuthorization</code> with a wallet holding USDC on Base.</li>
+  <li>Retry with <code>PAYMENT-SIGNATURE</code>.</li>
+  <li>The answer arrives with a <code>PAYMENT-RESPONSE</code> carrying the settlement.</li>
+</ol>
+<p>A paid call is an on-chain transfer, so it is public and irreversible. We do not take custody and cannot refund one. <a href="/terms">Terms</a>.</p>
+
+<h2>What is not included</h2>
+<ul>
+  <li>No subscription, minimum spend or monthly plan.</li>
+  <li>No volume discount — the per-call price is the same at 1 call and at 10,000.</li>
+  <li>No advice and no safety verdict. A price band is a measurement, not a recommendation.</li>
+</ul>
+
+<p class="muted">The three prices are the launch pack's: 2¢ / 3¢ / 1¢. If a page on this site disagrees with that, the page is wrong.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/">intel402<span aria-hidden="true">.</span></a>
+      <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
+    </div>
+    <div>
+      <h2>Routes</h2>
+      <ul>
+        <li><a href="/seller">Seller · $0.02</a></li>
+        <li><a href="/category">Category · $0.03</a></li>
+        <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Site</h2>
+      <ul>
+        <li><a href="/quickstart">Quickstart</a></li>
+        <li><a href="/method">Method</a></li>
+        <li><a href="/status">Status</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Machine &amp; legal</h2>
+      <ul>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a></li>
+        <li><a href="/.well-known/security.txt">security.txt</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p>© 2026 the project team.</p>
+  </div>
+</footer>
+</body>
+</html>

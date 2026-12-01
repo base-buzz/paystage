@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>intel402 — the assay office for x402 sellers</title>
+<meta name="description" content="Before an agent pays an unknown x402 endpoint, someone has to know whether it answers, what it charges, and whether the price is normal. We probed 1,239 of them.">
+<link rel="canonical" href="https://intel402.xyz/">
+<meta property="og:title" content="intel402 — the assay office for x402 sellers">
+<meta property="og:description" content="Before an agent pays an unknown x402 endpoint, someone has to know whether it answers, what it charges, and whether the price is normal. We probed 1,239 of them.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://intel402.xyz/">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="assay">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="intel402 home"><img class="mark" src="/mark.svg" alt="" width="26" height="26"><span>intel402</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/seller">Seller</a>
+      <a href="/category">Category</a>
+      <a href="/cost">Cost</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/quickstart">Quickstart</a>
+      <a href="/method">Method</a>
+      <a href="/status">Status</a>
+    </nav>
+  </div>
+  <div class="wrap status-line">
+    <span><span class="dot"></span><b>Live at api.paystage.xyz/v1/intel402</b></span>
+    <span><b>1,239</b> origins covered</span>
+    <span><b>96 of 100</b> answered a v2 challenge</span>
+    <span>Last sweep <b>2026-11-29</b></span>
+  </div>
+</header>
+<div class="not-live" role="status">
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
+</div>
+<main id="main" class="wrap">
+<section class="hero">
+  <p class="kicker">Assay office for x402 sellers</p>
+  <h1>Know what a seller <em>answers</em>, before you pay it.</h1>
+  <p class="lede">One call in front of one payment. We probed <strong>1,239</strong> x402 origins: <strong>96 of 100</strong> answered a v2 challenge in the sweep dated <strong>2026-11-29</strong>. Ask about one seller for 2¢, once the routes are live.</p>
+  <div class="cta-row">
+    <a class="btn" href="/seller">Seller certificate · $0.02</a>
+    <a class="btn secondary" href="/method">Read the method</a>
+  </div>
+</section>
+
+<div class="figures">
+  <div class="fig"><div class="n">1,239</div><div class="l">origins covered</div></div>
+  <div class="fig"><div class="n">96 of 100</div><div class="l">answered a v2 challenge</div></div>
+  <div class="fig"><div class="n">2026-11-29</div><div class="l">last sweep</div></div>
+  <div class="fig"><div class="n">0</div><div class="l">external callers · 2026-11-29</div></div>
+</div>
+
+<section class="assay-section">
+  <div class="section-head">
+    <h2>One seller, one certificate</h2>
+    <p class="sub">What 2¢ buys: a dated certificate about a single seller, with the fields an agent needs before it signs.</p>
+  </div>
+  <div class="certificate">
+    <div class="cert-stamp">specimen · live route</div>
+    <div class="cert-main">
+      <p class="cert-eyebrow">Certificate — the body the route returns</p>
+      <p class="cert-host">api.arkm.com</p>
+      <div class="badges"><span class="badge ok">answers</span><span class="badge pay">x402 dialect</span><span class="badge">price band</span><span class="badge">liveness</span></div>
+      <dl class="cert-data">
+        <dt>host</dt><dd>api.arkm.com</dd>
+        <dt>question</dt><dd>what is this seller</dd>
+        <dt>live</dt><dd>true · verified 2026-11-27</dd>
+        <dt>price_usd</dt><dd>$0.2 · per call</dd>
+        <dt>category</dt><dd>data · p50 $0.0025</dd>
+        <dt>settlement_7d</dt><dd>income_usd when x402scan has one</dd>
+        <dt>price_paid</dt><dd>20000 atomic USDC · eip155:8453</dd>
+        <dt>receipt</dt><dd>tx + settled_at</dd>
+      </dl>
+      <p class="plain"><span>In plain words</span>The certificate is the body the route returns: a dated record from the checked-sellers snapshot, with a price and a settlement receipt.</p>
+    </div>
+    <aside class="cert-side">
+      <p class="cert-label">Price for this answer</p>
+      <p class="big-price">$0.02<small>USDC on Base · per call</small></p>
+      <p class="muted">No account, no API key. The 402 challenge carries the price, the payee and the network; the answer carries a settlement receipt.</p>
+      <a class="btn" href="/seller">The seller route</a>
+    </aside>
+  </div>
+</section>
+
+<section class="assay-section">
+  <div class="section-head">
+    <h2>Three questions, three prices</h2>
+    <p class="sub">Each route answers one question and is priced at the size of the decision, not the size of the data.</p>
+  </div>
+  <div class="products">
+    <a class="product" href="/seller">
+      <p class="q">What <em>is</em> this seller?</p>
+      <p class="desc">Liveness and last verified, lowest price, category and its median, and x402scan income when it has one.</p>
+      <p class="plain"><span>In plain words</span>Is this counterparty answering, and what will it charge me?</p>
+      <p class="p-meta">$0.02 · POST /v1/intel402/seller</p>
+    </a>
+    <a class="product" href="/category">
+      <p class="q">What does this category cost?</p>
+      <p class="desc">Seller count, p50/p90 price, and the top sellers by x402scan attribution.</p>
+      <p class="plain"><span>In plain words</span>Is the price in front of me normal for its market?</p>
+      <p class="p-meta">$0.03 · POST /v1/intel402/category</p>
+    </a>
+    <a class="product" href="/cost">
+      <p class="q">What will N calls cost?</p>
+      <p class="desc">Total, per-call price, and the comparison against the category median.</p>
+      <p class="plain"><span>In plain words</span>What is the bill, and how does it compare with the median?</p>
+      <p class="p-meta">$0.01 · POST /v1/intel402/cost</p>
+    </a>
+  </div>
+</section>
+
+<section class="assay-section">
+  <div class="section-head"><h2>Call it</h2></div>
+  <p>Each route is a POST to <code>https://api.paystage.xyz/v1/intel402</code>. An unpaid call returns a <code>402</code> challenge; sign it and retry for the body.</p>
+  <div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"   # $0.02</code></div>
+</section>
+
+<section class="assay-section">
+  <div class="section-head"><h2>Why buy a check before a payment</h2></div>
+  <p>A 2¢ question in front of a 50¢ run is cheap insurance against paying the wrong counterparty. The buyer does not need a catalogue of every route; they need a verdict about one seller, one category, or one bill.</p>
+  <p class="plain"><span>In plain words</span>Spend a little to find out whether the seller is answering and whether the price is ordinary, before spending more on the calls themselves.</p>
+</section>
+
+<section class="assay-section">
+  <div class="section-head"><h2>What this is not</h2></div>
+  <div class="split-note">
+    <div>
+      <h3>Not a safety verdict</h3>
+      <p>intel402 tells you whether a seller answers, what it charges, and whether that price is normal. It does not certify that a seller's output is correct or that paying it is safe.</p>
+    </div>
+    <div>
+      <h3>Not advice</h3>
+      <p>A price band is a measurement of observed challenges, not a recommendation to pay or not to pay. <a href="/method">The method page</a> carries the populations and the limits.</p>
+    </div>
+  </div>
+</section>
+
+<section class="assay-section">
+  <div class="section-head"><h2>Machine-readable</h2></div>
+  <ul class="machine-list">
+    <li><a href="/llms.txt">/llms.txt</a></li>
+    <li><a href="/status">/status</a></li>
+    <li><a href="/sitemap.xml">/sitemap.xml</a></li>
+    <li><a href="/.well-known/security.txt">/.well-known/security.txt</a></li>
+  </ul>
+  <p class="muted">/llms.txt is the entry point for an agent. When the API is deployed it will also publish an OpenAPI document, an x402 discovery file and a capabilities route; none of those exists yet.</p>
+  <div class="honesty"><strong>Honesty strip</strong><strong>0</strong> external callers as of 29 November 2026. This line is updated when the number changes, in both directions.</div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/"><img class="mark" src="/mark.svg" alt="" width="26" height="26"><span>intel402</span></a>
+      <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
+    </div>
+    <div>
+      <h2>Routes</h2>
+      <ul>
+        <li><a href="/seller">Seller · $0.02</a></li>
+        <li><a href="/category">Category · $0.03</a></li>
+        <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Site</h2>
+      <ul>
+        <li><a href="/quickstart">Quickstart</a></li>
+        <li><a href="/method">Method</a></li>
+        <li><a href="/status">Status</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Machine &amp; legal</h2>
+      <ul>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a></li>
+        <li><a href="/.well-known/security.txt">security.txt</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p>© 2026 the project team.</p>
+  </div>
+</footer>
+</body>
+</html>

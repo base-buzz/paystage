@@ -10,6 +10,19 @@ import type { NextConfig } from "next";
  * `beforeFiles` is deliberate: `robots.txt` and `favicon`-class files in `public/` would otherwise win at the
  * filesystem step, and 402board.com must serve its own machine files, not PayStage's.
  */
+/**
+ * intel402.xyz is served by this Worker too (#622), so the site stops being hand-published to a Pages project. `intel402.com` is NOT attached: the domain is
+ * not in the Cloudflare account at all (checked 2026-12-01 — no zone, no DNS record, curl 000), so the canonical host is a decision that needs the operator, not
+ * a rewrite. Nothing here redirects `.xyz` to `.com`, because a 301 into a domain that does not resolve is an outage with extra steps.
+ */
+const INTEL_HOST = "intel402.xyz";
+const INTEL_PREFIX = "/intel402-static";
+
+/** A rewrite that applies only when the request's Host is intel402.xyz. */
+function intelRewrite(source: string, destination: string) {
+  return { source, destination, has: [{ type: "host" as const, value: INTEL_HOST }] };
+}
+
 const BOARD_HOST = "402board.com";
 const BOARD_PREFIX = "/board-site";
 
@@ -73,6 +86,30 @@ const nextConfig: NextConfig = {
         boardRewrite("/robots.txt", `${BOARD_PREFIX}/robots.txt`),
         boardRewrite("/llms.txt", `${BOARD_PREFIX}/llms.txt`),
         boardRewrite("/.well-known/security.txt", `${BOARD_PREFIX}/.well-known/security.txt`),
+
+        /**
+         * intel402's pages are static files copied in by `scripts/sync-intel402.mjs`. The explicit `.html` entries are listed rather than left to the catch-all
+         * so the site's clean URLs (`/cost`, `/category`) keep working without a trailing-slash redirect.
+         */
+        intelRewrite("/", `${INTEL_PREFIX}/index.html`),
+        intelRewrite("/index.html", `${INTEL_PREFIX}/index.html`),
+        intelRewrite("/cost", `${INTEL_PREFIX}/cost.html`),
+        intelRewrite("/category", `${INTEL_PREFIX}/category.html`),
+        intelRewrite("/method", `${INTEL_PREFIX}/method.html`),
+        intelRewrite("/pricing", `${INTEL_PREFIX}/pricing.html`),
+        intelRewrite("/quickstart", `${INTEL_PREFIX}/quickstart.html`),
+        intelRewrite("/terms", `${INTEL_PREFIX}/terms.html`),
+        intelRewrite("/privacy", `${INTEL_PREFIX}/privacy.html`),
+        intelRewrite("/status", `${INTEL_PREFIX}/status.html`),
+        intelRewrite("/:path*.html", `${INTEL_PREFIX}/:path*.html`),
+        intelRewrite("/favicon.svg", `${INTEL_PREFIX}/favicon.svg`),
+        intelRewrite("/favicon.ico", `${INTEL_PREFIX}/favicon.ico`),
+        intelRewrite("/apple-touch-icon.png", `${INTEL_PREFIX}/apple-touch-icon.png`),
+        intelRewrite("/icon-512.png", `${INTEL_PREFIX}/icon-512.png`),
+        intelRewrite("/mark.svg", `${INTEL_PREFIX}/mark.svg`),
+        intelRewrite("/llms.txt", `${INTEL_PREFIX}/llms.txt`),
+        intelRewrite("/robots.txt", `${INTEL_PREFIX}/robots.txt`),
+        intelRewrite("/sitemap.xml", `${INTEL_PREFIX}/sitemap.xml`),
       ],
       afterFiles: [],
       fallback: [],

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0B1020">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cost estimate — intel402</title>
+<meta name="description" content="What N x402 calls will cost at one seller versus the category median, for $0.01 per call.">
+<link rel="canonical" href="https://intel402.xyz/cost">
+<meta property="og:title" content="Cost estimate — intel402">
+<meta property="og:description" content="What N x402 calls will cost at one seller versus the category median, for $0.01 per call.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://intel402.xyz/cost">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="intel402 home">intel402<span aria-hidden="true">.</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/seller">Seller</a>
+      <a href="/category">Category</a>
+      <a href="/cost" aria-current="page">Cost</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/quickstart">Quickstart</a>
+      <a href="/method">Method</a>
+      <a href="/status">Status</a>
+    </nav>
+  </div>
+</header>
+<div class="not-live" role="status">
+  <div class="wrap"><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call returns the certificate. <a href="/status">Status</a></div>
+</div>
+<main id="main" class="wrap">
+<section class="page-head">
+  <p class="eyebrow">Route 3 of 3</p>
+  <h1>Cost estimate</h1>
+  <p class="lead">What N calls will cost here, set against the category median.</p>
+</section>
+
+<p class="answer"><strong>What it answers:</strong> What will N calls cost me here versus the category median?</p>
+<p>Total, per-call price, and the comparison to the category median — the arithmetic that turns a 402's per-call price into a bill.</p>
+
+<h2>Price</h2>
+<p><strong>$0.01</strong> (1¢) per call, flat, paid in USDC on Base over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/cost</code> — no account, no API key, no volume tiers.</p>
+
+<h2>Request</h2>
+<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp;calls=100"</code></div>
+<p>The query string carries the host and the number of calls. An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header; sign it and retry for the body.</p>
+
+<h2>Response shape</h2>
+<div class="code"><code>{
+  "host": "api.arkm.com",
+  "calls": 100,
+  "question": "what will 100 calls cost",
+  "answer": {
+    "total_usd": 20,
+    "per_call_usd": 0.2,
+    "category_median_usd": 0.0025,
+    "difference_pct": 7900,
+    "notes": ["100 calls at $0.2 is 7900.0% above the data category median of $0.0025 per call"]
+  },
+  "price_paid": { "amount_atomic": "10000", "network": "eip155:8453", "asset": "USDC" },
+  "receipt": { "tx": "0x…", "settled_at": "2026-12-01T04:21:07Z", "network": "eip155:8453" }
+}</code></div>
+<p class="muted">The exact body comes from <code>docs/specs/intel402-response-body.md</code>. It is arithmetic on the advertised price, not a quote, and the body's notes say so.</p>
+
+<h2>What it does not tell you</h2>
+<p>Whether the calls are worth making. A cost estimate is arithmetic on a price, not a judgement on the seller's output and not a recommendation to buy.</p>
+
+<h2>When to call it</h2>
+<ul>
+  <li>before committing an agent to N calls against one seller;</li>
+  <li>when a per-call price needs to be weighed against the category's median;</li>
+  <li>when a budget in USDC has to be turned into a call count.</li>
+</ul>
+
+<div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. The route is live; the count moves when someone pays it.</p></div>
+
+<div class="cta-row">
+  <a class="btn" href="/quickstart">How to call it</a>
+  <a class="btn secondary" href="/pricing">Pricing</a>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/">intel402<span aria-hidden="true">.</span></a>
+      <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
+    </div>
+    <div>
+      <h2>Routes</h2>
+      <ul>
+        <li><a href="/seller">Seller · $0.02</a></li>
+        <li><a href="/category">Category · $0.03</a></li>
+        <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Site</h2>
+      <ul>
+        <li><a href="/quickstart">Quickstart</a></li>
+        <li><a href="/method">Method</a></li>
+        <li><a href="/status">Status</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Machine &amp; legal</h2>
+      <ul>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a></li>
+        <li><a href="/.well-known/security.txt">security.txt</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p>© 2026 the project team.</p>
+  </div>
+</footer>
+</body>
+</html>
