@@ -203,6 +203,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-contrast.mjs",
     /* #611: a machine-readable file is published for completeness, not because anyone is looking. */
     "check-discovery-claims.mjs",
+    /* #626: an average over providers names itself a mean and shows the median — one operator holds 15% of the tail. */
+    "check-mean-claims.mjs",
     /* #622: the intel402 pages are copied into the console Worker; a stale copy is a site that disagrees with its own source. */
     "check-intel402-static.mjs",
     /* #476: reads the built HTML, so it runs after the build in both passes. */
