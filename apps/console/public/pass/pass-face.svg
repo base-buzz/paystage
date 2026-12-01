@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="750" height="1035" viewBox="0 0 750 1035">
   <rect width="750" height="1035" fill="#FFFFFF"/>
-  <rect x="0" y="0" width="750" height="352" fill="#312E81"/>
+  <rect x="0" y="0" width="750" height="352" fill="#1A5F7A"/>
   <rect x="0" y="347.776" width="750" height="4.224" fill="#D4A843"/>
 
   <g data-mark="paystage-ticket" data-state="active" transform="translate(48 39) scale(0.177)" aria-label="PayStage ticket">
@@ -34,7 +34,7 @@
   <rect x="552" y="39" width="150" height="46.5" rx="23.25"
         fill="rgba(255,255,255,0.92)"/>
     <text x="627" y="69.75" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="21.75"
-       font-weight="700" letter-spacing="0.12em" text-anchor="middle" fill="#312E81">ACTIVE</text>
+       font-weight="700" letter-spacing="0.12em" text-anchor="middle" fill="#1A5F7A">ACTIVE</text>
 
   <text x="375" y="258.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="150"
        font-weight="600" letter-spacing="-0.015em" text-anchor="middle" fill="#FFFFFF">Grok Bot</text>

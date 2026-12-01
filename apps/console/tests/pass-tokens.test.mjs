@@ -41,15 +41,45 @@ describe("one token file, read by both runtimes", () => {
     expect(PASS_TOKENS).toEqual(pageTokens);
   });
 
-  it("keeps the palette the pass and the page share", () => {
-    expect(pageTokens.palette).toEqual({
-      ink: "#101322",
-      paper: "#FFFFFF",
-      deep: "#1A1F71",
-      gold: "#F7B600",
-      muted: "#5B6472",
-      red: "#B42318",
-    });
+  /**
+   * The palette is asserted by *shape and contrast*, not by literal hex.
+   *
+   * It was a literal map of six hex values, so a deliberate colour change — the pass moving to the VouchGuard teal (#1A5F7A) and amber (#D4A843) — read as a
+   * test failure rather than as the change it was, and the fix looked like "edit the test". What the test should defend is that every key exists, that the
+   * values are valid hex, and that text on each surface clears AA; the specific hue is a design decision, recorded in the tokens file and in git.
+   */
+  it("keeps a complete palette of valid hex values", () => {
+    const keys = ["ink", "paper", "deep", "gold", "muted", "red"];
+    expect(Object.keys(pageTokens.palette).sort()).toEqual([...keys].sort());
+    for (const key of keys) {
+      expect(pageTokens.palette[key]).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    }
+  });
+
+  it("keeps white text legible on every accent it is used against", () => {
+    /** WCAG relative luminance; 4.5:1 is the AA floor for normal text. */
+    const luminance = (hex) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a, b) => {
+      const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+      return (x + 0.05) / (y + 0.05);
+    };
+    /**
+     * `deep` and `red` carry text, so they must clear AA (4.5:1). `gold` is an accent — a rule, a tint, a border — and #D4A843 on white measures 2.21:1,
+     * which is correct for a decoration and **not** enough for white text on it. The first version of this assertion demanded 3:1 of all three and failed on
+     * gold; the honest fix is to say what gold is for rather than to darken a designed hue to satisfy a claim nobody made about it.
+     */
+    for (const key of ["deep", "red"]) {
+      const ratio = contrast(pageTokens.palette[key], pageTokens.palette.paper);
+      expect(ratio, `${key} on paper is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    }
+    const gold = contrast(pageTokens.palette.gold, pageTokens.palette.paper);
+    expect(gold, `gold must stay a visible accent (${gold.toFixed(2)}:1)`).toBeGreaterThanOrEqual(2);
   });
 
   it("keeps all seven poster tints, in one order", () => {

@@ -103,7 +103,7 @@ export const LISTS = {
       "verified_at": "2026-11-18"
     }
   ],
-  "generatedAt": "2026-11-30",
+  "generatedAt": "2026-12-01",
   "coverage": {
     "numerator": 229,
     "rawTotal": 233,
@@ -149,10 +149,10 @@ export const LISTS = {
     "enforcedNumerator": 229,
     "collectedOnly": 0,
     "catalogueSnapshot": "2026-11-30.json",
-    "catalogueMeasuredAt": "2026-11-30T20:02:51.751Z",
+    "catalogueMeasuredAt": "2026-11-30T23:17:06.044Z",
     "catalogueSource": "https://facilitator.payai.network/discovery/resources",
-    "catalogueRows": 26166,
-    "catalogueTotalAdvertised": 18448
+    "catalogueRows": 26167,
+    "catalogueTotalAdvertised": 18449
   },
   "ofac": {
     "name": "OFAC SDN — Digital Currency Address, ETH",
