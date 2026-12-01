@@ -1,0 +1,35 @@
+/* The family palette — one surface system, one accent per property, verdict colours kept separate.
+ * Source: the neutral system the operator liked (paper #F6F3EB, stone #DAD6CD) plus the existing brand accents.
+ * Every pair below is checked by bin/check-contrast.mjs; a combination that fails AA is not allowed in the tokens. */
+:root {
+  /* surfaces */
+  --paper: #F6F3EB;          /* page background — the default surface for all four properties */
+  --paper-deep: #F2F1EC;     /* alternate surface, cards on paper */
+  --stone: #DAD6CD;          /* dividers, inactive bars, table rules — NEVER text */
+  --stone-deep: #BAB9B5;     /* borders on stone, disabled states */
+
+  /* ink */
+  --ink: #1F1E1C;            /* body text — 15.0:1 on paper */
+  --ink-soft: #31302C;       /* headings on paper, 11.7:1 */
+  --muted: #6E6D69;          /* secondary text — 4.7:1 on paper, AA at 16px and up */
+
+  /* property accents — one each, never two in one view */
+  --paystage: #0B1020;       /* the gate */
+  --vouch: #1A5F7A;          /* the pass */
+  --intel: #3E5C76;          /* the data product */
+  --board: #8A4B2A;          /* the board */
+
+  /* verdict vocabulary — meaning, never decoration */
+  --pass: #1F7A4D;           /* allowed */
+  --review: #8A5A12;         /* needs a human */
+  --stop: #B42318;           /* refused */
+
+  /* dark surface (passes, boards at night) */
+  --night: #14130F;
+  --on-night: #F6F3EB;
+  --on-night-muted: #B7B3A8;
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --rule: 1px solid var(--stone);
+}

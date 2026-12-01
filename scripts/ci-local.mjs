@@ -199,6 +199,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     "gen-discovery-shares.mjs",
     /* #328/#34: the published reason-code list must match the guards that raise them. */
     "gen-reason-codes.mjs",
+    /* #604: the family palette — every pair the design uses must clear AA, and the check runs with the build. */
+    "check-contrast.mjs",
     /* #476: reads the built HTML, so it runs after the build in both passes. */
     "check-structured-data.mjs",
     /* #572: the board host's rewrites must each have a page and every board page must be reachable — a dropped

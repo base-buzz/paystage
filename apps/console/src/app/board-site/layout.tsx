@@ -23,10 +23,19 @@ export const metadata: Metadata = {
   },
   description:
     "x402 sellers ranked by USDC settlements we can attribute on Base mainnet. Every row links to its settlement on Basescan. Settlements, not HTTP calls.",
+  /**
+   * The board's own container from the family set (#604): rust tile, ascending bars. SVG first, ICO for the sizes that ignore SVG, 192/512 for installers,
+   * 180 for iOS — the same shape as the console, with a different tile, because a row of tabs should be identifiable by colour alone.
+   */
   icons: {
-    icon: [{ url: "/board-brand/favicon.svg", type: "image/svg+xml" }],
-    shortcut: "/board-brand/favicon.svg",
-    apple: [{ url: "/board-brand/mark-square.svg", type: "image/svg+xml" }],
+    icon: [
+      { url: "/board-brand/favicon.svg", type: "image/svg+xml" },
+      { url: "/board-brand/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/board-brand/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/board-brand/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/board-brand/favicon.ico",
+    apple: [{ url: "/board-brand/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     type: "website",

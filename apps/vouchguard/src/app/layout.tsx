@@ -15,7 +15,19 @@ export const metadata: Metadata = {
   applicationName: brand.name,
   robots: { index: true, follow: true },
   alternates: { canonical: view.homepage },
-  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }, { url: "/pass/icon-2x.png", sizes: "64x64" }], apple: "/pass/icon-3x.png" },
+  /**
+   * The family set's VouchGuard container (#604): teal tile, amber ticket border. The pass icon stays as a fallback for installers that want a raster at 64,
+   * but the tab and the Apple touch icon are the property's own.
+   */
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/pass/icon-2x.png", sizes: "64x64" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     url: view.homepage,
