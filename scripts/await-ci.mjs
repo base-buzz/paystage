@@ -62,7 +62,7 @@ const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 let last = "";
 
 for (;;) {
-  const raw = gh(["run", "list", "--commit", full, "--limit", "30", "--json", "name,status,conclusion,workflowName"]);
+  const raw = gh(["run", "list", "--commit", full, "--limit", "30", "--json", "name,status,conclusion,workflowName,event"]);
   let runs = [];
   try {
     runs = JSON.parse(raw);
@@ -76,14 +76,26 @@ for (;;) {
     continue;
   }
 
-  const pending = runs.filter((r) => r.status !== "completed");
-  const failed = runs.filter((r) => r.status === "completed" && r.conclusion !== "success");
-  const summary = runs.map((r) => `${r.name ?? r.workflowName}: ${r.conclusion ?? r.status}`).join(" · ");
+  /**
+   * **Dependabot's own runs are not this commit's CI (#CI-hygiene).**
+   *
+   * A `push` starts CI plus three deploy workflows; Dependabot then runs its own `npm_and_yarn …` jobs *on the same head commit*, and when one of those fails — it
+   * does, routinely, on a lockfile it cannot update — this script called the commit RED while `CI: success`. A gate that reports somebody else's workflow as your
+   * commit's verdict is the same defect as a count without a denominator: it is measuring a population nobody asked about.
+   *
+   * `event === "dynamic"` is how Dependabot's runs appear; they are excluded from the verdict and named in the summary so they are still visible.
+   */
+  const dependabot = runs.filter((r) => r.event === "dynamic" || /^npm_and_yarn\b/i.test(r.name ?? r.workflowName ?? ""));
+  const ours = runs.filter((r) => !dependabot.includes(r));
+  const pending = ours.filter((r) => r.status !== "completed");
+  const failed = ours.filter((r) => r.status === "completed" && r.conclusion !== "success");
+  const summary = ours.map((r) => `${r.name ?? r.workflowName}: ${r.conclusion ?? r.status}`).join(" · ");
+  const elsewhere = dependabot.length ? ` · (${dependabot.length} Dependabot run(s) not counted)` : "";
 
   if (pending.length === 0) {
     if (failed.length === 0) {
       if (asJson) console.log(JSON.stringify({ ok: true, sha: full, runs: runs.length, summary }));
-      else console.log(`await-ci: ${full.slice(0, 12)} — ${runs.length} run(s) green (${summary})`);
+      else console.log(`await-ci: ${full.slice(0, 12)} — ${ours.length} run(s) green (${summary}${elsewhere})`);
       process.exit(0);
     }
     if (asJson) console.log(JSON.stringify({ ok: false, sha: full, code: 1, failed: failed.map((r) => r.name ?? r.workflowName), summary }));
