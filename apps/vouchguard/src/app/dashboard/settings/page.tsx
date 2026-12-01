@@ -126,13 +126,19 @@ export default function SettingsPage() {
               <ShieldCheck aria-hidden="true" className="h-4 w-4 text-deep" />
               <CardTitle className="text-base">Authentication</CardTitle>
             </div>
-            <CardDescription>Not implemented in this build.</CardDescription>
+            <CardDescription>A one-use email link, held in an httpOnly cookie.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-2">
             <p className="text-sm leading-relaxed text-ink/70">
-              The dashboard is reachable without sign-in on purpose for now: the domain is unlisted and the operator
-              knows. Auth is the next step and depends on the mandate store (#423/#436); until then every route here
-              is <span className="font-mono text-xs">noindex</span>.
+              Sign-in uses Supabase Auth&apos;s magic link: the address gets one email, the link is good for one use, and
+              the session it returns is an <span className="font-mono text-xs">httpOnly</span>,{" "}
+              <span className="font-mono text-xs">sameSite=lax</span> cookie the page cannot read. There is no password to
+              choose.
+            </p>
+            <p className="text-sm leading-relaxed text-ink/70">
+              The rows on the passes page are filtered by owner in the query and again in the page, so an account sees only
+              its own. The address is kept as a salted hash beside a pass, never in the clear. Every route here stays{" "}
+              <span className="font-mono text-xs">noindex</span>.
             </p>
           </CardContent>
         </Card>

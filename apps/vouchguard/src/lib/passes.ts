@@ -1,0 +1,275 @@
+/**
+ * The tenant boundary (#607).
+ *
+ * A pass row belongs to one Supabase user. The dashboard's done-when is not "there is a list" but **a second user's pass
+ * is absent from the first user's list**, so ownership is enforced twice on purpose:
+ *
+ *   1. the read asks PostgREST for `owner_id=eq.<session user>` and is issued with the **user's** access token, so RLS
+ *      (`docs/specs/vouchguard-passes.md`) is the barrier;
+ *   2. the rows that come back are filtered again against the session user, so a misconfigured policy or a proxy that
+ *      ignores the query is still not a disclosure.
+ *
+ * Every function takes its `fetch` and environment by injection, which is how the tests prove both layers without a live
+ * project. Nothing here writes an email in the clear: `owner_email` is the session's salted hash, or the write is refused.
+ */
+
+import { readAuthConfig, type AuthEnv, type Session } from "./auth.ts";
+import { runtimeEnv } from "./runtime-env.ts";
+
+export const PASSES_TABLE = "vouchguard_passes";
+
+/** What one row is, as PostgREST returns it. `pass_bytes` stays null until a signer exists. */
+export interface PassRow {
+  id: string;
+  owner_id: string;
+  owner_email: string | null;
+  max_per_call_usdc: string | number;
+  max_per_day_usdc: string | number;
+  expires_at: string;
+  payees: string[] | null;
+  created_at: string;
+  revoked_at: string | null;
+  pass_bytes: string | null;
+}
+
+export type PassStatus = "active" | "revoked" | "expired";
+
+export interface OwnedPass {
+  id: string;
+  maxPerCallUsdc: string;
+  maxPerDayUsdc: string;
+  expiresAt: string;
+  payees: string[];
+  createdAt: string;
+  revokedAt: string | null;
+  status: PassStatus;
+}
+
+export type StoreFailure = { ok: false; reason: string; message: string };
+export type ListResult = { ok: true; passes: OwnedPass[] } | StoreFailure;
+export type IssueResult = { ok: true; pass: OwnedPass } | StoreFailure;
+
+/** Named failures in the words the dashboard will show. No address, no token. */
+export const PASS_STORE_ERRORS: Record<string, string> = {
+  "auth-not-configured": "The pass store is not configured on this deployment, so nothing could be read or written.",
+  "not-authorised": "The pass store refused this session. Sign in again.",
+  "store-unreachable": "The pass store could not be reached. Nothing was read or written.",
+  "invalid-response": "The pass store answered with a shape this page does not understand. Nothing was shown.",
+  "invalid-amount": "Enter a positive amount in dollars, for example 0.50.",
+  "invalid-expiry": "Choose an expiry in the future.",
+  "invalid-payees": "Add at least one allowed payee.",
+  "email-hash-unavailable": "This deployment has no email-hash salt, so a pass cannot be recorded without storing an address in the clear. Set VOUCHGUARD_EMAIL_SALT (or SURVEY_IP_SALT) first.",
+  "sign-in-required": "Sign in to issue a pass.",
+  "write-refused": "The pass store refused the write. Nothing was recorded.",
+};
+
+export function messageForPassStoreReason(reason: string): string {
+  return PASS_STORE_ERRORS[reason] ?? `The pass store failed (${reason}). Nothing was changed.`;
+}
+
+function storeFailure(reason: string): StoreFailure {
+  return { ok: false, reason, message: messageForPassStoreReason(reason) };
+}
+
+const SELECT_COLUMNS = [
+  "id",
+  "owner_id",
+  "owner_email",
+  "max_per_call_usdc",
+  "max_per_day_usdc",
+  "expires_at",
+  "payees",
+  "created_at",
+  "revoked_at",
+  "pass_bytes",
+].join(",");
+
+function passStatus(row: Pick<PassRow, "revoked_at" | "expires_at">, now: Date): PassStatus {
+  if (row.revoked_at) return "revoked";
+  const expires = Date.parse(row.expires_at);
+  if (Number.isFinite(expires) && expires <= now.getTime()) return "expired";
+  return "active";
+}
+
+export function toOwnedPass(row: PassRow, now = new Date()): OwnedPass {
+  return {
+    id: row.id,
+    maxPerCallUsdc: String(row.max_per_call_usdc),
+    maxPerDayUsdc: String(row.max_per_day_usdc),
+    expiresAt: row.expires_at,
+    payees: Array.isArray(row.payees) ? row.payees : [],
+    createdAt: row.created_at,
+    revokedAt: row.revoked_at,
+    status: passStatus(row, now),
+  };
+}
+
+function statusFor(response: Response): string {
+  if (response.status === 401 || response.status === 403) return "not-authorised";
+  return "store-unreachable";
+}
+
+export interface StoreCallOptions {
+  env?: AuthEnv;
+  fetchImpl?: typeof fetch;
+  now?: Date;
+}
+
+/**
+ * The signed-in user's passes. `owner_id` is taken from the session only — never from a query string, a form or a
+ * caller-supplied argument — and the result is filtered to that same id even when the store returns more.
+ */
+export async function listPasses(session: Session, options: StoreCallOptions = {}): Promise<ListResult> {
+  if (!session?.userId || !session?.accessToken) return storeFailure("not-authorised");
+  const env = options.env ?? (await runtimeEnv());
+  const config = readAuthConfig(env);
+  if (!config) return storeFailure("auth-not-configured");
+  const params = new URLSearchParams({
+    select: SELECT_COLUMNS,
+    owner_id: `eq.${session.userId}`,
+    order: "created_at.desc",
+  });
+  const fetchImpl = options.fetchImpl ?? fetch;
+  try {
+    const response = await fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}?${params.toString()}`, {
+      headers: {
+        apikey: config.key,
+        Authorization: `Bearer ${session.accessToken}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+    if (!response.ok) return storeFailure(statusFor(response));
+    const rows = (await response.json()) as unknown;
+    if (!Array.isArray(rows)) return storeFailure("invalid-response");
+    const mine = (rows as PassRow[]).filter(
+      (row) => row && typeof row === "object" && row.owner_id === session.userId && typeof row.id === "string",
+    );
+    const now = options.now ?? new Date();
+    return { ok: true, passes: mine.map((row) => toOwnedPass(row, now)) };
+  } catch {
+    return storeFailure("store-unreachable");
+  }
+}
+
+/** A USDC amount as a decimal string with at most six places. `0` is not a cap. */
+export function normaliseAmount(value: unknown): string | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const text = String(value).trim();
+  if (!/^\d+(\.\d{1,6})?$/.test(text)) return null;
+  const amount = Number(text);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return text;
+}
+
+/** A payee may be a host or an address; either way it is stored trimmed and lower-cased, de-duplicated. */
+export function normalisePayees(value: unknown): string[] | null {
+  const raw = Array.isArray(value) ? value : typeof value === "string" ? value.split(/[\n,]/) : null;
+  if (!raw) return null;
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    if (typeof entry !== "string") return null;
+    const payee = entry.trim().toLowerCase();
+    if (!payee) continue;
+    if (payee.length > 200) return null;
+    if (!/^[a-z0-9][a-z0-9._:/@-]*$/.test(payee)) return null;
+    seen.add(payee);
+  }
+  if (seen.size === 0 || seen.size > 20) return null;
+  return [...seen];
+}
+
+function normaliseExpiry(value: unknown, now: Date): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const text = value.trim();
+  // A bare date means the end of that day, so "expires tomorrow" is not already in the past at 00:01.
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(text) ? new Date(`${text}T23:59:59.999Z`) : new Date(text);
+  if (Number.isNaN(parsed.getTime())) return null;
+  if (parsed.getTime() <= now.getTime() + 60_000) return null;
+  return parsed.toISOString();
+}
+
+export interface IssuePassInput {
+  maxPerCallUsdc: unknown;
+  maxPerDayUsdc: unknown;
+  expiresAt: unknown;
+  payees: unknown;
+}
+
+/**
+ * Write one pass for the signed-in user.
+ *
+ * `owner_id` comes from `session.userId` and nothing else, so a form that posts `ownerId=someone-else` is ignored. The
+ * email is hashed before it leaves this function; a deployment without a salt fails by name instead of storing it.
+ */
+export async function issuePass(session: Session, input: IssuePassInput, options: StoreCallOptions = {}): Promise<IssueResult> {
+  if (!session?.userId || !session?.accessToken) return storeFailure("sign-in-required");
+  const env = options.env ?? (await runtimeEnv());
+  const config = readAuthConfig(env);
+  if (!config) return storeFailure("auth-not-configured");
+  const now = options.now ?? new Date();
+  const maxPerCall = normaliseAmount(input?.maxPerCallUsdc);
+  if (!maxPerCall) return storeFailure("invalid-amount");
+  const maxPerDay = normaliseAmount(input?.maxPerDayUsdc);
+  if (!maxPerDay) return storeFailure("invalid-amount");
+  const expiresAt = normaliseExpiry(input?.expiresAt, now);
+  if (!expiresAt) return storeFailure("invalid-expiry");
+  const payees = normalisePayees(input?.payees);
+  if (!payees) return storeFailure("invalid-payees");
+
+  const ownerEmail: string | null = session.emailHash;
+  if (!ownerEmail) return storeFailure("email-hash-unavailable");
+
+  const row: PassRow = {
+    id: globalThis.crypto.randomUUID(),
+    owner_id: session.userId,
+    owner_email: ownerEmail,
+    max_per_call_usdc: maxPerCall,
+    max_per_day_usdc: maxPerDay,
+    expires_at: expiresAt,
+    payees,
+    created_at: now.toISOString(),
+    revoked_at: null,
+    pass_bytes: null,
+  };
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  try {
+    const response = await fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}`, {
+      method: "POST",
+      headers: {
+        apikey: config.key,
+        Authorization: `Bearer ${session.accessToken}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify(row),
+      cache: "no-store",
+    });
+    if (response.status === 401 || response.status === 403) return storeFailure("not-authorised");
+    if (!response.ok) return storeFailure("write-refused");
+    const body = (await response.json()) as unknown;
+    const inserted = Array.isArray(body) ? (body[0] as PassRow | undefined) : undefined;
+    // Never trust the echo for ownership: a returned row for another user is a refusal, not a pass.
+    if (!inserted || inserted.owner_id !== session.userId) return storeFailure("write-refused");
+    return { ok: true, pass: toOwnedPass(inserted, now) };
+  } catch {
+    return storeFailure("store-unreachable");
+  }
+}
+
+/**
+ * The `.pkpass` for a recorded pass.
+ *
+ * Returns `null` **by design**: `@paystage/pass` is a workspace package that `apps/vouchguard` does not depend on, it
+ * needs an Apple Pass Type ID certificate this app has not been given, and it fails closed rather than emit an unsigned
+ * card. When the signer is wired in, this is the one function that changes; the row's `pass_bytes` column and the
+ * `card=unavailable` note in the dashboard are already in place. See `docs/specs/vouchguard-passes.md`.
+ */
+export function buildPkpass(_pass: OwnedPass): { bytes: Uint8Array; filename: string } | null {
+  return null;
+}
+
+export const PASS_SIGNING_UNAVAILABLE =
+  "The pass was recorded, but its .pkpass card could not be built: this app has no Apple Pass Type ID certificate and does not depend on @paystage/pass. The row is real; the card is not.";
