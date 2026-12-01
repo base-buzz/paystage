@@ -45,9 +45,27 @@ if (!existsSync(sourcePath)) {
 }
 
 let row;
+/**
+ * The committed copy is a **series**, and the page now shows more than the latest day (#618). `history` keeps each row's date and the two figures the panel
+ * compares; `row` stays the latest, because every other number on the page is about today.
+ */
+let history;
 try {
-  // The file is a JSONL series: the committed copy is the latest row, not the whole history.
+  const lines = readFileSync(sourcePath, "utf8").trim().split("\n").filter(Boolean);
+  const rows = lines.map((line) => JSON.parse(line));
   row = JSON.parse(latestRowLine(readFileSync(sourcePath, "utf8")));
+  history = rows
+    .slice()
+    .sort((a, b) => String(a.at).localeCompare(String(b.at)))
+    .map((r) => ({
+      at: r.at,
+      window: r.window ?? null,
+      providers: r.providers ?? null,
+      withTransfer: r.withTransfer ?? null,
+      incomeCountedUsd: r.income7dCounted ?? null,
+      incomeNaiveUsd: r.income7dNaive ?? null,
+      excluded: (r.excludedProviders ?? []).map((x) => ({ host: x.host, incomeUsd: x.income7dUsd ?? null })),
+    }));
 } catch (error) {
   fail(2, `market-observatory: could not parse ${sourcePath}: ${error instanceof Error ? error.message : String(error)}`);
 }
@@ -58,7 +76,7 @@ if (problems.length > 0) {
   process.exit(10);
 }
 
-const snapshot = deriveObservatory(row);
+const snapshot = { ...deriveObservatory(row), history };
 const serialise = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
 if (CHECK) {

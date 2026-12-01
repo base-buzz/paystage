@@ -26,6 +26,19 @@ export type MarketObservatorySnapshot = {
   top10Share: number;
   /** No percentile over the provider rows exists in the series, so the published median is null. */
   median: { value: number | null; reason: string };
+  /**
+   * The series, not just today (#618): each row is one capture, and two days is enough to show the shape without pretending it is a trend. The first readable
+   * comparison is 2026-12-07, when seven days exist.
+   */
+  history?: {
+    at: string;
+    window: string | null;
+    providers: number | null;
+    withTransfer: number | null;
+    incomeCountedUsd: number | null;
+    incomeNaiveUsd: number | null;
+    excluded: { host: string; incomeUsd: number | null }[];
+  }[];
   income: {
     countedUsd: number;
     naiveUsd: number;
@@ -51,7 +64,7 @@ const usd = (value: number) => `$${value.toLocaleString("en-US")}`;
 const share = (value: number) => `${(value * 100).toFixed(1)}%`;
 
 export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: MarketObservatorySnapshot }) {
-  const { income } = snapshot;
+  const { income, history } = snapshot;
   const identity = `${usd(income.countedUsd)} counted + ${usd(income.excludedUsd)} excluded + ${usd(income.unattributedUsd)} unattributed = ${usd(income.naiveUsd)} naive`;
 
   return (
@@ -101,6 +114,37 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           </div>
         </div>
       </div>
+
+      {history && history.length > 0 ? (
+        <div style={{ marginTop: 16 }}>
+          <strong style={{ fontSize: 13 }}>The series so far</strong>
+          <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 6, fontSize: 12.5 }}>
+            <thead>
+              <tr style={{ textAlign: "left", opacity: 0.6 }}>
+                <th style={{ padding: "4px 6px" }}>capture</th>
+                <th style={{ padding: "4px 6px" }}>providers</th>
+                <th style={{ padding: "4px 6px" }}>income counted</th>
+                <th style={{ padding: "4px 6px" }}>naive</th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((day) => (
+                <tr key={day.at} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}>
+                  <td style={{ padding: "4px 6px" }}>{day.at}</td>
+                  <td style={{ padding: "4px 6px", fontVariantNumeric: "tabular-nums" }}>{day.providers?.toLocaleString("en-US") ?? "—"}</td>
+                  <td style={{ padding: "4px 6px", fontVariantNumeric: "tabular-nums" }}>{day.incomeCountedUsd === null ? "—" : usd(day.incomeCountedUsd)}</td>
+                  <td style={{ padding: "4px 6px", fontVariantNumeric: "tabular-nums", opacity: 0.75 }}>{day.incomeNaiveUsd === null ? "—" : usd(day.incomeNaiveUsd)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.75 }}>
+            Each row is a capture of the observatory&apos;s <strong>{history[0]?.window ?? "7"} day</strong> window, and every one excludes{" "}
+            {history.flatMap((day) => day.excluded.map((x) => x.host)).filter((host, i, all) => all.indexOf(host) === i).join(", ")} under the same rule as
+            the totals above — displayed, never summed. {history.length < 7 ? `${history.length} capture${history.length === 1 ? "" : "s"} so far; the window is comparable after seven.` : null}
+          </p>
+        </div>
+      ) : null}
 
       <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
         <strong>Income, 7 days.</strong> <strong>{usd(income.countedUsd)}</strong> counted of a naive{" "}

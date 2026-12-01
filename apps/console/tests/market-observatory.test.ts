@@ -73,3 +73,20 @@ describe("market observatory block", () => {
     expect(html).toContain(snapshot.at);
   });
 });
+
+describe("the series, not just today (#618)", () => {
+  /**
+   * Two captures is not a trend, but it is a series — and the panel must say both things: what the window is, and that every row excludes the same host under
+   * the same rule. A table of totals without the exclusion would be a chart of a number we published as wrong.
+   */
+  it("renders every committed capture", () => {
+    const days = (snapshot as { history?: { at: string }[] }).history ?? [];
+    expect(days.length).toBeGreaterThanOrEqual(2);
+    for (const day of days) expect(html).toContain(day.at);
+  });
+
+  it("names the window and the excluded host in the caption", () => {
+    expect(html).toContain("day</strong> window");
+    expect(html).toContain("api.cleave.fi");
+  });
+});
