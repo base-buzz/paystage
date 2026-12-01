@@ -259,10 +259,13 @@ jobs:
     # Only a stable tag publishes to the MCP registry; canary builds must not move what
     # clients resolve to.
     #
-    # `always()` on purpose (#601): the registry published nothing after 0.3.2 because this job *needs: publish*, and publish went red on a package whose
-    # npm name has no Trusted Publisher — so a failure in a step that has nothing to do with the registry kept the registry stale for five releases. The
-    # registry validates each manifest against the published tarball, so publishing after a partial failure cannot advertise a version npm does not have:
-    # it either matches or errors, which is the check this job exists to be.
+    # `always()` on purpose: this job *needs: publish*, and publish can go red on a package whose npm name has no Trusted Publisher — a failure in a step
+    # with nothing to do with the registry. The registry validates each manifest against the published tarball, so publishing after a partial failure cannot
+    # advertise a version npm does not have: it either matches or errors, which is the check this job exists to be.
+    #
+    # It proved itself on 2026-12-01: publish failed on @paystage/x402-guarded-client and this job still ran, reporting
+    # `cannot publish duplicate version: io.github.base-buzz/x402-payment-safety@0.8.19 already exists` — which is how we learned the registry was current all
+    # along and the stale entries were the legacy `xyz.paystage/*` names.
     if: always() && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
