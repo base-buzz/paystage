@@ -9,7 +9,7 @@ import {
   SprintCard,
   Ticker,
 } from "@/components/board-site/BoardSections";
-import { MarketCoverage, MarketMethodNote, MarketTable } from "@/components/board-site/MarketSections";
+import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable } from "@/components/board-site/MarketSections";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
 import { marketTabLabel } from "@/lib/listings";
@@ -120,6 +120,7 @@ export default async function BoardSiteHome({
       {tab === "market" ? (
         <>
           <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
+          <LastHourStrip market={market} />
           <MarketTable market={market} order={order} />
           <MarketCoverage market={market} />
         </>

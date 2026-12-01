@@ -635,6 +635,10 @@ export interface MarketView {
     indexDropped7d: number;
     /** True when the `events` read hit its row limit, so the join describes the most recent rows only. */
     truncated: boolean;
+    /** Sellers with an attributed settlement inside the last hour — the board's three-second answer (#605). */
+    settledLastHour: number;
+    /** Those sellers, newest first, for the strip above the table. Empty means nothing settled, which is a fact worth showing. */
+    hot: { host: string; rank: number; settlements7d: number | null; lastAt: number | null; lastTx: string | null }[];
   };
 }
 
@@ -724,6 +728,17 @@ export function deriveMarket(
       withKnownPayee: rows.filter((row) => row.indexed !== null).length,
       withoutPayee: rows.filter((row) => row.indexed === null).length,
       indexSettlements7d: windowSettlements.length,
+      /**
+       * The three-second question (#605): **has anything settled in the last hour?** Counted from the index join, which is the only window we can attribute —
+       * a seller whose payee we never saw cannot be counted here, and the number says `attributed` rather than claiming to be all traffic.
+       */
+      settledLastHour: rows.filter((row) => row.indexed !== null && row.indexed.lastAt > now - 3_600_000).length,
+      /** Sellers whose most recent attributed settlement is inside the last hour — the ones a visitor can go and look at. */
+      hot: rows
+        .filter((row) => row.indexed !== null && row.indexed.lastAt > now - 3_600_000)
+        .sort((a, b) => (b.indexed?.lastAt ?? 0) - (a.indexed?.lastAt ?? 0))
+        .slice(0, 5)
+        .map((row) => ({ host: row.host, rank: row.rank, settlements7d: row.settlements7d, lastAt: row.indexed?.lastAt ?? null, lastTx: row.indexed?.lastTx ?? null })),
       indexAttributed7d,
       indexDropped7d,
       truncated,

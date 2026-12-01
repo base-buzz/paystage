@@ -27,6 +27,42 @@ function count(value: number | null): string {
  * advice: a seller that accepts on five networks is not a better seller, it is a seller that accepts on five networks. The caption changes with the order so a
  * reader cannot mistake one for the other.
  */
+/**
+ * The three-second answer (#605): **has anything settled in the last hour?**
+ *
+ * Two states, never a spinner: "something did" names the sellers and when, and "nothing did" says so with the time of the check. An empty strip that means
+ * silence is the failure this exists to prevent — a visitor must be able to tell quiet from broken.
+ */
+export function LastHourStrip({ market }: { market: MarketView }) {
+  const { settledLastHour, hot } = market.summary;
+  if (settledLastHour === 0) {
+    return (
+      <div className="board-last-hour board-last-hour-quiet">
+        <strong>Nothing settled in the last hour</strong>
+        <span>
+          — in the settlements we can attribute, checked {new Date(market.now).toISOString().replace("T", " ").slice(0, 16)} UTC. Sellers we cannot attribute
+          are not counted here, and that is a gap in our join, not a quiet market.
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="board-last-hour">
+      <strong>
+        {settledLastHour} seller{settledLastHour === 1 ? "" : "s"} settled in the last hour
+      </strong>
+      <span>
+        {hot.map((seller) => (
+          <span key={seller.host} className="board-last-hour-item">
+            <a href={`/seller/${seller.host}`}>{seller.host}</a>
+            {seller.lastAt ? ` · ${new Date(seller.lastAt).toISOString().slice(11, 16)} UTC` : ""}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
 export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
   const rows =
     order === "networks"

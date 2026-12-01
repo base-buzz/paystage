@@ -90,3 +90,49 @@ describe("the series, not just today (#618)", () => {
     expect(html).toContain("api.cleave.fi");
   });
 });
+
+describe("the last hour is answerable in three seconds (#605)", () => {
+  /**
+   * The failure this prevents is a strip that renders nothing and means "quiet" — so the test asserts the *word* is there on both branches, and that the
+   * count is a number rather than a spinner.
+   */
+  it("names the sellers and their times when something did settle", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { LastHourStrip } = await import("../src/components/board-site/MarketSections");
+    const market = {
+      now: Date.UTC(2026, 11, 1, 12),
+      source: { windowDays: 7 },
+      rows: [],
+      summary: {
+        marketSellers: 1,
+        ranked: 1,
+        withKnownPayee: 1,
+        withoutPayee: 0,
+        indexSettlements7d: 1,
+        indexAttributed7d: 1,
+        indexDropped7d: 0,
+        truncated: false,
+        settledLastHour: 1,
+        hot: [{ host: "seller.example", rank: 1, settlements7d: 10, lastAt: Date.UTC(2026, 11, 1, 11, 42), lastTx: "0xabc" }],
+      },
+    };
+    const html = renderToStaticMarkup(LastHourStrip({ market: market as never }));
+    expect(html).toContain("1 seller settled in the last hour");
+    expect(html).toContain("seller.example");
+    expect(html).toContain("11:42 UTC");
+  });
+
+  it("says 'Nothing settled in the last hour' when the count is zero, rather than rendering nothing", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { LastHourStrip } = await import("../src/components/board-site/MarketSections");
+    const quiet = {
+      now: Date.UTC(2026, 11, 1, 12),
+      source: { windowDays: 7 },
+      rows: [],
+      summary: { marketSellers: 0, ranked: 0, withKnownPayee: 0, withoutPayee: 0, indexSettlements7d: 0, indexAttributed7d: 0, indexDropped7d: 0, truncated: false, settledLastHour: 0, hot: [] },
+    };
+    const htmlQuiet = renderToStaticMarkup(LastHourStrip({ market: quiet as never }));
+    expect(htmlQuiet).toContain("Nothing settled in the last hour");
+    expect(htmlQuiet).toContain("we cannot attribute");
+  });
+});
