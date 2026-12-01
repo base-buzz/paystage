@@ -258,6 +258,14 @@ const runFast = (label, command, commandArgs, cwd) => {
     if (!existsSync(join(appDir, "package.json"))) continue;
     runFast(`test apps/${app}`, "npx", ["vitest", "run"], appDir);
   }
+  /**
+   * **`apps/vouchguard` has its own package and its own test runner** (`node --test`), so the vitest loop above never touched it — its three test files ran in its
+   * own workflow and nowhere else. A lane found this on 2026-12-01 while adding auth tests it believed ci-local would run. Either `ci-local` is the gate or it
+   * is a partial gate that says it is the gate; this line makes it the first.
+   */
+  if (existsSync(join(ROOT, "apps/vouchguard/package.json")) && existsSync(join(ROOT, "apps/vouchguard/tests"))) {
+    runFast("test apps/vouchguard", "npm", ["test", "--silent"], join(ROOT, "apps/vouchguard"));
+  }
   // The seller example's critical test: removing the gate call must turn CI red.
   if (existsSync(join(ROOT, "examples/seller/seller.test.mjs"))) {
     runFast("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], ROOT);
