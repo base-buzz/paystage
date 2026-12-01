@@ -158,6 +158,24 @@ export function deriveObservatory(row) {
   };
 }
 
+
+/**
+ * The latest non-empty line of a JSONL file.
+ *
+ * `market-series.jsonl` is append-only: the collector adds one row per UTC day. The committed source is a copy
+ * of the **latest row**, not the whole file, so the generator and its `--check` must both read the same line.
+ * Comparing the whole ops file to the single-row copy was green only while the series had one line and went red
+ * on the second capture (2026-12-01) — a guard that fails on the calendar, not on a defect.
+ */
+export function latestRowLine(text) {
+  if (typeof text !== "string") return "";
+  const lines = text.split("\n");
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    if (lines[i].trim() !== "") return lines[i];
+  }
+  return "";
+}
+
 /** One decimal place, the precision the page and the tests share. */
 export function formatShare(share) {
   return `${(share * 100).toFixed(1)}%`;

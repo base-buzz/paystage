@@ -69,6 +69,7 @@ describe("market observatory block", () => {
 
   it("carries its source and read date", () => {
     expect(html).toContain("https://logicnodes.io/v1/observatory/providers");
-    expect(html).toContain("2026-11-30");
+    // The read date moves with the daily collector; pinning it to a day made this test fail on the calendar.
+    expect(html).toContain(snapshot.at);
   });
 });
