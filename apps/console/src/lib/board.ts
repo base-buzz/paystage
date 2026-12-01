@@ -77,7 +77,43 @@ export function unavailableReason(reason: Extract<BoardRead, { ok: false }>["rea
 export const TESTNET_COUNT_QUERY =
   `network=eq.eip155:84532&tx_hash=not.is.null&decision=in.(settled,pay)&amount_usdc=gt.0`;
 
+/**
+ * **The board is cached for a minute, because rendering it exceeded the Worker's CPU budget and served 1102s.**
+ *
+ * Measured on 2026-12-01: `402board.com` and `paystage.xyz` answered `error code: 1102` (Worker exceeded resource limits) for ~30 minutes at a time, intermittently,
+ * on the same build that had served 200 an hour earlier. Each request ran three queries and two derivations over ~5,000 sellers — correct, and too much work per view
+ * for a request that has a CPU budget measured in milliseconds.
+ *
+ * A minute of staleness is invisible on a board whose newest settlement is already minutes old, and it is **stated on the page** — the refresh strip shows when the
+ * numbers were read. What is not acceptable is caching a failure: an unavailable read is returned but never stored, so a transient database problem cannot pin the
+ * board to an error for the rest of the cache window.
+ */
+const CACHE_TTL_MS = 60_000;
+let cached: { at: number; value: BoardRead } | null = null;
+let inflight: Promise<BoardRead> | null = null;
+
+/** Exported for the test: it proves the cache is time-bounded rather than permanent. */
+export function resetBoardCacheForTest(): void {
+  cached = null;
+  inflight = null;
+}
+
 export async function readBoard(now: number = Date.now()): Promise<BoardRead> {
+  if (cached && now - cached.at < CACHE_TTL_MS) return cached.value;
+  /** One in-flight read per isolate: a stampede of concurrent views must not become a stampede of queries. */
+  if (inflight) return inflight;
+  inflight = readBoardUncached(now)
+    .then((value) => {
+      if (value.ok) cached = { at: now, value };
+      return value;
+    })
+    .finally(() => {
+      inflight = null;
+    });
+  return inflight;
+}
+
+async function readBoardUncached(now: number): Promise<BoardRead> {
   const result = await selectRowsStrict<SettlementRow>("events", SETTLEMENTS_QUERY);
   if (!result.ok) return { ok: false, reason: result.reason, query: SETTLEMENTS_QUERY };
 
