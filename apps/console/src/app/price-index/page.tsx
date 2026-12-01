@@ -131,6 +131,24 @@ export default function PriceIndexPage() {
         </p>
       </section>
 
+      <section className="mt-12">
+        <h2 className="text-xl font-bold tracking-tight text-ink">Audit it yourself</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          A number nobody can check is a claim. Every transfer this index counts is downloadable:{" "}
+          <a className="text-deep hover:underline" href="/api/index-transfers">
+            /api/index-transfers
+          </a>{" "}
+          returns a CSV with one row per counted transfer — <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">tx_hash</code>,{" "}
+          <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">settled_at</code>, network, amount, payee — so any single row can be checked on Basescan and the
+          total re-derived from the file.
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink/50">
+          <strong>The rule the file follows:</strong> Base mainnet only, one row per USDC transfer to a recorded payee, over a 7-day window stated in the response
+          headers so a saved copy carries its own date. Transfers we could not attribute to a payee are <em>not</em> in the file, and the page says how many were
+          dropped rather than letting the total look complete. A database failure returns a named 503, never an empty file.
+        </p>
+      </section>
+
       <p className="mt-12 text-sm text-ink/60">
         How the numbers are built: <Link href="/board/method" className="text-deep hover:underline">the method page</Link> · Ask a question about one seller:{" "}
         <Link href="/directory" className="text-deep hover:underline">the directory</Link>
