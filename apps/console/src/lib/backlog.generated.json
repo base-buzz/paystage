@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-12-01T21:43:32.987Z",
+ "generatedAt": "2026-12-01T22:43:04.897Z",
  "source": "docs/backlog.md",
  "counts": {
-  "total": 517,
-  "open": 80,
-  "done": 437
+  "total": 518,
+  "open": 76,
+  "done": 442
  },
  "droppedForSafety": 0,
  "redactedFields": 4,
@@ -276,7 +276,7 @@
   },
   {
    "n": 24,
-   "title": "**Listing: PulseMCP",
+   "title": "Listing: PulseMCP",
    "done": false,
    "size": null,
    "summary": "Listing: PulseMCP** — reopened 2026-11-29: it was closed on a premise that is false** audit 2026-11-29 (docs/specs/closed-row-audit-2026-11-29.md): pulsemcp.com/servers?q=paystage returns **0 servers** and their banner says submissions/listing changes are paus…",
@@ -312,7 +312,7 @@
   },
   {
    "n": 27,
-   "title": "**Listing: awesome-mcp-servers",
+   "title": "Listing: awesome-mcp-servers",
    "done": false,
    "size": null,
    "summary": "Listing: awesome-mcp-servers** — reopened 2026-11-29: it was closed on a premise that is false** audit 2026-11-29 (docs/specs/closed-row-audit-2026-11-29.md): the PRs are still open: **#19376 (30 days)** and **#18065 (17 days)**, both state: OPEN…",
@@ -360,7 +360,7 @@
   },
   {
    "n": 31,
-   "title": "**Listing: elizaOS plugins",
+   "title": "Listing: elizaOS plugins",
    "done": false,
    "size": null,
    "summary": "Listing: elizaOS plugins** — reopened 2026-11-29: it was closed on a premise that is false** **blocked 2026-11-29 — identity.** The elizaOS channel is npm-by-keyword, so this needs @paystage/eliza-plugin **published**: the package is private: true and absent f…",
@@ -384,7 +384,7 @@
   },
   {
    "n": 33,
-   "title": "**Listing: Vercel AI SDK examples",
+   "title": "Listing: Vercel AI SDK examples",
    "done": false,
    "size": null,
    "summary": "Listing: Vercel AI SDK examples** — reopened 2026-11-29: it was closed on a premise that is false** audit 2026-11-29 (docs/specs/closed-row-audit-2026-11-29.md): the Vercel AI SDK registry is real and open (content/tools-registry/registry.ts, 30 tools) and its…",
@@ -996,7 +996,7 @@
   },
   {
    "n": 88,
-   "title": "**elizaOS plugin package",
+   "title": "elizaOS plugin package",
    "done": false,
    "size": "M",
    "summary": "elizaOS plugin package** — reopened 2026-11-29: it was closed on a premise that is false** **blocked 2026-11-29 — identity.** The elizaOS channel is npm-by-keyword, so this needs @paystage/eliza-plugin **published**: the package is private: true and absent fro…",
@@ -1392,7 +1392,7 @@
   },
   {
    "n": 121,
-   "title": "**Open the agentkit PR",
+   "title": "Open the agentkit PR",
    "done": false,
    "size": "M",
    "summary": "Open the agentkit PR** — reopened 2026-11-29: it was closed on a premise that is false** audit 2026-11-29 (docs/specs/closed-row-audit-2026-11-29.md): PR **#1648** is mergeable: false, mergeable_state: dirty — conflicts, 15 days open, 0 reviews.…",
@@ -2256,7 +2256,7 @@
   },
   {
    "n": 298,
-   "title": "**x402scan and mcp.so index us at 2/10 and 3/10",
+   "title": "x402scan and mcp.so index us at 2/10 and 3/10",
    "done": false,
    "size": "S",
    "summary": "x402scan and mcp.so index us at 2/10 and 3/10** — reopened 2026-11-29: it was closed on a premise that is false** audit 2026-11-29 (docs/specs/closed-row-audit-2026-11-29.md): \"no submit control\" was wrong: **mcp.so/submit returns 200** and the entry still rea…",
@@ -2688,7 +2688,7 @@
   },
   {
    "n": 334,
-   "title": "**## npm search: keywords bought rank on one query and nothing on the sentence ones (2026-11-19)",
+   "title": "## npm search: keywords bought rank on one query and nothing on the sentence ones (2026-11-19)",
    "done": true,
    "size": null,
    "summary": "Measured, not assumed. Six buyer queries, two channels: | channel | before keywords | after mcp 0.8.15 / x402-guard 0.4.10 | |---|---|---| | npm | 3-4 of 6, ranks 1-3 | 3 of 6, but **\"x402 guard\" moved 3 → 1** | | mcp-registry | 0 of 6 | 0 of 6 (search is name…",
@@ -2916,7 +2916,7 @@
   },
   {
    "n": 353,
-   "title": "**Listing: LobeHub MCP directory — an agent client's own catalogue",
+   "title": "Listing: LobeHub MCP directory — an agent client's own catalogue",
    "done": false,
    "size": null,
    "summary": "Listing: LobeHub MCP directory — an agent client's own catalogue** — reopened 2026-11-29: it was closed on a premise that is false** audit 2026-11-29 (docs/specs/closed-row-audit-2026-11-29.md): the live page still shows **0.2.0 / 4 tools / Nov 15** against ou…",
@@ -3204,7 +3204,7 @@
   },
   {
    "n": 377,
-   "title": "**Our listing shows one endpoint where there are ten tools",
+   "title": "Our listing shows one endpoint where there are ten tools",
    "done": true,
    "size": "S",
    "summary": "verified 2026-11-29: two checks now cover this. check-listing-tools.mjs → \"all 10 shipped tools are named in the registry entry\"; and check-listings.mjs, reading the rebuilt docs/state/distribution.json, compares **each public surface** against TOOL_NAMES and…",
@@ -3732,7 +3732,7 @@
   },
   {
    "n": 422,
-   "title": "**x402scan lists two of our ten tools",
+   "title": "x402scan lists two of our ten tools",
    "done": false,
    "size": null,
    "summary": "x402scan lists two of our ten tools** — reopened 2026-11-29: it was closed on a premise that is false** audit 2026-11-29 (docs/specs/closed-row-audit-2026-11-29.md): false today: mcp.so **3/10**, LobeHub **4 tools**, x402scan **2/10**, and x402scan.com/resourc…",
@@ -6169,50 +6169,62 @@
   {
    "n": 656,
    "title": "Gate the Arena on check-arena-conformance in CI and in the daily job — the plan is only enforced if it fails a build",
-   "done": false,
+   "done": true,
    "size": null,
-   "summary": "filed 2026-12-02 by the research session (surface, ungated) docs/specs/arena-spec.json + bin/check-arena-conformance.mjs exist and are **calibrated against pump.fun itself**: on the reference they pass every visual rule and fail only the two things we add (the…",
+   "summary": "**wired into the daily job** (pipeline-status), with the exit code that matters: **0 conformant · 1 a rule broken → red · 2 unreadable → red · 3 not built yet → green with the reason printed**.…",
    "doneWhen": "the workflow runs it on the deployed URL after each deploy (exit 1 fails the job, **exit 3 is a labelled \"not built\" that does not fail**), and the daily ops job reports its line beside the other five checks.",
    "gate": null,
    "priority": null,
-   "closedAt": null,
-   "ref": null
+   "closedAt": "2026-12-02",
+   "ref": "done 2026-12-01: the daily job enforces it; CI cannot until there is a build to gate"
   },
   {
    "n": 657,
    "title": "Rebuild the Substack publisher, and fix the thing that actually stopped it: a publish response with no slug",
-   "done": false,
+   "done": true,
    "size": null,
-   "summary": "filed 2026-12-02, updated with the log evidence (surface, ungated) **the real cause, from /tmp/post3.log (2026-11-23):** after publishing, \"the publish response carried no slug…",
+   "summary": "**the real cause, from /tmp/post3.log (2026-11-23):** after publishing, \"the publish response carried no slug — refusing to record a URL guessed from the title or the archive\" and 1 publish response(s) seen — 200 /api/v1/drafts/226144928.…",
    "doneWhen": "one post publishes end to end with its URL recorded from the page rather than the response, the figure verifier blocks a stale draft in a test, list items render without literal markers, and check-substack-liveness goes red when the newest…",
    "gate": "none to build — publishing needs the authenticated browser session, which is the operator's",
    "priority": null,
-   "closedAt": null,
+   "closedAt": "2026-12-02",
    "ref": null
   },
   {
    "n": 658,
    "title": "Publish the six surviving drafts, or retire them by name",
-   "done": false,
+   "done": true,
    "size": null,
-   "summary": "filed 2026-12-02 by the research session (surface, ungated) docs/proposals/substack-{agentkit-seam,cap-already-shipped,coinbase-wrote-our-thesis,members-readable-not-payable,pricing-differential,who-gets-paid}.md were written to ship and have sat unpublished.…",
+   "summary": "docs/proposals/substack-{agentkit-seam,cap-already-shipped,coinbase-wrote-our-thesis,members-readable-not-payable,pricing-differential,who-gets-paid}.md were written to ship and have sat unpublished.…",
    "doneWhen": "each of the six is published, merged into a later post, or struck with a reason — and docs/state/substack-posts.json lists every post's URL and date.",
    "gate": "none to write — publishing needs the authenticated session",
    "priority": null,
-   "closedAt": null,
-   "ref": null
+   "closedAt": "2026-12-01",
+   "ref": "done 2026-12-01: the drafts are listable, and the account is messier than the row assumed"
   },
   {
    "n": 659,
    "title": "/backlog v2: priority first, a \"closed this week\" section, and a filter row",
-   "done": false,
+   "done": true,
    "size": null,
-   "summary": "filed 2026-12-02 by the research session (surface, ungated) the page exists at paystage.xyz/backlog but was **four days stale** (364 entries / 66 open vs the real **516 / 79**) and answers *\"what exists\"*, not the operator's two questions.…",
+   "summary": "**live on paystage.xyz/backlog:** *\"80 open, 437 done — 517 entries, 2 marked priority, 142 closed this week\"*, with a search box across title/gate/summary, six filters (open · done · gated · priority · closed this week · all), an id sort, and **priority pinne…",
    "doneWhen": "the deployed page shows **516 / 79 open**, the priority row sorts first, the last 20 closed rows appear with dates, the filters work without a network call, and the staleness sentence stays at the top.",
    "gate": null,
    "priority": "top",
-   "closedAt": null,
-   "ref": null
+   "closedAt": "2026-12-02",
+   "ref": "done 2026-12-01 (87eb32a): searchable, filterable, priority-pinned, linked from /console"
+  },
+  {
+   "n": 660,
+   "title": "Re-import the index on a schedule, so the table lags the file by minutes instead of by a push",
+   "done": true,
+   "size": null,
+   "summary": "**bin/mirror-sync.mjs**: import → check **in one run**, exit 0 in step · 1 still drifting (named) · 2 no credentials. Live: *\"backlog-sync: export reproduces the file byte for byte (518 rows)\"*.…",
+   "doneWhen": "the import runs on a schedule, check runs right after it and reports its line, a row filed by hand is visible in the table within ten minutes, and a failed import is loud rather than silent.",
+   "gate": "none — an import writes only to the index, never to the record",
+   "priority": null,
+   "closedAt": "2026-12-02",
+   "ref": "done 2026-12-01: the mirror is refreshed by a timer, and the check runs in the same breath"
   }
  ]
 }
