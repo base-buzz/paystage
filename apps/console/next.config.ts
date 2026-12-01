@@ -44,6 +44,12 @@ const nextConfig: NextConfig = {
        * implementations of the same product, and the older one is the one the console links to. The canonical address of the board is its own domain,
        * so `/board` and its `/board-site` build go there instead of shadowing it.
        */
+      /**
+       * `/index` is the advertised address of the price index (#640); the page itself lives at `/price-index` because a route folder named `index` makes Next's App
+       * Router throw `Expected clientReferenceManifest to be defined` at request time. The redirect keeps the published URL and the working implementation.
+       */
+      { source: "/index", destination: "/price-index", statusCode: 301 },
+
       { source: "/board", destination: `https://${BOARD_HOST}/`, statusCode: 301 },
       { source: "/board/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
       { source: "/board-site/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },

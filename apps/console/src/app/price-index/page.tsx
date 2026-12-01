@@ -4,9 +4,11 @@ import Link from "next/link";
 import observatory from "@/lib/market-observatory.generated.json";
 
 /**
- * **Rendered on request, not prerendered.** `force-static` failed the build on this route with Next's `Expected clientReferenceManifest to be defined` — a
- * framework invariant, not a data problem — and the console deploys through OpenNext, where the rest of the pages are dynamic. The data is a committed snapshot either
- * way; a page that cannot build is not a page that is fast.
+ * **The route lives at `/price-index` and `/index` 301s to it, because a folder named `index` breaks the App Router.**
+ *
+ * `app/index/page.tsx` builds and then fails at *runtime* with Next's `Expected clientReferenceManifest to be defined` — twice, with `force-static` and with
+ * `force-dynamic` — so it is the route name, not the render mode. The redirect keeps every advertised URL working while the page lives at a name the router can
+ * serve; a page that 500s is not a page, whatever it is called.
  */
 export const dynamic = "force-dynamic";
 
