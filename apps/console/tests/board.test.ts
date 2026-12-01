@@ -304,3 +304,33 @@ describe("the method note is one sentence, not a claim about sales", () => {
     expect(formatAgo(NOW, NOW - 59 * 60 * MIN)).toBe("2d 11h ago");
   });
 });
+
+describe("the board states its network scope (#597)", () => {
+  /**
+   * Rendered with `renderToStaticMarkup`, not `String(element)`: a React element stringifies to `[object Object]`, and the first version of these assertions
+   * therefore failed on a component that was correct. The test has to look at markup, because the markup is what a visitor reads.
+   */
+  const markup = async (props: { testnetSettled?: number | null }) => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { BoardMethodNote } = await import("@/components/board-site/BoardSections");
+    return renderToStaticMarkup(BoardMethodNote({ board: deriveBoard(localSettlements, SELLERS, NOW), ...props }) as never);
+  };
+  /**
+   * A board showing "0 settlements" while 85 settled on Sepolia is not lying, but it is misleading: the visitor cannot tell scope from failure. The sentence
+   * above the board has to name the network, and the testnet count must appear only when there is activity to explain.
+   */
+  /** A one-settlement board, local to this block: the file's other fixture is scoped to a describe above. */
+  const localSettlements = [settlement(10, ALPHA, 0.001, "scope-1")];
+
+  it("says the board counts Base mainnet", async () => {
+    const html = await markup({ testnetSettled: 0 });
+    expect(html).toContain("Base mainnet");
+    expect(html).toContain("eip155:8453");
+  });
+
+  it("names the testnet count when there is any, and stays silent when there is not", async () => {
+    expect(await markup({ testnetSettled: 85 })).toContain("85");
+    expect(await markup({ testnetSettled: 0 })).not.toContain("Sepolia");
+    expect(await markup({ testnetSettled: null })).not.toContain("Sepolia");
+  });
+});

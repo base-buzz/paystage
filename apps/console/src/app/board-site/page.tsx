@@ -86,7 +86,7 @@ export default async function BoardSiteHome() {
         <BoardRefresh asOf={asOf} />
       </header>
 
-      <BoardMethodNote board={board} />
+      <BoardMethodNote board={board} testnetSettled={read.testnetSettled} />
 
       <div className="board-hero">
         <KingCard board={board} />

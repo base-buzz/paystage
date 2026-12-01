@@ -391,14 +391,33 @@ export function Coverage({ board }: { board: BoardView }) {
   );
 }
 
-/** The method note above the board: the sentence, not a link to it. */
-export function BoardMethodNote({ board }: { board: BoardView }) {
+/**
+ * The method note above the board: the sentence, not a link to it.
+ *
+ * It also states the **scope** (#597): this board counts Base mainnet, and when testnet has activity the visitor is told how much, so "0 settlements" reads as
+ * a fact about the network rather than as a broken product. The count is `null` when the testnet read failed, and the sentence then says nothing about it
+ * rather than claiming zero.
+ */
+export function BoardMethodNote({ board, testnetSettled }: { board: BoardView; testnetSettled?: number | null }) {
+  const showTestnet = typeof testnetSettled === "number" && testnetSettled > 0;
   return (
-    <p className="board-summary">
-      <Link href="/method">{BOARD_METHOD_SUMMARY}</Link>. The <strong>{board.summary.settlements24h}</strong> settlement
-      {board.summary.settlements24h === 1 ? "" : "s"} our index recorded in the last 24 hours, of which{" "}
-      <strong>{board.summary.attributed24h}</strong> matched a probed seller.
-    </p>
+    <>
+      <p className="board-summary">
+        <Link href="/method">{BOARD_METHOD_SUMMARY}</Link>. The <strong>{board.summary.settlements24h}</strong> settlement
+        {board.summary.settlements24h === 1 ? "" : "s"} our index recorded in the last 24 hours, of which{" "}
+        <strong>{board.summary.attributed24h}</strong> matched a probed seller.
+      </p>
+      <p className="board-summary board-scope">
+        This board counts <strong>Base mainnet</strong> (<code>eip155:8453</code>).
+        {showTestnet ? (
+          <>
+            {" "}
+            <strong>{testnetSettled}</strong> settlement{testnetSettled === 1 ? "" : "s"} landed on Base Sepolia in the same window and are
+            deliberately excluded — testnet activity is not demand.
+          </>
+        ) : null}
+      </p>
+    </>
   );
 }
 

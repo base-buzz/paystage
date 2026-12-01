@@ -45,6 +45,8 @@ export type BoardRead =
       query: string;
       dropped: number;
       truncated: boolean;
+      /** Settlements on Base Sepolia, counted over the same window — the board counts mainnet only. */
+      testnetSettled: number | null;
     }
   | { ok: false; reason: "not_configured" | "no_service_key" | "forbidden" | "unreachable"; query: string };
 
@@ -62,6 +64,14 @@ export function unavailableReason(reason: Extract<BoardRead, { ok: false }>["rea
   }
 }
 
+/**
+ * The board counts **Base mainnet** (`eip155:8453`). Testnet settlements exist — they were 85 in one 24-hour window on 2026-12-01 — and a visitor reading
+ * "0 settlements" concludes the payment path is dead when it is only on Sepolia (#597). One cheap count alongside the main query states the scope, so an
+ * empty board reads as a scope statement instead of a broken product.
+ */
+export const TESTNET_COUNT_QUERY =
+  `select=id&network=eq.eip155:84532&tx_hash=not.is.null&decision=in.(settled,pay)&amount_usdc=gt.0&limit=1`;
+
 export async function readBoard(now: number = Date.now()): Promise<BoardRead> {
   const result = await selectRowsStrict<SettlementRow>("events", SETTLEMENTS_QUERY);
   if (!result.ok) return { ok: false, reason: result.reason, query: SETTLEMENTS_QUERY };
@@ -70,5 +80,11 @@ export async function readBoard(now: number = Date.now()): Promise<BoardRead> {
   const { sellers } = sellersFromDirectory();
   const truncated = result.rows.length >= SETTLEMENTS_LIMIT;
   const board = deriveBoard(settlements, sellers, now, truncated);
-  return { ok: true, board, settlements, query: SETTLEMENTS_QUERY, dropped, truncated };
+  /**
+   * A count for the scope line. Failure is not fatal: the board is still correct without it, so a testnet read that errors reports `null` rather than
+   * turning a working board into an unavailable one.
+   */
+  const testnet = await selectRowsStrict<{ id: number }>("events", TESTNET_COUNT_QUERY);
+  const testnetSettled = testnet.ok ? testnet.rows.length : null;
+  return { ok: true, board, settlements, query: SETTLEMENTS_QUERY, dropped, truncated, testnetSettled };
 }
