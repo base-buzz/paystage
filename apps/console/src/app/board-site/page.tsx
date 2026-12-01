@@ -9,8 +9,10 @@ import {
   SprintCard,
   Ticker,
 } from "@/components/board-site/BoardSections";
+import { MarketCoverage, MarketMethodNote, MarketTable } from "@/components/board-site/MarketSections";
 import { readBoard, unavailableReason } from "@/lib/board";
-import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc } from "@/lib/board-model";
+import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
+import { marketTabLabel } from "@/lib/listings";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 
 export const dynamic = "force-dynamic";
@@ -39,8 +41,14 @@ export const metadata: Metadata = {
  * The rows are server-rendered; the only JavaScript is the 15-second refresh, which re-runs the server component and
  * never recomputes a number in the browser. With JavaScript off the board is complete and correct at request time.
  */
-export default async function BoardSiteHome() {
+export default async function BoardSiteHome({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
   const read = await readBoard();
+  const params = await searchParams;
+  const tab = params.tab === "probe" ? "probe" : "market";
 
   if (!read.ok) {
     return (
@@ -73,7 +81,7 @@ export default async function BoardSiteHome() {
     );
   }
 
-  const { board } = read;
+  const { board, market } = read;
   const asOf = formatUtc(board.now);
 
   return (
@@ -86,16 +94,44 @@ export default async function BoardSiteHome() {
         <BoardRefresh asOf={asOf} />
       </header>
 
-      <BoardMethodNote board={board} testnetSettled={read.testnetSettled} />
+      <nav className="board-tabs" aria-label="Populations">
+        <Link className={tab === "market" ? "board-tab board-tab-active" : "board-tab"} href="/board-site">
+          {marketTabLabel()}
+        </Link>
+        <Link
+          className={tab === "probe" ? "board-tab board-tab-active" : "board-tab"}
+          href="/board-site?tab=probe"
+        >
+          {probeTabLabel(board.coverage.probedSellers)}
+        </Link>
+      </nav>
 
-      <div className="board-hero">
-        <KingCard board={board} />
-        <SprintCard board={board} />
-      </div>
+      {tab === "market" ? (
+        <>
+          <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
+          <MarketTable market={market} />
+          <MarketCoverage market={market} />
+        </>
+      ) : (
+        <>
+          <p className="board-summary board-scope">
+            The <strong>probed sample</strong>: the {board.coverage.probedSellers} hosts our probe called and read a
+            correct x402 challenge from on {board.coverage.probeDate ?? "an unrecorded date"}. It is a sample, not the
+            market — the default tab ranks the 5,705-host market.
+          </p>
 
-      <BoardTable board={board} />
-      <Ticker board={board} />
-      <Coverage board={board} />
+          <BoardMethodNote board={board} testnetSettled={read.testnetSettled} />
+
+          <div className="board-hero">
+            <KingCard board={board} />
+            <SprintCard board={board} />
+          </div>
+
+          <BoardTable board={board} />
+          <Ticker board={board} />
+          <Coverage board={board} />
+        </>
+      )}
     </main>
   );
 }
