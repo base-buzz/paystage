@@ -37,6 +37,14 @@ interface DirectoryRow {
   lastVerifiedOn: string;
   verifiedSource: string;
   payTo: string;
+  /**
+   * Payability, as measured rather than declared (#610). A registration is a claim that a seller exists; these two are what the probe actually saw — how many
+   * endpoints answered a valid x402 challenge out of how many were checked. Optional because older snapshot rows may not carry them; absent is `unknown`, not
+   * `unpayable`.
+   */
+  challengeCorrect?: boolean;
+  endpointsChecked?: number;
+  endpointsCorrect?: number;
   x402scan: DirectoryDemand | null;
 }
 
@@ -57,6 +65,14 @@ export interface Seller {
   lastVerifiedOn: string;
   verifiedSource: string;
   payTo: string;
+  /**
+   * Payability, as measured rather than declared (#610). A registration is a claim that a seller exists; these two are what the probe actually saw — how many
+   * endpoints answered a valid x402 challenge out of how many were checked. Optional because older snapshot rows may not carry them; absent is `unknown`, not
+   * `unpayable`.
+   */
+  challengeCorrect?: boolean;
+  endpointsChecked?: number;
+  endpointsCorrect?: number;
   /** x402scan's recipient-level attribution, when it had one. */
   demand: DirectoryDemand | null;
 }
@@ -92,6 +108,13 @@ const SELLERS = (() => {
       verifiedSource: rows[0]?.verifiedSource ?? "checked-sellers-probe",
       payTo: (withDemand ?? rows[0])?.payTo ?? "",
       demand: withDemand?.x402scan ?? null,
+      /**
+       * Carried from the probe, not assumed (#610). If the snapshot row has no `challengeCorrect`, the field stays absent and the answer says `unknown` — an
+       * absent measurement must not turn into a confident `payable: false`.
+       */
+      ...(typeof rows[0]?.challengeCorrect === "boolean" ? { challengeCorrect: rows[0].challengeCorrect } : {}),
+      ...(typeof rows[0]?.endpointsChecked === "number" ? { endpointsChecked: rows[0].endpointsChecked } : {}),
+      ...(typeof rows[0]?.endpointsCorrect === "number" ? { endpointsCorrect: rows[0].endpointsCorrect } : {}),
     });
   }
   return sellers;

@@ -67,6 +67,15 @@ function comparisonNote(seller: Seller, category: CategoryStats): string | null 
 }
 
 function sellerAnswer(seller: Seller) {
+  /**
+   * **Payability, not presence (#610).** 11 of 12 EIP-8004 registrations name the standard and only 2 state a payout address — a registration asserts that a
+   * seller exists, not that it can be paid. What this route can prove is narrower: on the verified date, did a probed endpoint answer a valid x402 challenge?
+   *
+   * `true`/`false` only when the probe measured it; otherwise the field is omitted and `notes` says unknown. The spec allows no nulls, and an unmeasured seller
+   * must not be answered as `payable: false` — that is the difference between "cannot be paid" and "we did not look".
+   */
+  const probed = typeof seller.challengeCorrect === "boolean";
+  const payable = probed ? seller.challengeCorrect === true && (seller.endpointsCorrect ?? 0) > 0 : null;
   const slug = seller.categories[0] ?? "other";
   const category = findCategory(slug);
   const notes: string[] = [
@@ -84,6 +93,7 @@ function sellerAnswer(seller: Seller) {
   } else {
     notes.push("unknown: no settlement observed");
   }
+  if (payable === null) notes.push("unknown: the probe did not record whether a challenge was answered");
   if (seller.categories.length > 1) {
     notes.push(`multi-category seller: ${seller.categories.join(", ")}; category block uses ${slug}`);
   }
@@ -92,7 +102,27 @@ function sellerAnswer(seller: Seller) {
     if (comparison) notes.push(comparison);
   }
 
+  /**
+   * **Payability, not presence (#610).** 11 of 12 EIP-8004 registrations name the standard and only 2 state a payout address — a registration asserts that a
+   * seller exists, not that it can be paid. What this route can prove is narrower: on the verified date a probed endpoint answered a **valid x402 challenge**.
+   *
+   * `true`/`false` only when the probe measured it; otherwise the field is omitted and `notes` says unknown — the spec allows no nulls, and an unmeasured seller
+   * must not be answered as `payable: false`.
+   */
+
   return {
+    ...(payable === null
+      ? {}
+      : {
+          payable,
+          payable_checked: {
+            field: "challengeCorrect",
+            meaning: "a probed endpoint answered a valid x402 challenge on the verified date",
+            verified_on: seller.lastVerifiedOn,
+            ...(typeof seller.endpointsCorrect === "number" ? { endpoints_correct: seller.endpointsCorrect } : {}),
+            ...(typeof seller.endpointsChecked === "number" ? { endpoints_checked: seller.endpointsChecked } : {}),
+          },
+        }),
     live: true,
     verified_by: seller.verifiedSource,
     last_verified: seller.lastVerifiedOn,
