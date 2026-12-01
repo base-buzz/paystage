@@ -3338,3 +3338,51 @@ html[data-theme="light"] .lp-aurora span,
   display: block;
   margin-top: 2px;
 }
+
+/* ── the backlog as a full-width data table (2026-12-02) ─────────────────────────────────────────────────────────────
+   `lp-prose` is a centred measure, right for a claim and wrong for a table. These styles exist so the page can use the
+   viewport: the toolbar spans it, the table scrolls inside it, and the numbers are tabular so columns line up. */
+
+.lp-wide { width: 100%; max-width: none; padding: 28px clamp(12px, 3vw, 44px) 64px; }
+.lp-wide-head { max-width: 78ch; }
+
+.backlog-table { margin-top: 18px; }
+
+.backlog-toolbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 0 14px; border-bottom: 1px solid var(--stone);
+  position: sticky; top: 0; background: var(--paper); z-index: 2;
+}
+.backlog-toolbar .input {
+  flex: 1 1 320px; min-width: 220px; padding: 8px 10px; font: inherit;
+  border: 1px solid var(--stone); border-radius: 6px; background: #fff; color: var(--ink);
+}
+.backlog-toolbar .input:focus-visible { outline: 2px solid var(--review); outline-offset: 1px; }
+.segmented { display: inline-flex; gap: 4px; }
+.segmented .btn { padding: 6px 10px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+.segmented .btn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.segmented .btn-ghost:hover { border-color: var(--stone); color: var(--ink); }
+
+.table-container { width: 100%; overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table thead th {
+  text-align: left; font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--stone); white-space: nowrap;
+}
+.table thead th button { all: unset; cursor: pointer; color: inherit; font: inherit; }
+.table thead th button.sortable:hover { color: var(--ink); }
+.table tbody td { padding: 9px 12px; border-bottom: 1px solid color-mix(in srgb, var(--stone) 55%, transparent); vertical-align: top; }
+.table tbody tr:hover { background: color-mix(in srgb, var(--stone) 22%, transparent); }
+.table tbody tr:target { background: color-mix(in srgb, var(--review) 12%, transparent); }
+.num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+.muted { color: var(--muted); }
+.backlog-title { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.chip { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--stone); color: var(--muted); white-space: nowrap; }
+.chip-priority { border-color: var(--review); color: var(--review); }
+.chip-open { border-color: var(--ink); color: var(--ink); }
+.chip-gate { border-style: dashed; }
+
+@media (max-width: 720px) {
+  .lp-wide { padding-left: 12px; padding-right: 12px; }
+  .table thead th:nth-child(4), .table tbody td:nth-child(4) { display: none; }
+}
