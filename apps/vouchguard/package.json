@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node scripts/check-brand.mjs && node scripts/copy-pass-assets.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/check-brand.mjs && node scripts/copy-pass-assets.mjs",
+    "prebuild": "node scripts/check-brand.mjs && node scripts/copy-pass-assets.mjs && node ../../scripts/gen-build-info.mjs",
     "build": "next build",
     "start": "next start",
     "test": "node --test tests/*.test.mjs",
