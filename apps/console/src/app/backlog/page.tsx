@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "../landing.css";
 import backlog from "@/lib/backlog.generated.json";
+import { BacklogFilter } from "@/components/BacklogFilter";
 
 /**
  * The backlog — public, unlisted, and deliberately not linked from anywhere yet.
@@ -31,12 +32,20 @@ export default function BacklogPage() {
   const items = [...backlog.items].sort((a, b) => Number(a.done) - Number(b.done) || a.n - b.n);
   const open = items.filter((i) => !i.done);
   const done = items.filter((i) => i.done);
+  /** #659: the two counts a reader actually comes for. */
+  const priority = items.filter((i) => !i.done && (i as { priority?: string | null }).priority);
+  const thisWeek = done.filter((i) => {
+    const closedAt = (i as { closedAt?: string | null }).closedAt;
+    return done.length > 0 && closedAt ? Date.now() - Date.parse(closedAt) <= 7 * 86_400_000 : false;
+  });
 
   return (
     <main className="lp-wrap lp-prose">
       <h1>Backlog</h1>
       <p className="lp-lead">
-        {backlog.counts.open} open, {backlog.counts.done} done — {backlog.counts.total} entries, published from the queue
+        {backlog.counts.open} open, {backlog.counts.done} done — {backlog.counts.total} entries
+        {priority.length > 0 ? `, ${priority.length} marked priority` : ""}
+        {thisWeek.length > 0 ? `, ${thisWeek.length} closed this week` : ""}, published from the queue
         the work is actually planned in. This page is not linked from anywhere: it exists because the queue is real, not
         because it is a feature.
       </p>
@@ -50,45 +59,8 @@ export default function BacklogPage() {
           : ""}
       </p>
 
-      <h2>Open ({open.length})</h2>
-      <ul className="lp-backlog">
-        {open.map((item) => (
-          <li key={item.n} id={`n${item.n}`}>
-            <span className="lp-backlog-title">
-              {item.n}. {item.title}
-            </span>
-            {item.size ? <span className="lp-note"> · {item.size}</span> : null}
-            {item.summary ? <p className="lp-note">{item.summary}</p> : null}
-            {item.doneWhen ? (
-              <p className="lp-note">
-                <strong>done when:</strong> {item.doneWhen}
-              </p>
-            ) : null}
-            {item.gate ? (
-              <p className="lp-note">
-                <strong>gate:</strong> {item.gate}
-              </p>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <BacklogFilter items={backlog.items as never} now={Date.now()} />
 
-      <h2>Done ({done.length})</h2>
-      <details>
-        <summary className="lp-note">Show the {done.length} finished entries, newest first</summary>
-        <ul className="lp-backlog">
-          {[...done].reverse().map((item) => (
-            <li key={item.n} id={`n${item.n}`}>
-              <span className="lp-backlog-title">
-                {item.n}. {item.title}
-              </span>
-              {item.size ? <span className="lp-note"> · {item.size}</span> : null}
-              {item.ref ? <span className="lp-note"> — {item.ref}</span> : null}
-              {item.summary ? <p className="lp-note">{item.summary}</p> : null}
-            </li>
-          ))}
-        </ul>
-      </details>
     </main>
   );
 }

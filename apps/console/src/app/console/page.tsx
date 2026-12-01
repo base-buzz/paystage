@@ -115,6 +115,15 @@ export default async function Page() {
           <EventFeed events={feed} />
         </div>
 
+        {/*
+          * The backlog page is deliberately unlisted — it is not in the sitemap, `llms.txt` or any nav — but the operator should not have to remember a URL to read
+          * his own queue (#659). One line here is the difference between unlisted and undiscoverable-by-its-owner.
+          */}
+        <p className="mt-6 text-sm text-ink/60">
+          The queue this work comes from: <a className="text-deep hover:underline" href="/backlog">the backlog</a>
+          {" "}— searchable, with gates, priority and what closed this week.
+        </p>
+
         <ProgressStrip />
         <VolumeChart data={m.volume} />
         <IncidentFeed incidents={m.incidents} />
