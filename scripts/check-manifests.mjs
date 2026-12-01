@@ -62,6 +62,22 @@ for (const dir of dirs) {
   if (desc.length === 0) {
     problems.push(`packages/${dir}/server.json: registry description is empty`);
   }
+
+  /**
+   * **Freshness (#608).** `server.json` is what Glama and PulseMCP crawl, so a manifest that names an older version than the package is a silent listing
+   * downgrade — the registry keeps advertising what we shipped three releases ago, and nothing fails. Comparing the two version strings is the cheapest
+   * possible detector and needs no network.
+   */
+  const pkgPath = `${ROOT}packages/${dir}/package.json`;
+  if (existsSync(pkgPath)) {
+    const pkgVersion = JSON.parse(readFileSync(pkgPath, "utf8")).version;
+    const declared = server.version ?? server.packages?.[0]?.version ?? null;
+    if (declared === null) {
+      problems.push(`packages/${dir}/server.json: no version declared (package.json says ${pkgVersion})`);
+    } else if (declared !== pkgVersion) {
+      problems.push(`packages/${dir}/server.json: version ${declared} is stale — package.json is ${pkgVersion}`);
+    }
+  }
 }
 
 if (problems.length === 0) {
