@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="750" height="1035" viewBox="0 0 750 1035">
   <rect width="750" height="1035" fill="#FFFFFF"/>
   <rect x="0" y="0" width="750" height="352" fill="#312E81"/>
-  <rect x="0" y="347.776" width="750" height="4.224" fill="#F7B600"/>
+  <rect x="0" y="347.776" width="750" height="4.224" fill="#D4A843"/>
 
   <g data-mark="paystage-ticket" data-state="active" transform="translate(48 39) scale(0.177)" aria-label="PayStage ticket">
   <defs>
