@@ -23,6 +23,7 @@ import {
   resourcePath,
   type DirectorySnapshot,
 } from "@/lib/directory";
+import { summariseOperators } from "./market-operators";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
 
@@ -635,6 +636,11 @@ export interface MarketView {
     indexDropped7d: number;
     /** True when the `events` read hit its row limit, so the join describes the most recent rows only. */
     truncated: boolean;
+    /**
+     * Hostnames and operators, published together (#625): a seller can list many hosts and many hosts share one operator, so "providers" alone was ambiguous in
+     * exactly the way a count without a denominator is.
+     */
+    operatorSummary?: { hostnames: number; operators: number; sharedHostnames: number; top: { operator: string; hostnames: number }[] };
     /** Sellers with an attributed settlement inside the last hour — the board's three-second answer (#605). */
     settledLastHour: number;
     /** Those sellers, newest first, for the strip above the table. Empty means nothing settled, which is a fact worth showing. */
@@ -691,6 +697,11 @@ export function deriveMarket(
     joined.set(host, entry);
   }
 
+  /**
+   * The pair, computed from the same listing set the ranking uses (#625) — so the two figures can never describe different populations.
+   */
+  const operatorSummary = summariseOperators(sellers.map((seller) => seller.host));
+
   const rows: MarketRow[] = sellers.map((seller) => {
     const payees = (payeesByHost.get(seller.host.toLowerCase()) ?? []).map((payee) => payee.toLowerCase());
     return {
@@ -724,6 +735,7 @@ export function deriveMarket(
     rows,
     summary: {
       marketSellers: sellers.length,
+      operatorSummary,
       ranked: rows.length,
       withKnownPayee: rows.filter((row) => row.indexed !== null).length,
       withoutPayee: rows.filter((row) => row.indexed === null).length,

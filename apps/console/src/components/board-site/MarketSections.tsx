@@ -72,6 +72,19 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
     <section className="board-section" aria-labelledby="market-heading">
       <div className="board-section-head">
         <h2 id="market-heading">Market sellers</h2>
+        {market.summary.operatorSummary ? (
+          <span className="board-section-sub" style={{ display: "block" }}>
+            <strong>{market.summary.operatorSummary.hostnames.toLocaleString("en-US")} hostnames</strong> ·{" "}
+            <strong>{market.summary.operatorSummary.operators.toLocaleString("en-US")} operators</strong> — an operator is the registrable domain, except on
+            multi-tenant suffixes (`*.workers.dev`, `*.vercel.app`) where each subdomain is its own. Largest:{" "}
+            {market.summary.operatorSummary.top.map((o, i) => (
+              <span key={o.operator}>
+                {i > 0 ? " · " : ""}
+                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} host{o.hostnames === 1 ? "" : "s"}
+              </span>
+            ))}
+          </span>
+        ) : null}
         <span className="board-section-sub">
           {order === "networks" ? (
             <>
