@@ -63,6 +63,39 @@ export function LastHourStrip({ market }: { market: MarketView }) {
   );
 }
 
+/**
+ * **The race, stated as a race** (#631).
+ *
+ * A leaderboard without a leader is a table. This names who holds the last hour, by how much, and when their run began — the three things a seller needs to know
+ * what passing them would take. When nobody has settled, it says that instead of rendering an empty crown, and it names the join's limitation every time.
+ */
+export function RaceStrip({ market }: { market: MarketView }) {
+  const king = market.summary.king;
+  if (!king) {
+    return (
+      <div className="board-race board-race-quiet">
+        <strong>No leader</strong>
+        <span>
+          — nobody we can attribute has settled in the last hour, checked {new Date(market.now).toISOString().replace("T", " ").slice(0, 16)} UTC. A seller whose payee
+          we never recorded cannot take the lead here, which is a gap in our join rather than a quiet market.
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="board-race">
+      <strong>
+        Leading: <a href={`/seller/${king.host}`}>{king.host}</a>
+      </strong>
+      <span>
+        {king.settlementsLastHour} settlement{king.settlementsLastHour === 1 ? "" : "s"} in the last hour
+        {king.runnerUp ? `, ${king.gap} ahead of ${king.runnerUp}` : ", with no runner-up"}
+        {king.since ? ` · run began ${new Date(king.since).toISOString().slice(11, 16)} UTC` : ""}
+      </span>
+    </div>
+  );
+}
+
 export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
   const rows =
     order === "networks"

@@ -84,3 +84,34 @@ describe("heat is relative, and first blood is a fact about settlements (#605 fo
     expect(view.rows[0]?.heat).toBeNull();
   });
 });
+
+describe("the race names a leader or says there is none (#631)", () => {
+  it("picks the seller with the most settlements in the last hour and states the gap", () => {
+    const now = Date.UTC(2026, 11, 1, 18);
+    const seller = (host: string) => ({
+      host, name: null, settlements7d: 700, payers7d: 1, income7dUsd: 1, networks: ["base"], base: true,
+      checkedAt: "2026-12-01", provenance: ["observatory"],
+    });
+    const settlements = [
+      ...Array.from({ length: 4 }, (_, i) => ({ payee: "0xlead", at: now - i * 60_000, tx: `0xa${i}` })),
+      { payee: "0xchase", at: now - 5 * 60_000, tx: "0xb1" },
+    ];
+    const view = deriveMarket(
+      [seller("lead.example"), seller("chase.example")] as never,
+      settlements as never,
+      now,
+      false,
+      new Map([["lead.example", ["0xlead"]], ["chase.example", ["0xchase"]]]),
+    );
+    expect(view.summary.king?.host).toBe("lead.example");
+    expect(view.summary.king?.settlementsLastHour).toBe(4);
+    expect(view.summary.king?.gap).toBe(3);
+    expect(view.summary.king?.runnerUp).toBe("chase.example");
+  });
+
+  it("says there is no leader rather than crowning an empty board", () => {
+    const now = Date.UTC(2026, 11, 1, 18);
+    const view = deriveMarket([{ host: "quiet.example", name: null, settlements7d: 10, payers7d: 1, income7dUsd: 1, networks: ["base"], base: true, checkedAt: "2026-12-01", provenance: ["observatory"] }] as never, [] as never, now, false, new Map());
+    expect(view.summary.king).toBeNull();
+  });
+});

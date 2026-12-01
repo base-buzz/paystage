@@ -653,6 +653,10 @@ export interface MarketView {
      * exactly the way a count without a denominator is.
      */
     operatorSummary?: { hostnames: number; operators: number; sharedHostnames: number; top: { operator: string; hostnames: number }[] };
+    /**
+     * The race (#631): the leader in the last hour, the gap to the next seller, and when the current run began.
+     */
+    king?: { host: string; settlementsLastHour: number; gap: number; since: number | null; runnerUp: string | null } | null;
     /** Sellers with an attributed settlement inside the last hour — the board's three-second answer (#605). */
     settledLastHour: number;
     /** Those sellers, newest first, for the strip above the table. Empty means nothing settled, which is a fact worth showing. */
@@ -772,6 +776,25 @@ export function deriveMarket(
        * a seller whose payee we never saw cannot be counted here, and the number says `attributed` rather than claiming to be all traffic.
        */
       settledLastHour: rows.filter((row) => row.indexed !== null && row.indexed.lastAt > now - 3_600_000).length,
+      /**
+       * The leader is decided by settlements **in the last hour**, ties broken by recency — the same rule a seller can read on the page. `since` is the earliest
+       * settlement still inside that hour for the leader, which is when the current run began (we cannot know when a rival last led without history, and inventing
+       * that would be a claim we cannot support).
+       */
+      king: (() => {
+        const live = rows
+          .filter((row) => row.indexed !== null && (row.indexed.lastHour ?? 0) > 0)
+          .sort((a, b) => (b.indexed?.lastHour ?? 0) - (a.indexed?.lastHour ?? 0) || (b.indexed?.lastAt ?? 0) - (a.indexed?.lastAt ?? 0));
+        const [leader, second] = live;
+        if (!leader) return null;
+        return {
+          host: leader.host,
+          settlementsLastHour: leader.indexed?.lastHour ?? 0,
+          gap: (leader.indexed?.lastHour ?? 0) - (second?.indexed?.lastHour ?? 0),
+          since: leader.indexed?.lastAt ?? null,
+          runnerUp: second?.host ?? null,
+        };
+      })(),
       /** Sellers whose most recent attributed settlement is inside the last hour — the ones a visitor can go and look at. */
       hot: rows
         .filter((row) => row.indexed !== null && row.indexed.lastAt > now - 3_600_000)
