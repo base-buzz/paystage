@@ -115,3 +115,28 @@ describe("the race names a leader or says there is none (#631)", () => {
     expect(view.summary.king).toBeNull();
   });
 });
+
+describe("every row knows its distance to the lead (#631 follow-up)", () => {
+  it("counts the settlements a row needs to match the leader, and reads 0 for the leader", () => {
+    const now = Date.UTC(2026, 11, 1, 18);
+    const seller = (host: string) => ({
+      host, name: null, settlements7d: 700, payers7d: 1, income7dUsd: 1, networks: ["base"], base: true,
+      checkedAt: "2026-12-01", provenance: ["observatory"],
+    });
+    const settlements = [
+      ...Array.from({ length: 5 }, (_, i) => ({ payee: "0xlead", at: now - i * 60_000, tx: `0xa${i}` })),
+      ...Array.from({ length: 2 }, (_, i) => ({ payee: "0xchase", at: now - i * 90_000, tx: `0xb${i}` })),
+    ];
+    const view = deriveMarket(
+      [seller("lead.example"), seller("chase.example")] as never,
+      settlements as never,
+      now,
+      false,
+      new Map([["lead.example", ["0xlead"]], ["chase.example", ["0xchase"]]]),
+    );
+    const lead = view.rows.find((r) => r.host === "lead.example");
+    const chase = view.rows.find((r) => r.host === "chase.example");
+    expect(lead?.behind).toBe(0);
+    expect(chase?.behind).toBe(3);
+  });
+});

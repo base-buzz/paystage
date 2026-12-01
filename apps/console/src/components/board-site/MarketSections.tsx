@@ -192,6 +192,15 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         {row.firstAt ? (
           <span className="board-route">first blood {new Date(row.firstAt).toISOString().slice(5, 16).replace("T", " ")} UTC</span>
         ) : null}
+        {/*
+          * The gap to the lead, on every row (#631 follow-up): a race a seller cannot see their position in is a scoreboard for spectators. `0` reads as
+          * leading rather than "0 behind", and a row we cannot attribute says nothing — a fabricated distance would be worse than a blank.
+          */}
+        {row.behind !== null && row.behind !== undefined ? (
+          <span className="board-route">
+            {row.behind === 0 ? "leading the last hour" : `${row.behind} settlement${row.behind === 1 ? "" : "s"} behind the lead`}
+          </span>
+        ) : null}
         <span className="board-route">
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
         </span>

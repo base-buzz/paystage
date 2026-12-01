@@ -626,6 +626,11 @@ export interface MarketRow {
   heat?: "hot" | "warm" | null;
   /** The earliest attributed settlement in the window — the row's `first blood` (#605 follow-up). */
   firstAt?: number | null;
+  /**
+   * **How far this row is from the lead** (#631 follow-up): the settlements it would need in the current window to match the leader. `0` means it is leading,
+   * `null` means the race has no leader or the row cannot be attributed — never a fabricated distance.
+   */
+  behind?: number | null;
 }
 
 export interface MarketView {
@@ -757,7 +762,20 @@ export function deriveMarket(
     const expected = hourlyBaseline(row.settlements7d);
     row.heat = hour >= 2 && expected > 0 && hour > expected * 3 ? "hot" : hour >= 2 && expected > 0 && hour > expected * 1.5 ? "warm" : null;
     row.firstAt = row.indexed?.firstAt ?? null;
+    row.behind = null;
   });
+
+  /**
+   * **Distance to the lead** (#631 follow-up), filled once the leader is known — it is a fact about two rows, so it cannot be computed inside the per-row loop.
+   * A leader's own distance is `0`; a row with no attributed settlement has no distance rather than a fabricated one.
+   */
+  const leaderHour = rows.reduce((max, row) => Math.max(max, row.indexed?.lastHour ?? 0), 0);
+  if (leaderHour > 0) {
+    for (const row of rows) {
+      const hour = row.indexed?.lastHour ?? null;
+      row.behind = hour === null ? null : Math.max(0, leaderHour - hour);
+    }
+  }
 
   const windowSettlements = settlements.filter((settlement) => settlement.at >= since && settlement.at <= now);
   return {
@@ -781,6 +799,7 @@ export function deriveMarket(
        * settlement still inside that hour for the leader, which is when the current run began (we cannot know when a rival last led without history, and inventing
        * that would be a claim we cannot support).
        */
+      /** Filled once the leader is known, just below — `behind` is a fact about two rows, not one. */
       king: (() => {
         const live = rows
           .filter((row) => row.indexed !== null && (row.indexed.lastHour ?? 0) > 0)
