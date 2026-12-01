@@ -258,7 +258,12 @@ jobs:
     needs: publish
     # Only a stable tag publishes to the MCP registry; canary builds must not move what
     # clients resolve to.
-    if: github.ref_type == 'tag'
+    #
+    # `always()` on purpose (#601): the registry published nothing after 0.3.2 because this job *needs: publish*, and publish went red on a package whose
+    # npm name has no Trusted Publisher — so a failure in a step that has nothing to do with the registry kept the registry stale for five releases. The
+    # registry validates each manifest against the published tarball, so publishing after a partial failure cannot advertise a version npm does not have:
+    # it either matches or errors, which is the check this job exists to be.
+    if: always() && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: read
