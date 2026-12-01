@@ -201,6 +201,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     "gen-reason-codes.mjs",
     /* #604: the family palette — every pair the design uses must clear AA, and the check runs with the build. */
     "check-contrast.mjs",
+    /* #611: a machine-readable file is published for completeness, not because anyone is looking. */
+    "check-discovery-claims.mjs",
     /* #622: the intel402 pages are copied into the console Worker; a stale copy is a site that disagrees with its own source. */
     "check-intel402-static.mjs",
     /* #476: reads the built HTML, so it runs after the build in both passes. */

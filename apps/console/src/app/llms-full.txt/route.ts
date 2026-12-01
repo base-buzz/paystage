@@ -172,7 +172,8 @@ access table: ${m.repository}/blob/main/SECURITY.md.
 - \`/.well-known/paystage.json\` — JSON manifest with versions and access facts.
 - \`https://api.paystage.xyz/SKILL.md\` — what the hosted checks are for, as a single markdown skill description.
 - \`https://api.paystage.xyz/v1/capabilities\` — the machine list: capability, path, per-call price. Plan a call without a 402 round-trip.
-- \`https://api.paystage.xyz/.well-known/agent-registration.json\` — operator, documentation pointers, network; the file a registry fetches first.
+- \`https://api.paystage.xyz/.well-known/agent-registration.json\` — operator and documentation pointers, published for completeness with the draft `agent-registration/1` schema. No client we can find reads it, so it is a
+  standards artifact, not a discovery mechanism.
 - MCP Registry: ${m.machine_surfaces.mcp_registry}
 - Curated ChatGPT-facing MCP: \`https://api.paystage.xyz/mcp/chatgpt\` — the read-only payment tools only
   (gate, decode, verify). The testnet faucet writer and the trade preflight remain on \`/mcp\`; the curated path

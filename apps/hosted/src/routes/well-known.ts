@@ -53,7 +53,8 @@ wellKnownRoutes.get("/.well-known/x402", (c) => {
  *
  *  - `/SKILL.md` — what this server is for, in the form an agent's skill loader reads;
  *  - `/v1/capabilities` — the machine list of what it can do, with prices, so a caller can plan without a 402 round-trip;
- *  - `/.well-known/agent-registration.json` — who the operator is and how to reach them, the file a registry fetches first.
+ *  - `/.well-known/agent-registration.json` — who the operator is, published for completeness with the draft schema. **It is not a discovery mechanism:** no
+ *    client we could find fetches it and no directory crawls it (#611), so the honest description is standards-completeness, not "a registry will find you".
  *
  * All three are static and free: they advertise, they do not vouch. A route listed here still has to answer a real 402 to be payable.
  */
