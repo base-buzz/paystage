@@ -36,6 +36,8 @@ interface Capture {
   incomeCountedUsd: number | null;
   incomeNaiveUsd: number | null;
   excluded: { host: string }[];
+  /** Percentiles of the cheapest advertised call, captured daily since 2026-12-01 (#642). Null on captures that predate the field. */
+  prices: { pricedSellers: number | null; p50Usd: number | null; p90Usd: number | null } | null;
 }
 
 const captures: Capture[] = (observatory as { history?: Capture[] }).history ?? [];
@@ -73,6 +75,12 @@ export default function PriceIndexPage() {
                 <th className="py-2 pr-4 font-normal">sellers</th>
                 <th className="py-2 pr-4 font-normal">with a settlement</th>
                 <th className="py-2 pr-4 font-normal">attributed income</th>
+                <th className="py-2 pr-4 font-normal" title="median cheapest advertised call across the priced sellers in this capture">
+                  median call (priced hosts)
+                </th>
+                <th className="py-2 pr-4 font-normal" title="p90 cheapest advertised call across the priced sellers in this capture">
+                  p90 call (priced hosts)
+                </th>
                 <th className="py-2 font-normal">naive total</th>
               </tr>
             </thead>
@@ -83,6 +91,12 @@ export default function PriceIndexPage() {
                   <td className="py-2 pr-4 tabular-nums">{number(capture.providers)}</td>
                   <td className="py-2 pr-4 tabular-nums">{number(capture.withTransfer)}</td>
                   <td className="py-2 pr-4 tabular-nums">{money(capture.incomeCountedUsd)}</td>
+                  <td className="py-2 pr-4 tabular-nums">
+                    {capture.prices?.p50Usd === null || capture.prices?.p50Usd === undefined ? "not captured" : `$${capture.prices.p50Usd}`}
+                  </td>
+                  <td className="py-2 pr-4 tabular-nums">
+                    {capture.prices?.p90Usd === null || capture.prices?.p90Usd === undefined ? "not captured" : `$${capture.prices.p90Usd}`}
+                  </td>
                   <td className="py-2 tabular-nums opacity-70">{money(capture.incomeNaiveUsd)}</td>
                 </tr>
               ))}
@@ -90,6 +104,12 @@ export default function PriceIndexPage() {
           </table>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-ink/50">
+          <strong>The median and p90 columns</strong> are the percentiles of the **cheapest advertised call per seller**, over the priced sellers in each capture —
+          **never an average**, because one operator holds 15% of all transfers and would pull it far above the median of the same hosts — so the median is the figure shown
+          and no average is published here. A capture that predates the field reads{" "}
+          <em>not captured</em> rather than showing a number it did not measure.
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink/50">
           <strong>Population:</strong> the observatory&apos;s sellers, not our probe&apos;s. <strong>Income is 7-day</strong> USDC transfers to payout addresses, counted
           where a single operator does not distort the total — the excluded host is shown as excluded, never silently dropped. It is not a count of calls and not a
           count of people.
@@ -99,11 +119,9 @@ export default function PriceIndexPage() {
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">What this page cannot say yet, and why</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          A price index should show <strong>the median across the sellers in each category, over time</strong> — the population is every settled host in that category. The
-          daily capture records totals and a concentration share, not
-          percentiles — the snapshot says so itself:{" "}
-          <em>&ldquo;the series records totals and a concentration share, not a percentile&rdquo;</em>. So per-category percentiles exist only for the current snapshot,
-          and republishing today&apos;s number under a date it was not captured on would be the exact defect this project keeps fixing.
+          The percentile columns above are the **market's**, over every priced host. The split **by category** is the part still missing: the upstream feed carries no
+          category, and ours is derived in the repository from resource paths that feed does not publish, so the split waits on a host→category map rather than being
+          guessed here — and a number invented to fill the column is the exact defect this project keeps fixing.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           The fix is to capture percentiles in the daily row — one field per category — and the series becomes a real index the day after. Until then this page shows

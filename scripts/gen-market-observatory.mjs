@@ -65,6 +65,13 @@ try {
       incomeCountedUsd: r.income7dCounted ?? null,
       incomeNaiveUsd: r.income7dNaive ?? null,
       excluded: (r.excludedProviders ?? []).map((x) => ({ host: x.host, incomeUsd: x.income7dUsd ?? null })),
+      /**
+       * **Prices, carried through so the index can plot a percentile** (#642). `null` when a capture predates the field — the page then shows no percentile for that
+       * day rather than inventing one, which is the same rule every other number here follows.
+       */
+      prices: r.prices
+        ? { pricedSellers: r.prices.pricedSellers ?? null, p50Usd: r.prices.p50Usd ?? null, p90Usd: r.prices.p90Usd ?? null }
+        : null,
     }));
 } catch (error) {
   fail(2, `market-observatory: could not parse ${sourcePath}: ${error instanceof Error ? error.message : String(error)}`);
