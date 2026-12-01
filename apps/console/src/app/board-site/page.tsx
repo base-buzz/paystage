@@ -44,11 +44,13 @@ export const metadata: Metadata = {
 export default async function BoardSiteHome({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; sort?: string | string[] }>;
 }) {
   const read = await readBoard();
   const params = await searchParams;
   const tab = params.tab === "probe" ? "probe" : "market";
+  /** The second order (#609): networks accepted. A query parameter, so the default ranking stays the one a link shows by default. */
+  const order = params.sort === "networks" ? "networks" : "settlements";
 
   if (!read.ok) {
     return (
@@ -98,6 +100,15 @@ export default async function BoardSiteHome({
         <Link className={tab === "market" ? "board-tab board-tab-active" : "board-tab"} href="/">
           {marketTabLabel()}
         </Link>
+        {tab === "market" ? (
+          <Link
+            className="board-tab"
+            href={order === "networks" ? "/" : "/?sort=networks"}
+            title="Sort by the number of networks the seller accepts — an association, not a ranking of quality"
+          >
+            {order === "networks" ? "sort: settlements" : "sort: networks"}
+          </Link>
+        ) : null}
         <Link
           className={tab === "probe" ? "board-tab board-tab-active" : "board-tab"}
           href="/?tab=probe"
@@ -109,7 +120,7 @@ export default async function BoardSiteHome({
       {tab === "market" ? (
         <>
           <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
-          <MarketTable market={market} />
+          <MarketTable market={market} order={order} />
           <MarketCoverage market={market} />
         </>
       ) : (

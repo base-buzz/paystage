@@ -22,15 +22,30 @@ function count(value: number | null): string {
  * The market tab's default table (#598). Every figure comes from the committed listings snapshot; the last column is
  * the only one joined to our own `events` index, and it says `unknown` when no payee is known rather than `0`.
  */
-export function MarketTable({ market }: { market: MarketView }) {
-  const rows = market.rows.slice(0, 25);
+/**
+ * Two orders, both stated (#609). The default is the ranking fact — settlements in the window. The second is **networks**, which is an *association* and never
+ * advice: a seller that accepts on five networks is not a better seller, it is a seller that accepts on five networks. The caption changes with the order so a
+ * reader cannot mistake one for the other.
+ */
+export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
+  const rows =
+    order === "networks"
+      ? [...market.rows].sort((a, b) => b.networks.length - a.networks.length || (b.settlements7d ?? 0) - (a.settlements7d ?? 0)).slice(0, 25)
+      : market.rows.slice(0, 25);
   return (
     <section className="board-section" aria-labelledby="market-heading">
       <div className="board-section-head">
         <h2 id="market-heading">Market sellers</h2>
         <span className="board-section-sub">
-          ranked by settlements in {market.source.windowDays} days · {market.summary.marketSellers.toLocaleString("en-US")}{" "}
-          settled sellers
+          {order === "networks" ? (
+            <>
+              sorted by networks accepted — an association, not advice · {market.summary.marketSellers.toLocaleString("en-US")} settled sellers
+            </>
+          ) : (
+            <>
+              ranked by settlements in {market.source.windowDays} days · {market.summary.marketSellers.toLocaleString("en-US")} settled sellers
+            </>
+          )}
         </span>
       </div>
       <div className="board-table-wrap">
