@@ -200,6 +200,29 @@ export default function PricingPage() {
         </p>
       </section>
 
+      {/*
+        #614: Coinbase states our thesis in its own documentation. An instruction to an agent is not a server-enforced limit — the largest member of the
+        x402 Foundation says so plainly, and that sentence is the reason this product exists. Quoted with the URL and the read date, because a paraphrase of
+        someone else's docs is a claim about them.
+      */}
+      <section className="mt-10">
+        <h2 className="text-base font-semibold text-ink">Instruction is not enforcement</h2>
+        <blockquote className="mt-2 border-l-2 border-ink/20 pl-4 text-sm leading-relaxed text-ink/80">
+          &ldquo;Set a research budget before authorizing paid requests; an instruction to the agent is not a server-enforced session spending limit.&rdquo;
+          <footer className="mt-1 text-xs text-ink/60">
+            — Coinbase, <em>coinbase-for-agents</em>,{" "}
+            <a href="https://docs.cdp.coinbase.com/coinbase-for-agents" className="text-deep hover:underline">
+              docs.cdp.coinbase.com/coinbase-for-agents
+            </a>{" "}
+            · read 2026-12-01
+          </footer>
+        </blockquote>
+        <p className="mt-3 text-sm leading-relaxed text-ink/80">
+          <strong>Instruction ≠ enforcement, so we enforce.</strong> A prompt that tells an agent to stay under a budget is a sentence in a context window; a
+          check that runs before the signature is a limit. That difference is the whole product.
+        </p>
+      </section>
+
       <p className="mt-10 text-sm text-ink/60">
         The SM E-facing side is free while it is in build — see{" "}
         <a href="https://vouchguard.app/pricing" className="text-deep hover:underline">

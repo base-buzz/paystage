@@ -182,6 +182,15 @@ A refusal costs nothing; a loop that pays a drainer costs every iteration.
 spending rather than for a rule about who gets paid. [docs/integrations.md](docs/integrations.md) shows the file and line for each, the wrapper we built,
 and the two questions that decide whether your client can be gated at all.
 
+## Instruction is not enforcement
+
+> *"Set a research budget before authorizing paid requests; an instruction to the agent is not a server-enforced session spending limit."*
+> — Coinbase, [coinbase-for-agents](https://docs.cdp.coinbase.com/coinbase-for-agents), read 2026-12-01
+
+The largest member of the x402 Foundation states the thesis in its own documentation. A prompt that tells an agent to stay under a budget is a sentence in a
+context window; a check that runs before the signature is a limit. **Instruction ≠ enforcement, so we enforce** — that difference is what this repository is
+for, and it is why the gate runs inside the client rather than in the instructions.
+
 ## Quick start
 
 ```bash
