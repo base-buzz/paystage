@@ -15,7 +15,7 @@ import { useEffect } from "react";
  *   request that is not needed to read the page;
  * - `enabled` is false — the server resolves this from `process.env.NODE_ENV === "test"` and passes it as a prop, so
  *   the client never reads the environment (a client-side `process.env` read is the React #418 bug this repo has a
- *   check for, `check-client-env.mjs`). A synthetic row from a test run would corrupt the seven-day share this
+ *   check for, `check-client-env.mjs`). A row written from a test run would corrupt the seven-day share this
  *   exists to measure.
  *
  * It has no UI and renders nothing. If it fails, the page is unaffected.
