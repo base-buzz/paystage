@@ -1,0 +1,232 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { hashEmail } from "../src/lib/auth.ts";
+import {
+  PASS_SIGNING_UNAVAILABLE,
+  buildPkpass,
+  issuePass,
+  listPasses,
+  messageForPassStoreReason,
+  normaliseAmount,
+  normalisePayees,
+} from "../src/lib/passes.ts";
+
+/**
+ * The tenant boundary (#607).
+ *
+ * The row's done-when is that **a second user's pass is absent from the first user's list**, so the fake store here
+ * deliberately ignores the `owner_id` query and returns both users' rows. A `listPasses` that trusted the store would
+ * fail; the filter inside `listPasses` is what makes the assertion pass. The URL assertion is the first layer, this is
+ * the second.
+ */
+
+const ENV = {
+  VOUCHGUARD_SUPABASE_URL: "https://project.supabase.test",
+  VOUCHGUARD_SUPABASE_ANON_KEY: "anon-key-for-test",
+  VOUCHGUARD_EMAIL_SALT: "salt-for-test",
+};
+
+const USER_A = {
+  userId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  accessToken: "token-for-a",
+  refreshToken: null,
+  expiresAt: Date.now() + 3_600_000,
+  emailHash: await hashEmail("a@example.com", ENV.VOUCHGUARD_EMAIL_SALT),
+};
+
+const USER_B = {
+  userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  accessToken: "token-for-b",
+  refreshToken: null,
+  expiresAt: Date.now() + 3_600_000,
+  emailHash: await hashEmail("b@example.com", ENV.VOUCHGUARD_EMAIL_SALT),
+};
+
+const NOW = new Date("2026-12-01T12:00:00.000Z");
+
+function row(overrides = {}) {
+  return {
+    id: "11111111-1111-4111-8111-111111111111",
+    owner_id: USER_A.userId,
+    owner_email: USER_A.emailHash,
+    max_per_call_usdc: "0.50",
+    max_per_day_usdc: "5.00",
+    expires_at: "2027-01-01T00:00:00.000Z",
+    payees: ["api.vendor-a.example"],
+    created_at: "2026-11-30T00:00:00.000Z",
+    revoked_at: null,
+    pass_bytes: null,
+    ...overrides,
+  };
+}
+
+function fakeFetch(rows, { status = 200, insert } = {}) {
+  const calls = [];
+  const impl = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (init.method === "POST") {
+      if (status !== 200) return new Response(null, { status });
+      const body = typeof insert === "function" ? insert(JSON.parse(init.body)) : [JSON.parse(init.body)];
+      return Response.json(body, { status: 201 });
+    }
+    if (status !== 200) return new Response(null, { status });
+    return Response.json(rows);
+  };
+  impl.calls = calls;
+  return impl;
+}
+
+test("a second user's pass is absent from the first user's list", async () => {
+  // The store ignores the filter on purpose: both users' rows come back.
+  const rows = [
+    row({ id: "pass-owned-by-a" }),
+    row({ id: "pass-owned-by-b", owner_id: USER_B.userId, owner_email: USER_B.emailHash }),
+  ];
+  const fetchImpl = fakeFetch(rows);
+  const result = await listPasses(USER_A, { env: ENV, fetchImpl, now: NOW });
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(
+    result.passes.map((pass) => pass.id),
+    ["pass-owned-by-a"],
+  );
+  assert.equal(
+    result.passes.some((pass) => pass.id === "pass-owned-by-b"),
+    false,
+    "the other user's pass must not appear",
+  );
+
+  // Layer one: the request names the session user and carries that user's token, not the other's.
+  const request = new URL(fetchImpl.calls[0].url);
+  assert.equal(request.searchParams.get("owner_id"), `eq.${USER_A.userId}`);
+  assert.equal(fetchImpl.calls[0].init.headers.Authorization, `Bearer ${USER_A.accessToken}`);
+});
+
+test("a store that refuses the session is a named failure, not an empty list", async () => {
+  const fetchImpl = fakeFetch([], { status: 403 });
+  const result = await listPasses(USER_A, { env: ENV, fetchImpl, now: NOW });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "not-authorised");
+  assert.match(messageForPassStoreReason("not-authorised"), /Sign in again/);
+});
+
+test("a signed-in user with no passes gets an empty list, not an error", async () => {
+  const fetchImpl = fakeFetch([]);
+  const result = await listPasses(USER_A, { env: ENV, fetchImpl, now: NOW });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.passes, []);
+});
+
+test("an expired or revoked row keeps that status in the list", async () => {
+  const rows = [
+    row({ id: "expired", expires_at: "2026-11-01T00:00:00.000Z" }),
+    row({ id: "revoked", revoked_at: "2026-11-20T00:00:00.000Z" }),
+    row({ id: "active" }),
+  ];
+  const fetchImpl = fakeFetch(rows);
+  const result = await listPasses(USER_A, { env: ENV, fetchImpl, now: NOW });
+  assert.equal(result.ok, true);
+  const byId = Object.fromEntries(result.passes.map((pass) => [pass.id, pass.status]));
+  assert.deepEqual(byId, { expired: "expired", revoked: "revoked", active: "active" });
+});
+
+test("issuing writes the session's owner and only the salted hash of an address", async () => {
+  const fetchImpl = fakeFetch([], { insert: (body) => [body] });
+  const result = await issuePass(
+    USER_A,
+    {
+      maxPerCallUsdc: "0.50",
+      maxPerDayUsdc: "5",
+      expiresAt: "2027-01-01",
+      payees: "API.Vendor-A.example, api.vendor-a.example",
+      // A form cannot be trusted to name an owner; this must be ignored.
+      ownerId: USER_B.userId,
+      owner_id: USER_B.userId,
+    },
+    { env: ENV, fetchImpl, now: NOW },
+  );
+
+  assert.equal(result.ok, true);
+  const [call] = fetchImpl.calls;
+  assert.equal(call.init.method, "POST");
+  const sent = JSON.parse(call.init.body);
+  assert.equal(sent.owner_id, USER_A.userId);
+  assert.equal(sent.owner_email, await hashEmail("a@example.com", ENV.VOUCHGUARD_EMAIL_SALT));
+  assert.notEqual(sent.owner_email, "a@example.com");
+  assert.equal(call.init.body.includes("a@example.com"), false);
+  assert.equal(call.init.body.includes(USER_B.userId), false);
+  assert.deepEqual(sent.payees, ["api.vendor-a.example"]);
+  assert.equal(sent.expires_at, "2027-01-01T23:59:59.999Z");
+  assert.match(sent.id, /^[0-9a-f-]{36}$/);
+  assert.equal(result.pass.status, "active");
+});
+
+test("invalid input is refused by name before anything is written", async () => {
+  const cases = [
+    [{ maxPerCallUsdc: "0", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: "a.example" }, "invalid-amount"],
+    [{ maxPerCallUsdc: "abc", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: "a.example" }, "invalid-amount"],
+    [{ maxPerCallUsdc: "0.5", maxPerDayUsdc: "0", expiresAt: "2027-01-01", payees: "a.example" }, "invalid-amount"],
+    [{ maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "2020-01-01", payees: "a.example" }, "invalid-expiry"],
+    [{ maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "not a date", payees: "a.example" }, "invalid-expiry"],
+    [{ maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: "" }, "invalid-payees"],
+    [{ maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: ["  "] }, "invalid-payees"],
+  ];
+
+  for (const [input, reason] of cases) {
+    const fetchImpl = fakeFetch([]);
+    const result = await issuePass(USER_A, input, { env: ENV, fetchImpl, now: NOW });
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, reason);
+    assert.equal(fetchImpl.calls.length, 0);
+  }
+});
+
+test("a session with no email hash refuses the write rather than store an address", async () => {
+  const fetchImpl = fakeFetch([]);
+  const result = await issuePass(
+    { ...USER_A, emailHash: null },
+    { maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: "a.example" },
+    { env: ENV, fetchImpl, now: NOW },
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "email-hash-unavailable");
+  assert.match(result.message, /salt/);
+  assert.equal(fetchImpl.calls.length, 0);
+});
+
+test("a write refused by the store, or echoed for another owner, is not a pass", async () => {
+  const refused = fakeFetch([], { status: 403 });
+  const denied = await issuePass(
+    USER_A,
+    { maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: "a.example" },
+    { env: ENV, fetchImpl: refused, now: NOW },
+  );
+  assert.equal(denied.ok, false);
+  assert.equal(denied.reason, "not-authorised");
+
+  const echo = fakeFetch([], { insert: () => [row({ id: "someone-else", owner_id: USER_B.userId })] });
+  const mismatch = await issuePass(
+    USER_A,
+    { maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: "a.example" },
+    { env: ENV, fetchImpl: echo, now: NOW },
+  );
+  assert.equal(mismatch.ok, false);
+  assert.equal(mismatch.reason, "write-refused");
+});
+
+test("no signer means null, and the reason names the missing certificate", () => {
+  assert.equal(buildPkpass({ id: "x" }), null);
+  assert.match(PASS_SIGNING_UNAVAILABLE, /certificate/);
+  assert.match(PASS_SIGNING_UNAVAILABLE, /recorded/);
+});
+
+test("amounts and payees are normalised, not coerced", () => {
+  assert.equal(normaliseAmount("0.50"), "0.50");
+  assert.equal(normaliseAmount(5), "5");
+  assert.equal(normaliseAmount("0.0000001"), null);
+  assert.equal(normaliseAmount("1e3"), null);
+  assert.deepEqual(normalisePayees("A.example\nb.example,A.example"), ["a.example", "b.example"]);
+  assert.equal(normalisePayees(Array.from({ length: 21 }, (_, i) => `h${i}.example`)), null);
+});
