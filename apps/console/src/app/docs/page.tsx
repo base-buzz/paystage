@@ -42,6 +42,25 @@ export default function DocsPage() {
         </p>
       </section>
 
+      <section className="mt-12" id="policy">
+        <h2 className="text-2xl font-bold tracking-tight text-ink">1b · Put the gate in the client that signs</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">@x402/fetch</code> exposes a seam for exactly this:{" "}
+          <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">registerPolicy</code> runs <strong>after the 402 is parsed and before the
+          payload is signed</strong>, and a policy that returns an empty array makes the client throw instead of sign. Two lines:
+        </p>
+        <pre className="mt-3 overflow-x-auto rounded-md border border-ink/10 bg-ink/[0.03] px-4 py-3 text-xs leading-relaxed text-ink/75">
+          <code>{`import { verdictPolicy } from "@paystage/x402-guarded-client";
+client.registerPolicy(verdictPolicy({ decisions, onReview: "refuse" }));`}</code>
+        </pre>
+        <p className="mt-2 text-xs leading-relaxed text-ink/50">
+          The policy type is <strong>synchronous</strong> — it cannot await a verdict — so the pairing is: the async check decides, this policy
+          enforces. A requirement the gate never decided on is <strong>refused</strong>, not paid: registering only the policy gives you refusals,
+          never a silent pass. The module ships in <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">@paystage/x402-guarded-client</code>,
+          whose tests assert both directions — <code>do_not_pay</code> returns <code>[]</code>, <code>pay</code> returns the input unchanged.
+        </p>
+      </section>
+
       <section className="mt-12">
         <h2 className="text-2xl font-bold tracking-tight text-ink">2 · The hosted endpoint</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
