@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SubmitSeller } from "@/components/board-site/SubmitSeller";
 import { ListIssueForm } from "@/components/board-site/ListIssueForm";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 
@@ -34,7 +35,10 @@ export default function ListPage() {
       </header>
 
       <div className="bs-list-grid">
-        <ListIssueForm />
+        <div>
+          <SubmitSeller />
+          <ListIssueForm />
+        </div>
 
         <aside className="bs-list-note" aria-labelledby="promise-heading">
           <h2 id="promise-heading">The promise</h2>
@@ -53,7 +57,8 @@ export default function ListPage() {
           </p>
           <p>
             Prefer not to use the form?{" "}
-            <a href={TEMPLATE}>Open the listing issue template directly</a>.
+            <a href={TEMPLATE}>Open the listing issue template directly</a> — the probe above is faster, and the
+            issue is where a conversation about the measurement happens.
           </p>
           <p>
             How the numbers are built: <Link href="/method">the method page</Link>.
