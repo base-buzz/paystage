@@ -109,6 +109,21 @@ export function evaluate(site) {
     const full = join(APP, inventory.sellerFile);
     if (!existsSync(full)) fail(`seller page ${inventory.sellerPattern} has no route file at ${inventory.sellerFile}`);
   }
+
+  // #606: every seller's page advertises a share card, and the card route really serves a PNG.
+  const cardRoute = join(site.root, "apps/console/src/app/s/[host]/route.tsx");
+  if (!existsSync(cardRoute)) {
+    fail("share card route is missing: apps/console/src/app/s/[host]/route.tsx");
+  } else {
+    const card = readFileSync(cardRoute, "utf8");
+    if (!/image\/png/.test(card) || !/ImageResponse/.test(card)) {
+      fail("share card route does not serve a PNG drawn by ImageResponse");
+    }
+    const sellerPage = page(inventory.sellerFile ?? "") ?? "";
+    if (!/openGraph/.test(sellerPage) || !/\/s\/\$\{[^}]+\}\.png/.test(sellerPage)) {
+      fail("the seller page does not point its openGraph image at /s/<host>.png");
+    }
+  }
   for (const route of [
     "sitemap.xml/route.ts",
     "robots.txt/route.ts",

@@ -30,10 +30,32 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { address } = await params;
   const clean = address.toLowerCase();
   const label = EVM_ADDRESS.test(clean) ? shortAddress(clean) : "unknown payee";
+  /**
+   * The share card (#606). A payee in our probe has a host, and the card is `/s/<host>.png` — the same board read the
+   * page uses, drawn on demand. A payee we never probed has no host, so it keeps the site mark rather than a card that
+   * would have to invent one.
+   */
+  const seller = EVM_ADDRESS.test(clean)
+    ? sellersFromDirectory().sellers.find((entry) => entry.payees.includes(clean)) ?? null
+    : null;
+  const card = seller
+    ? {
+        url: boardUrl(`/s/${seller.host}.png`),
+        width: 1200,
+        height: 630,
+        alt: `${seller.host} on 402board — ${seller.host}'s standing, with the board's date`,
+      }
+    : { url: boardUrl("/board-brand/mark-square.svg"), alt: "402board" };
   return {
     title: `Seller ${label}`,
     description: `The routes, price band, settlements and attribution evidence for ${label} on 402board. A seller with no attributed settlement says no settlement attributed.`,
     alternates: { canonical: boardUrl(sellerPath(clean)) },
+    openGraph: {
+      type: "website",
+      siteName: "402board",
+      url: boardUrl(sellerPath(clean)),
+      images: [card],
+    },
     robots: { index: true, follow: true },
   };
 }
