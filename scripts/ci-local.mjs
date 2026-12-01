@@ -194,6 +194,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* The agent-facing endpoint lists and the OpenAPI document must be the same list. Sub-second, no network, and
        exactly the kind of hand-maintained surface that drifts while every local run is green. */
     "check-route-docs.mjs",
+    /* The release list must name only packages that exist on npm: a missing one cannot be skipped by the publish step, and
+       it takes every later package down with it in dependency order. */
+    "check-release-list.mjs",
     "check-openapi-parity.mjs",
     /* #586: the discovery shares are derived from the atlas; the snapshot must match the rows it claims to summarise. */
     "gen-discovery-shares.mjs",
@@ -454,6 +457,9 @@ try {
     "check-env-vars.mjs",
     "check-route-styles.mjs",
     "check-route-docs.mjs",
+    /* The release list must name only packages that exist on npm: a missing one cannot be skipped by the publish step, and
+       it takes every later package down with it in dependency order. */
+    "check-release-list.mjs",
     "check-openapi-parity.mjs",
     "check-directory.mjs",
     /* #490: the pricing page's "has anyone paid us" sentence must be the committed classifier snapshot, every transfer
