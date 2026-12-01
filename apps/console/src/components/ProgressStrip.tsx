@@ -175,6 +175,16 @@ export async function ProgressStrip() {
           </div>
         ))}
       </div>
+      {/*
+        * The caption is part of the number (#613). npm's point counts every install, including **our own CI on every push**, mirrors and cache hits — it is not a
+        * count of users, and R36/R37 measured how little it tracks anything real: a weekday/weekend ratio of 1.25, and a 0 → 5,983 swing with no listing change.
+        * A download figure without that sentence beside it is a vanity metric wearing a denominator it does not have.
+        */}
+      <p className="muted" style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.6 }}>
+        <strong>What these numbers include:</strong> npm&apos;s last-month download count — every install of the tarball, <strong>including our own CI</strong> on
+        every push, registry mirrors and cache misses. It is not a count of people, and it does not move when a listing changes: across five weeks our own figure
+        swung from 0 to 5,983 with nothing announced, and weekday downloads are only 1.25× weekend ones. Treat it as liveness, not demand.
+      </p>
       <div className="progress-footer">
         <span className="muted">GitHub ★ {fmt(stars)}</span>
         {release ? (
