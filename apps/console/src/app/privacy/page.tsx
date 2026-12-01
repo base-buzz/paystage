@@ -57,6 +57,12 @@ export default function PrivacyPage() {
           &quot;direct&quot;.
         </li>
         <li>
+          <strong>demand host</strong> — when a paid intel402 call names a seller with <code>?host=</code>, that hostname is
+          recorded so we can tell which sellers agents look for and do not find. It is the hostname the caller typed,
+          which is public by definition (it is the site being asked about); no person, IP address or user-agent string is
+          stored with it. Every other call records null.
+        </li>
+        <li>
           <strong>decision</strong> and <strong>reason codes</strong> — for example <code>do_not_pay</code> with{" "}
           <code>known drainer</code>
         </li>
