@@ -22,7 +22,7 @@ hand-applied DDL is `apps/hosted/sql/nz_entity.sql`.
 
 The check runs before the free tier and before the x402 payment middleware, so an unapproved
 deployment cannot take money for the record. This is backlog row #665, tag `resale`, in
-[`docs/legal-gates.json`](../legal-gates.json), expressed in the route.
+[`docs/legal-gates.json`](legal-gates.json), expressed in the route.
 
 ## What must be true before setting it to `true`
 
