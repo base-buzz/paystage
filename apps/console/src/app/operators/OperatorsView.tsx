@@ -1,0 +1,58 @@
+import Link from "next/link";
+
+import {
+  HOSTED_BY_LABEL,
+  describeHandler,
+  formatPriceMicros,
+  networkLabel,
+  shortAddress,
+  type HostedEndpoint,
+} from "@/lib/hosted-endpoints";
+
+/**
+ * The rendered list. Kept as a plain component (no data fetching) so the label test can render markup with fixture
+ * rows and assert that the sentence is inside **every** listing, not merely somewhere on the page.
+ */
+export function OperatorsView({ rows }: { rows: HostedEndpoint[] }) {
+  if (rows.length === 0) {
+    return (
+      <p className="mt-8 rounded-lg border border-white/10 p-4 text-sm text-ink/70">
+        No hosted endpoints are registered yet.{" "}
+        <Link className="underline" href="/operators/new">
+          Register one
+        </Link>{" "}
+        to put a slug, a price and a payout address behind a 402 challenge.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="mt-8 space-y-3">
+      {rows.map((row) => (
+        <li
+          key={row.slug}
+          data-endpoint={row.slug}
+          className="rounded-lg border border-white/10 p-4"
+        >
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <Link className="font-mono text-base underline" href={`/api/hosted/${row.slug}`}>
+              {row.slug}
+            </Link>
+            <span className="rounded border border-cyan-400/40 px-2 py-0.5 text-xs uppercase tracking-wide text-cyan-300">
+              {HOSTED_BY_LABEL}
+            </span>
+            <span className="text-sm font-semibold">{formatPriceMicros(row.price_micro_usd)}</span>
+            <span className="text-xs text-ink/60">{networkLabel(row.network)}</span>
+          </div>
+          <p className="mt-2 text-sm text-ink/70">
+            <span className="font-mono">{describeHandler(row.handler)}</span>
+          </p>
+          <p className="mt-1 text-xs text-ink/60">
+            payout <span className="font-mono">{shortAddress(row.pay_to)}</span>
+            {row.created_at ? ` · registered ${row.created_at.slice(0, 10)}` : " · registration date unknown"}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -1,0 +1,120 @@
+import "server-only";
+
+import { readFile } from "node:fs/promises";
+
+import { HOSTED_NETWORK, type HostedEndpoint } from "./hosted-endpoints";
+import { isSupabaseConfigured, selectRows } from "./supabase";
+
+/**
+ * Where hosted-endpoint rows come from.
+ *
+ * Production is Supabase, through the same PostgREST helpers the rest of the console uses. The table is
+ * `public.hosted_endpoints`; the DDL lives in `supabase/migrations/` and is applied by hand (the repo deliberately
+ * does not track migrations — `scripts/check-migrations-private.mjs` enforces that operator decision).
+ *
+ * **The file source is a test/ops seam, not a second production store.** When `HOSTED_ENDPOINTS_FILE` is set the
+ * registry is read from that JSON file instead of Supabase, which is how a local build renders `/operators` and how a
+ * route test gets a registered slug without a database. It is never set by the deployed app, and the page still says
+ * which source answered. Adding it to the env checker's internal allowlist is the honest classification: a reader
+ * cannot supply it to a deployed process, so documenting it as a setting would claim a knob nobody can use.
+ */
+
+const FIELDS = "slug,price_micro_usd,handler,pay_to,network,created_at";
+
+export type HostedRegistrySource = "supabase" | "file";
+
+export type HostedListResult =
+  | { ok: true; rows: HostedEndpoint[]; source: HostedRegistrySource }
+  | { ok: false; reason: "not_configured" | "unreadable" };
+
+export type HostedReadResult =
+  | { ok: true; endpoint: HostedEndpoint | null; source: HostedRegistrySource }
+  | { ok: false; reason: "not_configured" | "unreadable" };
+
+function fileOverride(): string | null {
+  const path = process.env.HOSTED_ENDPOINTS_FILE?.trim();
+  return path ? path : null;
+}
+
+/**
+ * Rows come from JSON, where a numeric column can arrive as a string. Anything that does not carry every field is
+ * dropped with the row's identity, rather than rendered with blanks: an unknown payout address is not a $0.00 price.
+ */
+function normaliseRow(raw: unknown): HostedEndpoint | null {
+  if (raw === null || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const price =
+    typeof row.price_micro_usd === "number"
+      ? row.price_micro_usd
+      : typeof row.price_micro_usd === "string"
+        ? Number(row.price_micro_usd)
+        : NaN;
+  if (typeof row.slug !== "string" || !row.slug) return null;
+  if (!Number.isSafeInteger(price) || price <= 0) return null;
+  if (typeof row.handler !== "string" || !row.handler) return null;
+  if (typeof row.pay_to !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(row.pay_to)) return null;
+  const network = typeof row.network === "string" && row.network ? row.network : HOSTED_NETWORK;
+  return {
+    slug: row.slug,
+    price_micro_usd: price,
+    handler: row.handler,
+    pay_to: row.pay_to.toLowerCase(),
+    network,
+    created_at: typeof row.created_at === "string" ? row.created_at : null,
+  };
+}
+
+interface FileShape {
+  endpoints?: unknown[];
+}
+
+async function readFileRows(): Promise<HostedEndpoint[] | null> {
+  const path = fileOverride();
+  if (!path) return null;
+  try {
+    const parsed = JSON.parse(await readFile(path, "utf8")) as unknown;
+    const raw = Array.isArray(parsed) ? parsed : ((parsed as FileShape).endpoints ?? []);
+    return raw.map(normaliseRow).filter((row): row is HostedEndpoint => row !== null);
+  } catch {
+    return null;
+  }
+}
+
+export async function listHostedEndpoints(): Promise<HostedListResult> {
+  if (fileOverride()) {
+    const rows = await readFileRows();
+    return rows === null ? { ok: false, reason: "unreadable" } : { ok: true, rows, source: "file" };
+  }
+  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+
+  const rows = await selectRows<HostedEndpoint>(
+    "hosted_endpoints",
+    `select=${FIELDS}&order=created_at.desc&limit=200`,
+  );
+  if (rows === null) return { ok: false, reason: "unreadable" };
+  return {
+    ok: true,
+    rows: rows.map(normaliseRow).filter((row): row is HostedEndpoint => row !== null),
+    source: "supabase",
+  };
+}
+
+export async function readHostedEndpoint(slug: string): Promise<HostedReadResult> {
+  const wanted = slug.trim().toLowerCase();
+  const source: HostedRegistrySource = fileOverride() ? "file" : "supabase";
+  if (!/^[a-z0-9-]{1,64}$/.test(wanted)) return { ok: true, endpoint: null, source };
+
+  if (fileOverride()) {
+    const rows = await readFileRows();
+    if (rows === null) return { ok: false, reason: "unreadable" };
+    return { ok: true, endpoint: rows.find((row) => row.slug === wanted) ?? null, source: "file" };
+  }
+  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+
+  const rows = await selectRows<HostedEndpoint>(
+    "hosted_endpoints",
+    `select=${FIELDS}&slug=eq.${encodeURIComponent(wanted)}&limit=1`,
+  );
+  if (rows === null) return { ok: false, reason: "unreadable" };
+  return { ok: true, endpoint: rows.map(normaliseRow).find((row) => row !== null) ?? null, source: "supabase" };
+}

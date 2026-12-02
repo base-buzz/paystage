@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { decodePaymentRequiredHeader } from "@x402/core/http";
+
+import { buildHostedChallenge } from "@/lib/hosted-challenge";
+import { HOSTED_NETWORK, HOSTED_USDC, type HostedEndpoint } from "@/lib/hosted-endpoints";
+
+/**
+ * The challenge is the product for a hosted endpoint: if its price, network or payee disagree with the registered row,
+ * a buyer pays the wrong amount to the wrong address. These assertions read the encoded `PAYMENT-REQUIRED` header with
+ * the protocol's own decoder, so they test what a client actually receives rather than an intermediate object.
+ */
+
+const PAY_TO = "0x1111111111111111111111111111111111111111";
+
+function row(overrides: Partial<HostedEndpoint> = {}): HostedEndpoint {
+  return {
+    slug: "demo-echo",
+    price_micro_usd: 10_000,
+    handler: "echo",
+    pay_to: PAY_TO,
+    network: HOSTED_NETWORK,
+    created_at: "2026-12-02T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+describe("hosted 402 challenge", () => {
+  it("carries the row's price, network and payTo in the PAYMENT-REQUIRED header", async () => {
+    const endpoint = row({ price_micro_usd: 250_000 });
+    const resourceUrl = "https://paystage.xyz/api/hosted/demo-echo";
+    const { header, paymentRequired } = await buildHostedChallenge(endpoint, resourceUrl);
+
+    const decoded = decodePaymentRequiredHeader(header);
+    expect(decoded.x402Version).toBe(2);
+    expect(decoded.resource.url).toBe(resourceUrl);
+
+    const accepts = decoded.accepts ?? [];
+    expect(accepts).toHaveLength(1);
+    const accept = accepts[0]!;
+    expect(accept.scheme).toBe("exact");
+    expect(accept.network).toBe(HOSTED_NETWORK);
+    expect(accept.payTo.toLowerCase()).toBe(PAY_TO.toLowerCase());
+    expect(accept.asset.toLowerCase()).toBe(HOSTED_USDC.toLowerCase());
+    // $0.25 in USDC's six decimals, derived from the row rather than a constant.
+    expect(accept.amount).toBe("250000");
+    expect(paymentRequired.accepts[0]?.amount).toBe("250000");
+
+    // The answer's shape stays inside the 2,304-byte cap the hosted routes keep (#494): a challenge a proxy drops is
+    // not a challenge.
+    expect(header.length).toBeLessThan(2304);
+  });
+
+  it("is built from the row, not from a shared default", async () => {
+    const a = await buildHostedChallenge(row({ slug: "a", price_micro_usd: 1 }), "https://paystage.xyz/api/hosted/a");
+    const b = await buildHostedChallenge(
+      row({ slug: "b", price_micro_usd: 10_000_000, pay_to: "0x2222222222222222222222222222222222222222" }),
+      "https://paystage.xyz/api/hosted/b",
+    );
+
+    const acceptA = decodePaymentRequiredHeader(a.header).accepts[0]!;
+    const acceptB = decodePaymentRequiredHeader(b.header).accepts[0]!;
+    expect(acceptA.amount).toBe("1");
+    expect(acceptB.amount).toBe("10000000");
+    expect(acceptA.payTo.toLowerCase()).not.toBe(acceptB.payTo.toLowerCase());
+  });
+
+  it("names 402board as the verifier and says what the challenge does not cover", async () => {
+    const { paymentRequired } = await buildHostedChallenge(row(), "https://paystage.xyz/api/hosted/demo-echo");
+    const extra = paymentRequired.accepts[0]?.extra as { verifier?: { who?: string; covers?: string } } | undefined;
+    expect(extra?.verifier?.who).toBe("402board");
+    expect(extra?.verifier?.covers).toContain("merchant of record");
+  });
+});
