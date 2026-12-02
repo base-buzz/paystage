@@ -4,6 +4,7 @@ import "../landing.css";
 import "./board.css";
 import { BoardRefresh } from "@/components/BoardRefresh";
 import { readBoard, unavailableReason } from "@/lib/board";
+import { SiweStub } from "@/components/SiweStub";
 import {
   ATTRIBUTION_RULE,
   BASESCAN_ADDRESS,
@@ -489,6 +490,24 @@ export default async function BoardPage() {
       <BoardTable board={board} />
       <Ticker board={board} />
       <Coverage board={board} />
+      {/*
+        #641: sign-in is SIWE, and the routes already exist (`/api/siwe/nonce|verify|logout`, HttpOnly session cookie,
+        SameSite=lax). Nothing new is built here — the stub is wired to those routes, and the one thing the page has to say
+        out loud is that a wallet is not needed to *play*: rung 1 is an `npx` line, and SIWE is what keeps the identity.
+        The flag is read server-side for the same reason as `/console`: a `NEXT_PUBLIC_` read in the client would make the two
+        renders disagree (React #418).
+      */}
+      <section className="board-siwe" aria-labelledby="board-siwe-heading">
+        <h2 id="board-siwe-heading" className="board-siwe-title">
+          Keep your rank
+        </h2>
+        <p className="board-siwe-note">
+          No wallet is needed to play rung 1 — that is one <code>npx</code> line and a few seconds. Sign in with Ethereum
+          only when you want the rank to stay yours: the session is a signed challenge, held in an HttpOnly cookie, and it
+          carries your address, never a key.
+        </p>
+        <SiweStub enabled={process.env.NEXT_PUBLIC_SIWE_ENABLED === "1"} />
+      </section>
       <MethodFooter />
     </main>
   );
