@@ -1,0 +1,34 @@
+{
+  "note": "Configurable legal checkpoint. **The operator's model, 2026-12-02: contemplate licensing AFTER the insights are built and BEFORE they are released to market** \u2014 because by then the question is specific: these insights, from these sources. So nothing here blocks building; it blocks *release to market*. `mode: block|warn`, the tags that matter, `release_blockers` (the questions a stable tag or a public data release must have answered), and decisions recorded in docs/state/legal-decisions.jsonl.",
+  "mode": "block",
+  "owner": "operator",
+  "tags": {
+    "resale": "A register we have approval to *consume* but no written answer on *redistributing derived records*. The MBIE question (#665) is the archetype.",
+    "personal-data": "The source contains information about identifiable people \u2014 directors, debtors, counterparties. Publication is not redistribution (#666 is the archetype).",
+    "licence": "A third party's terms govern the data: attribution, rate, redistribution or derived-work clauses.",
+    "attribution": "The source requires a specific credit line or link-back that our pages must carry.",
+    "sanctions": "The record touches screening lists; the count and the source date must be visible wherever it is quoted."
+  },
+  "release_flow": {
+    "workflow": ".github/workflows/release.yml",
+    "check_command": "node scripts/check-legal-gates.mjs --release",
+    "blocks": "a stable tag release (not a canary), because a canary is not a promise to anyone"
+  },
+  "release_blockers": [
+    {
+      "row": 665,
+      "tag": "resale",
+      "why": "MBiE-derived insights may be built and tested now; selling or publishing them needs the licence answer for exactly these insights from exactly these sources"
+    },
+    {
+      "row": 666,
+      "tag": "personal-data",
+      "why": "Italian court records name debtors \u2014 building an internal insight is one thing, publishing personal data is another"
+    }
+  ],
+  "phases": {
+    "build": "no gate \u2014 derived data may be produced, stored and tested internally, because a draft insight names no promise and sells nothing",
+    "release": "gate \u2014 a stable tag or a public/paid data surface requires a recorded decision for every blocker, at which point the question is exactly 'these insights, from these sources'"
+  },
+  "gate_stage": "release"
+}

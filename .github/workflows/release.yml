@@ -84,6 +84,21 @@ jobs:
       # Schedule -> canary build on the `canary` tag, versioned by run number, so the
       # daily cadence never touches what anyone installs by default. This is the model
       # Next.js/TypeScript/Angular use: bleeding edge daily, stable on demand.
+      # The operator's legal checkpoint, run before anything is published. It reads `docs/state/legal-gates.json`, which the operator owns: `mode: block|warn`,
+      # the tags that matter, and where decisions are recorded. A canary is not a promise to anyone, so this gates **stable tags only**; exit 11 in warn mode is
+      # reported and does not stop the release, exit 10 in block mode does.
+      - name: Legal checkpoint (operator-considered, stable tags only)
+        if: github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          node scripts/check-legal-gates.mjs --release || code=$?
+          case "${code:-0}" in
+            0) echo "legal-gates: every declared question has a recorded decision" ;;
+            11) echo "::warning::legal-gates: questions outstanding in warn mode — the release proceeds, the operator has not considered them" ;;
+            10) echo "::error::legal-gates: a legal question on this release has no recorded decision"; exit 1 ;;
+            *) echo "::error::legal-gates: the checkpoint could not run (exit ${code})"; exit 1 ;;
+          esac
+
       - name: Publish packages (dependency order, skip existing, with provenance)
         run: |
           set -euo pipefail
