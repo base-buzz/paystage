@@ -95,3 +95,19 @@ Never commit secrets.
 
 `GET /api/metrics` returns the aggregated `MetricsSummary` JSON
 (`Cache-Control: no-store`).
+
+## Container / Railway
+
+`Dockerfile` runs the standalone Node server; the Worker build is unchanged. Build it
+from the **repository root**, because the app resolves `../../packages/*` as `file:`
+dependencies:
+
+```
+docker build -f apps/console/Dockerfile -t paystage-console .
+docker run --rm -p 3000:3000 paystage-console
+```
+
+`railway.json` in this directory sets the start command, `/api/build` health check and
+restart policy. In Railway, set **Config File Path** to `apps/console/railway.json`
+and leave the service root at the repository root; the Docker build needs the packages
+in its context.

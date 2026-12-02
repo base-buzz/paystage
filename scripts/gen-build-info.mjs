@@ -25,8 +25,14 @@ const OUTS = [
 ];
 
 const sha =
-  process.env.PAYSTAGE_BUILD_SHA ??
-  process.env.GITHUB_SHA ??
+  process.env.PAYSTAGE_BUILD_SHA ||
+  process.env.GITHUB_SHA ||
+  /**
+   * Railway sets this for a deploy built from a connected repository. In a container there is no `.git` to ask, so without
+   * this fallback `/api/build` would answer `unknown` for every Railway deploy — the same blind spot the file exists to
+   * close. The build still prefers an explicit PAYSTAGE_BUILD_SHA when CI provides one.
+   */
+  process.env.RAILWAY_GIT_COMMIT_SHA ||
   (() => {
     try {
       return execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
@@ -35,7 +41,7 @@ const sha =
     }
   })();
 
-const builtAt = process.env.PAYSTAGE_BUILD_AT ?? new Date().toISOString();
+const builtAt = process.env.PAYSTAGE_BUILD_AT || new Date().toISOString();
 const source = process.env.CI ? "ci" : "local";
 
 const body = `/**
