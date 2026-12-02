@@ -19,6 +19,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # dist/ output must exist before `next build` traces the standalone bundle.
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY scripts ./scripts
+COPY registry ./registry
+COPY examples ./examples
 COPY packages ./packages
 RUN npm ci --ignore-scripts
 RUN npm run build
