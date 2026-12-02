@@ -18,6 +18,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Workspace packages first: apps/console imports them through file: links and their
 # dist/ output must exist before `next build` traces the standalone bundle.
 COPY package.json package-lock.json tsconfig.base.json ./
+COPY scripts ./scripts
 COPY packages ./packages
 RUN npm ci --ignore-scripts
 RUN npm run build
