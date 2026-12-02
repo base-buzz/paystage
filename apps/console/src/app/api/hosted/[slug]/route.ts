@@ -4,6 +4,7 @@ import { HOSTED_BY_LABEL, HOSTED_NETWORK } from "@/lib/hosted-endpoints";
 import { buildHostedChallenge, hostedFacilitatorUrl, verifyAndSettleHostedPayment } from "@/lib/hosted-challenge";
 import { runHostedHandler, readBodyLimited } from "@/lib/hosted-handlers";
 import { readHostedEndpoint } from "@/lib/hosted-registry";
+import { HOSTED_STATIC_PAYLOAD_PATH, staticPayloadFor } from "@/lib/hosted-static";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -107,6 +108,30 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
         handler: endpoint.handler,
       },
       { status: 402, headers: challengeHeaders },
+    );
+  }
+
+  /**
+   * A `json` handler's answer is a committed static asset (`lib/hosted-static.ts`), so it is served from those exact
+   * bytes after settlement rather than re-assembled. The 402 challenge still travels in the `PAYMENT-REQUIRED` header
+   * on the unpaid response above; the asset is only handed out here, after the facilitator has settled.
+   */
+  const staticPayload = staticPayloadFor(endpoint.handler);
+  if (staticPayload) {
+    return NextResponse.json(
+      { hosted_by: HOSTED_BY_LABEL, ...staticPayload },
+      {
+        status: 200,
+        headers: {
+          ...challengeHeaders,
+          // The answer is a fixed document, so the paid copy can be cached without holding a payment response.
+          "cache-control": "public, max-age=60",
+          "payment-response": payment.responseHeader,
+          "x-hosted-by": HOSTED_BY_LABEL,
+          "x-hosted-static": HOSTED_STATIC_PAYLOAD_PATH,
+          "x-payment-transaction": payment.transaction,
+        },
+      },
     );
   }
 
