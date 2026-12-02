@@ -757,3 +757,83 @@ body {
     animation: none;
   }
 }
+
+/* #670: the app bar — 56 px, the page's own tabs, and a filter. It replaces the 150 px umbrella header on this route. */
+.arena-appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 56px;
+  padding: 0 16px;
+  background: color-mix(in srgb, var(--arena-panel) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--arena-border);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.arena-appbar-tabs {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.arena-appbar-tabs a {
+  color: var(--arena-text-2, #b9bec9);
+  text-decoration: none;
+  padding: 4px 2px;
+  border-bottom: 1px solid transparent;
+}
+
+.arena-appbar-tabs a:hover {
+  color: var(--arena-text, #eceef4);
+  border-bottom-color: var(--arena-accent);
+}
+
+.arena-appbar-search input {
+  width: 160px;
+  height: 28px;
+  padding: 0 10px;
+  color: var(--arena-text, #eceef4);
+  background: var(--arena-row);
+  border: 1px solid var(--arena-border);
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.arena-appbar-search input::placeholder {
+  color: var(--arena-text-3, #7d838f);
+}
+
+.arena-appbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.arena-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 760px) {
+  .arena-appbar {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .arena-appbar-search input {
+    width: 110px;
+  }
+}

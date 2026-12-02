@@ -32,25 +32,37 @@ function AsOf({ now }: { now: number }) {
 }
 
 /** The top strip: the brand, the two chips the spec requires, and the canonical host. */
+/**
+ * The app bar (#670): 56 px, the page's own tabs, and a search that filters the standings.
+ *
+ * The umbrella header it replaces was 150 px and wrapped — on a page whose whole job is a scannable list, a third of the first
+ * screen was navigation to other properties. The tabs are in-page anchors, so they work without JavaScript; the search is a small
+ * client component that hides non-matching rows and is honest about it when nothing matches.
+ */
+import { ArenaSearch } from "./ArenaSearch";
+
 export function ArenaHeader({ now }: { now: number }) {
   return (
-    <header className="arena-header">
+    <header className="arena-appbar">
       <span className="arena-wordmark">{ARENA_NAME}</span>
-      <span className="arena-chip arena-chip-season">{ARENA_SEASON}</span>
-      <span className="arena-chip arena-chip-notoken">no token</span>
-      <span className="arena-header-note">{NO_TOKEN_LINE}</span>
-      <span className="arena-header-right">
+      <nav className="arena-appbar-tabs" aria-label="Arena sections">
+        <a href="#leaderboard">leaderboard</a>
+        <a href="#coins">coins</a>
+        <a href="#ledger">ledger</a>
+        <a href="#chains">chains</a>
+      </nav>
+      <ArenaSearch />
+      <span className="arena-appbar-right">
+        <span className="arena-chip arena-chip-notoken">no token</span>
         <span className="arena-live">
           <span className="arena-flame" aria-hidden="true">🔥</span> live
         </span>
-        <a className="arena-host" href={`${ARENA_HOST}/`}>
-          the402pump.fun
-        </a>
         <AsOf now={now} />
       </span>
     </header>
   );
 }
+
 
 /** Six cards in the coin-card shape — the `no token` chip sits exactly where a ticker would. */
 export function CoinsPanel({
