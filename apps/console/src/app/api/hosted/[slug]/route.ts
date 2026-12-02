@@ -1,0 +1,137 @@
+import { NextResponse } from "next/server";
+
+import { HOSTED_BY_LABEL, HOSTED_NETWORK } from "@/lib/hosted-endpoints";
+import { buildHostedChallenge, hostedFacilitatorUrl, verifyAndSettleHostedPayment } from "@/lib/hosted-challenge";
+import { runHostedHandler, readBodyLimited } from "@/lib/hosted-handlers";
+import { readHostedEndpoint } from "@/lib/hosted-registry";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const NO_STORE = { "cache-control": "no-store" } as const;
+
+/**
+ * `/api/hosted/<slug>` — the paid endpoint.
+ *
+ * Unpaid: a real x402 v2 402 with a `PAYMENT-REQUIRED` header built from the registered row (price, network, payTo).
+ * Paid: the handler's answer, after the facilitator has verified **and settled** the payment. A `PAYMENT-SIGNATURE`
+ * header alone is not payment — if the deployment has no `FACILITATOR_URL`, the route says verification is not
+ * configured and serves no answer.
+ *
+ * The listing label travels on the response too (`x-hosted-by` and `hosted_by` in the body): a caller that found this
+ * URL directly, without the page, still learns who the counterparty is.
+ */
+async function handle(request: Request, context: { params: Promise<{ slug: string }> }): Promise<Response> {
+  const { slug } = await context.params;
+  const lookup = await readHostedEndpoint(slug);
+  if (!lookup.ok) {
+    const message =
+      lookup.reason === "not_configured"
+        ? "the hosted-endpoint registry is not configured on this deployment"
+        : "the hosted-endpoint registry could not be read";
+    return NextResponse.json(
+      { ok: false, error: lookup.reason, detail: message },
+      { status: 503, headers: NO_STORE },
+    );
+  }
+  if (!lookup.endpoint) {
+    return NextResponse.json(
+      { ok: false, error: "unknown_slug", detail: `no hosted endpoint is registered as ${slug}`, slug },
+      { status: 404, headers: NO_STORE },
+    );
+  }
+
+  const endpoint = lookup.endpoint;
+  if (endpoint.network !== HOSTED_NETWORK) {
+    // This lane registers one network. A row that says otherwise was not written by this app, and pretending to
+    // build a valid challenge for it would be inventing payment terms.
+    return NextResponse.json(
+      { ok: false, error: "unsupported_network", detail: `this lane serves ${HOSTED_NETWORK} only`, network: endpoint.network },
+      { status: 503, headers: NO_STORE },
+    );
+  }
+
+  const body = await readBodyLimited(request);
+  if (!body.ok) {
+    return NextResponse.json(
+      { ok: false, error: "body_too_large", detail: "request bodies are limited to 65,536 characters" },
+      { status: 413, headers: NO_STORE },
+    );
+  }
+
+  const origin = new URL(request.url).origin;
+  const challenge = await buildHostedChallenge(endpoint, `${origin}/api/hosted/${endpoint.slug}`);
+  const challengeHeaders = {
+    ...NO_STORE,
+    "payment-required": challenge.header,
+    "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE",
+    vary: "PAYMENT-SIGNATURE",
+  };
+
+  const paymentSignature = request.headers.get("payment-signature");
+  if (!paymentSignature) {
+    return NextResponse.json(
+      {
+        ...challenge.paymentRequired,
+        hosted_by: HOSTED_BY_LABEL,
+        handler: endpoint.handler,
+        price_micro_usd: endpoint.price_micro_usd,
+      },
+      { status: 402, headers: challengeHeaders },
+    );
+  }
+
+  if (!hostedFacilitatorUrl()) {
+    return NextResponse.json(
+      {
+        ...challenge.paymentRequired,
+        error: "payment_verification_not_configured",
+        detail:
+          "this deployment can serve the 402 challenge and the handler, but has no facilitator to verify or settle a payment, so no answer is served. FACILITATOR_URL must be set for paid calls.",
+        hosted_by: HOSTED_BY_LABEL,
+        handler: endpoint.handler,
+      },
+      { status: 402, headers: challengeHeaders },
+    );
+  }
+
+  const payment = await verifyAndSettleHostedPayment(paymentSignature, challenge.paymentRequired.accepts);
+  if (!payment.ok) {
+    return NextResponse.json(
+      {
+        ...challenge.paymentRequired,
+        error: "payment_not_verified",
+        detail: payment.reason,
+        hosted_by: HOSTED_BY_LABEL,
+        handler: endpoint.handler,
+      },
+      { status: 402, headers: challengeHeaders },
+    );
+  }
+
+  const answer = await runHostedHandler(endpoint.handler, request, body.body);
+  const payload =
+    answer.body !== null && typeof answer.body === "object" && !Array.isArray(answer.body)
+      ? { hosted_by: HOSTED_BY_LABEL, ...(answer.body as Record<string, unknown>) }
+      : { hosted_by: HOSTED_BY_LABEL, result: answer.body };
+
+  return NextResponse.json(payload, {
+    status: answer.status,
+    headers: {
+      ...NO_STORE,
+      "payment-response": payment.responseHeader,
+      "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE",
+      "x-hosted-by": HOSTED_BY_LABEL,
+      "x-payment-transaction": payment.transaction,
+    },
+  });
+}
+
+export async function GET(request: Request, context: { params: Promise<{ slug: string }> }): Promise<Response> {
+  return handle(request, context);
+}
+
+export async function POST(request: Request, context: { params: Promise<{ slug: string }> }): Promise<Response> {
+  return handle(request, context);
+}

@@ -45,6 +45,12 @@ const INTERNAL = new Set([
    * of anything we deploy, and a reader cannot supply it to a production process.
    */
   "NVIDIA_NEMOTRON_3_5_BOLT_E4B",
+  /**
+   * Hosted-endpoint registry test/ops override: points `/operators` and `/api/hosted/<slug>` at a JSON file instead
+   * of Supabase, so a local build can render a registered slug and the route test can assert a challenge without a
+   * database. The deployed app never sets it; a reader cannot supply it to a production process.
+   */
+  "HOSTED_ENDPOINTS_FILE",
 ]);
 
 function walk(dir, out = []) {
