@@ -16,6 +16,14 @@ import { BacklogTable, type BacklogRow } from "@/components/backlog-table";
  * What is published, and what is not, is unchanged: number, title, state, size, gate, closing date. The bodies stay in the ops tree.
  * The staleness sentence stays: a backlog page that quietly shows last week's list is worse than one that admits the date.
  */
+/**
+ * #689 re-land: the first attempt 500'd because every request rendered 546 rows, and this Worker's CPU budget is measured in
+ * milliseconds — the same constraint that took the board down earlier the same day (`07439e2`). A minute of cache turns ~60 renders
+ * into one; the page states when it read, so a minute of staleness is visible rather than implied, and the count guard compares what
+ * the table holds to what the page says.
+ */
+export const revalidate = 60;
+
 export const metadata: Metadata = {
   title: "Backlog",
   description: "What is open and what is done, as a table.",
