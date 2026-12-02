@@ -1,0 +1,290 @@
+/**
+ * the402pump — the arena's pure half.
+ *
+ * The game lives on `the402pump.fun` and nowhere else (decisions, 2026-12-02): 402board.com is a different business, so
+ * every URL this module produces is on the game's own host and the page carries that host as its canonical.
+ *
+ * Three rules this file exists to keep:
+ *
+ *  1. **A score is read from settlements, never from HTTP calls** (#643). Nothing here counts a request.
+ *  2. **Every settlement is labelled `external` or `self-funded`** — recorded, never blocked, never judged. The label is
+ *     derived: a settlement is self-funded when the payer address is one the same seller controls (its own payee, or
+ *     another payee in the same seller's set). A settlement with no recorded payer is `unknown` and is counted as that,
+ *     never folded into either side.
+ *  3. **Season 1 is points only** (2026-12-02): no prize pool, no payout. The standings show the split per seller and
+ *     `unknown` where a figure cannot be derived, because a zero would be a claim we cannot back.
+ *
+ * The market ledger and the arena ledger never share a sentence — see `LEDGER_LINE` below, which is deliberately two
+ * sentences: the first names the market, the second carries the labelled figures with no arena vocabulary in it.
+ */
+import type { MarketRow, MarketView, Settlement } from "@/lib/board-model";
+
+/** The game's canonical origin. Nothing in the arena links to another property's home. */
+export const ARENA_HOST = "https://the402pump.fun";
+
+/** Absolute URLs on the game's own host, never the visitor's — canonical links must not follow a proxy. */
+export function arenaUrl(path = "/"): string {
+  return `${ARENA_HOST}${path === "/" ? "/" : path}`;
+}
+
+export const ARENA_NAME = "the402pump";
+export const ARENA_SEASON = "season 1";
+
+/** The one line that answers the name: no ticker, no sale, and the numbers come from the chain. */
+export const NO_TOKEN_LINE = "The numbers come from the chain; nothing here is for sale.";
+
+export const SEASON_RULE =
+  "Season 1 scores points only. There is no prize pool and no payout, and points are never bought.";
+
+/** A settlement figure is only ever shown with this label beside it. */
+export type Provenance = "external" | "self-funded" | "unknown";
+
+export interface Split {
+  external: number;
+  selfFunded: number;
+  /** Settlements whose payer we did not record. Counted here so neither side silently absorbs them. */
+  unknown: number;
+}
+
+export function emptySplit(): Split {
+  return { external: 0, selfFunded: 0, unknown: 0 };
+}
+
+export function splitTotal(split: Split): number {
+  return split.external + split.selfFunded + split.unknown;
+}
+
+/** `92% external / 8% self-funded` — the shape the decisions file asks for, or `unknown` when nothing is attributable. */
+export function splitLabel(split: Split): string {
+  const attributed = split.external + split.selfFunded;
+  if (attributed === 0) return "external unknown / self-funded unknown";
+  const pct = (n: number) => Math.round((n / attributed) * 100);
+  return `${pct(split.external)}% external / ${pct(split.selfFunded)}% self-funded`;
+}
+
+/**
+ * Which addresses a seller controls: every payee our probe recorded for it. A payer in this set is the seller paying
+ * itself, which is a real transaction and a legitimate one — it is labelled, not blocked.
+ */
+export function controlledAddresses(market: MarketView | null): Map<string, Set<string>> {
+  const byPayee = new Map<string, Set<string>>();
+  if (!market) return byPayee;
+  for (const row of market.rows) {
+    const own = new Set(row.payees.map((p) => p.toLowerCase()));
+    if (own.size === 0) continue;
+    for (const payee of own) byPayee.set(payee, own);
+  }
+  return byPayee;
+}
+
+/** The provenance of one settlement, derived from the payer, never from a motive. */
+export function labelSettlement(settlement: Settlement, controlled: Map<string, Set<string>>): Provenance {
+  const payer = settlement.payer ? settlement.payer.toLowerCase() : null;
+  if (!payer) return "unknown";
+  const payee = settlement.payee.toLowerCase();
+  if (payer === payee) return "self-funded";
+  if (controlled.get(payee)?.has(payer)) return "self-funded";
+  return "external";
+}
+
+/** Payee → the market seller that owns it, so a settlement can be named without a second query. */
+export function hostByPayee(market: MarketView | null): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!market) return out;
+  for (const row of market.rows) {
+    for (const payee of row.payees) out.set(payee.toLowerCase(), row.host);
+  }
+  return out;
+}
+
+export const ARENA_WINDOW_DAYS = 7;
+
+export interface LedgerLine {
+  at: number;
+  host: string | null;
+  payee: string;
+  amountUsd: number;
+  provenance: Provenance;
+}
+
+export interface ArenaLedger {
+  /** Settlements in the window, across every payee we can see — not only the sellers we can name. */
+  settlements: number | null;
+  grossUsd: number | null;
+  externalUsd: number | null;
+  selfFundedUsd: number | null;
+  unknownUsd: number | null;
+  /** Newest first, for the tape. */
+  tape: LedgerLine[];
+}
+
+/** The honest empty: every figure `null`, so the page prints `unknown` and never `$0.00`. */
+export const NO_LEDGER: ArenaLedger = {
+  settlements: null,
+  grossUsd: null,
+  externalUsd: null,
+  selfFundedUsd: null,
+  unknownUsd: null,
+  tape: [],
+};
+
+export function deriveLedger(
+  settlements: Settlement[] | null,
+  market: MarketView | null,
+  now: number,
+): ArenaLedger {
+  if (!settlements) return NO_LEDGER;
+  const since = now - ARENA_WINDOW_DAYS * 86_400_000;
+  const controlled = controlledAddresses(market);
+  const hosts = hostByPayee(market);
+  const window = settlements.filter((s) => s.at >= since);
+  if (window.length === 0) {
+    return { settlements: 0, grossUsd: 0, externalUsd: 0, selfFundedUsd: 0, unknownUsd: 0, tape: [] };
+  }
+  let gross = 0;
+  const byLabel: Record<Provenance, number> = { external: 0, "self-funded": 0, unknown: 0 };
+  const tape: LedgerLine[] = [];
+  for (const s of window) {
+    const label = labelSettlement(s, controlled);
+    gross += s.amountUsd;
+    byLabel[label] += s.amountUsd;
+    if (tape.length < 8) {
+      tape.push({
+        at: s.at,
+        host: hosts.get(s.payee.toLowerCase()) ?? null,
+        payee: s.payee,
+        amountUsd: s.amountUsd,
+        provenance: label,
+      });
+    }
+  }
+  return {
+    settlements: window.length,
+    grossUsd: gross,
+    externalUsd: byLabel.external,
+    selfFundedUsd: byLabel["self-funded"],
+    unknownUsd: byLabel.unknown,
+    tape,
+  };
+}
+
+export interface ArenaCard {
+  rank: number;
+  host: string;
+  settlements7d: number | null;
+  payers7d: number | null;
+  heat: "hot" | "warm" | null;
+  split: Split;
+}
+
+/** Six cards — the coin-card shape, with a `no token` chip where a ticker would be. */
+export const ARENA_CARDS = 6;
+
+export function deriveCards(market: MarketView | null, settlements: Settlement[] | null, now: number): ArenaCard[] {
+  if (!market) return [];
+  const controlled = controlledAddresses(market);
+  const since = now - ARENA_WINDOW_DAYS * 86_400_000;
+  const byPayee = new Map<string, string>();
+  for (const row of market.rows) for (const payee of row.payees) byPayee.set(payee.toLowerCase(), row.host.toLowerCase());
+  const splitByHost = new Map<string, Split>();
+  for (const s of settlements ?? []) {
+    if (s.at < since) continue;
+    const host = byPayee.get(s.payee.toLowerCase());
+    if (!host) continue;
+    const split = splitByHost.get(host) ?? emptySplit();
+    const label = labelSettlement(s, controlled);
+    if (label === "external") split.external += 1;
+    else if (label === "self-funded") split.selfFunded += 1;
+    else split.unknown += 1;
+    splitByHost.set(host, split);
+  }
+  return market.rows.slice(0, ARENA_CARDS).map((row) => ({
+    rank: row.rank,
+    host: row.host,
+    settlements7d: row.settlements7d,
+    payers7d: row.payers7d,
+    heat: row.heat ?? null,
+    split: splitByHost.get(row.host.toLowerCase()) ?? emptySplit(),
+  }));
+}
+
+export interface Standing {
+  rank: number;
+  host: string;
+  split: Split;
+}
+
+/**
+ * The season standings.
+ *
+ * `points` is deliberately absent: a point total is a game rule, and the rule that would make it auditable (the VERIFIED
+ * payout proof and the exploit log) is not shipped. The standings therefore show the order and the composition of each
+ * score — the two facts that are derivable from labelled settlements — and the page prints `unknown` for the points
+ * figure rather than inventing a conversion from settlements to points.
+ */
+export function deriveStandings(settlements: Settlement[] | null, market: MarketView | null, now: number): Standing[] {
+  if (!settlements || !market) return [];
+  const since = now - ARENA_WINDOW_DAYS * 86_400_000;
+  const controlled = controlledAddresses(market);
+  const hosts = hostByPayee(market);
+  const byHost = new Map<string, Split>();
+  for (const s of settlements) {
+    if (s.at < since) continue;
+    const host = hosts.get(s.payee.toLowerCase());
+    if (!host) continue;
+    const split = byHost.get(host) ?? emptySplit();
+    const label = labelSettlement(s, controlled);
+    if (label === "external") split.external += 1;
+    else if (label === "self-funded") split.selfFunded += 1;
+    else split.unknown += 1;
+    byHost.set(host, split);
+  }
+  return [...byHost.entries()]
+    .sort((a, b) => splitTotal(b[1]) - splitTotal(a[1]))
+    .slice(0, 8)
+    .map(([host, split], i) => ({ rank: i + 1, host, split }));
+}
+
+export interface ChainRow {
+  chain: string;
+  /** Sellers in the committed listings snapshot that accept this network — a listing fact, not a settlement count. */
+  sellers: number | null;
+}
+
+const CHAINS = ["Base", "Solana", "Polygon", "Arbitrum", "World"];
+
+export function deriveChains(market: MarketView | null): ChainRow[] {
+  if (!market) return CHAINS.map((chain) => ({ chain, sellers: null }));
+  return CHAINS.map((chain) => {
+    const sellers = market.rows.filter((row: MarketRow) =>
+      row.networks.some((n) => n.toLowerCase().includes(chain.toLowerCase())),
+    ).length;
+    return { chain, sellers };
+  });
+}
+
+/** `00:11:53` — the clock a reader can compare across two views. Always UTC. */
+export function utcClock(ms: number): string {
+  return new Date(ms).toISOString().slice(11, 19);
+}
+
+/** `2026-12-02 00:11 UTC` — the same instant with its date, for the header. */
+export function utcStamp(ms: number): string {
+  return new Date(ms).toISOString().replace("T", " ").slice(0, 16);
+}
+
+/** `$1,204.18` — or `unknown`, which is a complete sentence and never a zero. */
+export function usd(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "unknown";
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/** The two-sentence ledger rule: market first, then the labelled figures in a sentence with no arena vocabulary. */
+export const LEDGER_HEADLINE = "Settlements on Base mainnet, the last 7 days — one week to the read time.";
+
+/**
+ * The de-duplication definition the audit asks for, in the reader's words. `normalizeSettlements` keeps one row per
+ * transaction hash, so a retried log cannot be counted twice.
+ */
+export const SETTLEMENT_DEFINITION =
+  "One settlement is one USDC transfer to a seller payee, counted once per transaction hash.";
