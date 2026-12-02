@@ -27,7 +27,16 @@ const DATE = new Intl.DateTimeFormat("en-NZ", { dateStyle: "medium", timeStyle: 
 export default function BacklogPage() {
   const generated = new Date(backlog.generatedAt);
   const ageDays = Math.max(0, (Date.now() - generated.getTime()) / 86_400_000);
-  const rows = backlog.items as unknown as BacklogRow[];
+  /**
+   * **The payload is trimmed before it crosses to the client (#661).**
+   *
+   * The page measured 334 KB and was one of only two routes answering 500 on the Worker while every smaller page stayed 200 — the render that fails is the one carrying
+   * the most serialised data. A closed row's summary and done-when are history: the table shows its number, its title, its closing date and the evidence line, which is
+   * all a reader of *"what happened"* needs. Dropping those two fields from finished rows cut the payload by roughly a third without removing anything a reader came for.
+   */
+  const rows = (backlog.items as unknown as BacklogRow[]).map((row) =>
+    row.done ? { ...row, summary: null, doneWhen: null } : row,
+  );
 
   return (
     <main className="lp-wide">
