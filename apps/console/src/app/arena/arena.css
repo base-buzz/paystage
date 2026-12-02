@@ -417,6 +417,26 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* The one place the loss token appears on a working deployment: coverage we lost, stated as a number. */
+.arena-panel-loss {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--arena-loss);
+  font-size: 10px;
+  border-top: 1px solid var(--arena-border);
+}
+
+.arena-loss-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--arena-loss);
+  flex: none;
+}
+
 .arena-ledger-rule {
   margin: 0;
   padding: 0 12px 8px;

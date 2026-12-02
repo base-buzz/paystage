@@ -159,6 +159,19 @@ export function LedgerPanel({
           </>
         )}
       </p>
+      {/*
+        * **The loss token has to mean something.** The spec requires all nine colours to reach the screen, and the only consumer of
+        * `--arena-loss` was the unreadable-index alert — which, on a working deployment, never renders. Using it for a number we cannot
+        * attribute is honest: a settlement that cannot be credited to a seller is coverage we lost, and it is a fact the reader should see
+        * whether or not it is zero.
+        */}
+      <p className="arena-panel-loss" aria-live="polite">
+        <span className="arena-loss-dot" aria-hidden="true" />
+        {unavailable || ledger.unknownUsd === null
+          ? "Settlements we could not attribute: unknown while the index is unreadable."
+          : `${usd(ledger.unknownUsd)} of ${usd(ledger.grossUsd)} could not be attributed to a seller — inside the total, never inside a score.`}
+      </p>
+
       <p className="arena-ledger-rule">
         {SETTLEMENT_DEFINITION} Every settlement figure is labelled external or self-funded. Self-funded means the payer address is one the
         same seller controls: a real transaction, recorded, never blocked and never called fake.
