@@ -103,8 +103,90 @@ export async function selectRowsStrict<T>(table: string, query: string): Promise
 }
 
 /**
- * Upsert one row, keyed by `conflictColumn`./**
- * Upsert one row, keyed by `conflictColumn`. Used by preferences (#173), the only table this site writes
+ * The result of a write, with the failure named rather than collapsed to `null`.
+ *
+ * `/api/seeds` needs to distinguish "the table is not configured" (a 503 that says so), "the id already
+ * exists" (409) from "the row was rejected" — an API that reports every failure as "saved" or as an
+ * empty list is the failure this type exists to prevent.
+ */
+export type WriteResult<T> =
+  | { ok: true; row: T }
+  | {
+      ok: false;
+      reason: "not_configured" | "no_service_key" | "forbidden" | "conflict" | "not_found" | "unreachable";
+      status?: number;
+    };
+
+async function failure(res: Response): Promise<WriteResult<never>> {
+  if (res.status === 401 || res.status === 403) return { ok: false, reason: "forbidden", status: res.status };
+  if (res.status === 409) return { ok: false, reason: "conflict", status: res.status };
+  return { ok: false, reason: "unreachable", status: res.status };
+}
+
+/**
+ * Insert one row and keep it. A duplicate primary key is a 409, not a silent overwrite: `POST /api/seeds`
+ * must never replace a seed (and the research state attached to it) because someone reused an id.
+ */
+export async function insertRow<T>(table: string, row: Record<string, unknown>): Promise<WriteResult<T>> {
+  if (!SUPABASE_URL) return { ok: false, reason: "not_configured" };
+  if (!SERVICE_KEY) return { ok: false, reason: "no_service_key" };
+  try {
+    const res = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${table}`, {
+      method: "POST",
+      headers: {
+        apikey: SERVICE_KEY,
+        Authorization: `Bearer ${SERVICE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify(row),
+      cache: "no-store",
+    });
+    if (!res.ok) return failure(res);
+    const rows = (await res.json()) as T[];
+    if (!rows[0]) return { ok: false, reason: "unreachable", status: res.status };
+    return { ok: true, row: rows[0] };
+  } catch {
+    return { ok: false, reason: "unreachable" };
+  }
+}
+
+/**
+ * Patch rows matching a PostgREST filter (`id=eq.<id>`), returning the updated row.
+ *
+ * An empty representation means the filter matched nothing — a missing id is a 404, not a successful no-op.
+ */
+export async function updateRows<T>(
+  table: string,
+  patch: Record<string, unknown>,
+  filter: string,
+): Promise<WriteResult<T>> {
+  if (!SUPABASE_URL) return { ok: false, reason: "not_configured" };
+  if (!SERVICE_KEY) return { ok: false, reason: "no_service_key" };
+  try {
+    const res = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${table}?${filter}`, {
+      method: "PATCH",
+      headers: {
+        apikey: SERVICE_KEY,
+        Authorization: `Bearer ${SERVICE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify(patch),
+      cache: "no-store",
+    });
+    if (!res.ok) return failure(res);
+    const rows = (await res.json()) as T[];
+    if (!rows[0]) return { ok: false, reason: "not_found", status: 404 };
+    return { ok: true, row: rows[0] };
+  } catch {
+    return { ok: false, reason: "unreachable" };
+  }
+}
+
+/**
+ * Upsert one row, keyed by `conflictColumn`.
+ * Used by preferences (#173), the only table this site writes
  * on a human's behalf — and only after they signed in for it.
  */
 export async function upsertRow<T>(

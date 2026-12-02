@@ -3381,6 +3381,13 @@ html[data-theme="light"] .lp-aurora span,
 .chip-priority { border-color: var(--review); color: var(--review); }
 .chip-open { border-color: var(--ink); color: var(--ink); }
 .chip-gate { border-style: dashed; }
+/* the manifest's own vocabulary: a status is not a priority, so it gets its own tone rather than the pin colour */
+.chip-promoted { border-color: var(--review); color: var(--review); }
+.chip-rejected { border-color: var(--stone); color: var(--muted); text-decoration: line-through; }
+.chip-answered { border-color: var(--ink); color: var(--ink); }
+.manifest-filters { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 0 0 12px; }
+.manifest-rows { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.manifest-rows .chip { text-decoration: none; }
 
 @media (max-width: 720px) {
   .lp-wide { padding-left: 12px; padding-right: 12px; }

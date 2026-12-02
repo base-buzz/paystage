@@ -1,14 +1,17 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
  * The Discovery section and `scripts/check-agent-surfaces.mjs` read one file. These assertions
  * keep the generated file shaped like a roster, so a probe change cannot silently drop a product
  * or introduce a state the page does not know how to render.
+ *
+ * The path is resolved from this file, not `process.cwd()`: `vitest run --root apps/console` runs
+ * with the repository as cwd, so the old `join(cwd, "../../docs/...")` looked for `/docs/...` and
+ * failed the suite for a reason that had nothing to do with the data.
  */
 const data = JSON.parse(
-  readFileSync(join(process.cwd(), "../../docs/state/agent-surfaces.json"), "utf8"),
+  readFileSync(new URL("../../../docs/state/agent-surfaces.json", import.meta.url), "utf8"),
 ) as {
   endpoint: { url: string };
   counts: Record<string, number>;
