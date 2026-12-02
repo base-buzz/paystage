@@ -26,6 +26,23 @@ function intelRewrite(source: string, destination: string) {
 const BOARD_HOST = "402board.com";
 const BOARD_PREFIX = "/board-site";
 
+/**
+ * the402pump.fun is served by this Worker, and it is the **only** host that serves the game (decision, 2026-12-02):
+ * 402board.com is a separate business. The Arena lives at `/arena` so it can import `readBoard()` and the committed
+ * probe snapshot directly — one settlement read path, not a second one that drifts — and the host-scoped rewrite below
+ * gives the game's own root to it, since `https://the402pump.fun/` is the address people type.
+ *
+ * The host's apex has no DNS record yet (verified 2026-12-02: zone live, no A/AAAA), so nothing here resolves today.
+ * That is a record to add, not a dependency of the build: an unknown host — localhost, the workers.dev preview — still
+ * reaches `/arena` so the page can be checked before the domain answers.
+ */
+const PUMP_HOST = "the402pump.fun";
+
+/** A rewrite that applies only when the request's Host is the402pump.fun. */
+function pumpRewrite(source: string, destination: string) {
+  return { source, destination, has: [{ type: "host" as const, value: PUMP_HOST }] };
+}
+
 /** A rewrite that applies only when the request's Host is 402board.com. */
 function boardRewrite(source: string, destination: string) {
   return { source, destination, has: [{ type: "host" as const, value: BOARD_HOST }] };
@@ -97,6 +114,9 @@ const nextConfig: NextConfig = {
          * intel402's pages are static files copied in by `scripts/sync-intel402.mjs`. The explicit `.html` entries are listed rather than left to the catch-all
          * so the site's clean URLs (`/cost`, `/category`) keep working without a trailing-slash redirect.
          */
+        /** The game's root is the arena; `/arena` stays addressable so a link to the route keeps working. */
+        pumpRewrite("/", "/arena"),
+
         intelRewrite("/", `${INTEL_PREFIX}/index.html`),
         intelRewrite("/index.html", `${INTEL_PREFIX}/index.html`),
         intelRewrite("/cost", `${INTEL_PREFIX}/cost.html`),

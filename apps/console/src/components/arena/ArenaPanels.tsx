@@ -1,0 +1,300 @@
+import type { ArenaCard, ArenaLedger, ChainRow, Standing } from "@/lib/arena";
+import {
+  ARENA_CARDS,
+  ARENA_HOST,
+  ARENA_NAME,
+  ARENA_SEASON,
+  LEDGER_HEADLINE,
+  NO_TOKEN_LINE,
+  SEASON_RULE,
+  SETTLEMENT_DEFINITION,
+  splitLabel,
+  usd,
+  utcClock,
+  utcStamp,
+} from "@/lib/arena";
+
+/** The three tints pump.fun uses for cards; greys carry the numbers, so the tint only has to separate the avatars. */
+const TINTS = ["#60A5FA", "#FB923C", "#F472B6", "#C084FC", "#66FF99", "#FFE666"];
+
+function initials(host: string): string {
+  const head = host.replace(/^https?:\/\//, "").split(".")[0] ?? host;
+  return head.slice(0, 2).toUpperCase();
+}
+
+/** The as-of cell the live pulse rewrites. Every panel carries one, so the reader can see when each list was last read. */
+function AsOf({ now }: { now: number }) {
+  return (
+    <span className="arena-asof">
+      checked <span className="arena-flash" data-arena-asof>{utcClock(now)}</span> UTC
+    </span>
+  );
+}
+
+/** The top strip: the brand, the two chips the spec requires, and the canonical host. */
+export function ArenaHeader({ now }: { now: number }) {
+  return (
+    <header className="arena-header">
+      <span className="arena-wordmark">{ARENA_NAME}</span>
+      <span className="arena-chip arena-chip-season">{ARENA_SEASON}</span>
+      <span className="arena-chip arena-chip-notoken">no token</span>
+      <span className="arena-header-note">{NO_TOKEN_LINE}</span>
+      <span className="arena-header-right">
+        <span className="arena-live">
+          <span className="arena-flame" aria-hidden="true">🔥</span> live
+        </span>
+        <a className="arena-host" href={`${ARENA_HOST}/`}>
+          the402pump.fun
+        </a>
+        <AsOf now={now} />
+      </span>
+    </header>
+  );
+}
+
+/** Six cards in the coin-card shape — the `no token` chip sits exactly where a ticker would. */
+export function CoinsPanel({
+  cards,
+  now,
+  unavailable,
+}: {
+  cards: ArenaCard[];
+  now: number;
+  unavailable: boolean;
+}) {
+  const slots = Array.from({ length: ARENA_CARDS }, (_, i) => cards[i] ?? null);
+  return (
+    <section className="arena-panel" data-panel="coins" aria-label="Coins">
+      <div className="arena-panel-head">
+        <h2 className="arena-panel-title">Coins</h2>
+        <span className="arena-panel-menu" aria-hidden="true">⋯</span>
+        <div className="arena-tabs">
+          <span className="arena-tab arena-tab-active">Trending</span>
+          <span className="arena-tab">Movers</span>
+          <span className="arena-tab">New</span>
+          <span className="arena-tab">1h</span>
+        </div>
+      </div>
+      <p className="arena-panel-note">
+        Endpoints, not tokens — one card per x402 seller. The chip sits where a ticker would be.
+      </p>
+      {unavailable ? (
+        <p className="arena-panel-alert">No seller read. Six slots, and every figure says unknown.</p>
+      ) : null}
+      <ol className="arena-card-list">
+        {slots.map((card, i) => (
+          <li className="arena-card" key={card ? card.host : `slot-${i}`}>
+            <span className="arena-rank">{card ? card.rank : "—"}</span>
+            <span
+              className="arena-avatar"
+              style={{ backgroundColor: TINTS[i % TINTS.length] }}
+              aria-hidden="true"
+            >
+              {card ? initials(card.host) : ""}
+            </span>
+            <div className="arena-card-id">
+              <span className="arena-card-host">{card ? card.host : "unranked slot"}</span>
+              <span className="arena-notoken">no token</span>
+            </div>
+            <div className="arena-card-numbers">
+              <span className="arena-card-value arena-flash">
+                {card ? (card.settlements7d ?? "unknown") : "unknown"}
+              </span>
+              <span className="arena-card-sub">settlements · 7d</span>
+              <span className="arena-card-sub">
+                {card ? splitLabel(card.split) : "external unknown / self-funded unknown"}
+              </span>
+            </div>
+            {card?.heat === "hot" ? <span className="arena-hot">🔥 HOT</span> : null}
+          </li>
+        ))}
+      </ol>
+      <div className="arena-panel-foot">
+        <AsOf now={now} />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The market ledger and the tape.
+ *
+ * The headline is two sentences on purpose. The first names the market and the window; the second carries the labelled
+ * dollar figures and no arena vocabulary at all, so a market number can never share a sentence with a game word.
+ */
+export function LedgerPanel({
+  ledger,
+  now,
+  unavailable,
+  reason,
+}: {
+  ledger: ArenaLedger;
+  now: number;
+  unavailable: boolean;
+  reason: string | null;
+}) {
+  return (
+    <section className="arena-panel" data-panel="ledger" aria-label="Callouts">
+      <div className="arena-panel-head">
+        <h2 className="arena-panel-title">Callouts</h2>
+        <span className="arena-chip">market</span>
+      </div>
+      <p className="arena-ledger-kicker">{LEDGER_HEADLINE}</p>
+      <p className="arena-ledger">
+        {ledger.grossUsd === null ? (
+          <>
+            Gross settlements. External unknown, self-funded unknown.
+          </>
+        ) : (
+          <>
+            Gross settlements.{" "}
+            <b className="arena-ledger-gross">{usd(ledger.grossUsd)}</b> external{" "}
+            <b className="arena-num">{usd(ledger.externalUsd)}</b>, self-funded{" "}
+            <b className="arena-num">{usd(ledger.selfFundedUsd)}</b>.{" "}
+            {ledger.unknownUsd !== null && ledger.unknownUsd > 0 ? (
+              <span>
+                Payer unrecorded. <b className="arena-num">{usd(ledger.unknownUsd)}</b> is counted in neither side.
+              </span>
+            ) : null}
+          </>
+        )}
+      </p>
+      <p className="arena-ledger-rule">
+        {SETTLEMENT_DEFINITION} Every settlement figure is labelled external or self-funded. Self-funded means the payer address is one the
+        same seller controls: a real transaction, recorded, never blocked and never called fake.
+      </p>
+      {unavailable ? (
+        <p className="arena-panel-alert">
+          The settlement index is unreadable in this build{reason ? ` (${reason})` : ""}, so every figure above says
+          unknown rather than zero.
+        </p>
+      ) : null}
+      <ol className="arena-tape">
+        {ledger.tape.length === 0 ? (
+          <li className="arena-tape-empty">
+            {unavailable ? "No tape to read." : "No settlement in the window."}
+          </li>
+        ) : (
+          ledger.tape.map((line) => (
+            <li className="arena-tape-row" key={`${line.at}-${line.payee}-${line.amountUsd}`}>
+              <span className="arena-tape-time">{utcClock(line.at)}</span>
+              <span className="arena-tape-host">{line.host ?? "unattributed payee"}</span>
+              <span className="arena-tape-amount arena-flash">{line.amountUsd.toFixed(2)} USDC</span>
+              <span
+                className={
+                  line.provenance === "self-funded"
+                    ? "arena-tape-prov arena-tape-prov-self"
+                    : "arena-tape-prov"
+                }
+              >
+                {line.provenance}
+              </span>
+            </li>
+          ))
+        )}
+      </ol>
+      <div className="arena-panel-foot">
+        <AsOf now={now} />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Season 1 standings.
+ *
+ * The order is the auditable one (labelled settlements in the window). The points figure is printed as `unknown`
+ * because no shipped rule turns a settlement into a point, and a conversion invented on the page would be exactly the
+ * published constant the review forbids.
+ */
+export function StandingsPanel({
+  standings,
+  now,
+  unavailable,
+}: {
+  standings: Standing[];
+  now: number;
+  unavailable: boolean;
+}) {
+  const leader = standings[0] ?? null;
+  return (
+    <section className="arena-panel" data-panel="leaderboard" aria-label="Leaderboard">
+      <div className="arena-panel-head">
+        <h2 className="arena-panel-title">Leaderboard</h2>
+        <span className="arena-chip arena-chip-season">season 1 · points</span>
+      </div>
+      <div className="arena-stage">
+        <span className="arena-stage-label">Leader</span>
+        <span className="arena-stage-host">{leader ? leader.host : "unknown"}</span>
+        <span className="arena-stage-split">
+          {leader ? splitLabel(leader.split) : "external unknown / self-funded unknown"}
+        </span>
+      </div>
+      <ol className="arena-standings">
+        {standings.length === 0 ? (
+          <li className="arena-standing arena-standing-empty">
+            <span>{unavailable ? "No standings read." : "No seller has a labelled settlement in the window."}</span>
+          </li>
+        ) : (
+          standings.map((row) => (
+            <li className="arena-standing" key={row.host}>
+              <span className="arena-rank">{row.rank}</span>
+              <span className="arena-standing-host">{row.host}</span>
+              <span className="arena-standing-split">{splitLabel(row.split)}</span>
+              <span className="arena-standing-points">pts unknown</span>
+            </li>
+          ))
+        )}
+      </ol>
+      <p className="arena-panel-note">
+        Ordered by the labelled settlements each score is read from. A point total needs the season rule, and it is not
+        shipped, so the column says unknown instead of a number.
+      </p>
+      <p className="arena-panel-rule">{SEASON_RULE}</p>
+      <div className="arena-panel-foot">
+        <AsOf now={now} />
+      </div>
+    </section>
+  );
+}
+
+/** The chain sidebar: the same row grammar, one level up. A listing fact, never a settlement count. */
+export function ChainsPanel({ chains, now }: { chains: ChainRow[]; now: number }) {
+  return (
+    <section className="arena-panel" data-panel="chains" aria-label="Chains">
+      <div className="arena-panel-head">
+        <h2 className="arena-panel-title">Chains</h2>
+        <span className="arena-chip">sellers</span>
+      </div>
+      <ol className="arena-chain-list">
+        {chains.map((row) => (
+          <li className="arena-chain" key={row.chain}>
+            <span className="arena-chain-dot" aria-hidden="true" />
+            <span className="arena-chain-name">{row.chain}</span>
+            <span className="arena-chain-value arena-flash">{row.sellers === null ? "unknown" : row.sellers}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="arena-panel-note">
+        Sellers in the committed listings snapshot that accept the network. It is a listing fact and it is never ranked.
+      </p>
+      <div className="arena-panel-foot">
+        <AsOf now={now} />
+      </div>
+    </section>
+  );
+}
+
+export function ArenaFooter({ now }: { now: number }) {
+  return (
+    <footer className="arena-footer">
+      <span>{ARENA_HOST}</span>
+      <span>{ARENA_SEASON}</span>
+      <span>score read from settlements, never from HTTP calls</span>
+      <span className="arena-marker" title="conformance marker for the arena spec">
+        data-arena
+      </span>
+      <span>read {utcStamp(now)} UTC</span>
+    </footer>
+  );
+}

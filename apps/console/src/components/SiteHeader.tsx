@@ -77,6 +77,14 @@ export function SiteHeader() {
    */
   if (pathname?.startsWith("/board")) return null;
 
+  /**
+   * `/arena` is the402pump — a different property on its own host, and a full-bleed board that owns the whole viewport.
+   * PayStage's nav above it would blur which brand is speaking, and a centred header on a page whose entire spec is "no
+   * centred container" is the exact thing the reference measured pump.fun not doing. Host-scoped in `middleware.ts`;
+   * hidden here so the localhost build renders the same page the game's host does.
+   */
+  if (pathname?.startsWith("/arena")) return null;
+
   return (
     <header className="site-header" data-scrolled={scrolled ? "true" : "false"}>
       <div className="site-header-inner">

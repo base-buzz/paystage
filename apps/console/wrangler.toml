@@ -29,6 +29,17 @@ custom_domain = true
 pattern = "www.402board.com"
 custom_domain = true
 
+# the402pump.fun is the game's own host and the only one that serves `/arena` (decision, 2026-12-02): 402board.com is a
+# separate business. It is declared here for the same reason 402board.com is — a `wrangler deploy` replaces the Worker's
+# custom domains with this file, so a host attached by hand is pruned by the next console deploy.
+#
+# Verified 2026-12-02: zone `the402pump.fun` is live in the account with nameservers ricardo/etta.ns.cloudflare.com and
+# **no A/AAAA record**, so it answers nothing yet. `custom_domain = true` creates that record as part of the attach; until
+# a deploy runs, the arena is reachable at `/arena` on the workers.dev preview and on localhost, which is how it is checked.
+[[routes]]
+pattern = "the402pump.fun"
+custom_domain = true
+
 # intel402.xyz is NOT attached yet (#622). The attempt failed with: `Hostname 'intel402.xyz' already has externally managed DNS records (A, CNAME, etc).
 # Delete them first or try a different hostname.` Those records belong to the `intel402` **Pages project**, so attaching the Worker needs the Pages custom
 # domain released first — a DNS change, which the operator owns. Leaving the route here would fail every console deploy, so it comes back when the host is free.

@@ -32,6 +32,20 @@ const INDEX_MD = "/index.md";
 /** The hosts that serve 402board (#562). Their routes are host-scoped rewrites in `next.config.ts`. */
 const BOARD_HOSTS = new Set(["402board.com", "www.402board.com", "402board.xyz", "www.402board.xyz"]);
 
+/**
+ * The game's host. `/arena` is the402pump, and it lives here and nowhere else (decision, 2026-12-02): 402board.com is a
+ * separate business, so a game reachable at `402board.com/arena` would put a ranked, for-fun surface inside the domain a
+ * seller is pointed at when they want their numbers corrected. This guard is what makes that split true rather than
+ * documented.
+ */
+const PUMP_HOSTS = new Set(["the402pump.fun", "www.the402pump.fun"]);
+
+/** Every host this Worker answers on except the game's own. A game path on one of these is a 404, not a page. */
+const FOREIGN_HOSTS = new Set(["paystage.xyz", "www.paystage.xyz", ...BOARD_HOSTS]);
+
+/** The pages the game owns. `/arena/tape` is under the same prefix, so one check covers the route and its feed. */
+const ARENA_PREFIX = "/arena";
+
 function acceptsMarkdown(request: NextRequest): boolean {
   const accept = request.headers.get("accept") ?? "";
   return /\btext\/markdown\b/i.test(accept);
@@ -39,6 +53,17 @@ function acceptsMarkdown(request: NextRequest): boolean {
 
 export function middleware(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+
+  /**
+   * Host scope first, because it is the one rule that must hold before any rewrite answers. The game is served on
+   * `the402pump.fun`; the same path on PayStage or 402board is a 404 with no body that could be mistaken for the game.
+   * Unknown hosts (localhost, the workers.dev preview, a fresh deploy URL) fall through so the build stays verifiable
+   * before the DNS record exists.
+   */
+  const onGameHost = PUMP_HOSTS.has(host);
+  if (request.nextUrl.pathname.startsWith(ARENA_PREFIX) && !onGameHost && FOREIGN_HOSTS.has(host)) {
+    return new NextResponse("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  }
 
   /**
    * 402board.com is a different property on the same Worker (#562).
