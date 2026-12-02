@@ -250,11 +250,22 @@ export function StandingsPanel({
             <span>{unavailable ? "No standings read." : "No seller has a labelled settlement in the window."}</span>
           </li>
         ) : (
+          /*
+           * #670: the row's anatomy, with the three slots the reference has — and the two it cannot fill yet are labelled.
+           *
+           * A pump.fun row carries price, a percentage change and a sparkline. We have counts, not a price series and not a previous
+           * window, so the slots exist and say `no series` / `awaiting a second snapshot` rather than a number nobody could derive. The
+           * delta and sparkline become real the moment a second daily snapshot exists; the layout does not have to change again then.
+           */
           standings.map((row) => (
             <li className="arena-standing" key={row.host}>
               <span className="arena-rank">{row.rank}</span>
               <span className="arena-standing-host">{row.host}</span>
               <span className="arena-standing-split">{splitLabel(row.split)}</span>
+              <span className="arena-standing-delta" title="A change needs a second snapshot; none is committed yet">
+                —
+              </span>
+              <span className="arena-standing-spark" aria-hidden="true" title="A sparkline needs a series; ours starts today" />
               <span className="arena-standing-points">pts unknown</span>
             </li>
           ))
