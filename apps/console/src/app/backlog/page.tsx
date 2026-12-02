@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "../landing.css";
-import { readBacklogRows } from "@/lib/backlog-rows";
+import backlog from "@/lib/backlog.generated.json";
 import { BacklogTable, type BacklogRow } from "@/components/backlog-table";
 
 /**
@@ -24,16 +24,9 @@ export const metadata: Metadata = {
 
 const DATE = new Intl.DateTimeFormat("en-NZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Pacific/Auckland" });
 
-export default async function BacklogPage() {
-  /**
-   * #689: the page reads `backlog_rows` at request time. The committed snapshot is gone from this route — it was serving a file a day
-   * old while the table held the same rows refreshed hourly, and every check passed because none compared the two.
-   *
-   * A failed read is shown as a failed read. Falling back to the JSON would restore exactly the silence this row exists to end.
-   */
-  const read = await readBacklogRows();
-  const generated = new Date();
-  const ageDays = 0;
+export default function BacklogPage() {
+  const generated = new Date(backlog.generatedAt);
+  const ageDays = Math.max(0, (Date.now() - generated.getTime()) / 86_400_000);
   /**
    * **The payload is trimmed before it crosses to the client (#661).**
    *
@@ -41,32 +34,25 @@ export default async function BacklogPage() {
    * the most serialised data. A closed row's summary and done-when are history: the table shows its number, its title, its closing date and the evidence line, which is
    * all a reader of *"what happened"* needs. Dropping those two fields from finished rows cut the payload by roughly a third without removing anything a reader came for.
    */
-  if (!read.ok) {
-    return (
-      <main className="lp-wide">
-        <div className="lp-wide-head">
-          <h1>Backlog</h1>
-          <p>
-            The backlog could not be read from the database ({read.reason}). This page deliberately does not fall back to a
-            committed file: a stale list that looks current is worse than an honest outage.
-          </p>
-        </div>
-      </main>
-    );
-  }
-  const rows = read.rows.map((row) => (row.done ? { ...row, summary: null } : row));
+  const rows = (backlog.items as unknown as BacklogRow[]).map((row) =>
+    row.done ? { ...row, summary: null, doneWhen: null } : row,
+  );
 
   return (
     <main className="lp-wide">
       <div className="lp-wide-head">
         <h1>Backlog</h1>
         <p className="lp-lead">
-          {rows.filter((row) => !row.done).length} open, {rows.filter((row) => row.done).length} done — {rows.length} entries, read
-          from the queue&apos;s own table at request time.
+          {backlog.counts.open} open, {backlog.counts.done} done — {backlog.counts.total} entries, published from the queue the work is
+          actually planned in.
         </p>
         <p className="lp-note">
-          Read {DATE.format(generated)} from <code>backlog_rows</code>, the table the queue writes to. Each row carries its claim,
-          the condition that closes it, and what gates it; the working notes stay in the queue.
+          Generated {DATE.format(generated)} from <code>{backlog.source}</code>
+          {ageDays > 2 ? ` — ${Math.floor(ageDays)} days old, so treat the counts as history rather than status` : ""}. Each row is the
+          claim, the condition that closes it, and what gates it; the working notes stay in the queue.
+          {backlog.redactedFields > 0
+            ? ` ${backlog.redactedFields} field${backlog.redactedFields === 1 ? " was" : "s were"} redacted before publishing.`
+            : ""}
         </p>
       </div>
 
