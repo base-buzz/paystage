@@ -60,6 +60,76 @@ serial is `404` here rather than the read route's `200 unknown`, because a write
 "maybe". A revoked serial makes `GET /v1/mandate/:serial` answer `revoked` / `do_not_trust` and makes
 the paid evaluator refuse with `accept.mandate.revoked`.
 
+## NZ entity record — UNPUBLISHED (MBIE-derived)
+
+`GET /v1/nz/entity?id=<nzbn>` returns one NZ business entity record derived from the MBIE NZBN
+register: identity (NZBN, company number), status and dates, directors, filings, any insolvency
+event, `freshness` (`verifiedAt` + `sourceVersion`) and the `licence` object. Price is **$0.05**
+per call (`50000` atomic USDC), with a **free tier of 100 calls/day** per caller IP, per isolate —
+the same counter semantics as the evaluation free tier. The free path is labelled
+`x-paystage-free-tier: free`; an exhausted caller falls through to the 402.
+
+**This route must not be publicly listed or announced yet.** Building, testing and running it
+internally are allowed; the sale is not, until the licence question for *this exact dataset and
+these sources* is confirmed in writing. The full gate is in
+[`docs/nz-entity-unpublished.md`](../../docs/nz-entity-unpublished.md). In the product, the release
+gate is `MBIE_PUBLISH_APPROVED`: only the exact string `true` opens the surface; unset, `false` or
+anything else answers `503 mbie_publish_not_approved` **before** the payment middleware, so an
+unapproved deployment never charges anyone. This is the row-665 `resale` gate from
+`docs/legal-gates.json`, expressed in the route rather than in a release checklist.
+
+**Ingestion is the product, not the endpoint.** A scheduled pull calls `src/mbie/client.ts`,
+`src/mbie/normalise.ts` turns the payload into a dated record, and the record is appended to the
+versioned store with a diff row. The route reads the newest stored version; it never calls MBIE on
+the request path. A request for an NZBN that has not been ingested is `404 nz_entity_not_ingested`,
+answered before payment.
+
+### Configuration
+
+| Variable | Meaning |
+| --- | --- |
+| `MBIE_API_KEY` | The operator's existing MBIE Developer Portal subscription key. No default, no cache. Unset answers `503 mbie_not_configured` and makes **no** outbound request. |
+| `MBIE_PUBLISH_APPROVED` | Release gate. Only `true` serves the paid surface; anything else is `503 mbie_publish_not_approved`. |
+
+The API base is the documented NZBN v5 gateway, `https://api.business.govt.nz/gateway/nzbn/v5`.
+`https://portal.api.business.govt.nz` is the Developer Portal and documentation surface, not the API
+host.
+
+### Storage (applied by hand)
+
+This repository forbids tracked schema under `supabase/migrations/`
+(`scripts/check-migrations-private.mjs`). The DDL is in `apps/hosted/sql/nz_entity.sql` and **must be
+applied by hand** with the Supabase SQL editor or `psql`, then set `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY`. It creates `nz_entity_versions` (immutable records, newest wins),
+`nz_entity_diff` (the change log) and `nz_entity_ingest_runs` (the scheduled-pull audit), with RLS on
+and no anon policies: the service role is the only reader.
+
+### What the record will not contain
+
+- **No risk score.** Status and an insolvency flag are not enough to compute credit or fraud risk
+  honestly. A number labelled "estimate" without named inputs would be a rumour with an API, so the
+  field is omitted until the inputs exist and can be dated.
+- **No addresses, emails, phone numbers or birth dates.** A director's name is public-register data;
+  the rest is excluded by a field allowlist in the normaliser (Privacy Act 2020), even when the MBIE
+  payload carries it.
+- **No empty-string or zero placeholders.** A missing field is `null`, with a line in `notes` naming
+  what was absent and where it was expected. An absent insolvency key is explicitly *not* a claim
+  that no insolvency exists.
+- **No MBIE prose, charts or schema reproduced.** The response carries facts and dates, not MBIE's
+  content.
+
+Every record carries the attribution the CC-BY 4.0 condition requires:
+`licence: { source: "MBIE", licence: "CC-BY-4.0", licenceUrl, derived: true, changes, attribution }`,
+including the statement that PayStage built a derived record and that MBIE does not endorse it. No
+MBIE or NZ Government logo or trademark is used.
+
+### Fixture, not a live capture
+
+The normaliser test fixture is **constructed** from the documented NZBN v5 shape and is labelled as
+such in `apps/hosted/tests/fixtures/nz-entity-raw.json`. The live API is reachable from the container,
+but it returns `401` without the operator's subscription key, so no live response was captured or
+invented.
+
 ## Deploy
 
 ```sh

@@ -23,6 +23,15 @@ const FREE_PATHS = new Set([
   "/v1/evaluate_trade",
 ]);
 
+/**
+ * The data product's free tier: **100 calls/day**, so a developer can inspect the record shape
+ * before acquiring USDC. It mirrors the evaluation tier's per-isolate, per-caller-IP counter
+ * rather than introducing a second mechanism; the scope prefix keeps the two allowances from
+ * sharing one bucket with two different limits.
+ */
+export const NZ_ENTITY_FREE_PATH = "/v1/nz/entity";
+export const NZ_ENTITY_FREE_DAILY_LIMIT = 100;
+
 type Bucket = { day: number; used: number };
 
 /** Per-isolate counters. Keyed by client IP. */
@@ -47,19 +56,18 @@ function callerKey(req: Request): string {
 }
 
 /**
- * Consume one call from the shared per-isolate allowance.
+ * Consume one call from a per-isolate allowance.
  *
  * Exported because the curated MCP surface (#442) sits behind the same free tier as the paid HTTP
  * evaluations. It reuses this counter and this limit rather than copying them: a second counter
  * would drift, and a second limit would be a second number to explain. A non-POST request (an MCP
  * GET stream) is allowed through without consuming a call.
+ *
+ * `scope` keeps the evaluation allowance and the data product's 100/day allowance in separate
+ * buckets: two products with different limits must not drain each other.
  */
-export function consumeFreeTierCall(req: Request, cfg: FreeTierConfig = {}): FreeTierCall {
-  const limit = cfg.dailyLimit ?? 1000;
-  if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
-  if (req.method !== "POST") return { allowed: true, counted: false, limit, remaining: -1 };
-
-  const key = callerKey(req);
+function consumeAllowance(req: Request, limit: number, scope: string): FreeTierCall {
+  const key = `${scope}:${callerKey(req)}`;
   const today = Math.floor(Date.now() / DAY_MS);
   const bucket = buckets.get(key);
   const used = bucket && bucket.day === today ? bucket.used : 0;
@@ -68,6 +76,23 @@ export function consumeFreeTierCall(req: Request, cfg: FreeTierConfig = {}): Fre
 
   buckets.set(key, { day: today, used: used + 1 });
   return { allowed: true, counted: true, limit, remaining: limit - used - 1 };
+}
+
+export function consumeFreeTierCall(req: Request, cfg: FreeTierConfig = {}): FreeTierCall {
+  const limit = cfg.dailyLimit ?? 1000;
+  if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
+  if (req.method !== "POST") return { allowed: true, counted: false, limit, remaining: -1 };
+  return consumeAllowance(req, limit, "eval");
+}
+
+/**
+ * The data product's GET allowance. A GET takes a method check of its own because the evaluation
+ * helper deliberately treats every non-POST request as uncounted.
+ */
+export function consumeNzEntityFreeCall(req: Request, cfg: FreeTierConfig = {}): FreeTierCall {
+  const limit = cfg.dailyLimit ?? NZ_ENTITY_FREE_DAILY_LIMIT;
+  if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
+  return consumeAllowance(req, limit, "nz-entity");
 }
 
 /** Seconds until the per-instance daily allowance resets at 00:00 UTC. */
@@ -81,7 +106,8 @@ export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler 
   const limit = cfg.dailyLimit ?? 1000;
 
   return async (c, next) => {
-    if (!enabled || c.req.method !== "POST" || !FREE_PATHS.has(c.req.path)) return next();
+    const isNzEntity = c.req.method === "GET" && c.req.path === NZ_ENTITY_FREE_PATH;
+    if (!enabled || (!isNzEntity && (c.req.method !== "POST" || !FREE_PATHS.has(c.req.path)))) return next();
 
     // Test hook: `x-paystage-force-payment: 1` opts a caller that labels itself as our load out of the free tier,
     // so the settlement path can be exercised on demand. Without it, a funded wallet can never pay from an IP that
@@ -104,6 +130,28 @@ export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler 
       c.req.header("PAYMENT-SIGNATURE") ||
       c.req.header("X-PAYMENT");
     if (hasPayment) return next();
+
+    /**
+     * The data product's free tier. It counts only a request that reached the readiness step with
+     * a record (the route's pre-payment middleware runs first), so a typo in `?id=` does not burn a
+     * free call. Exhausted callers fall through to the x402 challenge rather than a hard block.
+     */
+    if (isNzEntity) {
+      const call = consumeNzEntityFreeCall(c.req.raw, {
+        enabled: true,
+        dailyLimit: NZ_ENTITY_FREE_DAILY_LIMIT,
+      });
+      if (!call.allowed) {
+        c.header("x-paystage-free-tier", "exhausted");
+        return next();
+      }
+      c.set("nzEntityFree", true);
+      c.set("nzEntityFreeRemaining", call.remaining);
+      c.header("x-paystage-free-tier", "free");
+      c.header("x-paystage-free-remaining", String(call.remaining));
+      await next();
+      return;
+    }
 
     // A request that is not an evaluation must not consume a free call, and must not answer 200/400
     // either — it should reach the payment challenge.
