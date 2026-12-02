@@ -50,6 +50,7 @@ export function ArenaHeader({ now }: { now: number }) {
         <a href="#coins">coins</a>
         <a href="#ledger">ledger</a>
         <a href="#chains">chains</a>
+        <a href="#social">social</a>
       </nav>
       <ArenaSearch />
       <span className="arena-appbar-right">
