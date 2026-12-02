@@ -9,12 +9,17 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "e2e:paid": "node scripts/e2e-paid.mjs",
-    "try-it:harness": "node scripts/try-it-sepolia-harness.mjs"
+    "try-it:harness": "node scripts/try-it-sepolia-harness.mjs",
+    "start": "node dist/server.js",
+    "build": "tsc",
+    "build:server": "esbuild src/server.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/server.js --external:@cloudflare/workers-types"
   },
   "dependencies": {
     "@coinbase/x402": "^2.1.0",
+    "@hono/node-server": "^2.1.11",
     "@paystage/auth-watch": "file:../../packages/auth-watch",
     "@paystage/mandate": "file:../../packages/mandate",
+    "@paystage/mcp": "file:../../packages/mcp",
     "@paystage/policy": "^0.4.0",
     "@paystage/preflight": "^0.6.0",
     "@x402/core": "^2.29.0",
@@ -22,8 +27,7 @@
     "@x402/fetch": "^2.29.0",
     "@x402/hono": "^2.29.0",
     "hono": "^4.13.18",
-    "viem": "^2.21.0",
-    "@paystage/mcp": "file:../../packages/mcp"
+    "viem": "^2.21.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261104.1",
