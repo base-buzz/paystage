@@ -27,6 +27,10 @@ export interface Bindings {
   MANDATE_MINT_TOKEN?: string;
   /** The tenant a minted mandate row belongs to (#455). Deployment config, not a request field. */
   MANDATE_TENANT_ID?: string;
+  /** MBIE Developer Portal subscription key. Unset = the data route fails closed. */
+  MBIE_API_KEY?: string;
+  /** The data product's release gate: only the exact string "true" opens the paid surface. */
+  MBIE_PUBLISH_APPROVED?: string;
 }
 
 export interface Env {

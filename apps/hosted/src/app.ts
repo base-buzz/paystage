@@ -32,7 +32,7 @@ import {
 import { clientFromHeaders, provenanceFromHeaders, provenanceKeyFrom, recordEvent, sourceFromHeaders } from "./telemetry.js";
 import { payerFromPaymentHeader } from "./paid-quota.js";
 import { channelMiddleware } from "./channel.js";
-import { consumeFreeTierCall, freeTierMiddleware, secondsUntilFreeTierReset } from "./free-tier.js";
+import { consumeFreeTierCall, freeTierMiddleware, NZ_ENTITY_FREE_DAILY_LIMIT, secondsUntilFreeTierReset } from "./free-tier.js";
 import { paidQuotaMiddleware, paidQuotaState } from "./paid-quota.js";
 import { settlementCaptureMiddleware } from "./settlement.js";
 import { curatedOverCapBody, mcpHandler } from "./mcp.js";
@@ -59,6 +59,9 @@ import {
 } from "./routes/facilitator.js";
 import type { FacilitatorEvmSigner } from "@x402/evm";
 import type { SupportedResponse } from "@x402/core/types";
+import { isMbieConfigured, NZBN_PATTERN } from "./mbie/client.js";
+import { supabaseNzEntityStore, type NzEntityStore } from "./mbie/store.js";
+import { createNzEntityRoutes, type NzEntityVariables } from "./routes/nz-entity.js";
 
 export interface AppEnv {
   PAYSTAGE_PAYTO: string;
@@ -98,10 +101,21 @@ export interface AppEnv {
   /** Free tier for callers with no payment and no account. Default on. */
   FREE_TIER_ENABLED?: string;
   FREE_TIER_DAILY_LIMIT?: string;
+  /**
+   * The operator's existing MBIE Developer Portal subscription key. Unset means the ingestion
+   * client (and therefore the data route's readiness check) fails closed with
+   * `mbie_not_configured`; there is no default and no cached value.
+   */
+  MBIE_API_KEY?: string;
+  /**
+   * Release gate for the MBIE-derived record. Only the exact string "true" opens the paid surface;
+   * unset, "false" or any other value answers 503 `mbie_publish_not_approved` before payment.
+   */
+  MBIE_PUBLISH_APPROVED?: string;
 }
 
 /** Context variables set by middleware and read further down the stack. */
-type Variables = {
+type Variables = NzEntityVariables & {
   paystageFree: boolean;
   bundleStore: BundleStore | undefined;
   /** Listing channel for this request (#326); null is unknown, never "direct". */
@@ -148,6 +162,11 @@ export interface CreateAppOptions {
    * bindings are set; with none the route answers 503 rather than an invented zero total.
    */
   rollupStore?: RollupStore;
+  /**
+   * Test/deployment seam for the MBIE-derived record store. Defaults to the Supabase store when
+   * both bindings are set; `null` means "not configured" and the route answers 503 before payment.
+   */
+  nzEntityStore?: NzEntityStore | null;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -200,6 +219,10 @@ export function toolFromPath(path: string): string | null {
       return "evaluate_mcp_payment";
     case "/v1/evaluate_outstanding_auths":
       return "evaluate_outstanding_auths";
+    // The data product is a first-class tool: a paid or free call is part of the funnel, and leaving
+    // it out of telemetry would make the one endpoint the thesis is built on invisible.
+    case "/v1/nz/entity":
+      return "nz_entity";
     default:
       return null;
   }
@@ -377,6 +400,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // The roll-up (#471) reads the same table but a different column set; it gets its own seam so a test
   // can exercise subtree aggregation without a database.
   const rollupStore = opts.rollupStore ?? supabaseRollupStore(env);
+  // `undefined` means "not injected"; `null` is an explicit test/deployment value meaning "there is
+  // no store". The distinction matters because the data route must answer 503 before payment, not
+  // fall back to a live MBIE call on the request path.
+  const nzEntityStore =
+    opts.nzEntityStore !== undefined ? opts.nzEntityStore : supabaseNzEntityStore(env);
   app.use("*", async (c, next) => {
     c.set(BUNDLE_STORE_VAR, bundleStore);
     await next();
@@ -626,6 +654,59 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   });
   app.route("/", mandateRevokeRoutes);
 
+  /**
+   * The MBIE-derived record's readiness gate.
+   *
+   * This runs **before** the free tier and the payment middleware on purpose:
+   *  - the legal release gate answers 503 `mbie_publish_not_approved` until the operator sets
+   *    `MBIE_PUBLISH_APPROVED=true` (the release gate from docs/legal-gates.json, row 665);
+   *  - a deployment with no MBIE key or no record store refuses before anyone can be charged;
+   *  - a request for an NZBN this deployment has not ingested answers 404 before payment.
+   *
+   * Loading the record here also means the handler serves from storage without a second read on the
+   * request path. The MBIE client itself is never called from this route.
+   */
+  app.use("/v1/nz/entity", async (c, next) => {
+    if (c.req.method !== "GET") return next();
+    const requestId = c.req.header("x-paystage-request-id") ?? undefined;
+
+    if (env.MBIE_PUBLISH_APPROVED !== "true") {
+      return c.json(PROBLEMS.mbiePublishNotApproved(requestId), 503);
+    }
+    if (!isMbieConfigured(env)) {
+      return c.json(PROBLEMS.mbieNotConfigured(requestId), 503);
+    }
+    if (!nzEntityStore) {
+      return c.json(PROBLEMS.nzEntityStoreNotConfigured(requestId), 503);
+    }
+
+    const id = c.req.query("id") ?? "";
+    if (!NZBN_PATTERN.test(id)) {
+      return c.json(PROBLEMS.invalidNzbn(id, requestId), 400);
+    }
+
+    let read: Awaited<ReturnType<NzEntityStore["get"]>>;
+    try {
+      read = await nzEntityStore.get(id);
+    } catch (error) {
+      return c.json(
+        PROBLEMS.nzEntityStoreUnavailable(error instanceof Error ? error.message : String(error), requestId),
+        503,
+      );
+    }
+    if (!read.ok) {
+      return read.code === "corrupt"
+        ? c.json(PROBLEMS.mbieRecordCorrupt(read.detail, requestId), 503)
+        : c.json(PROBLEMS.nzEntityStoreUnavailable(read.detail, requestId), 503);
+    }
+    if (read.record === null) {
+      return c.json(PROBLEMS.nzEntityNotIngested(id, requestId), 404);
+    }
+
+    c.set("nzEntityRecord", read.record);
+    await next();
+  });
+
   const protect = opts.protect ?? true;
   if (protect) {
     // Fail fast, never hang. The x402 middleware performs facilitator discovery on
@@ -706,11 +787,24 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       cfg,
       opts.facilitatorClient ?? selfFacilitator ?? unconfiguredSelf,
     );
-    app.use("*", (c, next) => (c.get("paystageFree") === true ? next() : payMw(c, next)));
+    app.use("*", (c, next) =>
+      c.get("paystageFree") === true || c.get("nzEntityFree") === true ? next() : payMw(c, next),
+    );
   }
 
   app.route("/", createEvaluateRoutes({ mandateSource }));
   app.route("/", createIntel402Routes({ network: cfg.network }));
+  // Mounted after the payment middleware so an unpaid (and free-tier-exhausted) request reaches the
+  // x402 challenge; its readiness middleware above already proved the record exists. UNPUBLISHED:
+  // see docs/nz-entity-unpublished.md.
+  app.route(
+    "/",
+    createNzEntityRoutes({
+      priceAtomic: "50000",
+      network: cfg.network,
+      freeTierLimit: NZ_ENTITY_FREE_DAILY_LIMIT,
+    }),
+  );
 
   // Remote MCP endpoint. Mounted outside the payment gate on purpose: the gate protects the
   // *evaluation* service, and an MCP client that cannot complete an x402 handshake still

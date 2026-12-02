@@ -171,6 +171,113 @@ export const PROBLEMS = {
       fix: "Use ?format=json and read receipt:null, or check the bundle's summary for why no receipt was produced.",
       ...(instance !== undefined ? { instance } : {}),
     }),
+  /**
+   * The MBIE-derived record (the first data product) is gated at release, not at build. Each refusal
+   * below is a different fix: the licence gate needs an operator decision, a missing key needs a
+   * secret, an unconfigured store needs the DDL applied, and an un-ingested NZBN needs the pull to
+   * run. One shared "unavailable" would hide which of those is true.
+   */
+  mbiePublishNotApproved: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "mbie_publish_not_approved",
+      title: "This endpoint is not published",
+      detail:
+        "MBIE_PUBLISH_APPROVED is not \"true\". The record can be built and tested internally, but it must not be sold or publicly listed until the licence and API Terms questions for this exact dataset are confirmed in writing.",
+      retriable: false,
+      fix: "Nothing a caller can change. This deployment is intentionally refusing the paid surface; see docs/nz-entity-unpublished.md for the release gate.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mbieNotConfigured: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "mbie_not_configured",
+      title: "The MBIE register is not configured",
+      detail:
+        "MBIE_API_KEY is not set in this environment. No outbound request was made, and no cached or default key was substituted.",
+      retriable: false,
+      fix: "Set MBIE_API_KEY from the operator's existing Developer Portal subscription, then retry once. Until then this route fails closed.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mbieRegisterUnavailable: (detail: string, instance?: string) =>
+    problem({
+      status: 503,
+      code: "mbie_register_unavailable",
+      title: "The MBIE register did not answer",
+      detail,
+      retriable: true,
+      retryAfterSeconds: 30,
+      fix: "Retry after the indicated delay. No record was served, and nothing was invented to fill the gap.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mbieRecordCorrupt: (detail: string, instance?: string) =>
+    problem({
+      status: 503,
+      code: "mbie_record_corrupt",
+      title: "A stored record could not be served",
+      detail,
+      retriable: false,
+      fix: "Fix the offending row. A record without its freshness or licence is not a valid derived record and is not silently repaired.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  invalidNzbn: (value: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "invalid_nzbn",
+      title: "That is not an NZBN",
+      detail: `id=${JSON.stringify(value)} is not a 13-digit NZBN.`,
+      retriable: false,
+      field: "id",
+      fix: "Pass the canonical 13-digit NZBN exactly as the register returns it, e.g. ?id=9429036975273.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  nzEntityNotIngested: (nzbn: string, instance?: string) =>
+    problem({
+      status: 404,
+      code: "nz_entity_not_ingested",
+      title: "No stored record for that NZBN",
+      detail:
+        `No stored version exists for NZBN ${nzbn}. That is not a statement that the entity is not on the MBIE register; ` +
+        "it means this deployment has not ingested it.",
+      retriable: false,
+      field: "id",
+      fix: "Check the NZBN, or wait for the scheduled pull to cover it. A purchase is not accepted before a record is known to exist.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  nzEntityStoreNotConfigured: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "nz_entity_store_not_configured",
+      title: "The record store is not configured",
+      detail:
+        "This deployment has no SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY, so there is no versioned store to read. Apply apps/hosted/sql/nz_entity.sql and set the two bindings.",
+      retriable: false,
+      fix: "Configure the store by hand (the DDL is not a tracked migration), then retry. The route refuses before payment so no money is taken for a record it cannot serve.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  nzEntityStoreUnavailable: (detail: string, instance?: string) =>
+    problem({
+      status: 503,
+      code: "nz_entity_store_unavailable",
+      title: "The record store did not answer",
+      detail,
+      retriable: true,
+      retryAfterSeconds: 5,
+      fix: "Retry after the indicated delay. An empty record is never substituted for a failed read, and nothing was charged.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  nzEntityRecordMissing: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "nz_entity_record_missing",
+      title: "The record was not prepared for this request",
+      detail:
+        "The readiness step did not attach a record, so the paid handler has nothing to serve. This is a wiring fault, not an absent NZBN.",
+      retriable: true,
+      retryAfterSeconds: 5,
+      fix: "Retry once; if it repeats, the deployment's readiness middleware is misconfigured.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
   storageNotConfigured: (instance?: string) =>
     problem({
       status: 503,

@@ -31,6 +31,12 @@ const INTERNAL = [
   /^\/v1\/public\/receipt-key\.json$/, // documented in the receipt spec, not the agent list
   /^\/\.well-known\//, // documented separately, and covered by their own tests
   /^\/_next\//,
+  /**
+   * The MBIE-derived record is built but release-gated (docs/nz-entity-unpublished.md). It is
+   * deliberately not in llms.txt, the agent manifest or OpenAPI: adding it there is the public
+   * listing the gate exists to prevent. Remove this exclusion in the change that opens the gate.
+   */
+  /^\/v1\/nz\/entity$/,
 ];
 
 /** Route objects are named `app`, `routes` or `*Routes`; `c.get("channel")` is a header read, not a route. */

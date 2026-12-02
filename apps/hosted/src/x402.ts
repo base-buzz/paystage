@@ -191,6 +191,56 @@ const INTEL_OUTPUT_SCHEMA = {
 };
 
 /**
+ * The MBIE-derived record's public shape, published before payment. It is the normaliser's
+ * contract: identity, dated status/dates, directors, filings, an insolvency event or null, freshness
+ * and the licence object the CC-BY condition requires. A `risk` field is deliberately absent —
+ * this record alone does not support one honestly.
+ */
+const NZ_ENTITY_OUTPUT_SCHEMA = {
+  name: "nz-entity",
+  type: "object",
+  required: ["identity", "freshness", "licence"],
+  properties: {
+    identity: { type: "object" },
+    status: { type: ["object", "null"] },
+    dates: { type: "object" },
+    directors: { type: ["array", "null"], items: { type: "object" } },
+    filings: { type: ["array", "null"], items: { type: "object" } },
+    insolvencyEvent: { type: ["object", "null"] },
+    freshness: { type: "object" },
+    provenance: { type: "object" },
+    licence: { type: "object" },
+    notes: { type: "array", items: { type: "string" } },
+    access: { type: "object" },
+  },
+};
+
+/**
+ * A GET challenge. `bazaarInfo` above hardcodes `method: "POST"` because every earlier paid route
+ * took a JSON body; this one takes `?id=` and must not advertise a body it does not accept.
+ */
+function bazaarGetInfo(
+  summary: string,
+  queryParams: Record<string, unknown>,
+  outputSchema: { name: string } & Record<string, unknown>,
+) {
+  return {
+    bazaar: {
+      schema: { type: "object", properties: queryParams },
+      info: {
+        input: { type: "http", method: "GET", queryParams },
+        output: { type: "json", outputSchemaUrl: `${schemaBase}/schema/${outputSchema.name}` },
+      },
+    },
+    summary,
+  };
+}
+
+const NZ_ENTITY_QUERY = {
+  id: { type: "string", description: "13-digit NZBN, e.g. 9429036975273" },
+};
+
+/**
  * The intel402 routes take their input in the query string (`?host=`, `?c=`, `?calls=`), so the
  * body is empty. Declared as an object rather than omitted because the bazaar extension requires
  * an input descriptor, and an empty object is the true one.
@@ -298,6 +348,17 @@ export function buildRoutesConfig(cfg: X402Config) {
       description: "What will N calls cost versus the category median?",
       mimeType: "application/json",
       extensions: bazaarInfo("What will N calls cost here versus the category median?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+    },
+    /**
+     * The MBIE-derived record. It is in the x402 route table so the challenge is real, but the
+     * route itself answers 503 until `MBIE_PUBLISH_APPROVED=true`; that gate runs before this
+     * middleware. The price is exactly $0.05, i.e. 50,000 atomic USDC.
+     */
+    "GET /v1/nz/entity": {
+      accepts: [paymentOption(cfg, "$0.05")],
+      description: "One MBIE-derived NZ business entity record",
+      mimeType: "application/json",
+      extensions: bazaarGetInfo("What is this NZ business?", NZ_ENTITY_QUERY, NZ_ENTITY_OUTPUT_SCHEMA),
     },
     "POST /v1/evaluate_outstanding_auths": {
       accepts: [paymentOption(cfg)],

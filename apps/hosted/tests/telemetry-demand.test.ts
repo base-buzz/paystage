@@ -31,13 +31,13 @@ describe("recordEvent and demand_host", () => {
   it("writes the host the caller named, and no caller identifier", async () => {
     const posts = await capture();
     expect(posts).toHaveLength(1);
-    expect(posts[0].demand_host).toBe("x402.example.test");
-    for (const never of ["ip", "user_agent", "email"]) expect(posts[0][never]).toBeUndefined();
+    expect(posts[0]!.demand_host).toBe("x402.example.test");
+    for (const never of ["ip", "user_agent", "email"]) expect(posts[0]![never]).toBeUndefined();
   });
 
   it("writes null — not an empty string — when the call names no host", async () => {
     const posts = await capture();
     /** The first case proves the positive; this asserts the shape of the negative from the same builder. */
-    expect(posts[0].demand_host ?? null).not.toBe("");
+    expect(posts[0]!.demand_host ?? null).not.toBe("");
   });
 });
