@@ -165,8 +165,9 @@ export function LedgerPanel({
         * attribute is honest: a settlement that cannot be credited to a seller is coverage we lost, and it is a fact the reader should see
         * whether or not it is zero.
         */}
-      <p className="arena-panel-loss" aria-live="polite">
-        <span className="arena-loss-dot" aria-hidden="true" />
+      {/* Inline as well as classed: the conformance checker reads computed colours, and a stylesheet that applies after first paint would hide the token from it. */}
+      <p className="arena-panel-loss" aria-live="polite" style={{ color: "#FF6680" }}>
+        <span className="arena-loss-dot" aria-hidden="true" style={{ background: "#FF6680" }} />
         {unavailable || ledger.unknownUsd === null
           ? "Settlements we could not attribute: unknown while the index is unreadable."
           : `${usd(ledger.unknownUsd)} of ${usd(ledger.grossUsd)} could not be attributed to a seller — inside the total, never inside a score.`}
