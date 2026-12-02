@@ -35,6 +35,12 @@ export function SiteHeader() {
   // rendered a second one would put two headers on /zh.
   const pathname = usePathname();
   const lang: "en" | "zh" = pathname?.startsWith("/zh") ? "zh" : "en";
+  /**
+   * #670: the arena carries its own 56 px app bar, so the umbrella header (150 px, and it wraps) does not render there.
+   * The row asked for the app bar to *replace* the umbrella nav, not to sit under it — two bars stacked is the state the row
+   * exists to end. Hooks above run unconditionally, so the rule-of-hooks order is unchanged.
+   */
+  const isArena = pathname?.startsWith("/arena") ?? false;
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>("system");
   const [scrolled, setScrolled] = useState(false);
@@ -84,6 +90,8 @@ export function SiteHeader() {
    * hidden here so the localhost build renders the same page the game's host does.
    */
   if (pathname?.startsWith("/arena")) return null;
+
+  if (isArena) return null;
 
   return (
     <header className="site-header" data-scrolled={scrolled ? "true" : "false"}>
