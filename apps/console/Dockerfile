@@ -20,6 +20,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY scripts ./scripts
 COPY registry ./registry
+COPY docs ./docs
 COPY examples ./examples
 COPY packages ./packages
 RUN npm ci --ignore-scripts
