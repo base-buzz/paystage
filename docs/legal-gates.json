@@ -7,7 +7,9 @@
     "personal-data": "The source contains information about identifiable people \u2014 directors, debtors, counterparties. Publication is not redistribution (#666 is the archetype).",
     "licence": "A third party's terms govern the data: attribution, rate, redistribution or derived-work clauses.",
     "attribution": "The source requires a specific credit line or link-back that our pages must carry.",
-    "sanctions": "The record touches screening lists; the count and the source date must be visible wherever it is quoted."
+    "sanctions": "The record touches screening lists; the count and the source date must be visible wherever it is quoted.",
+    "no-endorsement": "No MBIE / NZ Government logo, emblem or trademark, and no wording implying endorsement.",
+    "facts-not-text": "Serve computed facts with sources; do not republish the source's prose, chart images or database structure verbatim."
   },
   "release_flow": {
     "workflow": ".github/workflows/release.yml",
@@ -18,17 +20,18 @@
     {
       "row": 665,
       "tag": "resale",
-      "why": "MBiE-derived insights may be built and tested now; selling or publishing them needs the licence answer for exactly these insights from exactly these sources"
+      "why": "CC-BY 4.0 through NZGOAL permits commercial reuse of derived insights (operator's reading, 2026-12-02); what remains is naming the exact dataset and confirming the MBIE API Terms of Use in writing before the first paying call"
     },
     {
       "row": 666,
       "tag": "personal-data",
-      "why": "Italian court records name debtors \u2014 building an internal insight is one thing, publishing personal data is another"
+      "why": "Italian court records name debtors; publication is not redistribution, and the licence plus privacy analysis comes before any derived record is sold"
     }
   ],
   "phases": {
     "build": "no gate \u2014 derived data may be produced, stored and tested internally, because a draft insight names no promise and sells nothing",
     "release": "gate \u2014 a stable tag or a public/paid data surface requires a recorded decision for every blocker, at which point the question is exactly 'these insights, from these sources'"
   },
-  "gate_stage": "release"
+  "gate_stage": "release",
+  "decisions_note": "Recorded for #665 on 2026-12-02 from the operator's reading of NZGOAL: CC-BY 4.0 permits commercial reuse of derived insights, with attribution, no endorsement, facts over verbatim content, Privacy Act 2020 for personal details, and the API Terms of Use on top of the licence. Bulk-register terms are not binding while we use the API; business.govt.nz and tradingstandards.govt.nz are CC BY-NC and excluded."
 }
