@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
  * 402board.com is served by this same Worker (#562).
@@ -48,8 +50,14 @@ function boardRewrite(source: string, destination: string) {
   return { source, destination, has: [{ type: "host" as const, value: BOARD_HOST }] };
 }
 
+const appDir = dirname(fileURLToPath(import.meta.url));
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Pin tracing to this app. Without it Next walks up to the monorepo root (two lockfiles), and
+  // `.next/standalone/server.js` becomes `.next/standalone/apps/console/server.js` — which is not the
+  // path the container or Railway start command runs.
+  outputFileTracingRoot: appDir,
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ["@x402/core", "@x402/evm", "@x402/fetch"],
@@ -127,7 +135,11 @@ const nextConfig: NextConfig = {
         intelRewrite("/terms", `${INTEL_PREFIX}/terms.html`),
         intelRewrite("/privacy", `${INTEL_PREFIX}/privacy.html`),
         intelRewrite("/status", `${INTEL_PREFIX}/status.html`),
-        intelRewrite("/:path*.html", `${INTEL_PREFIX}/:path*.html`),
+        /**
+         * No catch-all `/:path*.html` here. It also matched the destination of the lines above, so `/cost` became
+         * `/intel402-static/cost.html` and then `/intel402-static/intel402-static/cost.html` — every clean intel402 URL
+         * 404'd. The pages are listed explicitly; the files under `/intel402-static/` stay directly addressable.
+         */
         intelRewrite("/favicon.svg", `${INTEL_PREFIX}/favicon.svg`),
         intelRewrite("/favicon.ico", `${INTEL_PREFIX}/favicon.ico`),
         intelRewrite("/apple-touch-icon.png", `${INTEL_PREFIX}/apple-touch-icon.png`),

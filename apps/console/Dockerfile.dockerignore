@@ -1,0 +1,24 @@
+# Dockerfile-specific ignore file (BuildKit reads this instead of the context root
+# .dockerignore because the Dockerfile is at apps/console/Dockerfile).
+# The build context is the repository root, so these patterns are repo-relative.
+
+.git
+.gitignore
+
+**/node_modules
+**/.next
+**/.open-next
+**/.wrangler
+**/out
+
+**/.env
+**/.env.*
+!**/.env.example
+
+**/*.log
+**/.DS_Store
+
+# Generated artefacts are rebuilt inside the image; copying stale ones only hides a broken build.
+packages/*/dist
+apps/console/.next
+apps/console/.open-next
