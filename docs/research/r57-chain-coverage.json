@@ -1,0 +1,1598 @@
+{
+  "schema": "paystage-r57-chain-coverage/v1",
+  "generatedAt": "2026-12-02T18:09:00.438Z",
+  "topic": "Reconcile payTo to revenue per chain for the top 20 sellers",
+  "question": "For the top 20 sellers by credited income, does the payTo address in their 402 receive the income they are credited with, and on which chain?",
+  "ranking": {
+    "basis": "income7dUsd, the x402 Observatory 7-day USDC-to-payout-address figure",
+    "source": "/work/ops/docs/state/observatory-providers-2026-12-01.json",
+    "sourceUrl": "https://logicnodes.io/v1/observatory/providers",
+    "population": "5073 provider records; 20 highest income7dUsd records after excluding api.cleave.fi",
+    "exclusion": "api.cleave.fi ($758,622,896 / 7d) is excluded as the published market figure excludes it: more than 100x the median of the top 20 is an outlier under market-observatory.source.json",
+    "note": "Two pairs of host records share one payout address (ax1-new/console.ax1.vc and api.slamai.dev/slamlink-ai-main-50fbb45.d2.zuplo.dev). They keep their published credited figure, but chain totals count the address once."
+  },
+  "window": {
+    "transfers": "2026-12-01T17:54:34Z to 2026-12-02T17:54:34Z (Base); 17:54:38Z (Arbitrum); 17:54:43Z (Polygon); Solana signatures from 2026-12-02T18:02Z back 86,400s",
+    "credited": "7 days to the observatory 2026-12-01 capture; the exact start of the observatory window is not published",
+    "mismatch": "The 24h transfer window is not the same window as the 7-day credited figure. Share = measured24h / (credited7d / 7), an order-of-magnitude test that assumes the 7-day average holds, not a same-window ratio."
+  },
+  "method": {
+    "acceptsSource": "Live 402 challenge probe, 2026-12-02. Seller accepts[] addresses are not in a committed repository file. The observatory detail endpoint publishes endpoints[].networks but not payTo; /work/ops/docs/state/harvest-models-raw.jsonl holds earlier accepts[] probes for 99 sellers. This run re-probed all 20.",
+    "evmBase": "Alchemy base-mainnet alchemy_getAssetTransfers, erc20, toAddress, 1,000 per page, paginated to exhaustion.",
+    "evmOther": "Arbitrum One public RPC https://arb1.arbitrum.io/rpc and Polygon PoS https://polygon-bor-rpc.publicnode.com eth_getLogs, Transfer topic, topics[2] = address, token address array, chunked ranges.",
+    "solana": "https://api.mainnet-beta.solana.com getTokenAccountsByOwner for USDC/USDT mints, getSignaturesForAddress on each token account, getTransaction jsonParsed; positive net token balance delta per transaction.",
+    "alchemyScope": "The vault Alchemy key is provisioned for Base only. Arbitrum, Polygon, BNB and Solana return \"not enabled for this app\", so those chains used free public endpoints. No secret was printed, logged or committed.",
+    "valueDefinition": "transfers counts USD-stablecoin ERC-20 transfers (USDC, USDbC, USDC.e, USDT, DAI) for EVM and transactions with a positive USDC/USDT delta for Solana. Non-stable ERC-20 transfers to the same address are excluded from both count and value.",
+    "lightning": "Not probed. Counting payments to a Lightning node requires that node to expose its own channel/HTLC or invoice data; no public endpoint does this for an arbitrary node id."
+  },
+  "chainTotals": {
+    "base": {
+      "transfers": 237908,
+      "valueUsd": 45007.70776200169
+    },
+    "arbitrum": {
+      "transfers": 170,
+      "valueUsd": 28243.833497000003
+    },
+    "polygon": {
+      "transfers": 257,
+      "valueUsd": 19354.620625000007
+    },
+    "solana": {
+      "transfers": 289,
+      "valueUsd": 92633.78627800003
+    }
+  },
+  "chainShares": {
+    "chainTotals": {
+      "base": {
+        "transfers": 237908,
+        "valueUsd": 45007.707762,
+        "shareOfMeasuredValue": 0.24297
+      },
+      "arbitrum": {
+        "transfers": 170,
+        "valueUsd": 28243.833497,
+        "shareOfMeasuredValue": 0.152472
+      },
+      "polygon": {
+        "transfers": 257,
+        "valueUsd": 19354.620625,
+        "shareOfMeasuredValue": 0.104484
+      },
+      "solana": {
+        "transfers": 289,
+        "valueUsd": 92633.786278,
+        "shareOfMeasuredValue": 0.500075
+      }
+    },
+    "totalMeasuredValueUsd": 185239.948162
+  },
+  "sellers": [
+    {
+      "rank": 1,
+      "host": "api.bitrefill.com",
+      "name": "Bitrefill",
+      "creditedIncome7dUsd": 215572.003898,
+      "creditedDailyUsd": 30796.000557,
+      "shareOfCreditedDaily": 4.861469,
+      "measured24h": {
+        "transfers": 850,
+        "valueUsd": 149713.808607
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        },
+        {
+          "network": "eip155:42161",
+          "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "probed": true
+        },
+        {
+          "network": "eip155:42161",
+          "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+          "asset": "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
+          "probed": true
+        },
+        {
+          "network": "eip155:137",
+          "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+          "asset": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+          "probed": true
+        },
+        {
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "payTo": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "probed": true
+        },
+        {
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "payTo": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+          "asset": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+          "probed": true
+        },
+        {
+          "network": "lnbtc:000000000019d6689c085ae165831e93",
+          "payTo": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+          "asset": "BTC",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+          ],
+          "probed": true,
+          "transfers24h": 192,
+          "value24hUsd": 23164.250359,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        },
+        "arbitrum": {
+          "networks": [
+            "eip155:42161"
+          ],
+          "payTo": [
+            "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+          ],
+          "probed": true,
+          "transfers24h": 170,
+          "value24hUsd": 28243.833497,
+          "window": {
+            "startIso": "2026-12-01T17:56:16.000Z",
+            "endIso": "2026-12-02T17:56:16.000Z"
+          },
+          "reason": null
+        },
+        "polygon": {
+          "networks": [
+            "eip155:137"
+          ],
+          "payTo": [
+            "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+          ],
+          "probed": true,
+          "transfers24h": 257,
+          "value24hUsd": 19354.620625,
+          "window": {
+            "startIso": "2026-12-01T17:56:22.000Z",
+            "endIso": "2026-12-02T17:56:22.000Z"
+          },
+          "reason": null
+        },
+        "solana": {
+          "networks": [
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "payTo": [
+            "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn"
+          ],
+          "probed": true,
+          "transfers24h": 231,
+          "value24hUsd": 78951.104126,
+          "window": {
+            "startIso": "2026-12-01T18:01:48.000Z",
+            "endIso": "2026-12-02T18:01:48.000Z"
+          },
+          "reason": null
+        },
+        "lightning": {
+          "networks": [
+            "lnbtc:000000000019d6689c085ae165831e93"
+          ],
+          "payTo": [
+            "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80"
+          ],
+          "probed": false,
+          "transfers24h": null,
+          "value24hUsd": null,
+          "window": null,
+          "reason": "no public endpoint can count Lightning payments to a node without the node's own channel/HTLC data; node id advertised but not probed"
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 2,
+      "host": "api.surplusintelligence.ai",
+      "name": "api.surplusintelligence.ai",
+      "creditedIncome7dUsd": 133000.148745,
+      "creditedDailyUsd": 19000.021249,
+      "shareOfCreditedDaily": 0.447368,
+      "measured24h": {
+        "transfers": 60,
+        "valueUsd": 8500.00177
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x0F99fc0CBD7A114b2DA171FDa5A0167858f7afC2",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x0F99fc0CBD7A114b2DA171FDa5A0167858f7afC2"
+          ],
+          "probed": true,
+          "transfers24h": 60,
+          "value24hUsd": 8500.00177,
+          "window": null,
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 3,
+      "host": "ax1-new.vercel.app",
+      "name": "AX1 Console",
+      "creditedIncome7dUsd": 24831.123736,
+      "creditedDailyUsd": 3547.303391,
+      "shareOfCreditedDaily": 0.903373,
+      "measured24h": {
+        "transfers": 172417,
+        "valueUsd": 3204.537126
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x7284D41b5b852F2bd4c99bDf95043D84452d299C"
+          ],
+          "probed": true,
+          "transfers24h": 172417,
+          "value24hUsd": 3204.537126,
+          "window": null,
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 4,
+      "host": "console.ax1.vc",
+      "name": "console.ax1.vc",
+      "creditedIncome7dUsd": 24831.123736,
+      "creditedDailyUsd": 3547.303391,
+      "shareOfCreditedDaily": 0.903373,
+      "measured24h": {
+        "transfers": 172417,
+        "valueUsd": 3204.537126
+      },
+      "sharedPayoutWith": "ax1-new.vercel.app",
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x7284D41b5b852F2bd4c99bDf95043D84452d299C"
+          ],
+          "probed": true,
+          "transfers24h": 172417,
+          "value24hUsd": 3204.537126,
+          "window": null,
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 5,
+      "host": "api.vapinetwork.ai",
+      "name": "LI.FI via vAPI",
+      "creditedIncome7dUsd": 18524.903039,
+      "creditedDailyUsd": 2646.41472,
+      "shareOfCreditedDaily": 0.000057,
+      "measured24h": {
+        "transfers": 150,
+        "valueUsd": 0.15
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984"
+          ],
+          "probed": true,
+          "transfers24h": 150,
+          "value24hUsd": 0.15,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 6,
+      "host": "api.gondola-ai.com",
+      "name": "Gondola",
+      "creditedIncome7dUsd": 18366.564528,
+      "creditedDailyUsd": 2623.794933,
+      "shareOfCreditedDaily": 0.685248,
+      "measured24h": {
+        "transfers": 3,
+        "valueUsd": 1797.951096
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "base",
+          "payTo": "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "base"
+          ],
+          "payTo": [
+            "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0"
+          ],
+          "probed": true,
+          "transfers24h": 3,
+          "value24hUsd": 1797.951096,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 7,
+      "host": "api.slamai.dev",
+      "name": "api.slamai.dev",
+      "creditedIncome7dUsd": 10081.247112,
+      "creditedDailyUsd": 1440.178159,
+      "shareOfCreditedDaily": 4.209523,
+      "measured24h": {
+        "transfers": 18,
+        "valueUsd": 6062.463493
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "base",
+          "payTo": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "base"
+          ],
+          "payTo": [
+            "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111"
+          ],
+          "probed": true,
+          "transfers24h": 18,
+          "value24hUsd": 6062.463493,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 8,
+      "host": "slamlink-ai-main-50fbb45.d2.zuplo.dev",
+      "name": "slamlink-ai-main-50fbb45.d2.zuplo.dev",
+      "creditedIncome7dUsd": 10081.247112,
+      "creditedDailyUsd": 1440.178159,
+      "shareOfCreditedDaily": 4.209523,
+      "measured24h": {
+        "transfers": 18,
+        "valueUsd": 6062.463493
+      },
+      "sharedPayoutWith": "api.slamai.dev",
+      "accepts": [
+        {
+          "network": "base",
+          "payTo": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "base"
+          ],
+          "payTo": [
+            "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111"
+          ],
+          "probed": true,
+          "transfers24h": 18,
+          "value24hUsd": 6062.463493,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 9,
+      "host": "www.api-xpay.com",
+      "name": "X Pay",
+      "creditedIncome7dUsd": 6580.018288,
+      "creditedDailyUsd": 940.002613,
+      "shareOfCreditedDaily": 0.72351,
+      "measured24h": {
+        "transfers": 48226,
+        "valueUsd": 680.101041
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8"
+          ],
+          "probed": true,
+          "transfers24h": 48226,
+          "value24hUsd": 680.101041,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 10,
+      "host": "laso.finance",
+      "name": "Laso Finance",
+      "creditedIncome7dUsd": 2457.291384,
+      "creditedDailyUsd": 351.041626,
+      "shareOfCreditedDaily": 40.05381,
+      "measured24h": {
+        "transfers": 81,
+        "valueUsd": 14060.554646
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        },
+        {
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "payTo": "3MZVk97x9SeRxbYpc3jhzRfU2fyA3emYutnqfn9kNfYX",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37"
+          ],
+          "probed": true,
+          "transfers24h": 30,
+          "value24hUsd": 382.452494,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        },
+        "solana": {
+          "networks": [
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "payTo": [
+            "3MZVk97x9SeRxbYpc3jhzRfU2fyA3emYutnqfn9kNfYX"
+          ],
+          "probed": true,
+          "transfers24h": 51,
+          "value24hUsd": 13678.102152,
+          "window": {
+            "startIso": "2026-12-01T18:01:48.000Z",
+            "endIso": "2026-12-02T18:01:48.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 11,
+      "host": "x402.clashofcoins.com",
+      "name": "Clash of Coins Game Shop",
+      "creditedIncome7dUsd": 1914.730588,
+      "creditedDailyUsd": 273.532941,
+      "shareOfCreditedDaily": 1.244146,
+      "measured24h": {
+        "transfers": 8320,
+        "valueUsd": 340.314874
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d"
+          ],
+          "probed": true,
+          "transfers24h": 8320,
+          "value24hUsd": 340.314874,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 12,
+      "host": "chat-api.memchat.io",
+      "name": "OpenGradient",
+      "creditedIncome7dUsd": 923.65,
+      "creditedDailyUsd": 131.95,
+      "shareOfCreditedDaily": 0.691929,
+      "measured24h": {
+        "transfers": 5,
+        "valueUsd": 91.3
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x9deEBB5D1b22e4a6e027977CeAd13893A7E4cC1a",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x9deEBB5D1b22e4a6e027977CeAd13893A7E4cC1a"
+          ],
+          "probed": true,
+          "transfers24h": 5,
+          "value24hUsd": 91.3,
+          "window": null,
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 13,
+      "host": "cheaptokens.ai",
+      "name": "CheapTokens AI Inference",
+      "creditedIncome7dUsd": 751.015025,
+      "creditedDailyUsd": 107.287861,
+      "shareOfCreditedDaily": 1.165839,
+      "measured24h": {
+        "transfers": 27,
+        "valueUsd": 125.080339
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x213c8d7434E2ae7AA1C392767c5120778D413215",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x213c8d7434E2ae7AA1C392767c5120778D413215"
+          ],
+          "probed": true,
+          "transfers24h": 27,
+          "value24hUsd": 125.080339,
+          "window": null,
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 14,
+      "host": "blockrun.ai",
+      "name": "BlockRun.AI",
+      "creditedIncome7dUsd": 636.345375,
+      "creditedDailyUsd": 90.906482,
+      "shareOfCreditedDaily": 2.438379,
+      "measured24h": {
+        "transfers": 4824,
+        "valueUsd": 221.664422
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0xe9030014F5DAe217d0A152f02A043567b16c1aBf"
+          ],
+          "probed": true,
+          "transfers24h": 4824,
+          "value24hUsd": 221.664422,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 15,
+      "host": "www.blockchainiq.co",
+      "name": "x402 Seller Conformance Roster",
+      "creditedIncome7dUsd": 579.46,
+      "creditedDailyUsd": 82.78,
+      "shareOfCreditedDaily": 0.099903,
+      "measured24h": {
+        "transfers": 32,
+        "valueUsd": 8.27
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        },
+        {
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "payTo": "HJF8qQWbgwHM3yzVSnsGDupTaZ2mfpjwwyzUfgqwvZUu",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "probed": true
+        },
+        {
+          "network": "eip155:137",
+          "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e"
+          ],
+          "probed": true,
+          "transfers24h": 25,
+          "value24hUsd": 3.69,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        },
+        "solana": {
+          "networks": [
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "payTo": [
+            "HJF8qQWbgwHM3yzVSnsGDupTaZ2mfpjwwyzUfgqwvZUu"
+          ],
+          "probed": true,
+          "transfers24h": 7,
+          "value24hUsd": 4.58,
+          "window": {
+            "startIso": "2026-12-01T18:01:48.000Z",
+            "endIso": "2026-12-02T18:01:48.000Z"
+          },
+          "reason": null
+        },
+        "polygon": {
+          "networks": [
+            "eip155:137"
+          ],
+          "payTo": [
+            "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e"
+          ],
+          "probed": true,
+          "transfers24h": 0,
+          "value24hUsd": 0,
+          "window": {
+            "startIso": "2026-12-01T17:56:22.000Z",
+            "endIso": "2026-12-02T17:56:22.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 16,
+      "host": "win.oneshotagent.com",
+      "name": "OneShot",
+      "creditedIncome7dUsd": 523.132084,
+      "creditedDailyUsd": 74.733155,
+      "shareOfCreditedDaily": 1.88139,
+      "measured24h": {
+        "transfers": 3546,
+        "valueUsd": 140.602234
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A"
+          ],
+          "probed": true,
+          "transfers24h": 3546,
+          "value24hUsd": 140.602234,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 17,
+      "host": "ausca.com",
+      "name": "Ausca Agent Inbox",
+      "creditedIncome7dUsd": 499.77,
+      "creditedDailyUsd": 71.395714,
+      "shareOfCreditedDaily": 0.016107,
+      "measured24h": {
+        "transfers": 7,
+        "valueUsd": 1.15
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x26572ff23c6c52bfb1a69cb0c9114a8be443b422",
+          "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x26572ff23c6c52bfb1a69cb0c9114a8be443b422"
+          ],
+          "probed": true,
+          "transfers24h": 7,
+          "value24hUsd": 1.15,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 18,
+      "host": "www.kognai.ai",
+      "name": "Kognai Kreativ",
+      "creditedIncome7dUsd": 461.802562,
+      "creditedDailyUsd": 65.971795,
+      "shareOfCreditedDaily": 0.481853,
+      "measured24h": {
+        "transfers": 56,
+        "valueUsd": 31.788705
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x260E18591371A6E7A3da0AC5f9d47Ff06508B61F",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        },
+        {
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "payTo": "AVkn9dntXgtphvkEVBdPCvdDqhYKNYE6KgbVBgqbw8Tv",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x260E18591371A6E7A3da0AC5f9d47Ff06508B61F"
+          ],
+          "probed": true,
+          "transfers24h": 56,
+          "value24hUsd": 31.788705,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        },
+        "solana": {
+          "networks": [
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "payTo": [
+            "AVkn9dntXgtphvkEVBdPCvdDqhYKNYE6KgbVBgqbw8Tv"
+          ],
+          "probed": true,
+          "transfers24h": 0,
+          "value24hUsd": 0,
+          "window": {
+            "startIso": "2026-12-01T18:01:48.000Z",
+            "endIso": "2026-12-02T18:01:48.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    },
+    {
+      "rank": 19,
+      "host": "api.flashpoint.ai",
+      "name": "Flashpoint.AI",
+      "creditedIncome7dUsd": 442.030025,
+      "creditedDailyUsd": 63.147146,
+      "shareOfCreditedDaily": null,
+      "measured24h": {
+        "transfers": null,
+        "valueUsd": null
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": null,
+          "asset": null,
+          "probed": false
+        }
+      ],
+      "chains": {},
+      "notes": [
+        "no 402 challenge reached; accepts[] unavailable"
+      ]
+    },
+    {
+      "rank": 20,
+      "host": "x402-kalshi.onrender.com",
+      "name": "Trading Signals Toolkit",
+      "creditedIncome7dUsd": 341.093152,
+      "creditedDailyUsd": 48.727593,
+      "shareOfCreditedDaily": 5.340092,
+      "measured24h": {
+        "transfers": 2,
+        "valueUsd": 260.209809
+      },
+      "sharedPayoutWith": null,
+      "accepts": [
+        {
+          "network": "eip155:8453",
+          "payTo": "0x6d7be981c103eD360874a7703ad3CD6a98929aFB",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "probed": true
+        }
+      ],
+      "chains": {
+        "base": {
+          "networks": [
+            "eip155:8453"
+          ],
+          "payTo": [
+            "0x6d7be981c103eD360874a7703ad3CD6a98929aFB"
+          ],
+          "probed": true,
+          "transfers24h": 2,
+          "value24hUsd": 260.209809,
+          "window": {
+            "startIso": "2026-12-01T17:56:13.000Z",
+            "endIso": "2026-12-02T17:56:13.000Z"
+          },
+          "reason": null
+        }
+      },
+      "notes": []
+    }
+  ],
+  "networkRows": [
+    {
+      "seller": "api.bitrefill.com",
+      "rank": 1,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+      "transfers24h": 192,
+      "value24hUsd": 23164.250359,
+      "creditedIncome7dUsd": 215572.003898,
+      "creditedDailyUsd": 30796.000557,
+      "shareOfCreditedDaily": 0.752184,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "api.bitrefill.com",
+      "rank": 1,
+      "network": "eip155:42161",
+      "networkLabel": "Arbitrum One (eip155:42161)",
+      "chain": "arbitrum",
+      "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+      "transfers24h": 170,
+      "value24hUsd": 28243.833497,
+      "creditedIncome7dUsd": 215572.003898,
+      "creditedDailyUsd": 30796.000557,
+      "shareOfCreditedDaily": 0.917127,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "api.bitrefill.com",
+      "rank": 1,
+      "network": "eip155:137",
+      "networkLabel": "Polygon PoS (eip155:137)",
+      "chain": "polygon",
+      "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+      "transfers24h": 257,
+      "value24hUsd": 19354.620625,
+      "creditedIncome7dUsd": 215572.003898,
+      "creditedDailyUsd": 30796.000557,
+      "shareOfCreditedDaily": 0.628478,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "api.bitrefill.com",
+      "rank": 1,
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "networkLabel": "Solana (solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp)",
+      "chain": "solana",
+      "address": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+      "transfers24h": 231,
+      "value24hUsd": 78951.104126,
+      "creditedIncome7dUsd": 215572.003898,
+      "creditedDailyUsd": 30796.000557,
+      "shareOfCreditedDaily": 2.56368,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "api.bitrefill.com",
+      "rank": 1,
+      "network": "lnbtc:000000000019d6689c085ae165831e93",
+      "networkLabel": "Lightning (lnbtc:000000000019d6689c085ae165831e93)",
+      "chain": "lightning",
+      "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+      "transfers24h": null,
+      "value24hUsd": null,
+      "creditedIncome7dUsd": 215572.003898,
+      "creditedDailyUsd": 30796.000557,
+      "shareOfCreditedDaily": null,
+      "probed": false,
+      "reason": "no public endpoint can count Lightning payments to a node without the node's own channel/HTLC data; node id advertised but not probed"
+    },
+    {
+      "seller": "api.surplusintelligence.ai",
+      "rank": 2,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x0F99fc0CBD7A114b2DA171FDa5A0167858f7afC2",
+      "transfers24h": 60,
+      "value24hUsd": 8500.00177,
+      "creditedIncome7dUsd": 133000.148745,
+      "creditedDailyUsd": 19000.021249,
+      "shareOfCreditedDaily": 0.447368,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "ax1-new.vercel.app",
+      "rank": 3,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+      "transfers24h": 172417,
+      "value24hUsd": 3204.537126,
+      "creditedIncome7dUsd": 24831.123736,
+      "creditedDailyUsd": 3547.303391,
+      "shareOfCreditedDaily": 0.903373,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "console.ax1.vc",
+      "rank": 4,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+      "transfers24h": 172417,
+      "value24hUsd": 3204.537126,
+      "creditedIncome7dUsd": 24831.123736,
+      "creditedDailyUsd": 3547.303391,
+      "shareOfCreditedDaily": 0.903373,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "api.vapinetwork.ai",
+      "rank": 5,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984",
+      "transfers24h": 150,
+      "value24hUsd": 0.15,
+      "creditedIncome7dUsd": 18524.903039,
+      "creditedDailyUsd": 2646.41472,
+      "shareOfCreditedDaily": 0.000057,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "api.gondola-ai.com",
+      "rank": 6,
+      "network": "base",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0",
+      "transfers24h": 3,
+      "value24hUsd": 1797.951096,
+      "creditedIncome7dUsd": 18366.564528,
+      "creditedDailyUsd": 2623.794933,
+      "shareOfCreditedDaily": 0.685248,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "api.slamai.dev",
+      "rank": 7,
+      "network": "base",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111",
+      "transfers24h": 18,
+      "value24hUsd": 6062.463493,
+      "creditedIncome7dUsd": 10081.247112,
+      "creditedDailyUsd": 1440.178159,
+      "shareOfCreditedDaily": 4.209523,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "slamlink-ai-main-50fbb45.d2.zuplo.dev",
+      "rank": 8,
+      "network": "base",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111",
+      "transfers24h": 18,
+      "value24hUsd": 6062.463493,
+      "creditedIncome7dUsd": 10081.247112,
+      "creditedDailyUsd": 1440.178159,
+      "shareOfCreditedDaily": 4.209523,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "www.api-xpay.com",
+      "rank": 9,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "transfers24h": 48226,
+      "value24hUsd": 680.101041,
+      "creditedIncome7dUsd": 6580.018288,
+      "creditedDailyUsd": 940.002613,
+      "shareOfCreditedDaily": 0.72351,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "laso.finance",
+      "rank": 10,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37",
+      "transfers24h": 30,
+      "value24hUsd": 382.452494,
+      "creditedIncome7dUsd": 2457.291384,
+      "creditedDailyUsd": 351.041626,
+      "shareOfCreditedDaily": 1.089479,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "laso.finance",
+      "rank": 10,
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "networkLabel": "Solana (solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp)",
+      "chain": "solana",
+      "address": "3MZVk97x9SeRxbYpc3jhzRfU2fyA3emYutnqfn9kNfYX",
+      "transfers24h": 51,
+      "value24hUsd": 13678.102152,
+      "creditedIncome7dUsd": 2457.291384,
+      "creditedDailyUsd": 351.041626,
+      "shareOfCreditedDaily": 38.964331,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "x402.clashofcoins.com",
+      "rank": 11,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+      "transfers24h": 8320,
+      "value24hUsd": 340.314874,
+      "creditedIncome7dUsd": 1914.730588,
+      "creditedDailyUsd": 273.532941,
+      "shareOfCreditedDaily": 1.244146,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "chat-api.memchat.io",
+      "rank": 12,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x9deEBB5D1b22e4a6e027977CeAd13893A7E4cC1a",
+      "transfers24h": 5,
+      "value24hUsd": 91.3,
+      "creditedIncome7dUsd": 923.65,
+      "creditedDailyUsd": 131.95,
+      "shareOfCreditedDaily": 0.691929,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "cheaptokens.ai",
+      "rank": 13,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x213c8d7434E2ae7AA1C392767c5120778D413215",
+      "transfers24h": 27,
+      "value24hUsd": 125.080339,
+      "creditedIncome7dUsd": 751.015025,
+      "creditedDailyUsd": 107.287861,
+      "shareOfCreditedDaily": 1.165839,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "blockrun.ai",
+      "rank": 14,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+      "transfers24h": 4824,
+      "value24hUsd": 221.664422,
+      "creditedIncome7dUsd": 636.345375,
+      "creditedDailyUsd": 90.906482,
+      "shareOfCreditedDaily": 2.438379,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "www.blockchainiq.co",
+      "rank": 15,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+      "transfers24h": 25,
+      "value24hUsd": 3.69,
+      "creditedIncome7dUsd": 579.46,
+      "creditedDailyUsd": 82.78,
+      "shareOfCreditedDaily": 0.044576,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "www.blockchainiq.co",
+      "rank": 15,
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "networkLabel": "Solana (solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp)",
+      "chain": "solana",
+      "address": "HJF8qQWbgwHM3yzVSnsGDupTaZ2mfpjwwyzUfgqwvZUu",
+      "transfers24h": 7,
+      "value24hUsd": 4.58,
+      "creditedIncome7dUsd": 579.46,
+      "creditedDailyUsd": 82.78,
+      "shareOfCreditedDaily": 0.055327,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "www.blockchainiq.co",
+      "rank": 15,
+      "network": "eip155:137",
+      "networkLabel": "Polygon PoS (eip155:137)",
+      "chain": "polygon",
+      "address": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+      "transfers24h": 0,
+      "value24hUsd": 0,
+      "creditedIncome7dUsd": 579.46,
+      "creditedDailyUsd": 82.78,
+      "shareOfCreditedDaily": 0,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "win.oneshotagent.com",
+      "rank": 16,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "transfers24h": 3546,
+      "value24hUsd": 140.602234,
+      "creditedIncome7dUsd": 523.132084,
+      "creditedDailyUsd": 74.733155,
+      "shareOfCreditedDaily": 1.88139,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "ausca.com",
+      "rank": 17,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x26572ff23c6c52bfb1a69cb0c9114a8be443b422",
+      "transfers24h": 7,
+      "value24hUsd": 1.15,
+      "creditedIncome7dUsd": 499.77,
+      "creditedDailyUsd": 71.395714,
+      "shareOfCreditedDaily": 0.016107,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "www.kognai.ai",
+      "rank": 18,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x260E18591371A6E7A3da0AC5f9d47Ff06508B61F",
+      "transfers24h": 56,
+      "value24hUsd": 31.788705,
+      "creditedIncome7dUsd": 461.802562,
+      "creditedDailyUsd": 65.971795,
+      "shareOfCreditedDaily": 0.481853,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "www.kognai.ai",
+      "rank": 18,
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "networkLabel": "Solana (solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp)",
+      "chain": "solana",
+      "address": "AVkn9dntXgtphvkEVBdPCvdDqhYKNYE6KgbVBgqbw8Tv",
+      "transfers24h": 0,
+      "value24hUsd": 0,
+      "creditedIncome7dUsd": 461.802562,
+      "creditedDailyUsd": 65.971795,
+      "shareOfCreditedDaily": 0,
+      "probed": true,
+      "reason": null
+    },
+    {
+      "seller": "api.flashpoint.ai",
+      "rank": 19,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": null,
+      "transfers24h": null,
+      "value24hUsd": null,
+      "creditedIncome7dUsd": 442.030025,
+      "creditedDailyUsd": 63.147146,
+      "shareOfCreditedDaily": null,
+      "probed": false,
+      "reason": "accepts[] not obtained — no address to count"
+    },
+    {
+      "seller": "x402-kalshi.onrender.com",
+      "rank": 20,
+      "network": "eip155:8453",
+      "networkLabel": "Base (eip155:8453)",
+      "chain": "base",
+      "address": "0x6d7be981c103eD360874a7703ad3CD6a98929aFB",
+      "transfers24h": 2,
+      "value24hUsd": 260.209809,
+      "creditedIncome7dUsd": 341.093152,
+      "creditedDailyUsd": 48.727593,
+      "shareOfCreditedDaily": 5.340092,
+      "probed": true,
+      "reason": null
+    }
+  ],
+  "lessThanHalf": [
+    {
+      "host": "api.surplusintelligence.ai",
+      "rank": 2,
+      "creditedIncome7dUsd": 133000.148745,
+      "creditedDailyUsd": 19000.021249,
+      "measured24hUsd": 8500.00177,
+      "shareOfCreditedDaily": 0.447368,
+      "chains": [
+        {
+          "chain": "base",
+          "value24hUsd": 8500.00177,
+          "transfers24h": 60,
+          "shareOfCreditedDaily": 0.447368
+        }
+      ],
+      "largestMeasuredChain": "base",
+      "largestMeasuredShare": 0.447368,
+      "carrierConclusion": "no advertised chain carries half the credited income; the largest measured flow is base at 44.74%"
+    },
+    {
+      "host": "api.vapinetwork.ai",
+      "rank": 5,
+      "creditedIncome7dUsd": 18524.903039,
+      "creditedDailyUsd": 2646.41472,
+      "measured24hUsd": 0.15,
+      "shareOfCreditedDaily": 0.000057,
+      "chains": [
+        {
+          "chain": "base",
+          "value24hUsd": 0.15,
+          "transfers24h": 150,
+          "shareOfCreditedDaily": 0.000057
+        }
+      ],
+      "largestMeasuredChain": "base",
+      "largestMeasuredShare": 0.000057,
+      "carrierConclusion": "no advertised chain carries half the credited income; the largest measured flow is base at 0.01%"
+    },
+    {
+      "host": "www.blockchainiq.co",
+      "rank": 15,
+      "creditedIncome7dUsd": 579.46,
+      "creditedDailyUsd": 82.78,
+      "measured24hUsd": 8.27,
+      "shareOfCreditedDaily": 0.099903,
+      "chains": [
+        {
+          "chain": "solana",
+          "value24hUsd": 4.58,
+          "transfers24h": 7,
+          "shareOfCreditedDaily": 0.055327
+        },
+        {
+          "chain": "base",
+          "value24hUsd": 3.69,
+          "transfers24h": 25,
+          "shareOfCreditedDaily": 0.044576
+        },
+        {
+          "chain": "polygon",
+          "value24hUsd": 0,
+          "transfers24h": 0,
+          "shareOfCreditedDaily": 0
+        }
+      ],
+      "largestMeasuredChain": "solana",
+      "largestMeasuredShare": 0.055327,
+      "carrierConclusion": "no advertised chain carries half the credited income; the largest measured flow is solana at 5.53%"
+    },
+    {
+      "host": "ausca.com",
+      "rank": 17,
+      "creditedIncome7dUsd": 499.77,
+      "creditedDailyUsd": 71.395714,
+      "measured24hUsd": 1.15,
+      "shareOfCreditedDaily": 0.016107,
+      "chains": [
+        {
+          "chain": "base",
+          "value24hUsd": 1.15,
+          "transfers24h": 7,
+          "shareOfCreditedDaily": 0.016107
+        }
+      ],
+      "largestMeasuredChain": "base",
+      "largestMeasuredShare": 0.016107,
+      "carrierConclusion": "no advertised chain carries half the credited income; the largest measured flow is base at 1.61%"
+    },
+    {
+      "host": "www.kognai.ai",
+      "rank": 18,
+      "creditedIncome7dUsd": 461.802562,
+      "creditedDailyUsd": 65.971795,
+      "measured24hUsd": 31.788705,
+      "shareOfCreditedDaily": 0.481853,
+      "chains": [
+        {
+          "chain": "base",
+          "value24hUsd": 31.788705,
+          "transfers24h": 56,
+          "shareOfCreditedDaily": 0.481853
+        },
+        {
+          "chain": "solana",
+          "value24hUsd": 0,
+          "transfers24h": 0,
+          "shareOfCreditedDaily": 0
+        }
+      ],
+      "largestMeasuredChain": "base",
+      "largestMeasuredShare": 0.481853,
+      "carrierConclusion": "no advertised chain carries half the credited income; the largest measured flow is base at 48.19%"
+    }
+  ],
+  "notProbed": [
+    {
+      "host": "api.bitrefill.com",
+      "network": "lnbtc:000000000019d6689c085ae165831e93",
+      "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+      "reason": "no public endpoint can count Lightning payments to an arbitrary node without the node exposing channel/HTLC data"
+    },
+    {
+      "host": "api.flashpoint.ai",
+      "network": "eip155:8453",
+      "address": null,
+      "reason": "no 402 challenge reached; root returns 200 with no payment route, /mcp returns 401 \"missing bearer token\" before any payment challenge, and no accepts[] address was obtainable"
+    }
+  ],
+  "corrections": [
+    {
+      "claim": "R57: bitrefill Base received 23 transfers in 24h",
+      "measurement": "194 Base ERC-20 Transfer logs (192 USDC, 2 other) to 0x480CD46E... in a 24h window; 194 distinct transaction hashes",
+      "verdict": "did not reproduce",
+      "note": "The exact R57 filter/range was not rebuilt, so this supersedes the 23-transfer figure rather than reconciling it."
+    },
+    {
+      "claim": "R57: 23 transfers cannot be $215,572/week",
+      "measurement": "The same address received $149,713.81 across Base, Arbitrum, Polygon and Solana in 24h",
+      "verdict": "premise reframed",
+      "note": "The address receives more than the credited figure, not less; address inflow is not the same measure as the observatory x402 attribution."
+    }
+  ],
+  "headline": {
+    "copy": "Income, 7 days to the observatory's 2026-12-02 capture: $448,769 counted of a naive $759,071,665. The total is chain-blind — it counts USDC transfers to payout addresses on whichever chain they receive, with no per-chain split. A separate 24-hour probe of the top 20 sellers' payTo addresses (2026-12-01T17:56Z–2026-12-02T17:56Z) measured $185,240: Solana $92,634 (50.0%), Base $45,008 (24.3%), Arbitrum $28,244 (15.2%) and Polygon $19,355 (10.4%); Lightning was not probed. The probe covers the top 20 only, and address inflow is not the same measure as x402 revenue.",
+    "file": "apps/console/src/components/MarketObservatoryPanel.tsx"
+  },
+  "whatThisOpens": "Whether the observatory's 7-day figure can be split by chain for the whole market, not only the top 20: add per-chain payTo capture to the daily sweep, then publish a chain-scoped market total instead of a chain-blind one."
+}

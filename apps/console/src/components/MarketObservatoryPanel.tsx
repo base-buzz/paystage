@@ -147,8 +147,8 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
       ) : null}
 
       <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
-        <strong>Income, 7 days.</strong> <strong>{usd(income.countedUsd)}</strong> counted of a naive{" "}
-        <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
+        <strong>Income, 7 days to the observatory&apos;s 2026-12-02 capture.</strong>{" "}
+        <strong>{usd(income.countedUsd)}</strong> counted of a naive <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
         {income.excluded.map((provider) => (
           <span key={provider.host}>
             <code style={{ fontSize: 12 }}>{provider.host}</code> at <strong>{usd(provider.income7dUsd)}</strong>
@@ -156,6 +156,14 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           </span>
         ))}
         . {income.rule}
+      </p>
+
+      <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }}>
+        <strong>Chain coverage.</strong> The 7-day total is chain-blind: the observatory counts a USDC transfer on whichever
+        chain a payout address receives on and publishes no per-chain split. Our 24-hour probe of the top 20 sellers&apos;
+        payTo addresses (2026-12-01T17:54Z–2026-12-02T17:54Z) measured $185,240 — Solana $92,634 (50.0%), Base $45,008
+        (24.3%), Arbitrum $28,244 (15.2%) and Polygon $19,355 (10.4%); Lightning was not probed. The probe covers the top
+        20 only, and address inflow is not the same measure as x402 revenue.
       </p>
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }}>
