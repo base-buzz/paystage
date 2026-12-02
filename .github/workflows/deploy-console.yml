@@ -105,6 +105,21 @@ jobs:
             echo "ok   ${path}"
           done
 
+      # **The manifest key survives every deploy, rather than depending on someone remembering a `wrangler secret put`.**
+      #
+      # `/api/seeds` POST and PATCH are key-protected; without `MANIFEST_KEY` on the Worker they answer 503 by design (which is the safe direction, but it also means an idea
+      # cannot be filed from a phone). Setting it at deploy time is the same pattern as the receipt signing key below: the value comes from a repository secret, it is piped
+      # into wrangler's stdin, and it is never echoed. The step is skipped, not failed, when the repository secret is absent — a fork or a secret-less environment should
+      # deploy a read-only manifest rather than no console at all.
+      - name: Set manifest key (seeds API)
+        if: env.KEY != ''
+        working-directory: apps/console
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          KEY: ${{ secrets.MANIFEST_KEY }}
+        run: printf '%s' "$KEY" | npx wrangler secret put MANIFEST_KEY
+
       - name: Build Worker bundle (OpenNext)
         run: npx opennextjs-cloudflare build
 
