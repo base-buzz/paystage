@@ -7,5 +7,8 @@
   },
   "@paystage/receipt-verify@0.1.0": {
     "reason": "published 2026-11-20T18:12:03Z by _npmUser paystage-admin (npm registry metadata) \u2014 a hand publish outside release.yml, so no attestation exists for the version. An attestation cannot be backfilled onto a published version; the next version goes through release.yml, which passes --provenance, and is attested"
+  },
+  "@paystage/x402-guarded-client@0.1.0": {
+    "reason": "first publish is a manual bootstrap: npm cannot attach a Trusted Publisher to a name that does not exist yet, so this version was published from a developer session with 2FA rather than from CI. Every version after it carries provenance through the publisher entry that now exists."
   }
 }
