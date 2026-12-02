@@ -29,6 +29,8 @@ const FILES = {
   transport: join(ROOT, "apps/console/src/lib/settlements-rpc-core.ts"),
   reader: join(ROOT, "apps/console/src/lib/settlements-rpc.ts"),
   page: join(ROOT, "apps/console/src/app/board/page.tsx"),
+  component: join(ROOT, "apps/console/src/components/SettlementsFeedSection.tsx"),
+  sitePage: join(ROOT, "apps/console/src/app/board-site/page.tsx"),
   watchlist: join(ROOT, "apps/console/src/lib/payto-watchlist.generated.json"),
   replay: join(ROOT, "apps/console/src/lib/settlements-feed-replay.generated.json"),
   test: join(ROOT, "apps/console/tests/settlements-feed.test.ts"),
@@ -63,6 +65,8 @@ const pure = read(FILES.pure, "the pure feed module");
 const transport = read(FILES.transport, "the log transport");
 const reader = read(FILES.reader, "the feed reader");
 const page = read(FILES.page, "the board page");
+const component = read(FILES.component, "the feed component");
+const sitePage = read(FILES.sitePage, "the 402board home page");
 const test = read(FILES.test, "the feed test");
 const generator = read(FILES.generator, "the watchlist generator");
 const replayGenerator = read(FILES.replayGenerator, "the replay generator");
@@ -143,8 +147,11 @@ if (replay) {
     }
   }
 }
-if (page && !/feed\.label|REPLAY_LABEL|replay, not live/.test(page)) fail("the page does not render the replay label — the label is part of the done-when");
-if (page && !/feed\.mode === "replay"/.test(page)) fail("the page does not branch on the replay mode");
+if (component && !/feed\.label|REPLAY_LABEL|replay, not live/.test(component)) fail("the component does not render the replay label — the label is part of the done-when");
+if (component && !/feed\.mode === "replay"/.test(component)) fail("the component does not branch on the replay mode");
+if (!/SettlementsFeedSection/.test(page)) fail("the board page does not import the feed component");
+if (!/SettlementsFeedSection/.test(sitePage)) fail("402board.com's home does not render the feed — the live board is board-site, not /board");
+if (!/readSettlementsFeed/.test(page) && !/readSettlementsFeed/.test(sitePage)) fail("nothing calls readSettlementsFeed()");
 if (reader && !/replayResult|replayFeed/.test(reader)) fail("the reader has no cold→replay fallback");
 if (replayGenerator && !/collapseBursts|decodeTransferLogs/.test(replayGenerator)) {
   fail("the replay generator does not run the card derivation it claims to replay");
