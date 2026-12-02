@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./arena.css";
 import { readBoard, unavailableReason } from "@/lib/board";
+import { currentSeasonId } from "@/lib/arena-social";
+import { readArenaSocial } from "@/lib/arena-social-source";
 import {
   ARENA_HOST,
   ARENA_NAME,
@@ -11,6 +13,7 @@ import {
   deriveStandings,
 } from "@/lib/arena";
 import { ArenaPulse } from "@/components/arena/ArenaPulse";
+import { ArenaSocial } from "@/components/arena/ArenaSocialPanels";
 import {
   ArenaFooter,
   ArenaHeader,
@@ -68,6 +71,10 @@ export default async function ArenaPage() {
   const ledger = deriveLedger(settlements, market, now);
   const standings = deriveStandings(settlements, market, now);
   const chains = deriveChains(market);
+  const social = await readArenaSocial();
+  const seasons = social.ok ? social.seasons : [];
+  const seasonId = currentSeasonId(seasons, new Date(now).toISOString().slice(0, 10));
+  const socialReason = social.ok ? null : social.reason;
 
   return (
     <main className="arena" data-arena="pump">
@@ -84,6 +91,12 @@ export default async function ArenaPage() {
         <StandingsPanel standings={standings} now={now} unavailable={unavailable} />
         <ChainsPanel chains={chains} now={now} />
       </div>
+      <ArenaSocial
+        seasons={seasons}
+        currentSeasonId={seasonId}
+        unavailable={!social.ok}
+        reason={socialReason}
+      />
       <ArenaFooter now={now} />
     </main>
   );
