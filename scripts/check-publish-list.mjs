@@ -82,7 +82,7 @@ const problems = [];
  *
  * Emptying this list is the done-when of the bootstrap row.
  */
-const PENDING_BOOTSTRAP = new Set(["x402-guarded-client"]);
+const PENDING_BOOTSTRAP = new Set();
 
 // 1. The lists must agree with each other. Different orders are fine; different sets are not.
 const first = lists[0];

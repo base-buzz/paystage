@@ -109,7 +109,7 @@ jobs:
         # deliberately does not pass it — there, "never published" is the thing being fixed.
         run: |
           set -euo pipefail
-          PKGS="policy receipt-verify preflight x402-guard x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel"
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel"
           for pkg in $PKGS; do
             echo "--- @paystage/$pkg"
             node scripts/assert-artifact.mjs "@paystage/$pkg" --latest --pending-ok
