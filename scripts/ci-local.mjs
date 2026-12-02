@@ -158,6 +158,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        board as a sentence and the unreadable board as unavailable, and must keep `no settlement attributed` a fact
        about the index rather than a verdict on the seller. */
     "check-board.mjs",
+    /* #638: the last-hour RPC feed must keep its join local (no per-address query),
+       import the watched fixture rather than the ops tree, and label a cold window
+       "replay, not live". Source shape + committed fixtures only; no network. */
+    "check-settlements-feed.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
@@ -469,6 +473,10 @@ try {
        board as a sentence and the unreadable board as unavailable, and must keep `no settlement attributed` a fact
        about the index rather than a verdict on the seller. */
     "check-board.mjs",
+    /* #638: the last-hour RPC feed must keep its join local (no per-address query),
+       import the watched fixture rather than the ops tree, and label a cold window
+       "replay, not live". Source shape + committed fixtures only; no network. */
+    "check-settlements-feed.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",

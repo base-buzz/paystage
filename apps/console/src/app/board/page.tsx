@@ -4,6 +4,8 @@ import "../landing.css";
 import "./board.css";
 import { BoardRefresh } from "@/components/BoardRefresh";
 import { readBoard, unavailableReason } from "@/lib/board";
+import { readSettlementsFeed, SETTLEMENTS_WINDOW_BLOCKS, WATCHLIST } from "@/lib/settlements-rpc";
+import type { FeedCard, SettlementsFeed } from "@/lib/settlements-feed";
 import { SiweStub } from "@/components/SiweStub";
 import {
   ATTRIBUTION_RULE,
@@ -29,9 +31,10 @@ import {
  * 402board — v1 (#553).
  *
  * One page, server-rendered, refreshed every 15 seconds from a single query against `events` plus the committed probe
- * snapshot. Every number on it is a function of what that query returned at request time; there is no stored count,
- * no fixture and no sample row. When the index is empty the page says zero in a sentence, and when the index cannot
- * be read it says so instead of showing zero.
+ * snapshot, and a separate last-hour strip read from public Base RPC logs (#638). Every 24-hour number is a function
+ * of what the index query returned at request time; the strip is a function of the logs the RPC returned, with a
+ * labelled replay when it did not. There is no stored count, no sample row and no fabricated settlement. When the
+ * index is empty the page says zero in a sentence, and when the index cannot be read it says so instead of showing zero.
  *
  * The layout follows the build brief: King of the Hill (last hour) with a reign clock and a dethrone gap, the Daily
  * Sprint since 00:00 UTC, the board ranked by the last 24 hours, the last 20 settlements with Basescan links, and the
@@ -330,6 +333,111 @@ function TickerItem({ line, now }: { line: TickerLine; now: number }) {
   );
 }
 
+/** Prices are shown to cents once they are a dollar; a whale's burst total is not four decimal places. */
+function formatFeedUsd(value: number): string {
+  if (value >= 1000) return `$${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  if (value >= 1) return `$${value.toFixed(2)}`;
+  return formatUsd(value);
+}
+
+function FeedCardItem({ card }: { card: FeedCard }) {
+  const time = card.at ? formatUtc(Date.parse(card.at)).slice(11, 19) : null;
+  return (
+    <li className={card.kind === "burst" ? "board-feed-card board-feed-burst" : "board-feed-card"}>
+      {card.kind === "burst" ? (
+        <span className="board-feed-x" title={`${card.count} transfers from this seller inside 10 seconds`}>
+          ×{card.count}
+        </span>
+      ) : (
+        <span className="board-bolt" aria-hidden="true">
+          ⚡
+        </span>
+      )}
+      {card.buyer ? (
+        <span className="board-feed-buyer">{shortAddress(card.buyer)}</span>
+      ) : (
+        <span className="board-feed-buyer">{card.buyerCount} buyers</span>
+      )}
+      <span className="board-feed-verb">paid</span>
+      <span className="board-feed-amount">{formatFeedUsd(card.amountUsdc)}</span>
+      <span className="board-feed-verb">
+        {card.kind === "burst" ? `in ${card.count} transfers to` : "to"}
+      </span>
+      <a className="board-feed-seller" href={`https://${card.seller}`} rel="nofollow noopener">
+        {card.seller}
+      </a>
+      {card.sellerName && card.sellerName !== card.seller ? <span className="board-feed-name">{card.sellerName}</span> : null}
+      {card.listedPriceUsd !== null ? <span className="board-feed-listed">listed {formatFeedUsd(card.listedPriceUsd)}</span> : null}
+      <span className="board-feed-block">
+        block {card.block.toLocaleString("en-US")}
+        {card.kind === "burst" && card.lastBlock !== card.block ? `–${card.lastBlock.toLocaleString("en-US")}` : ""}
+      </span>
+      {time ? <span className="board-feed-time">~{time} UTC</span> : null}
+      <a className="board-ticker-tx" href={BASESCAN_TX(card.tx)} target="_blank" rel="noopener noreferrer">
+        tx {shortAddress(card.tx)}
+      </a>
+    </li>
+  );
+}
+
+/**
+ * #638: the last-hour strip. It reads raw logs, not the board's index, so a settlement appears
+ * here before it has been attributed into the 24-hour table. A cold read renders the committed
+ * replay with its label — never an empty list, because an empty list cannot be told apart from
+ * an RPC that did not answer.
+ */
+function SettlementsFeedSection({ feed }: { feed: SettlementsFeed }) {
+  const windowLabel = feed.window
+    ? `${feed.window.fromBlock.toLocaleString("en-US")}–${feed.window.toBlock.toLocaleString("en-US")} blocks`
+    : "no window";
+  const transferNoun = feed.totals.transfers === 1 ? "transfer" : "transfers";
+  const cardNoun = feed.cards.length === 1 ? "card" : "cards";
+  return (
+    <section className="board-section board-feed" aria-labelledby="feed-heading">
+      <div className="board-section-head">
+        <h2 id="feed-heading">Last hour, from Base</h2>
+        <span className="board-section-sub">
+          {feed.mode === "live" ? "live · " : ""}
+          {windowLabel} · {feed.totals.transfers} watched {transferNoun} · {feed.cards.length} {cardNoun}
+        </span>
+      </div>
+
+      {feed.mode === "replay" ? (
+        <p className="board-feed-banner" role="status">
+          <strong>{feed.label}</strong> — the RPC did not answer for the live window, so these are the committed cards
+          {feed.replay ? ` from ${formatUtc(Date.parse(feed.replay.generatedAt)).slice(0, 16)} UTC` : ""}. {feed.reason}
+        </p>
+      ) : null}
+      {feed.mode === "cold" ? (
+        <p className="board-feed-banner board-feed-banner-cold" role="status">
+          <strong>{feed.label}</strong> — {feed.reason}. There is no live read and no replay snapshot to show.
+        </p>
+      ) : null}
+      {feed.mode === "live" && feed.partial ? (
+        <p className="board-feed-banner">Partial window: {feed.reason}</p>
+      ) : null}
+
+      {feed.cards.length === 0 ? (
+        <p className="board-note">No card to show. {feed.reason}</p>
+      ) : (
+        <ol className="board-feed-list">
+          {feed.cards.map((card) => (
+            <FeedCardItem key={`${card.payTo}-${card.kind}-${card.block}-${card.logIndex}`} card={card} />
+          ))}
+        </ol>
+      )}
+
+      <p className="board-feed-method">
+        One <code>eth_getLogs</code> filter per 50-block chunk over the last {SETTLEMENTS_WINDOW_BLOCKS.toLocaleString("en-US")}{" "}
+        Base blocks, joined in memory against {WATCHLIST.addresses.length.toLocaleString("en-US")} watched payTos — never a
+        query per address. More than 10 transfers from one address inside 10 s become one ×N card. Times are estimated from
+        the latest block; the block number is exact.{" "}
+        <Link href="/board/method">The method →</Link>
+      </p>
+    </section>
+  );
+}
+
 function Coverage({ board }: { board: BoardView }) {
   const { index, coverage } = board;
   const notOnBoard = coverage.probedSellers - coverage.sellersWithSettlements;
@@ -429,7 +537,7 @@ function MethodFooter() {
 }
 
 export default async function BoardPage() {
-  const read = await readBoard();
+  const [read, feed] = await Promise.all([readBoard(), readSettlementsFeed()]);
 
   if (!read.ok) {
     return (
@@ -476,10 +584,11 @@ export default async function BoardPage() {
       </header>
 
       <p className="board-summary">
-        <Link href="/board/method">{BOARD_METHOD_SUMMARY}</Link>. One page, one query: the{" "}
+        <Link href="/board/method">{BOARD_METHOD_SUMMARY}</Link>. The 24-hour ranking is one query against our index: the{" "}
         <strong>{board.summary.settlements24h}</strong> settlement
-        {board.summary.settlements24h === 1 ? "" : "s"} our index recorded in the last 24 hours, of which{" "}
-        <strong>{board.summary.attributed24h}</strong> matched a probed seller.
+        {board.summary.settlements24h === 1 ? "" : "s"} recorded in the last 24 hours, of which{" "}
+        <strong>{board.summary.attributed24h}</strong> matched a probed seller. The strip below is a separate, read-only
+        RPC read of the last hour.
       </p>
 
       <div className="board-hero">
@@ -487,6 +596,7 @@ export default async function BoardPage() {
         <SprintCard board={board} />
       </div>
 
+      <SettlementsFeedSection feed={feed} />
       <BoardTable board={board} />
       <Ticker board={board} />
       <Coverage board={board} />

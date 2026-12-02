@@ -98,6 +98,13 @@ export default async function BoardMethodPage() {
           The same query with a different <code>ts</code> boundary is the evidence behind any single row: filter by{" "}
           <code>pay_to</code>, order by <code>ts</code> descending, and open the <code>tx_hash</code> on Basescan.
         </p>
+        <p className="board-note">
+          The last-hour strip on the board is a <strong>second, separate read</strong> and is not part of this query:
+          it asks a public Base RPC for the USDC <code>Transfer</code> logs in the last 1,800 blocks, joins them in memory
+          against the committed watched-payTo fixture, and renders a run of more than 10 transfers from one address inside
+          10 seconds as one <code>×N</code> card. It is read-only chain data and never writes a payment. When the RPC
+          does not answer, the strip is labelled <strong>replay, not live</strong>.
+        </p>
       </section>
 
       <section aria-labelledby="vocabulary">

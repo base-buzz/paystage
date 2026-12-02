@@ -40,12 +40,16 @@ Base produces one block every 2 s, so the last hour is `latest - 1,800 … lates
   fromBlock, toBlock }`. We do **not** pass 5,073 addresses as `topics[2]` and we never
   loop over the watched set. The logs come back once and the join is a `Map.get(to)`
   against the fixture in memory — O(logs), not O(addresses).
-- **Chunked at 50 blocks** = 36 calls for a cold one-hour window (the row's 18–36 figure;
-  100-block chunks halve the count where the provider allows it, 50 is the safe default).
-  `eth_getLogs` on `mainnet.base.org` answered `request limit reached` (code −32011) even
-  for a 20-block range on 2026-12-02, so the client tries `mainnet.base.org`, then
-  `base-rpc.publicnode.com`, `base.drpc.org`, `1rpc.io/base`. The endpoint that served logs
-  is kept for the rest of the run, exactly as `bin/payments-incoming.mjs` does.
+- **Chunked at 100 blocks** = 18 calls for a cold one-hour window (the row's 18–36 figure)
+  with **4 chunks in flight**, measured at a few seconds for a cold hour against
+  `base-rpc.publicnode.com` on 2026-12-02; a 100-block chunk returned the same 946 logs as
+  two 50-block chunks, so the larger chunk does not lose rows. 18 calls also keeps a
+  Worker invocation under Cloudflare's ~50-subrequest ceiling with room for endpoint
+  fallbacks. Empty sequential was ~35 s, too slow for a page request. `eth_getLogs` on `mainnet.base.org` answered `request limit reached` (code
+  −32011) even for a 20-block range on the same day, so the client tries
+  `mainnet.base.org`, then `base-rpc.publicnode.com`, `base.drpc.org`, `1rpc.io/base`. The
+  endpoint that last served a chunk is kept for the next chunk, exactly as
+  `bin/payments-incoming.mjs` does.
 - **Incremental after a cold start**: the reader keeps the current window and its logs in
   isolate memory for 60 s. A warm refresh fetches only `lastBlock+1 … latest` (about 30
   blocks = 1 call per minute), so a continuously warm hour is ~36 calls, not 36 per view.
@@ -55,8 +59,10 @@ Base produces one block every 2 s, so the last hour is `latest - 1,800 … lates
   range once (50 → 25). A chunk that still fails marks the read as degraded; if **every**
   chunk fails the result is a cold read, which is the replay path — a partial window is
   labelled `partial` rather than presented as the full hour.
-- **Rate assumption, documented**: free public endpoints, no key, ~36 `eth_getLogs` calls
-  per cold hour and 1/min warm, 250 ms apart, 30 s timeout, 3 endpoints. If a provider
+- **Rate assumption, documented**: free public endpoints, no key, ~18 `eth_getLogs` calls
+  per cold hour (4 at a time) and 1/min warm, 30 s timeout, 4 endpoints. Measured cold runs
+  pulled ~17,000 logs in ~4 s; the client treats a chunk that no endpoint served as failed
+  rather than trusting a short response. If a provider
   tightens its free limit the cache keeps the last good window until the replay kicks in.
   There is **no paid indexer** and no Alchemy key: the vault path does not exist in this
   repo, so the production path stays on public RPC.
@@ -77,14 +83,15 @@ Base produces one block every 2 s, so the last hour is `latest - 1,800 … lates
 
 The 5,073 is a count of **providers**, not payTo addresses, and neither listings nor census
 stores an address; the addresses only exist in the probe output. So the generator joins
-probe URL → host → listing, aggregates `transfers7d` per payTo, and writes every address
-that has at least one listing (824 addresses / 1,327 hosts / 2.72M of the 5.01M listed
-weekly transfers on 2026-12-02). The fixture header states all of this, plus the ops file
-paths and their dates, **because a fixture that does not say what it leaves out is a
-number nobody can check**. The generator takes `--ops-dir` (default `$PAYSTAGE_OPS_DIR` or
+probe URL → host → listing (one probe row per endpoint, so a host with 500 routes is
+counted once), aggregates `transfers7d` per payTo, and writes every address that has at
+least one listing: **805 addresses / 1,312 hosts / 484,655 of the 5,011,498 listed weekly
+transfers** on 2026-12-02. The fixture header states all of this, plus the ops file paths
+and their dates, **because a fixture that does not say what it leaves out is a number
+nobody can check**. The generator takes `--ops-dir` (default `$PAYSTAGE_OPS_DIR` or
 `/work/ops`), `--out`, and `--max`; the app imports only the JSON.
 
-Size: ~824 entries with host lists and a few numbers, well under the few-hundred-KB bound.
+Size: 805 entries with host lists and a few numbers, 177 KB — under the 300 KB guard bound.
 Validation is in `scripts/check-settlements-feed.mjs`: every address is 40 hex, no
 duplicate, every entry has a host and a source, the file is under 300 KB, and no runtime
 module names `/work/ops` or reads a file path at request time.
@@ -126,8 +133,12 @@ label string exists in the page and the replay module.
 - `node scripts/ci-local.mjs` in this worktree (build + all suites + the new guard).
 - `npx vitest run tests/settlements-feed.test.ts` for the focused cases.
 - The replay fixture is generated by `bin/settlements-feed-replay.mjs` against a real
-  public RPC run; the generator records `generatedAt`, the endpoint that served logs, the
-  block window and the number of logs it collapsed, so the replay is evidence, not a prop.
+  public RPC run: **17,965 logs → 1,103 watched transfers → 407 cards (46 bursts)**, of
+  which the first 40 are committed. The generator records `generatedAt`, the endpoint that
+  served logs, the block window and the counts, so the replay is evidence, not a prop. It
+  imports the same decode/join/collapse module as the page and copies only the JSON-RPC
+  loop (the runtime module imports its sibling extensionlessly, which plain Node does not
+  resolve).
 - The live strip is wired into the board but the deployed Worker is not rebuilt or
   deployed from this lane (no push). What renders locally is the server-rendered board
   with the strip above the hero.
