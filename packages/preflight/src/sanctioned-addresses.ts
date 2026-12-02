@@ -3,12 +3,13 @@
  *
  * Source: US Treasury SDN list, "Digital Currency Address - ETH" entries.
  * https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML
- * fetched_at: 2026-11-23T22:21:14.712Z
- * source_sha256: 6ffb23f8c0b92518f15317010ec1d41a96bda876760690e5c76da8f38221e0a9
+ * fetched_at: 2026-12-02T15:02:37.371Z
+ * source_sha256: 9f16afc9ae4af5bd81f984ceccc81774dbd3218def62bcd553dfd1e3aea87274
+ * last_modified: Wed, 02 Dec 2026 14:33:12 GMT
  *
- * Refresh with `node /work/ops/bin/ofac-sync.mjs`. The hourly canary detects a changed SDN.XML and runs this
- * sync; the 45-day check is a floor, and it reads the list's last change rather than only its age.
- * Addresses are lowercased; comparison is on the lowercased payee.
+ * Refresh with `node /work/ops/bin/ofac-sync.mjs`. The hourly canary detects a changed SDN.XML and this sync is what a reader runs;
+ * the 45-day check is a floor, and it reads the list's last change rather than only its age. Addresses are lowercased; comparison is
+ * on the lowercased payee.
  */
 export const SANCTIONED_ADDRESSES: ReadonlySet<string> = new Set([
   "0x0330070fd38ec3bb94f58fa55d40368271e9e54a",
@@ -22,6 +23,7 @@ export const SANCTIONED_ADDRESSES: ReadonlySet<string> = new Set([
   "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
   "0x12ea80238c7d805d003ce793594e92d84a6f4e8d",
   "0x14779cec0b117d5194c750c55ea1f42086631964",
+  "0x175d44451403edf28469df03a9280c1197adb92c",
   "0x1967d8af5bd86a497fb3dd7899a020e47560daaf",
   "0x1999ef52700c34de7ec2b68a28aafb37db0c5ade",
   "0x19aa5fe80d33a56d56c78e82ea5e50e5d80b4dff",
@@ -135,6 +137,3 @@ export const SANCTIONED_ADDRESSES: ReadonlySet<string> = new Set([
   "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
   "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff",
 ]);
-
-/** When this list was generated, so a verdict can say how stale its screening is. */
-export const SANCTIONED_FETCHED_AT = "2026-11-23T22:21:14.712Z";

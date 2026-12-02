@@ -105,16 +105,16 @@ export const LISTS = {
   ],
   "generatedAt": "2026-12-02",
   "coverage": {
-    "numerator": 229,
-    "rawTotal": 233,
+    "numerator": 230,
+    "rawTotal": 234,
     "duplicatesRemoved": 4,
     "dedupedAcrossLists": true,
     "perList": [
       {
         "id": "ofac",
         "label": "OFAC SDN",
-        "count": 123,
-        "uniqueContribution": 123,
+        "count": 124,
+        "uniqueContribution": 124,
         "overlapsWith": []
       },
       {
@@ -144,9 +144,9 @@ export const LISTS = {
     ],
     "denominator": 1506,
     "denominatorKind": "distinct payees in the supply catalogue",
-    "ratio": 0.15205843293492696,
-    "percent": 15.205843293492697,
-    "enforcedNumerator": 229,
+    "ratio": 0.15272244355909695,
+    "percent": 15.272244355909695,
+    "enforcedNumerator": 230,
     "collectedOnly": 0,
     "catalogueSnapshot": "2026-12-01.json",
     "catalogueMeasuredAt": "2026-12-01T23:54:06.271Z",
@@ -159,20 +159,20 @@ export const LISTS = {
     "monogram": "OF",
     "publisher": "US Department of the Treasury, Office of Foreign Assets Control",
     "source": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML",
-    "retrieved": "2026-11-23T22:21:14.712Z",
-    "lastChangeAt": "2026-11-23T17:41:05.622Z",
+    "retrieved": "2026-12-02T15:02:37.371Z",
+    "lastChangeAt": "2026-12-02T15:02:37.371Z",
     "lastChangeFields": [
       "last-modified",
       "body"
     ],
     "firstFetchedAt": "2026-11-22T09:44:47.311Z",
-    "detectorFetchedAt": "2026-11-23T22:22:16.705Z",
-    "lastModified": "Mon, 23 Nov 2026 17:32:51 GMT",
+    "detectorFetchedAt": "2026-12-02T15:02:37.371Z",
+    "lastModified": "Wed, 02 Dec 2026 14:33:12 GMT",
     "changedSinceCopy": false,
-    "addresses": 123,
+    "addresses": 124,
     "maxAgeDays": 45,
     "freshness": {
-      "upstreamChangedAt": "2026-11-23T17:41:05.622Z",
+      "upstreamChangedAt": "2026-12-02T15:02:37.371Z",
       "basis": "last-change",
       "reviewedAt": null,
       "hasUpstreamFeed": true
@@ -181,21 +181,21 @@ export const LISTS = {
       {
         "name": "US Treasury OFAC",
         "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML",
-        "count": 123
+        "count": 124
       }
     ],
     "growth": {
       "retrievals": [
         {
-          "at": "2026-11-23T22:21:14.712Z",
-          "count": 123
+          "at": "2026-12-02T15:02:37.371Z",
+          "count": 124
         }
       ]
     },
     "refreshInfo": {
       "command": "node /work/ops/bin/ofac-sync.mjs",
       "where": "hourly canary — bin/canary-digest.sh",
-      "lastRunAt": "2026-11-23T22:22:16.705Z",
+      "lastRunAt": "2026-12-02T15:02:37.371Z",
       "status": "ok",
       "lastResult": "unchanged — no body or Last-Modified move since the previous check"
     },
