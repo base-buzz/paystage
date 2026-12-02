@@ -1,0 +1,5 @@
+{
+  "format": "the402pump.hosted.static.v1",
+  "ok": true,
+  "note": "A fixed JSON document served from a committed asset. It echoes no request fields and contains no caller data."
+}

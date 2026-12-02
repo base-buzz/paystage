@@ -154,6 +154,27 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
+      <h2>the402pump activity beacon</h2>
+      <p>
+        Playing the402pump sends one signed activity beacon per day, not one request per call. The row it writes
+        (<code>arena_beacons</code>) holds exactly five fields:
+      </p>
+      <ul>
+        <li>
+          <strong>player</strong> — a handle the player chooses. It is <em>not</em> an IP address, a wallet address or
+          an email address, and the verifier refuses values shaped like any of those.
+        </li>
+        <li><strong>day</strong> — the UTC day the points belong to</li>
+        <li><strong>points</strong> — the activity points claimed for that day</li>
+        <li><strong>nonce</strong> — a random value that makes a replayed beacon a rejected duplicate</li>
+        <li><strong>created_at</strong> — when the row was written</li>
+      </ul>
+      <p>
+        No IP address, user agent, wallet address or email is written beside it. The beacon credits activity points
+        only; the settlement score is read from the public on-chain <code>events</code> rows and is never incremented by a
+        request.
+      </p>
+
       <h2>If you choose to sign in</h2>
       <p>
         Optional, and only to carry your preferences between devices. The record is a wallet address and two settings:
