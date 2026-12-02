@@ -19,7 +19,7 @@ import {
   type SeasonRecord,
 } from "@/lib/arena-social";
 
-type TabId = "solo" | "class" | "guild" | "all-time";
+export type TabId = "solo" | "class" | "guild" | "all-time";
 
 const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: "solo", label: "solo" },
@@ -120,13 +120,16 @@ export function ArenaSocial({
   currentSeasonId,
   unavailable,
   reason,
+  initialTab = "solo",
 }: {
   seasons: SeasonRecord[];
   currentSeasonId: string;
   unavailable: boolean;
   reason: string | null;
+  /** Server render defaults to solo; a test can render each tab without a browser. */
+  initialTab?: TabId;
 }) {
-  const [tab, setTab] = useState<TabId>("solo");
+  const [tab, setTab] = useState<TabId>(initialTab);
   const state: ArenaSocialState = { seasons };
   const current = seasonById(state, currentSeasonId);
   const solo = soloLadder(current);

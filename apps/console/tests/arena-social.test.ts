@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+
+import { ArenaSocial, type TabId } from "@/components/arena/ArenaSocialPanels";
 
 import {
   ARENA_BOUNTIES,
@@ -149,6 +153,54 @@ describe("the current season", () => {
   it("uses the latest record whose start is not in the future", () => {
     expect(currentSeasonId(records(), "2026-12-15")).toBe("season-1");
     expect(currentSeasonId(records(), "2027-01-15")).toBe("season-2");
+  });
+});
+
+describe("the social section renders", () => {
+  function render(tab: TabId): string {
+    return renderToStaticMarkup(
+      createElement(ArenaSocial, {
+        seasons: records(),
+        currentSeasonId: "season-1",
+        unavailable: false,
+        reason: null,
+        initialTab: tab,
+      }),
+    );
+  }
+
+  it("renders the solo ladder and every tab control", () => {
+    const html = render("solo");
+    expect(html).toContain("mira");
+    expect(html).toContain("grace");
+    for (const label of ["solo", "class", "guild", "all-time"]) expect(html).toContain(`>${label}<`);
+  });
+
+  it("renders all four class ladders with their rows", () => {
+    const html = render("class");
+    for (const label of ["Prober", "Settler", "Cartographer", "Fixer"]) expect(html).toContain(label);
+    expect(html).toContain("ada");
+    expect(html).toContain("mira");
+  });
+
+  it("renders the guild ladder on the sum of members' points", () => {
+    const html = render("guild");
+    expect(html).toContain("maps");
+    expect(html).toContain("35 pts");
+    expect(html).toContain("2 members");
+  });
+
+  it("renders the all-time ladder from archived and current seasons", () => {
+    const html = render("all-time");
+    expect(html).toContain("122 pts");
+    expect(html).toContain("ada");
+  });
+
+  it("renders no payout-shaped word in any tab", () => {
+    const forbidden = /\b(payout|prize|withdraw|airdrop|privateKey|mnemonic|seedPhrase|payTo|amountUsd|wallet)\b/i;
+    for (const tab of ["solo", "class", "guild", "all-time"] as const) {
+      expect(render(tab), tab).not.toMatch(forbidden);
+    }
   });
 });
 
