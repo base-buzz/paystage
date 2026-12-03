@@ -74,17 +74,23 @@ const DECIMAL_RE = /^\d+(\.\d{1,6})?$/;
 export function usdcToAtomic(value: string): bigint | null {
   const text = String(value).trim();
   if (!DECIMAL_RE.test(text)) return null;
-  const [whole, fraction = ""] = text.split(".");
+  const [whole = "0", fraction = ""] = text.split(".");
   return BigInt(whole) * 1_000_000n + BigInt(fraction.padEnd(6, "0"));
 }
 
-/** Atomic USDC → a dollar string a refusal can quote, e.g. 30000n → "$0.03". */
-export function atomicUsdcLabel(atomic: string): string {
-  if (!/^\d+$/.test(atomic)) return "$?";
+/** Atomic USDC → a decimal dollar string, e.g. 30000n → "0.03". */
+export function atomicUsdcDecimal(atomic: string): string {
+  if (!/^\d+$/.test(atomic)) return "?";
   const value = BigInt(atomic);
   const whole = value / 1_000_000n;
   const fraction = (value % 1_000_000n).toString().padStart(6, "0").replace(/0+$/, "");
-  return fraction ? `$${whole}.${fraction}` : `$${whole}`;
+  return fraction ? `${whole}.${fraction}` : String(whole);
+}
+
+/** The same value with a leading `$`, for a sentence a person reads. */
+export function atomicUsdcLabel(atomic: string): string {
+  const decimal = atomicUsdcDecimal(atomic);
+  return decimal === "?" ? "$?" : `$${decimal}`;
 }
 
 function normaliseMerchant(value: string): string {
@@ -106,7 +112,6 @@ export function evaluatePassCall(input: {
   merchant: string;
   path: string;
   amountAtomic: string;
-  prices: Intel402PassPrices;
   now: Date;
 }): PassCallDecision {
   const { lookup, passId, merchant, path, now } = input;
@@ -173,7 +178,8 @@ export function evaluatePassCall(input: {
   }
 
   const cap = usdcToAtomic(pass.maxPerCallUsdc);
-  const amount = usdcToAtomic(input.amountAtomic);
+  // The route table already holds atomic units; the pass row holds a decimal string.
+  const amount = /^\d+$/.test(input.amountAtomic) ? BigInt(input.amountAtomic) : null;
   if (cap === null || amount === null) {
     return {
       allowed: false,
@@ -190,10 +196,10 @@ export function evaluatePassCall(input: {
       allowed: false,
       status: 403,
       error: "pass_cap_exceeded",
-      reason: `the ${path} route costs ${atomicUsdcLabel(input.amountAtomic)}, which is over this pass's ${atomicUsdcLabel(pass.maxPerCallUsdc)} per-purchase cap; no call was authorised.`,
+      reason: `the ${path} route costs ${atomicUsdcLabel(input.amountAtomic)}, which is over this pass's $${pass.maxPerCallUsdc} per-purchase cap; no call was authorised.`,
       passId: pass.id,
       capUsdc: pass.maxPerCallUsdc,
-      amountUsdc: input.amountAtomic,
+      amountUsdc: atomicUsdcDecimal(input.amountAtomic),
       merchant,
     };
   }
@@ -203,7 +209,7 @@ export function evaluatePassCall(input: {
     authorisation: {
       passId: pass.id,
       capUsdc: pass.maxPerCallUsdc,
-      amountUsdc: input.amountAtomic,
+      amountUsdc: atomicUsdcDecimal(input.amountAtomic),
       merchant,
     },
   };
@@ -376,7 +382,6 @@ export function intel402PassMiddleware(options: Intel402PassOptions): Middleware
       merchant,
       path: c.req.path,
       amountAtomic: options.prices[route],
-      prices: options.prices,
       now: now(),
     });
 
