@@ -140,6 +140,21 @@ describe("intel402 pass-authorised call", () => {
     expect(body.reason).toContain("cannot authorise a call");
   });
 
+  it("refuses an unreadable expiry instead of treating the pass as live", async () => {
+    const store = sourceFor([pass({ expiresAt: "not-a-date" })]);
+    const { app } = appWith(store);
+
+    const res = await app.request("/v1/intel402/seller?host=api.arkm.com", {
+      method: "POST",
+      headers: { [PASS_HEADER]: pass().id },
+    });
+
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as { error: string; reason: string };
+    expect(body.error).toBe("pass_malformed");
+    expect(body.reason).toContain("expiry this service cannot read");
+  });
+
   it("refuses a revoked pass before the handler runs", async () => {
     const store = sourceFor([pass({ revokedAt: "2026-12-01T00:00:00.000Z" })]);
     const { app } = appWith(store);

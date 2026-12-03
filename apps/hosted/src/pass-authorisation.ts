@@ -153,7 +153,18 @@ export function evaluatePassCall(input: {
     };
   }
 
-  if (Number.isFinite(Date.parse(pass.expiresAt)) && Date.parse(pass.expiresAt) <= now.getTime()) {
+  const expiresAt = Date.parse(pass.expiresAt);
+  if (!Number.isFinite(expiresAt)) {
+    return {
+      allowed: false,
+      status: 503,
+      error: "pass_malformed",
+      reason: `pass ${pass.id} has an expiry this service cannot read, so the call could not be authorised.`,
+      passId: pass.id,
+      merchant,
+    };
+  }
+  if (expiresAt <= now.getTime()) {
     return {
       allowed: false,
       status: 403,
@@ -245,7 +256,9 @@ function rowToPass(row: PassRow): PassRecord | null {
   const maxPerDayUsdc = stringField(row.max_per_day_usdc);
   const expiresAt = stringField(row.expires_at);
   const payees = Array.isArray(row.payees) ? row.payees.filter((entry): entry is string => typeof entry === "string") : null;
-  if (!id || !maxPerCallUsdc || !maxPerDayUsdc || !expiresAt || payees === null) return null;
+  if (!id || !maxPerCallUsdc || !maxPerDayUsdc || !expiresAt || !Number.isFinite(Date.parse(expiresAt)) || payees === null) {
+    return null;
+  }
   return {
     id,
     maxPerCallUsdc,
