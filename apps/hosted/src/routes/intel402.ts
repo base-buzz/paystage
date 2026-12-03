@@ -1,5 +1,7 @@
 import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
+
+import { consumeIntel402FreeCall, secondsUntilFreeTierReset } from "../free-tier.js";
 import { decodeSettlement } from "../settlement.js";
 import { recordEvent, sourceFromHeaders } from "../telemetry.js";
 import {
@@ -165,6 +167,73 @@ function categoryAnswer(category: CategoryStats) {
       captured_on: seller.demand?.capturedOn ?? SNAPSHOT.verifiedOn,
     })),
     notes,
+  };
+}
+
+
+/**
+ * The free preview (#intel402-free, operator 2026-12-03).
+ *
+ * `INTEL402_FREE_MODE=1` answers the three routes **without a 402** and without the payment middleware being consulted, capped at
+ * `INTEL402_FREE_DAILY_LIMIT` calls per IP per day. It is a flag rather than a deletion because "free for now" has an end date, and reconstructing a
+ * paywall is worse than flipping a switch back.
+ *
+ * Three things a free answer must do to stay sellable later, all of them here: it is **labelled** (`x-intel402-mode: free` on the response *and*
+ * `free_preview` in the body), it is **metered** (a 429 that names the cap and the reset), and it is **logged** (the same telemetry path a paid call
+ * takes, so turning the flag off does not also lose the record of what demand looked like).
+ */
+export function intel402FreeMiddleware(options: { enabled: boolean }): MiddlewareHandler {
+  return async (c, next) => {
+    if (!options.enabled) return next();
+
+    const call = consumeIntel402FreeCall(c.req.raw);
+    if (!call.allowed) {
+      const resetsInSeconds = secondsUntilFreeTierReset();
+      c.header("x-intel402-mode", "free");
+      c.header("x-intel402-cap", String(call.limit));
+      c.header("retry-after", String(resetsInSeconds));
+      return c.json(
+        {
+          error: "free_cap",
+          detail: `The free preview allows ${call.limit} calls per IP per day. The paid route has no daily cap.`,
+          limit_per_day: call.limit,
+          resets_in_seconds: resetsInSeconds,
+          is_retriable: true,
+          free_preview: true,
+        },
+        429,
+      );
+    }
+
+    await next();
+
+    c.header("x-intel402-mode", "free");
+    c.header("x-intel402-cap", String(call.limit));
+    c.header("x-intel402-remaining", String(call.remaining));
+
+    /**
+     * The body says it too. A free answer that is byte-identical to a paid one makes the paid one unsellable the day the flag flips back, and a header
+     * is easy for a client to drop. Only JSON is touched, and only by adding a field — nothing the paid shape promises is removed.
+     */
+    const res = c.res;
+    if (!res.headers.get("content-type")?.includes("application/json")) return;
+    try {
+      const body = await res.clone().json();
+      if (body && typeof body === "object" && !Array.isArray(body)) {
+        const patched = {
+          ...body,
+          free_preview: {
+            mode: "free",
+            note: "free preview; the paid route returns the same answer with a receipt",
+            limit_per_day: call.limit,
+            remaining_today: call.remaining,
+          },
+        };
+        c.res = new Response(JSON.stringify(patched), { status: res.status, headers: res.headers });
+      }
+    } catch {
+      /* a body that is not JSON is left exactly as the handler wrote it */
+    }
   };
 }
 

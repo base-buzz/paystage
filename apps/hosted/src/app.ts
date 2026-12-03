@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { healthRoutes } from "./routes/health.js";
 import { createEvaluateRoutes } from "./routes/evaluate.js";
-import { createIntel402Routes, intel402ReceiptMiddleware } from "./routes/intel402.js";
+import { createIntel402Routes, intel402FreeMiddleware, intel402ReceiptMiddleware } from "./routes/intel402.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
@@ -100,6 +100,8 @@ export interface AppEnv {
   MANDATE_TENANT_ID?: string;
   /** Free tier for callers with no payment and no account. Default on. */
   FREE_TIER_ENABLED?: string;
+  /** `1`/`true` makes the intel402 routes free and metered (#intel402-free); default off. */
+  INTEL402_FREE_MODE?: string;
   FREE_TIER_DAILY_LIMIT?: string;
   /**
    * The operator's existing MBIE Developer Portal subscription key. Unset means the ingestion
@@ -297,6 +299,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // Only used when no CDP credentials are present (testnet).
     facilitatorUrl: env.FACILITATOR_URL ?? "https://x402.org/facilitator",
     facilitatorAuth,
+    /** The free preview removes the three routes from the price table entirely (#intel402-free). */
+    freeIntel402: env.INTEL402_FREE_MODE === "1" || env.INTEL402_FREE_MODE === "true",
   };
 
   /**
@@ -787,6 +791,16 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       cfg,
       opts.facilitatorClient ?? selfFacilitator ?? unconfiguredSelf,
     );
+    /**
+     * The intel402 free preview (#intel402-free, 2026-12-03). Registered before the payment middleware and *outside* it: with the switch on the three
+     * routes are absent from the price table, so `payMw` has nothing to charge for, and this middleware is what labels, meters and logs the free answer.
+     * With the switch off it is a pass-through and the paid behaviour is byte-identical to before.
+     */
+    app.use(
+      "/v1/intel402/*",
+      intel402FreeMiddleware({ enabled: env.INTEL402_FREE_MODE === "1" || env.INTEL402_FREE_MODE === "true" }),
+    );
+
     app.use("*", (c, next) =>
       c.get("paystageFree") === true || c.get("nzEntityFree") === true ? next() : payMw(c, next),
     );

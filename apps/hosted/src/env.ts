@@ -7,6 +7,8 @@ export interface Bindings {
   /** Which build produced a verdict receipt. Unset = receipts say "unknown". */
   PAYSTAGE_SERVICE_VERSION?: string;
   FREE_TIER_ENABLED?: string;
+  /** `1`/`true` serves the intel402 routes free, capped per IP per day, labelled and logged (#intel402-free). */
+  INTEL402_FREE_MODE?: string;
   FREE_TIER_DAILY_LIMIT?: string;
   /** Per-payer daily cap on the paid path. Generous by design: it stops a runaway agent, not a customer. */
   PAID_QUOTA_DAILY_LIMIT?: string;

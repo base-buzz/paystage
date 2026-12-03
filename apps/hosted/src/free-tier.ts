@@ -30,6 +30,14 @@ const FREE_PATHS = new Set([
  * sharing one bucket with two different limits.
  */
 export const NZ_ENTITY_FREE_PATH = "/v1/nz/entity";
+/**
+ * intel402's free preview (#intel402-free, operator 2026-12-03): **20 calls/day per IP**, one switch, and the price comes back by flipping it.
+ *
+ * The cap is the point of the exercise and it is deliberately small: "free for now" without a per-IP ceiling is a way to have the catalogue and the RPC
+ * scraped by one client overnight. Twenty a day shows a buyer what the record looks like and does not fund their dataset.
+ */
+export const INTEL402_FREE_PATHS = ["/v1/intel402/seller", "/v1/intel402/category", "/v1/intel402/cost"];
+export const INTEL402_FREE_DAILY_LIMIT = 20;
 export const NZ_ENTITY_FREE_DAILY_LIMIT = 100;
 
 type Bucket = { day: number; used: number };
@@ -93,6 +101,13 @@ export function consumeNzEntityFreeCall(req: Request, cfg: FreeTierConfig = {}):
   const limit = cfg.dailyLimit ?? NZ_ENTITY_FREE_DAILY_LIMIT;
   if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
   return consumeAllowance(req, limit, "nz-entity");
+}
+
+/** The intel402 allowance. One bucket for all three routes: a caller who has spent the day's twenty does not get sixty. */
+export function consumeIntel402FreeCall(req: Request, cfg: FreeTierConfig = {}): FreeTierCall {
+  const limit = cfg.dailyLimit ?? INTEL402_FREE_DAILY_LIMIT;
+  if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
+  return consumeAllowance(req, limit, "intel402");
 }
 
 /** Seconds until the per-instance daily allowance resets at 00:00 UTC. */
