@@ -90,8 +90,11 @@ category `uncertain` (kept distinct from `other`).
   `reviewedBy: null` and `reviewStatus: "unreviewed (reviewer unavailable)"` for that batch. The
   findings note counts these separately from "reviewed and kept".
 
-**Review trigger:** every `low` or `uncertain` seller, plus any `medium` the triage itself flags
-as ambiguous. The note reports: sent to review, changed, kept, and still uncertain.
+**Review trigger:** every `low` or `uncertain` seller that has usable evidence, and — as a
+stronger check — every seller with usable evidence, because a confident first pass can be
+confidently wrong. A 404/error page or a title with no product description is not usable
+evidence and cannot be promoted by either model. The note reports: sent to review, changed,
+kept, and still uncertain.
 
 ## Outputs
 
