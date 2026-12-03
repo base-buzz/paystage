@@ -84,7 +84,16 @@ if (args.includes("--release")) {
    * same defect as a guard that refuses honest writes.
    */
   const foundingHolder = window.holder ?? window.owner ?? window.session ?? window.by;
-  if (foundingHolder !== me) {
+  /**
+   * **Compare identities the way they are written, not as strings.** `holder()` shortens a session id to `session-XXXXXXXX`, and a marker written by hand
+   * carries the full id — so the same session was refused release of its own window. Normalising both sides to the short form is the same fix as accepting
+   * both spellings, one layer down: a lock its opener cannot release is a guard that refuses honest work.
+   */
+  const same = (a, b) => {
+    const norm = (v) => String(v ?? "").replace(/^session-/, "").slice(0, 8);
+    return norm(a) !== "" && norm(a) === norm(b);
+  };
+  if (!same(foundingHolder, me)) {
     console.log(`merge-window: held by ${foundingHolder ?? "an unknown session"}; only its holder may release it (it expires on its own)`);
     process.exit(10);
   }
