@@ -11,7 +11,7 @@ import {
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
 import { readBoard, unavailableReason } from "@/lib/board";
-import { readSettlementsFeed } from "@/lib/settlements-rpc";
+import { readSettlementsFeedSnapshot } from "@/lib/settlements-rpc";
 import { SettlementsFeedSection } from "@/components/SettlementsFeedSection";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
 import { marketTabLabel } from "@/lib/listings";
@@ -48,7 +48,15 @@ export default async function BoardSiteHome({
 }: {
   searchParams: Promise<{ tab?: string | string[]; sort?: string | string[] }>;
 }) {
-  const [read, feed] = await Promise.all([readBoard(), readSettlementsFeed()]);
+  /**
+   * The root is served **without waiting on the RPC** (#board-hang, 2026-12-03).
+   *
+   * It used to `Promise.all([readBoard(), readSettlementsFeed()])`, and the feed walks an hour of blocks inside the request — eighteen chunks, each
+   * with its own timeout. Together they outran the platform, Cloudflare answered nothing, and `402board.com/` hung with zero bytes while `/about` and
+   * `/sellers` were fine. The board is the page; the feed is a section on it, and a section must never be able to take the page down.
+   */
+  const read = await readBoard();
+  const feed = readSettlementsFeedSnapshot();
   const params = await searchParams;
   const tab = params.tab === "probe" ? "probe" : "market";
   /** The second order (#609): networks accepted. A query parameter, so the default ranking stays the one a link shows by default. */

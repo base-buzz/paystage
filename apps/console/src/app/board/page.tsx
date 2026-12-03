@@ -4,7 +4,7 @@ import "../landing.css";
 import "./board.css";
 import { BoardRefresh } from "@/components/BoardRefresh";
 import { readBoard, unavailableReason } from "@/lib/board";
-import { readSettlementsFeed } from "@/lib/settlements-rpc";
+import { readSettlementsFeedSnapshot } from "@/lib/settlements-rpc";
 import { SettlementsFeedSection } from "@/components/SettlementsFeedSection";
 import { SiweStub } from "@/components/SiweStub";
 import {
@@ -432,7 +432,12 @@ function MethodFooter() {
 }
 
 export default async function BoardPage() {
-  const [read, feed] = await Promise.all([readBoard(), readSettlementsFeed()]);
+  /**
+   * Same rule as 402board's root (#board-hang): the page renders from the committed snapshot and never waits on an RPC walk inside the request.
+   * A feed section must not be able to turn a page into a hang with no error.
+   */
+  const read = await readBoard();
+  const feed = readSettlementsFeedSnapshot();
 
   if (!read.ok) {
     return (
