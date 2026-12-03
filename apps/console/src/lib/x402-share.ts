@@ -258,7 +258,7 @@ export function formatSharePercent(share: number): string {
   const percent = share * 100;
   if (percent === 0) return "0%";
   if (percent >= 1) return `${percent.toFixed(1)}%`;
-  if (percent >= 0.01) return `${percent.toFixed(2)}%`;
+  if (percent >= 0.01) return `${trimPercent(percent.toFixed(3))}%`;
   const decimals = Math.min(10, Math.max(2, -Math.floor(Math.log10(percent)) + 2));
   return `${trimPercent(percent.toFixed(decimals))}%`;
 }

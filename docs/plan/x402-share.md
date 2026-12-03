@@ -97,3 +97,24 @@ measured — no number is invented and no assumed block count is substituted for
    the coverage label.
 
 No payment path, no wallet, no key, no secret; `eth_getLogs` and `eth_getBlockByNumber` only.
+
+## Measured result (2026-12-03)
+
+Both hours completed on `base-rpc.publicnode.com` in 18 chunks each, no failed chunk. The
+measured block time was 0.200 s, so each hour is 18,000 blocks.
+
+| window (UTC) | blocks | USDC transfers | to a known payTo | share by count | value | share by value |
+|---|---|---|---:|---:|---:|---:|
+| A 14:00–15:00 | 65,580,122–65,598,121 | 294,168 | 515 | 0.1751% (95% 0.161–0.191) | $130.63 of $3,645,345,307.28 | 0.00000358% (95% 0.00000021–0.0000106) |
+| B 13:00–14:00 | 65,562,122–65,580,121 | 255,009 | 111 | 0.0435% (95% 0.0361–0.0524) | $36.24 of $2,519,139,705.99 | 0.00000144% (95% 0.00000013–0.00000401) |
+
+Window A saw 22,241 distinct recipient addresses, 32 of them known payTo addresses. The value
+share is dominated by a handful of large non-x402 transfers (single blocks moved $200m+), so
+its interval is wide relative to the point estimate; the bootstrap is the right shape for it.
+
+**The second measurement does not reproduce the count share.** Window B's 0.0435% is below
+window A's 95% interval (0.161–0.191%), about 4× fewer known transfers per USDC transfer. The
+value share does fall inside window A's interval. Both windows are published with the
+discrepancy; no hour was chosen for looking steadier, and no window was lengthened after seeing
+the result. A one-hour count share is volatile at this scale — 515 versus 111 known transfers —
+and the page says so.
