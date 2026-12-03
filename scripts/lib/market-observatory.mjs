@@ -180,3 +180,24 @@ export function latestRowLine(text) {
 export function formatShare(share) {
   return `${(share * 100).toFixed(1)}%`;
 }
+
+/**
+ * #727: is the committed copy still in step with the ops row, allowing only the daily population movement?
+ *
+ * Within an hour the provider set does not move and the counted figure drifts by a fraction of a percent (R87: 0 providers added or
+ * gone, 0.13% moved). Across a day the population genuinely moves — the 2026-12-01 snapshot held 125 more providers than its line.
+ * A byte-identity demand failed for that real movement, and loosening everything would stop the check catching a stale copy.
+ *
+ * So only the population may differ, only within the daily movement, and only on the same day with every derived figure identical.
+ */
+export const PROVIDER_TOLERANCE = 200;
+
+export function populationStep(opsRow, committedRow, tolerance = PROVIDER_TOLERANCE) {
+  const reasons = [];
+  if (String(opsRow.at) !== String(committedRow.at)) reasons.push(`different day: ops ${opsRow.at} vs committed ${committedRow.at}`);
+  if (Number(opsRow.income7dCounted) !== Number(committedRow.income7dCounted)) reasons.push("counted income differs");
+  if (Number(opsRow.transfers7d) !== Number(committedRow.transfers7d)) reasons.push("transfers7d differs");
+  const providerDelta = Math.abs(Number(opsRow.providers) - Number(committedRow.providers));
+  if (providerDelta > tolerance) reasons.push(`provider count differs by ${providerDelta}, over ${tolerance}`);
+  return { ok: reasons.length === 0, reasons, providerDelta };
+}

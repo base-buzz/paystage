@@ -1,6 +1,9 @@
 import type { CSSProperties } from "react";
 import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
 import { population, populationSentence, rankingUnitSentence } from "@/lib/population";
+
+/** Mirrors the tolerance in `scripts/lib/market-observatory.mjs`, where the reason for it is written down (#727). */
+const PROVIDER_TOLERANCE = 200;
 import {
   ORGANIC_DEFINITION,
   REPORTED_DEFINITION,
@@ -106,6 +109,14 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
           </p>
         </div>
       </div>
+      <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.8 }} data-market-stability>
+        <strong>What moves, and over what window.</strong> Over an hour the provider set does not move and the counted total moves about{" "}
+        <strong>0.13%</strong> — two fetches an hour apart on 2026-12-03 found no provider added or gone. Across a day the population does
+        move: the 2026-12-01 snapshot held <strong>125 more providers</strong> than its own series line. So every figure here is quoted with
+        the population it was measured over — <strong>{figures.coverage.providersInCapture.toLocaleString("en-US")} providers</strong> in this
+        capture — and the re-derivation check tolerates a provider movement of up to {PROVIDER_TOLERANCE} on the same day while demanding
+        that every derived figure match exactly.
+      </p>
       <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.85 }}>
         <strong>Population, counted three ways:</strong> {populationSentence(pop)}. {rankingUnitSentence(pop)}
       </p>

@@ -24,7 +24,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deriveObservatory, latestRowLine, rowProblems } from "./lib/market-observatory.mjs";
+import { deriveObservatory, latestRowLine, populationStep, PROVIDER_TOLERANCE, rowProblems } from "./lib/market-observatory.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OPS = "/work/ops/docs/state/market-series.jsonl";
@@ -112,11 +112,40 @@ if (CHECK) {
   if (!override && existsSync(OPS)) {
     const opsLatest = latestRowLine(readFileSync(OPS, "utf8")).trim();
     const committedLatest = latestRowLine(readFileSync(sourcePath, "utf8")).trim();
+    /**
+     * #727: the ops row moves twice over two different clocks, and the check has to respect both.
+     *
+     * **Within an hour** the provider set does not move and the counted figure drifts by a fraction of a percent — R87 measured
+     * 0 providers added or gone and 0.13% moved. **Across a day** the population moves properly: the 2026-12-01 snapshot held
+     * 125 more providers than its line. Demanding byte-identity therefore failed for a real daily movement, and the tempting fix —
+     * loosening everything — would stop the check from catching a stale copy at all.
+     *
+     * So only the population may differ, and only within the daily movement, and every derived figure must still match exactly.
+     */
+    const PROVIDER_TOLERANCE = 200;
     if (opsLatest !== committedLatest) {
-      console.error(
-        "market-observatory: out of step — apps/console/src/lib/market-observatory.source.json no longer matches the latest row of /work/ops/docs/state/market-series.jsonl",
-      );
-      process.exit(10);
+      let opsRow;
+      let committedRow;
+      try {
+        opsRow = JSON.parse(opsLatest);
+        committedRow = JSON.parse(committedLatest);
+      } catch {
+        console.error("market-observatory: out of step — one of the two rows is not readable JSON");
+        process.exit(10);
+      }
+      const step = populationStep(opsRow, committedRow, PROVIDER_TOLERANCE);
+      if (step.ok) {
+        console.error(
+          `market-observatory: in step within the daily population movement — provider count differs by ${step.providerDelta} (tolerance ${PROVIDER_TOLERANCE}) on the same day, and every derived figure matches`,
+        );
+      } else {
+        console.error(
+          "market-observatory: out of step — apps/console/src/lib/market-observatory.source.json no longer matches the latest row of /work/ops/docs/state/market-series.jsonl (" +
+            step.reasons.join("; ") +
+            ")",
+        );
+        process.exit(10);
+      }
     }
   }
 

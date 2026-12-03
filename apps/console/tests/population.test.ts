@@ -40,3 +40,14 @@ describe("the three population figures", () => {
     expect(html).toContain("not wallets");
   });
 });
+
+describe("#727 the two windows and the population beside a total", () => {
+  it("states the intra-hour stability, the daily movement and the provider population", () => {
+    const html = renderToStaticMarkup(createElement(MarketObservatoryPanel, {}));
+    expect(html).toContain("What moves, and over what window");
+    expect(html).toMatch(/0\.13%/);
+    expect(html).toMatch(/125 more providers/);
+    expect(html).toMatch(/providers<\/strong> in this\s+capture|providers in this/);
+    expect(html).toContain("tolerates a provider movement of up to");
+  });
+});

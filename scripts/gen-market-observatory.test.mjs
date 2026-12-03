@@ -136,3 +136,13 @@ test("latestRowLine picks the newest row of an append-only series, not the whole
   assert.equal(latestRowLine(""), "");
   assert.equal(latestRowLine(undefined), "");
 });
+
+test("#727: the population may move within the daily tolerance, nothing else may", async () => {
+  const { populationStep } = await import("./lib/market-observatory.mjs");
+  const base = { at: "2026-12-03", providers: 5048, income7dCounted: 664269, transfers7d: 4446600 };
+  assert.equal(populationStep(base, { ...base, providers: 5110 }).ok, true, "a provider move inside 200 is the daily movement, not drift");
+  assert.equal(populationStep(base, { ...base, providers: 5600 }).ok, false, "a move over 200 is drift");
+  assert.equal(populationStep(base, { ...base, income7dCounted: 1 }).ok, false, "the counted figure may not differ at all");
+  assert.equal(populationStep(base, { ...base, transfers7d: 1 }).ok, false, "transfers may not differ at all");
+  assert.equal(populationStep(base, { ...base, at: "2026-12-02" }).ok, false, "a different day is not a population movement");
+});
