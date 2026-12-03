@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "note": "Scored public data sources for #685. A source is described as publicly redistributable only when the reuse sentence, its URL and the read date are all stored. Unknown resale, unknown history and a key-gated route are first-class answers, never filled in.",
- "generatedAt": "2026-12-03T17:24:59.575Z",
+ "generatedAt": "2026-12-03T17:25:26.658Z",
  "readAt": "2026-12-03",
  "method": "one bounded HTTPS GET per source page (20 s timeout, identifying UA, no key/login/captcha) plus robots.txt per host; licence and history sentences extracted verbatim from the fetched text; four buyer-value axes recomputed with harvest-seeds scoreCandidate(); history and effort scored from the bands below",
  "rubric": {
@@ -93,6 +93,7 @@
    "rule": "highest rankScore among rows whose probe was ok, whose resale is not unknown, whose effort is estimated, which are not personal data, and whose publisher is national or international rather than a single local authority; one row per publisher. History depth is scored in the rank and written up for each of the ten, including when the source states none",
    "scope": "publisherScope() reads the catalogue's organisation field; a local authority is sub-national and a national agency or international body is not",
    "why": "the four axes price how wrappable a source is, not how many buyers it has; the scope rule keeps a one-council dataset from displacing a national register, and it is mechanical so two runs agree",
+   "superseded": "a row whose own title or description says superseded/deprecated/withdrawn is excluded from the top ten: a withdrawn dataset cannot be a product",
    "residualRisk": "a national dataset published by a local authority is labelled sub-national and cannot enter the top ten"
   }
  },
@@ -125,7 +126,7 @@
  "topTen": [
   "worldbank-wdi",
   "ckan-data-govt-nz-dog-control-statistics",
-  "ckan-data-govt-nz-gea-nz-government-business-capabilities",
+  "ckan-data-govt-nz-geanz-common-business-capabilities-model",
   "uspto-bulk",
   "ckan-data-govt-nz-allocated-water-take-seasonal-water-allocation",
   "ckan-data-gov-ie-securities-issues-of-irish-companies",
@@ -147,6 +148,7 @@
   "historyStated": 17,
   "effortEstimated": 146,
   "personalData": 0,
+  "superseded": 1,
   "robotsDisallowed": 14,
   "scope": {
    "national": 80,
@@ -228,6 +230,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -337,6 +340,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -444,6 +448,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -551,6 +556,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -659,6 +665,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": true,
    "scope": "national",
    "signals": {
     "formats": [
@@ -770,6 +777,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -881,6 +889,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -996,6 +1005,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -1120,6 +1130,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -1244,6 +1255,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -1364,6 +1376,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -1479,6 +1492,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -1596,6 +1610,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -1713,6 +1728,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -1832,6 +1848,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -1952,6 +1969,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -2067,6 +2085,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -2177,6 +2196,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -2282,6 +2302,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -2393,6 +2414,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -2509,6 +2531,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -2621,6 +2644,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -2736,6 +2760,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -2856,6 +2881,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -2966,6 +2992,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -3070,6 +3097,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -3174,6 +3202,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -3278,6 +3307,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -3382,6 +3412,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -3486,6 +3517,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -3592,6 +3624,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -3701,6 +3734,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -3813,6 +3847,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -3926,6 +3961,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -4033,6 +4069,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -4140,6 +4177,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -4251,6 +4289,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -4362,6 +4401,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -4473,6 +4513,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -4587,6 +4628,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -4699,6 +4741,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -4811,6 +4854,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -4923,6 +4967,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -5034,6 +5079,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -5147,6 +5193,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -5258,6 +5305,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -5371,6 +5419,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -5486,6 +5535,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -5601,6 +5651,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -5716,6 +5767,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -5831,6 +5883,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -5946,6 +5999,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -6065,6 +6119,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -6189,6 +6244,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -6312,6 +6368,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -6431,6 +6488,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -6546,6 +6604,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -6661,6 +6720,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -6776,6 +6836,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -6891,6 +6952,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -7006,6 +7068,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -7121,6 +7184,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -7236,6 +7300,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -7351,6 +7416,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -7466,6 +7532,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -7581,6 +7648,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -7696,6 +7764,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -7811,6 +7880,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -7926,6 +7996,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -8038,6 +8109,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -8145,6 +8217,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -8250,6 +8323,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -8358,6 +8432,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -8470,6 +8545,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -8578,6 +8654,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -8682,6 +8759,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -8786,6 +8864,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -8890,6 +8969,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -8996,6 +9076,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -9104,6 +9185,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -9210,6 +9292,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -9321,6 +9404,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -9434,6 +9518,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -9542,6 +9627,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -9648,6 +9734,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -9752,6 +9839,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -9861,6 +9949,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -9965,6 +10054,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -10072,6 +10162,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -10182,6 +10273,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -10294,6 +10386,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -10404,6 +10497,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -10510,6 +10604,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -10617,6 +10712,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -10728,6 +10824,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -10843,6 +10940,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -10959,6 +11057,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -11075,6 +11174,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -11190,6 +11290,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -11305,6 +11406,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -11417,6 +11519,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -11523,6 +11626,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -11629,6 +11733,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -11735,6 +11840,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -11837,6 +11943,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -11940,6 +12047,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -12047,6 +12155,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -12155,6 +12264,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -12266,6 +12376,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -12377,6 +12488,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -12491,6 +12603,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -12613,6 +12726,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -12732,6 +12846,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -12847,6 +12962,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -12962,6 +13078,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -13077,6 +13194,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -13192,6 +13310,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -13304,6 +13423,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -13407,6 +13527,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -13513,6 +13634,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -13617,6 +13739,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -13721,6 +13844,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -13825,6 +13949,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -13928,6 +14053,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -14033,6 +14159,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -14139,6 +14266,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -14244,6 +14372,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -14349,6 +14478,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -14454,6 +14584,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -14558,6 +14689,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -14663,6 +14795,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -14767,6 +14900,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [],
@@ -14867,6 +15001,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -14967,6 +15102,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [],
@@ -15067,6 +15203,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "sub-national",
    "signals": {
     "formats": [
@@ -15169,6 +15306,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -15273,6 +15411,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -15375,6 +15514,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -15477,6 +15617,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -15579,6 +15720,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -15681,6 +15823,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -15783,6 +15926,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -15886,6 +16030,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -15989,6 +16134,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -16091,6 +16237,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -16194,6 +16341,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [
@@ -16297,6 +16445,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -16402,6 +16551,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -16505,6 +16655,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "national",
    "signals": {
     "formats": [
@@ -16607,6 +16758,7 @@
     "present": false,
     "matched": null
    },
+   "superseded": false,
    "scope": "international",
    "signals": {
     "formats": [

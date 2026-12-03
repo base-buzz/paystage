@@ -171,6 +171,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    "check-alpha-manifest.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",
@@ -229,6 +230,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        thing that notices a renamed page, a dead nav link or a priced page that lost the
        "not yet live" sentence. Static files only, no network. */
     "check-intel402-site.mjs",
+    /* #685: the alpha manifest must stay evidence. 150 rows, access/resale/history/effort on every
+       row, and no row presented as publicly redistributable without its sentence, URL and date.
+       Offline, and it negates its own rules on a copy of the committed payload. */
+    "check-alpha-manifest.mjs",
   ]) {
     const [script, ...scriptArgs] = cheap.split(" ");
     /**
@@ -261,6 +266,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #678: the seed classifier is the thing that decides what gets filed. Its fixtures pin the two failure
      modes (resale forbidden, personal data) and the "unknown resale can never be filed" rule, offline. */
   runFast("test scripts/harvest-seeds", "node", ["--test", "scripts/harvest-seeds.test.mjs"], ROOT);
+  /* #685: the two new axes, the 10:1 combination bound, the resale rules and the manifest guard's
+     negative cases — fixtures only, no network. */
+  runFast("test scripts/alpha-manifest", "node", ["--test", "scripts/alpha-manifest.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).
@@ -493,6 +501,7 @@ try {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    "check-alpha-manifest.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",

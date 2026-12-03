@@ -337,6 +337,7 @@ async function probe(candidate, { readAt = READ_AT } = {}) {
     history: { stated: false, earliestYear: null, latestYear: null, years: null, asStated: null, sourceUrl: null, readAt: null, score: 0, band: "no history statement found" },
     effort: { hours: null, score: 0, basis: null, kind: null, reason: null },
     personalData: { present: false, matched: null },
+    superseded: false,
     scope: candidate.curated ? (INTERNATIONAL_CURATED.has(candidate.curated.id) ? "international" : "national") : publisherScope(candidate.org),
     signals: { formats: [], ageDays: null, datastore: false, licence: "" },
     score: null,
@@ -442,6 +443,8 @@ async function probe(candidate, { readAt = READ_AT } = {}) {
 
   const personal = isPersonalData(`${candidate.name} ${candidate.what}`);
   base.personalData = personal;
+  // A dataset its own publisher has withdrawn cannot be a product: the catalogue says so.
+  base.superseded = /\b(?:superseded|deprecated|withdrawn|no longer (?:maintained|updated|available))\b/i.test(`${candidate.name} ${candidate.what}`);
 
   const four = scoreCandidate(base.signals);
   const historyScore = base.history.score ?? 0;
@@ -490,6 +493,7 @@ export function buildManifest({ rows, population, generatedAt, readAt, limit = n
       row.resale.status !== "unknown" &&
       !row.personalData.present &&
       Number.isFinite(row.effort.hours) &&
+      row.superseded !== true &&
       row.scope !== "sub-national",
   );
   // One row per publisher in the top ten: two views of the same register are one product.
@@ -538,6 +542,7 @@ export function buildManifest({ rows, population, generatedAt, readAt, limit = n
         rule: "highest rankScore among rows whose probe was ok, whose resale is not unknown, whose effort is estimated, which are not personal data, and whose publisher is national or international rather than a single local authority; one row per publisher. History depth is scored in the rank and written up for each of the ten, including when the source states none",
         scope: "publisherScope() reads the catalogue's organisation field; a local authority is sub-national and a national agency or international body is not",
         why: "the four axes price how wrappable a source is, not how many buyers it has; the scope rule keeps a one-council dataset from displacing a national register, and it is mechanical so two runs agree",
+        superseded: "a row whose own title or description says superseded/deprecated/withdrawn is excluded from the top ten: a withdrawn dataset cannot be a product",
         residualRisk: "a national dataset published by a local authority is labelled sub-national and cannot enter the top ten",
       },
     },
@@ -561,6 +566,7 @@ export function buildManifest({ rows, population, generatedAt, readAt, limit = n
       historyStated: rows.filter((row) => row.history.stated).length,
       effortEstimated: rows.filter((row) => Number.isFinite(row.effort.hours)).length,
       personalData: rows.filter((row) => row.personalData.present).length,
+      superseded: rows.filter((row) => row.superseded === true).length,
       robotsDisallowed: rows.filter((row) => row.robots.status === "disallowed").length,
       scope: {
         national: rows.filter((row) => row.scope === "national").length,
@@ -628,6 +634,7 @@ export function check(payload) {
       if (row.resale.status === "unknown") problems.push(`${id}: in the top ten with unknown resale`);
       if (row.personalData.present) problems.push(`${id}: personal data in the top ten`);
       if (!["national", "international"].includes(row.scope)) problems.push(`${id}: sub-national source in the top ten`);
+      if (row.superseded === true) problems.push(`${id}: superseded source in the top ten`);
       if (!row.history.stated && row.history.score !== 0) problems.push(`${id}: unstated history must score 0`);
     }
   }
@@ -719,6 +726,7 @@ async function main() {
     history: { stated: false, earliestYear: null, latestYear: null, years: null, asStated: null, score: 0, band: "unprobed" },
     effort: { hours: null, score: 0, basis: "unprobed", kind: null },
     personalData: { present: false, matched: null },
+    superseded: false,
     scope: candidate.curated ? (INTERNATIONAL_CURATED.has(candidate.curated.id) ? "international" : "national") : publisherScope(candidate.org),
     signals: {},
     score: { buyerValue: { total: 0 }, history: 0, effort: 0, rank: 0 },
