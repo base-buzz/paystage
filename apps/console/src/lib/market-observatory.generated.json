@@ -1,36 +1,36 @@
 {
   "schema": 1,
-  "at": "2026-12-02",
+  "at": "2026-12-03",
   "window": "7 days",
   "source": "https://logicnodes.io/v1/observatory/providers",
-  "providers": 4948,
-  "withTransfer": 3604,
-  "withTransferShare": 0.7283751010509296,
-  "top10Share": 0.6149187768106847,
+  "providers": 5007,
+  "withTransfer": 3708,
+  "withTransferShare": 0.7405632115038946,
+  "top10Share": 0.6286805649260109,
   "median": {
     "value": null,
     "reason": "the series records totals and a concentration share, not a percentile"
   },
   "income": {
-    "countedUsd": 448769,
-    "naiveUsd": 759071665,
-    "excludedUsd": 758622896,
+    "countedUsd": 644122,
+    "naiveUsd": 641858946,
+    "excludedUsd": 641214824,
     "unattributedUsd": 0,
     "residualReason": null,
     "excluded": [
       {
         "host": "api.cleave.fi",
-        "income7dUsd": 758622896
+        "income7dUsd": 641214824
       }
     ],
-    "outlierCutUsd": 576720,
+    "outlierCutUsd": 1414928,
     "rule": "A provider reporting more than 100× the median of the top 20 providers is an outlier: it stays displayed but is excluded from the 7-day income sum.",
     "definitions": {
       "transfers": "USDC transfers to payout addresses, all networks, not x402 calls",
       "income": "per payout address; shared addresses excluded from the count"
     }
   },
-  "generatedAt": "2026-12-02T00:36:41.600Z",
+  "generatedAt": "2026-12-03T05:03:51.864Z",
   "history": [
     {
       "at": "2026-11-30",
@@ -81,6 +81,25 @@
       ],
       "prices": {
         "pricedSellers": 4833,
+        "p50Usd": 0.005,
+        "p90Usd": 0.05
+      }
+    },
+    {
+      "at": "2026-12-03",
+      "window": "7 days",
+      "providers": 5007,
+      "withTransfer": 3708,
+      "incomeCountedUsd": 644122,
+      "incomeNaiveUsd": 641858946,
+      "excluded": [
+        {
+          "host": "api.cleave.fi",
+          "incomeUsd": 641214824
+        }
+      ],
+      "prices": {
+        "pricedSellers": 4892,
         "p50Usd": 0.005,
         "p90Usd": 0.05
       }
