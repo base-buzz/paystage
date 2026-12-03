@@ -19,13 +19,9 @@
        text-anchor="start" fill="#6F6A62">PER CALL</text>
   <text x="48" y="333" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.02em"
        text-anchor="start" fill="#12110F">$0.50</text>
-  <text x="285" y="304.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="19.5" font-weight="650" letter-spacing="0.14em"
-       text-anchor="start" fill="#6F6A62">WINDOW</text>
-  <text x="285" y="333" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.02em"
-       text-anchor="start" fill="#12110F">$20.00 per 24h</text>
-  <text x="525" y="304.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="19.5" font-weight="650" letter-spacing="0.14em"
+  <text x="390" y="304.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="19.5" font-weight="650" letter-spacing="0.14em"
        text-anchor="start" fill="#6F6A62">EXPIRES</text>
-  <text x="525" y="333" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.02em"
+  <text x="390" y="333" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.02em"
        text-anchor="start" fill="#12110F">31 Jan 2027</text>
   <rect x="48" y="355.5" width="654" height="1.35" fill="#D9D3C6"/>
 

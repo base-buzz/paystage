@@ -135,7 +135,9 @@ export function tintFor(name) {
 /**
  * The certificate face (#pass-redesign, operator-approved 2026-12-03).
  *
- * Five fields and no more — **limit, remaining today, per-call, expires, serial**. At Wallet's rendered size a denser card is unreadable in a
+ * Five fields and no more — **limit, remaining today, per-call, expires, serial** — and the drawing shows exactly those five. `WINDOW` is
+ * deliberately absent: a mock that shows six fields while the phone shows five is a picture of a pass that does not exist, which is the gap this
+ * project keeps having to remove. The window total lives on the back, beside the payees and the verify URL. At Wallet's rendered size a denser card is unreadable in a
  * queue, and the operator said so directly. The limit is the hero: `UP TO` in tiny mono caps above `$2.00` in large mono, with the ledger row
  * beneath it separated by hairlines, a serial at the foot, and the QR on plain white so it reads as a seal rather than decoration.
  *
@@ -200,10 +202,8 @@ export function passFaceSvg(face) {
   <rect x="${pad}" y="${ledgerRuleY}" width="${width - pad * 2}" height="${f(0.18)}" fill="${C_RULE}"/>
   ${mono(pad, ledgerLabelY, "PER CALL", f(2.6), "#6F6A62", 650, "0.14em")}
   ${mono(pad, ledgerValueY, face.limit, f(3.6), ink, 600, "0.02em")}
-  ${mono(width * 0.38, ledgerLabelY, "WINDOW", f(2.6), "#6F6A62", 650, "0.14em")}
-  ${mono(width * 0.38, ledgerValueY, face.window ? `${face.window.replace(/^per /, "")}` : `${face.windowAmount} `, f(3.6), ink, 600, "0.02em")}
-  ${mono(width * 0.70, ledgerLabelY, "EXPIRES", f(2.6), "#6F6A62", 650, "0.14em")}
-  ${mono(width * 0.70, ledgerValueY, face.expiry, f(3.6), ink, 600, "0.02em")}
+  ${mono(width * 0.52, ledgerLabelY, "EXPIRES", f(2.6), "#6F6A62", 650, "0.14em")}
+  ${mono(width * 0.52, ledgerValueY, face.expiry, f(3.6), ink, 600, "0.02em")}
   <rect x="${pad}" y="${f(47.4)}" width="${width - pad * 2}" height="${f(0.18)}" fill="${C_RULE}"/>
 
   ${mono(pad, f(53.0), "REMAINING TODAY", f(2.6), "#6F6A62", 650, "0.14em")}
