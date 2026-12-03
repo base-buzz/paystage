@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   ARENA_BOUNTIES,
   ARENA_CLASSES,
+  JOIN_NOTICE,
   SOCIAL_RULE,
   allTimeLadder,
   classLabel,
@@ -154,6 +155,11 @@ export function ArenaSocial({
         </div>
         <span className="arena-chip arena-chip-season">{seasonLabel} · points</span>
       </div>
+
+      {/* #715: the join is stated, not implied. There is no public write path, so the page says so. */}
+      <p className="arena-social-note arena-social-join" role="note" data-arena-join-notice>
+        {JOIN_NOTICE}
+      </p>
 
       <div className="arena-social-tabs" role="tablist" aria-label="Social ladders">
         {TABS.map((entry) => (

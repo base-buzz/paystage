@@ -9,6 +9,7 @@ import { ArenaSocial, type TabId } from "@/components/arena/ArenaSocialPanels";
 import {
   ARENA_BOUNTIES,
   ARENA_CLASSES,
+  JOIN_NOTICE,
   allTimeLadder,
   buildSeasonRecords,
   classLadders,
@@ -156,6 +157,54 @@ describe("the current season", () => {
   });
 });
 
+/**
+ * #715: the row asks for a rank that survives a reload and a season reset. The join itself is not shipped (the social
+ * section says so), so this proves the model for a player who *does* have credited beacon points: the same handle and
+ * the same rank after re-deriving, and after the current season closes and a new one opens empty.
+ */
+describe("a credited player's rank persists across a reload and a season reset", () => {
+  const RANK_ROWS = [
+    { player: "ada", day: "2026-12-02", points: 10 },
+    { player: "grace", day: "2026-12-02", points: 20 },
+    { player: "linus", day: "2026-12-02", points: 5 },
+  ];
+
+  it("keeps the same handle and rank after re-deriving the same rows (a reload)", () => {
+    const before: ArenaSocialState = { seasons: buildSeasonRecords(RANK_ROWS, ROSTER, WINDOWS) };
+    const reloaded: ArenaSocialState = { seasons: buildSeasonRecords(RANK_ROWS, ROSTER, WINDOWS) };
+    expect(allTimeLadder(reloaded)).toEqual(allTimeLadder(before));
+    expect(soloLadder(seasonById(reloaded, "season-1"))).toEqual(soloLadder(seasonById(before, "season-1")));
+  });
+
+  it("keeps ada's all-time rank after season 1 closes and a new season opens empty", () => {
+    const before: ArenaSocialState = { seasons: buildSeasonRecords(RANK_ROWS, ROSTER, WINDOWS) };
+    const rankBefore = soloLadder(seasonById(before, "season-1")).find((row) => row.handle === "ada")!.rank;
+
+    const next: SeasonRecord = {
+      id: "season-3",
+      name: "Season 3",
+      startsOn: "2027-02-01",
+      endsOn: null,
+      closed: false,
+      scores: [],
+    };
+    const after = resetSeason(before, next);
+    const ada = allTimeLadder(after).find((row) => row.handle === "ada");
+
+    expect(ada?.rank).toBe(rankBefore);
+    expect(ada?.points).toBe(10);
+    expect(soloLadder(seasonById(after, "season-3"))).toEqual([]);
+  });
+});
+
+describe("the join is stated, not implied", () => {
+  it("says plainly that joining is not open yet", () => {
+    expect(JOIN_NOTICE).toContain("Joining is not open yet");
+    expect(JOIN_NOTICE).toContain("signed daily beacon");
+    expect(JOIN_NOTICE).toContain("cannot enter one yet");
+  });
+});
+
 describe("the social section renders", () => {
   function render(tab: TabId): string {
     return renderToStaticMarkup(
@@ -174,6 +223,13 @@ describe("the social section renders", () => {
     expect(html).toContain("mira");
     expect(html).toContain("grace");
     for (const label of ["solo", "class", "guild", "all-time"]) expect(html).toContain(`>${label}<`);
+  });
+
+  it("prints the join notice above the tabs", () => {
+    const html = render("solo");
+    expect(html).toContain(JOIN_NOTICE);
+    expect(html.indexOf("data-arena-join-notice")).toBeGreaterThan(-1);
+    expect(html.indexOf("data-arena-join-notice")).toBeLessThan(html.indexOf('role="tablist"'));
   });
 
   it("renders all four class ladders with their rows", () => {

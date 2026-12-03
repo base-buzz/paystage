@@ -122,6 +122,23 @@ body {
   text-overflow: ellipsis;
 }
 
+/*
+ * #715: the purpose band. Copy, not a redesign — the page's existing panel tokens, 12px text and no new motion. It sits
+ * between the app bar and the grid so the answer to "what is this for" is the first sentence below the navigation.
+ */
+.arena-purpose {
+  padding: 10px 16px;
+  background: var(--arena-panel);
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-purpose-text {
+  margin: 0;
+  color: var(--arena-text-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .arena-header-right {
   display: flex;
   align-items: center;
@@ -870,6 +887,13 @@ body {
   margin: 0;
   font-size: 12px;
   color: var(--arena-text-3);
+}
+
+/* #715: the join notice is a statement, not a call to action — it needs its own line, not a button. */
+.arena-social-join {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--arena-border);
+  color: var(--arena-text-2);
 }
 
 .arena-social-tabs {
