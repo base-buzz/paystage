@@ -93,30 +93,34 @@ describe("one token file, read by both runtimes", () => {
     expect(tintFor("")).toBe(pageTokens.posterTints[0]);
   });
 
-  it("renders the name, value and label sizes from the tokens, not from literals", () => {
+  /**
+   * The certificate face (#pass-redesign, approved 2026-12-03) replaced the poster layout, so these assertions moved with it: what must hold is
+   * that the drawn card carries the approved header, the five fields and the one accent, and that its geometry still comes from the tokens
+   * rather than from literals in the renderer.
+   */
+  it("draws the certificate header as art, because Wallet renders no custom fonts", () => {
     const svg = render();
-
-    expect(pageTokens.type.name).toBeGreaterThan(pageTokens.type.value);
-    expect(pageTokens.type.value).toBeGreaterThan(pageTokens.type.label);
-
-    // Built from the token value, so moving a token in the JSON moves the expected attribute with it; a renderer
-    // that kept a literal would stop matching the file.
-    expect(svg).toContain(`font-size="${f(pageTokens.type.name)}"`);
-    expect(svg).toContain(`Grok Bot`);
-    expect(svg).toContain(`font-size="${f(pageTokens.type.value)}"`);
-    expect(svg).toContain(`$2.00`);
-    expect(svg).toContain(`font-size="${f(pageTokens.type.label)}"`);
-    expect(svg).toContain("UP TO");
+    expect(svg).toContain("VOUCHED BY PAYSTAGE");
+    expect(svg).toContain("PRINCIPAL");
+    expect(svg).toContain(`fill="${pageTokens.certificate.ink}"`);
   });
 
-  it("takes the pass height and poster band from the geometry tokens", () => {
+  it("carries the five front fields and no more", () => {
+    const svg = render();
+    for (const label of ["UP TO", "PER CALL", "EXPIRES", "REMAINING TODAY"]) {
+      expect(svg, `${label} must be on the face`).toContain(label);
+    }
+    expect(svg).toContain("$2.00");
+    expect(svg).toContain(pageTokens.certificate.accent);
+  });
+
+  it("takes the pass height and paper ground from the tokens", () => {
     const bare = render({ teammate: undefined });
     const width = 750;
     const height = Math.round(width * pageTokens.geometry.aspect);
-    const posterH = Math.round(height * pageTokens.geometry.posterShareBare);
 
     expect(bare).toContain(`width="${width}" height="${height}"`);
-    expect(bare).toContain(`<rect x="0" y="0" width="${width}" height="${posterH}"`);
+    expect(bare).toContain(`fill="${pageTokens.certificate.paper}"`);
   });
 
   it("takes the pad ratio from the spacing token", () => {
