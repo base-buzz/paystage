@@ -1,0 +1,822 @@
+{
+  "schemaVersion": 1,
+  "readAt": "2026-12-03",
+  "note": "Two populations of exactly 50 US states. URLs are data; `scripts/breadth-probe.mjs` records what each one actually returned. The NAUPA state page (https://unclaimed.org/reporting/<state>/) was the selection source for the unclaimed portals; the Secretary of State general entity search for the registries.",
+  "populations": [
+    {
+      "id": "unclaimed-property",
+      "label": "State unclaimed-property portals",
+      "denominator": 50,
+      "selectFrom": "https://unclaimed.org/reporting/",
+      "rows": [
+        {
+          "id": "up-alabama",
+          "state": "Alabama",
+          "name": "Alabama unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://alabama.findyourunclaimedproperty.com/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/alabama/, read 2026-12-03"
+        },
+        {
+          "id": "up-alaska",
+          "state": "Alaska",
+          "name": "Alaska unclaimed property",
+          "category": "unclaimed-property",
+          "url": "http://treasury.dor.alaska.gov/Unclaimed-Property.aspx",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/alaska/, read 2026-12-03"
+        },
+        {
+          "id": "up-arizona",
+          "state": "Arizona",
+          "name": "Arizona unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://azdor.gov/unclaimed-property",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/arizona/, read 2026-12-03"
+        },
+        {
+          "id": "up-arkansas",
+          "state": "Arkansas",
+          "name": "Arkansas unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://auditor.ar.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/arkansas/, read 2026-12-03"
+        },
+        {
+          "id": "up-california",
+          "state": "California",
+          "name": "California unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.sco.ca.gov/upd_msg.html",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/california/, read 2026-12-03"
+        },
+        {
+          "id": "up-colorado",
+          "state": "Colorado",
+          "name": "Colorado unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://colorado.findyourunclaimedproperty.com/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/colorado/, read 2026-12-03"
+        },
+        {
+          "id": "up-connecticut",
+          "state": "Connecticut",
+          "name": "Connecticut unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://ctbiglist.com",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/connecticut/, read 2026-12-03"
+        },
+        {
+          "id": "up-delaware",
+          "state": "Delaware",
+          "name": "Delaware unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://unclaimedproperty.delaware.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/delaware/, read 2026-12-03"
+        },
+        {
+          "id": "up-florida",
+          "state": "Florida",
+          "name": "Florida unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.fltreasurehunt.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/florida/, read 2026-12-03"
+        },
+        {
+          "id": "up-georgia",
+          "state": "Georgia",
+          "name": "Georgia unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://dor.georgia.gov/unclaimed-property-program",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/georgia/, read 2026-12-03"
+        },
+        {
+          "id": "up-hawaii",
+          "state": "Hawaii",
+          "name": "Hawaii unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://budget.hawaii.gov/finance/unclaimedproperty/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/hawaii/, read 2026-12-03"
+        },
+        {
+          "id": "up-idaho",
+          "state": "Idaho",
+          "name": "Idaho unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://yourmoney.idaho.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/idaho/, read 2026-12-03"
+        },
+        {
+          "id": "up-illinois",
+          "state": "Illinois",
+          "name": "Illinois unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://icash.illinoistreasurer.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/illinois/, read 2026-12-03"
+        },
+        {
+          "id": "up-indiana",
+          "state": "Indiana",
+          "name": "Indiana unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://indianaunclaimed.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/indiana/, read 2026-12-03"
+        },
+        {
+          "id": "up-iowa",
+          "state": "Iowa",
+          "name": "Iowa unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://greatiowatreasurehunt.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/iowa/, read 2026-12-03"
+        },
+        {
+          "id": "up-kansas",
+          "state": "Kansas",
+          "name": "Kansas unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://kansascash.ks.gov/up_main.html",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/kansas/, read 2026-12-03"
+        },
+        {
+          "id": "up-kentucky",
+          "state": "Kentucky",
+          "name": "Kentucky unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://treasury.ky.gov/unclaimedproperty",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/kentucky/, read 2026-12-03"
+        },
+        {
+          "id": "up-louisiana",
+          "state": "Louisiana",
+          "name": "Louisiana unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://louisiana.findyourunclaimedproperty.com/app/submit-a-report",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/louisiana/, read 2026-12-03"
+        },
+        {
+          "id": "up-maine",
+          "state": "Maine",
+          "name": "Maine unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://maineunclaimedproperty.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/maine/, read 2026-12-03"
+        },
+        {
+          "id": "up-maryland",
+          "state": "Maryland",
+          "name": "Maryland unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.marylandtaxes.gov/unclaimed-property/index.php",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/maryland/, read 2026-12-03"
+        },
+        {
+          "id": "up-massachusetts",
+          "state": "Massachusetts",
+          "name": "Massachusetts unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://findmassmoney.gov",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/massachusetts/, read 2026-12-03"
+        },
+        {
+          "id": "up-michigan",
+          "state": "Michigan",
+          "name": "Michigan unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://unclaimedproperty.michigan.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/michigan/, read 2026-12-03"
+        },
+        {
+          "id": "up-minnesota",
+          "state": "Minnesota",
+          "name": "Minnesota unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://unclaimedproperty.mn.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/minnesota/, read 2026-12-03"
+        },
+        {
+          "id": "up-mississippi",
+          "state": "Mississippi",
+          "name": "Mississippi unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://treasury.ms.gov/for-citizens/unclaimed-property/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/mississippi/, read 2026-12-03"
+        },
+        {
+          "id": "up-missouri",
+          "state": "Missouri",
+          "name": "Missouri unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://treasurer.mo.gov/UnclaimedProperty/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/missouri/, read 2026-12-03"
+        },
+        {
+          "id": "up-montana",
+          "state": "Montana",
+          "name": "Montana unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://mtrevenue.gov/unclaimed-property/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/montana/, read 2026-12-03"
+        },
+        {
+          "id": "up-nebraska",
+          "state": "Nebraska",
+          "name": "Nebraska unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://nebraskalostcash.nebraska.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/nebraska/, read 2026-12-03"
+        },
+        {
+          "id": "up-nevada",
+          "state": "Nevada",
+          "name": "Nevada unclaimed property",
+          "category": "unclaimed-property",
+          "url": "http://www.NVUP.gov",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/nevada/, read 2026-12-03"
+        },
+        {
+          "id": "up-new-hampshire",
+          "state": "New Hampshire",
+          "name": "New Hampshire unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://newhampshire.findyourunclaimedproperty.com/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/new-hampshire/, read 2026-12-03"
+        },
+        {
+          "id": "up-new-jersey",
+          "state": "New Jersey",
+          "name": "New Jersey unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.unclaimedproperty.nj.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/new-jersey/, read 2026-12-03"
+        },
+        {
+          "id": "up-new-mexico",
+          "state": "New Mexico",
+          "name": "New Mexico unclaimed property",
+          "category": "unclaimed-property",
+          "url": "http://www.tax.newmexico.gov/Individuals/unclaimed-property.aspx",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/new-mexico/, read 2026-12-03"
+        },
+        {
+          "id": "up-new-york",
+          "state": "New York",
+          "name": "New York unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.osc.state.ny.us/unclaimed-funds",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/new-york/, read 2026-12-03"
+        },
+        {
+          "id": "up-north-carolina",
+          "state": "North Carolina",
+          "name": "North Carolina unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.nccash.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/north-carolina-2/, read 2026-12-03"
+        },
+        {
+          "id": "up-north-dakota",
+          "state": "North Dakota",
+          "name": "North Dakota unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://unclaimedproperty.nd.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/north-dakota/, read 2026-12-03"
+        },
+        {
+          "id": "up-ohio",
+          "state": "Ohio",
+          "name": "Ohio unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.com.ohio.gov/unfd/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/ohio/, read 2026-12-03"
+        },
+        {
+          "id": "up-oklahoma",
+          "state": "Oklahoma",
+          "name": "Oklahoma unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.ok.gov/treasurer/Unclaimed_Property/index.html",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/oklahoma/, read 2026-12-03"
+        },
+        {
+          "id": "up-oregon",
+          "state": "Oregon",
+          "name": "Oregon unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://unclaimed.oregon.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/oregon/, read 2026-12-03"
+        },
+        {
+          "id": "up-pennsylvania",
+          "state": "Pennsylvania",
+          "name": "Pennsylvania unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.patreasury.gov/unclaimed-property/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/pennsylvania/, read 2026-12-03"
+        },
+        {
+          "id": "up-rhode-island",
+          "state": "Rhode Island",
+          "name": "Rhode Island unclaimed property",
+          "category": "unclaimed-property",
+          "url": "http://www.findrimoney.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/rhode-island/, read 2026-12-03"
+        },
+        {
+          "id": "up-south-carolina",
+          "state": "South Carolina",
+          "name": "South Carolina unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.treasurer.sc.gov/what-we-do/for-citizens/unclaimed-property-program/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/south-carolina/, read 2026-12-03"
+        },
+        {
+          "id": "up-south-dakota",
+          "state": "South Dakota",
+          "name": "South Dakota unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://southdakota.findyourunclaimedproperty.com/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/south-dakota/, read 2026-12-03"
+        },
+        {
+          "id": "up-tennessee",
+          "state": "Tennessee",
+          "name": "Tennessee unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://claimittn.gov",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/tennessee/, read 2026-12-03"
+        },
+        {
+          "id": "up-texas",
+          "state": "Texas",
+          "name": "Texas unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://claimittexas.org/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/texas/, read 2026-12-03"
+        },
+        {
+          "id": "up-utah",
+          "state": "Utah",
+          "name": "Utah unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://mycash.utah.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/utah/, read 2026-12-03"
+        },
+        {
+          "id": "up-vermont",
+          "state": "Vermont",
+          "name": "Vermont unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.vermonttreasurer.gov/content/unclaimed-property",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/vermont/, read 2026-12-03"
+        },
+        {
+          "id": "up-virginia",
+          "state": "Virginia",
+          "name": "Virginia unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://vamoneysearch.org/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/virginia/, read 2026-12-03"
+        },
+        {
+          "id": "up-washington",
+          "state": "Washington",
+          "name": "Washington unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://ucp.dor.wa.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/washington/, read 2026-12-03"
+        },
+        {
+          "id": "up-west-virginia",
+          "state": "West Virginia",
+          "name": "West Virginia unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.wvunclaimedproperty.gov/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/west-virginia/, read 2026-12-03"
+        },
+        {
+          "id": "up-wisconsin",
+          "state": "Wisconsin",
+          "name": "Wisconsin unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://www.revenue.wi.gov/Pages/UnclaimedProperty/Home.aspx",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/wisconsin/, read 2026-12-03"
+        },
+        {
+          "id": "up-wyoming",
+          "state": "Wyoming",
+          "name": "Wyoming unclaimed property",
+          "category": "unclaimed-property",
+          "url": "https://statetreasurer.wyo.gov/unclaimed-property/",
+          "selection": "linked as the official \"Unclaimed Property website\" on NAUPA's state page https://unclaimed.org/reporting/wyoming/, read 2026-12-03"
+        }
+      ]
+    },
+    {
+      "id": "state-registry",
+      "label": "State business/entity registries",
+      "denominator": 50,
+      "rows": [
+        {
+          "id": "br-alabama",
+          "state": "Alabama",
+          "name": "Alabama business registry",
+          "category": "state-registry",
+          "url": "https://arc-sos.state.al.us/cgi/corp-name",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-alaska",
+          "state": "Alaska",
+          "name": "Alaska business registry",
+          "category": "state-registry",
+          "url": "https://www.commerce.alaska.gov/cbp/main/search/entities",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-arizona",
+          "state": "Arizona",
+          "name": "Arizona business registry",
+          "category": "state-registry",
+          "url": "https://azsos.gov/business",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-arkansas",
+          "state": "Arkansas",
+          "name": "Arkansas business registry",
+          "category": "state-registry",
+          "url": "https://www.sos.arkansas.gov/corporations",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-california",
+          "state": "California",
+          "name": "California business registry",
+          "category": "state-registry",
+          "url": "https://bizfileonline.sos.ca.gov/search/business",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-colorado",
+          "state": "Colorado",
+          "name": "Colorado business registry",
+          "category": "state-registry",
+          "url": "https://www.coloradosos.gov/biz/BusinessEntityCriteriaExt.do",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-connecticut",
+          "state": "Connecticut",
+          "name": "Connecticut business registry",
+          "category": "state-registry",
+          "url": "https://business.ct.gov/search-business",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-delaware",
+          "state": "Delaware",
+          "name": "Delaware business registry",
+          "category": "state-registry",
+          "url": "https://icis.corp.delaware.gov/ecorp/entitysearch/namesearch.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-florida",
+          "state": "Florida",
+          "name": "Florida business registry",
+          "category": "state-registry",
+          "url": "https://search.sunbiz.org/Inquiry/CorporationSearch/ByName",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-georgia",
+          "state": "Georgia",
+          "name": "Georgia business registry",
+          "category": "state-registry",
+          "url": "https://ecorp.sos.ga.gov/BusinessSearch",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-hawaii",
+          "state": "Hawaii",
+          "name": "Hawaii business registry",
+          "category": "state-registry",
+          "url": "https://hbe.ehawaii.gov/documents/search.html",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-idaho",
+          "state": "Idaho",
+          "name": "Idaho business registry",
+          "category": "state-registry",
+          "url": "https://sosbiz.idaho.gov/search/business",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-illinois",
+          "state": "Illinois",
+          "name": "Illinois business registry",
+          "category": "state-registry",
+          "url": "https://apps.ilsos.gov/corporatellc/",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-indiana",
+          "state": "Indiana",
+          "name": "Indiana business registry",
+          "category": "state-registry",
+          "url": "https://inbiz.in.gov/INBiz/Portal/Corp/Search",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-iowa",
+          "state": "Iowa",
+          "name": "Iowa business registry",
+          "category": "state-registry",
+          "url": "https://sos.iowa.gov/search/business/search.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-kansas",
+          "state": "Kansas",
+          "name": "Kansas business registry",
+          "category": "state-registry",
+          "url": "https://www.kansas.gov/bess/",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-kentucky",
+          "state": "Kentucky",
+          "name": "Kentucky business registry",
+          "category": "state-registry",
+          "url": "https://web.sos.ky.gov/ftsearch/",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-louisiana",
+          "state": "Louisiana",
+          "name": "Louisiana business registry",
+          "category": "state-registry",
+          "url": "https://coraweb.sos.la.gov/CommercialSearch/CommercialSearch.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-maine",
+          "state": "Maine",
+          "name": "Maine business registry",
+          "category": "state-registry",
+          "url": "https://icrs.informe.org/nei-sos-icrs/ICRS?MainPage=x",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-maryland",
+          "state": "Maryland",
+          "name": "Maryland business registry",
+          "category": "state-registry",
+          "url": "https://egov.maryland.gov/BusinessExpress/EntitySearch",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-massachusetts",
+          "state": "Massachusetts",
+          "name": "Massachusetts business registry",
+          "category": "state-registry",
+          "url": "https://corp.sec.state.ma.us/corpweb/CorpSearch/CorpSearch.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-michigan",
+          "state": "Michigan",
+          "name": "Michigan business registry",
+          "category": "state-registry",
+          "url": "https://cofs.lara.state.mi.us/SearchApi/Search/Search",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-minnesota",
+          "state": "Minnesota",
+          "name": "Minnesota business registry",
+          "category": "state-registry",
+          "url": "https://mblsportal.sos.state.mn.us/Business/Search",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-mississippi",
+          "state": "Mississippi",
+          "name": "Mississippi business registry",
+          "category": "state-registry",
+          "url": "https://corp.sos.ms.gov/corp/portal/c/page/corpBusinessIdSearch/portal.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-missouri",
+          "state": "Missouri",
+          "name": "Missouri business registry",
+          "category": "state-registry",
+          "url": "https://bsd.sos.mo.gov/BusinessEntity/BESearch.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-montana",
+          "state": "Montana",
+          "name": "Montana business registry",
+          "category": "state-registry",
+          "url": "https://biz.sosmt.gov/search/business",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-nebraska",
+          "state": "Nebraska",
+          "name": "Nebraska business registry",
+          "category": "state-registry",
+          "url": "https://www.nebraska.gov/sos/corp/corpsearch.cgi",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-nevada",
+          "state": "Nevada",
+          "name": "Nevada business registry",
+          "category": "state-registry",
+          "url": "https://esos.nv.gov/EntitySearch/OnlineEntitySearch",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-new-hampshire",
+          "state": "New Hampshire",
+          "name": "New Hampshire business registry",
+          "category": "state-registry",
+          "url": "https://quickstart.sos.nh.gov/online/BusinessInquire",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-new-jersey",
+          "state": "New Jersey",
+          "name": "New Jersey business registry",
+          "category": "state-registry",
+          "url": "https://www.njportal.com/DOR/BusinessNameSearch",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-new-mexico",
+          "state": "New Mexico",
+          "name": "New Mexico business registry",
+          "category": "state-registry",
+          "url": "https://portal.sos.state.nm.us/BFS/online/CorporationBusinessSearch",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-new-york",
+          "state": "New York",
+          "name": "New York business registry",
+          "category": "state-registry",
+          "url": "https://apps.dos.ny.gov/publicInquiry/",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-north-carolina",
+          "state": "North Carolina",
+          "name": "North Carolina business registry",
+          "category": "state-registry",
+          "url": "https://www.sosnc.gov/online_services/search/by_title/_Business_Registration",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-north-dakota",
+          "state": "North Dakota",
+          "name": "North Dakota business registry",
+          "category": "state-registry",
+          "url": "https://firststop.sos.nd.gov/search/business",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-ohio",
+          "state": "Ohio",
+          "name": "Ohio business registry",
+          "category": "state-registry",
+          "url": "https://businesssearch.ohiosos.gov/",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-oklahoma",
+          "state": "Oklahoma",
+          "name": "Oklahoma business registry",
+          "category": "state-registry",
+          "url": "https://www.sos.ok.gov/corp/corpInquiryFind.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-oregon",
+          "state": "Oregon",
+          "name": "Oregon business registry",
+          "category": "state-registry",
+          "url": "https://sos.oregon.gov/business/Pages/find.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-pennsylvania",
+          "state": "Pennsylvania",
+          "name": "Pennsylvania business registry",
+          "category": "state-registry",
+          "url": "https://file.dos.pa.gov/search/business",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-rhode-island",
+          "state": "Rhode Island",
+          "name": "Rhode Island business registry",
+          "category": "state-registry",
+          "url": "https://business.sos.ri.gov/CorpWeb/CorpSearch/CorpSearch.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-south-carolina",
+          "state": "South Carolina",
+          "name": "South Carolina business registry",
+          "category": "state-registry",
+          "url": "https://businessfilings.sc.gov/BusinessFiling/Entity/Search",
+          "selection": "Secretary of State general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-south-dakota",
+          "state": "South Dakota",
+          "name": "South Dakota business registry",
+          "category": "state-registry",
+          "url": "https://sosenterprise.sd.gov/BusinessServices/Business/FilingSearch.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-tennessee",
+          "state": "Tennessee",
+          "name": "Tennessee business registry",
+          "category": "state-registry",
+          "url": "https://tnbear.tn.gov/Ecommerce/FilingSearch.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-texas",
+          "state": "Texas",
+          "name": "Texas business registry",
+          "category": "state-registry",
+          "url": "https://mycpa.cpa.state.tx.us/coa/",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-utah",
+          "state": "Utah",
+          "name": "Utah business registry",
+          "category": "state-registry",
+          "url": "https://secure.utah.gov/bes/",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-vermont",
+          "state": "Vermont",
+          "name": "Vermont business registry",
+          "category": "state-registry",
+          "url": "https://bizfilings.vermont.gov/online/BusinessInquire",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-virginia",
+          "state": "Virginia",
+          "name": "Virginia business registry",
+          "category": "state-registry",
+          "url": "https://cis.scc.virginia.gov/",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-washington",
+          "state": "Washington",
+          "name": "Washington business registry",
+          "category": "state-registry",
+          "url": "https://ccfs.sos.wa.gov/",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-west-virginia",
+          "state": "West Virginia",
+          "name": "West Virginia business registry",
+          "category": "state-registry",
+          "url": "https://apps.sos.wv.gov/business/corporations/",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-wisconsin",
+          "state": "Wisconsin",
+          "name": "Wisconsin business registry",
+          "category": "state-registry",
+          "url": "https://apps.dfi.wi.gov/apps/CorporateRegistration/Search.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        },
+        {
+          "id": "br-wyoming",
+          "state": "Wyoming",
+          "name": "Wyoming business registry",
+          "category": "state-registry",
+          "url": "https://wyobiz.wy.gov/Business/FilingSearch.aspx",
+          "selection": "Secretary of State (or equivalent) general business-entity name search; where a state runs several searches, the general entity search was picked, read 2026-12-03"
+        }
+      ]
+    }
+  ]
+}
