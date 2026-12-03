@@ -1,0 +1,21 @@
+{
+ "generatedAt": "2026-12-03T17:23:54.639Z",
+ "population": {
+  "goldmines": {
+   "used": 40,
+   "available": 700,
+   "error": null
+  },
+  "ckan": {
+   "used": 60,
+   "discovered": 469,
+   "searches": 32,
+   "errors": []
+  },
+  "curated": {
+   "used": 50,
+   "list": "scripts/lib/alpha-sources.mjs"
+  },
+  "built": 148
+ }
+}

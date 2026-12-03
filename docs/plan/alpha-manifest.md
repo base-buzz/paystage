@@ -97,14 +97,13 @@ and a reader can argue with the basis rather than the number.
 ### Combination, and why the new axes cannot silently dominate
 
 ```
-rankScore = 12 × buyerValue + 3 × history + 3 × effort      (max 162)
+rankScore = 10 × buyerValue + history + effort      (max 126)
 ```
 
-The four reused axes carry **two-thirds** of the weight (12 of 18 scale points) and the two new
-axes one-third. The ordering is checkable: the best possible four-axis score with both new axes
-at zero is `12×12 = 144`; a source three points weaker on the four axes with both new axes
-perfect scores `12×9 + 6 = 114`. Because 6 < 12×3, **the new axes can never overturn a
-three-point buyer-value gap**. The note states this bound, and a test asserts it. Ties are broken
+Each point of the four-axis buyer value is weighted 10:1 against a point on either new axis. The
+ordering is checkable: both new axes at their maximum add 6, which is less than one buyer-value
+point (10), so the new axes can reorder rows **inside** a buyer-value tier but can never promote a
+weaker source past a stronger one — not even across a one-point gap. The note states this bound, and a test asserts it. Ties are broken
 by buyerValue, then history, then effort, then id — so a high-effort, deep-history source never
 outranks a more valuable one on the strength of the new axes alone.
 
