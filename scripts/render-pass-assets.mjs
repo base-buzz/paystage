@@ -120,7 +120,8 @@ const FACE = {
   // A figure uses a deliberate fictional entity: "you" in pixels reads as a placeholder bug (caught 2026-11-25).
   principal: arg("principal", "Northwind Ltd"),
   brand: arg("brand", "vouchguard"),
-  serial: arg("serial", "vch-7F3"),
+  // The demo archive's own serial, so the rendered art and the signed pass describe the same pass. Short codes derive from it.
+  serial: arg("serial", "vch_DemoPass2026Vouch0000"),
   fundedFrom: arg("funded-from", "test credits"),
   // v3: the poster carries the teammate's name, so a render has to know whose pass it is.
   teammate: {
@@ -138,7 +139,6 @@ const FACE = {
   expiresAt: arg("expires-at", "2027-01-31T00:00:00Z"),
   agent: arg("agent", "Grok Bot"),
   agentVia: arg("agent-via", "via Grok · research"),
-  shortCode: arg("short-code", "7F3"),
 };
 
 /** every asset, with the size Apple asks for */

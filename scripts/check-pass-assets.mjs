@@ -165,7 +165,42 @@ if (existsSync(ARCHIVE)) {
   } catch (error) {
     problems.push(`${ARCHIVE}: cannot read pass.json — ${error instanceof Error ? error.message : String(error)}`);
   }
-} else {
+} 
+/**
+ * **The art and the archive must name the same pass** (#pass-mock, 2026-12-03).
+ *
+ * The last guard checked colours and labels, which is exactly why it passed while the drawn card read `paystage.xyz/m/7F3` and the signed archive
+ * read `paystage.xyz/m/000`. On a security artefact that is not a cosmetic mismatch: someone comparing the render to their phone would see two
+ * different verification codes and conclude one of them is fake.
+ *
+ * The code is derived from the serial in both places (renderer: `shortCode(serial)`; archive: `field.shortCode`), so this assertion is the only thing
+ * that can hold them together — a fixture override, a stale render, or a hand-edited archive all fail here.
+ */
+{
+  const svgPath = `${DIR}/pass-face.svg`;
+  if (!existsSync(svgPath)) {
+    problems.push(`${svgPath} is missing — the face art is what the archive is compared against`);
+  } else if (existsSync(ARCHIVE)) {
+    try {
+      const { readZipEntry } = await import("../packages/pass/dist/index.js");
+      const json = JSON.parse(readZipEntry(readFileSync(ARCHIVE), "pass.json").toString("utf8"));
+      const artCode = /paystage\.xyz\/m\/([A-Z0-9]+)/.exec(readFileSync(svgPath, "utf8"))?.[1] ?? null;
+      const archiveFields = ["primaryFields", "secondaryFields", "auxiliaryFields"]
+        .flatMap((group) => (json.generic ?? {})[group] ?? []);
+      const archiveCode = /paystage\.xyz\/m\/([A-Z0-9]+)/.exec(archiveFields.map((f) => String(f.value ?? "")).join(" "))?.[1] ?? null;
+      if (!artCode) problems.push(`${svgPath}: no verify code drawn on the face`);
+      else if (!archiveCode) problems.push(`${ARCHIVE}: no verify code in its field map`);
+      else if (artCode !== archiveCode) {
+        problems.push(
+          `the drawn face verifies ${artCode} but the signed pass verifies ${archiveCode} — render from the archive's serial, do not type a code`,
+        );
+      }
+    } catch (error) {
+      problems.push(`${ARCHIVE}: cannot compare verify codes — ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+}
+if (!existsSync(ARCHIVE)) {
   problems.push(`${ARCHIVE} is missing — the demo pass is a published artefact`);
 }
 

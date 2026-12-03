@@ -73,13 +73,13 @@
   <text x="48" y="705" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.16em"
        text-anchor="start" fill="#5B6472">VERIFY</text>
   <text x="48" y="745.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="31.5" font-weight="600" letter-spacing="0.01em"
-       text-anchor="start" fill="#101322">paystage.xyz/m/7F3</text>
+       text-anchor="start" fill="#101322">paystage.xyz/m/000</text>
   <text x="48" y="772.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="18.75" font-weight="500" letter-spacing="0.01em"
        text-anchor="start" fill="#5B6472">no app, no account</text>
   <text x="390" y="705" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.16em"
        text-anchor="start" fill="#5B6472">PASS</text>
   <text x="390" y="741" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="25.5" font-weight="600" letter-spacing="0.06em"
-       text-anchor="start" fill="#101322">#7F3</text>
+       text-anchor="start" fill="#101322">#000</text>
 
   <rect x="48" y="885" width="654" height="1.2" fill="#EDF2F5"/>
   <text x="48" y="918" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.14em"
@@ -93,5 +93,5 @@
   <text x="48" y="987" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="19.5" font-weight="500" letter-spacing="0.01em"
        text-anchor="start" fill="#5B6472">A snapshot at issue. The link is the live view.</text>
   <text x="702" y="987" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="500" letter-spacing="0.02em"
-       text-anchor="end" fill="#5B6472">vch-7F3</text>
+       text-anchor="end" fill="#5B6472">vch_DemoPass2026…</text>
 </svg>

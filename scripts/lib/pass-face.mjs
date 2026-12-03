@@ -236,7 +236,13 @@ export function passFaceSvg(face) {
     `<text x="${x}" y="${y}" font-family="${FONT_STACK}" font-size="${size}" font-weight="${weight}" letter-spacing="${spacing}"
        text-anchor="${anchor}" fill="${colour}">${esc(text)}</text>`;
 
-  const short = (face.shortCode ?? String(face.serial ?? "")).replace(/^vch-/i, "").toUpperCase();
+  /**
+   * The short code is **derived from the serial**, never passed in (#pass-mock, 2026-12-03).
+   *
+   * The first cut let a fixture override it, and the result was a drawn card that read `7F3` while the signed archive read `000` — a picture and a
+   * pass disagreeing about the verify code on a *security* artefact. The order is serial → code → art; an override here is how the two drifted.
+   */
+  const short = shortCode(face.serial).replace(/^vch-/, "");
   const agentName = (face.agent ?? "GROK BOT").toUpperCase();
   const agentVia = face.agentVia ?? "via Grok · research";
   const testMode = face.testMode !== false;
