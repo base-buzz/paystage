@@ -16,6 +16,7 @@ import {
   guildLadder,
   leagueLadders,
   previousSeason,
+  rankComposition,
   seasonById,
   soloLadder,
   type AchievementAward,
@@ -51,6 +52,8 @@ function RankRows({ rows, empty }: { rows: LadderRow[]; empty: string }) {
           <span className="arena-social-class">{classLabel(row.class)}</span>
           <span className="arena-social-guild">{row.guild ?? "solo"}</span>
           <span className="arena-social-points">{row.points.toLocaleString("en-US")} pts</span>
+          {/* #654: no rank renders without its composition. This is the one formatter every board shares. */}
+          <span className="arena-social-composition">{rankComposition(row.rank, row.points, row.split)}</span>
         </li>
       ))}
     </ol>
@@ -134,6 +137,9 @@ function LeagueBoards({
                           : `${row.growthPct >= 0 ? "+" : ""}${row.growthPct}%`
                         : `${row.points.toLocaleString("en-US")} pts`}
                     </span>
+                    <span className="arena-social-composition">
+                      {rankComposition(row.rank, row.points, row.split)}
+                    </span>
                   </li>
                 ))}
               </ol>
@@ -200,6 +206,7 @@ function GuildRows({ guilds, empty }: { guilds: GuildRow[]; empty: string }) {
           </span>
           <span className="arena-social-guild" />
           <span className="arena-social-points">{row.points.toLocaleString("en-US")} pts</span>
+          <span className="arena-social-composition">{rankComposition(row.rank, row.points, row.split)}</span>
         </li>
       ))}
     </ol>

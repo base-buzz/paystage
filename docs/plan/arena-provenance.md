@@ -68,7 +68,10 @@ and all-time row renders it as one text node:
 - the percentages come from `splitLabel()` and are rounded to whole percent;
 - when nothing is attributable the split half is exactly
   `external unknown / self-funded unknown`, so an all-`unknown` rank reads
-  `#1 · 100 pts · external unknown / self-funded unknown`.
+  `#1 · 100 pts · external unknown / self-funded unknown`;
+- when only part of a score is attributable, the unattributed remainder is appended so two
+  100%-looking percentages cannot hide it:
+  `#1 · 40 pts · 100% external / 0% self-funded · 10 pts unknown`.
 
 A rank without this composition is the defect this row exists to remove.
 
