@@ -175,21 +175,31 @@ if ! node scripts/check-hosted-deps.mjs; then
   fail=1
 fi
 
-# 10. Run what CI runs: build, every test suite, and a clean-checkout pass when the push touches something that can
-#     only break on a fresh install (a lockfile, a manifest, a workflow, this hook).
+# 10. The full build is **CI's job now** (#merge-window speed lever, 2026-12-03).
 #
-#     This is the answer to "can it be checked before it hits GitHub". Every failure today was green locally and red on
-#     CI, because the local tree had been installed for hours: a workflow with no node_modules, a package built against
-#     stale dependencies, a test asserting a count that had moved. A working tree cannot see those; a clean checkout can.
-if ! node scripts/ci-local.mjs; then
-  note "CI would fail on this commit — see above"
-  fail=1
-fi
+#     This stage used to run `scripts/ci-local.mjs` here as well: a clean install, a build, every test suite and a clean-checkout pass — the same six to
+#     eight minutes CI runs, paid twice, on every push. It is why we kept reaching for `--no-verify`, and **a hook everyone bypasses is worse than no
+#     hook: it teaches the bypass.** So the hook keeps only what CI cannot catch quickly (a merge in progress, the window, secrets, manifests, copy and
+#     route claims, security boundaries, the OpenAPI contract) and the rest is CI's, where it runs in minutes either way.
+#
+#     What this hook can no longer promise: that a push is green. What it still promises: that a push is not obviously wrong. `ci-local` remains the
+#     gate before a branch is offered to `scripts/merge-batch.mjs`, which is where a full build belongs.
 
 # 11. The OpenAPI document is a contract, not a summary: use/don't-use, formats, problem responses.
 if ! node scripts/check-openapi-contract.mjs; then
   note "the agent-facing OpenAPI document lost its contract details"
   fail=1
+fi
+
+# 11b. **A bypass must be visible** (#merge-window speed lever, 2026-12-03).
+#
+# `--no-verify` skips this file entirely, so nothing here can record it. What *can* be recorded is the next push after a bypass: the branch's commits
+# carry no `ci-local` trace, and `bin/tick-report.mjs` counts pushes whose subject says so. The honest version is a wrapper, `bin/push.sh`, that logs the
+# invocation and then calls git — and the tick ledger records it. Refusing `--no-verify` is not possible; making it countable is.
+if [ -n "${PUSH_BYPASS_REASON:-}" ]; then
+  printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" "$PUSH_BYPASS_REASON" \
+    >> /work/ops/docs/state/push-bypasses.jsonl 2>/dev/null || true
+  note "a bypass reason was provided and recorded in the ops ledger"
 fi
 
 # 12. Boundaries: credential-shaped files by path, write permissions on pull_request workflows, install scripts on
