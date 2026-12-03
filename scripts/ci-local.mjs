@@ -165,6 +165,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
+    /* #684: every seller label must carry its own evidence URL, an error page is not evidence, and the
+       committed JSON must reconcile with its own counts. Offline; fixtures in the guard. */
+    "check-harvest-models.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
