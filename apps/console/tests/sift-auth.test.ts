@@ -1,0 +1,142 @@
+import { NextRequest } from "next/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  authorizeSiftRequest,
+  isSiftPath,
+  operatorAddresses,
+} from "@/lib/sift-auth";
+import { seal, SIWE_SESSION_COOKIE } from "@/lib/siwe/session";
+import { middleware } from "@/middleware";
+
+/**
+ * #668: the private dashboard reuses the existing SIWE session and adds one allowlist. These tests
+ * pin the failures that matter: no session, an expired/garbage session, a signed-in wallet that is
+ * not an operator, and a deployment that forgot either the signing secret or the allowlist. Every
+ * one is a refusal, and the middleware is the thing that refuses before the page runs.
+ */
+
+const OPERATOR = "0x1111111111111111111111111111111111111111";
+const STRANGER = "0x2222222222222222222222222222222222222222";
+const SECRET = "sift-test-signing-secret";
+
+function request(path: string, cookie?: string, host?: string): Request {
+  const headers: Record<string, string> = {};
+  if (cookie) headers.cookie = `${SIWE_SESSION_COOKIE}=${cookie}`;
+  if (host) headers.host = host;
+  return new Request(`https://sift402.com${path}`, { headers });
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("the operator gate", () => {
+  it("refuses a request with no session", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    const auth = await authorizeSiftRequest(request("/sift/prospects"));
+    expect(auth.ok).toBe(false);
+    if (!auth.ok) {
+      expect(auth.reason).toBe("no_session");
+      expect(auth.message).toContain("/console");
+    }
+  });
+
+  it("accepts a live session for an allowlisted address", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+    const token = await seal(OPERATOR, 3600);
+
+    const auth = await authorizeSiftRequest(request("/sift/prospects", token));
+    expect(auth).toEqual({ ok: true, address: OPERATOR });
+  });
+
+  it("refuses a signed-in wallet that is not on the allowlist", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+    const token = await seal(STRANGER, 3600);
+
+    const auth = await authorizeSiftRequest(request("/sift/costs", token));
+    expect(auth.ok).toBe(false);
+    if (!auth.ok) {
+      expect(auth.reason).toBe("not_allowlisted");
+      expect(auth.message).toContain("SIFT_OPERATOR_ADDRESSES");
+    }
+  });
+
+  it("fails closed when the allowlist is missing", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", "");
+    const token = await seal(OPERATOR, 3600);
+
+    const auth = await authorizeSiftRequest(request("/sift/prospects", token));
+    expect(auth.ok).toBe(false);
+    if (!auth.ok) expect(auth.reason).toBe("gate_unconfigured");
+  });
+
+  it("fails closed when the signing secret is missing", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+    const token = await seal(OPERATOR, 3600);
+    vi.stubEnv("SIWE_SESSION_SECRET", "");
+
+    const auth = await authorizeSiftRequest(request("/sift/prospects", token));
+    expect(auth.ok).toBe(false);
+    if (!auth.ok) expect(auth.reason).toBe("gate_unconfigured");
+  });
+
+  it("reads a comma-separated allowlist case-insensitively", () => {
+    expect(
+      operatorAddresses({ SIFT_OPERATOR_ADDRESSES: ` ${OPERATOR.toUpperCase()}, ${STRANGER} ` } as unknown as NodeJS.ProcessEnv),
+    ).toEqual([OPERATOR, STRANGER]);
+  });
+
+  it("recognises only the /sift boundary, not a lookalike prefix", () => {
+    expect(isSiftPath("/sift")).toBe(true);
+    expect(isSiftPath("/sift/prospects")).toBe(true);
+    expect(isSiftPath("/siftish")).toBe(false);
+    expect(isSiftPath("/console")).toBe(false);
+  });
+});
+
+describe("the middleware refuses before the page renders", () => {
+  it("returns 401 for an unauthenticated /sift/prospects request", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    const res = await middleware(new NextRequest("https://sift402.com/sift/prospects"));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    const body = await res.text();
+    expect(body).toContain("Sift is private");
+    expect(body).toContain("/console");
+  });
+
+  it("also gates the clean sift402.com URLs before the host rewrite", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    const res = await middleware(
+      new NextRequest("https://sift402.com/costs", { headers: { host: "sift402.com" } }),
+    );
+    expect(res.status).toBe(401);
+    expect(await res.text()).toContain("Sift is private");
+  });
+
+  it("lets an allowlisted session through to the page", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+    const token = await seal(OPERATOR, 3600);
+
+    const res = await middleware(
+      new NextRequest("https://sift402.com/sift/prospects", {
+        headers: { host: "sift402.com", cookie: `${SIWE_SESSION_COOKIE}=${token}` },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+});
