@@ -103,6 +103,16 @@ Read from the live page (`https://the402pump.fun/arena`, fetched 2026-12-03T05:3
 - A read-only fetch of the live page is evidence for the "before" state only; this lane does
   not deploy.
 
+## Result (2026-12-03)
+
+- `apps/console`: 59 files, 617 tests pass, including the new ten-second fixture test and the
+  rank-persistence test.
+- `node scripts/ci-local.mjs`: `build and tests pass` (exit 0) on this worktree. The cold
+  path of that script runs in a fresh `git worktree`; `apps/hosted` needs
+  `npm ci --ignore-scripts` inside the app before its tests can find `@x402/hono` in a fresh
+  checkout. That is the documented install gap, not a code break — with the app-local install,
+  `apps/hosted` runs 379 tests green.
+
 ## The honest blocker
 
 A stranger still cannot **join** after this lane: there is no public write path, no beacon
