@@ -3,29 +3,40 @@
 import { useState } from "react";
 
 import {
+  ACHIEVEMENT_RULE,
   ARENA_BOUNTIES,
   ARENA_CLASSES,
   JOIN_NOTICE,
+  LEAGUE_RULE,
   SOCIAL_RULE,
+  achievementBadges,
   allTimeLadder,
   classLabel,
   classLadders,
   guildLadder,
+  leagueLadders,
+  previousSeason,
   seasonById,
   soloLadder,
+  type AchievementAward,
+  type AchievementBadge,
   type ArenaSocialState,
   type ClassLadder,
   type GuildRow,
   type LadderRow,
+  type LeagueLadder,
+  type LeagueOrder,
   type SeasonRecord,
 } from "@/lib/arena-social";
 
-export type TabId = "solo" | "class" | "guild" | "all-time";
+export type TabId = "leagues" | "solo" | "class" | "guild" | "achievements" | "all-time";
 
 const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
+  { id: "leagues", label: "leagues" },
   { id: "solo", label: "solo" },
   { id: "class", label: "class" },
   { id: "guild", label: "guild" },
+  { id: "achievements", label: "achievements" },
   { id: "all-time", label: "all-time" },
 ];
 
@@ -62,6 +73,117 @@ function ClassLadders({ ladders }: { ladders: ClassLadder[] }) {
         </section>
       ))}
     </div>
+  );
+}
+
+function LeagueBoards({
+  ladders,
+  order,
+  onOrder,
+}: {
+  ladders: LeagueLadder[];
+  order: LeagueOrder;
+  onOrder: (next: LeagueOrder) => void;
+}) {
+  return (
+    <>
+      <p className="arena-social-note">{LEAGUE_RULE}</p>
+      <div className="arena-social-order" role="group" aria-label="League ranking">
+        <span className="arena-social-order-label">rank by</span>
+        <button
+          type="button"
+          className={order === "volume" ? "arena-social-order-btn arena-social-order-btn-active" : "arena-social-order-btn"}
+          aria-pressed={order === "volume"}
+          onClick={() => onOrder("volume")}
+        >
+          volume
+        </button>
+        <button
+          type="button"
+          className={order === "growth" ? "arena-social-order-btn arena-social-order-btn-active" : "arena-social-order-btn"}
+          aria-pressed={order === "growth"}
+          onClick={() => onOrder("growth")}
+        >
+          growth
+        </button>
+      </div>
+      <div className="arena-social-classgrid arena-social-leaguegrid">
+        {ladders.map((ladder) => (
+          <section
+            className="arena-social-classcard arena-social-leaguecard"
+            key={ladder.league}
+            aria-label={`${ladder.label} league board`}
+          >
+            <div className="arena-social-classhead">
+              <h3 className="arena-social-classtitle">{ladder.label}</h3>
+              <span className="arena-chip">{ladder.rows.length} ranked</span>
+            </div>
+            <p className="arena-social-classnote">{ladder.note}</p>
+            {ladder.rows.length === 0 ? (
+              <p className="arena-social-empty">No player in this band has a point yet.</p>
+            ) : (
+              <ol className="arena-social-rows">
+                {ladder.rows.map((row) => (
+                  <li className="arena-social-row arena-league-row" key={row.handle}>
+                    <span className="arena-rank">{row.rank}</span>
+                    <span className="arena-social-handle">{row.handle}</span>
+                    <span className="arena-social-points">
+                      {order === "growth"
+                        ? row.growthPct === null || row.growthPct === undefined
+                          ? "new"
+                          : `${row.growthPct >= 0 ? "+" : ""}${row.growthPct}%`
+                        : `${row.points.toLocaleString("en-US")} pts`}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function AchievementBadges({ badges }: { badges: AchievementBadge[] }) {
+  return (
+    <>
+      <p className="arena-social-note">{ACHIEVEMENT_RULE}</p>
+      <div className="arena-social-classgrid arena-social-achievementgrid">
+        {badges.map((badge) => (
+          <section
+            className="arena-social-classcard arena-achievement"
+            key={badge.achievement}
+            aria-label={`${badge.label} achievement`}
+          >
+            <div className="arena-social-classhead">
+              <h3 className="arena-social-classtitle">
+                <span aria-hidden="true">🏅</span> {badge.label}
+              </h3>
+              <span className="arena-chip">
+                {badge.awards.length === 0
+                  ? "unearned"
+                  : `${badge.awards.length} ${badge.awards.length === 1 ? "holder" : "holders"}`}
+              </span>
+            </div>
+            <p className="arena-social-classnote">{badge.note}</p>
+            {badge.awards.length === 0 ? (
+              <p className="arena-social-empty">No one has earned this yet.</p>
+            ) : (
+              <ul className="arena-achievement-holders">
+                {badge.awards.map((award) => (
+                  <li className="arena-achievement-holder" key={`${badge.achievement}-${award.handle}`}>
+                    <span className="arena-social-handle">{award.handle}</span>
+                    <span className="arena-achievement-date">{award.earnedOn}</span>
+                    <span className="arena-achievement-evidence">{award.evidence}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -110,33 +232,42 @@ function Bounties() {
 }
 
 /**
- * The social section (#636).
+ * The social section (#636) with the leagues and achievements added (#645).
  *
- * The four tabs are one client component because switching a ladder is the only interaction. The data is computed on
- * the server and passed in, so the page still reads every figure from one `readArenaSocial()` call and a tab switch
- * cannot turn into a new query.
+ * The tabs are one client component because switching a ladder is the only interaction. The data is computed on the
+ * server and passed in, so the page still reads every figure from one `readArenaSocial()` call and a tab switch
+ * cannot turn into a new query. Achievements are the exception: they are records from the committed ledger, not a
+ * season derivation, which is exactly why a reset cannot move them.
  */
 export function ArenaSocial({
   seasons,
   currentSeasonId,
   unavailable,
   reason,
-  initialTab = "solo",
+  awards = [],
+  initialTab = "leagues",
 }: {
   seasons: SeasonRecord[];
   currentSeasonId: string;
   unavailable: boolean;
   reason: string | null;
-  /** Server render defaults to solo; a test can render each tab without a browser. */
+  /** The committed achievement ledger; defaults empty so a test can render the unearned state. */
+  awards?: readonly AchievementAward[];
+  /** Server render defaults to the leagues; a test can render each tab without a browser. */
   initialTab?: TabId;
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
+  const [leagueOrder, setLeagueOrder] = useState<LeagueOrder>("volume");
   const state: ArenaSocialState = { seasons };
   const current = seasonById(state, currentSeasonId);
+  const previous = current ? previousSeason(state, current.id) : null;
   const solo = soloLadder(current);
   const ladders = classLadders(current);
+  const leagues = leagueLadders(current, { previous, order: leagueOrder });
   const guilds = guildLadder(current);
+  const badges = achievementBadges(awards);
   const allTime = allTimeLadder(state);
+  const earnedCount = badges.reduce((sum, badge) => sum + badge.awards.length, 0);
 
   const seasonLabel = current ? current.name : "no season";
   const empty = unavailable
@@ -149,8 +280,8 @@ export function ArenaSocial({
         <div>
           <h2 className="arena-social-title">Social</h2>
           <p className="arena-social-kicker">
-            Classes and guilds score the same points. A class ladder ranks inside its class, and a guild scores the sum
-            of its members.
+            Three volume leagues score the same points. A class ladder ranks inside its class, a guild scores the sum
+            of its members, and a finite discovery is a badge.
           </p>
         </div>
         <span className="arena-chip arena-chip-season">{seasonLabel} · points</span>
@@ -184,6 +315,9 @@ export function ArenaSocial({
         role="tabpanel"
         aria-labelledby={`arena-tab-${tab}`}
       >
+        {tab === "leagues" ? (
+          <LeagueBoards ladders={leagues} order={leagueOrder} onOrder={setLeagueOrder} />
+        ) : null}
         {tab === "solo" ? (
           <>
             <p className="arena-social-note">Every player with a point this season, ordered by points.</p>
@@ -200,6 +334,7 @@ export function ArenaSocial({
             <GuildRows guilds={guilds} empty={unavailable ? empty : "No guild has a member with a point yet."} />
           </>
         ) : null}
+        {tab === "achievements" ? <AchievementBadges badges={badges} /> : null}
         {tab === "all-time" ? (
           <>
             <p className="arena-social-note">
@@ -215,7 +350,10 @@ export function ArenaSocial({
       <p className="arena-social-rule">{SOCIAL_RULE}</p>
       <div className="arena-social-foot">
         <span>read through the signed daily beacon</span>
-        <span>{unavailable ? "index unreadable" : `${seasons.length} season record(s)`}</span>
+        <span>
+          {unavailable ? "index unreadable" : `${seasons.length} season record(s)`} · {earnedCount} badge
+          {earnedCount === 1 ? "" : "s"} earned
+        </span>
       </div>
     </section>
   );

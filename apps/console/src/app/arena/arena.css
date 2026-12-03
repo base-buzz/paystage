@@ -1017,6 +1017,79 @@ body {
   display: none;
 }
 
+/* #645: three volume league boards, one growth cut and the permanent achievement badges. */
+.arena-social-order {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+.arena-social-order-label {
+  margin-right: 2px;
+  font-size: 12px;
+  color: var(--arena-text-3);
+}
+
+.arena-social-order-btn {
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--arena-text-3);
+  background: transparent;
+  border: 1px solid var(--arena-border);
+  border-radius: var(--arena-radius);
+  cursor: pointer;
+}
+
+.arena-social-order-btn:hover {
+  color: var(--arena-text);
+}
+
+.arena-social-order-btn-active {
+  color: var(--arena-accent);
+  background: var(--arena-row);
+  border-color: var(--arena-accent);
+}
+
+.arena-social-leaguegrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.arena-social-achievementgrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.arena-achievement-holders {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arena-achievement-holder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: 2px 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  background: var(--arena-row);
+  border: 1px solid var(--arena-border);
+  border-radius: var(--arena-radius);
+}
+
+.arena-achievement-date {
+  text-align: right;
+  color: var(--arena-text-3);
+}
+
+.arena-achievement-evidence {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--arena-text-3);
+}
+
 .arena-social-bounties {
   padding: 12px;
   border-top: 1px solid var(--arena-border);
@@ -1081,6 +1154,10 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .arena-social-leaguegrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .arena-bounty {
     grid-template-columns: 90px minmax(0, 1fr) 72px;
   }
@@ -1100,7 +1177,9 @@ body {
     display: none;
   }
 
-  .arena-social-classgrid {
+  .arena-social-classgrid,
+  .arena-social-leaguegrid,
+  .arena-social-achievementgrid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

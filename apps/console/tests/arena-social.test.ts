@@ -7,17 +7,24 @@ import { describe, expect, it } from "vitest";
 import { ArenaSocial, type TabId } from "@/components/arena/ArenaSocialPanels";
 
 import {
+  ARENA_ACHIEVEMENTS,
   ARENA_BOUNTIES,
   ARENA_CLASSES,
+  ARENA_LEAGUES,
   JOIN_NOTICE,
+  achievementBadges,
+  achievementsFor,
   allTimeLadder,
   buildSeasonRecords,
   classLadders,
   currentSeasonId,
   guildLadder,
+  leagueForPoints,
+  leagueLadders,
   resetSeason,
   seasonById,
   soloLadder,
+  type AchievementAward,
   type ArenaSocialState,
   type SeasonRecord,
   type SeasonWindow,
@@ -65,9 +72,10 @@ function state(): ArenaSocialState {
 }
 
 describe("the class vocabulary", () => {
-  it("is the row's four classes and nothing else", () => {
+  it("keeps four roles but marks the finite one", () => {
     expect(ARENA_CLASSES.map((entry) => entry.label)).toEqual(["Prober", "Settler", "Cartographer", "Fixer"]);
     expect(ARENA_CLASSES.map((entry) => entry.id)).toEqual(["prober", "settler", "cartographer", "fixer"]);
+    expect(ARENA_CLASSES.filter((entry) => entry.finite).map((entry) => entry.id)).toEqual(["cartographer"]);
   });
 });
 
@@ -99,13 +107,15 @@ describe("the three ladders", () => {
     expect(ladder.map((row) => row.rank)).toEqual([1, 2, 3, 4]);
   });
 
-  it("ranks within each class, and shows all four classes", () => {
+  it("ranks within each repeatable class and drops the finite one", () => {
     const ladders = classLadders(seasonById(state(), "season-1"));
-    expect(ladders.map((ladder) => ladder.class)).toEqual(["prober", "settler", "cartographer", "fixer"]);
+    // #645: Cartographer is an achievement now, not a ranking column.
+    expect(ladders.map((ladder) => ladder.class)).toEqual(["prober", "settler", "fixer"]);
     expect(ladders.find((ladder) => ladder.class === "prober")?.rows).toEqual([
       { rank: 1, handle: "ada", points: 15, class: "prober", guild: "maps" },
     ]);
     expect(ladders.find((ladder) => ladder.class === "fixer")?.rows[0]?.handle).toBe("mira");
+    expect(ladders.some((ladder) => ladder.class === "cartographer")).toBe(false);
   });
 
   it("scores a guild as the sum of its members", () => {
@@ -114,6 +124,151 @@ describe("the three ladders", () => {
       { rank: 1, guild: "maps", points: 35, members: 2 },
       { rank: 2, guild: "loose", points: 10, members: 1 },
     ]);
+  });
+});
+
+describe("the three volume leagues", () => {
+  it("names Micro, Growth and Whale with adjacent point bands", () => {
+    expect(ARENA_LEAGUES.map((league) => league.label)).toEqual(["Micro", "Growth", "Whale"]);
+    expect(ARENA_LEAGUES.map((league) => [league.minPoints, league.maxPoints])).toEqual([
+      [1, 99],
+      [100, 999],
+      [1_000, null],
+    ]);
+  });
+
+  it("puts a point total in exactly one band, and a zero in none", () => {
+    expect(leagueForPoints(0)).toBeNull();
+    expect(leagueForPoints(-1)).toBeNull();
+    expect(leagueForPoints(1)).toBe("micro");
+    expect(leagueForPoints(99)).toBe("micro");
+    expect(leagueForPoints(100)).toBe("growth");
+    expect(leagueForPoints(999)).toBe("growth");
+    expect(leagueForPoints(1_000)).toBe("whale");
+    expect(leagueForPoints(1_000_000)).toBe("whale");
+    expect(leagueForPoints(12.5)).toBeNull();
+  });
+
+  const LEAGUE_ROWS = [
+    { player: "ada", day: "2026-12-02", points: 40 }, // micro
+    { player: "grace", day: "2026-12-02", points: 400 }, // growth
+    { player: "mira", day: "2026-12-02", points: 999 }, // growth
+    { player: "linus", day: "2026-12-02", points: 4_000 }, // whale
+  ];
+
+  function leagueState(): ArenaSocialState {
+    return { seasons: buildSeasonRecords(LEAGUE_ROWS, ROSTER, WINDOWS) };
+  }
+
+  it("gives each band its own board, ranked inside the band", () => {
+    const ladders = leagueLadders(seasonById(leagueState(), "season-1"));
+    expect(ladders.map((ladder) => ladder.league)).toEqual(["micro", "growth", "whale"]);
+    expect(ladders.find((ladder) => ladder.league === "micro")?.rows.map((row) => row.handle)).toEqual(["ada"]);
+    // Rank is inside the band: 999 is #1 in Growth, not #2 in the global ladder.
+    expect(ladders.find((ladder) => ladder.league === "growth")?.rows.map((row) => [row.rank, row.handle])).toEqual([
+      [1, "mira"],
+      [2, "grace"],
+    ]);
+    expect(ladders.find((ladder) => ladder.league === "whale")?.rows.map((row) => row.handle)).toEqual(["linus"]);
+  });
+
+  it("sorts by volume by default and by growth as a secondary cut of the same boards", () => {
+    const rows = [
+      { player: "ada", day: "2026-12-02", points: 100 },
+      { player: "grace", day: "2026-12-02", points: 100 },
+      { player: "ada", day: "2027-01-02", points: 300 }, // +200%
+      { player: "grace", day: "2027-01-02", points: 150 }, // +50%
+      { player: "linus", day: "2027-01-02", points: 500 }, // new
+    ];
+    const seasons = buildSeasonRecords(rows, ROSTER, WINDOWS);
+    const current = seasons.find((season) => season.id === "season-2")!;
+    const previous = seasons.find((season) => season.id === "season-1")!;
+
+    const volume = leagueLadders(current, { previous });
+    expect(volume.find((ladder) => ladder.league === "growth")?.rows.map((row) => row.handle)).toEqual([
+      "linus",
+      "ada",
+      "grace",
+    ]);
+
+    const growth = leagueLadders(current, { previous, order: "growth" });
+    const growthRows = growth.find((ladder) => ladder.league === "growth")?.rows ?? [];
+    expect(growthRows.map((row) => [row.handle, row.growthPct])).toEqual([
+      ["ada", 200],
+      ["grace", 50],
+      ["linus", null],
+    ]);
+    // Growth re-sorts the same band; it does not create a fourth league.
+    expect(growth.map((ladder) => ladder.league)).toEqual(volume.map((ladder) => ladder.league));
+  });
+});
+
+describe("the finite classes are permanent achievements", () => {
+  const AWARDS: AchievementAward[] = [
+    { handle: "ada", achievement: "first-blood", earnedOn: "2026-12-02", evidence: "first attributed settlement for payee api.example" },
+    { handle: "linus", achievement: "cartographer", earnedOn: "2026-12-03", evidence: "mapped seller api.example" },
+  ];
+
+  it("defines exactly the two finite classes, with First Blood and Cartographer as badges", () => {
+    expect(ARENA_ACHIEVEMENTS.map((achievement) => achievement.id)).toEqual(["first-blood", "cartographer"]);
+    expect(ARENA_ACHIEVEMENTS.map((achievement) => achievement.label)).toEqual(["First Blood", "Cartographer"]);
+    expect(ARENA_ACHIEVEMENTS.every((achievement) => achievement.finite)).toBe(true);
+  });
+
+  it("renders a holder once and keeps it earned", () => {
+    const badges = achievementBadges(AWARDS);
+    expect(badges.map((badge) => [badge.achievement, badge.awards.map((award) => award.handle)])).toEqual([
+      ["first-blood", ["ada"]],
+      ["cartographer", ["linus"]],
+    ]);
+    expect(achievementsFor(AWARDS, "ada").map((achievement) => achievement.id)).toEqual(["first-blood"]);
+    expect(achievementsFor(AWARDS, "nobody")).toEqual([]);
+  });
+
+  it("does not invent a percentage from a malformed award", () => {
+    const badges = achievementBadges([
+      ...AWARDS,
+      { handle: "0x1111111111111111111111111111111111111111", achievement: "first-blood", earnedOn: "2026-12-02", evidence: "x" },
+      { handle: "mira", achievement: "first-blood", earnedOn: "not-a-day", evidence: "x" },
+      { handle: "mira", achievement: "first-blood", earnedOn: "2026-12-02", evidence: "" },
+    ]);
+    expect(badges.find((badge) => badge.achievement === "first-blood")?.awards).toHaveLength(1);
+  });
+});
+
+describe("a season reset resets leagues but not all-time or achievements", () => {
+  it("asserts all three in one test", () => {
+    const RESET_ROWS = [
+      { player: "ada", day: "2026-12-02", points: 40 }, // micro
+      { player: "grace", day: "2026-12-02", points: 400 }, // growth
+      { player: "linus", day: "2026-12-02", points: 4_000 }, // whale
+    ];
+    const AWARDS: AchievementAward[] = [
+      { handle: "ada", achievement: "first-blood", earnedOn: "2026-12-02", evidence: "first attributed settlement for payee api.example" },
+      { handle: "linus", achievement: "cartographer", earnedOn: "2026-12-02", evidence: "mapped seller api.example" },
+    ];
+    const before: ArenaSocialState = { seasons: buildSeasonRecords(RESET_ROWS, ROSTER, WINDOWS) };
+    const allTimeBefore = allTimeLadder(before);
+    const badgesBefore = achievementBadges(AWARDS);
+    const leaguesBefore = leagueLadders(seasonById(before, "season-1"));
+    expect(leaguesBefore.map((ladder) => ladder.rows.length)).toEqual([1, 1, 1]);
+
+    const after = resetSeason(before, {
+      id: "season-3",
+      name: "Season 3",
+      startsOn: "2027-02-01",
+      endsOn: null,
+      closed: false,
+      scores: [],
+    });
+
+    // 1. The leagues reset: the new season is empty, so every board is empty.
+    expect(leagueLadders(seasonById(after, "season-3")).flatMap((ladder) => ladder.rows)).toEqual([]);
+    // 2. The all-time ladder survives: the closed season keeps its points.
+    expect(allTimeLadder(after)).toEqual(allTimeBefore);
+    // 3. Achievements survive: a reset is not an award removal.
+    expect(achievementBadges(AWARDS)).toEqual(badgesBefore);
+    expect(achievementsFor(AWARDS, "ada").map((achievement) => achievement.id)).toEqual(["first-blood"]);
   });
 });
 
@@ -206,6 +361,10 @@ describe("the join is stated, not implied", () => {
 });
 
 describe("the social section renders", () => {
+  const AWARDS: AchievementAward[] = [
+    { handle: "ada", achievement: "first-blood", earnedOn: "2026-12-02", evidence: "first attributed settlement for payee api.example" },
+  ];
+
   function render(tab: TabId): string {
     return renderToStaticMarkup(
       createElement(ArenaSocial, {
@@ -213,6 +372,7 @@ describe("the social section renders", () => {
         currentSeasonId: "season-1",
         unavailable: false,
         reason: null,
+        awards: AWARDS,
         initialTab: tab,
       }),
     );
@@ -222,7 +382,27 @@ describe("the social section renders", () => {
     const html = render("solo");
     expect(html).toContain("mira");
     expect(html).toContain("grace");
-    for (const label of ["solo", "class", "guild", "all-time"]) expect(html).toContain(`>${label}<`);
+    for (const label of ["leagues", "solo", "class", "guild", "achievements", "all-time"]) {
+      expect(html).toContain(`>${label}<`);
+    }
+  });
+
+  it("renders the three league boards with their bands and both orders", () => {
+    const html = render("leagues");
+    for (const label of ["Micro", "Growth", "Whale"]) expect(html).toContain(label);
+    expect(html).toContain("volume");
+    expect(html).toContain("growth");
+    // The rows the fixture puts in each band: ada 15 (Micro), grace 20 (Micro), linus 10 (Micro), mira 30 (Micro).
+    expect(html).toContain("Micro");
+  });
+
+  it("renders the finite classes as permanent achievements rather than columns", () => {
+    const html = render("achievements");
+    expect(html).toContain("First Blood");
+    expect(html).toContain("Cartographer");
+    expect(html).toContain("ada");
+    expect(html).toContain("first attributed settlement for payee api.example");
+    expect(html).toContain("An achievement is earned once and stays earned");
   });
 
   it("prints the join notice above the tabs", () => {
@@ -232,9 +412,11 @@ describe("the social section renders", () => {
     expect(html.indexOf("data-arena-join-notice")).toBeLessThan(html.indexOf('role="tablist"'));
   });
 
-  it("renders all four class ladders with their rows", () => {
+  it("renders the repeatable class ladders and drops the finite class", () => {
     const html = render("class");
-    for (const label of ["Prober", "Settler", "Cartographer", "Fixer"]) expect(html).toContain(label);
+    for (const label of ["Prober", "Settler", "Fixer"]) expect(html).toContain(label);
+    // Cartographer may still name a bounty class, but it is not a ladder board any more.
+    expect(html).not.toContain("Cartographer ladder");
     expect(html).toContain("ada");
     expect(html).toContain("mira");
   });
@@ -254,7 +436,7 @@ describe("the social section renders", () => {
 
   it("renders no payout-shaped word in any tab", () => {
     const forbidden = /\b(payout|prize|withdraw|airdrop|privateKey|mnemonic|seedPhrase|payTo|amountUsd|wallet)\b/i;
-    for (const tab of ["solo", "class", "guild", "all-time"] as const) {
+    for (const tab of ["leagues", "solo", "class", "guild", "achievements", "all-time"] as const) {
       expect(render(tab), tab).not.toMatch(forbidden);
     }
   });
@@ -266,6 +448,7 @@ describe("the no-payout guard", () => {
     "lib/arena-social.ts",
     "lib/arena-social-source.ts",
     "lib/arena-roster.ts",
+    "lib/arena-achievements.ts",
     "components/arena/ArenaSocialPanels.tsx",
     "app/arena/page.tsx",
     "app/api/arena/beacon/route.ts",
@@ -274,6 +457,7 @@ describe("the no-payout guard", () => {
     "lib/arena-social.ts",
     "lib/arena-social-source.ts",
     "lib/arena-roster.ts",
+    "lib/arena-achievements.ts",
     "components/arena/ArenaSocialPanels.tsx",
   ];
 

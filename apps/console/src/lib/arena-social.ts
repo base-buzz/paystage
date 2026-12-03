@@ -22,13 +22,18 @@ export interface ArenaClassInfo {
   label: string;
   /** The ladder a player can lead without spending anything. */
   note: string;
+  /**
+   * A finite class is earned by a one-off discovery event (#645). It is not ranked every season: once the directory
+   * is indexed there is no new map to make, so a ladder would decay to zero. Finite classes render as achievements.
+   */
+  finite: boolean;
 }
 
 export const ARENA_CLASSES: readonly ArenaClassInfo[] = [
-  { id: "prober", label: "Prober", note: "probes a seller and records what the endpoint answers" },
-  { id: "settler", label: "Settler", note: "makes a real x402 payment and leaves the receipt" },
-  { id: "cartographer", label: "Cartographer", note: "maps a seller, its payee and the network it accepts" },
-  { id: "fixer", label: "Fixer", note: "finds a broken listing or claim and records the evidence" },
+  { id: "prober", label: "Prober", note: "probes a seller and records what the endpoint answers", finite: false },
+  { id: "settler", label: "Settler", note: "makes a real x402 payment and leaves the receipt", finite: false },
+  { id: "cartographer", label: "Cartographer", note: "maps a seller, its payee and the network it accepts", finite: true },
+  { id: "fixer", label: "Fixer", note: "finds a broken listing or claim and records the evidence", finite: false },
 ] as const;
 
 const CLASS_IDS = new Set<string>(ARENA_CLASSES.map((entry) => entry.id));
@@ -150,6 +155,8 @@ export interface LadderRow {
   points: number;
   class: ArenaClass | null;
   guild: string | null;
+  /** Only present on the growth cut of a league board: percentage change vs the previous season, or `null` for new. */
+  growthPct?: number | null;
 }
 
 export interface ClassLadder {
@@ -264,6 +271,12 @@ export function seasonById(state: ArenaSocialState, id: string): SeasonRecord | 
   return state.seasons.find((season) => season.id === id) ?? null;
 }
 
+/** The record immediately before `id`, or `null` when this is the first season. Used by the growth cut. */
+export function previousSeason(state: ArenaSocialState, id: string): SeasonRecord | null {
+  const index = state.seasons.findIndex((season) => season.id === id);
+  return index > 0 ? state.seasons[index - 1]! : null;
+}
+
 /** The solo ladder for one season. Only players with points appear; a zero is not a rank. */
 export function soloLadder(season: SeasonRecord | null): LadderRow[] {
   if (!season) return [];
@@ -274,10 +287,13 @@ export function soloLadder(season: SeasonRecord | null): LadderRow[] {
   );
 }
 
-/** The class ladders, each ranked inside its own class. All four classes render, even with no player in one. */
+/**
+ * The class ladders, each ranked inside its own class. Every repeatable class renders, even with no player in one.
+ * A finite class (#645, today Cartographer) is excluded: it is an achievement, not a season ladder.
+ */
 export function classLadders(season: SeasonRecord | null): ClassLadder[] {
   const rows = soloLadder(season);
-  return ARENA_CLASSES.map((info) => ({
+  return ARENA_CLASSES.filter((info) => !info.finite).map((info) => ({
     class: info.id,
     label: info.label,
     rows: rows
@@ -304,6 +320,207 @@ export function guildLadder(season: SeasonRecord | null): GuildRow[] {
     .sort((a, b) => b[1].points - a[1].points || a[0].localeCompare(b[0]))
     .map(([guild, entry], index) => ({ rank: index + 1, guild, points: entry.points, members: entry.members }));
 }
+
+/**
+ * #645: three volume leagues, each with its own board.
+ *
+ * The band is a function of the only score this layer holds — season points. No dollar figure, seller volume or
+ * wallet is read to place a player. The bands are deliberately wide in the middle: Micro is where a newcomer can top
+ * a board in their first days, Growth is where most players pass through, and Whale is the room the volume leaders
+ * share instead of ending the season in week one.
+ */
+export type ArenaLeague = "micro" | "growth" | "whale";
+
+export interface ArenaLeagueInfo {
+  id: ArenaLeague;
+  label: string;
+  /** Inclusive lower bound; a player with fewer points is in no band. */
+  minPoints: number;
+  /** Inclusive upper bound; `null` means the band is open-ended. */
+  maxPoints: number | null;
+  note: string;
+}
+
+export const ARENA_LEAGUES: readonly ArenaLeagueInfo[] = [
+  { id: "micro", label: "Micro", minPoints: 1, maxPoints: 99, note: "1–99 season points · the board a newcomer can top" },
+  { id: "growth", label: "Growth", minPoints: 100, maxPoints: 999, note: "100–999 season points · the middle of the ladder" },
+  { id: "whale", label: "Whale", minPoints: 1_000, maxPoints: null, note: "1,000+ season points · the volume leaders' room" },
+] as const;
+
+/** The band for a season point total, or `null`: a zero is not a rank and a shape that is not a count is not a band. */
+export function leagueForPoints(points: number): ArenaLeague | null {
+  if (!Number.isSafeInteger(points) || points < 1) return null;
+  return (
+    ARENA_LEAGUES.find(
+      (league) => points >= league.minPoints && (league.maxPoints === null || points <= league.maxPoints),
+    )?.id ?? null
+  );
+}
+
+export type LeagueOrder = "volume" | "growth";
+
+export interface LeagueLadder {
+  league: ArenaLeague;
+  label: string;
+  minPoints: number;
+  maxPoints: number | null;
+  note: string;
+  rows: LadderRow[];
+}
+
+function previousPoints(previous: SeasonRecord | null): Map<string, number> {
+  const map = new Map<string, number>();
+  if (!previous) return map;
+  for (const score of previous.scores) map.set(score.handle, score.points);
+  return map;
+}
+
+/**
+ * Percentage change against the previous season, rounded to a whole percent. `null` means there is no previous
+ * score to compare with — the UI prints `new` rather than inventing a percentage for a first season.
+ */
+export function growthPercent(points: number, previous: number | undefined): number | null {
+  if (previous === undefined || previous <= 0) return null;
+  return Math.round(((points - previous) / previous) * 100);
+}
+
+/**
+ * The boards inside one season. Volume is the default order; growth is a secondary cut of the same table, not a
+ * fourth league: it re-sorts the three boards and leaves their membership unchanged.
+ */
+export function leagueLadders(
+  season: SeasonRecord | null,
+  options: { previous?: SeasonRecord | null; order?: LeagueOrder } = {},
+): LeagueLadder[] {
+  const order = options.order ?? "volume";
+  const previous = previousPoints(options.previous ?? null);
+  const solo = soloLadder(season);
+
+  return ARENA_LEAGUES.map((info) => {
+    const members = solo.filter((row) => leagueForPoints(row.points) === info.id);
+    const rows =
+      order === "growth"
+        ? members.map((row) => ({ ...row, growthPct: growthPercent(row.points, previous.get(row.handle)) }))
+        : members;
+
+    const ordered = [...rows].sort((a, b) => {
+      if (order === "growth") {
+        const ga = a.growthPct ?? null;
+        const gb = b.growthPct ?? null;
+        // A first season has no honest percentage, so it sorts after the players who do.
+        if (ga === null && gb !== null) return 1;
+        if (gb === null && ga !== null) return -1;
+        if (ga !== null && gb !== null && ga !== gb) return gb - ga;
+      }
+      return b.points - a.points || a.handle.localeCompare(b.handle);
+    });
+
+    return {
+      league: info.id,
+      label: info.label,
+      minPoints: info.minPoints,
+      maxPoints: info.maxPoints,
+      note: info.note,
+      rows: ordered.map((row, index) => ({ ...row, rank: index + 1 })),
+    };
+  });
+}
+
+/**
+ * #645: the finite discovery classes, as achievements rather than ranking columns.
+ *
+ * An achievement is earned by one finite event. It is not a season score: nothing here is recomputed from beacon
+ * points, so `resetSeason()` cannot take a badge away. First Blood depends on the first attributed settlement for a
+ * payee and Cartographer on a seller being mapped; both decay to zero as a ladder once the directory is indexed,
+ * which is exactly why they are badges and not columns.
+ */
+export type ArenaAchievement = "first-blood" | "cartographer";
+
+export interface ArenaAchievementInfo {
+  id: ArenaAchievement;
+  label: string;
+  note: string;
+  /** Every achievement here is finite: a one-off event, never a repeatable scoring task. */
+  finite: true;
+}
+
+export const ARENA_ACHIEVEMENTS: readonly ArenaAchievementInfo[] = [
+  {
+    id: "first-blood",
+    label: "First Blood",
+    note: "Earned by the first attributed settlement for a payee. A one-off discovery, not a repeatable score.",
+    finite: true,
+  },
+  {
+    id: "cartographer",
+    label: "Cartographer",
+    note: "Earned by mapping a seller, its payee and the network it accepts. Finite: the directory only needs mapping once.",
+    finite: true,
+  },
+] as const;
+
+const ACHIEVEMENT_IDS = new Set<string>(ARENA_ACHIEVEMENTS.map((entry) => entry.id));
+
+export function isArenaAchievement(value: unknown): value is ArenaAchievement {
+  return typeof value === "string" && ACHIEVEMENT_IDS.has(value);
+}
+
+/** One earned badge. It is a record, not a score: nothing here is summed, ranked or reset. */
+export interface AchievementAward {
+  handle: string;
+  achievement: ArenaAchievement;
+  /** UTC `YYYY-MM-DD`, the day the finite event happened. */
+  earnedOn: string;
+  /** The finite event a reader can check. Points only; never a destination or an amount. */
+  evidence: string;
+}
+
+export interface AchievementBadge {
+  achievement: ArenaAchievement;
+  label: string;
+  note: string;
+  awards: AchievementAward[];
+}
+
+/** The award registry as badges, oldest award first. Malformed awards are dropped, not guessed at. */
+export function achievementBadges(awards: readonly AchievementAward[]): AchievementBadge[] {
+  return ARENA_ACHIEVEMENTS.map((info) => ({
+    achievement: info.id,
+    label: info.label,
+    note: info.note,
+    awards: awards
+      .filter(
+        (award) =>
+          award.achievement === info.id &&
+          normaliseHandle(award.handle) !== null &&
+          isValidDay(award.earnedOn) &&
+          typeof award.evidence === "string" &&
+          award.evidence.trim().length > 0,
+      )
+      .sort((a, b) => a.earnedOn.localeCompare(b.earnedOn) || a.handle.localeCompare(b.handle)),
+  }));
+}
+
+/** The badges one handle has earned. This is what an inline badge beside a handle would render. */
+export function achievementsFor(
+  awards: readonly AchievementAward[],
+  handle: string,
+): ArenaAchievementInfo[] {
+  const earned = new Set(
+    awards
+      .filter((award) => award.handle === handle && isArenaAchievement(award.achievement))
+      .map((award) => award.achievement),
+  );
+  return ARENA_ACHIEVEMENTS.filter((achievement) => earned.has(achievement.id));
+}
+
+/** The UI prints this beside the badges. A badge is permanent; a ladder is not. */
+export const ACHIEVEMENT_RULE =
+  "An achievement is earned once and stays earned. A season reset opens a new ladder; it cannot take a badge away.";
+
+/** The leagues' one-line rule, printed above the three boards. */
+export const LEAGUE_RULE =
+  "Three volume bands over season points: Micro, Growth and Whale. Each board ranks only its own band, so a newcomer is never measured against the leaders on day one.";
 
 /**
  * All-time is a sum over every record, current and archived. The season selector changes a view; it does not
