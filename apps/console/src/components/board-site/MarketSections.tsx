@@ -9,6 +9,7 @@ import { MARKET_NOTE, marketCounts } from "@/lib/listings";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
+import { marketSources } from "@/lib/listings";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { COMMITTED_OBSERVATORY_COVERAGE, indexPathCoverage, sellerCoverage } from "@/lib/network-coverage";
@@ -298,9 +299,11 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
   return (
     <>
       <p className="board-summary">
-        This tab ranks <strong>market sellers</strong>, not the hosts we probed: {counts.total.toLocaleString("en-US")}{" "}
-        listings from the {market.source.source}, of which{" "}
-        <strong>{counts.settledWithCount.toLocaleString("en-US")}</strong> have a settlement in the last{" "}
+        This tab ranks <strong>market sellers</strong>, not the hosts we probed:{" "}
+        {counts.total.toLocaleString("en-US")} sellers are listed, of which{" "}
+        <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> come from the{" "}
+        {market.source.source} — the rest are merged from other listings — and{" "}
+        <strong>{counts.settledWithCount.toLocaleString("en-US")}</strong> of the total have a settlement in the last{" "}
         {market.source.windowDays} days. The count is a USDC transfer to the seller&apos;s payout address,{" "}
         <strong>multi-chain (all networks)</strong> — the observatory&apos;s measurement, captured{" "}
         {market.source.capturedOn}, not ours, and it publishes no per-chain split. The figures on this tab are{" "}

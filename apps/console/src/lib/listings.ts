@@ -107,6 +107,17 @@ export function marketSellers(snapshot: ListingsSnapshot = MARKET): MarketSeller
 }
 
 /** From `snapshot.listings` to the settled rows the board ranks. The difference is reported, not lost. */
+/**
+ * The composition of the market population, as the snapshot records it.
+ *
+ * The board used to credit the observatory for the whole 5,705 and that was false: `sources` says **observatory 5,073** and the rest are merged from
+ * other listings. **A page may state what a source contributed; it may not credit it for a total it does not hold** — the failure was in the step from
+ * artefact to sentence, which is why the fix is here rather than in the data.
+ */
+export function marketSources(snapshot: ListingsSnapshot = MARKET): ListingsSnapshot["sources"] {
+  return snapshot.sources;
+}
+
 export function marketCounts(snapshot: ListingsSnapshot = MARKET): {
   total: number;
   settledFlag: number;
