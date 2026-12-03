@@ -129,6 +129,16 @@ const FACE = {
     category: arg("category", "research"),
   },
   window: `${arg("window-amount", "$20.00")} ${windowLabel(Number(arg("window-seconds", "86400")))}`,
+  windowAmount: arg("window-amount", "$20.00"),
+  /**
+   * The day count beside the expiry is computed from this instant, so the render has to carry one. The mock's "58 days" is what that arithmetic
+   * produces for the demo date; a render without it would silently drop the count, which is the sort of quiet difference between the picture and
+   * the phone this redesign exists to remove.
+   */
+  expiresAt: arg("expires-at", "2027-01-31T00:00:00Z"),
+  agent: arg("agent", "Grok Bot"),
+  agentVia: arg("agent-via", "via Grok · research"),
+  shortCode: arg("short-code", "7F3"),
 };
 
 /** every asset, with the size Apple asks for */

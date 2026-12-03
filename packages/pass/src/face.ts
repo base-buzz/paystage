@@ -139,6 +139,8 @@ export interface PassFace {
   agent: string;
   /** How the agent is labelled with its platform, e.g. `via Grok · research`. Rendered under the name. */
   agentVia: string;
+  /** How the mandate is funded, printed on the pass because provenance is the product's argument. */
+  fundedFrom: string;
   windowSeconds: number;
   windowLabel: string;
   expiresAt: string;
@@ -159,6 +161,7 @@ export function passFace(mandate: Mandate): PassFace {
     remainingToday: null,
     agent: String(mandate.agent ?? "").toUpperCase() || "AGENT",
     agentVia: `via ${mandate.agent ?? "an agent"}`,
+    fundedFrom: "test credits",
     windowSeconds: mandate.scope.window_seconds,
     windowLabel: `per ${formatWindow(mandate.scope.window_seconds).replace(/^per /, "")}`,
     expiresAt: mandate.expires_at,

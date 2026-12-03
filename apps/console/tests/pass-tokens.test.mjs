@@ -94,33 +94,32 @@ describe("one token file, read by both runtimes", () => {
   });
 
   /**
-   * The certificate face (#pass-redesign, approved 2026-12-03) replaced the poster layout, so these assertions moved with it: what must hold is
-   * that the drawn card carries the approved header, the five fields and the one accent, and that its geometry still comes from the tokens
-   * rather than from literals in the renderer.
+   * The card now matches the lander mock (#pass-mock, approved 2026-12-03), and the certificate face it replaced is retired. What must hold: the
+   * agent leads at a subordinate size, the header band is drawn art with both pills, and the geometry and palette still come from the token file.
    */
-  it("draws the certificate header as art, because Wallet renders no custom fonts", () => {
+  it("draws the header band as art, with both pills", () => {
     const svg = render();
-    expect(svg).toContain("VOUCHED BY PAYSTAGE");
-    expect(svg).toContain("PRINCIPAL");
-    expect(svg).toContain(`fill="${pageTokens.certificate.ink}"`);
+    expect(svg).toContain("VOUCHGUARD");
+    expect(svg).toContain("ACTIVE");
+    expect(svg).toContain("TEST MODE");
+    expect(svg).toContain(`fill="${pageTokens.card.header}"`);
   });
 
-  it("carries the five front fields and no more", () => {
+  it("puts the agent on the card and the limit above it", () => {
     const svg = render();
-    for (const label of ["UP TO", "PER CALL", "EXPIRES", "REMAINING TODAY"]) {
-      expect(svg, `${label} must be on the face`).toContain(label);
-    }
-    expect(svg).toContain("$2.00");
-    expect(svg).toContain(pageTokens.certificate.accent);
+    expect(svg).toContain("GROK BOT");
+    expect(svg).toContain("PER PURCHASE");
+    expect(svg).toContain("DAILY CAP");
+    expect(svg).toContain("ACTING FOR");
   });
 
-  it("takes the pass height and paper ground from the tokens", () => {
+  it("takes the pass height and the card ground from the tokens", () => {
     const bare = render({ teammate: undefined });
     const width = 750;
     const height = Math.round(width * pageTokens.geometry.aspect);
 
     expect(bare).toContain(`width="${width}" height="${height}"`);
-    expect(bare).toContain(`fill="${pageTokens.certificate.paper}"`);
+    expect(bare).toContain(`fill="${pageTokens.card.body}"`);
   });
 
   it("takes the pad ratio from the spacing token", () => {

@@ -243,20 +243,27 @@ describe("@paystage/pass — the Apple archive", () => {
      * remaining back is the live pass, not a dash.
      */
     expect(pass.generic.primaryFields).toEqual([
-      expect.objectContaining({ key: "agent", label: "AGENT" }),
+      expect.objectContaining({ key: "limit", label: "UP TO", value: "$2.00" }),
+      expect.objectContaining({ key: "agent" }),
       expect.objectContaining({ key: "via" }),
     ]);
     expect(pass.generic.secondaryFields).toEqual([
       expect.objectContaining({ key: "percall", label: "PER PURCHASE", value: "$2.00" }),
-      expect.objectContaining({ key: "window", label: "WINDOW", value: "$20.00 / 24h" }),
+      expect.objectContaining({ key: "dailycap", label: "DAILY CAP", value: "$20.00" }),
       expect.objectContaining({ key: "expires", label: "EXPIRES", value: "1 Dec 2026" }),
+      expect.objectContaining({ key: "actingfor", label: "ACTING FOR", value: "Northwind Ltd" }),
     ]);
     expect(pass.generic.auxiliaryFields).toEqual([
-      expect.objectContaining({ key: "principal", value: "Northwind Ltd" }),
       expect.objectContaining({ key: "verify", label: "VERIFY" }),
+      expect.objectContaining({ key: "pass", label: "PASS" }),
+      expect.objectContaining({ key: "issuedby", label: "ISSUED BY", value: "PayStage" }),
+      expect.objectContaining({ key: "fundedby", label: "FUNDED BY" }),
     ]);
     const backLabels = pass.generic.backFields.map((f: { label: string }) => f.label);
     expect(backLabels).toContain("LIMITS");
+    expect(backLabels).toContain("CAN BUY / CANNOT");
+    expect(backLabels).toContain("WHO IS ACCOUNTABLE");
+    expect(backLabels).toContain("HOW TO CHECK IT");
     expect(backLabels).toContain("WHAT IS COMING");
     expect(pass.barcodes).toEqual([
       expect.objectContaining({

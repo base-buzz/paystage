@@ -3,7 +3,7 @@
 
   
   <rect x="0" y="0" width="750" height="225" fill="#1A5F7A"/>
-  <g data-mark="paystage-ticket" data-state="active" transform="translate(48 45) scale(0.126)" aria-label="PayStage ticket">
+  <g data-mark="paystage-ticket" data-state="active" transform="translate(48 43.5) scale(0.122)" aria-label="PayStage ticket">
   <defs>
     <mask id="paystage-ticket-mask-7" maskUnits="userSpaceOnUse" x="0" y="0" width="356" height="208">
       <rect x="0" y="0" width="356" height="208" fill="#FFFFFF"/>
@@ -27,63 +27,71 @@
     <path data-print="1" d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
   </g>
 </g>
-  <text x="111" y="76.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="0.10em"
+  <text x="108" y="72" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="28.5" font-weight="700" letter-spacing="0.10em"
        text-anchor="start" fill="#FFFFFF">VOUCHGUARD</text>
-  <text x="111" y="108" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="18.75" font-weight="500" letter-spacing="0.14em"
-       text-anchor="start" fill="rgba(255,255,255,0.72)">VOUCHED SPENDING PASS</text>
-  <rect x="544.5" y="46.5" width="157.5" height="48" rx="24" fill="#EDF2F5"/>
-  <text x="623.25" y="78.75" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="0.16em"
+  <text x="108" y="106.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="16.5" font-weight="500" letter-spacing="0.14em"
+       text-anchor="start" fill="rgba(255,255,255,0.78)">SPENDING PASS</text>
+  <rect x="376.5" y="55.5" width="142.5" height="46.5" rx="23.25" fill="#EDF2F5"/>
+  <text x="447.75" y="86.25" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="19.5" font-weight="700" letter-spacing="0.14em"
        text-anchor="middle" fill="#1A5F7A">ACTIVE</text>
+  <rect x="537" y="55.5" width="165" height="46.5" rx="23.25" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.8"/>
+  <text x="619.5" y="86.25" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="19.5" font-weight="700" letter-spacing="0.14em"
+       text-anchor="middle" fill="#FFFFFF">TEST MODE</text>
 
   
-  <text x="48" y="311.25" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="63" font-weight="700" letter-spacing="0.01em"
+  <text x="48" y="307.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="19.5" font-weight="650" letter-spacing="0.18em"
+       text-anchor="start" fill="#5B6472">UP TO</text>
+  <text x="48" y="386.25" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="78" font-weight="600" letter-spacing="-0.01em"
+       text-anchor="start" fill="#101322">$0.50</text>
+  <text x="48" y="430.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="31.5" font-weight="700" letter-spacing="0.04em"
        text-anchor="start" fill="#101322">GROK BOT</text>
-  <text x="48" y="349.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="500" letter-spacing="0.02em"
+  <text x="48" y="459" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="20.25" font-weight="500" letter-spacing="0.02em"
        text-anchor="start" fill="#5B6472">via Grok · research</text>
 
-  <rect x="48" y="378" width="429" height="1.35" fill="#EDF2F5"/>
+  <rect x="48" y="484.5" width="654" height="1.2" fill="#EDF2F5"/>
 
-  <text x="48" y="414" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18.75" font-weight="650" letter-spacing="0.14em"
+  <text x="48" y="520.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.14em"
        text-anchor="start" fill="#5B6472">PER PURCHASE</text>
-  <text x="48" y="450" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="33" font-weight="600" letter-spacing="0.01em"
+  <text x="48" y="553.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.01em"
        text-anchor="start" fill="#101322">$0.50</text>
-  <text x="48" y="492" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18.75" font-weight="650" letter-spacing="0.14em"
-       text-anchor="start" fill="#5B6472">WINDOW</text>
-  <text x="48" y="528" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.02em"
-       text-anchor="start" fill="#101322">$20.00 per 24h</text>
-  <text x="48" y="570" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18.75" font-weight="650" letter-spacing="0.14em"
+  <text x="390" y="520.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.14em"
+       text-anchor="start" fill="#5B6472">DAILY CAP</text>
+  <text x="390" y="553.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.01em"
+       text-anchor="start" fill="#101322">$20.00</text>
+  <text x="48" y="597" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.14em"
        text-anchor="start" fill="#5B6472">EXPIRES</text>
-  <text x="48" y="606" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.02em"
-       text-anchor="start" fill="#101322">31 Jan 2027</text>
-
-  <text x="48" y="655.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18.75" font-weight="650" letter-spacing="0.14em"
-       text-anchor="start" fill="#5B6472">PRINCIPAL</text>
-  <text x="48" y="691.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.02em"
+  <text x="48" y="630" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="25.5" font-weight="600" letter-spacing="0.01em"
+       text-anchor="start" fill="#101322">31 Jan 2027 · 59 days</text>
+  <text x="390" y="597" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.14em"
+       text-anchor="start" fill="#5B6472">ACTING FOR</text>
+  <text x="390" y="630" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="25.5" font-weight="600" letter-spacing="0.01em"
        text-anchor="start" fill="#101322">Northwind Ltd</text>
 
-  
-  <rect x="511.5" y="439.5" width="201" height="201" fill="#FFFFFF" stroke="#EDF2F5" stroke-width="1.88"/>
-  
-  <text x="612" y="667.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.16em"
-       text-anchor="middle" fill="#5B6472">VERIFY</text>
-  <text x="612" y="702" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="21.75" font-weight="600" letter-spacing="0.01em"
-       text-anchor="middle" fill="#101322">paystage.xyz/m/7F3</text>
-  <text x="612" y="732" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="500" letter-spacing="0.01em"
-       text-anchor="middle" fill="#5B6472">no app, no account</text>
+  <rect x="48" y="657" width="654" height="1.2" fill="#EDF2F5"/>
 
-  <rect x="48" y="837" width="654" height="1.35" fill="#EDF2F5"/>
-  <text x="48" y="874.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18.75" font-weight="650" letter-spacing="0.14em"
-       text-anchor="start" fill="#5B6472">FUNDED BY</text>
-  <text x="48" y="906" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="25.5" font-weight="600" letter-spacing="0.01em"
-       text-anchor="start" fill="#101322">test credits</text>
-  <text x="390" y="874.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18.75" font-weight="650" letter-spacing="0.14em"
+  
+  <text x="48" y="705" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.16em"
+       text-anchor="start" fill="#5B6472">VERIFY</text>
+  <text x="48" y="745.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="31.5" font-weight="600" letter-spacing="0.01em"
+       text-anchor="start" fill="#101322">paystage.xyz/m/7F3</text>
+  <text x="48" y="772.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="18.75" font-weight="500" letter-spacing="0.01em"
+       text-anchor="start" fill="#5B6472">no app, no account</text>
+  <text x="390" y="705" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.16em"
+       text-anchor="start" fill="#5B6472">PASS</text>
+  <text x="390" y="741" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="25.5" font-weight="600" letter-spacing="0.06em"
+       text-anchor="start" fill="#101322">#7F3</text>
+
+  <rect x="48" y="885" width="654" height="1.2" fill="#EDF2F5"/>
+  <text x="48" y="918" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.14em"
        text-anchor="start" fill="#5B6472">ISSUED BY</text>
-  <text x="390" y="906" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="25.5" font-weight="600" letter-spacing="0.01em"
+  <text x="48" y="948" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" letter-spacing="0.01em"
        text-anchor="start" fill="#101322">PayStage</text>
-  <text x="48" y="948" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="20.25" font-weight="500" letter-spacing="0.01em"
-       text-anchor="start" fill="#5B6472">A signed mandate, not a balance. The link is the live view;</text>
-  <text x="48" y="976.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="20.25" font-weight="500" letter-spacing="0.01em"
-       text-anchor="start" fill="#5B6472">this card is a snapshot of the moment it was issued.</text>
-  <text x="702" y="1008" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18.75" font-weight="500" letter-spacing="0.02em"
+  <text x="390" y="918" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="650" letter-spacing="0.14em"
+       text-anchor="start" fill="#5B6472">FUNDED BY</text>
+  <text x="390" y="948" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" letter-spacing="0.01em"
+       text-anchor="start" fill="#101322">test credits</text>
+  <text x="48" y="987" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="19.5" font-weight="500" letter-spacing="0.01em"
+       text-anchor="start" fill="#5B6472">A snapshot at issue. The link is the live view.</text>
+  <text x="702" y="987" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="18" font-weight="500" letter-spacing="0.02em"
        text-anchor="end" fill="#5B6472">vch-7F3</text>
 </svg>

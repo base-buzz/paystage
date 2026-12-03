@@ -49,6 +49,21 @@ function backFields(face: PassFace) {
       "A Vouch spending pass issued under a signed mandate. It records what an agent was authorised to spend; it is not money and it cannot tap to pay.",
     ),
     field("verify", "VERIFY", face.verificationUrl),
+    /**
+     * The scope in plain words (#pass-mock): what the agent can buy and what it cannot. Both reviews asked for it, and the back is where a reader
+     * goes once the face has raised the question.
+     */
+    field("scope", "CAN BUY / CANNOT", "Can buy: research data and API access. Cannot: subscriptions, refunds or transfers."),
+    field(
+      "chain",
+      "WHO IS ACCOUNTABLE",
+      "Northwind Ltd authorises the agent; PayStage issues the pass and signs the mandate; the mandate names the caps.",
+    ),
+    field(
+      "instructions",
+      "HOW TO CHECK IT",
+      "Merchants: scan the code or open the verify link before charging. Owner: open the link and press Manage to change or revoke.",
+    ),
     field("mandate", "MANDATE ID", face.serial),
     field("limits", "LIMITS", `${face.perPayment} per purchase; ${face.windowAmount} ${face.windowLabel}; expires ${face.expiryLabel}`),
     /**
@@ -129,35 +144,51 @@ function passJson(mandate: Mandate, face: PassFace, identity: { passTypeIdentifi
        * mock's own mixed secondary line.
        */
       headerFields: [],
+      /**
+       * The revised map (#pass-mock, 2026-12-03): the agent is on the card but **the limit leads**, and the four secondary and four auxiliary
+       * fields are one unit each. `PRINCIPAL` became `ACTING FOR` because both reviews called the former jargon.
+       */
       primaryFields: [
-        { key: "agent", label: "AGENT", value: face.agent },
+        field("limit", "UP TO", face.perPayment),
+        { key: "agent", label: "", value: face.agent },
         { key: "via", label: "", value: face.agentVia },
       ],
       secondaryFields: [
         field("percall", "PER PURCHASE", face.perPayment),
-        field("window", "WINDOW", `${face.windowAmount} / 24h`),
+        field("dailycap", "DAILY CAP", face.windowAmount),
         field("expires", "EXPIRES", face.expiryLabel),
+        field("actingfor", "ACTING FOR", face.principal),
       ],
       auxiliaryFields: [
-        field("principal", "PRINCIPAL", face.principal),
         field("verify", "VERIFY", `paystage.xyz/m/${face.shortCode}`),
+        field("pass", "PASS", `#${face.shortCode}`),
+        field("issuedby", "ISSUED BY", "PayStage"),
+        field("fundedby", "FUNDED BY", face.fundedFrom ?? "test credits"),
       ],
       backFields: backFields(face),
     },
     posterGeneric: {
       headerFields: [],
+      /**
+       * The revised map (#pass-mock, 2026-12-03): the agent is on the card but **the limit leads**, and the four secondary and four auxiliary
+       * fields are one unit each. `PRINCIPAL` became `ACTING FOR` because both reviews called the former jargon.
+       */
       primaryFields: [
-        { key: "agent", label: "AGENT", value: face.agent },
+        field("limit", "UP TO", face.perPayment),
+        { key: "agent", label: "", value: face.agent },
         { key: "via", label: "", value: face.agentVia },
       ],
       secondaryFields: [
         field("percall", "PER PURCHASE", face.perPayment),
-        field("window", "WINDOW", `${face.windowAmount} / 24h`),
+        field("dailycap", "DAILY CAP", face.windowAmount),
         field("expires", "EXPIRES", face.expiryLabel),
+        field("actingfor", "ACTING FOR", face.principal),
       ],
       auxiliaryFields: [
-        field("principal", "PRINCIPAL", face.principal),
         field("verify", "VERIFY", `paystage.xyz/m/${face.shortCode}`),
+        field("pass", "PASS", `#${face.shortCode}`),
+        field("issuedby", "ISSUED BY", "PayStage"),
+        field("fundedby", "FUNDED BY", face.fundedFrom ?? "test credits"),
       ],
       backFields: backFields(face),
     },

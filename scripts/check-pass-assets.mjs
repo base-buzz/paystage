@@ -143,7 +143,7 @@ const ARCHIVE = "apps/vouchguard/public/demo/vouch-demo.pkpass";
  * The mock's field map (#pass-mock, approved 2026-12-03): the agent is the hero, then one unit per field, then principal and short verify code.
  * `remaining today` is deliberately not on the list — the live pass (#719) is what makes that number true.
  */
-const FRONT_LABELS = ["AGENT", "PER PURCHASE", "WINDOW", "EXPIRES", "PRINCIPAL", "VERIFY"];
+const FRONT_LABELS = ["UP TO", "PER PURCHASE", "DAILY CAP", "EXPIRES", "ACTING FOR", "VERIFY", "PASS", "ISSUED BY", "FUNDED BY"];
 const CARD_COLOURS = { backgroundColor: "rgb(255,255,255)", foregroundColor: "rgb(16,19,34)", labelColor: "rgb(26,95,122)" };
 if (existsSync(ARCHIVE)) {
   try {

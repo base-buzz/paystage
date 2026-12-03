@@ -79,25 +79,39 @@ function mockFields(carried) {
   const value = (key, fallback) => carried.find((f) => f.key === key)?.value ?? fallback;
   const byLabel = (label, fallback) => carried.find((f) => f.label === label)?.value ?? fallback;
   const limit = value("limit", byLabel("UP TO", "$2.00"));
-  const principal = value("principal", "Northwind Ltd");
+  const actingFor = value("actingfor", value("principal", "Northwind Ltd"));
   const expires = value("expires", "26 Dec 2026");
-  const serialValue = value("serial", "");
-  // The same function the page and the renderer use, so the card's short code cannot be a different code.
+  const dailyCap = value("dailycap", "$20.00");
+  const serialValue = value("serial", "vch_DemoPass2026Vouch0000");
   const short = shortCode(serialValue).replace(/^vch-/, "");
+  /**
+   * `· N days` beside the date, computed from the same instant, because a day count is what makes an expiry actionable at a glance. The count is
+   * omitted rather than guessed when the date will not parse.
+   */
+  const days = (() => {
+    const at = Date.parse(`${expires} UTC`);
+    if (!Number.isFinite(at)) return "";
+    const n = Math.ceil((at - Date.now()) / 86_400_000);
+    return Number.isFinite(n) ? ` · ${n} days` : "";
+  })();
   return {
     headerFields: [],
     primaryFields: [
-      { key: "agent", label: "AGENT", value: "GROK BOT" },
+      { key: "limit", label: "UP TO", value: limit },
+      { key: "agent", label: "", value: "GROK BOT" },
       { key: "via", label: "", value: "via Grok · research" },
     ],
     secondaryFields: [
       { key: "percall", label: "PER PURCHASE", value: limit },
-      { key: "window", label: "WINDOW", value: "$20.00 / 24h" },
-      { key: "expires", label: "EXPIRES", value: expires },
+      { key: "dailycap", label: "DAILY CAP", value: dailyCap },
+      { key: "expires", label: "EXPIRES", value: `${expires}${days}` },
+      { key: "actingfor", label: "ACTING FOR", value: actingFor },
     ],
     auxiliaryFields: [
-      { key: "principal", label: "PRINCIPAL", value: principal },
       { key: "verify", label: "VERIFY", value: `paystage.xyz/m/${short}` },
+      { key: "pass", label: "PASS", value: `#${short}` },
+      { key: "issuedby", label: "ISSUED BY", value: "PayStage" },
+      { key: "fundedby", label: "FUNDED BY", value: "test credits" },
     ],
   };
 }
@@ -113,6 +127,14 @@ try {
   ];
   const fields = mockFields(carried);
   const back = (block.backFields ?? []).filter((f) => f.key !== "window");
+  const want = [
+    ["scope", "CAN BUY / CANNOT", "Can buy: research data and API access. Cannot: subscriptions, refunds or transfers."],
+    ["chain", "WHO IS ACCOUNTABLE", "Northwind Ltd authorises the agent; PayStage issues the pass and signs the mandate; the mandate names the caps."],
+    ["instructions", "HOW TO CHECK IT", "Merchants: scan the code or open the verify link before charging. Owner: open the link and press Manage to change or revoke."],
+  ];
+  for (const [key, label, value] of want) {
+    if (!back.some((f) => f.key === key)) back.push({ key, label, value });
+  }
   if (!back.some((f) => f.key === "liveness-plan")) {
     back.push({
       key: "liveness-plan",
