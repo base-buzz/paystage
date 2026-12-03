@@ -26,6 +26,7 @@ import {
 import { summariseOperators } from "./market-operators";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
+import { EXCLUDED_ADDRESSES } from "@/lib/market-organic";
 
 /** The one-line summary above the board. Load-bearing: it says settlements, not calls. */
 export const BOARD_METHOD_SUMMARY =
@@ -654,6 +655,11 @@ export interface MarketView {
     /** True when the `events` read hit its row limit, so the join describes the most recent rows only. */
     truncated: boolean;
     /**
+     * Sellers kept out of the ranked rows because a known payee is a facilitator settlement address (#671). They are
+     * still counted in `marketSellers` and in the reported income; the ranking is the only thing that excludes them.
+     */
+    excludedFromRanking?: number;
+    /**
      * Hostnames and operators, published together (#625): a seller can list many hosts and many hosts share one operator, so "providers" alone was ambiguous in
      * exactly the way a count without a denominator is.
      */
@@ -684,17 +690,26 @@ export function deriveMarket(
   now: number,
   truncated = false,
   payeesByHost: Map<string, string[]> = directoryPayees(),
+  excludedAddresses: ReadonlySet<string> = EXCLUDED_ADDRESSES,
 ): MarketView {
   const since = now - 7 * DAY_MS;
-  const byHost = new Map<string, MarketSeller>();
-  for (const seller of sellers) byHost.set(seller.host.toLowerCase(), seller);
+
+  /**
+   * **An address on the exclusion list may not be a ranked seller (#671).** A facilitator's settlement wallet is
+   * throughput, not a seller; ranking it would put an intermediary at the top of a seller table. The seller stays in
+   * the population and in `reported` — only the ranked rows drop it — so the removal is a visible count, not a
+   * silent deletion.
+   */
+  const isExcludedSeller = (seller: MarketSeller) =>
+    (payeesByHost.get(seller.host.toLowerCase()) ?? []).some((payee) => excludedAddresses.has(payee.trim().toLowerCase()));
+  const rankedSellers = sellers.filter((seller) => !isExcludedSeller(seller));
 
   // Payee → host, only for hosts that are in the settled market population. Lower-cased on both sides.
   const byPayee = new Map<string, string>();
-  for (const seller of sellers) {
+  for (const seller of rankedSellers) {
     for (const payee of payeesByHost.get(seller.host.toLowerCase()) ?? []) {
       const key = payee.trim().toLowerCase();
-      if (key && !byPayee.has(key)) byPayee.set(key, seller.host.toLowerCase());
+      if (key && !excludedAddresses.has(key) && !byPayee.has(key)) byPayee.set(key, seller.host.toLowerCase());
     }
   }
 
@@ -724,12 +739,12 @@ export function deriveMarket(
   /**
    * The pair, computed from the same listing set the ranking uses (#625) — so the two figures can never describe different populations.
    */
-  const operatorSummary = summariseOperators(sellers.map((seller) => seller.host));
+  const operatorSummary = summariseOperators(rankedSellers.map((seller) => seller.host));
 
   /** A seller's own hourly baseline over the window — the only fair comparison for "is this hot right now". */
   const hourlyBaseline = (settlements7d: number | null) => (settlements7d && settlements7d > 0 ? settlements7d / (7 * 24) : 0);
 
-  const rows: MarketRow[] = sellers.map((seller) => {
+  const rows: MarketRow[] = rankedSellers.map((seller) => {
     const payees = (payeesByHost.get(seller.host.toLowerCase()) ?? []).map((payee) => payee.toLowerCase());
     return {
       rank: 0,
@@ -786,6 +801,7 @@ export function deriveMarket(
       marketSellers: sellers.length,
       operatorSummary,
       ranked: rows.length,
+      excludedFromRanking: sellers.length - rankedSellers.length,
       withKnownPayee: rows.filter((row) => row.indexed !== null).length,
       withoutPayee: rows.filter((row) => row.indexed === null).length,
       indexSettlements7d: windowSettlements.length,
