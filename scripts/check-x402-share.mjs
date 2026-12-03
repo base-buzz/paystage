@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+/**
+ * #683's guard: the x402 share is published with its window and its coverage, and nothing here can
+ * quietly become a census or a hard-coded number.
+ *
+ * Checked, all static or committed bytes and **no network**:
+ *
+ *  1. the committed JSON is self-consistent — counts and value add up, shares re-derive, every point
+ *     estimate lies inside its interval, the two windows are adjacent and do not overlap, and the
+ *     block span matches the claimed clock window at the measured block time;
+ *  2. the coverage line is present and says the 805-payee map makes the share a **floor**;
+ *  3. the two-window reproduction verdict is present and agrees with the intervals;
+ *  4. the measurement script is the only place with `eth_getLogs`, the pure lib and the test call no
+ *     network, and the page renders the committed figure beside the market number;
+ *  5. the figure is not a literal in the component — it is read from the generated JSON through the
+ *     typed reader.
+ *
+ * Runs in `scripts/ci-local.mjs`'s fast pass.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const FILES = {
+  json: join(ROOT, "apps/console/src/lib/x402-share.generated.json"),
+  lib: join(ROOT, "apps/console/src/lib/x402-share.ts"),
+  component: join(ROOT, "apps/console/src/components/X402ShareFigure.tsx"),
+  market: join(ROOT, "apps/console/src/components/board-site/MarketSections.tsx"),
+  test: join(ROOT, "apps/console/tests/x402-share.test.ts"),
+  generator: join(ROOT, "bin/x402-share.mjs"),
+  watchlist: join(ROOT, "apps/console/src/lib/payto-watchlist.generated.json"),
+};
+const failures = [];
+const fail = (message) => failures.push(message);
+const read = (path, label) => {
+  if (!existsSync(path)) {
+    fail(`${label} is missing at ${path}`);
+    return "";
+  }
+  return readFileSync(path, "utf8");
+};
+const readJson = (path, label) => {
+  const text = read(path, label);
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    fail(`${label} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
+};
+
+const json = readJson(FILES.json, "the committed x402-share measurement");
+const lib = read(FILES.lib, "the pure x402-share module");
+const component = read(FILES.component, "the x402 share component");
+const market = read(FILES.market, "the market tab");
+const test = read(FILES.test, "the offline classification test");
+const generator = read(FILES.generator, "the measurement generator");
+const watchlist = readJson(FILES.watchlist, "the watched-payTo fixture");
+
+const tolerance = 1e-9;
+const close = (a, b, scale = 1) => Math.abs(a - b) <= Math.max(0.01, Math.abs(scale) * tolerance);
+
+if (json && watchlist) {
+  if (json.schema !== "paystage-x402-share/v1") fail(`schema is "${json.schema}", not paystage-x402-share/v1`);
+  if (!Array.isArray(json.windows) || json.windows.length < 2) fail("fewer than two windows — the second measurement is part of the done-when");
+  if (!json.coverage || json.coverage.floor !== true) fail("coverage does not state that the share is a floor");
+  if (!json.coverage || json.coverage.knownPayees !== watchlist.addresses?.length) {
+    fail(`coverage names ${json.coverage?.knownPayees} payees but the watchlist holds ${watchlist.addresses?.length}`);
+  }
+  if (typeof json.coverage?.statement !== "string" || !/floor/i.test(json.coverage.statement)) fail("the coverage statement does not say the share is a floor");
+  if (!json.asset || json.asset.address?.toLowerCase() !== "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913") fail("the asset is not USDC on Base");
+  if (json.asset?.decimals !== 6) fail("the asset does not declare 6 decimals");
+
+  const windows = json.windows ?? [];
+  for (const window of windows) {
+    const at = `window ${window.id}`;
+    if (!(window.fromBlock > 0) || !(window.toBlock >= window.fromBlock)) fail(`${at}: block range is invalid`);
+    if (window.known.count + window.other.count !== window.transfers) fail(`${at}: known + other counts do not equal transfers`);
+    if (!close(window.known.usd + window.other.usd, window.total.usd, window.total.usd)) fail(`${at}: known + other value does not equal total value`);
+    if (window.known.atomic !== BigInt(window.known.atomic).toString()) fail(`${at}: known atomic is not an integer string`);
+    if (window.other.atomic !== BigInt(window.other.atomic).toString()) fail(`${at}: other atomic is not an integer string`);
+    if (Math.abs(window.shareByCount - window.known.count / window.transfers) > tolerance) fail(`${at}: count share does not re-derive`);
+    if (Math.abs(window.shareByValue - window.known.usd / window.total.usd) > tolerance) fail(`${at}: value share does not re-derive`);
+    const [countLo, countHi] = window.countInterval ?? [];
+    if (!(countLo <= window.shareByCount && window.shareByCount <= countHi)) fail(`${at}: count share is outside its interval`);
+    const [valueLo, valueHi] = window.valueInterval ?? [];
+    if (!(valueLo <= window.shareByValue && window.shareByValue <= valueHi)) fail(`${at}: value share is outside its interval`);
+    if (window.partial === true && !(window.failedChunks > 0)) fail(`${at}: labeled partial but no failed chunk is counted`);
+    if (window.partial === false && window.failedChunks > 0) fail(`${at}: ${window.failedChunks} chunks failed but the window is not labeled partial`);
+    if (!(window.transfers > 0)) fail(`${at}: no transfer — a share over nothing is not a measurement`);
+    if (!Array.isArray(window.endpoints) || window.endpoints.length === 0) fail(`${at}: no endpoint named`);
+    /** The block span must describe the clock window, not a 2 s assumption: 1 h at 0.2 s is ~18,000 blocks. */
+    const spanSeconds = (window.toBlock - window.fromBlock + 1) * window.blockSeconds;
+    const clockSeconds = (Date.parse(window.to) - Date.parse(window.from)) / 1000;
+    if (Math.abs(spanSeconds - clockSeconds) > Math.max(120, clockSeconds * 0.05)) {
+      fail(`${at}: ${Math.round(spanSeconds)} s of blocks for a ${Math.round(clockSeconds)} s window — the range and the clock disagree`);
+    }
+    if (!(Date.parse(window.to) > Date.parse(window.from))) fail(`${at}: the wall-clock window is not ordered`);
+  }
+  const [a, b] = windows;
+  if (a && b) {
+    const overlap = !(b.toBlock < a.fromBlock || a.toBlock < b.fromBlock);
+    if (overlap) fail("the two windows overlap in blocks — the second is not an independent measurement");
+    if (Date.parse(a.from) !== Date.parse(b.to)) fail("the two windows are not adjacent hours");
+    const gap = a.fromBlock - b.toBlock;
+    if (gap !== 1) fail(`the two windows are not consecutive block ranges (gap ${gap})`);
+  }
+
+  const reproduction = json.reproduction;
+  if (!reproduction || !reproduction.count || !reproduction.value) fail("the reproduction verdict is missing");
+  else {
+    if (typeof reproduction.summary !== "string" || reproduction.summary.length < 10) fail("the reproduction summary is missing");
+    for (const side of ["count", "value"]) {
+      const check = reproduction[side];
+      const [lo, hi] = check.firstInterval ?? [];
+      const inside = check.secondShare >= lo && check.secondShare <= hi;
+      if (check.reproduced !== inside) fail(`reproduction.${side} does not agree with its interval`);
+    }
+  }
+}
+
+/** 2–3. Labels and the component's source shape. */
+if (lib) {
+  if (/\bfetch\s*\(/.test(lib)) fail("the pure module calls fetch — it must stay testable with committed bytes");
+  if (!/FLOOR_LABEL/.test(lib) || !/floor/i.test(lib)) fail("the pure module has no floor label");
+  if (!/wilsonInterval/.test(lib) || !/bootstrapShareInterval/.test(lib)) fail("the pure module has no count/value intervals");
+}
+if (component) {
+  if (!/data-x402-share/.test(component)) fail("the component does not carry a data-x402-share marker");
+  if (!/FLOOR_LABEL/.test(component)) fail("the component does not render the floor label");
+  if (!/readX402Share/.test(component)) fail("the component does not read the committed JSON through the typed reader");
+  if (!/formatSharePercent\(WINDOW_A\.shareByCount\)/.test(component) || !/formatSharePercent\(WINDOW_A\.shareByValue\)/.test(component)) {
+    fail("the component does not print both the count share and the value share");
+  }
+  if (!/data-x402-share-reproduction/.test(component) || !/WINDOW_B/.test(component)) fail("the component does not state the second window");
+}
+if (market && !/X402ShareFigure/.test(market)) fail("the market tab does not render the x402 share figure");
+if (market && !/<ReportedOrganicFigures[\s\S]{0,400}<X402ShareFigure/.test(market)) {
+  fail("the x402 share does not sit beside the reported/organic market number");
+}
+
+/** 4. The test is offline, and the generator is the only network caller. */
+if (test) {
+  if (/\bfetch\s*\(/.test(test) || /http:\/\/|https:\/\//.test(test.replace(/https:\/\/example\.test/g, ""))) {
+    fail("the test references a network endpoint — the classification test must run on literals");
+  }
+  if (!/decodeTransferLogs/.test(test)) fail("the test does not decode logs through the shared decoder");
+  if (!/knownAddressSet|createShareAccumulator/.test(test)) fail("the test does not exercise the shared classification");
+}
+if (generator) {
+  const getLogs = (generator.match(/"eth_getLogs"/g) ?? []).length;
+  if (getLogs !== 1) fail(`the generator has ${getLogs} eth_getLogs call sites; one filter per chunk is the strategy`);
+  if (!/firstBlockAtOrAfter/.test(generator) || !/timestamp/.test(generator)) fail("the generator does not locate the window by timestamp");
+  if (!/--check/.test(generator)) fail("the generator has no offline --check mode");
+  if (/sendTransaction|writeContract|privateKey|mnemonic|signTransaction/.test(generator)) fail("the generator contains a wallet/payment path — this is read-only chain data");
+}
+
+if (failures.length > 0) {
+  console.error("check-x402-share: FAIL");
+  for (const failure of failures) console.error(`  - ${failure}`);
+  process.exit(1);
+}
+console.log(`check-x402-share: ok (${json?.windows?.length ?? 0} windows, ${json?.coverage?.knownPayees ?? 0} known payees, floor stated)`);

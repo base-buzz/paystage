@@ -1,0 +1,139 @@
+{
+  "schema": "paystage-x402-share/v1",
+  "generatedAt": "2026-12-03T15:56:39.418Z",
+  "method": "eth_getLogs over USDC on Base (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913), one filter per 1000-block chunk, decoded locally and joined by lower-cased 'to' against the committed 805-address watched-payTo fixture. Windows located by timestamp (not block count) from the measured 0.200 s block time. Count interval: Wilson 95%. Value interval: deterministic bootstrap over the observed transfers (2000 resamples, seed 683) because value is heavy-tailed. No paid indexer, no key.",
+  "asset": {
+    "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol": "USDC",
+    "network": "eip155:8453",
+    "decimals": 6,
+    "usdPeg": "1 USDC = $1"
+  },
+  "coverage": {
+    "knownPayees": 805,
+    "providersListed": 5073,
+    "watchlistGeneratedAt": "2026-12-02T21:52:49.784Z",
+    "floor": true,
+    "label": "known-address coverage: a floor",
+    "statement": "805 known x402 payees (5073 providers in the observatory, 484,655 of 5,011,498 listed weekly transfers covered) — a partial map. A transfer to a real x402 seller outside this map counts as other, and a known payTo can also receive non-x402 USDC, so this is the share of USDC transfers to known x402 addresses: a floor on the true share, not a count of verified x402 calls.",
+    "distinctRecipients": 22241
+  },
+  "windows": [
+    {
+      "id": "A",
+      "from": "2026-12-03T14:00:00.000Z",
+      "to": "2026-12-03T15:00:00.000Z",
+      "fromBlock": 65580122,
+      "toBlock": 65598121,
+      "fromBlockTime": "2026-12-03T14:00:00.000Z",
+      "toBlockTime": "2026-12-03T14:59:59.000Z",
+      "blockSeconds": 0.2,
+      "transfers": 294168,
+      "distinctRecipients": 22241,
+      "known": {
+        "count": 515,
+        "usd": 130.631908,
+        "atomic": "130631908",
+        "distinctRecipients": 32
+      },
+      "other": {
+        "count": 293653,
+        "usd": 3645345176.648919,
+        "atomic": "3645345176648919",
+        "distinctRecipients": 22209
+      },
+      "total": {
+        "count": 294168,
+        "usd": 3645345307.280827,
+        "atomic": "3645345307280827",
+        "distinctRecipients": 22241
+      },
+      "shareByCount": 0.0017507002801120449,
+      "shareByValue": 3.58352630515111e-8,
+      "countInterval": [
+        0.0016059959387393502,
+        0.0019084179303003846
+      ],
+      "valueInterval": [
+        2.1300209206753707e-9,
+        1.0603301611428104e-7
+      ],
+      "partial": false,
+      "chunks": 18,
+      "failedChunks": 0,
+      "endpoints": [
+        "https://base-rpc.publicnode.com"
+      ]
+    },
+    {
+      "id": "B",
+      "from": "2026-12-03T13:00:00.000Z",
+      "to": "2026-12-03T14:00:00.000Z",
+      "fromBlock": 65562122,
+      "toBlock": 65580121,
+      "fromBlockTime": "2026-12-03T13:00:00.000Z",
+      "toBlockTime": "2026-12-03T13:59:59.000Z",
+      "blockSeconds": 0.2,
+      "transfers": 255009,
+      "distinctRecipients": 22569,
+      "known": {
+        "count": 111,
+        "usd": 36.238805,
+        "atomic": "36238805",
+        "distinctRecipients": 24
+      },
+      "other": {
+        "count": 254898,
+        "usd": 2519139669.752964,
+        "atomic": "2519139669752964",
+        "distinctRecipients": 22545
+      },
+      "total": {
+        "count": 255009,
+        "usd": 2519139705.991769,
+        "atomic": "2519139705991769",
+        "distinctRecipients": 22569
+      },
+      "shareByCount": 0.00043527875486747527,
+      "shareByValue": 1.4385389152418213e-8,
+      "countInterval": [
+        0.00036149651080803817,
+        0.0005241122239640071
+      ],
+      "valueInterval": [
+        1.3073521451298742e-9,
+        4.0125796208282383e-8
+      ],
+      "partial": false,
+      "chunks": 18,
+      "failedChunks": 0,
+      "endpoints": [
+        "https://base-rpc.publicnode.com"
+      ]
+    }
+  ],
+  "reproduction": {
+    "intervalConfidence": 0.95,
+    "count": {
+      "side": "count",
+      "firstShare": 0.0017507002801120449,
+      "firstInterval": [
+        0.0016059959387393502,
+        0.0019084179303003846
+      ],
+      "secondShare": 0.00043527875486747527,
+      "reproduced": false
+    },
+    "value": {
+      "side": "value",
+      "firstShare": 3.58352630515111e-8,
+      "firstInterval": [
+        2.1300209206753707e-9,
+        1.0603301611428104e-7
+      ],
+      "secondShare": 1.4385389152418213e-8,
+      "reproduced": true
+    },
+    "summary": "the adjacent hour does not reproduce the count share inside window A's 95% intervals; both windows are published with the discrepancy"
+  }
+}

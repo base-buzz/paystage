@@ -9,6 +9,7 @@ import { MARKET_NOTE, marketCounts } from "@/lib/listings";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
+import { X402ShareFigure } from "@/components/X402ShareFigure";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -147,6 +148,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         </span>
       </div>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
+      <X402ShareFigure />
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>
