@@ -1,0 +1,263 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  BOOTSTRAP_SEED,
+  FLOOR_LABEL,
+  X402_SHARE_SCHEMA,
+  bootstrapShareInterval,
+  createShareAccumulator,
+  formatCount,
+  formatSharePercent,
+  formatUsd,
+  knownAddressSet,
+  readX402Share,
+  reproductionCheck,
+  wilsonInterval,
+  type ShareMeasurement,
+  type X402ShareMeasurement,
+} from "@/lib/x402-share";
+import { TRANSFER_TOPIC, USDC_ADDRESS, decodeTransferLogs, type RawLog, type Watchlist } from "@/lib/settlements-feed";
+
+/**
+ * #683's classification, on literals. **No network**: the logs below are hand-built, and the join,
+ * the sums and both intervals are the same functions the generator and the page use.
+ *
+ * The failure this file prevents is a share that treats the 805-address map as a census: a transfer to
+ * a real seller outside the map must stay on the `other` side, and a large non-x402 transfer must not
+ * leak into the known value total.
+ */
+const KNOWN_A = "0x1111111111111111111111111111111111111111";
+const KNOWN_B = "0x2222222222222222222222222222222222222222";
+const BUYER = "0x3333333333333333333333333333333333333333";
+const OUTSIDE = "0x5555555555555555555555555555555555555555";
+
+const pad = (address: string) => `0x${"0".repeat(24)}${address.slice(2).toLowerCase()}`;
+const data = (atomic: bigint) => `0x${atomic.toString(16).padStart(64, "0")}`;
+const tx = (seed: number) => `0x${seed.toString(16).padStart(64, "0")}`;
+
+function log(
+  seed: number,
+  options: { to?: string; from?: string; amountAtomic?: bigint; block?: number; logIndex?: number } = {},
+): RawLog {
+  return {
+    address: USDC_ADDRESS,
+    topics: [TRANSFER_TOPIC, pad(options.from ?? BUYER), pad(options.to ?? KNOWN_A)],
+    data: data(options.amountAtomic ?? 1_000_000n),
+    blockNumber: `0x${(options.block ?? 100).toString(16)}`,
+    transactionHash: tx(seed),
+    logIndex: `0x${(options.logIndex ?? seed).toString(16)}`,
+  };
+}
+
+const WATCHLIST: Watchlist = {
+  schema: "paystage-payto-watchlist/v1",
+  generatedAt: "2026-12-02T00:00:00.000Z",
+  network: "eip155:8453",
+  asset: USDC_ADDRESS,
+  addresses: [
+    {
+      payTo: KNOWN_A.toUpperCase().replace("0X", "0x"),
+      host: "alpha.test",
+      name: "Alpha",
+      hostCount: 1,
+      hosts: ["alpha.test"],
+      transfers7d: 1000,
+      cheapestUsd: 0.001,
+    },
+    {
+      payTo: KNOWN_B,
+      host: "beta.test",
+      name: null,
+      hostCount: 2,
+      hosts: ["beta.test", "beta.example"],
+      transfers7d: 10,
+      cheapestUsd: 0.01,
+    },
+  ],
+};
+
+function measure(logs: RawLog[]): ShareMeasurement {
+  const accumulator = createShareAccumulator(knownAddressSet(WATCHLIST));
+  accumulator.add(decodeTransferLogs(logs));
+  return accumulator.finish().measurement;
+}
+
+describe("classification", () => {
+  it("splits by known payTo, sums counts and value, and lower-cases the join", () => {
+    const measurement = measure([
+      log(1, { to: KNOWN_A, amountAtomic: 50_000n }), // 0.05 USDC
+      log(2, { to: KNOWN_B, amountAtomic: 100_000n }), // 0.10 USDC
+      log(3, { to: OUTSIDE, amountAtomic: 5_000_000n }), // 5.00 USDC, not a known x402 payee
+    ]);
+    expect(measurement.transfers).toBe(3);
+    expect(measurement.distinctRecipients).toBe(3);
+    expect(measurement.known).toMatchObject({ count: 2, distinctRecipients: 2, atomic: "150000" });
+    expect(measurement.known.usd).toBeCloseTo(0.15, 9);
+    expect(measurement.other).toMatchObject({ count: 1, distinctRecipients: 1, atomic: "5000000" });
+    expect(measurement.total.atomic).toBe("5150000");
+    expect(measurement.shareByCount).toBeCloseTo(2 / 3, 12);
+    expect(measurement.shareByValue).toBeCloseTo(0.15 / 5.15, 12);
+  });
+
+  it("keeps a large transfer to an unknown address on the other side of the value share", () => {
+    const measurement = measure([
+      log(1, { to: KNOWN_A, amountAtomic: 1_000n }),
+      log(2, { to: OUTSIDE, amountAtomic: 10_000_000_000n }), // $10,000
+    ]);
+    expect(measurement.known.usd).toBeCloseTo(0.001, 9);
+    expect(measurement.other.usd).toBeCloseTo(10_000, 9);
+    expect(measurement.shareByValue).toBeLessThan(1e-7);
+    /** A tiny value share is not a zero count share: the transfer-count denominator still counts it. */
+    expect(measurement.shareByCount).toBe(0.5);
+  });
+
+  it("reports a true zero when no known payee appears, and a non-zero upper bound by count", () => {
+    const measurement = measure([log(1, { to: OUTSIDE }), log(2, { to: OUTSIDE })]);
+    expect(measurement.known.count).toBe(0);
+    expect(measurement.shareByCount).toBe(0);
+    expect(measurement.shareByValue).toBe(0);
+    const [, upper] = wilsonInterval(0, 2);
+    expect(upper).toBeGreaterThan(0);
+    expect(upper).toBeCloseTo((1.96 * 1.96) / (2 + 1.96 * 1.96), 12);
+  });
+});
+
+describe("intervals", () => {
+  it("puts the Wilson interval around the observed count share", () => {
+    const [low, high] = wilsonInterval(50, 100);
+    expect(low).toBeCloseTo(0.4038, 3);
+    expect(high).toBeCloseTo(0.5962, 3);
+    const [zeroLow, zeroHigh] = wilsonInterval(0, 100);
+    expect(zeroLow).toBe(0);
+    expect(zeroHigh).toBeGreaterThan(0);
+    expect(zeroHigh).toBeLessThan(0.04);
+  });
+
+  it("returns [0, 0] for the value share when no known transfer exists", () => {
+    const accumulator = createShareAccumulator(knownAddressSet(WATCHLIST));
+    accumulator.add(decodeTransferLogs([log(1, { to: OUTSIDE })]));
+    const { samples } = accumulator.finish();
+    expect(bootstrapShareInterval(samples)).toEqual([0, 0]);
+  });
+
+  it("is deterministic and inside [0, 1] for a mixed sample", () => {
+    const accumulator = createShareAccumulator(knownAddressSet(WATCHLIST));
+    accumulator.add(
+      decodeTransferLogs([
+        log(1, { to: KNOWN_A, amountAtomic: 1_000n }),
+        log(2, { to: OUTSIDE, amountAtomic: 2_000_000n }),
+        log(3, { to: KNOWN_B, amountAtomic: 500n }),
+        log(4, { to: OUTSIDE, amountAtomic: 3_000_000n }),
+      ]),
+    );
+    const { samples } = accumulator.finish();
+    const first = bootstrapShareInterval(samples, 200, BOOTSTRAP_SEED);
+    const second = bootstrapShareInterval(samples, 200, BOOTSTRAP_SEED);
+    expect(first).toEqual(second);
+    expect(first[0]).toBeGreaterThanOrEqual(0);
+    expect(first[1]).toBeLessThanOrEqual(1);
+    expect(first[0]).toBeLessThanOrEqual(first[1]);
+  });
+
+  it("checks a second window against the first window's interval", () => {
+    const check = reproductionCheck("count", 0.01, [0.005, 0.02], 0.012);
+    expect(check.reproduced).toBe(true);
+    expect(reproductionCheck("count", 0.01, [0.005, 0.02], 0.03).reproduced).toBe(false);
+  });
+});
+
+describe("labels and formatting", () => {
+  it("states that a partial map makes the share a floor", () => {
+    expect(FLOOR_LABEL).toMatch(/floor/);
+    expect(FLOOR_LABEL).toMatch(/coverage/);
+  });
+
+  it("prints a tiny value share with enough digits to keep it from reading as zero", () => {
+    expect(formatSharePercent(0)).toBe("0%");
+    expect(formatSharePercent(0.00167)).toBe("0.17%");
+    expect(formatSharePercent(7.2e-8)).toBe("0.0000072%");
+    expect(formatUsd(1.177269)).toBe("$1.18");
+    expect(formatCount(11994)).toBe("11,994");
+  });
+});
+
+describe("committed JSON reader", () => {
+  const valid: X402ShareMeasurement = {
+    schema: X402_SHARE_SCHEMA,
+    generatedAt: "2026-12-03T16:00:00.000Z",
+    method: "literal fixture",
+    asset: { address: USDC_ADDRESS, symbol: "USDC", network: "eip155:8453", decimals: 6, usdPeg: "1 USDC = $1" },
+    coverage: {
+      knownPayees: 2,
+      providersListed: 5073,
+      watchlistGeneratedAt: "2026-12-02T00:00:00.000Z",
+      floor: true,
+      statement: "two known payees; a floor",
+      distinctRecipients: 3,
+    },
+    windows: [
+      {
+        id: "A",
+        from: "2026-12-03T14:00:00.000Z",
+        to: "2026-12-03T15:00:00.000Z",
+        fromBlock: 100,
+        toBlock: 199,
+        fromBlockTime: "2026-12-03T14:00:00.000Z",
+        toBlockTime: "2026-12-03T14:59:59.800Z",
+        blockSeconds: 0.2,
+        transfers: 3,
+        distinctRecipients: 3,
+        known: { count: 2, usd: 0.15, atomic: "150000", distinctRecipients: 2 },
+        other: { count: 1, usd: 5, atomic: "5000000", distinctRecipients: 1 },
+        total: { count: 3, usd: 5.15, atomic: "5150000", distinctRecipients: 3 },
+        shareByCount: 2 / 3,
+        shareByValue: 0.15 / 5.15,
+        countInterval: [0.2, 0.9],
+        valueInterval: [0.02, 0.04],
+        partial: false,
+        chunks: 1,
+        failedChunks: 0,
+        endpoints: ["https://example.test"],
+      },
+      {
+        id: "B",
+        from: "2026-12-03T13:00:00.000Z",
+        to: "2026-12-03T14:00:00.000Z",
+        fromBlock: 1,
+        toBlock: 99,
+        fromBlockTime: "2026-12-03T13:00:00.000Z",
+        toBlockTime: "2026-12-03T13:59:59.800Z",
+        blockSeconds: 0.2,
+        transfers: 3,
+        distinctRecipients: 3,
+        known: { count: 2, usd: 0.15, atomic: "150000", distinctRecipients: 2 },
+        other: { count: 1, usd: 5, atomic: "5000000", distinctRecipients: 1 },
+        total: { count: 3, usd: 5.15, atomic: "5150000", distinctRecipients: 3 },
+        shareByCount: 2 / 3,
+        shareByValue: 0.15 / 5.15,
+        countInterval: [0.2, 0.9],
+        valueInterval: [0.02, 0.04],
+        partial: false,
+        chunks: 1,
+        failedChunks: 0,
+        endpoints: ["https://example.test"],
+      },
+    ],
+    reproduction: {
+      intervalConfidence: 0.95,
+      count: reproductionCheck("count", 2 / 3, [0.2, 0.9], 2 / 3),
+      value: reproductionCheck("value", 0.15 / 5.15, [0.02, 0.04], 0.15 / 5.15),
+      summary: "reproduced",
+    },
+  };
+
+  it("accepts a self-consistent measurement", () => {
+    expect(readX402Share(valid).windows).toHaveLength(2);
+  });
+
+  it("rejects a window whose counts do not add up", () => {
+    const broken = structuredClone(valid);
+    broken.windows[0].known.count = 1;
+    expect(() => readX402Share(broken)).toThrow(/counts do not add up/);
+  });
+});

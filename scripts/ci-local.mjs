@@ -162,6 +162,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        import the watched fixture rather than the ops tree, and label a cold window
        "replay, not live". Source shape + committed fixtures only; no network. */
     "check-settlements-feed.mjs",
+    /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
+       and the page figure may only read the committed JSON, not a literal. Static, no network. */
+    "check-x402-share.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
