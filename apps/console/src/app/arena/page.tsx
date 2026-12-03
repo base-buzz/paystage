@@ -3,6 +3,7 @@ import "./arena.css";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { currentSeasonId } from "@/lib/arena-social";
 import { readArenaSocial } from "@/lib/arena-social-source";
+import { ARENA_ACHIEVEMENT_AWARDS } from "@/lib/arena-achievements";
 import {
   ARENA_HOST,
   ARENA_NAME,
@@ -98,6 +99,7 @@ export default async function ArenaPage() {
         currentSeasonId={seasonId}
         unavailable={!social.ok}
         reason={socialReason}
+        awards={ARENA_ACHIEVEMENT_AWARDS}
       />
       <ArenaFooter now={now} />
     </main>
