@@ -3,24 +3,24 @@
   "at": "2026-12-03",
   "window": "7 days",
   "source": "https://logicnodes.io/v1/observatory/providers",
-  "providers": 5007,
-  "withTransfer": 3708,
-  "withTransferShare": 0.7405632115038946,
-  "top10Share": 0.6286805649260109,
+  "providers": 5048,
+  "withTransfer": 3841,
+  "withTransferShare": 0.7608954041204438,
+  "top10Share": 0.6341433504469326,
   "median": {
     "value": null,
     "reason": "the series records totals and a concentration share, not a percentile"
   },
   "income": {
-    "countedUsd": 644122,
-    "naiveUsd": 641858946,
-    "excludedUsd": 641214824,
+    "countedUsd": 664269,
+    "naiveUsd": 826806716,
+    "excludedUsd": 826142447,
     "unattributedUsd": 0,
     "residualReason": null,
     "excluded": [
       {
         "host": "api.cleave.fi",
-        "income7dUsd": 641214824
+        "income7dUsd": 826142447
       }
     ],
     "outlierCutUsd": 1414928,
@@ -30,7 +30,7 @@
       "income": "per payout address; shared addresses excluded from the count"
     }
   },
-  "generatedAt": "2026-12-03T05:16:42.823Z",
+  "generatedAt": "2026-12-03T13:19:56.577Z",
   "history": [
     {
       "at": "2026-11-30",
@@ -88,18 +88,18 @@
     {
       "at": "2026-12-03",
       "window": "7 days",
-      "providers": 5007,
-      "withTransfer": 3708,
-      "incomeCountedUsd": 644122,
-      "incomeNaiveUsd": 641858946,
+      "providers": 5048,
+      "withTransfer": 3841,
+      "incomeCountedUsd": 664269,
+      "incomeNaiveUsd": 826806716,
       "excluded": [
         {
           "host": "api.cleave.fi",
-          "incomeUsd": 641214824
+          "incomeUsd": 826142447
         }
       ],
       "prices": {
-        "pricedSellers": 4892,
+        "pricedSellers": 4928,
         "p50Usd": 0.005,
         "p90Usd": 0.05
       }
