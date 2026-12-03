@@ -147,6 +147,11 @@ export interface SeasonRecord {
 
 export interface ArenaSocialState {
   seasons: SeasonRecord[];
+  /**
+   * The achievement ledger (#645). It is not a season record: `resetSeason()` carries it forward untouched, which
+   * is what makes an earned badge permanent while the league boards reset.
+   */
+  awards?: readonly AchievementAward[];
 }
 
 export interface LadderRow {
@@ -547,16 +552,18 @@ export function allTimeLadder(state: ArenaSocialState): LadderRow[] {
 
 /**
  * Close the current record and append the next one. No point is rewritten and no row is removed: the new season
- * starts empty, and `allTimeLadder` still sums the archived record.
+ * starts empty, and `allTimeLadder` still sums the archived record. The achievement ledger is spread through
+ * untouched, so a reset cannot take a badge away.
  */
 export function resetSeason(state: ArenaSocialState, next: SeasonRecord): ArenaSocialState {
   if (state.seasons.some((season) => season.id === next.id)) {
     throw new Error(`season ${next.id} already exists`);
   }
   const last = state.seasons[state.seasons.length - 1];
-  if (!last) return { seasons: [next] };
+  if (!last) return { ...state, seasons: [next] };
   const closed: SeasonRecord = { ...last, closed: true, endsOn: last.endsOn ?? dayBefore(next.startsOn) };
-  return { seasons: [...state.seasons.slice(0, -1), closed, next] };
+  // `...state` keeps `awards` — a reset appends a season and must not remove a badge.
+  return { ...state, seasons: [...state.seasons.slice(0, -1), closed, next] };
 }
 
 function dayBefore(day: string): string {

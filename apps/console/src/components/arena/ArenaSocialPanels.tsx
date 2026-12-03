@@ -258,7 +258,7 @@ export function ArenaSocial({
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const [leagueOrder, setLeagueOrder] = useState<LeagueOrder>("volume");
-  const state: ArenaSocialState = { seasons };
+  const state: ArenaSocialState = { seasons, awards };
   const current = seasonById(state, currentSeasonId);
   const previous = current ? previousSeason(state, current.id) : null;
   const solo = soloLadder(current);

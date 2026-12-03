@@ -247,9 +247,9 @@ describe("a season reset resets leagues but not all-time or achievements", () =>
       { handle: "ada", achievement: "first-blood", earnedOn: "2026-12-02", evidence: "first attributed settlement for payee api.example" },
       { handle: "linus", achievement: "cartographer", earnedOn: "2026-12-02", evidence: "mapped seller api.example" },
     ];
-    const before: ArenaSocialState = { seasons: buildSeasonRecords(RESET_ROWS, ROSTER, WINDOWS) };
+    const before: ArenaSocialState = { seasons: buildSeasonRecords(RESET_ROWS, ROSTER, WINDOWS), awards: AWARDS };
     const allTimeBefore = allTimeLadder(before);
-    const badgesBefore = achievementBadges(AWARDS);
+    const badgesBefore = achievementBadges(before.awards ?? []);
     const leaguesBefore = leagueLadders(seasonById(before, "season-1"));
     expect(leaguesBefore.map((ladder) => ladder.rows.length)).toEqual([1, 1, 1]);
 
@@ -266,9 +266,10 @@ describe("a season reset resets leagues but not all-time or achievements", () =>
     expect(leagueLadders(seasonById(after, "season-3")).flatMap((ladder) => ladder.rows)).toEqual([]);
     // 2. The all-time ladder survives: the closed season keeps its points.
     expect(allTimeLadder(after)).toEqual(allTimeBefore);
-    // 3. Achievements survive: a reset is not an award removal.
-    expect(achievementBadges(AWARDS)).toEqual(badgesBefore);
-    expect(achievementsFor(AWARDS, "ada").map((achievement) => achievement.id)).toEqual(["first-blood"]);
+    // 3. Achievements survive: the reset carries the ledger forward instead of clearing it.
+    expect(after.awards).toEqual(AWARDS);
+    expect(achievementBadges(after.awards ?? [])).toEqual(badgesBefore);
+    expect(achievementsFor(after.awards ?? [], "ada").map((achievement) => achievement.id)).toEqual(["first-blood"]);
   });
 });
 

@@ -79,8 +79,9 @@ event; it becomes an achievement on the arena, not a ladder.
 
 ## Season reset
 
-`resetSeason(state, next)` is untouched: it closes the current season record and appends a new,
-empty one. Every new piece is derived from that shape differently on purpose:
+`resetSeason(state, next)` closes the current season record and appends a new, empty one. It spreads
+the existing state, so the optional award ledger is carried forward untouched rather than cleared.
+Every new piece is derived from that shape differently on purpose:
 
 | Surface | Source | At a reset |
 |---|---|---|
