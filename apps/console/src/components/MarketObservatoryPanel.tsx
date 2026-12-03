@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
+import { population, populationSentence, rankingUnitSentence } from "@/lib/population";
 import {
   ORGANIC_DEFINITION,
   REPORTED_DEFINITION,
@@ -60,6 +61,7 @@ export type MarketObservatorySnapshot = {
 };
 
 const SNAPSHOT = SNAPSHOT_JSON as MarketObservatorySnapshot;
+const pop = population();
 
 const LABEL_STYLE: CSSProperties = {
   fontSize: 11,
@@ -104,6 +106,9 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
           </p>
         </div>
       </div>
+      <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.85 }}>
+        <strong>Population, counted three ways:</strong> {populationSentence(pop)}. {rankingUnitSentence(pop)}
+      </p>
       <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.8 }}>
         <strong>Exclusion list:</strong> <code style={{ fontSize: 11.5 }}>{figures.exclusionList.path}</code> v
         {figures.exclusionList.version}, read {figures.exclusionList.readOn} — {figures.coverage.addresses} address
