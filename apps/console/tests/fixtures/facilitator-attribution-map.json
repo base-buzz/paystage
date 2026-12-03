@@ -1,0 +1,26 @@
+{
+  "schema": "paystage-facilitator-exclusions/v1",
+  "version": 99,
+  "readOn": "2026-12-03",
+  "methodology": "Test fixture. Two operators, three settler addresses, each with a source and a read date.",
+  "entries": [
+    {
+      "address": "0x1111111111111111111111111111111111111111",
+      "operator": "Meridian",
+      "source": "https://example.test/facilitator/meridian",
+      "readOn": "2026-12-03"
+    },
+    {
+      "address": "0x2222222222222222222222222222222222222222",
+      "operator": "Meridian",
+      "source": "https://example.test/facilitator/meridian",
+      "readOn": "2026-12-03"
+    },
+    {
+      "address": "0x3333333333333333333333333333333333333333",
+      "operator": "FluxA",
+      "source": "https://example.test/facilitator/fluxa",
+      "readOn": "2026-12-03"
+    }
+  ]
+}
