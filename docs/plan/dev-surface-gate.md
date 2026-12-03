@@ -108,5 +108,6 @@ not one of them.
    and a missing allowlist/secret are refused;
 3. the route-tree walk derives every page/route file under `src/app` and asserts every route
    under the dev prefixes is covered; a synthesised new page under each dev prefix is covered
-   without editing a list, while `/lab` and `/console` roots stay public;
+   without editing a list, while `/lab` and `/console` roots stay public; every `/api` route is
+   either gated or named public, so a new console data route fails until it is classified;
 4. `.env.example` carries names only, no values.

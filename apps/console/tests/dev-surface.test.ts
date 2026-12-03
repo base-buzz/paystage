@@ -55,6 +55,23 @@ const GATED_PATHS = [
 /** Paths that are public roots inside the dev prefixes, with their reason in the plan. */
 const PUBLIC_PATHS = ["/lab", "/console", "/api/metrics", "/api/seeds", "/api/build", "/"] as const;
 
+/** Every public API surface, so a new `/api` route must be classified deliberately. */
+const PUBLIC_API_PREFIXES = [
+  "/api/siwe",
+  "/api/seeds",
+  "/api/build",
+  "/api/metrics",
+  "/api/pageview",
+  "/api/charts",
+  "/api/settled",
+  "/api/index-transfers",
+  "/api/try",
+  "/api/hosted",
+  "/api/board",
+  "/api/arena",
+  "/api/sift",
+] as const;
+
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {
   const headers: Record<string, string> = { host };
   if (cookie) headers.cookie = `${SIWE_SESSION_COOKIE}=${cookie}`;
@@ -129,6 +146,18 @@ describe("the dev-surface path rule", () => {
     );
     for (const route of devRoutes) {
       expect(isDevSurfacePath(route), `${route} is a dev route but is not gated`).toBe(true);
+    }
+
+    /**
+     * The `/api` tree has no dev namespace, so every route must be either gated or named public
+     * above. A new console data route therefore fails here until someone classifies it; it cannot
+     * be added as an un-gated internal by forgetting a list.
+     */
+    for (const route of routes.filter((candidate) => candidate.startsWith("/api/"))) {
+      const isPublic = PUBLIC_API_PREFIXES.some(
+        (prefix) => route === prefix || route.startsWith(`${prefix}/`),
+      );
+      expect(isPublic || isDevSurfacePath(route), `${route} is neither gated nor named public`).toBe(true);
     }
   });
 
