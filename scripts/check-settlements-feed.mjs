@@ -175,6 +175,25 @@ if (!/SettlementsFeedLive|SettlementsFeedSection/.test(sitePage)) fail("402board
 if (/readSettlementsFeed\(/.test(page) || /readSettlementsFeed\(/.test(sitePage)) {
   fail("a board page reads the feed server-side — that is the request-time walk that hung 402board.com (#board-cpu)");
 }
+/**
+ * The asset the panel fetches must exist and match the committed replay — a 404 is a broken panel, and it is what shipped once.
+ */
+{
+  const asset = join(ROOT, "apps/console/public/settlements-feed.json");
+  if (!existsSync(asset)) fail("public/settlements-feed.json is missing — the board's feed fetch would 404");
+  else {
+    try {
+      const emitted = JSON.parse(readFileSync(asset, "utf8"));
+      const replayNow = JSON.parse(readFileSync(FILES.replay, "utf8"));
+      if (!Array.isArray(emitted.cards)) fail("public/settlements-feed.json has no cards array");
+      else if (emitted.generatedAt !== replayNow.generatedAt) {
+        fail("public/settlements-feed.json is stale against the committed replay — run apps/console/scripts/emit-settlements-feed.mjs");
+      }
+    } catch (error) {
+      fail(`public/settlements-feed.json is not readable JSON — ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+}
 const live = join(ROOT, "apps/console/src/components/SettlementsFeedLive.tsx");
 if (!existsSync(live)) fail("the client feed component is missing");
 else {
