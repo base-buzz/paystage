@@ -1,9 +1,9 @@
+"use client";
+
 import Link from "next/link";
 
 import { BASESCAN_TX, formatUsd, formatUtc, shortAddress } from "@/lib/board-model";
-import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { HOUR_BLOCKS, type FeedCard, type SettlementsFeed } from "@/lib/settlements-feed";
-import { WATCHLIST } from "@/lib/settlements-rpc";
 
 /** Prices are shown to cents once they are a dollar; a whale's burst total is not four decimal places. */
 function formatFeedUsd(value: number): string {
@@ -58,7 +58,26 @@ function FeedCardItem({ card }: { card: FeedCard }) {
  * replay with its label — never an empty list, because an empty list cannot be told apart from
  * an RPC that did not answer.
  */
-export function SettlementsFeedSection({ feed, methodHref = "/board/method" }: { feed: SettlementsFeed; methodHref?: string }) {
+/**
+ * The feed, as a **client** section (#board-cpu, 2026-12-03).
+ *
+ * It used to render server-side, which meant forty cards of markup were built on every request — part of why `402board.com/` burned enough CPU to hit
+ * a platform limit. The numbers come from a snapshot JSON the browser fetches after paint, so the server ships a page without the cards.
+ *
+ * `chunkBlocks` and `watchlistCount` are props rather than imports because `settlements-rpc` is `server-only`: a client component cannot import it,
+ * and the two figures are facts about the method line, not secrets.
+ */
+export function SettlementsFeedSection({
+  feed,
+  chunkBlocks,
+  watchlistCount,
+  methodHref = "/board/method",
+}: {
+  feed: SettlementsFeed;
+  chunkBlocks: number;
+  watchlistCount: number;
+  methodHref?: string;
+}) {
   const windowLabel = feed.window
     ? `${feed.window.fromBlock.toLocaleString("en-US")}–${feed.window.toBlock.toLocaleString("en-US")} blocks`
     : "no window";
@@ -100,8 +119,8 @@ export function SettlementsFeedSection({ feed, methodHref = "/board/method" }: {
       )}
 
       <p className="board-feed-method">
-        One <code>eth_getLogs</code> filter per {CHUNK_BLOCKS}-block chunk over the last {HOUR_BLOCKS.toLocaleString("en-US")}{" "}
-        Base blocks, joined in memory against {WATCHLIST.addresses.length.toLocaleString("en-US")} watched payTos — never a
+        One <code>eth_getLogs</code> filter per {chunkBlocks}-block chunk over the last {HOUR_BLOCKS.toLocaleString("en-US")}{" "}
+        Base blocks, joined in memory against {watchlistCount.toLocaleString("en-US")} watched payTos — never a
         query per address. More than 10 transfers from one address inside 10 s become one ×N card. Times are estimated from
         the latest block; the block number is exact.{" "}
         <Link href={methodHref}>The method →</Link>

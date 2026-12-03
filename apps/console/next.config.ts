@@ -74,6 +74,25 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   transpilePackages: ["@x402/core", "@x402/evm", "@x402/fetch"],
 
+  /**
+   * The feed snapshot is a static asset, and it should be cached like one (#board-cpu, 2026-12-03).
+   *
+   * `public/` files are served with `max-age=0, must-revalidate` by default, which would make every board visit refetch 18 KB it almost certainly
+   * already has. Five minutes matches how often the snapshot changes (a scheduled walk), and `stale-while-revalidate` lets a visitor see the previous
+   * cards instantly while the new ones arrive — the panel already says it is a snapshot.
+   */
+  async headers() {
+    return [
+      {
+        source: "/settlements-feed.json",
+        headers: [
+          { key: "cache-control", value: "public, max-age=300, stale-while-revalidate=86400" },
+          { key: "content-type", value: "application/json; charset=utf-8" },
+        ],
+      },
+    ];
+  },
+
   async redirects() {
     return [
       /**

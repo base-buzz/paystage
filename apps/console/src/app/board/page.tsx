@@ -4,8 +4,9 @@ import "../landing.css";
 import "./board.css";
 import { BoardRefresh } from "@/components/BoardRefresh";
 import { readBoard, unavailableReason } from "@/lib/board";
-import { readSettlementsFeedSnapshot } from "@/lib/settlements-rpc";
-import { SettlementsFeedSection } from "@/components/SettlementsFeedSection";
+import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
+import { WATCHLIST } from "@/lib/settlements-rpc";
+import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { SiweStub } from "@/components/SiweStub";
 import {
   ATTRIBUTION_RULE,
@@ -432,12 +433,8 @@ function MethodFooter() {
 }
 
 export default async function BoardPage() {
-  /**
-   * Same rule as 402board's root (#board-hang): the page renders from the committed snapshot and never waits on an RPC walk inside the request.
-   * A feed section must not be able to turn a page into a hang with no error.
-   */
+  /** Same rule as 402board's root (#board-cpu): the feed is fetched after paint, never rendered into the request. */
   const read = await readBoard();
-  const feed = readSettlementsFeedSnapshot();
 
   if (!read.ok) {
     return (
@@ -496,7 +493,7 @@ export default async function BoardPage() {
         <SprintCard board={board} />
       </div>
 
-      <SettlementsFeedSection feed={feed} />
+      <SettlementsFeedLive chunkBlocks={CHUNK_BLOCKS} watchlistCount={WATCHLIST.addresses.length} />
       <BoardTable board={board} />
       <Ticker board={board} />
       <Coverage board={board} />

@@ -165,9 +165,42 @@ if (replay) {
 }
 if (component && !/feed\.label|REPLAY_LABEL|replay, not live/.test(component)) fail("the component does not render the replay label — the label is part of the done-when");
 if (component && !/feed\.mode === "replay"/.test(component)) fail("the component does not branch on the replay mode");
-if (!/SettlementsFeedSection/.test(page)) fail("the board page does not import the feed component");
-if (!/SettlementsFeedSection/.test(sitePage)) fail("402board.com's home does not render the feed — the live board is board-site, not /board");
-if (!/readSettlementsFeed/.test(page) && !/readSettlementsFeed/.test(sitePage)) fail("nothing calls readSettlementsFeed()");
+/**
+ * Both board roots must still **carry** the feed — but since #board-cpu (2026-12-03) it is fetched by the browser after paint, not rendered into the
+ * request. So the assertion is that the section is reachable from both pages through the client wrapper, and that the wrapper is what fetches the
+ * snapshot; requiring `readSettlementsFeed` in a page would now be asserting the bug the change removed.
+ */
+if (!/SettlementsFeedLive|SettlementsFeedSection/.test(page)) fail("the board page does not carry the feed");
+if (!/SettlementsFeedLive|SettlementsFeedSection/.test(sitePage)) fail("402board.com's home does not render the feed");
+if (/readSettlementsFeed\(/.test(page) || /readSettlementsFeed\(/.test(sitePage)) {
+  fail("a board page reads the feed server-side — that is the request-time walk that hung 402board.com (#board-cpu)");
+}
+/**
+ * The asset the panel fetches must exist and match the committed replay — a 404 is a broken panel, and it is what shipped once.
+ */
+{
+  const asset = join(ROOT, "apps/console/public/settlements-feed.json");
+  if (!existsSync(asset)) fail("public/settlements-feed.json is missing — the board's feed fetch would 404");
+  else {
+    try {
+      const emitted = JSON.parse(readFileSync(asset, "utf8"));
+      const replayNow = JSON.parse(readFileSync(FILES.replay, "utf8"));
+      if (!Array.isArray(emitted.cards)) fail("public/settlements-feed.json has no cards array");
+      else if (emitted.generatedAt !== replayNow.generatedAt) {
+        fail("public/settlements-feed.json is stale against the committed replay — run apps/console/scripts/emit-settlements-feed.mjs");
+      }
+    } catch (error) {
+      fail(`public/settlements-feed.json is not readable JSON — ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+}
+const live = join(ROOT, "apps/console/src/components/SettlementsFeedLive.tsx");
+if (!existsSync(live)) fail("the client feed component is missing");
+else {
+  const wrapper = readFileSync(live, "utf8");
+  if (!/settlements-feed\.json/.test(wrapper)) fail("the client feed does not fetch the snapshot asset");
+  if (!/"use client"/.test(wrapper)) fail("the client feed is not a client component");
+}
 if (reader && !/replayResult|replayFeed/.test(reader)) fail("the reader has no cold→replay fallback");
 if (replayGenerator && !/collapseBursts|decodeTransferLogs/.test(replayGenerator)) {
   fail("the replay generator does not run the card derivation it claims to replay");
@@ -184,11 +217,12 @@ if (test) {
 
 /** 6. The page puts the feed above the 24-hour table, and no feed module holds a payment path. */
 if (page) {
-  const feedAt = page.indexOf("<SettlementsFeedSection");
+  /** The order rule stands; the marker is the client wrapper now (#board-cpu): the page must not call the server reader. */
+  const feedAt = page.indexOf("<SettlementsFeedLive");
   const tableAt = page.indexOf("<BoardTable");
   if (feedAt < 0) fail("the board page does not render the settlements feed");
   else if (tableAt >= 0 && feedAt > tableAt) fail("the feed renders below the 24-hour table; the last hour should lead");
-  if (!/readSettlementsFeed/.test(page)) fail("the page does not call readSettlementsFeed()");
+  if (/readSettlementsFeed\(/.test(page)) fail("the page calls readSettlementsFeed() at request time (#board-cpu)");
 }
 for (const [label, source] of Object.entries({ pure, transport, reader })) {
   if (/sendTransaction|writeContract|privateKey|mnemonic|signTransaction/.test(source)) {
