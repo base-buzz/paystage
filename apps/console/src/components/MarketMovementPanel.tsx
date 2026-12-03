@@ -157,6 +157,9 @@ export function MarketMovementPanel({ series, reason }: { series: MarketSeries |
         </div>
         <div style={{ fontSize: 12, opacity: 0.55 }}>
           {series.daysCollected} day(s) with a row in the last {series.points.length} calendar day(s)
+          {series.points.length > 0
+            ? ` · series from ${series.points[0].runDate} · ${series.points.length} point(s)`
+            : ""}
         </div>
       </div>
 

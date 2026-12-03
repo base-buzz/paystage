@@ -490,6 +490,16 @@ describe("what the panels actually render", () => {
     expect(markup).not.toContain("of 7 days collected");
   });
 
+  it("states the series' first date and its point count wherever a trend is shown (#712)", () => {
+    const series = buildMarketSeries(consecutive(7));
+    const markup = renderToStaticMarkup(createElement(MarketMovementPanel, { series, reason: null }));
+    const first = series.points[0].runDate;
+    const points = series.points.length;
+    // A trend drawn from four points and one drawn from forty must not read the same.
+    expect(markup).toContain(`series from ${first}`);
+    expect(markup).toContain(`${points} point(s)`);
+  });
+
   it("renders two polyline segments when a ready series has an older gap", () => {
     const rows = consecutive(10, "2026-11-21");
     const gapDate = "2026-11-13";
