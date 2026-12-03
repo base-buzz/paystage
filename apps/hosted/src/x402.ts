@@ -16,6 +16,8 @@ export interface X402Config {
   payTo: string;
   price: string;
   network: string;
+  /** When true the intel402 routes are not priced at all — the free preview (#intel402-free). */
+  freeIntel402?: boolean;
   facilitatorUrl: string;
   facilitatorAuth?: FacilitatorAuth;
 }
@@ -331,6 +333,12 @@ export function buildRoutesConfig(cfg: X402Config) {
      * configurable at runtime: a route whose price can drift from the page that quotes it is a
      * route that will quote the wrong price.
      */
+    /**
+     * Free preview (#intel402-free, 2026-12-03): with the switch on, the three routes are **not in the price table at all**, so the payment middleware
+     * never issues a 402 and the handler answers normally. That is deliberately not "charge zero": a zero-priced route still writes a receipt a client
+     * would have to reason about, and the free path is meant to be the plain answer.
+     */
+    ...(cfg.freeIntel402 ? {} : {
     "POST /v1/intel402/seller": {
       accepts: [paymentOption(cfg, "$0.02")],
       description: "What is this seller?",
@@ -349,6 +357,7 @@ export function buildRoutesConfig(cfg: X402Config) {
       mimeType: "application/json",
       extensions: bazaarInfo("What will N calls cost here versus the category median?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
     },
+    }),
     /**
      * The MBIE-derived record. It is in the x402 route table so the challenge is real, but the
      * route itself answers 503 until `MBIE_PUBLISH_APPROVED=true`; that gate runs before this

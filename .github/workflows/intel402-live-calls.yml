@@ -1,0 +1,56 @@
+name: intel402 live calls
+# A real caller, on a random schedule, so the free preview is exercised by something other than a hand-run curl (#735).
+#
+# The operator's words: *"allocate one of our loadgen wallet/script/ghworker to make calls randbetween 2-3 per hour — lets see it actually working with
+# real calls."* This is that worker, and the three rules it obeys are the whole point:
+#
+#  1. **Random within the hour, not on the hour.** The cron fires every 20 minutes and the job rolls to decide whether to call or skip, so the rate lands
+#     at 2–3 an hour without a clock pattern. Evenly spaced calls are a metronome, and a metronome is what a watcher notices first.
+#  2. **Provenance is recorded as a fact** (rule 3): `events.source = dev-loadgen`, and the user agent names this worker. A call we make is a legitimate
+#     call — the aggregate states what it includes; the call never apologises for being ours.
+#  3. **Hosts come from our own catalogue**, weighted to hosts with live prices, so a call answers a real question instead of incrementing a counter.
+#
+# Volume: 48–72 calls/day, inside the approved 100/day loadgen cap, and it spends nothing because the free preview is free.
+
+on:
+  schedule:
+    - cron: "7,27,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Call now regardless of the dice (for a manual check)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: intel402-live-calls
+  cancel-in-progress: false
+
+jobs:
+  maybe-call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: call or skip
+        id: call
+        env:
+          FORCE: ${{ inputs.force && '1' || '0' }}
+        run: node scripts/intel402-live-calls.mjs | tee out.txt
+
+      - name: summary
+        run: |
+          {
+            echo "### intel402 live call"
+            echo '```'
+            cat out.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
