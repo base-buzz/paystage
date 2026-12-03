@@ -21,7 +21,7 @@ filed; the choice is the operator's.
 
 One bounded GET per source page (20 s timeout, identifying UA), one `robots.txt` per host. **No
 key, no login, no captcha, no paid API.** A source that needs any of those was recorded as
-key-gated and left alone: 6 curated sources were key-gated, 14 rows sit behind a robots
+key-gated and left alone: 4 curated sources were key-gated, 14 rows sit behind a robots
 disallow, and 54 of 150 have `unknown` resale because no decisive reuse sentence could be read on
 the pages probed.
 
@@ -243,8 +243,8 @@ one-council park polygon displaces a national register.
 
 - **Probe coverage:** one page per source, one robots.txt per host. A licence or coverage
   statement that lives behind a login, a JS app or a second page was not read; those rows are
-  `unknown`, not guessed. 14 curated terms pages returned 403/404 and 4 timed out from this
-  network.
+  `unknown`, not guessed. Several curated terms pages returned 403/404 or timed out from this
+  network, and those rows are `unknown` rather than inferred.
 - **History `unknown` is 133 of 150.** That is a finding about the portals, but it also means the
   history axis carries little signal in this run.
 - **Effort is an estimate**, priced from the access shape by one published table — not a
