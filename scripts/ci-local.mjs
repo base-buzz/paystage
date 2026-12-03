@@ -250,6 +250,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
+  /* #666: the judicial-auction normaliser is pinned to saved PVP responses; no test may hit the portal. */
+  runFast("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).
@@ -401,6 +403,8 @@ try {
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
   run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
+  // #666: saved PVP fixtures only — the parser must not need the portal to pass.
+  run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
