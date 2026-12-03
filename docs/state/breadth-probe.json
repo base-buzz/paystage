@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T17:59:04.728Z",
+  "generatedAt": "2026-12-03T18:00:08.678Z",
   "readAt": "2026-12-03",
   "method": "one GET per landing URL (redirects followed), one robots.txt per host; normal UA; no retries, no captcha work, no result scraping",
   "definition": "guarded ratio = share of entries that are reachable (final 2xx) AND robot-allowed AND not explicitly forbidding reuse. A 403, a robots disallow and a quoted no-resale clause are each a guard; robots `unknown` is treated as a guard. Reuse `unknown` is not a prohibition and does not remove an entry, but it is never recorded as `reusable`.",
@@ -3560,9 +3560,10 @@
     {
       "id": "licence-boards",
       "label": "Licence boards",
-      "numerator": 9.94,
+      "numerator": 10,
       "denominator": 14,
       "ratio": 0.71,
+      "blockedShareStated": 0.29,
       "source": "R63 carried",
       "sourceUrl": "/work/ops/docs/research/r63-category-ranking.md",
       "readAt": "2026-12-03",
@@ -3573,9 +3574,10 @@
     {
       "id": "county-recorders",
       "label": "County recorders",
-      "numerator": 7.98,
+      "numerator": 8,
       "denominator": 14,
       "ratio": 0.57,
+      "blockedShareStated": 0.43,
       "source": "R63 carried",
       "sourceUrl": "/work/ops/docs/research/r63-category-ranking.md",
       "readAt": "2026-12-03",
@@ -3597,9 +3599,10 @@
     {
       "id": "courts",
       "label": "State courts",
-      "numerator": 2.97,
+      "numerator": 3,
       "denominator": 11,
       "ratio": 0.27,
+      "blockedShareStated": 0.73,
       "source": "R63 carried",
       "sourceUrl": "/work/ops/docs/research/r63-category-ranking.md",
       "readAt": "2026-12-03",

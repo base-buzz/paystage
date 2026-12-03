@@ -306,9 +306,10 @@ function buildPayload(populations, probed) {
     categories.push({
       id: c.id,
       label: c.label,
-      numerator: Math.round((1 - c.blocked) * c.denominator * 100) / 100,
+      numerator: Math.round((1 - c.blocked) * c.denominator),
       denominator: c.denominator,
       ratio: Number((1 - c.blocked).toFixed(4)),
+      blockedShareStated: c.blocked,
       source: c.source,
       sourceUrl: c.sourceUrl,
       readAt: c.readAt,

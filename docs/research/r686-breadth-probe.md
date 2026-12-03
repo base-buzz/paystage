@@ -76,10 +76,10 @@ Guarded ratio = open rows ÷ 50. Every ratio below has its numerator and denomin
 | rank | category | guarded ratio | numerator / denominator | source | buyer |
 |---:|---|---:|---|---|---|
 | **1** | **unclaimed property** | **84.0%** | 42 / 50 | fresh probe 2026-12-03 | finders, compliance officers |
-| **2** | licence boards | 71.0% | ≈9.94 / 14 | R63 carried | marketplaces, insurers, recruiters |
-| **3** | county recorders | 57.0% | ≈7.98 / 14 | R63 carried | title insurers, iBuyers, distressed debt |
+| **2** | licence boards | 71.0% | 10 / 14 (R63 blocked 29%) | R63 carried | marketplaces, insurers, recruiters |
+| **3** | county recorders | 57.0% | 8 / 14 (R63 blocked 43%) | R63 carried | title insurers, iBuyers, distressed debt |
 | **4** | **state registries** | **32.0%** | 16 / 50 | fresh probe 2026-12-03 | KYC vendors, sales-ops tools, M&A |
-| **5** | state courts | 27.0% | ≈2.97 / 11 | R63 carried | litigation finance, debt buyers, insurers |
+| **5** | state courts | 27.0% | 3 / 11 (R63 blocked 73%) | R63 carried | litigation finance, debt buyers, insurers |
 
 The ranking is the **inverse** of R63's blocked-barrier ranking, because the row defines the guarded ratio
 as openness. On the row's definition, **unclaimed property is the most readable category tested** (84%),
