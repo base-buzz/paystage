@@ -6,6 +6,9 @@ import {
   type MarketView,
 } from "@/lib/board-model";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
+import SNAPSHOT from "@/lib/market-observatory.generated.json";
+import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
+import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -96,6 +99,12 @@ export function RaceStrip({ market }: { market: MarketView }) {
   );
 }
 
+/** The page's reported/organic pair, read from the committed capture — never fetched at request time (#671). */
+const COMMITTED_ORGANIC: OrganicFigures = organicForCommittedCapture(
+  (SNAPSHOT as { income: { countedUsd: number } }).income.countedUsd,
+  Number((SNAPSHOT as { window?: string }).window?.match(/\d+/)?.[0] ?? 7),
+);
+
 export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
   const rows =
     order === "networks"
@@ -126,10 +135,18 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           ) : (
             <>
               ranked by settlements in {market.source.windowDays} days · {market.summary.marketSellers.toLocaleString("en-US")} settled sellers
+              {market.summary.excludedFromRanking ? (
+                <>
+                  {" "}
+                  · {market.summary.excludedFromRanking} seller{market.summary.excludedFromRanking === 1 ? "" : "s"} kept out of the ranking as a facilitator
+                  settlement address
+                </>
+              ) : null}
             </>
           )}
         </span>
       </div>
+      <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>

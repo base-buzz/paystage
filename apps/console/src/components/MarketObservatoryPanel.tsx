@@ -1,5 +1,12 @@
 import type { CSSProperties } from "react";
 import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
+import {
+  ORGANIC_DEFINITION,
+  REPORTED_DEFINITION,
+  HOSTS_WITH_ADDRESS,
+  organicForCommittedCapture,
+  type OrganicFigures,
+} from "@/lib/market-organic";
 
 /**
  * The supply/demand block beside the catalogue panel (#579, #581).
@@ -19,6 +26,7 @@ import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
 
 export type MarketObservatorySnapshot = {
   at: string;
+  window?: string;
   source: string;
   providers: number;
   withTransfer: number;
@@ -63,8 +71,70 @@ const LABEL_STYLE: CSSProperties = {
 const usd = (value: number) => `$${value.toLocaleString("en-US")}`;
 const share = (value: number) => `${(value * 100).toFixed(1)}%`;
 
+/**
+ * **One figure invites the question; two figures answer it (#671).**
+ *
+ * The page used to publish only `reported`, so a reader could take facilitator settlement throughput for
+ * buyer-to-seller demand. This block prints `reported` and `organic` together, each with its rule in the same place as
+ * the number, and names the exclusion list, its version and its read date. When nothing was removable it says so —
+ * equality is not evidence of an organic market, it is evidence that this capture could not identify the addresses.
+ */
+export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures }) {
+  const removedNote =
+    figures.removedUsd > 0
+      ? `${usd(figures.removedUsd)} of settlements to excluded addresses was subtracted.`
+      : "nothing was subtracted: none of the excluded addresses appears as a seller payee in the committed capture.";
+  return (
+    <div
+      data-reported-organic="true"
+      style={{ marginTop: 14, padding: "10px 12px", border: "1px solid rgba(128,128,128,0.3)", borderRadius: 6 }}
+    >
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+        <div>
+          <div style={LABEL_STYLE}>Reported · {figures.windowDays} days</div>
+          <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(figures.reportedUsd)}</div>
+          <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{REPORTED_DEFINITION}</p>
+        </div>
+        <div>
+          <div style={LABEL_STYLE}>Organic · {figures.windowDays} days</div>
+          <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(figures.organicUsd)}</div>
+          <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{ORGANIC_DEFINITION}</p>
+          <p style={{ margin: "2px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>
+            reported {usd(figures.reportedUsd)} − {usd(figures.removedUsd)} = organic {usd(figures.organicUsd)}
+          </p>
+        </div>
+      </div>
+      <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.8 }}>
+        <strong>Exclusion list:</strong> <code style={{ fontSize: 11.5 }}>{figures.exclusionList.path}</code> v
+        {figures.exclusionList.version}, read {figures.exclusionList.readOn} — {figures.coverage.addresses} address
+        {figures.coverage.addresses === 1 ? "" : "es"} across {figures.coverage.operators} facilitator
+        {figures.coverage.operators === 1 ? "" : "s"}. Of those, {figures.coverage.presentInCapture} appear as a payee in this capture;{" "}
+        {figures.coverage.notRemovable} could not be removed from these bytes. {removedNote} The capture carries an address for{" "}
+        {HOSTS_WITH_ADDRESS.toLocaleString("en-US")} host records of {figures.coverage.providersInCapture.toLocaleString("en-US")} providers, so
+        this is a partial correction, not the whole one.{" "}
+        {figures.removedUsd === 0
+          ? "Organic equals reported here only because nothing was removable, not because the market is wholly organic."
+          : null}
+      </p>
+      <details style={{ marginTop: 6, fontSize: 11.5, opacity: 0.8 }}>
+        <summary>Which excluded addresses, and whether this capture could remove them</summary>
+        <ul style={{ margin: "4px 0 0", paddingLeft: 18, lineHeight: 1.6 }}>
+          {figures.removed.map((row) => (
+            <li key={row.address}>
+              <code style={{ fontSize: 11 }}>{row.address}</code> ({row.operator}) —{" "}
+              {row.present ? `removed ${usd(row.incomeUsd)}${row.host ? ` from ${row.host}` : ""}` : "not present as a payee in this capture"}
+            </li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}
+
 export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: MarketObservatorySnapshot }) {
   const { income, history } = snapshot;
+  const windowDays = Number(snapshot.window?.match(/\d+/)?.[0] ?? history?.[0]?.window?.match(/\d+/)?.[0] ?? 7);
+  const organic = organicForCommittedCapture(income.countedUsd, windowDays);
   const identity = `${usd(income.countedUsd)} counted + ${usd(income.excludedUsd)} excluded + ${usd(income.unattributedUsd)} unattributed = ${usd(income.naiveUsd)} naive`;
 
   return (
@@ -147,7 +217,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
       ) : null}
 
       <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
-        <strong>Income, 7 days to the observatory&apos;s 2026-12-02 capture.</strong>{" "}
+        <strong>Income, {windowDays} days to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
         <strong>{usd(income.countedUsd)}</strong> counted of a naive <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
         {income.excluded.map((provider) => (
           <span key={provider.host}>
@@ -157,6 +227,8 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         ))}
         . {income.rule}
       </p>
+
+      <ReportedOrganicFigures figures={organic} />
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }}>
         <strong>Chain coverage.</strong> The 7-day total is chain-blind: the observatory counts a USDC transfer on whichever

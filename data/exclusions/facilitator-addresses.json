@@ -1,0 +1,72 @@
+{
+  "schema": "paystage-facilitator-exclusions/v1",
+  "version": 1,
+  "readOn": "2026-12-03",
+  "methodology": "A settlement address may be listed only when a public source names it as a facilitator's settler address, and the read date is recorded beside it. Addresses we cannot attribute stay out and are counted as unattributed.",
+  "checked": {
+    "facilitators": ["Meridian", "RelAI", "FluxA"],
+    "publishedSettlerAddresses": 9,
+    "attributed": 9,
+    "unattributed": 0,
+    "note": "The three facilitators x402stats names in its organic methodology (v2026-07-01.v1) were checked. The other facilitators on x402-trust were not checked in this version; their absence from this list is an unverified gap, not a finding that they have no settlement addresses."
+  },
+  "entries": [
+    {
+      "address": "0x8e7769d440b3460b92159dd9c6d17302b036e2d6",
+      "operator": "Meridian",
+      "source": "https://x402-trust.com/facilitator/meridian",
+      "readOn": "2026-12-03",
+      "alsoCitedBy": "https://x402stats.io/methodology"
+    },
+    {
+      "address": "0x3210d7b21bfe1083c9dddbe17e8f947c9029a584",
+      "operator": "Meridian",
+      "source": "https://x402-trust.com/facilitator/meridian",
+      "readOn": "2026-12-03"
+    },
+    {
+      "address": "0x1892f72fdb3a966b2ad8595aa5f7741ef72d6085",
+      "operator": "RelAI",
+      "source": "https://x402-trust.com/facilitator/relai",
+      "readOn": "2026-12-03",
+      "alsoCitedBy": "https://x402stats.io/methodology"
+    },
+    {
+      "address": "0xd2f74a14522d40e4a1d7fbb62aa97ce99fa1a7e5",
+      "operator": "FluxA",
+      "source": "https://x402-trust.com/facilitator/fluxa",
+      "readOn": "2026-12-03",
+      "alsoCitedBy": "https://x402stats.io/methodology"
+    },
+    {
+      "address": "0x24d4f332d8e886fc005bb4a103bad21d9ebc2b7f",
+      "operator": "FluxA",
+      "source": "https://x402-trust.com/facilitator/fluxa",
+      "readOn": "2026-12-03"
+    },
+    {
+      "address": "0x7f72a02c682e908d46a5677fe937cdb612d94a3b",
+      "operator": "FluxA",
+      "source": "https://x402-trust.com/facilitator/fluxa",
+      "readOn": "2026-12-03"
+    },
+    {
+      "address": "0xaa0df01e4d11decf2ad2c459c81d3a495e4f1925",
+      "operator": "FluxA",
+      "source": "https://x402-trust.com/facilitator/fluxa",
+      "readOn": "2026-12-03"
+    },
+    {
+      "address": "0xb5d25e1fa0718bf3e1bf698f96791d4e93632ec8",
+      "operator": "FluxA",
+      "source": "https://x402-trust.com/facilitator/fluxa",
+      "readOn": "2026-12-03"
+    },
+    {
+      "address": "0xc67b555b4a9d340ed7c5d87743163c31a75f2254",
+      "operator": "FluxA",
+      "source": "https://x402-trust.com/facilitator/fluxa",
+      "readOn": "2026-12-03"
+    }
+  ]
+}
