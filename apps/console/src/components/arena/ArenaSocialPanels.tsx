@@ -263,6 +263,7 @@ function CrownPanel({ crown, unavailable }: { crown: CrownHold | null; unavailab
         >
           <span className="arena-social-handle">{crown.handle}</span> holds the crown since{" "}
           <span className="arena-crown-since">{crown.since}</span>
+          <span aria-hidden="true"> · </span>
           <span className="arena-social-composition">{rankComposition(1, crown.points, crown.split)}</span>
         </p>
       ) : (
