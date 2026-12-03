@@ -47,6 +47,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   fi
 done
 
+# 0a. **A merge in progress is not a push candidate** (#merge-window, 2026-12-03).
+#
+# Tonight's actual failure: `git merge --no-ff` in a worktree stopped and printed "Not committing merge", the tree was left mid-merge, `ci-local` went
+# red on a half-applied tree, and the push carried main's old head — a push that succeeded while the merge had not happened. `MERGE_HEAD` exists only
+# while a merge is unresolved, so this is one line and it is the exact condition that was invisible.
+if [ -f "$(git rev-parse --git-path MERGE_HEAD 2>/dev/null)" ]; then
+  note "a merge is in progress in this checkout (MERGE_HEAD exists) — finish it (git commit) before pushing"
+  note "  a merge that printed \"Not committing merge\" is not a merge, and pushing around it ships main's old head"
+  exit 1
+fi
+
 # 0b. The merge window: one gate at a time on main (#merge-window, 2026-12-03).
 #
 # Three times tonight a session gated `main`, another landed a commit mid-gate, the gate went red on a rebase it had not done, and the push carried
@@ -56,6 +67,11 @@ protected_window_is_main_here=1
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$remote_ref" = "$protected" ] || continue
   case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
+  if [ ! -f bin/merge-window.mjs ]; then
+    note "the merge window cannot be checked — bin/merge-window.mjs is missing from this checkout"
+    note "  restore it, or push with --no-verify and say why; a guard that cannot run is not a guard"
+    exit 1
+  fi
   window_out=$(node bin/merge-window.mjs --status 2>/dev/null) || window_status=$?
   window_status=${window_status:-0}
   if [ "$window_status" -eq 10 ]; then

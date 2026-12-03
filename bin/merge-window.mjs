@@ -28,6 +28,15 @@ const args = process.argv.slice(2);
 mkdirSync(STATE, { recursive: true });
 
 /** Who this process is: the session id when the harness provides one, then the pid — never a person's name. */
+/** The checkout a session is gating from — the second half of "who", because a session id does not tell you which tree to avoid. */
+function worktree() {
+  try {
+    return process.cwd();
+  } catch {
+    return "(unknown checkout)";
+  }
+}
+
 function holder() {
   const raw = (process.env.DSH_SESSION_ID || process.env.DSH_SESSION || "").replace(/^session-/, "");
   return raw ? `session-${raw.slice(0, 8)}` : `pid-${process.pid}`;
@@ -52,7 +61,7 @@ if (args.includes("--status")) {
     console.log("merge-window: free" + (window ? ` (an expired window by ${window.holder} is clearable)` : ""));
     process.exit(0);
   }
-  console.log(`merge-window: held by ${window.holder ?? window.owner ?? window.session ?? window.by ?? "an unnamed session"} until ${window.expiresAt}`);
+  console.log(`merge-window: held by ${window.holder ?? window.owner ?? window.session ?? window.by ?? "an unnamed session"}${window.worktree ? ` from ${window.worktree}` : ""} until ${window.expiresAt}`);
   process.exit(10);
 }
 
@@ -88,8 +97,8 @@ if (args.includes("--acquire")) {
   }
   const stamp = new Date(Date.now() + minutes * 60_000).toISOString();
   /** `owner` as well as `holder`: the Master's marker uses `owner`, and two spellings of one fact is how a marker gets misread. */
-  writeFileSync(FILE, `${JSON.stringify({ holder: me, owner: me, acquiredAt: new Date().toISOString(), expiresAt: stamp, minutes }, null, 2)}\n`);
-  console.log(`merge-window: acquired for ${minutes} min by ${me} until ${stamp}`);
+  writeFileSync(FILE, `${JSON.stringify({ holder: me, owner: me, worktree: worktree(), acquiredAt: new Date().toISOString(), expiresAt: stamp, minutes }, null, 2)}\n`);
+  console.log(`merge-window: acquired for ${minutes} min by ${me} from ${worktree()} until ${stamp}`);
   process.exit(0);
 }
 
