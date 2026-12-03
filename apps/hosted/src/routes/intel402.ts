@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
 import { decodeSettlement } from "../settlement.js";
+import type { PassAuthorisation } from "../pass-authorisation.js";
 import { recordEvent, sourceFromHeaders } from "../telemetry.js";
 import {
   SNAPSHOT,
@@ -336,6 +337,41 @@ export function intel402ReceiptMiddleware(): MiddlewareHandler {
     if (c.req.method !== "POST" || !c.req.path.startsWith("/v1/intel402/")) return;
     const response = c.res;
     if (response.status !== 200) return;
+
+    /**
+     * **A pass-authorised call has an authorisation receipt, not a settlement one (#667).**
+     *
+     * The pass is a limit above the x402 rail, so no money moves and there is no
+     * `PAYMENT-RESPONSE` to decode. The receipt still has to answer the two questions
+     * the row asks: which pass authorised this call, and under what cap. It deliberately
+     * has no `tx` field — inventing one would claim a settlement that did not happen.
+     */
+    const pass = (c.get("intel402Pass" as never) as PassAuthorisation | undefined) ?? undefined;
+    if (pass) {
+      let body: unknown;
+      try {
+        body = await response.clone().json();
+      } catch {
+        return;
+      }
+      if (body === null || typeof body !== "object" || Array.isArray(body) || "receipt" in body) return;
+      const receipt = {
+        authorisation: "vouchguard_pass",
+        pass_id: pass.passId,
+        per_purchase_cap_usdc: pass.capUsdc,
+        amount_usdc: pass.amountUsdc,
+        merchant: pass.merchant,
+        authorised_at: new Date().toISOString(),
+      };
+      const headers = new Headers(response.headers);
+      headers.delete("content-length");
+      c.res = new Response(JSON.stringify({ ...(body as Record<string, unknown>), receipt }), {
+        status: 200,
+        headers,
+      });
+      return;
+    }
+
     const settlement = decodeSettlement(response.headers.get("payment-response"));
     const tx = settlement?.transaction ?? settlement?.txHash;
     if (!tx) return;

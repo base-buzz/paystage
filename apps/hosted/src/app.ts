@@ -2,7 +2,13 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { healthRoutes } from "./routes/health.js";
 import { createEvaluateRoutes } from "./routes/evaluate.js";
-import { createIntel402Routes, intel402ReceiptMiddleware } from "./routes/intel402.js";
+import { createIntel402Routes, intel402ReceiptMiddleware, INTEL402_PRICES } from "./routes/intel402.js";
+import {
+  intel402PassMiddleware,
+  supabasePassSource,
+  type PassAuthorisation,
+  type PassSource,
+} from "./pass-authorisation.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
@@ -120,6 +126,8 @@ type Variables = NzEntityVariables & {
   bundleStore: BundleStore | undefined;
   /** Listing channel for this request (#326); null is unknown, never "direct". */
   channel: string | null;
+  /** Set by the pass layer (#667) when a VouchGuard pass authorises an intel402 call. */
+  intel402Pass: PassAuthorisation | undefined;
 };
 
 export interface CreateAppOptions {
@@ -167,6 +175,12 @@ export interface CreateAppOptions {
    * both bindings are set; `null` means "not configured" and the route answers 503 before payment.
    */
   nzEntityStore?: NzEntityStore | null;
+  /**
+   * Test/deployment seam for the VouchGuard pass store (#667). `undefined` reads
+   * Supabase from the same bindings the other hosted stores use; `null` means
+   * "no store", and every pass call is refused by name rather than treated as valid.
+   */
+  passSource?: PassSource | null;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -194,6 +208,9 @@ const CORS_ALLOW_HEADERS = [
   "x-paystage-provenance",
   "X-Paystage-Provenance-Sig",
   "x-paystage-provenance-sig",
+  // #667: a browser-based agent can send a VouchGuard pass on the data routes.
+  "X-VouchGuard-Pass",
+  "x-vouchguard-pass",
 ];
 
 const CORS_EXPOSE_HEADERS = [
@@ -405,6 +422,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // fall back to a live MBIE call on the request path.
   const nzEntityStore =
     opts.nzEntityStore !== undefined ? opts.nzEntityStore : supabaseNzEntityStore(env);
+  // #667: the pass store is the authorisation layer above the x402 rail. `undefined`
+  // means "read the same Supabase project the pass dashboard writes to"; `null` is an
+  // explicit no-store value that refuses every pass call rather than letting one through.
+  const passSource =
+    opts.passSource !== undefined ? opts.passSource : supabasePassSource(env);
   app.use("*", async (c, next) => {
     c.set(BUNDLE_STORE_VAR, bundleStore);
     await next();
@@ -759,6 +781,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // free tier and the quota so both see the same `payment-signature` the gate will read.
     app.use("*", legacyPaymentHeaderMiddleware());
 
+    // #667: the VouchGuard pass authorises an intel402 call before x402 would ask for a
+    // payment. It only reads a pass row, checks the cap/expiry/revoke/allowlist and sets a
+    // context flag; it never moves money or touches the settlement rail.
+    app.use("/v1/intel402/*", intel402PassMiddleware({ source: passSource, prices: INTEL402_PRICES }));
+
     // Free tier first: a caller without a payment signature may still be served, up to a
     // daily per-IP allowance. Marked on the context so the payment middleware steps aside
     // instead of answering 402 to a caller we already agreed to serve.
@@ -788,7 +815,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       opts.facilitatorClient ?? selfFacilitator ?? unconfiguredSelf,
     );
     app.use("*", (c, next) =>
-      c.get("paystageFree") === true || c.get("nzEntityFree") === true ? next() : payMw(c, next),
+      c.get("paystageFree") === true ||
+        c.get("nzEntityFree") === true ||
+        c.get("intel402Pass") !== undefined
+        ? next()
+        : payMw(c, next),
     );
   }
 

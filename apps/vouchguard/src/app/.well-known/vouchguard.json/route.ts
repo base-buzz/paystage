@@ -1,4 +1,5 @@
 import brand from "../../../../../../brand.json";
+import intel402ApprovedPayees from "../../../../../../data/payees/intel402-approved.json";
 
 export const dynamic = "force-static";
 
@@ -24,6 +25,12 @@ export function GET() {
     related: [
       { name: "PayStage", homepage: "https://paystage.xyz", llms_txt: "https://paystage.xyz/llms.txt", role: "engine" },
     ],
+    /**
+     * The data endpoints a pass holder's agent can see before it needs them (#667).
+     * This is the same shared file PayStage's agent manifest reads, so the pass
+     * surface and the engine cannot name different caps for the same merchant.
+     */
+    approved_payees: intel402ApprovedPayees,
     verify: {
       page: "https://paystage.xyz/verify",
       api: "https://api.paystage.xyz/v1/mandate/{serial}",

@@ -1,0 +1,392 @@
+/**
+ * The VouchGuard pass as an authorisation layer above x402 (#667).
+ *
+ * A pass carries the limits, not the money: per-purchase cap, a 24-hour cap, an
+ * expiry and a revoke flag, plus the payees it may pay. This module answers one
+ * question for the intel402 data routes — "may this pass authorise this call at
+ * this price?" — before the x402 middleware would answer 402. It does not move
+ * funds, hold a key, sign anything or change the settlement rail.
+ *
+ * The token is the pass row id. It is an opaque bearer token, not a signed
+ * document: the row is the authority and this check is a store read. A
+ * deployment with no pass store refuses every pass call by name rather than
+ * treating an unknown pass as valid.
+ */
+
+import type { MiddlewareHandler } from "hono";
+import approvedPayees from "../../../data/payees/intel402-approved.json";
+
+/** One row of `vouchguard_passes`, reduced to what an authorisation needs. No owner, no email. */
+export interface PassRecord {
+  id: string;
+  maxPerCallUsdc: string;
+  maxPerDayUsdc: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  payees: string[];
+}
+
+export type PassLookup =
+  | { ok: true; pass: PassRecord | null }
+  | { ok: false; reason: "pass_store_unreachable" | "pass_store_invalid_response" };
+
+export interface PassSource {
+  lookup(id: string): Promise<PassLookup>;
+}
+
+/** The approved merchant, from the one allowlist the manifests also read. */
+export const INTEL402_PASS_PAYEE = approvedPayees[0]?.payee ?? "api.paystage.xyz";
+
+export const PASS_HEADER = "x-vouchguard-pass";
+
+/** The three data routes and the price key each one uses. */
+const INTEL402_PASS_ROUTES: Record<string, "seller" | "category" | "cost"> = {
+  "/v1/intel402/seller": "seller",
+  "/v1/intel402/category": "category",
+  "/v1/intel402/cost": "cost",
+};
+
+export type Intel402PassPrices = Record<"seller" | "category" | "cost", string>;
+
+export interface PassAuthorisation {
+  passId: string;
+  capUsdc: string;
+  amountUsdc: string;
+  merchant: string;
+}
+
+export interface PassRefusal {
+  allowed: false;
+  status: 403 | 503;
+  error: string;
+  reason: string;
+  passId?: string;
+  capUsdc?: string;
+  amountUsdc?: string;
+  merchant?: string;
+}
+
+export type PassCallDecision = { allowed: true; authorisation: PassAuthorisation } | PassRefusal;
+
+const DECIMAL_RE = /^\d+(\.\d{1,6})?$/;
+
+/** Decimal USDC → atomic units (6 decimals). Null for anything the pass could not have meant. */
+export function usdcToAtomic(value: string): bigint | null {
+  const text = String(value).trim();
+  if (!DECIMAL_RE.test(text)) return null;
+  const [whole, fraction = ""] = text.split(".");
+  return BigInt(whole) * 1_000_000n + BigInt(fraction.padEnd(6, "0"));
+}
+
+/** Atomic USDC → a dollar string a refusal can quote, e.g. 30000n → "$0.03". */
+export function atomicUsdcLabel(atomic: string): string {
+  if (!/^\d+$/.test(atomic)) return "$?";
+  const value = BigInt(atomic);
+  const whole = value / 1_000_000n;
+  const fraction = (value % 1_000_000n).toString().padStart(6, "0").replace(/0+$/, "");
+  return fraction ? `$${whole}.${fraction}` : `$${whole}`;
+}
+
+function normaliseMerchant(value: string): string {
+  return value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+}
+
+function payeeMatches(entry: string, merchant: string): boolean {
+  return normaliseMerchant(entry) === normaliseMerchant(merchant);
+}
+
+/**
+ * The cap check is a pure function so the refusal paths are tested without a
+ * Worker, a store or a network. Order matters: the reason names the first rule
+ * that failed, and a revoked pass is never reported as merely expired.
+ */
+export function evaluatePassCall(input: {
+  lookup: PassLookup;
+  passId: string;
+  merchant: string;
+  path: string;
+  amountAtomic: string;
+  prices: Intel402PassPrices;
+  now: Date;
+}): PassCallDecision {
+  const { lookup, passId, merchant, path, now } = input;
+
+  if (!lookup.ok) {
+    return {
+      allowed: false,
+      status: 503,
+      error: lookup.reason,
+      reason:
+        lookup.reason === "pass_store_unreachable"
+          ? "the VouchGuard pass store could not be reached, so the pass could not be checked; no call was authorised."
+          : "the VouchGuard pass store answered with a shape this service does not understand, so the pass could not be checked; no call was authorised.",
+      passId,
+      merchant,
+    };
+  }
+
+  const pass = lookup.pass;
+  if (pass === null) {
+    return {
+      allowed: false,
+      status: 403,
+      error: "pass_unknown",
+      reason: `no VouchGuard pass matches this token; no call was authorised.`,
+      passId,
+      merchant,
+    };
+  }
+
+  if (pass.revokedAt) {
+    return {
+      allowed: false,
+      status: 403,
+      error: "pass_revoked",
+      reason: `pass ${pass.id} was revoked at ${pass.revokedAt}; a revoked pass cannot authorise a call.`,
+      passId: pass.id,
+      merchant,
+    };
+  }
+
+  if (Number.isFinite(Date.parse(pass.expiresAt)) && Date.parse(pass.expiresAt) <= now.getTime()) {
+    return {
+      allowed: false,
+      status: 403,
+      error: "pass_expired",
+      reason: `pass ${pass.id} expired at ${pass.expiresAt}; an expired pass cannot authorise a call.`,
+      passId: pass.id,
+      merchant,
+    };
+  }
+
+  const allowedPayees = Array.isArray(pass.payees) ? pass.payees.filter((entry) => typeof entry === "string") : [];
+  if (!allowedPayees.some((entry) => payeeMatches(entry, merchant))) {
+    const listed = allowedPayees.length > 0 ? allowedPayees.join(", ") : "none";
+    return {
+      allowed: false,
+      status: 403,
+      error: "pass_payee_not_allowed",
+      reason: `${merchant} is not in pass ${pass.id}'s approved payees (${listed}); no call was authorised.`,
+      passId: pass.id,
+      merchant,
+    };
+  }
+
+  const cap = usdcToAtomic(pass.maxPerCallUsdc);
+  const amount = usdcToAtomic(input.amountAtomic);
+  if (cap === null || amount === null) {
+    return {
+      allowed: false,
+      status: 503,
+      error: "pass_malformed",
+      reason: `pass ${pass.id} has a price or cap this service cannot read, so the call could not be authorised.`,
+      passId: pass.id,
+      merchant,
+    };
+  }
+
+  if (amount > cap) {
+    return {
+      allowed: false,
+      status: 403,
+      error: "pass_cap_exceeded",
+      reason: `the ${path} route costs ${atomicUsdcLabel(input.amountAtomic)}, which is over this pass's ${atomicUsdcLabel(pass.maxPerCallUsdc)} per-purchase cap; no call was authorised.`,
+      passId: pass.id,
+      capUsdc: pass.maxPerCallUsdc,
+      amountUsdc: input.amountAtomic,
+      merchant,
+    };
+  }
+
+  return {
+    allowed: true,
+    authorisation: {
+      passId: pass.id,
+      capUsdc: pass.maxPerCallUsdc,
+      amountUsdc: input.amountAtomic,
+      merchant,
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ *
+ * The production store
+ * ------------------------------------------------------------------ */
+
+interface SupabaseEnv {
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+}
+
+interface PassRow {
+  id?: unknown;
+  max_per_call_usdc?: unknown;
+  max_per_day_usdc?: unknown;
+  expires_at?: unknown;
+  revoked_at?: unknown;
+  payees?: unknown;
+}
+
+function stringField(value: unknown): string | null {
+  if (typeof value === "string" && value.trim() !== "") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return null;
+}
+
+function rowToPass(row: PassRow): PassRecord | null {
+  const id = stringField(row.id);
+  const maxPerCallUsdc = stringField(row.max_per_call_usdc);
+  const maxPerDayUsdc = stringField(row.max_per_day_usdc);
+  const expiresAt = stringField(row.expires_at);
+  const payees = Array.isArray(row.payees) ? row.payees.filter((entry): entry is string => typeof entry === "string") : null;
+  if (!id || !maxPerCallUsdc || !maxPerDayUsdc || !expiresAt || payees === null) return null;
+  return {
+    id,
+    maxPerCallUsdc,
+    maxPerDayUsdc,
+    expiresAt,
+    revokedAt: typeof row.revoked_at === "string" ? row.revoked_at : null,
+    payees,
+  };
+}
+
+/**
+ * Read the pass from the same Supabase project the pass dashboard writes to.
+ * The service-role key is used the way the other hosted stores use it: the
+ * query is by exact id and only the authorisation columns are selected. No
+ * owner id or email hash is read, returned or logged.
+ */
+export function supabasePassSource(env: SupabaseEnv): PassSource | null {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  const base = env.SUPABASE_URL.replace(/\/$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  return {
+    async lookup(id: string): Promise<PassLookup> {
+      const params = new URLSearchParams({
+        select: "id,max_per_call_usdc,max_per_day_usdc,expires_at,revoked_at,payees",
+        id: `eq.${id}`,
+        limit: "1",
+      });
+      try {
+        const response = await fetch(`${base}/rest/v1/vouchguard_passes?${params.toString()}`, {
+          headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+          cache: "no-store",
+        });
+        if (!response.ok) return { ok: false, reason: "pass_store_unreachable" };
+        const rows = (await response.json()) as unknown;
+        if (!Array.isArray(rows)) return { ok: false, reason: "pass_store_invalid_response" };
+        const row = (rows as PassRow[]).find((entry) => entry && entry.id === id);
+        if (!row) return { ok: true, pass: null };
+        const pass = rowToPass(row);
+        return pass === null ? { ok: false, reason: "pass_store_invalid_response" } : { ok: true, pass };
+      } catch {
+        return { ok: false, reason: "pass_store_unreachable" };
+      }
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ *
+ * The middleware
+ * ------------------------------------------------------------------ */
+
+function hasPaymentSignature(req: { header(name: string): string | undefined }): boolean {
+  return Boolean(
+    req.header("payment-signature") ||
+      req.header("PAYMENT-SIGNATURE") ||
+      req.header("x-payment") ||
+      req.header("X-PAYMENT"),
+  );
+}
+
+function refusalBody(refusal: PassRefusal) {
+  return {
+    error: refusal.error,
+    title: "Refused by the VouchGuard pass",
+    detail: refusal.reason,
+    reason: refusal.reason,
+    ...(refusal.passId ? { pass_id: refusal.passId } : {}),
+    ...(refusal.capUsdc ? { cap_usdc: refusal.capUsdc } : {}),
+    ...(refusal.amountUsdc ? { amount_usdc: refusal.amountUsdc } : {}),
+    ...(refusal.merchant ? { merchant: refusal.merchant } : {}),
+    is_retriable: false,
+  };
+}
+
+export interface Intel402PassOptions {
+  source: PassSource | null;
+  prices: Intel402PassPrices;
+  merchant?: string;
+  now?: () => Date;
+}
+
+export function intel402PassMiddleware(options: Intel402PassOptions): MiddlewareHandler {
+  const merchant = options.merchant ?? INTEL402_PASS_PAYEE;
+  const now = options.now ?? (() => new Date());
+
+  return async (c, next) => {
+    const header = c.req.header(PASS_HEADER);
+    if (!header) return next();
+
+    const route = INTEL402_PASS_ROUTES[c.req.path];
+    if (!route || c.req.method !== "POST") return next();
+    // A signed x402 payment keeps the existing rail; the pass layer does not
+    // decide a call that already carries a settlement payload.
+    if (hasPaymentSignature(c.req)) return next();
+
+    const passId = header.trim();
+    if (!passId) {
+      return c.json(
+        refusalBody({
+          allowed: false,
+          status: 403,
+          error: "pass_malformed",
+          reason: "the pass header is empty; no call was authorised.",
+          merchant,
+        }),
+        403,
+      );
+    }
+
+    if (!options.source) {
+      return c.json(
+        refusalBody({
+          allowed: false,
+          status: 503,
+          error: "pass_store_not_configured",
+          reason:
+            "the VouchGuard pass store is not configured on this deployment, so the pass could not be checked; no call was authorised.",
+          passId,
+          merchant,
+        }),
+        503,
+      );
+    }
+
+    let lookup: PassLookup;
+    try {
+      lookup = await options.source.lookup(passId);
+    } catch {
+      lookup = { ok: false, reason: "pass_store_unreachable" };
+    }
+
+    const decision = evaluatePassCall({
+      lookup,
+      passId,
+      merchant,
+      path: c.req.path,
+      amountAtomic: options.prices[route],
+      prices: options.prices,
+      now: now(),
+    });
+
+    if (!decision.allowed) {
+      return c.json(refusalBody(decision), decision.status);
+    }
+
+    c.set("intel402Pass", decision.authorisation);
+    c.header("x-vouchguard-pass-id", decision.authorisation.passId);
+    c.header("x-vouchguard-pass-cap-usdc", decision.authorisation.capUsdc);
+    await next();
+  };
+}
