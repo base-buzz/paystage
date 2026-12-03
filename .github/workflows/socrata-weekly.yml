@@ -1,0 +1,78 @@
+# #687 — the weekly Socrata capture.
+#
+# Why a schedule and not a request path: history is only history if a week actually passed. The
+# capture is one bounded GET per dataset (plus the portal's own metadata and count), needs no npm
+# install and no secret, and writes only `docs/state/socrata/`, the manifest and the page
+# projection.
+#
+# Why a PR and not a push to main: the push-holding session is the only identity that pushes this
+# repo (AGENTS.md rule 14). The bot opens a reviewable PR with the new dated files; a human/agent
+# merges it after `node bin/socrata-snapshot.mjs --check` is green. The workflow never merges.
+#
+# A partial capture is expected: a portal that times out is recorded in the manifest's `refused`
+# list, the datasets that did answer are still committed, and the run keeps that record instead of
+# silently losing the week.
+
+name: socrata-weekly
+
+on:
+  schedule:
+    - cron: "23 4 * * 1" # Mondays, 04:23 UTC — off the hour so it does not queue behind every other cron
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  capture:
+    name: capture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # The script imports only node: builtins and repo files, so there is deliberately no
+      # `npm ci` here: on 2026-12-03 the worktree disk was at 97%, and a weekly capture needs
+      # `node`, not the workspace.
+      - name: Capture the Socrata snapshots
+        run: node bin/socrata-snapshot.mjs --capture
+        continue-on-error: true
+
+      - name: Check the committed series offline
+        run: node bin/socrata-snapshot.mjs --check
+
+      - name: Open a PR with the new capture
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/state/socrata docs/state/socrata-snapshots.json apps/console/src/lib/socrata-history.generated.json
+          if git diff --cached --quiet; then
+            echo "no new snapshot this week" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="socrata/snapshot-$(date -u +%F)"
+          git checkout -B "$branch"
+          git commit -m "data(687): weekly Socrata capture $(date -u +%F)"
+          git push --force-with-lease origin "$branch"
+          {
+            echo "## Weekly Socrata capture $(date -u +%F)"
+            echo
+            echo "Dated, hashed snapshots from the named Socrata set, plus the manifest and page projection."
+            echo "A first capture is a baseline with an empty diff; no second snapshot is seeded."
+            echo "A partial capture records the refusal in the manifest; it does not drop the week."
+            echo
+            echo "Merge after \`node bin/socrata-snapshot.mjs --check\` is green."
+          } > /tmp/socrata-pr-body.md
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            echo "a PR for $branch is already open"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "data(687): weekly Socrata capture $(date -u +%F)" \
+              --body-file /tmp/socrata-pr-body.md
+          fi

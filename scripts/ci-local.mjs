@@ -172,6 +172,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
     "check-alpha-manifest.mjs",
+    /* #687: the Socrata snapshot series — every committed snapshot re-hashed, the baseline's diff
+       proved empty, a computed diff recomputed from its two files, and the page projection matched
+       to the manifest. Offline; no network. */
+    "check-socrata-snapshots.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",
@@ -269,6 +273,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #685: the two new axes, the 10:1 combination bound, the resale rules and the manifest guard's
      negative cases — fixtures only, no network. */
   runFast("test scripts/alpha-manifest", "node", ["--test", "scripts/alpha-manifest.test.mjs"], ROOT);
+  /* #687: the diff on two fixtures, the hash definition, resolution at a date, and the manifest
+     guard's negative cases — no network, no second snapshot seeded. */
+  runFast("test scripts/socrata-snapshots", "node", ["--test", "scripts/socrata-snapshots.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).
@@ -502,6 +509,10 @@ try {
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
     "check-alpha-manifest.mjs",
+    /* #687: the Socrata snapshot series — every committed snapshot re-hashed, the baseline's diff
+       proved empty, a computed diff recomputed from its two files, and the page projection matched
+       to the manifest. Offline; no network. */
+    "check-socrata-snapshots.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",
