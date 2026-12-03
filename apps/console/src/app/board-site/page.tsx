@@ -11,8 +11,9 @@ import {
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
 import { readBoard, unavailableReason } from "@/lib/board";
-import { readSettlementsFeedSnapshot } from "@/lib/settlements-rpc";
-import { SettlementsFeedSection } from "@/components/SettlementsFeedSection";
+import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
+import { WATCHLIST } from "@/lib/settlements-rpc";
+import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
 import { marketTabLabel } from "@/lib/listings";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
@@ -49,14 +50,10 @@ export default async function BoardSiteHome({
   searchParams: Promise<{ tab?: string | string[]; sort?: string | string[] }>;
 }) {
   /**
-   * The root is served **without waiting on the RPC** (#board-hang, 2026-12-03).
-   *
-   * It used to `Promise.all([readBoard(), readSettlementsFeed()])`, and the feed walks an hour of blocks inside the request — eighteen chunks, each
-   * with its own timeout. Together they outran the platform, Cloudflare answered nothing, and `402board.com/` hung with zero bytes while `/about` and
-   * `/sellers` were fine. The board is the page; the feed is a section on it, and a section must never be able to take the page down.
+   * The root no longer awaits the feed (#board-cpu, 2026-12-03). It rendered forty feed cards server-side on every request, which is part of why this
+   * page exceeded the platform's CPU limit; the cards are a snapshot the browser fetches after paint.
    */
   const read = await readBoard();
-  const feed = readSettlementsFeedSnapshot();
   const params = await searchParams;
   const tab = params.tab === "probe" ? "probe" : "market";
   /** The second order (#609): networks accepted. A query parameter, so the default ranking stays the one a link shows by default. */
@@ -127,7 +124,7 @@ export default async function BoardSiteHome({
         </Link>
       </nav>
 
-      <SettlementsFeedSection feed={feed} methodHref="/method" />
+      <SettlementsFeedLive chunkBlocks={CHUNK_BLOCKS} watchlistCount={WATCHLIST.addresses.length} methodHref="/method" />
 
       {tab === "market" ? (
         <>
