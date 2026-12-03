@@ -315,6 +315,120 @@ export function seasonById(state: ArenaSocialState, id: string): SeasonRecord | 
   return state.seasons.find((season) => season.id === id) ?? null;
 }
 
+/**
+ * #677: the crown is the top of the current season ladder, derived from the recorded beacon rows.
+ *
+ * There is no stored holder and no grant: the seat belongs to whoever the ladder puts at rank 1 on this read, and
+ * a later row that overtakes changes it on the next read. `since` is the first day of the holder's current run at
+ * the top, recovered from the same daily rows rather than stored as a date of investiture.
+ */
+export interface CrownHold {
+  handle: string;
+  points: number;
+  /** The same points split by provenance, with the same vocabulary as every ladder row. */
+  split: Split;
+  /** UTC `YYYY-MM-DD` of the first day in the holder's current run at the top. */
+  since: string;
+  /** UTC `YYYY-MM-DD` of the latest day in the window that recorded a settlement. */
+  asOf: string;
+  /** The player displaced at the start of this run, or `null` when this is the first holder in the window. */
+  previousHandle: string | null;
+}
+
+/** The crown's one-line rule, printed beside the holder. */
+export const CROWN_RULE =
+  "The crown is the top of the season ladder. It is read from the settlements already recorded, so it is never granted by us: it is earned by points and lost the moment someone overtakes.";
+
+/**
+ * The consideration line. The crown is a badge in the terms page's vocabulary, so it carries the same rule: points
+ * have no cash value, nothing is paid to hold the seat and nothing is charged to attempt it.
+ */
+export const CROWN_CONSIDERATION =
+  "No money changes hands for the crown: no prize, no fee, no purchase — it is a badge earned by points and lost by being overtaken.";
+
+export interface CrownOptions {
+  /** UTC `YYYY-MM-DD`. Rows after this day are not read. */
+  today: string;
+  windows?: readonly SeasonWindow[];
+}
+
+/**
+ * Derive the crown from the settlement window. Pure: the caller passes the rows it already reads, and the function
+ * writes nothing, fetches nothing and accepts no holder argument. Identical rows always produce the same seat.
+ */
+export function deriveCrown(rows: readonly BeaconRow[], options: CrownOptions): CrownHold | null {
+  const { today, windows = ARENA_SEASON_WINDOWS } = options;
+  if (!isValidDay(today)) return null;
+
+  const seasonId = seasonIdForDay(today, windows);
+  if (seasonId === PRE_SEASON_ID) return null;
+  const window = windows.find((entry) => entry.id === seasonId);
+  if (!window || !isValidDay(window.startsOn)) return null;
+
+  // The current settlement window ends at today, or at the season's own end once a reset has closed it.
+  const end = window.endsOn !== null && window.endsOn < today ? window.endsOn : today;
+  if (end < window.startsOn) return null;
+
+  const byDay = new Map<string, Array<{ handle: string; points: number; split: Split }>>();
+  for (const row of rows) {
+    const handle = normaliseHandle(row.player);
+    const points = normalisePoints(row.points);
+    if (!handle || points === null || !isValidDay(row.day)) continue;
+    if (row.day < window.startsOn || row.day > end) continue;
+    const split = emptySplit();
+    const provenance = normaliseProvenance(row.provenance);
+    if (provenance === "external") split.external = points;
+    else if (provenance === "self-funded") split.selfFunded = points;
+    else split.unknown = points;
+    const dayRows = byDay.get(row.day) ?? [];
+    dayRows.push({ handle, points, split });
+    byDay.set(row.day, dayRows);
+  }
+
+  const days = [...byDay.keys()].sort();
+  if (days.length === 0) return null;
+
+  const totals = new Map<string, { points: number; split: Split }>();
+  // The leader after every day that recorded a row: the history is what lets `since` be derived instead of stored.
+  const history: Array<{ day: string; handle: string }> = [];
+
+  for (const day of days) {
+    for (const entry of byDay.get(day)!) {
+      const total = totals.get(entry.handle) ?? { points: 0, split: emptySplit() };
+      total.points += entry.points;
+      total.split = addSplit(total.split, entry.split);
+      totals.set(entry.handle, total);
+    }
+    // Rank exactly as `soloLadder` does: points descending, then handle ascending.
+    let leader: string | null = null;
+    let leaderPoints = -1;
+    for (const [handle, total] of totals) {
+      if (total.points <= 0) continue;
+      if (total.points > leaderPoints || (total.points === leaderPoints && (leader === null || handle < leader))) {
+        leader = handle;
+        leaderPoints = total.points;
+      }
+    }
+    if (leader !== null) history.push({ day, handle: leader });
+  }
+
+  const last = history[history.length - 1];
+  if (!last) return null;
+  const holder = totals.get(last.handle)!;
+
+  let start = history.length - 1;
+  while (start > 0 && history[start - 1]!.handle === last.handle) start -= 1;
+
+  return {
+    handle: last.handle,
+    points: holder.points,
+    split: holder.split,
+    since: history[start]!.day,
+    asOf: last.day,
+    previousHandle: start > 0 ? history[start - 1]!.handle : null,
+  };
+}
+
 /** The record immediately before `id`, or `null` when this is the first season. Used by the growth cut. */
 export function previousSeason(state: ArenaSocialState, id: string): SeasonRecord | null {
   const index = state.seasons.findIndex((season) => season.id === id);

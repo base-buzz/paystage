@@ -6,6 +6,8 @@ import {
   ACHIEVEMENT_RULE,
   ARENA_BOUNTIES,
   ARENA_CLASSES,
+  CROWN_CONSIDERATION,
+  CROWN_RULE,
   JOIN_NOTICE,
   LEAGUE_RULE,
   SOCIAL_RULE,
@@ -23,6 +25,7 @@ import {
   type AchievementBadge,
   type ArenaSocialState,
   type ClassLadder,
+  type CrownHold,
   type GuildRow,
   type LadderRow,
   type LeagueLadder,
@@ -239,6 +242,46 @@ function Bounties() {
 }
 
 /**
+ * #677: the crown. The holder and the date are derived from the settlement window on every read; the panel stores
+ * nothing and offers no claim or defence control. A challenger overtakes by recording more points, and the page
+ * says plainly that no consideration changes hands for the seat.
+ */
+function CrownPanel({ crown, unavailable }: { crown: CrownHold | null; unavailable: boolean }) {
+  return (
+    <section className="arena-social-bounties" aria-label="The crown" data-arena-crown>
+      <div className="arena-social-bountyhead">
+        <h3 className="arena-social-classtitle">
+          <span aria-hidden="true">👑</span> The crown
+        </h3>
+        <span className="arena-chip">points only</span>
+      </div>
+      {crown ? (
+        <p
+          className="arena-social-note arena-crown-holder"
+          data-crown-holder={crown.handle}
+          data-crown-since={crown.since}
+        >
+          <span className="arena-social-handle">{crown.handle}</span> holds the crown since{" "}
+          <span className="arena-crown-since">{crown.since}</span>
+          <span aria-hidden="true"> · </span>
+          <span className="arena-social-composition">{rankComposition(1, crown.points, crown.split)}</span>
+        </p>
+      ) : (
+        <p className="arena-social-empty" data-crown-holder="">
+          {unavailable
+            ? "The crown is unreadable: the settlement window could not be read."
+            : "No one holds the crown yet: no settlement has been recorded in this season's window."}
+        </p>
+      )}
+      <p className="arena-social-note">{CROWN_RULE}</p>
+      <p className="arena-social-note arena-crown-consideration" data-crown-consideration>
+        {CROWN_CONSIDERATION}
+      </p>
+    </section>
+  );
+}
+
+/**
  * The social section (#636) with the leagues and achievements added (#645).
  *
  * The tabs are one client component because switching a ladder is the only interaction. The data is computed on the
@@ -251,6 +294,7 @@ export function ArenaSocial({
   currentSeasonId,
   unavailable,
   reason,
+  crown = null,
   awards = [],
   initialTab = "leagues",
 }: {
@@ -258,6 +302,8 @@ export function ArenaSocial({
   currentSeasonId: string;
   unavailable: boolean;
   reason: string | null;
+  /** #677: derived by `readArenaSocial()`; defaults empty so a test can render the unclaimed state. */
+  crown?: CrownHold | null;
   /** The committed achievement ledger; defaults empty so a test can render the unearned state. */
   awards?: readonly AchievementAward[];
   /** Server render defaults to the leagues; a test can render each tab without a browser. */
@@ -293,6 +339,9 @@ export function ArenaSocial({
         </div>
         <span className="arena-chip arena-chip-season">{seasonLabel} · points</span>
       </div>
+
+      {/* #677: the crown sits above the tabs, so the holder and the date are visible on every board. */}
+      <CrownPanel crown={crown} unavailable={unavailable} />
 
       {/* #715: the join is stated, not implied. There is no public write path, so the page says so. */}
       <p className="arena-social-note arena-social-join" role="note" data-arena-join-notice>

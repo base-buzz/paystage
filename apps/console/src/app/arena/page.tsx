@@ -73,10 +73,13 @@ export default async function ArenaPage() {
   const ledger = deriveLedger(settlements, market, now);
   const standings = deriveStandings(settlements, market, now);
   const chains = deriveChains(market);
-  const social = await readArenaSocial();
+  // #677: the crown is read from the same settlement window as the ladders, on every request.
+  const today = new Date(now).toISOString().slice(0, 10);
+  const social = await readArenaSocial(today);
   const seasons = social.ok ? social.seasons : [];
-  const seasonId = currentSeasonId(seasons, new Date(now).toISOString().slice(0, 10));
+  const seasonId = currentSeasonId(seasons, today);
   const socialReason = social.ok ? null : social.reason;
+  const crown = social.ok ? social.crown : null;
 
   return (
     <main className="arena" data-arena="pump">
@@ -99,6 +102,7 @@ export default async function ArenaPage() {
         currentSeasonId={seasonId}
         unavailable={!social.ok}
         reason={socialReason}
+        crown={crown}
         awards={ARENA_ACHIEVEMENT_AWARDS}
       />
       <ArenaFooter now={now} />
