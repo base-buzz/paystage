@@ -45,11 +45,15 @@ describe("the ten-second answer", () => {
     expect(paragraphs[0]).toBe(ARENA_PURPOSE);
   });
 
-  it("is rendered above the grid, after the app bar", () => {
+  it("is rendered above the grid, immediately after the app bar", () => {
     const page = read("app/arena/page.tsx");
-    expect(page).toContain("<ArenaPurpose />");
-    expect(page.indexOf("<ArenaHeader")).toBeLessThan(page.indexOf("<ArenaPurpose />"));
-    expect(page.indexOf("<ArenaPurpose />")).toBeLessThan(page.indexOf('<div className="arena-grid">'));
+    const headerAt = page.indexOf("<ArenaHeader now={now} />");
+    const purposeAt = page.indexOf("<ArenaPurpose />");
+    expect(headerAt).toBeGreaterThan(-1);
+    expect(purposeAt).toBeGreaterThan(headerAt);
+    // Nothing but whitespace between the app bar and the purpose band: no other meaningful text can come first.
+    expect(page.slice(headerAt + "<ArenaHeader now={now} />".length, purposeAt).trim()).toBe("");
+    expect(purposeAt).toBeLessThan(page.indexOf('<div className="arena-grid">'));
   });
 });
 
