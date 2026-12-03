@@ -41,6 +41,19 @@ const MAX_INCREMENTAL_BLOCKS = 300;
 /** A cache older than this is not shown as "live" when a refresh returns nothing. */
 const MAX_STALE_LIVE_MS = 5 * 60_000;
 
+/**
+ * A hard ceiling on one live read (#board-hang, 2026-12-03).
+ *
+ * The walk is eighteen chunks with their own timeouts; together they can outlast the platform, and the platform's answer to that is **no answer at
+ * all**, which is the worst failure shape we have. So the live read is bounded twice: at most `LIVE_BUDGET_MS` of wall clock, and at most
+ * `LIVE_MAX_BLOCKS` of range. Partial results are accepted and labelled — a shorter window that says what it covers beats a hang every time.
+ *
+ * The request path no longer calls this at all (`readSettlementsFeedSnapshot` does); this bound is for the scheduled refresher, so it fails fast
+ * there instead of hiding a slow RPC behind a schedule nobody watches.
+ */
+export const LIVE_BUDGET_MS = 8_000;
+export const LIVE_MAX_BLOCKS = 600;
+
 export const WATCHLIST = watchlistJson as unknown as Watchlist;
 export const SETTLEMENTS_WINDOW_BLOCKS = blocksForSeconds(WINDOW_SECONDS);
 
@@ -118,6 +131,35 @@ function mergeDecoded(
  * Read the last hour. Never throws: a transport failure is a `replay` result with the
  * reason attached, because the page must render a labelled fallback, not a stack trace.
  */
+/**
+ * The committed snapshot, served without touching the network (#board-hang, 2026-12-03).
+ *
+ * The live read walks an hour of blocks inside the request — eighteen `eth_getLogs` chunks, each with its own timeout — and together they outrun the
+ * platform. Cloudflare then answers **nothing at all** rather than an error, so `402board.com/` hung with zero bytes for every visitor while `/about`
+ * and `/sellers` were fine. A page that says *"feed refreshing"* is a board; a silent hang is not.
+ *
+ * So the request path reads the committed replay and never waits on the RPC. `bin/refresh-settlements-feed.mjs` is what walks the blocks, on a
+ * schedule, and writes the snapshot — the same shape as the census: a file that fails visibly rather than a request that fails invisibly.
+ */
+export function readSettlementsFeedSnapshot(): SettlementsFeed {
+  try {
+    const window = REPLAY.window ?? null;
+    return {
+      mode: "replay",
+      label: "committed snapshot",
+      reason: `served from the snapshot captured ${REPLAY.generatedAt}; the live walk runs on a schedule, not per request`,
+      window,
+      cards: REPLAY.cards ?? [],
+      totals: REPLAY.totals ?? { transfers: 0, cards: 0, usdc: 0, addresses: 0, buyers: 0 },
+      replay: { generatedAt: REPLAY.generatedAt, window, sources: REPLAY.rpc?.endpoint ?? null },
+      partial: false,
+      endpoint: REPLAY.rpc?.endpoint ?? null,
+    } as SettlementsFeed;
+  } catch {
+    return coldFeed("the committed snapshot could not be read");
+  }
+}
+
 export async function readSettlementsFeed(now: number = Date.now()): Promise<SettlementsFeed> {
   if (cache && now - cache.at < CACHE_TTL_MS) return cache.feed;
 
@@ -143,7 +185,9 @@ export async function readSettlementsFeed(now: number = Date.now()): Promise<Set
 
   const canIncrement =
     cache !== null && anchor.block >= cache.anchor.block && anchor.block - cache.anchor.block <= MAX_INCREMENTAL_BLOCKS;
-  const fromBlock = canIncrement ? cache!.anchor.block + 1 : anchor.block - blocksForSeconds(WINDOW_SECONDS, blockSeconds) + 1;
+  /** No read may scan more than `LIVE_MAX_BLOCKS`, whatever the window arithmetic says — the cap belongs here, not to a caller. */
+  const wantedBlocks = Math.min(blocksForSeconds(WINDOW_SECONDS, blockSeconds), LIVE_MAX_BLOCKS);
+  const fromBlock = canIncrement ? cache!.anchor.block + 1 : anchor.block - wantedBlocks + 1;
 
   /** The chain can return the same head twice; there is nothing new to fetch, so keep the window. */
   if (fromBlock > anchor.block) {
