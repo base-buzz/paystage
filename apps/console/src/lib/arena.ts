@@ -18,6 +18,7 @@
  * sentences: the first names the market, the second carries the labelled figures with no arena vocabulary in it.
  */
 import type { MarketRow, MarketView, Settlement } from "@/lib/board-model";
+import { MARKET_SOURCE } from "@/lib/listings";
 
 /** The game's canonical origin. Nothing in the arena links to another property's home. */
 export const ARENA_HOST = "https://the402pump.fun";
@@ -35,6 +36,48 @@ export const NO_TOKEN_LINE = "The numbers come from the chain; nothing here is f
 
 export const SEASON_RULE =
   "Season 1 scores points only. There is no prize pool and no payout, and points are never bought.";
+
+/**
+ * #715: the ten-second answer. A stranger should not have to infer what the game is from a wordmark and panel
+ * headings, and the page must not imply a join that does not exist. Rendered above the fold and asserted verbatim by
+ * `tests/arena-purpose.test.ts`, so this fixture string and the page cannot drift.
+ */
+export const ARENA_PURPOSE =
+  "the402pump is a live, points-only ranking of x402 API sellers by the USDC transfers they receive on Base mainnet — not by HTTP calls. You can browse every seller and settlement now; joining to hold your own rank is not open yet.";
+
+/** The unit beside every card count. The number is transfers, not calls, and not our events index. */
+export const CARD_COUNT_UNIT = "transfers · 7d";
+
+/** Where the Observatory API is, so a card count can be checked at its source. */
+export const OBSERVATORY_SOURCE_URL = "https://logicnodes.io/v1/observatory/providers";
+
+/** The public source of the board query, so the events-index figures can be checked. */
+export const BOARD_QUERY_SOURCE_URL =
+  "https://github.com/base-buzz/paystage/blob/main/apps/console/src/lib/board.ts";
+
+/** The public source of the arena's derivations and labels. */
+export const ARENA_SOURCE_URL =
+  "https://github.com/base-buzz/paystage/blob/main/apps/console/src/lib/arena.ts";
+
+/** The card count's provenance, derived from the committed capture so the date cannot drift from the snapshot. */
+export const CARD_COUNT_PROVENANCE =
+  `Snapshot of ${MARKET_SOURCE.capturedOn}: ${MARKET_SOURCE.definition}.`;
+
+/** The external / self-funded split beside a card count has a different source: our events index, same 7 days. */
+export const CARD_SPLIT_PROVENANCE =
+  "The external / self-funded split is ours: events-index settlements joined to the seller's payee over the same 7 days.";
+
+/** What the ledger's count and dollar figures are read from, in the reader's words. */
+export const LEDGER_SOURCE =
+  "Read from our events index — settled or pay rows with a transaction hash — not from the RPC log stream and not from HTTP calls.";
+
+/** What the leaderboard row's order means, and what it does not. */
+export const STANDINGS_SOURCE =
+  "Each row is one x402 seller, ordered by the USDC transfers (settlements) our events index joined to its payee in the last 7 days. A point total needs the season rule, and it is not shipped, so the column says unknown instead of a number.";
+
+/** The chain sidebar is a listing fact; name the snapshot and its date so the number has a provenance. */
+export const CHAINS_SOURCE =
+  `Sellers in the committed listings snapshot captured ${MARKET_SOURCE.capturedOn} that accept the network. It is a listing fact and it is never ranked.`;
 
 /** A settlement figure is only ever shown with this label beside it. */
 export type Provenance = "external" | "self-funded" | "unknown";
@@ -129,6 +172,8 @@ export interface LedgerLine {
   payee: string;
   amountUsd: number;
   provenance: Provenance;
+  /** The transaction hash, so a stranger can open the settlement on Basescan instead of trusting the tape. */
+  tx: string;
 }
 
 export interface ArenaLedger {
@@ -179,6 +224,7 @@ export function deriveLedger(
         payee: s.payee,
         amountUsd: s.amountUsd,
         provenance: label,
+        tx: s.tx,
       });
     }
   }
@@ -304,7 +350,8 @@ export function usd(value: number | null | undefined): string {
 }
 
 /** The two-sentence ledger rule: market first, then the labelled figures in a sentence with no arena vocabulary. */
-export const LEDGER_HEADLINE = "Settlements on Base mainnet, the last 7 days — one week to the read time.";
+export const LEDGER_HEADLINE =
+  "Settlements on Base mainnet, the last 7 days, read from our events index — one week to the read time.";
 
 /**
  * The de-duplication definition the audit asks for, in the reader's words. `normalizeSettlements` keeps one row per

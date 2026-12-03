@@ -17,6 +17,7 @@ import { ArenaSocial } from "@/components/arena/ArenaSocialPanels";
 import {
   ArenaFooter,
   ArenaHeader,
+  ArenaPurpose,
   ChainsPanel,
   CoinsPanel,
   LedgerPanel,
@@ -80,6 +81,7 @@ export default async function ArenaPage() {
     <main className="arena" data-arena="pump">
       <ArenaPulse />
       <ArenaHeader now={now} />
+      <ArenaPurpose />
       <div className="arena-grid">
         <CoinsPanel cards={cards} now={now} unavailable={unavailable} />
         <LedgerPanel

@@ -395,3 +395,11 @@ export const ARENA_BOUNTIES: readonly ArenaBounty[] = [
 /** The UI prints this beside the bounty catalogue and the ladders. */
 export const SOCIAL_RULE =
   "Points are a score, not money. A bounty pays points, and this layer names no address and moves nothing.";
+
+/**
+ * #715: the join state, stated rather than implied. There is no public write path: `POST /api/arena/beacon` needs a
+ * signed packet and no shipped service signs one, and `arena-roster.ts` is a committed registry with no route.
+ * The page says this plainly instead of showing a form that cannot complete.
+ */
+export const JOIN_NOTICE =
+  "Joining is not open yet. There is no form on this page that creates a player: points are credited only by a signed daily beacon, and the service that signs one is not shipped. You can read the ladders; you cannot enter one yet.";

@@ -3,16 +3,27 @@ import {
   ARENA_CARDS,
   ARENA_HOST,
   ARENA_NAME,
+  ARENA_PURPOSE,
   ARENA_SEASON,
+  ARENA_SOURCE_URL,
+  BOARD_QUERY_SOURCE_URL,
+  CARD_COUNT_PROVENANCE,
+  CARD_COUNT_UNIT,
+  CARD_SPLIT_PROVENANCE,
+  CHAINS_SOURCE,
   LEDGER_HEADLINE,
-  NO_TOKEN_LINE,
+  LEDGER_SOURCE,
+  OBSERVATORY_SOURCE_URL,
+  SCORE_RULE,
   SEASON_RULE,
   SETTLEMENT_DEFINITION,
+  STANDINGS_SOURCE,
   splitLabel,
   usd,
   utcClock,
   utcStamp,
 } from "@/lib/arena";
+import { BASESCAN_TX, shortAddress } from "@/lib/board-model";
 
 /** The three tints pump.fun uses for cards; greys carry the numbers, so the tint only has to separate the avatars. */
 const TINTS = ["#60A5FA", "#FB923C", "#F472B6", "#C084FC", "#66FF99", "#FFE666"];
@@ -65,6 +76,20 @@ export function ArenaHeader({ now }: { now: number }) {
 }
 
 
+/**
+ * #715: the page's own answer to "what is this for", above the fold.
+ *
+ * One paragraph, from the exported fixture string, so the ten-second answer is prose a stranger reads rather than a
+ * tagline or a screenshot. The purpose band uses the page's existing tokens; it is copy, not a redesign.
+ */
+export function ArenaPurpose() {
+  return (
+    <section className="arena-purpose" aria-label="What this page is for" data-arena-purpose>
+      <p className="arena-purpose-text">{ARENA_PURPOSE}</p>
+    </section>
+  );
+}
+
 /** Six cards in the coin-card shape — the `no token` chip sits exactly where a ticker would. */
 export function CoinsPanel({
   cards,
@@ -89,7 +114,11 @@ export function CoinsPanel({
         </div>
       </div>
       <p className="arena-panel-note">
-        Endpoints, not tokens — one card per x402 seller. The chip sits where a ticker would be.
+        Endpoints, not tokens — one card per x402 seller. Each count is <b>{CARD_COUNT_UNIT}</b>.{" "}
+        <a href={OBSERVATORY_SOURCE_URL} target="_blank" rel="noopener noreferrer">
+          Source: x402 Observatory
+        </a>{" "}
+        — {CARD_COUNT_PROVENANCE} {CARD_SPLIT_PROVENANCE}
       </p>
       {unavailable ? (
         <p className="arena-panel-alert">No seller read. Six slots, and every figure says unknown.</p>
@@ -113,8 +142,9 @@ export function CoinsPanel({
               <span className="arena-card-value arena-flash">
                 {card ? (card.settlements7d ?? "unknown") : "unknown"}
               </span>
-              <span className="arena-card-sub">settlements · 7d</span>
+              <span className="arena-card-sub">{CARD_COUNT_UNIT} · observatory</span>
               <span className="arena-card-sub">
+                our index ·{" "}
                 {card ? splitLabel(card.split) : "external unknown / self-funded unknown"}
               </span>
             </div>
@@ -187,8 +217,12 @@ export function LedgerPanel({
       </p>
 
       <p className="arena-ledger-rule">
-        {SETTLEMENT_DEFINITION} Every settlement figure is labelled external or self-funded. Self-funded means the payer address is one the
+        {SETTLEMENT_DEFINITION} {LEDGER_SOURCE} Every settlement figure is labelled external or self-funded. Self-funded means the payer address is one the
         same seller controls: a real transaction, recorded, never blocked and never called fake.
+      </p>
+      <p className="arena-panel-note">
+        {SCORE_RULE} <a href={BOARD_QUERY_SOURCE_URL} target="_blank" rel="noopener noreferrer">The query →</a>{" "}
+        <a href={ARENA_SOURCE_URL} target="_blank" rel="noopener noreferrer">The labels →</a>
       </p>
       {unavailable ? (
         <p className="arena-panel-alert">
@@ -203,7 +237,7 @@ export function LedgerPanel({
           </li>
         ) : (
           ledger.tape.map((line) => (
-            <li className="arena-tape-row" key={`${line.at}-${line.payee}-${line.amountUsd}`}>
+            <li className="arena-tape-row" key={`${line.at}-${line.payee}-${line.tx}`}>
               <span className="arena-tape-time">{utcClock(line.at)}</span>
               <span className="arena-tape-host">{line.host ?? "unattributed payee"}</span>
               <span className="arena-tape-amount arena-flash">{line.amountUsd.toFixed(2)} USDC</span>
@@ -214,7 +248,10 @@ export function LedgerPanel({
                     : "arena-tape-prov"
                 }
               >
-                {line.provenance}
+                {line.provenance} ·{" "}
+                <a className="arena-host" href={BASESCAN_TX(line.tx)} target="_blank" rel="noopener noreferrer">
+                  tx {shortAddress(line.tx)}
+                </a>
               </span>
             </li>
           ))
@@ -285,8 +322,8 @@ export function StandingsPanel({
         )}
       </ol>
       <p className="arena-panel-note">
-        Ordered by the labelled settlements each score is read from. A point total needs the season rule, and it is not
-        shipped, so the column says unknown instead of a number.
+        {STANDINGS_SOURCE}{" "}
+        <a href={ARENA_SOURCE_URL} target="_blank" rel="noopener noreferrer">How a row is derived →</a>
       </p>
       <p className="arena-panel-rule">{SEASON_RULE}</p>
       <div className="arena-panel-foot">
@@ -313,9 +350,7 @@ export function ChainsPanel({ chains, now }: { chains: ChainRow[]; now: number }
           </li>
         ))}
       </ol>
-      <p className="arena-panel-note">
-        Sellers in the committed listings snapshot that accept the network. It is a listing fact and it is never ranked.
-      </p>
+      <p className="arena-panel-note">{CHAINS_SOURCE}</p>
       <div className="arena-panel-foot">
         <AsOf now={now} />
       </div>
