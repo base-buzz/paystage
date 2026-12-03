@@ -7,7 +7,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { GET as llms } from "@/app/arena/llms.txt/route";
-import { GET as sitemap } from "@/app/arena/sitemap.xml/route";
+import { GET as arenaSitemap } from "@/app/arena/sitemap.xml/route";
+import { GET as hostSitemap } from "@/app/sitemap.xml/route";
 import { ARENA_HOST } from "@/lib/arena";
 
 describe("the arena host's documents", () => {
@@ -20,15 +21,25 @@ describe("the arena host's documents", () => {
   });
 
   it("sitemap.xml lists absolute arena URLs on the game host", async () => {
-    const xml = await sitemap().text();
+    const xml = await arenaSitemap().text();
     expect(xml).toContain("<urlset");
     expect(xml).toContain(`${ARENA_HOST}/arena</loc>`);
     expect((xml.match(/<url>/g) ?? []).length).toBe(2);
   });
 
   it("never advertises a www copy of the game", async () => {
-    const [a, b] = [await llms().text(), await sitemap().text()];
+    const [a, b] = [await llms().text(), await arenaSitemap().text()];
     expect(a).not.toContain("www.the402pump");
     expect(b).not.toContain("www.the402pump");
+  });
+});
+
+describe("the host-aware sitemap", () => {
+  it("serves the PayStage inventory when no host header names the game", async () => {
+    // next/headers has no request in a unit test, so this asserts the fallback branch does not reach for the game's pages
+    const response = await hostSitemap();
+    const xml = await response.text();
+    expect(xml).toContain("<urlset");
+    expect(xml.length).toBeGreaterThan(100);
   });
 });

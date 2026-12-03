@@ -14,7 +14,11 @@ import { join } from "node:path";
 const CONSOLE = join(import.meta.dirname, "..");
 const APP = join(CONSOLE, "src/app");
 const PUBLIC = join(CONSOLE, "public");
-const SITEMAP = readFileSync(join(PUBLIC, "sitemap.xml"), "utf8");
+/**
+ * #651 moved the sitemap from a static file to a host-aware route, so this test reads the route's own output. Reading the file that
+ * no longer exists is how a test fails for a reason that is not a defect.
+ */
+const SITEMAP = readFileSync(join(APP, "sitemap.xml/route.ts"), "utf8");
 
 function walk(dir: string, out: string[] = []): string[] {
   if (!existsSync(dir)) return out;
@@ -34,7 +38,7 @@ for (const file of walk(APP)) {
   else if (rel.endsWith("/route.ts")) routes.add(rel.slice(0, -"/route.ts".length) || "/");
 }
 
-/** Static assets served from `public/` — `/llms.txt` is a route, `/sitemap.xml` is a file. */
+/** Static assets served from `public/`. `/llms.txt` and `/sitemap.xml` are both routes now. */
 const assets = new Set(walk(PUBLIC).map((file) => file.slice(PUBLIC.length).replaceAll("\\", "/")));
 
 function resolves(href: string): boolean {

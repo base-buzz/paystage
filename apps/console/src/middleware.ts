@@ -75,7 +75,7 @@ export function middleware(request: NextRequest) {
     url.protocol = "https:";
     return NextResponse.redirect(url, 301);
   }
-  if (onGameHost && (request.nextUrl.pathname === "/llms.txt" || request.nextUrl.pathname === "/sitemap.xml")) {
+  if (onGameHost && request.nextUrl.pathname === "/llms.txt") {
     const url = request.nextUrl.clone();
     url.pathname = `/arena${request.nextUrl.pathname}`;
     return NextResponse.rewrite(url);
