@@ -61,6 +61,25 @@ export function middleware(request: NextRequest) {
    * before the DNS record exists.
    */
   const onGameHost = PUMP_HOSTS.has(host);
+
+  /**
+   * #651: the game's own host answers with its own documents, and `www` is not a second address for it.
+   *
+   * The apex is canonical — "the402pump" with a www prefix is a second name for one page, and two names means two canonical
+   * answers. `www` gets a permanent redirect; `llms.txt` and `sitemap.xml` on the game host get the game's inventory rather
+   * than PayStage's, which is what a host-blind Worker was serving before.
+   */
+  if (host === "www.the402pump.fun") {
+    const url = request.nextUrl.clone();
+    url.host = "the402pump.fun";
+    url.protocol = "https:";
+    return NextResponse.redirect(url, 301);
+  }
+  if (onGameHost && (request.nextUrl.pathname === "/llms.txt" || request.nextUrl.pathname === "/sitemap.xml")) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/arena${request.nextUrl.pathname}`;
+    return NextResponse.rewrite(url);
+  }
   if (request.nextUrl.pathname.startsWith(ARENA_PREFIX) && !onGameHost && FOREIGN_HOSTS.has(host)) {
     return new NextResponse("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   }
