@@ -18,7 +18,20 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
-const SOURCE = process.env.PROFILE_PROJECTS_SOURCE ?? "/work/ops/docs/state/profile-projects.json";
+/**
+ * **CI has no ops volume, so the default must be a committed copy.** The first version pointed only at `/work/ops/...`, which exists on the
+ * host and not in GitHub Actions — the build failed with "profile-projects.json is missing", which is the same class as the census fixture
+ * that took CI red for a day. `PROFILE_PROJECTS_SOURCE` still wins when it is set and readable, so the host build publishes the live index.
+ */
+const COMMITTED = new URL("../scripts/fixtures/profile-projects.json", import.meta.url).pathname;
+const FROM_OPS = process.env.PROFILE_PROJECTS_SOURCE ?? "/work/ops/docs/state/profile-projects.json";
+const SOURCE = (() => {
+  try {
+    return readFileSync(FROM_OPS) && FROM_OPS;
+  } catch {
+    return COMMITTED;
+  }
+})();
 const OUT_DIR = join(ROOT, "public");
 const OUT = join(OUT_DIR, "profile-projects.json");
 const CHECK = process.argv.includes("--check");

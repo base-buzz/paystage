@@ -52,6 +52,19 @@ const bypasses = readJsonl(BYPASSES).filter((row) => {
   return Number.isFinite(at) && at >= since;
 });
 
+
+/**
+ * The turn clock, measured rather than remembered (#740, rail 3).
+ *
+ * The Master-session rule is ~90 seconds a turn; it was broken twice today and only noticed because the operator asked why a session had blocked. A rule with
+ * no instrument is a preference, so this prints the median and the worst turn from the ledger's `turn-yield` rows and names the ones that overran.
+ */
+const turns = ticks
+  .filter((tick) => tick.kind === "turn-yield" && Number.isFinite(Number(tick.seconds)))
+  .map((tick) => ({ at: String(tick.at ?? ""), seconds: Number(tick.seconds) }))
+  .sort((a, b) => a.seconds - b.seconds);
+const over = turns.filter((tick) => tick.seconds > 90);
+
 const shipped = ticks.filter((tick) => tick.outcome === "shipped");
 const measured = shipped.map((tick) => Number(tick.seconds)).filter((s) => Number.isFinite(s) && s >= 0).sort((a, b) => a - b);
 const unmeasured = shipped.length - measured.length;
@@ -83,6 +96,17 @@ if (median !== null) {
 }
 if (unmeasured > 0) console.log(`  ${unmeasured} shipped item(s) carry no seconds — counted as unmeasured, never as zero`);
 console.log(`  blocked: ${blocked} · gate failures: ${gateFailures} · pushes with a recorded bypass reason: ${bypasses.length}`);
+if (turns.length > 0) {
+  const turnMedian = quantile(turns.map((tick) => tick.seconds), 0.5);
+  const worst = turns[turns.length - 1];
+  console.log(`  turn clock: ${turns.length} turn(s) · median ${turnMedian}s · worst ${worst.seconds}s · ${over.length} over 90s`);
+  if (over.length > 0) {
+    const slowest = over.slice(-3).map((tick) => `${tick.at.slice(11, 16)} ${tick.seconds}s`).join(", ");
+    console.log(`  over 90s: ${slowest} — a rule with no instrument is a preference`);
+  }
+} else {
+  console.log("  turn clock: no measured turns in this window");
+}
 if (measured.length === 0) {
   /**
    * **No data is not "fast".** The first run of this report against the live ledger found zero measured spans in a week, because nothing has been writing
