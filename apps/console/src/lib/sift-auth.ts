@@ -67,7 +67,7 @@ export async function authorizeSiftRequest(request: Request): Promise<SiftAuth> 
       ok: false,
       reason: "gate_unconfigured",
       message:
-        "This dashboard has no operator allowlist configured (SIFT_OPERATOR_ADDRESSES is missing), so it is closed.",
+        "This surface has no operator allowlist configured (SIFT_OPERATOR_ADDRESSES is missing), so it is closed.",
     };
   }
 
@@ -90,7 +90,7 @@ export async function authorizeSiftRequest(request: Request): Promise<SiftAuth> 
       ok: false,
       reason: "gate_unconfigured",
       message:
-        "This dashboard cannot verify a session because SIWE_SESSION_SECRET is not configured, so it is closed.",
+        "This surface cannot verify a session because SIWE_SESSION_SECRET is not configured, so it is closed.",
     };
   }
 
@@ -107,7 +107,7 @@ export async function authorizeSiftRequest(request: Request): Promise<SiftAuth> 
       ok: false,
       reason: "not_allowlisted",
       message:
-        "That wallet is signed in but is not on this dashboard's operator allowlist (SIFT_OPERATOR_ADDRESSES).",
+        "That wallet is signed in but is not on this surface's operator allowlist (SIFT_OPERATOR_ADDRESSES).",
     };
   }
 
