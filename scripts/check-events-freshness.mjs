@@ -15,9 +15,12 @@
  * Sources, in `auto` order:
  *   supabase — `SELECT ts ... ORDER BY ts DESC LIMIT 1`, when SUPABASE_URL and
  *              SUPABASE_SERVICE_ROLE_KEY are in the environment (the container path);
- *   export   — `https://paystage.xyz/lab/refusals/export`, the public audit surface itself.
- *              A non-200 is "could not read", never "no decisions" (the route already refuses
- *              to serve a truncated or unreadable range as an empty CSV).
+ *   export   — `https://paystage.xyz/lab/refusals/export`, the audit surface itself. It is now
+ *              behind the dev-surface gate (#682); set `PAYSTAGE_SIWE_SESSION` to an operator
+ *              session (the cookie value only, never in the repo) and the check sends it. A 401
+ *              without a session is a **named gate refusal** and exits 2, never "no decisions".
+ *              A non-200 is "could not read" (the route already refuses to serve a truncated
+ *              or unreadable range as an empty CSV).
  *
  * Exit 0 fresh · 10 stale (newest `events.ts` older than the stated ceiling) · 2 unknown
  * (unreadable source, so the check cannot claim healthy). This is a live network check: it
@@ -28,6 +31,10 @@ import { aucklandClock, classify, exitCodeFor, newestFromCsv, PRIMARY_WINDOW_DAY
 
 const EXPORT_URL = "https://paystage.xyz/lab/refusals/export";
 const TIMEOUT_MS = 20_000;
+
+/** The existing SIWE session, supplied by the operator's environment. Name only in the repo. */
+const SESSION = process.env.PAYSTAGE_SIWE_SESSION?.trim() ?? "";
+const SESSION_COOKIE = SESSION === "" ? null : `paystage_siwe_session=${SESSION}`;
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -68,8 +75,10 @@ function utcDay(offsetDays) {
 }
 
 async function get(url) {
+  const headers = { accept: "text/csv, application/json" };
+  if (SESSION_COOKIE) headers.cookie = SESSION_COOKIE;
   const res = await fetch(url, {
-    headers: { accept: "text/csv, application/json" },
+    headers,
     cache: "no-store",
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -105,6 +114,14 @@ async function newestFromExport() {
       res = await get(url);
     } catch (error) {
       return { ok: false, reason: `export unreachable: ${error instanceof Error ? error.message : String(error)}` };
+    }
+    if (res.status === 401) {
+      return {
+        ok: false,
+        reason:
+          "gated: /lab/refusals/export answered 401 (dev-surface gate #682); set PAYSTAGE_SIWE_SESSION to an operator session",
+        detail: res.body.trim().slice(0, 200),
+      };
     }
     if (!res.ok) {
       return {

@@ -69,8 +69,15 @@ There is **no second identity system and no new secret**.
   surfaces cannot drift into two gates;
 - a missing `SIWE_SESSION_SECRET` or an empty `SIFT_OPERATOR_ADDRESSES` **fails closed**.
 
-No value is written to the repo. If a later lane needs a separate dev allowlist, the name is
-`DEV_OPERATOR_ADDRESSES`; this plan does not add it. The names-only list lives in `.env.example`.
+No value is written to the repo, and **the gate needs no new variable**: it reuses
+`SIWE_SESSION_SECRET` and `SIFT_OPERATOR_ADDRESSES`. If a later lane needs a separate dev
+allowlist, the name is `DEV_OPERATOR_ADDRESSES`; this plan does not add it. The check-only name
+`PAYSTAGE_SIWE_SESSION` is documented in `SECURITY.md`.
+
+`.env.example` is not committed: this repo ignores `.env.*` and `scripts/check-staged-secrets.mjs`
+(#441) refuses a staged environment file, because an environment file in a public repo is the
+failure the rule exists to prevent. Names live in this plan and in `SECURITY.md`; values live
+only in the operator's environment.
 
 ## Our own checks
 

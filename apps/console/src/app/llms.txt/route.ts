@@ -178,7 +178,6 @@ An agent that reads only the API misses the pages a person reads. These are cano
 - https://paystage.xyz/verify — check a pass or mandate by serial; answers active, revoked, expired or unknown
 - https://paystage.xyz/glossary — the AP2 vocabulary (mandate, trusted surface, verifier), with attribution
 - https://paystage.xyz/lab — the seller categories, and our caveat that these are endpoints, not categories
-- https://paystage.xyz/mocks — the storyboards: the problem, the caps arriving, the month after
 - https://paystage.xyz/state-of-x402 — the measured state of the ecosystem, with a source per cell
 - https://paystage.xyz/lists — where we appear, and where we are not listed
 - https://paystage.xyz/try — the five-minute first call

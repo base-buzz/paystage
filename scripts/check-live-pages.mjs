@@ -52,7 +52,11 @@ for (const t of TARGETS) {
     }
     r.status = res.status;
     const body = await res.text();
-    if (res.status !== 200) r.problems.push(`HTTP ${res.status}`);
+    if (res.status === 401) {
+      r.problems.push(
+        "gated: 401 — this page is behind the dev-surface login (#682); add the operator session or remove it from the public list",
+      );
+    } else if (res.status !== 200) r.problems.push(`HTTP ${res.status}`);
     if (t.json) { try { JSON.parse(body); } catch { r.problems.push('JSON does not parse'); } }
     if (!t.json) {
       const text = t.text ? body : strip(body);

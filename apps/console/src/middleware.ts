@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+import { devUnauthorized, isDevSurfacePath } from "@/lib/dev-surface";
 import { authorizeSiftRequest, isSiftPath, siftUnauthorized } from "@/lib/sift-auth";
 
 /**
@@ -69,6 +70,26 @@ export async function middleware(request: NextRequest) {
    * request gets 401 before any page component or database read runs. Unknown hosts still reach the app routes so
    * the build can be checked on localhost, but they do not get past the gate either.
    */
+  /**
+   * The dev pages are private (#682), on every host. This is the same session and the same
+   * operator allowlist as Sift: one SIWE cookie, one `SIFT_OPERATOR_ADDRESSES`, one fail-closed
+   * check. The branch sits before every rewrite and before any page or data route runs, so an
+   * unauthenticated request gets a 401 body rather than a shell that fetches its data next.
+   *
+   * The gate is prefix-based (`lib/dev-surface.ts`): a new page under `/backlog`, `/manifest`,
+   * `/mocks`, `/lab/<panel>` or `/console/<internal>` is private without editing a list.
+   */
+  if (isDevSurfacePath(request.nextUrl.pathname)) {
+    const auth = await authorizeSiftRequest(request);
+    if (!auth.ok) {
+      const unauthorized = devUnauthorized(auth);
+      return new NextResponse(unauthorized.body, {
+        status: unauthorized.status,
+        headers: unauthorized.headers,
+      });
+    }
+  }
+
   if (isSiftPath(request.nextUrl.pathname) || (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))) {
     const auth = await authorizeSiftRequest(request);
     if (!auth.ok) {
