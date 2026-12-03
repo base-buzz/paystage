@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+import { authorizeSiftRequest, isSiftPath, siftUnauthorized } from "@/lib/sift-auth";
+
 /**
  * `/.well-known/paystage.json` is the conventional discovery path for agents.
  * The App Router ignores dot-prefixed segments, so the manifest lives at
@@ -46,13 +48,37 @@ const FOREIGN_HOSTS = new Set(["paystage.xyz", "www.paystage.xyz", ...BOARD_HOST
 /** The pages the game owns. `/arena/tape` is under the same prefix, so one check covers the route and its feed. */
 const ARENA_PREFIX = "/arena";
 
+/**
+ * sift402.com serves the private dashboard (#668) through the host rewrites in `next.config.ts`. Middleware runs
+ * before those rewrites, so the gate has to recognise both spellings: the clean host URLs and the app paths.
+ */
+const SIFT_HOSTS = new Set(["sift402.com", "www.sift402.com"]);
+const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
+
 function acceptsMarkdown(request: NextRequest): boolean {
   const accept = request.headers.get("accept") ?? "";
   return /\btext\/markdown\b/i.test(accept);
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+
+  /**
+   * The Sift dashboard is private on every host (#668). This is the middleware fallback from the dev-page gate
+   * discussion: the session is the existing SIWE cookie, the allowlist is `SIFT_OPERATOR_ADDRESSES`, and a refused
+   * request gets 401 before any page component or database read runs. Unknown hosts still reach the app routes so
+   * the build can be checked on localhost, but they do not get past the gate either.
+   */
+  if (isSiftPath(request.nextUrl.pathname) || (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))) {
+    const auth = await authorizeSiftRequest(request);
+    if (!auth.ok) {
+      const unauthorized = siftUnauthorized(auth);
+      return new NextResponse(unauthorized.body, {
+        status: unauthorized.status,
+        headers: unauthorized.headers,
+      });
+    }
+  }
 
   /**
    * Host scope first, because it is the one rule that must hold before any rewrite answers. The game is served on

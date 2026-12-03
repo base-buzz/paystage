@@ -50,6 +50,18 @@ function boardRewrite(source: string, destination: string) {
   return { source, destination, has: [{ type: "host" as const, value: BOARD_HOST }] };
 }
 
+/**
+ * sift402.com is the private Sift dashboard (#668). The pages live at `/sift/*` so the same Worker serves them on any
+ * host for local checks; the host rewrite gives the dashboard its clean URLs (`/prospects`, `/costs`). The middleware
+ * gate is what makes them private: the rewrite never bypasses it, because `/sift/*` is checked by path on every host.
+ */
+const SIFT_HOST = "sift402.com";
+
+/** A rewrite that applies only when the request's Host is sift402.com. */
+function siftRewrite(source: string, destination: string) {
+  return { source, destination, has: [{ type: "host" as const, value: SIFT_HOST }] };
+}
+
 const appDir = dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
@@ -104,6 +116,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        siftRewrite("/", "/sift/prospects"),
+        siftRewrite("/prospects", "/sift/prospects"),
+        siftRewrite("/costs", "/sift/costs"),
+
         boardRewrite("/", BOARD_PREFIX),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
         boardRewrite("/seller/:address", `${BOARD_PREFIX}/seller/:address`),
