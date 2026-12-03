@@ -36,18 +36,22 @@ meant to exist elsewhere, the seller set changes and the run must be repeated.
 
 ## Block range
 
-Base is 2 s/block, so seven days is **302,400 blocks**. The fetcher reads the chain head at run
-time (`eth_getBlockByNumber("latest")`) and scans:
+**Correction, 2026-12-03 (measured after this plan was first committed).** An earlier draft of this
+section said "Base is 2 s/block, so seven days is 302,400 blocks". The 2 s figure came from #638 on
+2026-12-02 and was stale within a day: the chain timestamps put block 65,579,122 at
+2026-12-03T13:56:40Z and block 65,276,723 at 2026-12-02T21:08:40Z — 302,399 blocks in ~17 hours,
+i.e. **~0.2 s/block**. A 302,400-block "seven days" was really a 17-hour window. The row's window
+is therefore anchored to **time, not a block count**:
 
-```
-fromBlock = head - 302400 + 1
-toBlock   = head
-```
+1. read the head (`eth_getBlockByNumber("latest")`) → `(headBlock, headTimestamp)`;
+2. binary-search the greatest block whose timestamp is `<= headTimestamp − 7×86,400` (about 22
+   `eth_getBlockByNumber` calls); that is `fromBlock`;
+3. scan `fromBlock … headBlock`.
 
-At the time of writing the head was **65,579,122** (2026-12-03T13:56:40Z), giving
-`65,276,723 … 65,579,122`, i.e. **2026-11-26 … 2026-12-03**. The exact range, head timestamp,
-endpoint and read date are written into the generated JSON: a range without its read date is not
-checkable.
+The first real run covered `62,556,506 … 65,580,505` — **3,024,000 blocks, 2026-11-26T14:01:16Z …
+2026-12-03T14:01:16Z**, an observed 0.200000 s/block. The JSON records the exact range, both block
+timestamps, `blockSecondsObserved`, the endpoint and the read date. A number derived from a
+remembered block time is not a window; the timestamps are.
 
 ## Method
 
@@ -103,6 +107,46 @@ functions and the schema check for the committed output; the JSON
 network in tests — and assert: a known settler's transfer is attributed to its operator; a transfer
 from an unknown payer is `unattributed`; the remainder is present even when it is the majority;
 the total equals attributed + unattributed.
+
+## Result (run 2026-12-03)
+
+`bin/facilitator-attribution.mjs` fetched the true 7-day window from
+`https://base-rpc.publicnode.com` in 61 chunks of 50,000 blocks; **0 chunks failed, 0 uncovered
+ranges**. Inputs: `data/exclusions/facilitator-addresses.json` (9 addresses / 3 operators, read
+2026-12-03) and `apps/console/src/lib/payto-watchlist.generated.json` (805 seller payTo addresses,
+generated 2026-12-02 overall `transfers7d`). Output:
+`apps/console/src/lib/facilitator-attribution.generated.json`.
+
+| Item | Transfers | USD | Share |
+|---|---:|---:|---:|
+| Volume scanned (all transfers to the 805 seller payees) | 348,895 | 22,400.61 | 100% |
+| Meridian (2 settler addresses) | 0 | 0.00 | 0% |
+| RelAI (1 settler address) | 0 | 0.00 | 0% |
+| FluxA (6 settler addresses) | 0 | 0.00 | 0% |
+| **Remainder — unattributed, payer not on the map** | **348,895** | **22,400.61** | **100%** |
+
+**The map could address 0.0% of scanned transfers.** That is the honest result, not a bug papered
+over: the two committed sets do not intersect in this window. A second pass shows why. The 9 mapped
+settler addresses did send USDC in the window — **817 transfers, $14,564.77** — but **0 of them paid
+one of the 805 seller payees**. All 817 went to **12 payees outside the committed seller set**
+(largest: `0x1cec…dd4` 139 transfers / $2,164.13; `0x752f…6a4` 139 / $2,117.43; `0xa6a9…09d` 135 /
+$2,032.94). By operator: Meridian 816 / $14,264.77, FluxA 1 / $300.00, RelAI 0. Those 817 transfers
+are outside the scan by construction, so they are **not** added to the split or to the remainder —
+the split is the 348,895-transfer scan only.
+
+### The blocker this exposes
+
+The seller watchlist is 805 recovered payTos out of ~5,073 providers, and the facilitator map is 9
+addresses out of an unchecked population. In this window the 9 settlers paid 12 payees that no
+committed seller source names, so **no non-zero per-facilitator split is derivable from the two
+committed inputs** without expanding one of them. `data/payees/intel402-approved.json` — the row's
+other named seller source — **does not exist in this repository at any commit**, so it could not
+widen the seller set. Expanding either set is a sourcing decision, not a code change: a new address
+may enter only with the public page that names it and the date read.
+
+The result is therefore a **correct zero**: the method is wired end to end, the volume and the
+remainder are published, and the split is empty because the map and the seller set share no
+observed transfer. It is not evidence that no facilitator settles USDC.
 
 ## Done when
 

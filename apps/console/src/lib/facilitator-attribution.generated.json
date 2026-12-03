@@ -1,0 +1,306 @@
+{
+  "schema": "paystage-facilitator-attribution/v1",
+  "generatedAt": "2026-12-03T14:07:44.299Z",
+  "readOn": "2026-12-03",
+  "method": {
+    "attribution": "A transfer is attributed to a facilitator only when the USDC Transfer's payer-of-record (topic `from`) is one of the sourced settler addresses in data/exclusions/facilitator-addresses.json. The payTo identifies the seller and is not used to infer a facilitator. Every other transfer is `unattributed` and is published as the remainder.",
+    "fetch": "One eth_getLogs filter per block chunk over USDC on Base, topics = [Transfer, null, OR-list of the committed seller payTo addresses]. No per-address requests, no paid indexer, no key. Chunks are at most 50,000 blocks; a failed chunk is retried, halved, and then recorded as uncovered with its reason. A second pass fetches the mapped settler addresses' own transfers (topics = [Transfer, OR-list of the 9 settler addresses]) to report what the map could see; that pass is a diagnostic and never widens the seller set.",
+    "sellerSet": {
+      "path": "apps/console/src/lib/payto-watchlist.generated.json",
+      "note": "The committed watched-payTo set is the seller set. The row names data/payees/intel402-approved.json, which does not exist in this repository at any commit; this run did not substitute a file for it."
+    },
+    "missingSellerFile": "data/payees/intel402-approved.json (absent at every commit; not substituted)",
+    "usd": "USDC has 6 decimals; each row carries an exact atomic-unit string beside the display value, so the split can be re-derived from the logs."
+  },
+  "chain": {
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol": "USDC",
+    "decimals": 6,
+    "blockSecondsObserved": 0.2
+  },
+  "window": {
+    "fromBlock": 62556506,
+    "toBlock": 65580505,
+    "from": "2026-11-26T14:01:16.000Z",
+    "to": "2026-12-03T14:01:16.000Z",
+    "requestedDays": 7,
+    "days": 7,
+    "blocks": 3024000,
+    "searchedByTimestamp": false
+  },
+  "rpc": {
+    "endpoint": "https://base-rpc.publicnode.com",
+    "primaryEndpoint": "https://base-rpc.publicnode.com",
+    "chunks": 61,
+    "failedChunks": 0,
+    "partial": false,
+    "uncovered": []
+  },
+  "sellerSet": {
+    "path": "apps/console/src/lib/payto-watchlist.generated.json",
+    "generatedAt": "2026-12-02T21:52:49.784Z",
+    "addresses": 805
+  },
+  "facilitatorMap": {
+    "path": "data/exclusions/facilitator-addresses.json",
+    "schema": "paystage-facilitator-exclusions/v1",
+    "version": 1,
+    "readOn": "2026-12-03",
+    "operators": [
+      "Meridian",
+      "RelAI",
+      "FluxA"
+    ],
+    "addresses": 9,
+    "note": "The three facilitators x402stats names in its organic methodology (v2026-07-01.v1) were checked. The other facilitators on x402-trust were not checked in this version; their absence from this list is an unverified gap, not a finding that they have no settlement addresses.",
+    "entries": [
+      {
+        "operator": "Meridian",
+        "address": "0x8e7769d440b3460b92159dd9c6d17302b036e2d6",
+        "source": "https://x402-trust.com/facilitator/meridian",
+        "readOn": "2026-12-03"
+      },
+      {
+        "operator": "Meridian",
+        "address": "0x3210d7b21bfe1083c9dddbe17e8f947c9029a584",
+        "source": "https://x402-trust.com/facilitator/meridian",
+        "readOn": "2026-12-03"
+      },
+      {
+        "operator": "RelAI",
+        "address": "0x1892f72fdb3a966b2ad8595aa5f7741ef72d6085",
+        "source": "https://x402-trust.com/facilitator/relai",
+        "readOn": "2026-12-03"
+      },
+      {
+        "operator": "FluxA",
+        "address": "0xd2f74a14522d40e4a1d7fbb62aa97ce99fa1a7e5",
+        "source": "https://x402-trust.com/facilitator/fluxa",
+        "readOn": "2026-12-03"
+      },
+      {
+        "operator": "FluxA",
+        "address": "0x24d4f332d8e886fc005bb4a103bad21d9ebc2b7f",
+        "source": "https://x402-trust.com/facilitator/fluxa",
+        "readOn": "2026-12-03"
+      },
+      {
+        "operator": "FluxA",
+        "address": "0x7f72a02c682e908d46a5677fe937cdb612d94a3b",
+        "source": "https://x402-trust.com/facilitator/fluxa",
+        "readOn": "2026-12-03"
+      },
+      {
+        "operator": "FluxA",
+        "address": "0xaa0df01e4d11decf2ad2c459c81d3a495e4f1925",
+        "source": "https://x402-trust.com/facilitator/fluxa",
+        "readOn": "2026-12-03"
+      },
+      {
+        "operator": "FluxA",
+        "address": "0xb5d25e1fa0718bf3e1bf698f96791d4e93632ec8",
+        "source": "https://x402-trust.com/facilitator/fluxa",
+        "readOn": "2026-12-03"
+      },
+      {
+        "operator": "FluxA",
+        "address": "0xc67b555b4a9d340ed7c5d87743163c31a75f2254",
+        "source": "https://x402-trust.com/facilitator/fluxa",
+        "readOn": "2026-12-03"
+      }
+    ]
+  },
+  "totals": {
+    "transfers": 348895,
+    "usdc": 22400.60927,
+    "atomic": "22400609270",
+    "addresses": 491,
+    "payers": 1206
+  },
+  "split": [
+    {
+      "operator": "FluxA",
+      "addresses": 6,
+      "transfers": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Meridian",
+      "addresses": 2,
+      "transfers": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "RelAI",
+      "addresses": 1,
+      "transfers": 0,
+      "usdc": 0,
+      "atomic": "0"
+    }
+  ],
+  "unattributed": {
+    "label": "unattributed — payer not on the facilitator map",
+    "transfers": 348895,
+    "usdc": 22400.60927,
+    "atomic": "22400609270",
+    "shareOfTransfers": 1,
+    "shareOfUsdc": 1
+  },
+  "facilitatorActivity": {
+    "note": "Diagnostic, not part of the split. Every USDC transfer the 9 mapped settler addresses sent in the window, whatever the payee, split into those paid to a committed seller payTo (which are also in the scan) and those paid outside the seller set (which the scan never sees).",
+    "rpc": {
+      "chunks": 61,
+      "failedChunks": 0,
+      "partial": false,
+      "uncovered": []
+    },
+    "totals": {
+      "transfers": 817,
+      "usdc": 14564.769437,
+      "atomic": "14564769437"
+    },
+    "toKnownSellers": {
+      "transfers": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    "outsideSellerSet": {
+      "transfers": 817,
+      "usdc": 14564.769437,
+      "atomic": "14564769437",
+      "distinctPayees": 12,
+      "topPayees": [
+        {
+          "payTo": "0x1cec447da1915f018bd74006ff6d695468b68dd4",
+          "transfers": 139,
+          "usdc": 2164.133215,
+          "atomic": "2164133215"
+        },
+        {
+          "payTo": "0x752f3f8641620b2e1cd586835425ea9b1aafe6a4",
+          "transfers": 139,
+          "usdc": 2117.426381,
+          "atomic": "2117426381"
+        },
+        {
+          "payTo": "0xa6a90366a307080bccb859642d3378121fe8809d",
+          "transfers": 135,
+          "usdc": 2032.939316,
+          "atomic": "2032939316"
+        },
+        {
+          "payTo": "0x593c8f423f64c1f0be76a2bdb68815d82eca4c89",
+          "transfers": 131,
+          "usdc": 2031.229586,
+          "atomic": "2031229586"
+        },
+        {
+          "payTo": "0x371dcbe398eedf7d8663b150c1b9dc0e8c6ead4b",
+          "transfers": 126,
+          "usdc": 1986.941013,
+          "atomic": "1986941013"
+        },
+        {
+          "payTo": "0x475436ef0a97286081d0fc2a762ad6296949327b",
+          "transfers": 125,
+          "usdc": 1882.443788,
+          "atomic": "1882443788"
+        },
+        {
+          "payTo": "0x1666b525967af8a3f90320874c22231e93daed4b",
+          "transfers": 7,
+          "usdc": 981.09,
+          "atomic": "981090000"
+        },
+        {
+          "payTo": "0x37e9ca7154f539113626903edf1f5a14714a0faa",
+          "transfers": 1,
+          "usdc": 513.770138,
+          "atomic": "513770138"
+        },
+        {
+          "payTo": "0xc2204317799b521cd1ff1f7c6cab84d3ac5f774e",
+          "transfers": 3,
+          "usdc": 438.57,
+          "atomic": "438570000"
+        },
+        {
+          "payTo": "0x7f219652fa3bde3d5c0cd30f0c0cfd87dfc4c605",
+          "transfers": 1,
+          "usdc": 300,
+          "atomic": "300000000"
+        }
+      ]
+    },
+    "perOperator": [
+      {
+        "operator": "Meridian",
+        "addresses": 2,
+        "transfers": 816,
+        "usdc": 14264.76943700001,
+        "atomic": "14264769437",
+        "toKnownSellerTransfers": 0,
+        "toKnownSellerUsdc": 0,
+        "toKnownSellerAtomic": "0"
+      },
+      {
+        "operator": "RelAI",
+        "addresses": 1,
+        "transfers": 0,
+        "usdc": 0,
+        "atomic": "0",
+        "toKnownSellerTransfers": 0,
+        "toKnownSellerUsdc": 0,
+        "toKnownSellerAtomic": "0"
+      },
+      {
+        "operator": "FluxA",
+        "addresses": 6,
+        "transfers": 1,
+        "usdc": 300,
+        "atomic": "300000000",
+        "toKnownSellerTransfers": 0,
+        "toKnownSellerUsdc": 0,
+        "toKnownSellerAtomic": "0"
+      }
+    ]
+  },
+  "coverage": {
+    "sellerAddresses": 491,
+    "facilitatorAddresses": 9,
+    "facilitatorOperators": 3,
+    "attributedShareOfTransfers": 0,
+    "attributedShareOfUsdc": 0,
+    "floorNotCensus": true,
+    "sellerSet": "apps/console/src/lib/payto-watchlist.generated.json",
+    "sellerSetAddresses": 805,
+    "facilitatorMap": "data/exclusions/facilitator-addresses.json",
+    "limits": [
+      "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
+      "The facilitator map is 9 sourced settler addresses across 3 operators; the exclusion file's own note says the other facilitators on x402-trust were not checked, so their settlements land in the remainder.",
+      "A router, relayer, smart account or batching contract is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
+      "A facilitator that pays gas only, or settles off-chain / nets balances, produces no Transfer and is invisible here.",
+      "Reorgs and failed chunks are bounded by the recorded head and named as uncovered ranges; nothing is filled in from another source."
+    ]
+  },
+  "publication": {
+    "lines": [
+      "Volume scanned: 348,895 USDC transfers ($22,400.61) to 805 known seller payTo addresses in Base blocks 62,556,506–65,580,505.",
+      "FluxA: 0 transfers, $0.00 (6 settler addresses on the map).",
+      "Meridian: 0 transfers, $0.00 (2 settler addresses on the map).",
+      "RelAI: 0 transfers, $0.00 (1 settler address on the map).",
+      "Remainder — unattributed — payer not on the facilitator map: 348,895 transfers, $22,400.61 (100.0% of transfers, 100.0% of value). It is named, not dropped.",
+      "Coverage: the map (9 settler addresses, 3 operators, read 2026-12-03) could address 0.0% of scanned transfers. That is a floor on facilitator attribution, not a census — the seller set is the committed watchlist, not every seller, and a router, relayer or unpublished settler is counted as unattributed.",
+      "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
+      "The facilitator map is 9 sourced settler addresses across 3 operators; the exclusion file's own note says the other facilitators on x402-trust were not checked, so their settlements land in the remainder.",
+      "A router, relayer, smart account or batching contract is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
+      "A facilitator that pays gas only, or settles off-chain / nets balances, produces no Transfer and is invisible here.",
+      "Reorgs and failed chunks are bounded by the recorded head and named as uncovered ranges; nothing is filled in from another source.",
+      "Mapped settler activity (diagnostic): the 9 sourced settler addresses sent 817 USDC transfers ($14564.77) in the same window; 0 of them ($0.00) paid a committed seller payTo, so 817 transfers ($14564.77) went to payees outside the seller set and are not in the scan.",
+      "None of the mapped settler addresses paid a committed seller payTo in this window, so the split attributes nothing: that is the map/seller-set intersection being empty, not evidence that no facilitator settles USDC."
+    ]
+  }
+}
