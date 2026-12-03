@@ -19,6 +19,7 @@
  */
 import type { MarketRow, MarketView, Settlement } from "@/lib/board-model";
 import { MARKET_SOURCE } from "@/lib/listings";
+import { emptySplit, splitTotal, type Provenance, type Split } from "@/lib/arena-provenance";
 
 /** The game's canonical origin. Nothing in the arena links to another property's home. */
 export const ARENA_HOST = "https://the402pump.fun";
@@ -79,31 +80,22 @@ export const STANDINGS_SOURCE =
 export const CHAINS_SOURCE =
   `Sellers in the committed listings snapshot captured ${MARKET_SOURCE.capturedOn} that accept the network. It is a listing fact and it is never ranked.`;
 
-/** A settlement figure is only ever shown with this label beside it. */
-export type Provenance = "external" | "self-funded" | "unknown";
-
-export interface Split {
-  external: number;
-  selfFunded: number;
-  /** Settlements whose payer we did not record. Counted here so neither side silently absorbs them. */
-  unknown: number;
-}
-
-export function emptySplit(): Split {
-  return { external: 0, selfFunded: 0, unknown: 0 };
-}
-
-export function splitTotal(split: Split): number {
-  return split.external + split.selfFunded + split.unknown;
-}
-
-/** `92% external / 8% self-funded` — the shape the decisions file asks for, or `unknown` when nothing is attributable. */
-export function splitLabel(split: Split): string {
-  const attributed = split.external + split.selfFunded;
-  if (attributed === 0) return "external unknown / self-funded unknown";
-  const pct = (n: number) => Math.round((n / attributed) * 100);
-  return `${pct(split.external)}% external / ${pct(split.selfFunded)}% self-funded`;
-}
+/**
+ * #654: the provenance vocabulary lives in `arena-provenance.ts` so a client panel can format a rank without
+ * importing this module's listings snapshot. These re-exports keep every existing `@/lib/arena` import working.
+ */
+export {
+  EXTERNAL_DEFINITION,
+  SELF_FUNDED_DEFINITION,
+  addSplit,
+  emptySplit,
+  normaliseProvenance,
+  rankComposition,
+  splitLabel,
+  splitTotal,
+  type Provenance,
+  type Split,
+} from "@/lib/arena-provenance";
 
 /**
  * Which addresses a seller controls: every payee our probe recorded for it. A payer in this set is the seller paying

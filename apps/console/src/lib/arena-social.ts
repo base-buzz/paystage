@@ -13,7 +13,27 @@
  *
  * The module is pure and has no server imports: the page and its test both call these functions directly, and the
  * beacon read lives in `arena-social-source.ts`.
+ *
+ * #654: every score carries its composition. A score row resolves to `external`, `self-funded` or `unknown`, and the
+ * points it contributes are summed into a `Split` that travels with the row through every ladder. The label never
+ * filters, sorts or excludes: points are the only order, and the split is what a reader sees beside them.
  */
+import {
+  addSplit,
+  emptySplit,
+  normaliseProvenance,
+  splitTotal,
+  type Provenance,
+  type Split,
+} from "@/lib/arena-provenance";
+
+export {
+  rankComposition,
+  splitLabel,
+  splitTotal,
+  type Provenance,
+  type Split,
+} from "@/lib/arena-provenance";
 
 export type ArenaClass = "prober" | "settler" | "cartographer" | "fixer";
 
@@ -126,11 +146,18 @@ export interface BeaconRow {
   player: string;
   day: string;
   points: number;
+  /**
+   * #654: the provenance of the settlement that credited these points. The current table has no such column, so
+   * this is optional; an absent or unrecognised value resolves to `unknown`, never to a zero on either side.
+   */
+  provenance?: Provenance | string | null;
 }
 
 export interface PlayerSeasonScore {
   handle: string;
   points: number;
+  /** The same points, split by provenance. `splitTotal(split)` is always `points`. */
+  split: Split;
   class: ArenaClass | null;
   guild: string | null;
 }
@@ -158,6 +185,8 @@ export interface LadderRow {
   rank: number;
   handle: string;
   points: number;
+  /** The points split by provenance: what `rankComposition()` prints beside every rank. */
+  split: Split;
   class: ArenaClass | null;
   guild: string | null;
   /** Only present on the growth cut of a league board: percentage change vs the previous season, or `null` for new. */
@@ -174,6 +203,8 @@ export interface GuildRow {
   rank: number;
   guild: string;
   points: number;
+  /** The sum of the members' splits; a guild inherits the composition, it does not re-attribute it. */
+  split: Split;
   members: number;
 }
 
@@ -214,7 +245,7 @@ export function buildSeasonRecords(
 ): SeasonRecord[] {
   const byHandle = rosterByHandle(roster);
   const ordered = [...windows].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
-  const points = new Map<string, number>();
+  const totals = new Map<string, Split>();
   const seenPreSeason = { value: false };
 
   for (const row of rows) {
@@ -224,7 +255,13 @@ export function buildSeasonRecords(
     const seasonId = seasonIdForDay(row.day, ordered);
     if (seasonId === PRE_SEASON_ID) seenPreSeason.value = true;
     const key = `${seasonId}\n${handle}`;
-    points.set(key, (points.get(key) ?? 0) + pointsValue);
+    const split = totals.get(key) ?? emptySplit();
+    // #654: every valid row resolves to one label; an absent or invalid one is `unknown`, never a silent zero.
+    const provenance = normaliseProvenance(row.provenance);
+    if (provenance === "external") split.external += pointsValue;
+    else if (provenance === "self-funded") split.selfFunded += pointsValue;
+    else split.unknown += pointsValue;
+    totals.set(key, split);
   }
 
   const records: SeasonRecord[] = [];
@@ -243,14 +280,16 @@ export function buildSeasonRecords(
   }
 
   const byId = new Map(records.map((record) => [record.id, record]));
-  for (const [key, value] of points) {
+  for (const [key, split] of totals) {
     const [seasonId, handle] = key.split("\n");
     const record = byId.get(seasonId!);
     if (!record) continue;
     const entry = byHandle.get(handle!);
     record.scores.push({
       handle: handle!,
-      points: value,
+      // The total is the split, not a second sum: `splitTotal(split) === points` by construction.
+      points: splitTotal(split),
+      split,
       class: entry?.class ?? null,
       guild: entry?.guild ?? null,
     });
@@ -288,7 +327,13 @@ export function soloLadder(season: SeasonRecord | null): LadderRow[] {
   return withRanks(
     season.scores
       .filter((score) => score.points > 0)
-      .map((score) => ({ handle: score.handle, points: score.points, class: score.class, guild: score.guild })),
+      .map((score) => ({
+        handle: score.handle,
+        points: score.points,
+        split: score.split,
+        class: score.class,
+        guild: score.guild,
+      })),
   );
 }
 
@@ -313,17 +358,24 @@ export function classLadders(season: SeasonRecord | null): ClassLadder[] {
  */
 export function guildLadder(season: SeasonRecord | null): GuildRow[] {
   if (!season) return [];
-  const byGuild = new Map<string, { points: number; members: number }>();
+  const byGuild = new Map<string, { points: number; split: Split; members: number }>();
   for (const score of season.scores) {
     if (!score.guild || score.points <= 0) continue;
-    const entry = byGuild.get(score.guild) ?? { points: 0, members: 0 };
+    const entry = byGuild.get(score.guild) ?? { points: 0, split: emptySplit(), members: 0 };
     entry.points += score.points;
+    entry.split = addSplit(entry.split, score.split);
     entry.members += 1;
     byGuild.set(score.guild, entry);
   }
   return [...byGuild.entries()]
     .sort((a, b) => b[1].points - a[1].points || a[0].localeCompare(b[0]))
-    .map(([guild, entry], index) => ({ rank: index + 1, guild, points: entry.points, members: entry.members }));
+    .map(([guild, entry], index) => ({
+      rank: index + 1,
+      guild,
+      points: entry.points,
+      split: entry.split,
+      members: entry.members,
+    }));
 }
 
 /**
@@ -532,11 +584,20 @@ export const LEAGUE_RULE =
  * change this arithmetic, which is why a reset cannot move the all-time tab.
  */
 export function allTimeLadder(state: ArenaSocialState): LadderRow[] {
-  const totals = new Map<string, { points: number; class: ArenaClass | null; guild: string | null }>();
+  const totals = new Map<
+    string,
+    { points: number; split: Split; class: ArenaClass | null; guild: string | null }
+  >();
   for (const season of state.seasons) {
     for (const score of season.scores) {
-      const entry = totals.get(score.handle) ?? { points: 0, class: null, guild: null };
+      const entry = totals.get(score.handle) ?? {
+        points: 0,
+        split: emptySplit(),
+        class: null,
+        guild: null,
+      };
       entry.points += score.points;
+      entry.split = addSplit(entry.split, score.split);
       // The most recent non-null class/guild wins; a later season may have assigned one the earlier did not.
       if (score.class) entry.class = score.class;
       if (score.guild) entry.guild = score.guild;
@@ -546,7 +607,13 @@ export function allTimeLadder(state: ArenaSocialState): LadderRow[] {
   return withRanks(
     [...totals.entries()]
       .filter(([, entry]) => entry.points > 0)
-      .map(([handle, entry]) => ({ handle, points: entry.points, class: entry.class, guild: entry.guild })),
+      .map(([handle, entry]) => ({
+        handle,
+        points: entry.points,
+        split: entry.split,
+        class: entry.class,
+        guild: entry.guild,
+      })),
   );
 }
 

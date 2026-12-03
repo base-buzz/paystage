@@ -975,6 +975,17 @@ body {
   color: var(--arena-accent);
 }
 
+/* #654: the composition line below a rank — the same string on every board. */
+.arena-social-composition {
+  grid-column: 1 / -1;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--arena-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .arena-social-classgrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

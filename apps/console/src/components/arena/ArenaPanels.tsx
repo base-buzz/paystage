@@ -12,8 +12,10 @@ import {
   CARD_COUNT_UNIT,
   CARD_SPLIT_PROVENANCE,
   CHAINS_SOURCE,
+  EXTERNAL_DEFINITION,
   LEDGER_HEADLINE,
   LEDGER_SOURCE,
+  SELF_FUNDED_DEFINITION,
   OBSERVATORY_SOURCE_URL,
   SCORE_RULE,
   SEASON_RULE,
@@ -204,9 +206,9 @@ export function LedgerPanel({
   reason: string | null;
 }) {
   return (
-    <section className="arena-panel" data-panel="ledger" aria-label="Callouts">
+    <section className="arena-panel" data-panel="ledger" aria-label="Market">
       <div className="arena-panel-head">
-        <h2 className="arena-panel-title">Callouts</h2>
+        <h2 className="arena-panel-title">Market</h2>
         <span className="arena-chip">market</span>
       </div>
       <p className="arena-ledger-kicker">{LEDGER_HEADLINE}</p>
@@ -244,8 +246,8 @@ export function LedgerPanel({
       </p>
 
       <p className="arena-ledger-rule">
-        {SETTLEMENT_DEFINITION} {LEDGER_SOURCE} Every settlement figure is labelled external or self-funded. Self-funded means the payer address is one the
-        same seller controls: a real transaction, recorded, never blocked and never called fake.
+        {SETTLEMENT_DEFINITION} {LEDGER_SOURCE} Every settlement figure is labelled external or self-funded.{" "}
+        {EXTERNAL_DEFINITION} {SELF_FUNDED_DEFINITION}
       </p>
       <p className="arena-panel-note">
         {SCORE_RULE} <a href={BOARD_QUERY_SOURCE_URL} target="_blank" rel="noopener noreferrer">The query →</a>{" "}

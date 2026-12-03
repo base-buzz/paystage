@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ArenaSocial, type TabId } from "@/components/arena/ArenaSocialPanels";
+import { LedgerPanel } from "@/components/arena/ArenaPanels";
+import { EXTERNAL_DEFINITION, SELF_FUNDED_DEFINITION } from "@/lib/arena";
 
 import {
   ARENA_ACHIEVEMENTS,
@@ -21,6 +23,7 @@ import {
   guildLadder,
   leagueForPoints,
   leagueLadders,
+  rankComposition,
   resetSeason,
   seasonById,
   soloLadder,
@@ -28,6 +31,7 @@ import {
   type ArenaSocialState,
   type SeasonRecord,
   type SeasonWindow,
+  type Split,
 } from "@/lib/arena-social";
 
 /**
@@ -112,7 +116,7 @@ describe("the three ladders", () => {
     // #645: Cartographer is an achievement now, not a ranking column.
     expect(ladders.map((ladder) => ladder.class)).toEqual(["prober", "settler", "fixer"]);
     expect(ladders.find((ladder) => ladder.class === "prober")?.rows).toEqual([
-      { rank: 1, handle: "ada", points: 15, class: "prober", guild: "maps" },
+      { rank: 1, handle: "ada", points: 15, split: { external: 0, selfFunded: 0, unknown: 15 }, class: "prober", guild: "maps" },
     ]);
     expect(ladders.find((ladder) => ladder.class === "fixer")?.rows[0]?.handle).toBe("mira");
     expect(ladders.some((ladder) => ladder.class === "cartographer")).toBe(false);
@@ -121,9 +125,122 @@ describe("the three ladders", () => {
   it("scores a guild as the sum of its members", () => {
     const guilds = guildLadder(seasonById(state(), "season-1"));
     expect(guilds).toEqual([
-      { rank: 1, guild: "maps", points: 35, members: 2 },
-      { rank: 2, guild: "loose", points: 10, members: 1 },
+      { rank: 1, guild: "maps", points: 35, split: { external: 0, selfFunded: 0, unknown: 35 }, members: 2 },
+      { rank: 2, guild: "loose", points: 10, split: { external: 0, selfFunded: 0, unknown: 10 }, members: 1 },
     ]);
+  });
+});
+
+describe("provenance is a label, not an eligibility rule", () => {
+  const RANKED = [
+    { player: "ada", day: "2026-12-02", points: 900, provenance: "self-funded" },
+    { player: "mira", day: "2026-12-02", points: 500, provenance: "external" },
+    { player: "grace", day: "2026-12-02", points: 40 }, // no provenance: resolves to unknown
+  ] as const;
+
+  function ranked(): ArenaSocialState {
+    return { seasons: buildSeasonRecords(RANKED, ROSTER, WINDOWS) };
+  }
+
+  it("sums each player's points into a split that equals the score", () => {
+    const season = seasonById(ranked(), "season-1")!;
+    for (const score of season.scores) {
+      const total = score.split.external + score.split.selfFunded + score.split.unknown;
+      expect(total).toBe(score.points);
+    }
+    expect(season.scores.find((score) => score.handle === "ada")?.split).toEqual({
+      external: 0,
+      selfFunded: 900,
+      unknown: 0,
+    });
+    expect(season.scores.find((score) => score.handle === "grace")?.split).toEqual({
+      external: 0,
+      selfFunded: 0,
+      unknown: 40,
+    });
+  });
+
+  it("carries the same split through solo, class, league, guild and all-time rows", () => {
+    const state = ranked();
+    const season = seasonById(state, "season-1")!;
+    const expected: Split = { external: 0, selfFunded: 900, unknown: 0 };
+
+    expect(soloLadder(season)[0]).toMatchObject({ handle: "ada", rank: 1, split: expected });
+    expect(classLadders(season).find((ladder) => ladder.class === "prober")?.rows[0]?.split).toEqual(expected);
+    expect(
+      leagueLadders(season)
+        .flatMap((ladder) => ladder.rows)
+        .find((row) => row.handle === "ada")?.split,
+    ).toEqual(expected);
+    expect(guildLadder(season).find((row) => row.guild === "maps")?.split).toEqual({
+      external: 0,
+      selfFunded: 900,
+      unknown: 40,
+    });
+    expect(allTimeLadder(state).find((row) => row.handle === "ada")?.split).toEqual(expected);
+  });
+
+  it("renders a rank with its composition, and a fully self-funded player holds #1", () => {
+    const seasons = ranked().seasons;
+    const html = renderToStaticMarkup(
+      createElement(ArenaSocial, {
+        seasons,
+        currentSeasonId: "season-1",
+        unavailable: false,
+        reason: null,
+        initialTab: "solo",
+      }),
+    );
+
+    // The requirement's own string: rank, points, then the split. 900 self-funded points are 100% self-funded.
+    expect(html).toContain("#1 · 900 pts · 0% external / 100% self-funded");
+    expect(html).toContain("#2 · 500 pts · 100% external / 0% self-funded");
+    expect(html).toContain("#3 · 40 pts · external unknown / self-funded unknown");
+    // No excluded board: the self-funded player and the external player are ranked on the same list.
+    expect(html.indexOf("ada")).toBeLessThan(html.indexOf("mira"));
+    expect(html).not.toMatch(/self-funded (only|board|ladder)/i);
+  });
+
+  it("shows the unattributed remainder when only part of a score is attributable", () => {
+    const seasons = buildSeasonRecords(
+      [
+        { player: "ada", day: "2026-12-02", points: 30, provenance: "external" },
+        { player: "ada", day: "2026-12-03", points: 10 }, // unknown
+      ],
+      ROSTER,
+      WINDOWS,
+    );
+    const row = soloLadder(seasons.find((season) => season.id === "season-1")!)[0]!;
+    expect(row.split).toEqual({ external: 30, selfFunded: 0, unknown: 10 });
+    expect(rankComposition(row.rank, row.points, row.split)).toBe(
+      "#1 · 40 pts · 100% external / 0% self-funded · 10 pts unknown",
+    );
+  });
+});
+
+describe("the market tab states both figures with their definitions", () => {
+  it("renders the external and self-funded totals and both definitions", () => {
+    const html = renderToStaticMarkup(
+      createElement(LedgerPanel, {
+        ledger: {
+          settlements: 2,
+          grossUsd: 10,
+          externalUsd: 6,
+          selfFundedUsd: 4,
+          unknownUsd: 0,
+          tape: [],
+        },
+        now: Date.parse("2026-12-02T00:00:00Z"),
+        unavailable: false,
+        reason: null,
+      }),
+    );
+
+    expect(html).toContain("Market");
+    expect(html).toContain("$6.00");
+    expect(html).toContain("$4.00");
+    expect(html).toContain(EXTERNAL_DEFINITION);
+    expect(html).toContain(SELF_FUNDED_DEFINITION);
   });
 });
 
@@ -446,6 +563,7 @@ describe("the social section renders", () => {
 describe("the no-payout guard", () => {
   const SRC = new URL("../src/", import.meta.url);
   const arenaFiles = [
+    "lib/arena-provenance.ts",
     "lib/arena-social.ts",
     "lib/arena-social-source.ts",
     "lib/arena-roster.ts",
@@ -455,6 +573,7 @@ describe("the no-payout guard", () => {
     "app/api/arena/beacon/route.ts",
   ];
   const socialFiles = [
+    "lib/arena-provenance.ts",
     "lib/arena-social.ts",
     "lib/arena-social-source.ts",
     "lib/arena-roster.ts",
