@@ -13,6 +13,7 @@ import {
   ARENA_BOUNTIES,
   ARENA_CLASSES,
   ARENA_LEAGUES,
+  CROWN_CONSIDERATION,
   JOIN_NOTICE,
   achievementBadges,
   achievementsFor,
@@ -555,7 +556,10 @@ describe("the social section renders", () => {
   it("renders no payout-shaped word in any tab", () => {
     const forbidden = /\b(payout|prize|withdraw|airdrop|privateKey|mnemonic|seedPhrase|payTo|amountUsd|wallet)\b/i;
     for (const tab of ["leagues", "solo", "class", "guild", "achievements", "all-time"] as const) {
-      expect(render(tab), tab).not.toMatch(forbidden);
+      // #677: the crown's consideration line names the things that do not happen ("no prize, no fee, no purchase").
+      // A denial cannot pay, so the guard reads the copy without that one sentence.
+      const copy = render(tab).replace(CROWN_CONSIDERATION, "");
+      expect(copy, tab).not.toMatch(forbidden);
     }
   });
 });

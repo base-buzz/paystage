@@ -9,18 +9,36 @@
  * as "nobody has played".
  */
 import { ARENA_ROSTER } from "@/lib/arena-roster";
-import { buildSeasonRecords, type BeaconRow, type SeasonRecord } from "@/lib/arena-social";
+import {
+  buildSeasonRecords,
+  deriveCrown,
+  type BeaconRow,
+  type CrownHold,
+  type SeasonRecord,
+} from "@/lib/arena-social";
 import { selectRowsStrict } from "@/lib/supabase";
 
 /** Newest last: the records are built in season order and the rows are summed, not sampled. */
 export const BEACON_READ_QUERY = "select=player,day,points&order=day.asc&limit=50000";
 
 export type ArenaSocialRead =
-  | { ok: true; seasons: SeasonRecord[]; source: "arena_beacons" }
+  | { ok: true; seasons: SeasonRecord[]; crown: CrownHold | null; source: "arena_beacons" }
   | { ok: false; reason: "not_configured" | "no_service_key" | "forbidden" | "unreachable" };
 
-export async function readArenaSocial(): Promise<ArenaSocialRead> {
+/**
+ * #677: the crown is derived from the same rows as the ladders, on every read. No holder is stored, so there is no
+ * path by which a request, an admin action or a previous response could hand the seat to someone the ladder does
+ * not put at rank 1.
+ */
+export async function readArenaSocial(
+  today: string = new Date().toISOString().slice(0, 10),
+): Promise<ArenaSocialRead> {
   const result = await selectRowsStrict<BeaconRow>("arena_beacons", BEACON_READ_QUERY);
   if (!result.ok) return { ok: false, reason: result.reason };
-  return { ok: true, seasons: buildSeasonRecords(result.rows, ARENA_ROSTER), source: "arena_beacons" };
+  return {
+    ok: true,
+    seasons: buildSeasonRecords(result.rows, ARENA_ROSTER),
+    crown: deriveCrown(result.rows, { today }),
+    source: "arena_beacons",
+  };
 }

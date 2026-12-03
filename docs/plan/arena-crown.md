@@ -19,7 +19,7 @@ The only input is `arena_beacons` — the same table the ladders already read: o
 player per UTC day, carrying `player`, `day`, `points` and (optionally) `provenance`. The crown
 is a pure function over those rows:
 
-`deriveCrown(rows, { today, windows, roster })`
+`deriveCrown(rows, { today, windows })`
 
 in `apps/console/src/lib/arena-social.ts`:
 
