@@ -125,7 +125,7 @@ export const REPORTED_LABEL = "reported";
 export const ORGANIC_LABEL = "organic";
 
 export const REPORTED_DEFINITION =
-  "USDC transfers to seller payout addresses in the window, all networks - the x402 Observatory attributed income after its over-100x-median outlier rule. It is not HTTP calls and not invoices.";
+  "USDC transfers to seller payout addresses in the window, all networks - the x402 Observatory attributed income after its outlier rule: a provider reporting more than 100x the median of the top-20 population is excluded. It is not HTTP calls and not invoices.";
 export const ORGANIC_DEFINITION =
   "reported minus settlements to the facilitator settlement addresses on the exclusion list. It removes facilitated throughput, not sellers who use a facilitator.";
 
