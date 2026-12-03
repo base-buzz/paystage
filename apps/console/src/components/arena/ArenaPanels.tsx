@@ -1,4 +1,5 @@
 import type { ArenaCard, ArenaLedger, ChainRow, Standing } from "@/lib/arena";
+import { COIN_PROVENANCE, coinFor, NO_COIN_REASON, type SellerCoin } from "@/lib/seller-coins";
 import {
   ARENA_CARDS,
   ARENA_HOST,
@@ -51,6 +52,32 @@ function AsOf({ now }: { now: number }) {
  * client component that hides non-matching rows and is honest about it when nothing matches.
  */
 import { ArenaSearch } from "./ArenaSearch";
+
+/**
+ * #650: the read-only coin field. A ticker and a link when the registry has a verified entry, and a plain `no token` chip with
+ * its reason when it does not — never a placeholder, and never a word that implies we made or back the token.
+ */
+export function SellerCoinField({ host, registry }: { host: string | null; registry?: Record<string, SellerCoin> }) {
+  const coin = coinFor(host, registry);
+  if (!coin) {
+    return (
+      <span className="arena-notoken" title={NO_COIN_REASON}>
+        no token
+      </span>
+    );
+  }
+  return (
+    <a
+      className="arena-coin"
+      href={coin.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`$${coin.ticker} on ${coin.chain} — ${COIN_PROVENANCE}, verified ${coin.verifiedOn}`}
+    >
+      ${coin.ticker} <span aria-hidden="true">↗</span>
+    </a>
+  );
+}
 
 export function ArenaHeader({ now }: { now: number }) {
   return (
@@ -136,7 +163,7 @@ export function CoinsPanel({
             </span>
             <div className="arena-card-id">
               <span className="arena-card-host">{card ? card.host : "unranked slot"}</span>
-              <span className="arena-notoken">no token</span>
+              <SellerCoinField host={card ? card.host : null} />
             </div>
             <div className="arena-card-numbers">
               <span className="arena-card-value arena-flash">
