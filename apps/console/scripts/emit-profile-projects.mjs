@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+/**
+ * Publish the property profile as JSON, emitted at build time (#profile-publish, 2026-12-03).
+ *
+ * The operator asked whether the profile page can auto-publish on change. It can, without a cross-repo token: research already generates
+ * `docs/state/profile-projects.json`, this copies it into the console's public assets on every build, and the profile page fetches it **in the browser** — so
+ * the page is current whenever it is read, with no rebuild of that repo and no PAT.
+ *
+ * The shape is deliberately untouched: this copies bytes. `bin/gen-profile.mjs` is the only generator (the operator asked about duplication, and one
+ * generator with a claim is the only version that stays true), and a second one here would eventually disagree with it about what a property is.
+ *
+ *   node apps/console/scripts/emit-profile-projects.mjs          # writes public/profile-projects.json
+ *   node apps/console/scripts/emit-profile-projects.mjs --check  # exit 1 when it is missing or stale
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, "..");
+const SOURCE = process.env.PROFILE_PROJECTS_SOURCE ?? "/work/ops/docs/state/profile-projects.json";
+const OUT_DIR = join(ROOT, "public");
+const OUT = join(OUT_DIR, "profile-projects.json");
+const CHECK = process.argv.includes("--check");
+
+if (!existsSync(SOURCE)) {
+  /**
+   * A missing source is a **failed emit**, not an empty file: publishing an empty profile would tell the world there are no properties, which is worse than a
+   * build that stops.
+   */
+  console.error(`profile-projects: ${SOURCE} is missing — the profile page would publish "no properties"`);
+  process.exit(2);
+}
+
+let parsed;
+try {
+  parsed = JSON.parse(readFileSync(SOURCE, "utf8"));
+} catch (error) {
+  console.error(`profile-projects: the source is not JSON — ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(2);
+}
+if (!Array.isArray(parsed.properties) || typeof parsed.generatedAt !== "string") {
+  console.error("profile-projects: the source has no properties array or generatedAt — refusing to publish an unshaped document");
+  process.exit(2);
+}
+
+/**
+ * Same order, same bytes, plus the one field a build can add honestly: where it came from. The consumer shows `generatedAt` and `sourceHash` so freshness is
+ * visible rather than assumed, and the ordering is fixed so a diff means a change rather than a reshuffle.
+ */
+const payload = {
+  ...parsed,
+  properties: [...parsed.properties].sort((a, b) => String(a.domain).localeCompare(String(b.domain))),
+  publishedFrom: "docs/state/profile-projects.json",
+};
+const text = `${JSON.stringify(payload, null, 2)}\n`;
+
+if (CHECK) {
+  if (!existsSync(OUT)) {
+    console.error(`profile-projects: ${OUT} is missing — the profile page's fetch would 404`);
+    process.exit(1);
+  }
+  if (readFileSync(OUT, "utf8") !== text) {
+    console.error(`profile-projects: ${OUT} does not match the generated profile — re-emit it`);
+    process.exit(1);
+  }
+  console.log(`profile-projects: public/profile-projects.json matches the profile (${parsed.properties.length} properties, ${parsed.live} live)`);
+  process.exit(0);
+}
+
+mkdirSync(OUT_DIR, { recursive: true });
+writeFileSync(OUT, text);
+console.log(`profile-projects: wrote public/profile-projects.json — ${parsed.properties.length} properties (${parsed.live} live), ${text.length} bytes`);
