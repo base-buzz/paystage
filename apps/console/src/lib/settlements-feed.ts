@@ -25,12 +25,31 @@ export const USDC_ADDRESS = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 export const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 export const USDC_DECIMALS = 6;
 
-/** Base produces one block every 2 s; 10 s is 5 blocks. */
-export const BLOCK_SECONDS = 2;
-export const BURST_WINDOW_BLOCKS = 5;
+/**
+ * **A block count is not a duration (#728).** This file used to assume 2 s blocks, which made "the last hour" 1,800 blocks — and
+ * Base now produces a block roughly every **0.2 s**, so 1,800 blocks is about **six minutes**. Measured on 2026-12-03 with the
+ * timestamp walk in `#673`: 3,024,000 blocks spanned seven days, not the 302,400 a 2 s assumption predicts.
+ *
+ * So the window is computed from seconds and a block time, and the block time is **measured at runtime** rather than assumed
+ * here. This constant is only the fallback when a measurement cannot be taken, and it carries the date it was read.
+ */
+export const DEFAULT_BLOCK_SECONDS = 0.2;
+/** 10 s of transfers from one payTo is one card; expressed in seconds, then converted. */
+export const BURST_WINDOW_SECONDS = 10;
 export const BURST_THRESHOLD = 10;
-/** How many blocks make the "last hour" window. */
-export const HOUR_BLOCKS = 1_800;
+/** The window the page claims, in seconds. */
+export const WINDOW_SECONDS = 3_600;
+
+/** Blocks in a duration at a measured block time — at least one, and rounded up so the window never undershoots. */
+export function blocksForSeconds(seconds: number, blockSeconds = DEFAULT_BLOCK_SECONDS): number {
+  const perBlock = Number.isFinite(blockSeconds) && blockSeconds > 0 ? blockSeconds : DEFAULT_BLOCK_SECONDS;
+  return Math.max(1, Math.ceil(seconds / perBlock));
+}
+
+/** Kept for callers that imported the old names; both are now derived rather than asserted. */
+export const BLOCK_SECONDS = DEFAULT_BLOCK_SECONDS;
+export const BURST_WINDOW_BLOCKS = blocksForSeconds(BURST_WINDOW_SECONDS);
+export const HOUR_BLOCKS = blocksForSeconds(WINDOW_SECONDS);
 /** The page renders this many cards; the totals still count every transfer. */
 export const FEED_CARD_LIMIT = 40;
 

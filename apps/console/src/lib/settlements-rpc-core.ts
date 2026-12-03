@@ -81,9 +81,31 @@ async function call(method: string, params: unknown[]): Promise<{ result: unknow
   throw new RpcError(errors.join(" | "));
 }
 
-/** The latest block's number and timestamp — the anchor for the window and for block→time. */
-export async function fetchAnchor(): Promise<{ anchor: RpcAnchor; endpoint: string }> {
-  const { result, endpoint } = await call("eth_getBlockByNumber", ["latest", false]);
+/**
+ * **Measure the block time instead of assuming it (#728).** Two anchors a thousand blocks apart give the seconds per block, which is
+ * what converts "the last hour" into a block range. A chain that speeds up or slows down changes this number, and a hard-coded one
+ * silently changes the meaning of the label.
+ */
+export function blockSecondsBetween(newer: RpcAnchor, older: RpcAnchor): number {
+  const blocks = newer.block - older.block;
+  const seconds = newer.timestamp - older.timestamp;
+  if (!(blocks > 0) || !(seconds > 0)) return 0;
+  return seconds / blocks;
+}
+
+/**
+ * A block's number and timestamp — the anchor for the window and for block→time. `blocksBehind` fetches an older head instead, which
+ * is how the block time is measured (#728).
+ */
+export async function fetchAnchor(blocksBehind = 0): Promise<{ anchor: RpcAnchor; endpoint: string }> {
+  let tag: string | number = "latest";
+  if (blocksBehind > 0) {
+    const head = (await call("eth_getBlockByNumber", ["latest", false])).result as { number?: string } | null;
+    const headNumber = Number(head?.number);
+    if (!Number.isFinite(headNumber) || headNumber <= blocksBehind) throw new Error("cannot read a head block to step back from");
+    tag = headNumber - blocksBehind;
+  }
+  const { result, endpoint } = await call("eth_getBlockByNumber", [tag, false]);
   const block = result as { number?: string; timestamp?: string } | null;
   const number = Number(block?.number);
   const timestamp = Number(block?.timestamp);

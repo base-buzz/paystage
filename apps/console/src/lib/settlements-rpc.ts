@@ -3,7 +3,9 @@ import "server-only";
 import watchlistJson from "./payto-watchlist.generated.json";
 import replayJson from "./settlements-feed-replay.generated.json";
 import {
-  HOUR_BLOCKS,
+  blocksForSeconds,
+  DEFAULT_BLOCK_SECONDS,
+  WINDOW_SECONDS,
   collapseBursts,
   decodeTransferLogs,
   estimateBlockTime,
@@ -18,7 +20,7 @@ import {
   type SettlementsFeed,
   type Watchlist,
 } from "./settlements-feed";
-import { fetchAnchor, fetchLogsRange, type RpcAnchor } from "./settlements-rpc-core";
+import { blockSecondsBetween, fetchAnchor, fetchLogsRange, type RpcAnchor } from "./settlements-rpc-core";
 
 /**
  * The board's last-hour read (#638).
@@ -40,7 +42,7 @@ const MAX_INCREMENTAL_BLOCKS = 300;
 const MAX_STALE_LIVE_MS = 5 * 60_000;
 
 export const WATCHLIST = watchlistJson as unknown as Watchlist;
-export const SETTLEMENTS_WINDOW_BLOCKS = HOUR_BLOCKS;
+export const SETTLEMENTS_WINDOW_BLOCKS = blocksForSeconds(WINDOW_SECONDS);
 
 interface ReplaySnapshot {
   schema: string;
@@ -85,8 +87,8 @@ function replayResult(reason: string): SettlementsFeed {
   );
 }
 
-function windowFor(anchor: RpcAnchor): FeedWindow {
-  const fromBlock = anchor.block - HOUR_BLOCKS + 1;
+function windowFor(anchor: RpcAnchor, blockSeconds = DEFAULT_BLOCK_SECONDS): FeedWindow {
+  const fromBlock = anchor.block - blocksForSeconds(WINDOW_SECONDS, blockSeconds) + 1;
   return {
     fromBlock,
     toBlock: anchor.block,
@@ -95,8 +97,13 @@ function windowFor(anchor: RpcAnchor): FeedWindow {
   };
 }
 
-function mergeDecoded(base: DecodedTransfer[], next: DecodedTransfer[], anchor: RpcAnchor): DecodedTransfer[] {
-  const floor = anchor.block - HOUR_BLOCKS + 1;
+function mergeDecoded(
+  base: DecodedTransfer[],
+  next: DecodedTransfer[],
+  anchor: RpcAnchor,
+  blockSeconds = DEFAULT_BLOCK_SECONDS,
+): DecodedTransfer[] {
+  const floor = anchor.block - blocksForSeconds(WINDOW_SECONDS, blockSeconds) + 1;
   const byKey = new Map<string, DecodedTransfer>();
   for (const transfer of base) {
     if (transfer.block >= floor) byKey.set(`${transfer.tx}:${transfer.logIndex}`, transfer);
@@ -121,9 +128,22 @@ export async function readSettlementsFeed(now: number = Date.now()): Promise<Set
     return replayResult(`the RPC did not answer for the latest block (${error instanceof Error ? error.message : String(error)})`);
   }
 
+  /**
+   * #728: measure the block time before deciding what "an hour" means. A failed measurement falls back to the dated constant rather
+   * than to an assumption about this chain.
+   */
+  let blockSeconds = DEFAULT_BLOCK_SECONDS;
+  try {
+    const older = (await fetchAnchor(600)).anchor;
+    const measured = blockSecondsBetween(anchor, older);
+    if (measured > 0 && measured < 60) blockSeconds = measured;
+  } catch {
+    /* the fallback constant already carries a date and a source */
+  }
+
   const canIncrement =
     cache !== null && anchor.block >= cache.anchor.block && anchor.block - cache.anchor.block <= MAX_INCREMENTAL_BLOCKS;
-  const fromBlock = canIncrement ? cache!.anchor.block + 1 : anchor.block - HOUR_BLOCKS + 1;
+  const fromBlock = canIncrement ? cache!.anchor.block + 1 : anchor.block - blocksForSeconds(WINDOW_SECONDS, blockSeconds) + 1;
 
   /** The chain can return the same head twice; there is nothing new to fetch, so keep the window. */
   if (fromBlock > anchor.block) {
@@ -145,10 +165,10 @@ export async function readSettlementsFeed(now: number = Date.now()): Promise<Set
     return replayResult("every public RPC endpoint refused the log window");
   }
 
-  const decoded = mergeDecoded(canIncrement ? cache!.decoded : [], decodeTransferLogs(logs.logs), anchor);
+  const decoded = mergeDecoded(canIncrement ? cache!.decoded : [], decodeTransferLogs(logs.logs), anchor, blockSeconds);
   const transfers = joinWatchlist(decoded, WATCHLIST, anchor);
   const cards = collapseBursts(transfers);
-  const window = windowFor(anchor);
+  const window = windowFor(anchor, blockSeconds);
   const endpoint = logs.endpoint;
 
   if (transfers.length === 0) {

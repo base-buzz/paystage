@@ -55,8 +55,8 @@ for (let i = 0; i < argv.length; i += 1) {
   }
 }
 const blocks = Number(value("--blocks") ?? HOUR_BLOCKS);
-if (!Number.isInteger(blocks) || blocks <= 0 || blocks > 10_000) {
-  console.error("settlements-feed-replay: --blocks must be an integer in 1..10000");
+if (!Number.isInteger(blocks) || blocks <= 0 || blocks > 100_000) {
+  console.error("settlements-feed-replay: --blocks must be an integer in 1..100000");
   process.exit(64);
 }
 const OUT = resolve(process.cwd(), value("--out") ?? join(ROOT, "apps/console/src/lib/settlements-feed-replay.generated.json"));

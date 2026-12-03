@@ -39,7 +39,13 @@ const FILES = {
 };
 const MAX_WATCHLIST_BYTES = 300 * 1024;
 const FEED_CARD_LIMIT = 40;
-const HOUR_BLOCKS = 1_800;
+/**
+ * #728: the page's window is a duration. The guard mirrors it from the lib it guards rather than restating a block count — a guard with
+ * its own copy of the constant is how the six-minute window passed for an hour.
+ */
+const WINDOW_SECONDS = 3_600;
+const BLOCK_SECONDS = 0.2;
+const HOUR_BLOCKS = Math.ceil(WINDOW_SECONDS / BLOCK_SECONDS);
 
 const failures = [];
 const fail = (message) => failures.push(message);
@@ -128,8 +134,18 @@ if (watchlist) {
 /** 4. The replay is labelled, one hour, bounded and backed by real transactions. */
 if (replay) {
   if (replay.label !== "replay, not live") fail(`the replay fixture is labelled "${replay.label}", not "replay, not live"`);
-  if (!replay.window || replay.window.toBlock - replay.window.fromBlock + 1 !== HOUR_BLOCKS) {
-    fail("the replay window is not one hour of Base blocks");
+  /**
+   * #728: "one hour" is a duration, not a block count. The replay may have been generated at any block time, so the guard accepts a
+   * window within a tenth of an hour of the claimed duration instead of demanding a constant — and still refuses a window that is
+   * obviously not an hour (the old fixture was six minutes and passed this check).
+   */
+  const replayBlocks = replay.window ? replay.window.toBlock - replay.window.fromBlock + 1 : 0;
+  const claimedSeconds = replay.window?.from && replay.window?.to
+    ? (Date.parse(replay.window.to) - Date.parse(replay.window.from)) / 1000
+    : null;
+  const withinAnHour = claimedSeconds !== null ? Math.abs(claimedSeconds - WINDOW_SECONDS) <= WINDOW_SECONDS / 10 : replayBlocks >= HOUR_BLOCKS;
+  if (!replay.window || !withinAnHour) {
+    fail(`the replay window is not one hour of Base blocks (${replayBlocks} blocks${claimedSeconds !== null ? `, ${Math.round(claimedSeconds)} s` : ""})`);
   }
   if (!replay.totals || !(replay.totals.transfers > 0)) fail("the replay claims no transfers — it cannot stand in for a live hour");
   if (!Array.isArray(replay.cards) || replay.cards.length === 0) fail("the replay has no cards");

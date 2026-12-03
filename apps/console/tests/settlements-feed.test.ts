@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BLOCK_SECONDS,
   BURST_THRESHOLD,
   BURST_WINDOW_BLOCKS,
   COLD_LABEL,
@@ -132,8 +133,12 @@ describe("the local join", () => {
   });
 
   it("estimates block time from the anchor without making it the only evidence", () => {
-    expect(estimateBlockTime(200, { block: 200, timestamp: 1_700_000_000 })).toBe("2023-11-14T22:13:20.000Z");
-    expect(estimateBlockTime(190, { block: 200, timestamp: 1_700_000_000 })).toBe("2023-11-14T22:13:00.000Z");
+    // #728: the estimate uses `BLOCK_SECONDS`, which is now the dated fallback (0.2 s) rather than an assertion about a 2 s chain —
+    // so this asserts the shape of the estimate, and the constant it is built from, rather than a fixed string.
+    const anchor = { block: 200, timestamp: 1_700_000_000 };
+    expect(estimateBlockTime(200, anchor)).toBe("2023-11-14T22:13:20.000Z");
+    const tenBlocksBack = new Date((anchor.timestamp - 10 * BLOCK_SECONDS) * 1000).toISOString();
+    expect(estimateBlockTime(190, anchor)).toBe(tenBlocksBack);
     expect(estimateBlockTime(190, null)).toBeNull();
   });
 });
@@ -286,5 +291,29 @@ describe("watch entries", () => {
     const entry: WatchEntry = WATCHLIST.addresses[0];
     expect(entry.hostCount).toBe(1);
     expect(joined([log(1)]).length).toBe(1);
+  });
+});
+
+/**
+ * #728: a block count is not a duration.
+ *
+ * The feed assumed 2 s blocks, so "the last hour" was 1,800 blocks — about six minutes on a chain producing a block every 0.2 s. These
+ * tests pin the conversion and the measurement, because the label is the product: a strip that says "last hour" over six minutes is a
+ * false statement about a window.
+ */
+describe("the window is a duration, not a block count (#728)", () => {
+  it("converts seconds to blocks at a measured block time", async () => {
+    const { blocksForSeconds, WINDOW_SECONDS } = await import("@/lib/settlements-feed");
+    expect(blocksForSeconds(WINDOW_SECONDS, 0.2)).toBe(18_000);
+    expect(blocksForSeconds(WINDOW_SECONDS, 0.5)).toBe(7_200);
+    expect(blocksForSeconds(10, 0.2)).toBe(50);
+    // never zero, so a fast chain cannot produce an empty window
+    expect(blocksForSeconds(1, 100)).toBe(1);
+  });
+
+  it("measures the block time from two anchors rather than assuming one", async () => {
+    const { blockSecondsBetween } = await import("@/lib/settlements-rpc-core");
+    expect(blockSecondsBetween({ block: 1_000, timestamp: 1_000 }, { block: 500, timestamp: 900 })).toBeCloseTo(0.2, 6);
+    expect(blockSecondsBetween({ block: 1_000, timestamp: 1_000 }, { block: 1_000, timestamp: 1_000 })).toBe(0);
   });
 });
