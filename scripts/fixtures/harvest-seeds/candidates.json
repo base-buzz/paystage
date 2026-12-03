@@ -1,0 +1,260 @@
+{
+  "note": "Offline fixtures for scripts/harvest-seeds.test.mjs. Each candidate is the shape the live probe emits, with the exact sentences it read on 2026-12-03. No test in this file touches the network.",
+  "minimums": {
+    "records": 1000,
+    "bytes": 1000000
+  },
+  "candidates": [
+    {
+      "id": "fixture-gleif",
+      "name": "GLEIF Global LEI Index / Golden Copy",
+      "expected": {
+        "filed": true,
+        "failure": null,
+        "total": 12
+      },
+      "candidate": {
+        "access": {
+          "published": true,
+          "url": "https://api.gleif.org/api/v1/lei-records",
+          "readAt": "2026-12-03"
+        },
+        "resale": {
+          "status": "open",
+          "sentence": "The data on GLEIF’s website is provided under a Creative Commons (CC0) license.",
+          "sourceUrl": "https://www.gleif.org/en/about/open-data",
+          "readAt": "2026-12-03"
+        },
+        "size": {
+          "records": 3515675,
+          "bytes": null,
+          "asStated": "pagination.total = 3515675",
+          "readAt": "2026-12-03"
+        },
+        "whyPay": {
+          "line": "name to LEI to parent at the payment decision point",
+          "evidence": {
+            "quote": "using the GLEIF API, you can search for LEIs via entity names",
+            "url": "https://www.gleif.org/en/lei-data/gleif-api",
+            "readAt": "2026-12-03"
+          }
+        },
+        "personalData": {
+          "present": false,
+          "classification": "none"
+        },
+        "signals": {
+          "formats": [
+            "json",
+            "csv",
+            "xml"
+          ],
+          "ageDays": 1,
+          "datastore": true,
+          "licence": "CC0 1.0"
+        }
+      }
+    },
+    {
+      "id": "fixture-mbie",
+      "name": "MBIE Companies Office bulk data",
+      "expected": {
+        "filed": false,
+        "failure": "resale forbidden",
+        "total": 8
+      },
+      "candidate": {
+        "access": {
+          "published": true,
+          "url": "https://www.bat.companiesoffice.govt.nz/data-services/ways-to-get-our-data/bulk-data-access-agreement/",
+          "requiresApproval": true,
+          "readAt": "2026-12-03"
+        },
+        "resale": {
+          "status": "restricted",
+          "sentence": "not use Bulk Data for direct marketing purposes or the creation of direct marketing lists for on-sale to other parties.",
+          "sourceUrl": "https://www.bat.companiesoffice.govt.nz/data-services/ways-to-get-our-data/bulk-data-access-agreement/",
+          "readAt": "2026-12-03"
+        },
+        "size": {
+          "records": 752292,
+          "bytes": null,
+          "asStated": "752,292 registered companies at 30 September 2026",
+          "readAt": "2026-12-03"
+        },
+        "whyPay": {
+          "line": "current NZ entity record and directors, normalised per call",
+          "evidence": {
+            "quote": "Bulk data is a monthly snapshot of most of the publicly available information on the Companies Register",
+            "url": "https://www.companiesoffice.govt.nz/data-services/ways-to-get-our-data/",
+            "readAt": "2026-12-03"
+          }
+        },
+        "personalData": {
+          "present": true,
+          "classification": "manageable"
+        },
+        "signals": {
+          "formats": [
+            "csv"
+          ],
+          "ageDays": 30,
+          "datastore": false,
+          "licence": "Bulk Data Access Agreement (on-sale restricted)"
+        }
+      }
+    },
+    {
+      "id": "fixture-it-pvp",
+      "name": "Italian PVP judicial auctions",
+      "expected": {
+        "filed": false,
+        "failure": "personal data",
+        "total": 8
+      },
+      "candidate": {
+        "access": {
+          "published": true,
+          "url": "https://pvp.giustizia.it/ric-496b258c-986a1b71/ric-ms/ricerca/vendite",
+          "readAt": "2026-12-03"
+        },
+        "resale": {
+          "status": "unknown",
+          "sentence": null,
+          "sourcesRead": [
+            "https://pvp.giustizia.it/pvp/it/consent_cookie.page"
+          ],
+          "readAt": "2026-12-03"
+        },
+        "size": {
+          "records": 9263,
+          "bytes": null,
+          "asStated": "body.totalElements = 9263",
+          "readAt": "2026-12-03"
+        },
+        "whyPay": {
+          "line": "lot, base price, sale date and prior-sale history in one record",
+          "evidence": {
+            "quote": "impoBaseAsta, dataVendita, lotto and datiDeposito are returned per sale",
+            "url": "https://pvp.giustizia.it/ve-3f723b85-986a1b71/ve-ms/vendite/4629682",
+            "readAt": "2026-12-03"
+          }
+        },
+        "personalData": {
+          "present": true,
+          "classification": "fails",
+          "note": "the detail response returns a soggetti array with nome, cognome, cf, email, cellulare"
+        },
+        "signals": {
+          "formats": [
+            "json",
+            "pdf"
+          ],
+          "ageDays": 1,
+          "datastore": true,
+          "licence": ""
+        }
+      }
+    },
+    {
+      "id": "fixture-doc-campsites",
+      "name": "DOC Campsites",
+      "expected": {
+        "filed": false,
+        "failure": "too small",
+        "total": 12
+      },
+      "candidate": {
+        "access": {
+          "published": true,
+          "url": "https://catalogue.data.govt.nz/dataset/doc-campsites4",
+          "readAt": "2026-12-03"
+        },
+        "resale": {
+          "status": "open",
+          "sentence": "Share — copy and redistribute the material in any medium or format for any purpose, even commercially.",
+          "sourceUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "readAt": "2026-12-03"
+        },
+        "size": {
+          "records": 328,
+          "bytes": null,
+          "asStated": "datastore_search total = 328",
+          "readAt": "2026-12-03"
+        },
+        "whyPay": {
+          "line": "availability-shaped travel data an agent could book against",
+          "evidence": {
+            "quote": "This dataset contains DOC-managed campsites.",
+            "url": "https://catalogue.data.govt.nz/dataset/doc-campsites4",
+            "readAt": "2026-12-03"
+          }
+        },
+        "personalData": {
+          "present": false,
+          "classification": "none"
+        },
+        "signals": {
+          "formats": [
+            "csv",
+            "geojson",
+            "kml",
+            "xlsx"
+          ],
+          "ageDays": 0,
+          "datastore": true,
+          "licence": "CC-BY-4.0"
+        }
+      }
+    },
+    {
+      "id": "fixture-no-route",
+      "name": "a register behind a login",
+      "expected": {
+        "filed": false,
+        "failure": "no access route",
+        "total": 12
+      },
+      "candidate": {
+        "access": {
+          "published": false,
+          "url": null,
+          "readAt": "2026-12-03"
+        },
+        "resale": {
+          "status": "open",
+          "sentence": "free to reuse",
+          "sourceUrl": "https://example.invalid/terms",
+          "readAt": "2026-12-03"
+        },
+        "size": {
+          "records": 500000,
+          "bytes": null,
+          "asStated": "500,000 rows",
+          "readAt": "2026-12-03"
+        },
+        "whyPay": {
+          "line": "per-call lookup",
+          "evidence": {
+            "quote": "lookup",
+            "url": "https://example.invalid",
+            "readAt": "2026-12-03"
+          }
+        },
+        "personalData": {
+          "present": false,
+          "classification": "none"
+        },
+        "signals": {
+          "formats": [
+            "csv",
+            "json"
+          ],
+          "ageDays": 30,
+          "datastore": true,
+          "licence": "open government"
+        }
+      }
+    }
+  ]
+}
