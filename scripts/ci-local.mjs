@@ -162,6 +162,8 @@ const runFast = (label, command, commandArgs, cwd) => {
        import the watched fixture rather than the ops tree, and label a cold window
        "replay, not live". Source shape + committed fixtures only; no network. */
     "check-settlements-feed.mjs",
+    /* #profile-publish: the published profile must equal the generated one — a stale status page is the failure that matters. */
+    "check-published-profile.mjs",
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
@@ -513,6 +515,8 @@ try {
        import the watched fixture rather than the ops tree, and label a cold window
        "replay, not live". Source shape + committed fixtures only; no network. */
     "check-settlements-feed.mjs",
+    /* #profile-publish: the published profile must equal the generated one — a stale status page is the failure that matters. */
+    "check-published-profile.mjs",
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
