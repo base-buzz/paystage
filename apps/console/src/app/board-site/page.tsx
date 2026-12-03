@@ -15,7 +15,16 @@ import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
-import { marketTabLabel } from "@/lib/listings";
+import { marketCounts, marketTabLabel } from "@/lib/listings";
+
+/**
+ * The market total, **derived from the listings artefact** (#board-traceable, 2026-12-03).
+ *
+ * The sentence used to print "5,705-host market" as a literal while the same page derived it elsewhere — and the observatory's own block says 5,073 of that
+ * 5,705, so a hand-typed total in copy is one edit away from contradicting the sentence beneath it. A number in public copy comes from the artefact or it does
+ * not appear.
+ */
+const MARKET_TOTAL = marketCounts().total.toLocaleString("en-US");
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 
 export const dynamic = "force-dynamic";
@@ -139,7 +148,7 @@ export default async function BoardSiteHome({
           <p className="board-summary board-scope">
             The <strong>probed sample</strong>: the {board.coverage.probedSellers} hosts our probe called and read a
             correct x402 challenge from on {board.coverage.probeDate ?? "an unrecorded date"}. It is a sample, not the
-            market — the default tab ranks the 5,705-host market.
+            market — the default tab ranks the {MARKET_TOTAL}-host market.
           </p>
 
           <BoardMethodNote board={board} testnetSettled={read.testnetSettled} />
