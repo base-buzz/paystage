@@ -14,13 +14,18 @@ top ten are the operator's decision.
 Two lists, both recorded per row. Nothing is invented, and no row enters the manifest without a
 `population.source` naming the list and a `population.listUrl` that a reader can open.
 
-1. **CKAN catalogue scan — 100 rows.** `/work/ops/docs/state/goldmines.json` (read-only, 700
-   CKAN datasets already scored on 2026-12-02 by `scripts/goldmines-scan.mjs` from
-   `catalogue.data.govt.nz` and `data.gov.ie`). Selection is deterministic and stratified, not
-   cherry-picked: sort by the goldmines total desc, then metadata age asc, then id, and take at
-   most **3 datasets per publishing organisation** so the 100 are 100 different subjects rather
-   than 100 DOC parks. Each row records the catalogue base, the CKAN dataset id and URL, and the
-   goldmines file path.
+1. **CKAN catalogue scan — 100 rows, from two lists in the same catalogues.**
+   - **40 rows reused from `/work/ops/docs/state/goldmines.json`** (read-only, 700 CKAN datasets
+     already scored on 2026-12-02 by `scripts/goldmines-scan.mjs` from `catalogue.data.govt.nz`
+     and `data.gov.ie`). Deterministic: sort by the goldmines total desc, then metadata age asc,
+     then id, at most **2 datasets per publishing organisation**.
+   - **60 rows from a fresh CKAN `package_search` run on the same two catalogues**, across 16
+     themes (company, business, finance, health, transport, energy, environment, procurement,
+     statistics, population, housing, education, tourism, agriculture, water, employment), at
+     most 2 per organisation. The goldmines 700 are only the top-scored 300 per catalogue, so
+     this is how the population reaches datasets the earlier scan never ranked — and it stops
+     the 100 being 100 council parks. Each row records the catalogue base, the search URL, the
+     CKAN dataset id and URL, and whether it also appears in goldmines.
 2. **Official registers and first-party providers — 50 rows.** A curated list in
    `scripts/lib/alpha-sources.mjs`, each entry naming its own register/provider, its access URL,
    its terms/licence URL and its history URL. These are the sources a derived record could
