@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-03T18:18:49.812Z",
+  "cap": 250,
+  "historyWindow": {
+    "from": "2026-12-03",
+    "to": "2026-12-03",
+    "captures": 1,
+    "days": 0,
+    "status": "single_capture",
+    "label": "2026-12-03 (first capture; the diff is empty until a second capture exists)"
+  },
+  "copy": {
+    "historyWindow": "History window: 2026-12-03 (first and latest capture) · 1 capture",
+    "disclaimer": "A change on this page is what the history shows — a difference between two dated captures — not a claim about the source's accuracy.",
+    "baseline": "The diff is empty until a second capture exists. A single capture is a baseline, not a completed history.",
+    "cap": "Each capture keeps the first 250 rows ordered by the dataset's own key; the full source row count is recorded beside it."
+  },
+  "datasets": [
+    {
+      "slug": "ramsey-unclaimed-money",
+      "name": "Unclaimed Money",
+      "domain": "data.ramseycountymn.gov",
+      "resourceId": "ea8s-irrm",
+      "keyField": "payee_id",
+      "licence": "Public Domain",
+      "licenceTerms": null,
+      "sourceRowCount": 732,
+      "captures": 1,
+      "latestSnapshot": "ramsey-unclaimed-money@2026-12-03",
+      "latestDate": "2026-12-03",
+      "latestHash": "sha256:98ec52bbda61396c6f25773cf5c9882ddd719715df1140182b0d04b505230d79",
+      "capturedRows": 250,
+      "diff": {
+        "status": "baseline",
+        "base": null,
+        "file": null,
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    },
+    {
+      "slug": "sf-green-roofs",
+      "name": "Green Roofs",
+      "domain": "data.sfgov.org",
+      "resourceId": "sfnk-6tdn",
+      "keyField": "objectid",
+      "licence": "Open Data Commons Public Domain Dedication and License",
+      "licenceTerms": "http://opendatacommons.org/licenses/pddl/1.0/",
+      "sourceRowCount": 35,
+      "captures": 1,
+      "latestSnapshot": "sf-green-roofs@2026-12-03",
+      "latestDate": "2026-12-03",
+      "latestHash": "sha256:5f10532c3b00aac8db1fffb2e04bc9342083ba88935a7879e046218d9503be49",
+      "capturedRows": 35,
+      "diff": {
+        "status": "baseline",
+        "base": null,
+        "file": null,
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    },
+    {
+      "slug": "nyc-housing-violations",
+      "name": "Housing Maintenance Code Violations",
+      "domain": "data.cityofnewyork.us",
+      "resourceId": "wvxf-dwi5",
+      "keyField": "violationid",
+      "licence": "none published",
+      "licenceTerms": null,
+      "sourceRowCount": 11498658,
+      "captures": 1,
+      "latestSnapshot": "nyc-housing-violations@2026-12-03",
+      "latestDate": "2026-12-03",
+      "latestHash": "sha256:3d8fcf8ddea83d4dbdb80e2a320d00ed181b932043de9eed4c4cb74d246acfe9",
+      "capturedRows": 250,
+      "diff": {
+        "status": "baseline",
+        "base": null,
+        "file": null,
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    },
+    {
+      "slug": "seattle-building-permits",
+      "name": "Building Permits",
+      "domain": "data.seattle.gov",
+      "resourceId": "76t5-zqzr",
+      "keyField": "permitnum",
+      "licence": "Public Domain",
+      "licenceTerms": null,
+      "sourceRowCount": 194564,
+      "captures": 1,
+      "latestSnapshot": "seattle-building-permits@2026-12-03",
+      "latestDate": "2026-12-03",
+      "latestHash": "sha256:fbdd5aaff56fa5a7098f7081764df513f4d6ea886e235cda87671acd83d84616",
+      "capturedRows": 250,
+      "diff": {
+        "status": "baseline",
+        "base": null,
+        "file": null,
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    },
+    {
+      "slug": "colorado-business-entities",
+      "name": "Business Entities in Colorado",
+      "domain": "data.colorado.gov",
+      "resourceId": "4ykn-tg5h",
+      "keyField": "entityid",
+      "licence": "Public Domain",
+      "licenceTerms": null,
+      "sourceRowCount": 3147347,
+      "captures": 1,
+      "latestSnapshot": "colorado-business-entities@2026-12-03",
+      "latestDate": "2026-12-03",
+      "latestHash": "sha256:c72e7cc281c32166caa885cf5d7459e7c175d51dd533d189f48334ac59d530cb",
+      "capturedRows": 250,
+      "diff": {
+        "status": "baseline",
+        "base": null,
+        "file": null,
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    },
+    {
+      "slug": "chicago-crimes",
+      "name": "Crimes — 2001 to Present",
+      "domain": "data.cityofchicago.org",
+      "resourceId": "ijzp-q8t2",
+      "keyField": "id",
+      "licence": "See Terms of Use",
+      "licenceTerms": null,
+      "sourceRowCount": 8691568,
+      "captures": 1,
+      "latestSnapshot": "chicago-crimes@2026-12-03",
+      "latestDate": "2026-12-03",
+      "latestHash": "sha256:2c3b04d92cffdaa9bba8e46e0d1ce3153f0a8e8e661eb7b503e17e1060d69457",
+      "capturedRows": 250,
+      "diff": {
+        "status": "baseline",
+        "base": null,
+        "file": null,
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    },
+    {
+      "slug": "la-active-businesses",
+      "name": "Listing of Active Businesses",
+      "domain": "data.lacity.org",
+      "resourceId": "6rrh-rzua",
+      "keyField": "location_account",
+      "licence": "Creative Commons 1.0 Universal (Public Domain Dedication)",
+      "licenceTerms": "http://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "sourceRowCount": 634397,
+      "captures": 1,
+      "latestSnapshot": "la-active-businesses@2026-12-03",
+      "latestDate": "2026-12-03",
+      "latestHash": "sha256:7c5a1742f5f5053fa68296dbfb2cba5fe590d245c34b6ea5091636a9950dc437",
+      "capturedRows": 250,
+      "diff": {
+        "status": "baseline",
+        "base": null,
+        "file": null,
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    },
+    {
+      "slug": "wa-provider-credentials",
+      "name": "Health Care Provider Credential Data",
+      "domain": "data.wa.gov",
+      "resourceId": "qxh8-f4bd",
+      "keyField": "credentialnumber",
+      "licence": "Public Domain",
+      "licenceTerms": null,
+      "sourceRowCount": 2476525,
+      "captures": 1,
+      "latestSnapshot": "wa-provider-credentials@2026-12-03",
+      "latestDate": "2026-12-03",
+      "latestHash": "sha256:29a92cc0c42c53ac3f3e1825da25f3150345a95bc575293b58a8ee809be679cf",
+      "capturedRows": 250,
+      "diff": {
+        "status": "baseline",
+        "base": null,
+        "file": null,
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    }
+  ]
+}
