@@ -900,3 +900,122 @@
   line-height: 1.6;
   opacity: 0.85;
 }
+
+/* ---------- #638: the last-hour RPC feed ---------- */
+
+.board-feed-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.board-feed-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border, #232733);
+  border-radius: 8px;
+  background: var(--panel, #111318);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-feed-burst {
+  border-color: color-mix(in srgb, var(--lp-mint, #6ee7b7) 45%, var(--border, #232733));
+  background: color-mix(in srgb, var(--lp-mint, #6ee7b7) 6%, var(--panel, #111318));
+}
+
+.board-feed-x {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  color: #0b0d12;
+  background: var(--lp-mint, #6ee7b7);
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.board-feed-buyer {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--lp-dim, #9aa0b0);
+}
+
+.board-feed-verb {
+  color: var(--muted, #8b90a0);
+  font-size: 12px;
+}
+
+.board-feed-amount {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 650;
+  color: var(--lp-text, #eceef4);
+}
+
+.board-feed-seller {
+  font-weight: 600;
+}
+
+.board-feed-name {
+  color: var(--muted, #8b90a0);
+  font-size: 12px;
+}
+
+.board-feed-listed,
+.board-feed-block,
+.board-feed-time {
+  color: var(--lp-faint, #7c8496);
+  font-size: 12px;
+}
+
+.board-feed-listed {
+  border: 1px solid var(--border, #232733);
+  border-radius: 999px;
+  padding: 0 7px;
+}
+
+.board-feed-method {
+  margin: 12px 0 0;
+  color: var(--lp-faint, #7c8496);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.board-feed-banner {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, #f0b84d 45%, var(--border, #232733));
+  border-radius: 8px;
+  background: color-mix(in srgb, #f0b84d 8%, var(--panel, #111318));
+  color: var(--lp-dim, #9aa0b0);
+  font-size: 13px;
+}
+
+.board-feed-banner strong {
+  color: #f0b84d;
+}
+
+.board-feed-banner-cold {
+  border-color: color-mix(in srgb, var(--bad, #f04d4d) 45%, var(--border, #232733));
+  background: color-mix(in srgb, var(--bad, #f04d4d) 7%, var(--panel, #111318));
+}
+
+.board-feed-banner-cold strong {
+  color: var(--bad, #f04d4d);
+}
+
+@media (max-width: 640px) {
+  .board-feed-card {
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .board-feed-block,
+  .board-feed-time {
+    flex-basis: 100%;
+  }
+}

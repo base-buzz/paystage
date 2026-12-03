@@ -77,7 +77,9 @@ export default async function MethodPage() {
         <h2 id="query">The query</h2>
         <p className="bs-prose">
           The board runs exactly this read against the <code>events</code> table our x402 call log already writes. There
-          is one query and one read function; the seller cards read the same result rather than a second path.
+          is one query and one read function for the 24-hour ranking; the seller cards read the same result rather than a
+          second path. The last-hour strip above it is a separate, read-only RPC read of USDC transfers in the last 1,800
+          Base blocks — not another query against this index.
         </p>
         <pre className="board-code">
           <code>GET /rest/v1/events?{read.query}</code>

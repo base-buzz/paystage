@@ -11,6 +11,8 @@ import {
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
 import { readBoard, unavailableReason } from "@/lib/board";
+import { readSettlementsFeed } from "@/lib/settlements-rpc";
+import { SettlementsFeedSection } from "@/components/SettlementsFeedSection";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
 import { marketTabLabel } from "@/lib/listings";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
@@ -46,7 +48,7 @@ export default async function BoardSiteHome({
 }: {
   searchParams: Promise<{ tab?: string | string[]; sort?: string | string[] }>;
 }) {
-  const read = await readBoard();
+  const [read, feed] = await Promise.all([readBoard(), readSettlementsFeed()]);
   const params = await searchParams;
   const tab = params.tab === "probe" ? "probe" : "market";
   /** The second order (#609): networks accepted. A query parameter, so the default ranking stays the one a link shows by default. */
@@ -116,6 +118,8 @@ export default async function BoardSiteHome({
           {probeTabLabel(board.coverage.probedSellers)}
         </Link>
       </nav>
+
+      <SettlementsFeedSection feed={feed} methodHref="/method" />
 
       {tab === "market" ? (
         <>

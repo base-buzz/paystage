@@ -4,6 +4,8 @@ import "../landing.css";
 import "./board.css";
 import { BoardRefresh } from "@/components/BoardRefresh";
 import { readBoard, unavailableReason } from "@/lib/board";
+import { readSettlementsFeed } from "@/lib/settlements-rpc";
+import { SettlementsFeedSection } from "@/components/SettlementsFeedSection";
 import { SiweStub } from "@/components/SiweStub";
 import {
   ATTRIBUTION_RULE,
@@ -29,9 +31,10 @@ import {
  * 402board — v1 (#553).
  *
  * One page, server-rendered, refreshed every 15 seconds from a single query against `events` plus the committed probe
- * snapshot. Every number on it is a function of what that query returned at request time; there is no stored count,
- * no fixture and no sample row. When the index is empty the page says zero in a sentence, and when the index cannot
- * be read it says so instead of showing zero.
+ * snapshot, and a separate last-hour strip read from public Base RPC logs (#638). Every 24-hour number is a function
+ * of what the index query returned at request time; the strip is a function of the logs the RPC returned, with a
+ * labelled replay when it did not. There is no stored count, no sample row and no fabricated settlement. When the
+ * index is empty the page says zero in a sentence, and when the index cannot be read it says so instead of showing zero.
  *
  * The layout follows the build brief: King of the Hill (last hour) with a reign clock and a dethrone gap, the Daily
  * Sprint since 00:00 UTC, the board ranked by the last 24 hours, the last 20 settlements with Basescan links, and the
@@ -429,7 +432,7 @@ function MethodFooter() {
 }
 
 export default async function BoardPage() {
-  const read = await readBoard();
+  const [read, feed] = await Promise.all([readBoard(), readSettlementsFeed()]);
 
   if (!read.ok) {
     return (
@@ -476,10 +479,11 @@ export default async function BoardPage() {
       </header>
 
       <p className="board-summary">
-        <Link href="/board/method">{BOARD_METHOD_SUMMARY}</Link>. One page, one query: the{" "}
+        <Link href="/board/method">{BOARD_METHOD_SUMMARY}</Link>. The 24-hour ranking is one query against our index: the{" "}
         <strong>{board.summary.settlements24h}</strong> settlement
-        {board.summary.settlements24h === 1 ? "" : "s"} our index recorded in the last 24 hours, of which{" "}
-        <strong>{board.summary.attributed24h}</strong> matched a probed seller.
+        {board.summary.settlements24h === 1 ? "" : "s"} recorded in the last 24 hours, of which{" "}
+        <strong>{board.summary.attributed24h}</strong> matched a probed seller. The strip below is a separate, read-only
+        RPC read of the last hour.
       </p>
 
       <div className="board-hero">
@@ -487,6 +491,7 @@ export default async function BoardPage() {
         <SprintCard board={board} />
       </div>
 
+      <SettlementsFeedSection feed={feed} />
       <BoardTable board={board} />
       <Ticker board={board} />
       <Coverage board={board} />
