@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 import SHARE_JSON from "@/lib/x402-share.generated.json";
+import { CoverageLabel } from "@/components/CoverageLabel";
+import { COMMITTED_X402_COVERAGE } from "@/lib/network-coverage";
 import {
   FLOOR_LABEL,
   formatCount,
@@ -54,7 +56,10 @@ export function X402ShareFigure() {
       style={{ marginTop: 14, padding: "10px 12px", border: "1px solid rgba(128,128,128,0.3)", borderRadius: 6 }}
     >
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between" }}>
-        <div style={{ fontSize: 13, fontWeight: 620 }}>The x402 share of Base USDC activity</div>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 620 }}>The x402 share of Base USDC activity</div>
+          <CoverageLabel id="x402share" coverage={COMMITTED_X402_COVERAGE} />
+        </div>
         <span style={{ fontSize: 11.5, opacity: 0.6 }}>
           {utcWindow(WINDOW_A)} · blocks {formatCount(WINDOW_A.fromBlock)}–{formatCount(WINDOW_A.toBlock)}
         </span>

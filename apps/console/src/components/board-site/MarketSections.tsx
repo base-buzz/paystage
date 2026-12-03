@@ -10,6 +10,8 @@ import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
+import { CoverageLabel } from "@/components/CoverageLabel";
+import { COMMITTED_OBSERVATORY_COVERAGE, indexPathCoverage, sellerCoverage } from "@/lib/network-coverage";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -128,7 +130,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             ))}
           </span>
         ) : null}
-        <span className="board-section-sub">
+        <span className="board-section-sub" data-network-coverage="board.settlements" data-coverage-kind="multi-chain">
           {order === "networks" ? (
             <>
               sorted by networks accepted — an association, not advice · {market.summary.marketSellers.toLocaleString("en-US")} settled sellers
@@ -147,6 +149,13 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           )}
         </span>
       </div>
+      <p className="board-note">
+        <strong>Network coverage.</strong> Settlements, buyers and income in this table are{" "}
+        <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}. The{" "}
+        <strong>Networks</strong> column is what each seller advertises, not the chain the transfers landed on; the{" "}
+        <strong>Our index 7d</strong> column is <strong>{indexPathCoverage().label}</strong>. No figure in this table is
+        a Base-only market measure.
+      </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
       <div className="board-table-wrap">
@@ -155,17 +164,25 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             <tr>
               <th scope="col">#</th>
               <th scope="col">Seller</th>
-              <th scope="col">Settlements 7d</th>
-              <th scope="col">Buyers 7d</th>
-              <th scope="col">Income 7d</th>
+              <th scope="col" title="The observatory's USDC transfers to payout addresses, all networks — multi-chain, with no per-chain split.">
+                Settlements 7d
+              </th>
+              <th scope="col" title="Distinct payers in the observatory's all-networks 7-day window.">
+                Buyers 7d
+              </th>
+              <th scope="col" title="The observatory's all-networks income count, not a Base-only measure." data-network-coverage="board.income" data-coverage-kind="multi-chain">
+                Income 7d
+              </th>
               <th scope="col" title="The networks the observatory reports for this seller. Base mainnet is highlighted.">
                 Networks
               </th>
               <th
                 scope="col"
-                title="Settlements in our own events index in the same 7 days, joined by lower-cased payee. unknown means we have no payee for this host."
+                title="Settlements in our own Base-mainnet events index in the same 7 days, joined by lower-cased payee. unknown means we have no payee for this host."
+                data-network-coverage="board.index"
+                data-coverage-kind="base-only"
               >
-                Our index 7d
+                Our index 7d · Base only
               </th>
               <th scope="col">Checked</th>
             </tr>
@@ -231,11 +248,16 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         {row.networks.length === 0 ? (
           <span className="board-dim">not recorded</span>
         ) : (
-          row.networks.map((network) => (
-            <span key={network} className={network === "eip155:8453" ? "board-cat" : "board-dim"}>
-              {network}
+          <>
+            {row.networks.map((network) => (
+              <span key={network} className={network === "eip155:8453" ? "board-cat" : "board-dim"}>
+                {network}
+              </span>
+            ))}
+            <span className="board-dim" style={{ display: "block", fontSize: 10.5 }} title="Advertised networks only; the income figure is the observatory's all-networks count.">
+              {sellerCoverage(row.networks).label} advertised
             </span>
-          ))
+          </>
         )}
       </td>
       <td className="board-num">
@@ -279,8 +301,10 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
         This tab ranks <strong>market sellers</strong>, not the hosts we probed: {counts.total.toLocaleString("en-US")}{" "}
         listings from the {market.source.source}, of which{" "}
         <strong>{counts.settledWithCount.toLocaleString("en-US")}</strong> have a settlement in the last{" "}
-        {market.source.windowDays} days. The count is a USDC transfer to the seller&apos;s payout address, all networks —
-        the observatory&apos;s measurement, captured {market.source.capturedOn}, not ours.
+        {market.source.windowDays} days. The count is a USDC transfer to the seller&apos;s payout address,{" "}
+        <strong>multi-chain (all networks)</strong> — the observatory&apos;s measurement, captured{" "}
+        {market.source.capturedOn}, not ours, and it publishes no per-chain split. The figures on this tab are{" "}
+        <strong>not</strong> a Base-only market measure.
       </p>
       <p className="board-summary board-scope">
         Our own index is still <strong>Base mainnet</strong> (<code>eip155:8453</code>) and is joined by payee where we

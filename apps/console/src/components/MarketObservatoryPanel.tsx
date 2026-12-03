@@ -1,6 +1,14 @@
 import type { CSSProperties } from "react";
 import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
 import { population, populationSentence, rankingUnitSentence } from "@/lib/population";
+import { CoverageLabel } from "@/components/CoverageLabel";
+import {
+  COMMITTED_OBSERVATORY_COVERAGE,
+  COMMITTED_X402_COVERAGE,
+  directoryCoverage,
+  observatorySplit,
+  splitSentence,
+} from "@/lib/network-coverage";
 
 /** Mirrors the tolerance in `scripts/lib/market-observatory.mjs`, where the reason for it is written down (#727). */
 const PROVIDER_TOLERANCE = 200;
@@ -98,11 +106,13 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
         <div>
           <div style={LABEL_STYLE}>Reported · {figures.windowDays} days</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(figures.reportedUsd)}</div>
+          <CoverageLabel id="observatory.reported" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{REPORTED_DEFINITION}</p>
         </div>
         <div>
           <div style={LABEL_STYLE}>Organic · {figures.windowDays} days</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(figures.organicUsd)}</div>
+          <CoverageLabel id="observatory.organic" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{ORGANIC_DEFINITION}</p>
           <p style={{ margin: "2px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>
             reported {usd(figures.reportedUsd)} − {usd(figures.removedUsd)} = organic {usd(figures.organicUsd)}
@@ -175,6 +185,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         <div>
           <div style={LABEL_STYLE}>Providers listed</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>{snapshot.providers.toLocaleString("en-US")}</div>
+          <CoverageLabel id="observatory.providers" coverage={directoryCoverage()} />
         </div>
         <div>
           <div style={LABEL_STYLE}>With a transfer · 7 days</div>
@@ -182,10 +193,12 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
             {snapshot.withTransfer.toLocaleString("en-US")}{" "}
             <span style={{ fontSize: 15, fontWeight: 500, opacity: 0.75 }}>({share(snapshot.withTransferShare)})</span>
           </div>
+          <CoverageLabel id="observatory.withTransfer" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
         </div>
         <div>
           <div style={LABEL_STYLE}>Top-10 share</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>{share(snapshot.top10Share)}</div>
+          <CoverageLabel id="observatory.top10Share" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
         </div>
         <div>
           <div style={LABEL_STYLE}>Median</div>
@@ -225,7 +238,8 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
             </tbody>
           </table>
           <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.75 }}>
-            Each row is a capture of the observatory&apos;s <strong>{history[0]?.window ?? "7"} day</strong> window, and every one excludes{" "}
+            Each row is a <strong>multi-chain: all networks</strong> capture of the observatory&apos;s{" "}
+            <strong>{history[0]?.window ?? "7"} day</strong> window — the capture publishes no per-chain split — and every one excludes{" "}
             {history.flatMap((day) => day.excluded.map((x) => x.host)).filter((host, i, all) => all.indexOf(host) === i).join(", ")} under the same rule as
             the totals above — displayed, never summed. {history.length < 7 ? `${history.length} capture${history.length === 1 ? "" : "s"} so far; the window is comparable after seven.` : null}
           </p>
@@ -244,14 +258,19 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         . {income.rule}
       </p>
 
+      <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-network-coverage="observatory.income" data-coverage-kind="multi-chain">
+        <strong>Network coverage.</strong> The 7-day income figure is <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}.
+        It is <strong>not</strong> a Base-only market measure, and no sentence here calls it one.
+      </p>
+
+      <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-split-availability={observatorySplit().derivable ? "derivable" : "not-derivable"}>
+        <strong>Per-chain split.</strong> {splitSentence()}
+      </p>
+
       <ReportedOrganicFigures figures={organic} />
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }}>
-        <strong>Chain coverage.</strong> The 7-day total is chain-blind: the observatory counts a USDC transfer on whichever
-        chain a payout address receives on and publishes no per-chain split. Our 24-hour probe of the top 20 sellers&apos;
-        payTo addresses (2026-12-01T17:54Z–2026-12-02T17:54Z) measured $185,240 — Solana $92,634 (50.0%), Base $45,008
-        (24.3%), Arbitrum $28,244 (15.2%) and Polygon $19,355 (10.4%); Lightning was not probed. The probe covers the top
-        20 only, and address inflow is not the same measure as x402 revenue.
+        <strong>Network coverage of the x402 share.</strong> The share below is <strong>{COMMITTED_X402_COVERAGE.label}</strong> — {COMMITTED_X402_COVERAGE.statement}.
       </p>
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }}>

@@ -40,7 +40,7 @@ export default async function BoardMethodPage() {
       <header className="board-top">
         <div className="board-brand">
           <span className="board-wordmark">402board</span>
-          <span className="board-net">Base mainnet · USDC</span>
+          <span className="board-net">our index: Base mainnet · USDC</span>
         </div>
         <span className="board-asof">
           <Link href="/board">← the board</Link>

@@ -54,11 +54,12 @@
 <h2>The populations</h2>
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Population</th><th>What it counts</th><th>Latest</th></tr></thead>
+  <thead><tr><th>Population</th><th>What it counts</th><th>Latest</th><th>Network coverage</th></tr></thead>
   <tbody>
-    <tr><td>Origins covered</td><td>x402 origins in the last sweep</td><td><strong>1,239</strong> (sweep 2026-11-29)</td></tr>
-    <tr><td>Liveness sample</td><td>origins that answered a v2 challenge, per 100 tried</td><td><strong>96 of 100</strong></td></tr>
-    <tr><td>External callers</td><td>payer addresses not on our published own-traffic list</td><td><strong>0</strong> as of 2026-11-29</td></tr>
+    <tr><td>Origins covered</td><td>x402 origins in the last sweep</td><td><strong>1,239</strong> (sweep 2026-11-29)</td><td data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated — the sweep applies no network filter</td></tr>
+    <tr><td>Liveness sample</td><td>origins that answered a v2 challenge, per 100 tried</td><td><strong>96 of 100</strong></td><td data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated — a challenge sample, not a chain count</td></tr>
+    <tr><td>External callers</td><td>payer addresses not on our published own-traffic list</td><td><strong>0</strong> as of 2026-11-29</td><td data-network-coverage="intel402.callers" data-coverage-kind="base-only">Base only (eip155:8453) — payments to us settle in USDC on Base</td></tr>
+    <tr><td>Route prices</td><td>USDC per paid call</td><td><strong>$0.02 / $0.03 / $0.01</strong></td><td data-network-coverage="intel402.prices" data-coverage-kind="base-only">Base only (eip155:8453)</td></tr>
   </tbody>
 </table>
 </div>
@@ -115,7 +116,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

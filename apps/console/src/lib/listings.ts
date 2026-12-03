@@ -59,7 +59,7 @@ export const MARKET_SOURCE = {
   generatedAt: MARKET.generatedAt,
   windowDays: 7,
   definition:
-    "USDC transfers to payout addresses over 7 days, all networks — the observatory's count, not our index and not HTTP calls",
+    "USDC transfers to payout addresses over 7 days, multi-chain (all networks) — the observatory's count, not our index and not HTTP calls; it publishes no per-chain split",
 } as const;
 
 export interface MarketSeller {
@@ -128,4 +128,4 @@ export function marketTabLabel(snapshot: ListingsSnapshot = MARKET): string {
 }
 
 export const MARKET_NOTE =
-  "These are market sellers, not the hosts we probed. A settlement here is a USDC transfer to the seller's payout address in the x402 Observatory's 7-day window — the observatory's count, all networks, not our index and not an HTTP call.";
+  "These are market sellers, not the hosts we probed. A settlement here is a USDC transfer to the seller's payout address in the x402 Observatory's 7-day window — the observatory's count, multi-chain (all networks) with no per-chain split, not our Base-mainnet index and not an HTTP call. The networks column is what a seller advertises, not the chain the transfers landed on.";

@@ -4,7 +4,7 @@
 
 **Live: the three routes are served at https://api.paystage.xyz/v1/intel402.** An unpaid call answers 402 with a PAYMENT-REQUIRED challenge; a paid retry returns the body with price_paid and a settlement receipt.
 
-Pay with USDC on Base via x402. No account, no API key. Prices are flat per call, with no volume tiers.
+Pay with USDC on Base only (eip155:8453) via x402. No account, no API key. Prices are flat per call, with no volume tiers.
 
 ## Routes
 

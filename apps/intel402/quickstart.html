@@ -52,7 +52,7 @@
   <li>Read <a href="/llms.txt">/llms.txt</a> first. It lists the three routes with prices inline.</li>
   <li>Pick one route: <a href="/seller">seller</a> $0.02, <a href="/category">category</a> $0.03, <a href="/cost">cost</a> $0.01.</li>
   <li>Call it. An unpaid call returns <code>402</code> with <code>PAYMENT-REQUIRED</code>: the price, the payee and the network.</li>
-  <li>Sign an EIP-3009 <code>TransferWithAuthorization</code> from a wallet that holds USDC on Base.</li>
+  <li>Sign an EIP-3009 <code>TransferWithAuthorization</code> from a wallet that holds USDC on Base only (eip155:8453).</li>
   <li>Retry with <code>PAYMENT-SIGNATURE</code>. Read the answer, and read <code>PAYMENT-RESPONSE</code> for the settlement.</li>
 </ol>
 
@@ -79,14 +79,14 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp
     <tr><td><code>POST /v1/intel402/seller</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the certificate body paid.</td></tr>
     <tr><td><code>POST /v1/intel402/category</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the category body paid.</td></tr>
     <tr><td><code>POST /v1/intel402/cost</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the cost body paid.</td></tr>
-    <tr><td>Payments</td><td>Open</td><td>USDC on Base via x402; the 402 challenge carries the price, payee and network.</td></tr>
+    <tr><td>Payments</td><td>Open</td><td>USDC on Base only (eip155:8453) via x402; the 402 challenge carries the price, payee and network.</td></tr>
   </tbody>
 </table>
 </div>
 
 <h2>What you will need</h2>
 <ul>
-  <li>a wallet holding USDC on Base, and a way to sign EIP-3009;</li>
+  <li>a wallet holding USDC on Base only (eip155:8453), and a way to sign EIP-3009;</li>
   <li>an x402-aware client, or <code>curl</code> plus a signing step;</li>
   <li>nothing else: no account, no API key, no email address.</li>
 </ul>
@@ -129,7 +129,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp
     </div>
   </div>
   <div class="wrap footer-base">
-    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

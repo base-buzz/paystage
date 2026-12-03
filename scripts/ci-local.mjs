@@ -168,6 +168,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #684: every seller label must carry its own evidence URL, an error page is not evidence, and the
        committed JSON must reconcile with its own counts. Offline; fixtures in the guard. */
     "check-harvest-models.mjs",
+    /* #690: every published market figure names the networks it covers, the aggregate is never
+       called the Base market, and the split says when it is not derivable. Static, no network. */
+    "check-network-coverage.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
@@ -270,6 +273,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #678: the seed classifier is the thing that decides what gets filed. Its fixtures pin the two failure
      modes (resale forbidden, personal data) and the "unknown resale can never be filed" rule, offline. */
   runFast("test scripts/harvest-seeds", "node", ["--test", "scripts/harvest-seeds.test.mjs"], ROOT);
+  /* #690: the network-coverage guard's negative cases — a lost label, a reattached Base claim,
+     an off-Base x402 share and a drifted split amount must each turn it red. */
+  runFast("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], ROOT);
   /* #685: the two new axes, the 10:1 combination bound, the resale rules and the manifest guard's
      negative cases — fixtures only, no network. */
   runFast("test scripts/alpha-manifest", "node", ["--test", "scripts/alpha-manifest.test.mjs"], ROOT);
@@ -425,6 +431,8 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
+  run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
   run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
   // #666: saved PVP fixtures only — the parser must not need the portal to pass.
@@ -505,6 +513,9 @@ try {
        import the watched fixture rather than the ops tree, and label a cold window
        "replay, not live". Source shape + committed fixtures only; no network. */
     "check-settlements-feed.mjs",
+    /* #690: every published market figure names the networks it covers, the aggregate is never
+       called the Base market, and the split says when it is not derivable. Static, no network. */
+    "check-network-coverage.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",

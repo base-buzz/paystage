@@ -44,7 +44,7 @@
 </section>
 
 <h2>What intel402 is</h2>
-<p>intel402 sells answers about x402 sellers, one call at a time: what a seller is, what a category costs, and what N calls will cost. The API is served at <code>https://api.paystage.xyz/v1/intel402</code>; each call is paid in USDC on Base over x402.</p>
+<p>intel402 sells answers about x402 sellers, one call at a time: what a seller is, what a category costs, and what N calls will cost. The API is served at <code>https://api.paystage.xyz/v1/intel402</code>; each call is paid in USDC on Base only (eip155:8453) over x402.</p>
 
 <h2>What it does not promise</h2>
 <ul>
@@ -55,7 +55,7 @@
 </ul>
 
 <h2>Payments</h2>
-<p>When the routes are live, a call is paid in USDC on Base via x402. An on-chain payment is irreversible. We do not take custody of funds, hold them, move them or settle on your behalf, and we cannot refund or reverse a payment. The launch pack specifies the first 100 calls free; that offer is not in force while nothing is deployed.</p>
+<p>When the routes are live, a call is paid in USDC on Base only (eip155:8453) via x402. An on-chain payment is irreversible. We do not take custody of funds, hold them, move them or settle on your behalf, and we cannot refund or reverse a payment. The launch pack specifies the first 100 calls free; that offer is not in force while nothing is deployed.</p>
 
 <h2>No legal entity</h2>
 <p>The project operates without a legal entity. There is no company to name as a contracting party and no jurisdiction we can honestly claim as governing law, so these terms do not assert one. The software is released under the MIT licence in the repository's <a href="https://github.com/base-buzz/paystage/blob/main/LICENSE" rel="noopener">LICENSE</a>.</p>
@@ -101,7 +101,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

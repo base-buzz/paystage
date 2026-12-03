@@ -45,7 +45,7 @@
 <section class="hero">
   <p class="kicker">Assay office for x402 sellers</p>
   <h1>Know what a seller <em>answers</em>, before you pay it.</h1>
-  <p class="lede">One call in front of one payment. We probed <strong>1,239</strong> x402 origins: <strong>96 of 100</strong> answered a v2 challenge in the sweep dated <strong>2026-11-29</strong>. Ask about one seller for 2¢, once the routes are live.</p>
+  <p class="lede">One call in front of one payment. We probed <strong>1,239</strong> x402 origins <strong>96 of 100</strong> answered a v2 challenge in the sweep dated <strong>2026-11-29</strong>. Ask about one seller for 2¢, once the routes are live.</p>
   <div class="cta-row">
     <a class="btn" href="/seller">Seller certificate · $0.02</a>
     <a class="btn secondary" href="/method">Read the method</a>
@@ -53,11 +53,16 @@
 </section>
 
 <div class="figures">
-  <div class="fig"><div class="n">1,239</div><div class="l">origins covered</div></div>
-  <div class="fig"><div class="n">96 of 100</div><div class="l">answered a v2 challenge</div></div>
+  <div class="fig"><div class="n">1,239</div><div class="l">origins covered</div><div class="cov" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated</div></div>
+  <div class="fig"><div class="n">96 of 100</div><div class="l">answered a v2 challenge</div><div class="cov" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated</div></div>
   <div class="fig"><div class="n">2026-11-29</div><div class="l">last sweep</div></div>
-  <div class="fig"><div class="n">0</div><div class="l">external callers · 2026-11-29</div></div>
+  <div class="fig"><div class="n">0</div><div class="l">external callers · 2026-11-29</div><div class="cov" data-network-coverage="intel402.callers" data-coverage-kind="base-only">Base only</div></div>
 </div>
+<p class="muted" data-network-coverage="intel402.prices" data-coverage-kind="base-only">
+  <strong>Network coverage.</strong> Route prices are <strong>Base only (eip155:8453)</strong> — each paid call is USDC on Base over x402.
+  The origin and liveness figures are catalogue counts with no network filter, so their <strong>coverage is unstated</strong>;
+  the external-caller figure counts payments to us, which settle in USDC on Base only.
+</p>
 
 <section class="assay-section">
   <div class="section-head">
@@ -84,7 +89,7 @@
     </div>
     <aside class="cert-side">
       <p class="cert-label">Price for this answer</p>
-      <p class="big-price">$0.02<small>USDC on Base · per call</small></p>
+      <p class="big-price">$0.02<small>USDC on Base only (eip155:8453) · per call</small></p>
       <p class="muted">No account, no API key. The 402 challenge carries the price, the payee and the network; the answer carries a settlement receipt.</p>
       <a class="btn" href="/seller">The seller route</a>
     </aside>
@@ -192,7 +197,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

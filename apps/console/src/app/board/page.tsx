@@ -442,7 +442,7 @@ export default async function BoardPage() {
         <header className="board-top">
           <div className="board-brand">
             <span className="board-wordmark">402board</span>
-            <span className="board-net">Base mainnet · USDC</span>
+            <span className="board-net">our index: Base mainnet · USDC</span>
           </div>
           <span className="board-asof board-asof-failed">
             <span className="board-dot board-dot-failed" aria-hidden="true" />
@@ -475,7 +475,7 @@ export default async function BoardPage() {
       <header className="board-top">
         <div className="board-brand">
           <span className="board-wordmark">402board</span>
-          <span className="board-net">Base mainnet · USDC</span>
+          <span className="board-net">our index: Base mainnet · USDC</span>
         </div>
         <BoardRefresh asOf={asOf} />
       </header>

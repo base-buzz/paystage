@@ -57,17 +57,18 @@
     <tr><td><code>POST /v1/intel402/seller</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the certificate paid.</td></tr>
     <tr><td><code>POST /v1/intel402/category</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the category body paid.</td></tr>
     <tr><td><code>POST /v1/intel402/cost</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the cost body paid.</td></tr>
-    <tr><td>Payments</td><td>Open</td><td>USDC on Base via x402; the challenge carries price, payee and network.</td></tr>
+    <tr><td>Payments</td><td>Open</td><td>USDC on Base only (eip155:8453) via x402; the challenge carries price, payee and network.</td></tr>
   </tbody>
 </table>
 </div>
 
 <h2>Data behind the routes</h2>
+<p class="muted" data-network-coverage="intel402.prices" data-coverage-kind="base-only"><strong>Network coverage.</strong> Prices are <strong>Base only (eip155:8453)</strong>. The origin and liveness counts apply no network filter (<strong>coverage unstated</strong>); payments to us are USDC on Base only.</p>
 <div class="stat-strip">
   <span>Last sweep <strong>2026-11-29</strong></span>
-  <span><strong>1,239</strong> origins covered</span>
-  <span><strong>96 of 100</strong> answered a v2 challenge</span>
-  <span><strong>0</strong> external callers as of 2026-11-29</span>
+  <span><strong>1,239</strong> origins covered · <span class="cov" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated</span></span>
+  <span><strong>96 of 100</strong> answered a v2 challenge · <span class="cov" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated</span></span>
+  <span><strong>0</strong> external callers as of 2026-11-29 · <span class="cov" data-network-coverage="intel402.callers" data-coverage-kind="base-only">Base only</span></span>
 </div>
 <p>The sweep is dated 2026-11-29 and is not presented as today's data: <a href="/method">method and populations</a>.</p>
 
@@ -120,7 +121,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

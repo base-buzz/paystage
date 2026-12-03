@@ -73,7 +73,7 @@
     </div>
     <aside class="cert-side">
       <p class="cert-label">Price for this answer</p>
-      <p class="big-price">$0.02<small>USDC on Base · per call</small></p>
+      <p class="big-price">$0.02<small>USDC on Base only (eip155:8453) · per call</small></p>
       <p class="muted">No account, no API key. The first 100 calls are free when live; there are no volume tiers.</p>
       <a class="btn" href="/quickstart">How to call it</a>
     </aside>
@@ -82,7 +82,7 @@
 
 <section class="assay-section">
   <h2>Price</h2>
-  <p><strong>$0.02</strong> (2¢) per call, flat, paid in USDC on Base over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/seller</code> — no account, no API key, no volume tiers.</p>
+  <p><strong>$0.02</strong> (2¢) per call, flat, paid in USDC on Base only (eip155:8453) over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/seller</code> — no account, no API key, no volume tiers.</p>
   <p class="plain"><span>In plain words</span>Two cents buys one certificate about one seller — not a subscription, not a data dump.</p>
 </section>
 
@@ -90,7 +90,7 @@
   <h2>Request</h2>
   <div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"</code></div>
   <p>An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header carrying the price, the payee and the network. Pay it and the same call returns the answer.</p>
-  <p class="plain"><span>In plain words</span>Call the URL, get a 402 with a price, pay it in USDC on Base, call again and receive the certificate.</p>
+  <p class="plain"><span>In plain words</span>Call the URL, get a 402 with a price, pay it in USDC on Base only (eip155:8453), call again and receive the certificate.</p>
 </section>
 
 <section class="assay-section">
@@ -171,7 +171,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p>Prices 2¢ / 3¢ / 1¢ per call. USDC on Base, via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>
