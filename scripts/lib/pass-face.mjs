@@ -46,6 +46,9 @@ const C_ACCENT = CERT.accent;
 const C_RULE = CERT.rule;
 const C_QR_PAPER = CERT.qrPaper;
 
+/** The lander mock's palette — the live spec from 2026-12-03. The certificate block above is retired. */
+const CARD = TOKENS.card;
+
 /** Serif stack for the certificate header: a real serif on the build machine, the closest system serif on a phone. */
 const SERIF_STACK = "Iowan Old Style, Palatino Linotype, Palatino, Georgia, Times New Roman, serif";
 /** Mono stack for the figures: the pass's numbers are a ledger, not prose. */
@@ -75,24 +78,34 @@ const esc = (value) =>
  * certificate rather than a product lockup. Revoked and expired keep the same geometry and lose the accent, because a greyed certificate
  * that still says "vouched" is a smaller lie than a red one that looks like a warning label.
  */
+/**
+ * The header band, drawn: teal field, mark and wordmark at the left, `ACTIVE` pill at the right.
+ *
+ * **Safe margins are the constraint.** Wallet crops the strip on device — the previous band lost "vouched by PayStage" at the edges, so every
+ * element here is inset by at least 6% of the width and the pill by the same, and nothing is allowed to sit within ~8% of the top or bottom edge.
+ * The band is art rather than fields because Wallet renders system fonts only: a teal band with a serif header cannot be a field, it can only be
+ * a picture.
+ */
 function stripArtwork(width, height, revoked, withMark = false) {
-  const size = Math.round(height * 0.46);
-  const markX = Math.round(width * 0.062);
-  const markY = Math.round((height - size) / 2);
-  const textX = withMark ? markX : markX + Math.round(size * 0.62);
-  const capSize = Math.round(height * 0.155);
-  const track = Math.round(capSize * 0.18);
-  const accent = revoked ? "#8A857C" : C_ACCENT;
-  const ruleY = Math.round(height * 0.735);
-  const ruleX1 = Math.round(width * 0.062);
-  const ruleX2 = Math.round(width * 0.938);
+  const marginX = Math.round(width * 0.062);
+  const markSize = Math.round(height * 0.34);
+  const markY = Math.round((height - markSize) / 2);
+  const capSize = Math.round(height * 0.13);
+  const pillW = Math.round(width * 0.17);
+  const pillH = Math.round(height * 0.2);
+  const pillX = width - marginX - pillW;
+  const pillY = Math.round((height - pillH) / 2);
+  const band = revoked ? "#6B7280" : CARD.header;
   return `
-    <rect x="0" y="0" width="${width}" height="${height}" fill="${C_PAPER}"/>
-    ${withMark ? ticketMark({ x: markX, y: markY, size, state: revoked ? "REVOKED" : "ACTIVE", body: C_PAPER, print: C_INK }) : ""}
-    <text x="${textX + (withMark ? Math.round(size * 0.62) : 0)}" y="${Math.round(height * 0.545)}" font-family="${SERIF_STACK}"
-          font-size="${capSize}" font-variant="small-caps" font-weight="600" letter-spacing="${track}"
-          fill="${C_INK}">VOUCHED BY PAYSTAGE</text>
-    <rect x="${ruleX1}" y="${ruleY}" width="${ruleX2 - ruleX1}" height="${Math.max(1, Math.round(height * 0.012))}" fill="${accent}"/>
+    <rect x="0" y="0" width="${width}" height="${height}" fill="${band}"/>
+    ${withMark ? ticketMark({ x: marginX, y: markY, size: markSize, state: revoked ? "REVOKED" : "ACTIVE", body: CARD.body, print: band }) : ""}
+    <text x="${marginX + Math.round(markSize * 1.4)}" y="${Math.round(height / 2 + capSize * 0.36)}" font-family="${FONT_STACK}"
+          font-size="${capSize}" font-weight="700" letter-spacing="${Math.round(capSize * 0.1)}"
+          fill="${CARD.body}">VOUCHGUARD</text>
+    <rect x="${pillX}" y="${pillY}" width="${pillW}" height="${pillH}" rx="${pillH / 2}" fill="${CARD.pill}"/>
+    <text x="${pillX + pillW / 2}" y="${pillY + pillH / 2 + Math.round(pillH * 0.17)}" font-family="${FONT_STACK}"
+          font-size="${Math.round(pillH * 0.42)}" font-weight="700" letter-spacing="${Math.round(pillH * 0.06)}"
+          text-anchor="middle" fill="${revoked ? "#8A857C" : CARD.header}">${revoked ? "REVOKED" : "ACTIVE"}</text>
   `;
 }
 
@@ -144,44 +157,72 @@ export function tintFor(name) {
  * **Data in, pixels out** is unchanged: this decides nothing. State, limit, expiry and principal arrive as arguments, and `REVOKED` /
  * `EXPIRED` comes from the endpoint that owns the mandate — a layout function that could decide a verdict would be a second evaluator.
  */
+/**
+ * The card, matching the lander mock (#pass-mock, operator-approved 2026-12-03).
+ *
+ * The mock is the spec, and it does four things better than the certificate face it replaces: **the agent is the hero**, not the limit; `ACTIVE`
+ * is a pill at the top right rather than a word at the foot; a `VERIFY` block carries the short code so a stranger can check the pass without an
+ * app; and `FUNDED BY` / `ISSUED BY` sit on the face, because provenance is the product's whole argument.
+ *
+ * One unit per field. The mock's own weakness was a mixed secondary line (`PER PURCHASE $0.50`, `WINDOW $20.00 / 24h`, `EXPIRES …` crammed
+ * together); here each is its own lane, so a glance can read one without the others.
+ *
+ * **Data in, pixels out** is unchanged. State, limits and expiry are arguments; `ACTIVE`/`REVOKED` comes from the endpoint that owns the mandate.
+ */
+/**
+ * The window as one unit: `$20.00 / 24h`.
+ *
+ * The mock wrote `WINDOW $20.00 / 24h` and a first attempt at this concatenated an undefined field into it, which is why the `state`/`window`
+ * arguments now go through one function instead of an inline template: a missing value must print the amount alone, never the word "undefined".
+ */
+function windowLine(face) {
+  const amount = face.windowAmount ?? "";
+  const label = typeof face.window === "string" ? face.window.replace(/^per\s*/i, "/ ") : "";
+  return `${amount}${label ? ` ${label}` : ""}`.trim();
+}
+
 export function passFaceSvg(face) {
   const width = Number(face.width);
   if (!Number.isFinite(width) || width < 80) throw new TypeError("passFaceSvg: width must be a number >= 80");
   const revoked = face.state === "REVOKED";
-  const dead = revoked || face.state === "EXPIRED";
-  const ink = dead ? "#6F6A62" : C_INK;
-  const accent = dead ? "#8A857C" : C_ACCENT;
+  const expired = face.state === "EXPIRED";
+  const dead = revoked || expired;
+  const ink = CARD.ink;
+  const header = dead ? "#6B7280" : CARD.header;
   const unit = width / 100;
   const f = (n) => Math.round(n * unit * 100) / 100;
   const pad = f(6.4);
   const height = Math.round(width * GEOMETRY.aspect);
+  const bandH = f(30);
 
   const mono = (x, y, text, size, colour = ink, weight = 600, spacing = "0.06em", anchor = "start") =>
     `<text x="${x}" y="${y}" font-family="${MONO_STACK}" font-size="${size}" font-weight="${weight}" letter-spacing="${spacing}"
        text-anchor="${anchor}" fill="${colour}">${esc(text)}</text>`;
-  const serif = (x, y, text, size, colour = ink, weight = 600, spacing = "0.02em", anchor = "start") =>
-    `<text x="${x}" y="${y}" font-family="${SERIF_STACK}" font-size="${size}" font-weight="${weight}" letter-spacing="${spacing}"
+  const sans = (x, y, text, size, colour = ink, weight = 600, spacing = "0.01em", anchor = "start") =>
+    `<text x="${x}" y="${y}" font-family="${FONT_STACK}" font-size="${size}" font-weight="${weight}" letter-spacing="${spacing}"
        text-anchor="${anchor}" fill="${colour}">${esc(text)}</text>`;
 
-  const headRuleY = f(13.2);
-  const heroLabelY = f(22.2);
-  const heroY = f(32.4);
-  const ledgerRuleY = f(37.0);
-  const ledgerLabelY = f(40.6);
-  const ledgerValueY = f(44.4);
-  const qrSize = f(26);
+  const shortCode = face.shortCode ?? String(face.serial ?? "").replace(/^vch[-_]?/i, "").slice(0, 3).toUpperCase();
+  const verifyLine = `paystage.xyz/m/${shortCode}`;
+  const agentName = face.agent ?? "GROK BOT";
+  const agentVia = face.agentVia ?? "via Grok · research";
+  const remaining = face.remainingToday ?? null;
+
+  const pillW = f(21);
+  const pillH = f(6.4);
+  const pillX = width - pad - pillW;
+  const pillY = f(6.2);
+
+  const qrSize = f(24);
   const qrX = width - pad - qrSize;
-  const qrY = f(50.5);
-
-  const remaining = face.remainingToday ?? "not tracked";
-
+  const qrY = bandH + f(30);
   const qr = Array.isArray(face.qrCells) && face.qrCells.length > 0
     ? face.qrCells
         .flatMap((row, ry) =>
           row.map((cell, cx) =>
             cell
               ? `<rect x="${qrX + (cx * qrSize) / row.length}" y="${qrY + (ry * qrSize) / face.qrCells.length}"
-                        width="${qrSize / row.length}" height="${qrSize / face.qrCells.length}" fill="${C_INK}"/>`
+                        width="${qrSize / row.length}" height="${qrSize / face.qrCells.length}" fill="${ink}"/>`
               : "",
           ),
         )
@@ -189,44 +230,47 @@ export function passFaceSvg(face) {
     : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <rect width="${width}" height="${height}" fill="${C_PAPER}"/>
+  <rect width="${width}" height="${height}" fill="${CARD.body}"/>
 
-  ${serif(pad, f(7.4), "VOUCHED BY PAYSTAGE", f(3.6), ink, 600, "0.16em")}
-  ${serif(width - pad, f(7.4), "PRINCIPAL", f(2.8), accent, 650, "0.14em", "end")}
-  ${mono(width - pad, f(11.4), face.principal, f(3.4), ink, 500, "0.02em", "end")}
-  <rect x="${pad}" y="${headRuleY}" width="${width - pad * 2}" height="${f(0.22)}" fill="${accent}"/>
+  ${/* the header band: flat teal, mark and wordmark left, ACTIVE pill right — art, because Wallet renders system fonts only */""}
+  <rect x="0" y="0" width="${width}" height="${bandH}" fill="${header}"/>
+  ${ticketMark({ x: pad, y: f(6.0), size: f(6.0), state: dead ? (revoked ? "REVOKED" : "EXPIRED") : "ACTIVE", body: CARD.body, print: header })}
+  ${sans(pad + f(8.4), f(10.2), "VOUCHGUARD", f(4.0), CARD.body, 700, "0.10em")}
+  ${sans(pad + f(8.4), f(14.4), "VOUCHED SPENDING PASS", f(2.5), "rgba(255,255,255,0.72)", 500, "0.14em")}
+  <rect x="${pillX}" y="${pillY}" width="${pillW}" height="${pillH}" rx="${pillH / 2}" fill="${CARD.pill}"/>
+  ${sans(pillX + pillW / 2, pillY + f(4.3), dead ? (revoked ? "REVOKED" : "EXPIRED") : "ACTIVE", f(2.8), dead ? "#8A857C" : CARD.header, 700, "0.16em", "middle")}
 
-  ${mono(pad, heroLabelY, "UP TO", f(3.0), accent, 650, "0.18em")}
-  ${mono(pad, heroY, face.limit, f(11.4), ink, 600, "-0.01em")}
+  ${/* the hero: the agent, not the limit */""}
+  ${sans(pad, bandH + f(11.5), agentName, f(8.4), ink, 700, "0.01em")}
+  ${sans(pad, bandH + f(16.6), agentVia, f(3.2), CARD.muted, 500, "0.02em")}
 
-  <rect x="${pad}" y="${ledgerRuleY}" width="${width - pad * 2}" height="${f(0.18)}" fill="${C_RULE}"/>
-  ${mono(pad, ledgerLabelY, "PER CALL", f(2.6), "#6F6A62", 650, "0.14em")}
-  ${mono(pad, ledgerValueY, face.limit, f(3.6), ink, 600, "0.02em")}
-  ${mono(width * 0.52, ledgerLabelY, "EXPIRES", f(2.6), "#6F6A62", 650, "0.14em")}
-  ${mono(width * 0.52, ledgerValueY, face.expiry, f(3.6), ink, 600, "0.02em")}
-  <rect x="${pad}" y="${f(47.4)}" width="${width - pad * 2}" height="${f(0.18)}" fill="${C_RULE}"/>
+  <rect x="${pad}" y="${bandH + f(20.4)}" width="${width - pad * 2 - qrSize - f(6)}" height="${f(0.18)}" fill="${CARD.meter}"/>
 
-  ${mono(pad, f(53.0), "REMAINING TODAY", f(2.6), "#6F6A62", 650, "0.14em")}
-  ${mono(pad, f(59.2), remaining, f(5.2), dead ? ink : accent, 600, "0.01em")}
+  ${mono(pad, bandH + f(25.2), "PER PURCHASE", f(2.5), CARD.muted, 650, "0.14em")}
+  ${mono(pad, bandH + f(30.0), face.limit, f(4.4), ink, 600, "0.01em")}
+  ${mono(pad, bandH + f(35.6), "WINDOW", f(2.5), CARD.muted, 650, "0.14em")}
+  ${mono(pad, bandH + f(40.4), windowLine(face), f(3.6), ink, 600, "0.02em")}
+  ${mono(pad, bandH + f(46.0), "EXPIRES", f(2.5), CARD.muted, 650, "0.14em")}
+  ${mono(pad, bandH + f(50.8), face.expiry, f(3.6), ink, 600, "0.02em")}
 
-  ${/*
-    * The seal. On plain white, ink modules, nothing drawn inside it: a logo in the middle of a QR is a decoration that costs scannability, and
-    * this pass's whole claim is that the code resolves to something authoritative. When no cells are supplied (the marketing mock) the frame
-    * stays and the caption explains what it is, rather than a fake pattern that would look like a working code to anyone who tried it.
-    */""}
-  <rect x="${qrX - f(1.6)}" y="${qrY - f(1.6)}" width="${qrSize + f(3.2)}" height="${qrSize + f(3.2)}" fill="${C_QR_PAPER}"/>
-  ${qr || `<rect x="${qrX}" y="${qrY}" width="${qrSize}" height="${qrSize}" fill="${C_QR_PAPER}" stroke="${C_RULE}" stroke-width="${f(0.2)}"/>`}
-  ${mono(qrX + qrSize / 2, qrY + qrSize + f(4.6), "SCAN TO VERIFY", f(2.3), "#6F6A62", 650, "0.14em", "middle")}
+  ${mono(pad, bandH + f(57.4), "PRINCIPAL", f(2.5), CARD.muted, 650, "0.14em")}
+  ${mono(pad, bandH + f(62.2), face.principal, f(3.6), ink, 600, "0.02em")}
 
-  ${mono(pad, f(96.0), "ISSUED BY", f(2.6), "#6F6A62", 650, "0.14em")}
-  ${serif(pad, f(100.6), "PayStage", f(4.4), ink, 600, "0.01em")}
-  ${serif(pad, f(106.4), "A signed spending mandate. The link is the live view;", f(3.4), "#6F6A62", 400, "0.01em")}
-  ${serif(pad, f(110.6), "this card is a snapshot of the moment it was issued.", f(3.4), "#6F6A62", 400, "0.01em")}
+  ${/* the verify block: the short code is the point — a stranger can check this without an app */""}
+  <rect x="${qrX - f(1.4)}" y="${qrY - f(1.4)}" width="${qrSize + f(2.8)}" height="${qrSize + f(2.8)}" fill="#FFFFFF" stroke="${CARD.meter}" stroke-width="${f(0.25)}"/>
+  ${qr}
+  ${mono(qrX + qrSize / 2, qrY + qrSize + f(5.0), "VERIFY", f(2.4), CARD.muted, 650, "0.16em", "middle")}
+  ${sans(qrX + qrSize / 2, qrY + qrSize + f(9.6), verifyLine, f(2.9), ink, 600, "0.01em", "middle")}
+  ${sans(qrX + qrSize / 2, qrY + qrSize + f(13.6), "no app, no account", f(2.4), CARD.muted, 500, "0.01em", "middle")}
 
-  <rect x="${pad}" y="${height - f(16.4)}" width="${width - pad * 2}" height="${f(0.18)}" fill="${C_RULE}"/>
-  ${mono(pad, height - f(11.2), face.serial.length > 22 ? `${face.serial.slice(0, 18)}…` : face.serial, f(2.9), "#6F6A62", 500, "0.04em")}
-  ${mono(width - pad, height - f(11.2), dead ? (revoked ? "REVOKED" : "EXPIRED") : "ACTIVE", f(2.9), accent, 650, "0.16em", "end")}
-  ${mono(width - pad, height - f(6.2), "vouchguard.app", f(2.6), "#6F6A62", 500, "0.02em", "end")}
+  <rect x="${pad}" y="${height - f(26.4)}" width="${width - pad * 2}" height="${f(0.18)}" fill="${CARD.meter}"/>
+  ${mono(pad, height - f(21.4), "FUNDED BY", f(2.5), CARD.muted, 650, "0.14em")}
+  ${sans(pad, height - f(17.2), face.fundedFrom ?? "test credits", f(3.4), ink, 600, "0.01em")}
+  ${mono(width * 0.52, height - f(21.4), "ISSUED BY", f(2.5), CARD.muted, 650, "0.14em")}
+  ${sans(width * 0.52, height - f(17.2), "PayStage", f(3.4), ink, 600, "0.01em")}
+  ${sans(pad, height - f(11.6), "A signed mandate, not a balance. The link is the live view;", f(2.7), CARD.muted, 500, "0.01em")}
+  ${sans(pad, height - f(7.8), "this card is a snapshot of the moment it was issued.", f(2.7), CARD.muted, 500, "0.01em")}
+  ${mono(width - pad, height - f(3.6), face.serial.length > 20 ? `${face.serial.slice(0, 16)}…` : face.serial, f(2.5), CARD.muted, 500, "0.02em", "end")}
 </svg>`;
 }
 

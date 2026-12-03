@@ -135,6 +135,10 @@ export interface PassFace {
    * real, and it is filed as its own row.
    */
   remainingToday: string | null;
+  /** The agent the mandate authorises — the hero of the card, because the mock (approved 2026-12-03) puts the agent above the limit. */
+  agent: string;
+  /** How the agent is labelled with its platform, e.g. `via Grok · research`. Rendered under the name. */
+  agentVia: string;
   windowSeconds: number;
   windowLabel: string;
   expiresAt: string;
@@ -153,6 +157,8 @@ export function passFace(mandate: Mandate): PassFace {
     perPayment: formatUsd(mandate.scope.per_payment),
     windowAmount: formatUsd(mandate.scope.window_amount),
     remainingToday: null,
+    agent: String(mandate.agent ?? "").toUpperCase() || "AGENT",
+    agentVia: `via ${mandate.agent ?? "an agent"}`,
     windowSeconds: mandate.scope.window_seconds,
     windowLabel: `per ${formatWindow(mandate.scope.window_seconds).replace(/^per /, "")}`,
     expiresAt: mandate.expires_at,

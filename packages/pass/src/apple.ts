@@ -105,9 +105,13 @@ function passJson(mandate: Mandate, face: PassFace, identity: { passTypeIdentifi
      * labels. The previous navy/gold pair was the poster look; the operator asked for paper, and these are Apple's own `rgb()` spelling of the
      * same three tokens the renderer reads, so the drawn art and Wallet's chrome cannot disagree.
      */
-    foregroundColor: "rgb(18,17,15)",
-    backgroundColor: "rgb(244,241,234)",
-    labelColor: "rgb(194,65,12)",
+    /**
+     * The lander mock is the spec (#pass-mock, operator-approved 2026-12-03): teal `#1A5F7A` band art over a `#FFFFFF` card, `#101322` ink, and
+     * the `ACTIVE` pill drawn into the band. The certificate palette it replaces is retired — the operator chose this one.
+     */
+    foregroundColor: "rgb(16,19,34)",
+    backgroundColor: "rgb(255,255,255)",
+    labelColor: "rgb(26,95,122)",
     /**
      * Two style keys on purpose (#447): `generic` is the face every iOS in the field can draw, and `posterGeneric` is
      * the iOS 27 poster style, which newer devices prefer when both are present. A pass carries one style key, so this
@@ -119,33 +123,41 @@ function passJson(mandate: Mandate, face: PassFace, identity: { passTypeIdentifi
      * seconds once the certificate exists (#432).
      */
     generic: {
-      headerFields: [field("principal", "PRINCIPAL", face.principal)],
       /**
-       * Five front fields and no more (#pass-redesign): limit, remaining today, per call, expires, serial. At Wallet's rendered size a denser
-       * card is unreadable in a queue — that is the operator's own reason, and it is why `WINDOW` is gone: it is not one of the five, and its
-       * number is already on the back.
+       * The mock's field map (#pass-mock, approved 2026-12-03). **The agent is the hero**, not the limit: the card answers "who is allowed to
+       * spend" before "how much". One unit per field — `PER PURCHASE`, `WINDOW` and `EXPIRES` each get their own lane, which is the fix to the
+       * mock's own mixed secondary line.
        */
-      primaryFields: [field("limit", "UP TO", face.perPayment)],
+      headerFields: [],
+      primaryFields: [
+        { key: "agent", label: "AGENT", value: face.agent },
+        { key: "via", label: "", value: face.agentVia },
+      ],
       secondaryFields: [
-        field("percall", "PER CALL", face.perPayment),
+        field("percall", "PER PURCHASE", face.perPayment),
+        field("window", "WINDOW", `${face.windowAmount} / 24h`),
         field("expires", "EXPIRES", face.expiryLabel),
       ],
       auxiliaryFields: [
-        field("remaining", "REMAINING TODAY", face.remainingToday ?? "not tracked"),
-        field("serial", "SERIAL", face.serial),
+        field("principal", "PRINCIPAL", face.principal),
+        field("verify", "VERIFY", `paystage.xyz/m/${face.shortCode}`),
       ],
       backFields: backFields(face),
     },
     posterGeneric: {
-      headerFields: [field("principal", "PRINCIPAL", face.principal)],
-      primaryFields: [field("limit", "UP TO", face.perPayment)],
+      headerFields: [],
+      primaryFields: [
+        { key: "agent", label: "AGENT", value: face.agent },
+        { key: "via", label: "", value: face.agentVia },
+      ],
       secondaryFields: [
-        field("percall", "PER CALL", face.perPayment),
+        field("percall", "PER PURCHASE", face.perPayment),
+        field("window", "WINDOW", `${face.windowAmount} / 24h`),
         field("expires", "EXPIRES", face.expiryLabel),
       ],
       auxiliaryFields: [
-        field("remaining", "REMAINING TODAY", face.remainingToday ?? "not tracked"),
-        field("serial", "SERIAL", face.serial),
+        field("principal", "PRINCIPAL", face.principal),
+        field("verify", "VERIFY", `paystage.xyz/m/${face.shortCode}`),
       ],
       backFields: backFields(face),
     },

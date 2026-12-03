@@ -237,23 +237,23 @@ describe("@paystage/pass — the Apple archive", () => {
     expect(pass.posterGeneric.backFields).toEqual(pass.generic.backFields);
     expect(pass.passTypeIdentifier).toBe("pass.xyz.paystage.vouch");
     expect(pass.teamIdentifier).toBe("TEAM12345");
-    expect(pass.generic.primaryFields[0]).toMatchObject({ label: "UP TO", value: "$2.00" });
-    // The principal moved to the header and the window to the secondary row when the poster face arrived: a poster
-    // reads top-down, and a header is the only place iOS puts the holder's name at poster size.
-    expect(pass.generic.headerFields).toEqual(
-      expect.arrayContaining([expect.objectContaining({ key: "principal", value: "Northwind Ltd" })]),
-    );
     /**
-     * The certificate face (#pass-redesign, 2026-12-03) keeps the secondary row to what the operator approved: per call and expiry. `WINDOW`
-     * moved to the back — it is not one of the five front fields, and the test says so rather than tolerating either shape.
+     * The mock's field map (#pass-mock, 2026-12-03): the **agent** is the hero, the limit is subordinate, and each of per-purchase, window and
+     * expiry gets its own lane. The certificate face's `UP TO` primary and `REMAINING TODAY` auxiliary are gone with it — the honest way to bring
+     * remaining back is the live pass, not a dash.
      */
+    expect(pass.generic.primaryFields).toEqual([
+      expect.objectContaining({ key: "agent", label: "AGENT" }),
+      expect.objectContaining({ key: "via" }),
+    ]);
     expect(pass.generic.secondaryFields).toEqual([
-      expect.objectContaining({ key: "percall", label: "PER CALL", value: "$2.00" }),
-      expect.objectContaining({ key: "expires", value: "1 Dec 2026" }),
+      expect.objectContaining({ key: "percall", label: "PER PURCHASE", value: "$2.00" }),
+      expect.objectContaining({ key: "window", label: "WINDOW", value: "$20.00 / 24h" }),
+      expect.objectContaining({ key: "expires", label: "EXPIRES", value: "1 Dec 2026" }),
     ]);
     expect(pass.generic.auxiliaryFields).toEqual([
-      expect.objectContaining({ key: "remaining", label: "REMAINING TODAY", value: "not tracked" }),
-      expect.objectContaining({ key: "serial", value: mandate.serial }),
+      expect.objectContaining({ key: "principal", value: "Northwind Ltd" }),
+      expect.objectContaining({ key: "verify", label: "VERIFY" }),
     ]);
     const backLabels = pass.generic.backFields.map((f: { label: string }) => f.label);
     expect(backLabels).toContain("LIMITS");

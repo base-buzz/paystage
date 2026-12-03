@@ -19,7 +19,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createZip, listZip, loadSigningIdentity, readZipEntry, signManifest } from "../packages/pass/dist/index.js";
+import { createZip, listZip, loadSigningIdentity, readZipEntry, shortCode, signManifest } from "../packages/pass/dist/index.js";
 
 const DEMO = "apps/vouchguard/public/demo/vouch-demo.pkpass";
 const PASS_DIR = "apps/console/public/pass";
@@ -60,29 +60,44 @@ try {
  * five front fields. `check-pass-assets` asserts the result — the archive must carry these five labels and these three colours — so this block
  * cannot drift away from `packages/pass/src/apple.ts`, which is what a freshly built pass gets.
  */
-const CERTIFICATE = {
-  foregroundColor: "rgb(18,17,15)",
-  backgroundColor: "rgb(244,241,234)",
-  labelColor: "rgb(194,65,12)",
+/**
+ * The lander mock is the spec (#pass-mock, operator-approved 2026-12-03): teal band art over a white card, `#101322` ink, the `ACTIVE` pill drawn
+ * into the band. The certificate palette is retired.
+ */
+const MOCK = {
+  foregroundColor: "rgb(16,19,34)",
+  backgroundColor: "rgb(255,255,255)",
+  labelColor: "rgb(26,95,122)",
 };
 
-/** The front of the pass: five fields, and the operator's own reason is that Wallet's rendered size cannot hold more. */
-function certificateFields(carried) {
+/**
+ * The mock's field map: the agent is the hero, then one unit per field — per purchase, window, expiry — then the principal and the short verify
+ * code. `remaining today` is deliberately absent; the live pass (#719) is what makes that number true, and a dash on the face is not the same thing
+ * as a real figure.
+ */
+function mockFields(carried) {
   const value = (key, fallback) => carried.find((f) => f.key === key)?.value ?? fallback;
+  const byLabel = (label, fallback) => carried.find((f) => f.label === label)?.value ?? fallback;
+  const limit = value("limit", byLabel("UP TO", "$2.00"));
   const principal = value("principal", "Northwind Ltd");
-  const limit = value("limit", "$2.00");
+  const expires = value("expires", "26 Dec 2026");
   const serialValue = value("serial", "");
-  const expires = value("expires", "");
+  // The same function the page and the renderer use, so the card's short code cannot be a different code.
+  const short = shortCode(serialValue).replace(/^vch-/, "");
   return {
-    headerFields: [{ key: "principal", label: "PRINCIPAL", value: principal }],
-    primaryFields: [{ key: "limit", label: "UP TO", value: limit }],
+    headerFields: [],
+    primaryFields: [
+      { key: "agent", label: "AGENT", value: "GROK BOT" },
+      { key: "via", label: "", value: "via Grok · research" },
+    ],
     secondaryFields: [
-      { key: "percall", label: "PER CALL", value: limit },
+      { key: "percall", label: "PER PURCHASE", value: limit },
+      { key: "window", label: "WINDOW", value: "$20.00 / 24h" },
       { key: "expires", label: "EXPIRES", value: expires },
     ],
     auxiliaryFields: [
-      { key: "remaining", label: "REMAINING TODAY", value: "not tracked" },
-      { key: "serial", label: "SERIAL", value: serialValue },
+      { key: "principal", label: "PRINCIPAL", value: principal },
+      { key: "verify", label: "VERIFY", value: `paystage.xyz/m/${short}` },
     ],
   };
 }
@@ -96,7 +111,7 @@ try {
     ...(block.secondaryFields ?? []),
     ...(block.auxiliaryFields ?? []),
   ];
-  const fields = certificateFields(carried);
+  const fields = mockFields(carried);
   const back = (block.backFields ?? []).filter((f) => f.key !== "window");
   if (!back.some((f) => f.key === "liveness-plan")) {
     back.push({
@@ -105,7 +120,7 @@ try {
       value: "A live pass: this face would update within a minute of a spend or a revocation. Until then the verification link is the live view.",
     });
   }
-  const next = { ...parsed, ...CERTIFICATE };
+  const next = { ...parsed, ...MOCK };
   for (const style of ["generic", "posterGeneric"]) {
     if (!parsed[style]) continue;
     next[style] = { ...parsed[style], ...fields, backFields: back };

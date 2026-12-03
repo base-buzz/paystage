@@ -139,23 +139,28 @@ if (existsSync(logoPath)) {
  * colours and five labels, asserted, so the drift is a red check instead of a screenshot argument.
  */
 const ARCHIVE = "apps/vouchguard/public/demo/vouch-demo.pkpass";
-const FRONT_LABELS = ["PRINCIPAL", "UP TO", "PER CALL", "EXPIRES", "REMAINING TODAY", "SERIAL"];
-const CERT_COLOURS = { backgroundColor: "rgb(244,241,234)", foregroundColor: "rgb(18,17,15)", labelColor: "rgb(194,65,12)" };
+/**
+ * The mock's field map (#pass-mock, approved 2026-12-03): the agent is the hero, then one unit per field, then principal and short verify code.
+ * `remaining today` is deliberately not on the list — the live pass (#719) is what makes that number true.
+ */
+const FRONT_LABELS = ["AGENT", "PER PURCHASE", "WINDOW", "EXPIRES", "PRINCIPAL", "VERIFY"];
+const CARD_COLOURS = { backgroundColor: "rgb(255,255,255)", foregroundColor: "rgb(16,19,34)", labelColor: "rgb(26,95,122)" };
 if (existsSync(ARCHIVE)) {
   try {
     const { readZipEntry } = await import("../packages/pass/dist/index.js");
     const json = JSON.parse(readZipEntry(readFileSync(ARCHIVE), "pass.json").toString("utf8"));
-    for (const [key, want] of Object.entries(CERT_COLOURS)) {
-      if (json[key] !== want) problems.push(`${ARCHIVE}: ${key} is ${json[key] ?? "absent"}, the certificate face is ${want}`);
+    for (const [key, want] of Object.entries(CARD_COLOURS)) {
+      if (json[key] !== want) problems.push(`${ARCHIVE}: ${key} is ${json[key] ?? "absent"}, the card face is ${want}`);
     }
     const block = json.generic ?? {};
-    const labels = ["headerFields", "primaryFields", "secondaryFields", "auxiliaryFields"]
-      .flatMap((group) => (block[group] ?? []).map((f) => f.label));
+    const labels = ["primaryFields", "secondaryFields", "auxiliaryFields"]
+      .flatMap((group) => (block[group] ?? []).map((f) => f.label))
+      .filter(Boolean);
     for (const want of FRONT_LABELS) {
       if (!labels.includes(want)) problems.push(`${ARCHIVE}: the front is missing the "${want}" field`);
     }
     if (labels.length > FRONT_LABELS.length) {
-      problems.push(`${ARCHIVE}: the front carries ${labels.length} fields, the approved face is ${FRONT_LABELS.length}`);
+      problems.push(`${ARCHIVE}: the front carries ${labels.length} labelled fields, the approved card is ${FRONT_LABELS.length}`);
     }
   } catch (error) {
     problems.push(`${ARCHIVE}: cannot read pass.json — ${error instanceof Error ? error.message : String(error)}`);

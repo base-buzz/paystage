@@ -52,5 +52,14 @@
   "accent": "#C2410C",
   "rule": "#D9D3C6",
   "qrPaper": "#FFFFFF"
+ },
+ "card": {
+  "_note": "The lander mock is the spec (operator-approved 2026-12-03). The header, body and ink were grepped from https://vouchguard.app/ on 2026-12-03 (#1A5F7A x8, #FFFFFF, #101322); the pill #EDF2F5 was measured from the rendered mock rather than found in the markup, so it is the one value here I could not confirm from source. The certificate block above is retired — kept only so the retired direction is legible in the file.",
+  "header": "#1A5F7A",
+  "body": "#FFFFFF",
+  "ink": "#101322",
+  "pill": "#EDF2F5",
+  "muted": "#5B6472",
+  "meter": "#EDF2F5"
  }
 }
