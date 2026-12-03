@@ -77,8 +77,15 @@ if (args.includes("--release")) {
    * expires, `check-merge-window` names a stale one on the board, and `pre-push` treats expired as free.
    */
   const me = holder();
-  if (window.holder !== me) {
-    console.log(`merge-window: held by ${window.holder}; only its holder may release it (it expires on its own)`);
+  /**
+   * Accept **both spellings** of the holder (`holder` and `owner`) — the marker this tool writes carries both, and a marker written before
+   * that fix (or by the Master) carries `owner` alone. On 2026-12-03 a window sat stale for 37 minutes because its own opener could not
+   * release it: the reader accepted `owner`, the releaser compared `holder` and saw `undefined`. A lock its opener cannot release is the
+   * same defect as a guard that refuses honest writes.
+   */
+  const foundingHolder = window.holder ?? window.owner ?? window.session ?? window.by;
+  if (foundingHolder !== me) {
+    console.log(`merge-window: held by ${foundingHolder ?? "an unknown session"}; only its holder may release it (it expires on its own)`);
     process.exit(10);
   }
   unlinkSync(FILE);
@@ -91,7 +98,7 @@ if (args.includes("--acquire")) {
   const minutes = Number(args[index + 1]) || DEFAULT_MINUTES;
   const window = read();
   const me = holder();
-  if (alive(window) && window.holder !== me) {
+  if (alive(window) && (window.holder ?? window.owner ?? window.session ?? window.by) !== me) {
     console.log(`merge-window: held by ${window.holder} until ${window.expiresAt} — gate after it clears, or steal it with --force`);
     process.exit(10);
   }
