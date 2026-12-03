@@ -252,6 +252,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #666: the judicial-auction normaliser is pinned to saved PVP responses; no test may hit the portal. */
   runFast("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], ROOT);
+  /* #678: the seed classifier is the thing that decides what gets filed. Its fixtures pin the two failure
+     modes (resale forbidden, personal data) and the "unknown resale can never be filed" rule, offline. */
+  runFast("test scripts/harvest-seeds", "node", ["--test", "scripts/harvest-seeds.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).

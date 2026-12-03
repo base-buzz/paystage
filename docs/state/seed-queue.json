@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 1,
+  "note": "Scored seed candidates for #678. A candidate is filed only when access is public, resale is open (a sentence read, not assumed), the data is not personal and the source states a size above the floor. `unknown` resale is a first-class answer and cannot be filed.",
+  "generatedAt": "2026-12-03T15:17:14.768Z",
+  "harvest": {
+    "method": "fetch each candidate's own access/licence/size pages; extract the exact sentence, URL and read date; score on the goldmines axes; classify one failure per unfiled candidate",
+    "readAt": "2026-12-03",
+    "minimums": {
+      "records": 1000,
+      "bytes": 1000000
+    },
+    "failures": [
+      "resale forbidden",
+      "personal data",
+      "no access route",
+      "too small",
+      "unclear"
+    ],
+    "errors": []
+  },
+  "candidates": [
+    {
+      "id": "gleif-lei",
+      "name": "GLEIF Global LEI Index / Golden Copy",
+      "what": "Legal Entity Identifier reference data and parent/child relationship records for every legal entity in the Global LEI System.",
+      "access": {
+        "route": "public JSON API and daily bulk files",
+        "method": "GET",
+        "url": "https://api.gleif.org/api/v1/lei-records",
+        "bulkUrl": "https://www.gleif.org/en/lei-data/gleif-golden-copy/download-the-golden-copy",
+        "reached": "plain HTTPS GET returned 200 with no key and no login",
+        "published": true,
+        "requiresKey": false,
+        "requiresLogin": false,
+        "readAt": "2026-12-03",
+        "evidence": {
+          "quote": "The GLEIF API gives developers access to the full LEI Data search engine functionality, including filters, full-text and single-field searches of legal entity and ownership data, and “fuzzy” matching of relevant data fields such as names and addresses.",
+          "url": "https://www.gleif.org/en/lei-data/gleif-api",
+          "readAt": "2026-12-03"
+        }
+      },
+      "resale": {
+        "status": "open",
+        "kind": "grant",
+        "sentence": "The data on GLEIF’s website is provided under a Creative Commons (CC0) license.",
+        "sourceUrl": "https://www.gleif.org/en/about/open-data",
+        "readAt": "2026-12-03",
+        "licence": "CC0 1.0"
+      },
+      "size": {
+        "records": 3515675,
+        "bytes": null,
+        "asStated": "pagination.total = 3515675 at 2026-12-03",
+        "sourceUrl": "https://api.gleif.org/api/v1/lei-records?page%5Bsize%5D=1",
+        "readAt": "2026-12-03"
+      },
+      "whyPay": {
+        "line": "An agent about to pay a legal entity needs name → LEI → parent at the decision point; GLEIF publishes a fuzzy-match index but not a normalised, dated answer per payment.",
+        "evidence": {
+          "quote": "For example, using the GLEIF API, you can search for LEIs via entity names, find LEIs by BIC code or investigate corporate structures (search for parent and child relationships).",
+          "url": "https://www.gleif.org/en/lei-data/gleif-api",
+          "readAt": "2026-12-03"
+        }
+      },
+      "personalData": {
+        "present": false,
+        "classification": "none",
+        "note": "the index is legal-entity reference data only: \"clear and unique identification of legal entities participating in financial transactions\"",
+        "evidence": {
+          "quote": "clear and unique identification of legal entities participating in financial transactions",
+          "url": "https://www.gleif.org/en/about/open-data",
+          "readAt": "2026-12-03"
+        }
+      },
+      "signals": {
+        "formats": [
+          "json",
+          "csv",
+          "xml"
+        ],
+        "ageDays": 1,
+        "datastore": true,
+        "licence": "CC0 1.0",
+        "freshnessBasis": "GLEIF issues three sets of Golden Copy Files daily."
+      },
+      "notes": "No key, no login, no captcha. The Golden Copy is CSV/XML; the API answers JSON and is based on it.",
+      "score": {
+        "usefulness": 3,
+        "freshness": 3,
+        "cost": 3,
+        "licence": 3,
+        "total": 12,
+        "formats": [
+          "json",
+          "csv",
+          "xml"
+        ]
+      },
+      "filed": true,
+      "failure": null,
+      "failures": [],
+      "decision": {
+        "reason": "filed: resale is open (\"The data on GLEIF’s website is provided under a Creative Commons (CC0) license.\") and the source states 3,515,675 records over a public access route"
+      }
+    },
+    {
+      "id": "doc-campsites-nz",
+      "name": "DOC Campsites (New Zealand Department of Conservation)",
+      "what": "Location and facility records for DOC-managed campsites, published as CSV/GeoJSON and an ArcGIS feature service.",
+      "access": {
+        "route": "CKAN datastore API and direct CSV/GeoJSON downloads",
+        "method": "GET",
+        "url": "https://catalogue.data.govt.nz/dataset/doc-campsites4",
+        "csvUrl": "https://doc-deptconservation.opendata.arcgis.com/api/download/v1/items/c3a9b585768347e1aaee0a86c7c623f0/csv?layers=0",
+        "reached": "plain HTTPS GET returned 200 with no key and no login",
+        "published": true,
+        "requiresKey": false,
+        "requiresLogin": false,
+        "readAt": "2026-12-03",
+        "evidence": {
+          "quote": "This dataset contains DOC-managed campsites. If you intend to stay at a campsite, please check with your local DOC office or visit the DOC website before departing to confirm that it is available and not subject to a temporary or permanent closure. Please note that some campsites require advance booking. Contact your local DOC office or visit the DOC website for more information. This dataset is refreshed weekly and reflects the content available on the DOC website. DOC Booking Site: https://www.doc.govt.nz/parks-and-recreation/places-to-go/online-bookings/ Detailed characteristics for each campsite are stored in the CharName and CharValue fields within the attribute table. Each CharName field contains the name of a characteristic, while the corresponding CharValue field contains the value associated with that characteristic. Disclaimers 1. While all care and diligence has been used in collecting, processing, analysing, and extracting data and information in this database, DOC makes no express or implied warranties as to the accuracy or completeness of the data or information, nor its suitability for any purpose. Errors are inevitably part of any database, and can arise by a number of means, from errors during field data collection, to errors during data entry. 2. DOC makes no warranties or representations as to possible infringement upon copyrights or other intellectual property rights of others in the data or information. 3. DOC will not accept liability for any direct, indirect, special or consequential damages, losses or expenses howsoever arising and relating to use, or lack of use, of the data or information supplied. Guidelines for Use of the Information 4. We recommend that users exercise their own skill and care. Care should be taken in deriving conclusions from any data or information supplied. 5. We recommend that users carefully evaluate the accuracy, currency, completeness, and relevance of the material for their purposes. Any use of the data or information supplied should state when the data or information was acquired and that it may now be out-of-date. Copyright Obligations 6. All proprietary rights to the intellectual property in the data or information remain with the Crown as its sole property. 7. Modification of the data and information or the addition of the information does not confer copyright or any other form of property of the original material to a user. 8. This information resource may be passed onto another party, in either hard copy or electronic form. If a user does this, then it is recommended that they also supply this metadata record with the information resource. 9. All maps or reports that are derived from the data or information must acknowledge the Crown copyright, per: Creative Commons Attribution 4.0 International You may use this work for commercial purposes. You must attribute the creator in your own works. Please note that neither the Department of Conservation emblem nor the New Zealand Government logo may be used in any way which infringes any provision of the Flags, Emblems, and Names Protection Act 1981 or would infringe such provision if the relevant use occurred within New Zealand. Attribution to the Department of Conservation should be in written form and not by reproduction of the Department of Conservation emblem or New Zealand Government logo.",
+          "url": "https://catalogue.data.govt.nz/dataset/doc-campsites4",
+          "readAt": "2026-12-03"
+        }
+      },
+      "resale": {
+        "status": "open",
+        "kind": "grant",
+        "sentence": "Share — copy and redistribute the material in any medium or format for any purpose, even commercially.",
+        "sourceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "readAt": "2026-12-03",
+        "licence": "Creative Commons Attribution 4.0 International",
+        "declaredAt": "https://catalogue.data.govt.nz/dataset/doc-campsites4"
+      },
+      "size": {
+        "records": 328,
+        "bytes": null,
+        "asStated": "datastore_search total = 328 at 2026-12-03",
+        "sourceUrl": "https://catalogue.data.govt.nz/api/3/action/datastore_search?resource_id=284993f7-286f-4e4d-bd78-b51e9051065a&limit=0",
+        "readAt": "2026-12-03"
+      },
+      "whyPay": {
+        "line": "Availability-shaped travel data an agent could book against; the dataset is a facility list, not a dated availability feed.",
+        "evidence": {
+          "quote": "This dataset contains DOC-managed campsites. If you intend to stay at a campsite, please check with your local DOC office or visit the DOC website before departing to confirm that it is available and not subject to a temporary or permanent closure. Please note that some campsites require advance booking. Contact your local DOC office or visit the DOC website for more information. This dataset is refreshed weekly and reflects the content available on the DOC website. DOC Booking Site: https://www.doc.govt.nz/parks-and-recreation/places-to-go/online-bookings/ Detailed characteristics for each campsite are stored in the CharName and CharValue fields within the attribute table. Each CharName field contains the name of a characteristic, while the corresponding CharValue field contains the value associated with that characteristic. Disclaimers 1. While all care and diligence has been used in collecting, processing, analysing, and extracting data and information in this database, DOC makes no express or implied warranties as to the accuracy or completeness of the data or information, nor its suitability for any purpose. Errors are inevitably part of any database, and can arise by a number of means, from errors during field data collection, to errors during data entry. 2. DOC makes no warranties or representations as to possible infringement upon copyrights or other intellectual property rights of others in the data or information. 3. DOC will not accept liability for any direct, indirect, special or consequential damages, losses or expenses howsoever arising and relating to use, or lack of use, of the data or information supplied. Guidelines for Use of the Information 4. We recommend that users exercise their own skill and care. Care should be taken in deriving conclusions from any data or information supplied. 5. We recommend that users carefully evaluate the accuracy, currency, completeness, and relevance of the material for their purposes. Any use of the data or information supplied should state when the data or information was acquired and that it may now be out-of-date. Copyright Obligations 6. All proprietary rights to the intellectual property in the data or information remain with the Crown as its sole property. 7. Modification of the data and information or the addition of the information does not confer copyright or any other form of property of the original material to a user. 8. This information resource may be passed onto another party, in either hard copy or electronic form. If a user does this, then it is recommended that they also supply this metadata record with the information resource. 9. All maps or reports that are derived from the data or information must acknowledge the Crown copyright, per: Creative Commons Attribution 4.0 International You may use this work for commercial purposes. You must attribute the creator in your own works. Please note that neither the Department of Conservation emblem nor the New Zealand Government logo may be used in any way which infringes any provision of the Flags, Emblems, and Names Protection Act 1981 or would infringe such provision if the relevant use occurred within New Zealand. Attribution to the Department of Conservation should be in written form and not by reproduction of the Department of Conservation emblem or New Zealand Government logo.",
+          "url": "https://catalogue.data.govt.nz/dataset/doc-campsites4",
+          "readAt": "2026-12-03"
+        }
+      },
+      "personalData": {
+        "present": false,
+        "classification": "none",
+        "note": "campsite facility records, not people",
+        "evidence": {
+          "quote": "This dataset contains DOC-managed campsites. If you intend to stay at a campsite, please check with your local DOC office or visit the DOC website before departing to confirm that it is available and not subject to a temporary or permanent closure. Please note that some campsites require advance booking. Contact your local DOC office or visit the DOC website for more information. This dataset is refreshed weekly and reflects the content available on the DOC website. DOC Booking Site: https://www.doc.govt.nz/parks-and-recreation/places-to-go/online-bookings/ Detailed characteristics for each campsite are stored in the CharName and CharValue fields within the attribute table. Each CharName field contains the name of a characteristic, while the corresponding CharValue field contains the value associated with that characteristic. Disclaimers 1. While all care and diligence has been used in collecting, processing, analysing, and extracting data and information in this database, DOC makes no express or implied warranties as to the accuracy or completeness of the data or information, nor its suitability for any purpose. Errors are inevitably part of any database, and can arise by a number of means, from errors during field data collection, to errors during data entry. 2. DOC makes no warranties or representations as to possible infringement upon copyrights or other intellectual property rights of others in the data or information. 3. DOC will not accept liability for any direct, indirect, special or consequential damages, losses or expenses howsoever arising and relating to use, or lack of use, of the data or information supplied. Guidelines for Use of the Information 4. We recommend that users exercise their own skill and care. Care should be taken in deriving conclusions from any data or information supplied. 5. We recommend that users carefully evaluate the accuracy, currency, completeness, and relevance of the material for their purposes. Any use of the data or information supplied should state when the data or information was acquired and that it may now be out-of-date. Copyright Obligations 6. All proprietary rights to the intellectual property in the data or information remain with the Crown as its sole property. 7. Modification of the data and information or the addition of the information does not confer copyright or any other form of property of the original material to a user. 8. This information resource may be passed onto another party, in either hard copy or electronic form. If a user does this, then it is recommended that they also supply this metadata record with the information resource. 9. All maps or reports that are derived from the data or information must acknowledge the Crown copyright, per: Creative Commons Attribution 4.0 International You may use this work for commercial purposes. You must attribute the creator in your own works. Please note that neither the Department of Conservation emblem nor the New Zealand Government logo may be used in any way which infringes any provision of the Flags, Emblems, and Names Protection Act 1981 or would infringe such provision if the relevant use occurred within New Zealand. Attribution to the Department of Conservation should be in written form and not by reproduction of the Department of Conservation emblem or New Zealand Government logo.",
+          "url": "https://catalogue.data.govt.nz/dataset/doc-campsites4",
+          "readAt": "2026-12-03"
+        }
+      },
+      "signals": {
+        "formats": [
+          "csv",
+          "geojson",
+          "kml",
+          "xlsx"
+        ],
+        "ageDays": 0.552121863425926,
+        "datastore": true,
+        "licence": "CC-BY-4.0"
+      },
+      "notes": "The licence and access are clean; the sample is the reason it is not a build. Scored as a filter, not a verdict.",
+      "score": {
+        "usefulness": 3,
+        "freshness": 3,
+        "cost": 3,
+        "licence": 3,
+        "total": 12,
+        "formats": [
+          "csv",
+          "geojson",
+          "xlsx"
+        ]
+      },
+      "filed": false,
+      "failure": "too small",
+      "failures": [
+        "too small"
+      ],
+      "decision": {
+        "reason": "too small: the source states 328 records, below the 1,000-record / 1,000,000-byte floor"
+      }
+    },
+    {
+      "id": "mbie-companies-bulk",
+      "name": "MBIE Companies Office bulk data (Companies Register + related entity files)",
+      "what": "Monthly CSV snapshot of most public information on New Zealand registered entities and Financial Service Providers, updated from the Companies Register.",
+      "access": {
+        "route": "gated agreement: request Authorised Person access, then download from a Box.com folder",
+        "method": "GET after approval",
+        "url": "https://www.bat.companiesoffice.govt.nz/data-services/ways-to-get-our-data/bulk-data-access-agreement/",
+        "reached": "the route is published, but the files are not reachable without an approved Authorised Person",
+        "published": true,
+        "requiresKey": false,
+        "requiresLogin": true,
+        "requiresApproval": true,
+        "readAt": "2026-12-03",
+        "evidence": {
+          "quote": "These files are updated monthly and are available to download for free from our Box.com folders once an Authorised Persons access is approved.",
+          "url": "https://www.bat.companiesoffice.govt.nz/data-services/ways-to-get-our-data/bulk-data-access-agreement/",
+          "readAt": "2026-12-03"
+        }
+      },
+      "resale": {
+        "status": "restricted",
+        "kind": "prohibition",
+        "sentence": "not use Bulk Data for direct marketing purposes or the creation of direct marketing lists for on-sale to other parties.",
+        "sourceUrl": "https://www.bat.companiesoffice.govt.nz/data-services/ways-to-get-our-data/bulk-data-access-agreement/",
+        "readAt": "2026-12-03",
+        "licence": "Bulk Data Access Agreement (free access, on-sale restricted)"
+      },
+      "size": {
+        "records": 752292,
+        "bytes": null,
+        "asStated": "752,292 registered companies at 30 September 2026",
+        "sourceUrl": "https://www.companiesoffice.govt.nz/insights-and-articles/latest-company-statistics/",
+        "readAt": "2026-12-03",
+        "note": "record count is the Companies Register subset (752,292 at 30 September 2026); the bulk set also carries other entity types and no combined count is published"
+      },
+      "whyPay": {
+        "line": "An agent onboarding or paying an NZ company needs a current entity record and its directors; the raw monthly CSV requires a join and a normalise step that a per-call endpoint can sell.",
+        "evidence": {
+          "quote": "Bulk data is a monthly snapshot of most of the publicly available information on the Companies Register contained in a series of CSV files.",
+          "url": "https://www.companiesoffice.govt.nz/data-services/ways-to-get-our-data/",
+          "readAt": "2026-12-03"
+        }
+      },
+      "personalData": {
+        "present": true,
+        "classification": "manageable",
+        "note": "director names are public-register data; the licence basis forbids adding addresses, emails or birth dates, so the field allowlist, not the source, is the control",
+        "evidence": {
+          "quote": "in accordance with the Privacy Act 2020 and any other relevant legislation",
+          "url": "https://www.bat.companiesoffice.govt.nz/data-services/ways-to-get-our-data/bulk-data-access-agreement/",
+          "readAt": "2026-12-03"
+        }
+      },
+      "signals": {
+        "formats": [
+          "csv"
+        ],
+        "ageDays": 30,
+        "datastore": false,
+        "licence": "Bulk Data Access Agreement (free access, on-sale restricted)",
+        "freshnessBasis": "Bulk data is a monthly snapshot of most of the publicly available information on the Companies Register contained in a series of CSV files."
+      },
+      "notes": "The row's open question is the resale of a derived record: the bulk agreement forbids on-sale of the data and direct-marketing lists. Not filed until that is answered in writing.",
+      "score": {
+        "usefulness": 2,
+        "freshness": 3,
+        "cost": 2,
+        "licence": 1,
+        "total": 8,
+        "formats": [
+          "csv"
+        ]
+      },
+      "filed": false,
+      "failure": "resale forbidden",
+      "failures": [
+        "resale forbidden"
+      ],
+      "decision": {
+        "reason": "resale forbidden: the binding terms say \"not use Bulk Data for direct marketing purposes or the creation of direct marketing lists for on-sale to other parties.\" (https://www.bat.companiesoffice.govt.nz/data-services/ways-to-get-our-data/bulk-data-access-agreement/, read 2026-12-03)"
+      }
+    },
+    {
+      "id": "it-pvp-milano",
+      "name": "Portale delle Vendite Pubbliche — Tribunale di Milano judicial auctions",
+      "what": "Public judicial-auction lots (property, base price, sale date, attachments, prior sales) for one Italian court, served as JSON by the Ministry of Justice portal.",
+      "access": {
+        "route": "public JSON search + detail endpoints on the PVP portal (Angular front end, plain JSON roots)",
+        "method": "POST (search) / GET (detail)",
+        "url": "https://pvp.giustizia.it/ric-496b258c-986a1b71/ric-ms/ricerca/vendite",
+        "detailUrl": "https://pvp.giustizia.it/ve-3f723b85-986a1b71/ve-ms/vendite/4629682",
+        "reached": "plain HTTPS POST returned 200 with no key, no cookie and no login",
+        "published": true,
+        "requiresKey": false,
+        "requiresLogin": false,
+        "readAt": "2026-12-03",
+        "evidence": {
+          "quote": "Operazione effettuata con successo",
+          "url": "https://pvp.giustizia.it/ric-496b258c-986a1b71/ric-ms/ricerca/vendite",
+          "readAt": "2026-12-03"
+        }
+      },
+      "resale": {
+        "status": "unknown",
+        "kind": "absence",
+        "sentence": null,
+        "sourcesRead": [
+          "https://pvp.giustizia.it/pvp/",
+          "https://pvp.giustizia.it/pvp/it/amministrazione.page",
+          "https://pvp.giustizia.it/pvp/it/guida.page",
+          "https://pvp.giustizia.it/pvp/it/consent_cookie.page",
+          "https://pvp.giustizia.it/pvp/it/normativa.page"
+        ],
+        "readAt": "2026-12-03",
+        "note": "no reuse licence, attribution line or terms-of-use statement was found on any PVP page read this run; the only published statement is the privacy notice",
+        "licence": null
+      },
+      "size": {
+        "records": 9263,
+        "bytes": null,
+        "asStated": "body.totalElements = 9263 at 2026-12-03",
+        "sourceUrl": "https://pvp.giustizia.it/ric-496b258c-986a1b71/ric-ms/ricerca/vendite",
+        "readAt": "2026-12-03"
+      },
+      "whyPay": {
+        "line": "A bidder's agent needs the lot, base price, sale date and prior-sale history in one record; the portal publishes raw JSON pages, not a normalised per-lot feed.",
+        "evidence": {
+          "kind": "fields",
+          "quote": "impoBaseAsta, dataVendita, lotto and datiDeposito are returned per sale",
+          "url": "https://pvp.giustizia.it/ve-3f723b85-986a1b71/ve-ms/vendite/4629682",
+          "readAt": "2026-12-03"
+        }
+      },
+      "personalData": {
+        "present": true,
+        "classification": "fails",
+        "note": "the sale detail returns a soggetti array with nome, cognome, cf, email, cellulare, and the court PDFs name debtors; publication is not redistribution",
+        "fields": [
+          "nome",
+          "cognome",
+          "cf",
+          "email",
+          "cellulare"
+        ],
+        "evidence": {
+          "quote": "Il Trattamento dei dati personali contenuti nel Portale delle Vendite Pubbliche del Ministero della Giustizia &egrave; effettuato secondo le disposizioni di cui al Regolamento (UE) 2016/679 del Parlamento europeo e del Consiglio del 27 aprile 2016 ed al d.",
+          "url": "https://pvp.giustizia.it/pvp/it/consent_cookie.page",
+          "readAt": "2026-12-03"
+        }
+      },
+      "signals": {
+        "formats": [
+          "json",
+          "pdf"
+        ],
+        "ageDays": 1,
+        "datastore": true,
+        "licence": ""
+      },
+      "notes": "Personal data is the failure, not a feature: the existing normaliser strips the soggetti block, but the source's reuse basis is still unpublished.",
+      "score": {
+        "usefulness": 2,
+        "freshness": 3,
+        "cost": 3,
+        "licence": 0,
+        "total": 8,
+        "formats": [
+          "json"
+        ]
+      },
+      "filed": false,
+      "failure": "personal data",
+      "failures": [
+        "personal data",
+        "unclear"
+      ],
+      "decision": {
+        "reason": "personal data: the sale detail returns a soggetti array with nome, cognome, cf, email, cellulare, and the court PDFs name debtors; publication is not redistribution"
+      }
+    }
+  ],
+  "scorecard": [
+    {
+      "id": "gleif-lei",
+      "name": "GLEIF Global LEI Index / Golden Copy",
+      "filed": true,
+      "failure": null,
+      "score": 12,
+      "reason": "filed: resale is open (\"The data on GLEIF’s website is provided under a Creative Commons (CC0) license.\") and the source states 3,515,675 records over a public access route"
+    },
+    {
+      "id": "doc-campsites-nz",
+      "name": "DOC Campsites (New Zealand Department of Conservation)",
+      "filed": false,
+      "failure": "too small",
+      "score": 12,
+      "reason": "too small: the source states 328 records, below the 1,000-record / 1,000,000-byte floor"
+    },
+    {
+      "id": "mbie-companies-bulk",
+      "name": "MBIE Companies Office bulk data (Companies Register + related entity files)",
+      "filed": false,
+      "failure": "resale forbidden",
+      "score": 8,
+      "reason": "resale forbidden: the binding terms say \"not use Bulk Data for direct marketing purposes or the creation of direct marketing lists for on-sale to other parties.\" (https://www.bat.companiesoffice.govt.nz/data-services/ways-to-get-our-data/bulk-data-access-agreement/, read 2026-12-03)"
+    },
+    {
+      "id": "it-pvp-milano",
+      "name": "Portale delle Vendite Pubbliche — Tribunale di Milano judicial auctions",
+      "filed": false,
+      "failure": "personal data",
+      "score": 8,
+      "reason": "personal data: the sale detail returns a soggetti array with nome, cognome, cf, email, cellulare, and the court PDFs name debtors; publication is not redistribution"
+    }
+  ],
+  "summary": {
+    "candidates": 4,
+    "filed": 1,
+    "unfiled": 3,
+    "failures": {
+      "resale forbidden": 1,
+      "personal data": 1,
+      "no access route": 0,
+      "too small": 1,
+      "unclear": 0
+    }
+  },
+  "discovery": [
+    {
+      "title": "Register of Fully Registered Social Workers",
+      "catalogue": "https://catalogue.data.govt.nz",
+      "url": "https://catalogue.data.govt.nz/dataset/https-my-swrb-govt-nz-_web-public-public-register-aspx",
+      "licence": "Other licensing (check with source agency)",
+      "caution": "unscored: access, resale and personal-data status have not been read; a register of people is a candidate to reject, not to file",
+      "status": "unscored — a human (or the next run) decides whether it enters the registry"
+    },
+    {
+      "title": "Exporters register",
+      "catalogue": "https://catalogue.data.govt.nz",
+      "url": "https://catalogue.data.govt.nz/dataset/exporters-register",
+      "licence": "Creative Commons Attribution 3.0 New Zealand",
+      "caution": "unscored: access, resale and personal-data status have not been read; a register of people is a candidate to reject, not to file",
+      "status": "unscored — a human (or the next run) decides whether it enters the registry"
+    },
+    {
+      "title": "Teachers Register",
+      "catalogue": "https://catalogue.data.govt.nz",
+      "url": "https://catalogue.data.govt.nz/dataset/teachers-register",
+      "licence": "Other licensing (check with source agency)",
+      "caution": "unscored: access, resale and personal-data status have not been read; a register of people is a candidate to reject, not to file",
+      "status": "unscored — a human (or the next run) decides whether it enters the registry"
+    },
+    {
+      "title": "Memorials register",
+      "catalogue": "https://catalogue.data.govt.nz",
+      "url": "https://catalogue.data.govt.nz/dataset/memorials-register",
+      "licence": "Other licensing (check with source agency)",
+      "caution": "unscored: access, resale and personal-data status have not been read; a register of people is a candidate to reject, not to file",
+      "status": "unscored — a human (or the next run) decides whether it enters the registry"
+    },
+    {
+      "title": "MPI devices register",
+      "catalogue": "https://catalogue.data.govt.nz",
+      "url": "https://catalogue.data.govt.nz/dataset/mpi-devices-register",
+      "licence": "Creative Commons Attribution 3.0 New Zealand",
+      "caution": "unscored: access, resale and personal-data status have not been read; a register of people is a candidate to reject, not to file",
+      "status": "unscored — a human (or the next run) decides whether it enters the registry"
+    }
+  ]
+}
