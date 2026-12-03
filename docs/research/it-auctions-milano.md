@@ -55,9 +55,10 @@ The top-level file also carries `metadata.licence` (see below), `attribution`,
 Traceability at the snapshot:
 
 - **459/459** records have a dated `source.detailUrl`.
-- **459/459** have a dated `document`; **303** are the `AVEND` avviso di vendita,
-  **156** fall back to the sale's `ORDIN` (ordinanza) because no avviso was
-  attached to that sale.
+- **459/459** have a dated `document`; **338** of those are the avviso di
+  vendita (264 filed under `AVEND`, 74 filed under `ORDIN` with "avviso" in the
+  filename), **121** fall back to the ordinanza or another document because no
+  avviso was attached to that sale.
 - **148/459** are real-estate lots with cadastral identity (the rest are mobili
   or lacked cadastral data in the source); **459/459** have an address.
 - The document `publishedAt` is PVP's `dataDiPubblicazione` for the sale. The

@@ -129,7 +129,10 @@ function documentsFrom(sale) {
       filename: text(allegato.nomeFile),
       url: attachmentUrl(allegato.linkAllegato),
       publishedAt,
-      saleNotice: text(allegato.codiceTipoAllegato) === "AVEND",
+      // Several courts file the avviso under ORDIN/ALTRO; the filename is the reliable signal.
+      saleNotice:
+        text(allegato.codiceTipoAllegato) === "AVEND" ||
+        /avviso/i.test(`${text(allegato.nomeFile) ?? ""} ${text(allegato.descrizione) ?? ""}`),
     }))
     .filter((document) => document.url);
 }
@@ -211,7 +214,13 @@ export function normaliseLot(sale, priorSales = [], retrievedAt = null) {
     },
     /** The court document that states the lot/price/date, with the date PVP published it. */
     document: primary
-      ? { kind: primary.kind, url: primary.url, publishedAt: primary.publishedAt }
+      ? {
+          kind: primary.kind,
+          filename: primary.filename,
+          url: primary.url,
+          publishedAt: primary.publishedAt,
+          isSaleNotice: primary.saleNotice,
+        }
       : null,
     documents,
     source: {

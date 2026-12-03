@@ -140,3 +140,11 @@ test("a sale the API returns inside its own prior-sales list is not counted as h
   assert.equal(fixture("prior-2495899").body[0].idVendita, lot.lot.saleId);
   assert.deepEqual(lot.history, []);
 });
+
+test("an avviso filed under ORDIN is still recognised as the sale notice", () => {
+  // Court practice varies: sale 4589134 files "…Avviso di vendita…" under codiceTipoAllegato ORDIN.
+  const lot = normaliseLot(fixture("sale-4589134").body, [], RETRIEVED);
+  assert.equal(lot.document.kind, "ORDIN");
+  assert.equal(lot.document.isSaleNotice, true);
+  assert.match(lot.document.filename, /Avviso di vendita/i);
+});
