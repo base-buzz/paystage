@@ -52,6 +52,16 @@ function backFields(face: PassFace) {
     field("mandate", "MANDATE ID", face.serial),
     field("limits", "LIMITS", `${face.perPayment} per purchase; ${face.windowAmount} ${face.windowLabel}; expires ${face.expiryLabel}`),
     /**
+     * Phase two, stated on the card rather than only in a row (#pass-redesign back): the live pass — `webServiceURL`, device registration,
+     * push updates — is what makes "remaining today" real and revoking visible in a minute. Until it exists, the snapshot caveat below is the
+     * truth, and this line is where a reader learns that it is a plan rather than an omission.
+     */
+    field(
+      "liveness-plan",
+      "WHAT IS COMING",
+      "A live pass: this face would update within a minute of a spend or a revocation. Until then the verification link is the live view.",
+    ),
+    /**
      * The honest sentence about liveness (#503).
      *
      * A `.pkpass` is a **signed snapshot**, and Wallet cannot be told it changed without a web service that pushes an update — which this
@@ -90,9 +100,14 @@ function passJson(mandate: Mandate, face: PassFace, identity: { passTypeIdentifi
     organizationName,
     description: `Vouch spending pass for ${mandate.principal}`,
     logoText: face.vouchedBy,
-    foregroundColor: "rgb(255,255,255)",
-    backgroundColor: "rgb(26,31,113)",
-    labelColor: "rgb(247,182,0)",
+    /**
+     * The certificate palette (#pass-redesign, approved 2026-12-03): paper `#F4F1EA`, ink `#12110F`, one accent — vermilion `#C2410C` — on the
+     * labels. The previous navy/gold pair was the poster look; the operator asked for paper, and these are Apple's own `rgb()` spelling of the
+     * same three tokens the renderer reads, so the drawn art and Wallet's chrome cannot disagree.
+     */
+    foregroundColor: "rgb(18,17,15)",
+    backgroundColor: "rgb(244,241,234)",
+    labelColor: "rgb(194,65,12)",
     /**
      * Two style keys on purpose (#447): `generic` is the face every iOS in the field can draw, and `posterGeneric` is
      * the iOS 27 poster style, which newer devices prefer when both are present. A pass carries one style key, so this
@@ -105,22 +120,33 @@ function passJson(mandate: Mandate, face: PassFace, identity: { passTypeIdentifi
      */
     generic: {
       headerFields: [field("principal", "PRINCIPAL", face.principal)],
+      /**
+       * Five front fields and no more (#pass-redesign): limit, remaining today, per call, expires, serial. At Wallet's rendered size a denser
+       * card is unreadable in a queue — that is the operator's own reason, and it is why `WINDOW` is gone: it is not one of the five, and its
+       * number is already on the back.
+       */
       primaryFields: [field("limit", "UP TO", face.perPayment)],
       secondaryFields: [
-        field("window", "WINDOW", `${face.windowAmount} ${face.windowLabel}`),
+        field("percall", "PER CALL", face.perPayment),
         field("expires", "EXPIRES", face.expiryLabel),
       ],
-      auxiliaryFields: [field("serial", "SERIAL", face.serial)],
+      auxiliaryFields: [
+        field("remaining", "REMAINING TODAY", face.remainingToday ?? "not tracked"),
+        field("serial", "SERIAL", face.serial),
+      ],
       backFields: backFields(face),
     },
     posterGeneric: {
       headerFields: [field("principal", "PRINCIPAL", face.principal)],
       primaryFields: [field("limit", "UP TO", face.perPayment)],
       secondaryFields: [
-        field("window", "WINDOW", `${face.windowAmount} ${face.windowLabel}`),
+        field("percall", "PER CALL", face.perPayment),
         field("expires", "EXPIRES", face.expiryLabel),
       ],
-      auxiliaryFields: [field("serial", "SERIAL", face.serial)],
+      auxiliaryFields: [
+        field("remaining", "REMAINING TODAY", face.remainingToday ?? "not tracked"),
+        field("serial", "SERIAL", face.serial),
+      ],
       backFields: backFields(face),
     },
     barcodes: [

@@ -131,6 +131,39 @@ if (existsSync(logoPath)) {
   }
 }
 
+/**
+ * The archive must carry the approved certificate presentation (#pass-redesign).
+ *
+ * The demo mandate exists only inside its `.pkpass`, so `sign-demo-pass.mjs` edits `pass.json` in place. That makes it the one place the two
+ * could drift: a renderer that draws a certificate while the phone draws navy is exactly the failure this project keeps paying for. Three
+ * colours and five labels, asserted, so the drift is a red check instead of a screenshot argument.
+ */
+const ARCHIVE = "apps/vouchguard/public/demo/vouch-demo.pkpass";
+const FRONT_LABELS = ["PRINCIPAL", "UP TO", "PER CALL", "EXPIRES", "REMAINING TODAY", "SERIAL"];
+const CERT_COLOURS = { backgroundColor: "rgb(244,241,234)", foregroundColor: "rgb(18,17,15)", labelColor: "rgb(194,65,12)" };
+if (existsSync(ARCHIVE)) {
+  try {
+    const { readZipEntry } = await import("../packages/pass/dist/index.js");
+    const json = JSON.parse(readZipEntry(readFileSync(ARCHIVE), "pass.json").toString("utf8"));
+    for (const [key, want] of Object.entries(CERT_COLOURS)) {
+      if (json[key] !== want) problems.push(`${ARCHIVE}: ${key} is ${json[key] ?? "absent"}, the certificate face is ${want}`);
+    }
+    const block = json.generic ?? {};
+    const labels = ["headerFields", "primaryFields", "secondaryFields", "auxiliaryFields"]
+      .flatMap((group) => (block[group] ?? []).map((f) => f.label));
+    for (const want of FRONT_LABELS) {
+      if (!labels.includes(want)) problems.push(`${ARCHIVE}: the front is missing the "${want}" field`);
+    }
+    if (labels.length > FRONT_LABELS.length) {
+      problems.push(`${ARCHIVE}: the front carries ${labels.length} fields, the approved face is ${FRONT_LABELS.length}`);
+    }
+  } catch (error) {
+    problems.push(`${ARCHIVE}: cannot read pass.json — ${error instanceof Error ? error.message : String(error)}`);
+  }
+} else {
+  problems.push(`${ARCHIVE} is missing — the demo pass is a published artefact`);
+}
+
 if (problems.length > 0) {
   console.error(`pass-assets: ${problems.length} problem(s)`);
   for (const p of problems) console.error(`  ${p}`);
