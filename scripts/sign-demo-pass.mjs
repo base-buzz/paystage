@@ -53,6 +53,68 @@ try {
   fail(2, `${DEMO} has no readable pass.json — restore the archive or rebuild it from a mandate`);
 }
 
+/**
+ * The demo mandate lives **only inside the archive**, so its presentation keys are applied here (#pass-redesign, approved 2026-12-03).
+ *
+ * This is the one place the archive's `pass.json` is edited, and it edits only what the operator approved: the certificate palette and the
+ * five front fields. `check-pass-assets` asserts the result — the archive must carry these five labels and these three colours — so this block
+ * cannot drift away from `packages/pass/src/apple.ts`, which is what a freshly built pass gets.
+ */
+const CERTIFICATE = {
+  foregroundColor: "rgb(18,17,15)",
+  backgroundColor: "rgb(244,241,234)",
+  labelColor: "rgb(194,65,12)",
+};
+
+/** The front of the pass: five fields, and the operator's own reason is that Wallet's rendered size cannot hold more. */
+function certificateFields(carried) {
+  const value = (key, fallback) => carried.find((f) => f.key === key)?.value ?? fallback;
+  const principal = value("principal", "Northwind Ltd");
+  const limit = value("limit", "$2.00");
+  const serialValue = value("serial", "");
+  const expires = value("expires", "");
+  return {
+    headerFields: [{ key: "principal", label: "PRINCIPAL", value: principal }],
+    primaryFields: [{ key: "limit", label: "UP TO", value: limit }],
+    secondaryFields: [
+      { key: "percall", label: "PER CALL", value: limit },
+      { key: "expires", label: "EXPIRES", value: expires },
+    ],
+    auxiliaryFields: [
+      { key: "remaining", label: "REMAINING TODAY", value: "not tracked" },
+      { key: "serial", label: "SERIAL", value: serialValue },
+    ],
+  };
+}
+
+try {
+  const parsed = JSON.parse(passJson.toString("utf8"));
+  const block = parsed.generic ?? {};
+  const carried = [
+    ...(block.headerFields ?? []),
+    ...(block.primaryFields ?? []),
+    ...(block.secondaryFields ?? []),
+    ...(block.auxiliaryFields ?? []),
+  ];
+  const fields = certificateFields(carried);
+  const back = (block.backFields ?? []).filter((f) => f.key !== "window");
+  if (!back.some((f) => f.key === "liveness-plan")) {
+    back.push({
+      key: "liveness-plan",
+      label: "WHAT IS COMING",
+      value: "A live pass: this face would update within a minute of a spend or a revocation. Until then the verification link is the live view.",
+    });
+  }
+  const next = { ...parsed, ...CERTIFICATE };
+  for (const style of ["generic", "posterGeneric"]) {
+    if (!parsed[style]) continue;
+    next[style] = { ...parsed[style], ...fields, backFields: back };
+  }
+  passJson = Buffer.from(`${JSON.stringify(next, null, 2)}\n`, "utf8");
+} catch (error) {
+  fail(2, `the archive's pass.json is not valid JSON — ${error instanceof Error ? error.message : String(error)}`);
+}
+
 const assets = {
   "icon.png": readFileSync(join(PASS_DIR, "icon.png")),
   "logo.png": readFileSync(join(PASS_DIR, "logo.png")),

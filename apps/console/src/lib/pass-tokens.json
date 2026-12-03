@@ -1,5 +1,5 @@
 {
- "_note": "JSON, not .ts, on purpose: scripts/lib/pass-face.mjs is plain ESM run by node and cannot import TypeScript. The /m/[serial] page imports this same file, so both runtimes read one set of values and changing a token moves both. Do not convert it to .ts \u2014 the renderer would lose its only shared source and the pass/page matching would be by review again (#440). 2026-12-01: deep/gold moved to the VouchGuard family colours (#1A5F7A teal, #D4A843 amber) so the pass matches the brand, not the indigo it shipped with. The first poster tint is the default pass header, so it carries the VouchGuard teal. The seven poster tints are now the five family accents plus two neutrals; every one is AA with white text, so a teammate's name can never land on an off-brand colour.",
+ "_note": "JSON, not .ts, on purpose: scripts/lib/pass-face.mjs is plain ESM run by node and cannot import TypeScript. The /m/[serial] page imports this same file, so both runtimes read one set of values and changing a token moves both. Do not convert it to .ts — the renderer would lose its only shared source and the pass/page matching would be by review again (#440). 2026-12-01: deep/gold moved to the VouchGuard family colours (#1A5F7A teal, #D4A843 amber) so the pass matches the brand, not the indigo it shipped with. The first poster tint is the default pass header, so it carries the VouchGuard teal. The seven poster tints are now the five family accents plus two neutrals; every one is AA with white text, so a teammate's name can never land on an off-brand colour.",
  "palette": {
   "ink": "#101322",
   "paper": "#FFFFFF",
@@ -44,5 +44,13 @@
  },
  "state": {
   "deadPlate": "#5B6472"
+ },
+ "certificate": {
+  "_note": "The operator approved the certificate direction on 2026-12-03: paper, not navy. One accent only — vermilion — used for the limit label and a hairline rule, never for a surface. Both the renderer and the /m/[serial] page read these, so the card and the page cannot drift.",
+  "paper": "#F4F1EA",
+  "ink": "#12110F",
+  "accent": "#C2410C",
+  "rule": "#D9D3C6",
+  "qrPaper": "#FFFFFF"
  }
 }

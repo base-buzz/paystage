@@ -126,6 +126,15 @@ export interface PassFace {
   principal: string;
   perPayment: string;
   windowAmount: string;
+  /**
+   * What is left today, or `null` when nothing knows.
+   *
+   * A mandate carries no spend record — it is an authority, not a ledger — so the pass cannot compute this by itself. `null` is rendered as
+   * "not tracked", which is the honest value on a signed snapshot: the alternative is printing the window amount as if nothing had been
+   * spent, and that claim survives on a phone long after it stops being true. The live pass (`webServiceURL` + push) is what turns this field
+   * real, and it is filed as its own row.
+   */
+  remainingToday: string | null;
   windowSeconds: number;
   windowLabel: string;
   expiresAt: string;
@@ -143,6 +152,7 @@ export function passFace(mandate: Mandate): PassFace {
     principal: mandate.principal,
     perPayment: formatUsd(mandate.scope.per_payment),
     windowAmount: formatUsd(mandate.scope.window_amount),
+    remainingToday: null,
     windowSeconds: mandate.scope.window_seconds,
     windowLabel: `per ${formatWindow(mandate.scope.window_seconds).replace(/^per /, "")}`,
     expiresAt: mandate.expires_at,

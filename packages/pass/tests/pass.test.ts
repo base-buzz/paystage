@@ -243,12 +243,21 @@ describe("@paystage/pass — the Apple archive", () => {
     expect(pass.generic.headerFields).toEqual(
       expect.arrayContaining([expect.objectContaining({ key: "principal", value: "Northwind Ltd" })]),
     );
-    expect(pass.generic.secondaryFields).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ key: "window", value: "$20.00 per 24h" }),
-        expect.objectContaining({ key: "expires", value: "1 Dec 2026" }),
-      ]),
-    );
+    /**
+     * The certificate face (#pass-redesign, 2026-12-03) keeps the secondary row to what the operator approved: per call and expiry. `WINDOW`
+     * moved to the back — it is not one of the five front fields, and the test says so rather than tolerating either shape.
+     */
+    expect(pass.generic.secondaryFields).toEqual([
+      expect.objectContaining({ key: "percall", label: "PER CALL", value: "$2.00" }),
+      expect.objectContaining({ key: "expires", value: "1 Dec 2026" }),
+    ]);
+    expect(pass.generic.auxiliaryFields).toEqual([
+      expect.objectContaining({ key: "remaining", label: "REMAINING TODAY", value: "not tracked" }),
+      expect.objectContaining({ key: "serial", value: mandate.serial }),
+    ]);
+    const backLabels = pass.generic.backFields.map((f: { label: string }) => f.label);
+    expect(backLabels).toContain("LIMITS");
+    expect(backLabels).toContain("WHAT IS COMING");
     expect(pass.barcodes).toEqual([
       expect.objectContaining({
         format: "PKBarcodeFormatQR",

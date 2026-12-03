@@ -1,81 +1,59 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="750" height="1035" viewBox="0 0 750 1035">
-  <rect width="750" height="1035" fill="#FFFFFF"/>
-  <rect x="0" y="0" width="750" height="352" fill="#1A5F7A"/>
-  <rect x="0" y="347.776" width="750" height="4.224" fill="#D4A843"/>
+  <rect width="750" height="1035" fill="#F4F1EA"/>
 
-  <g data-mark="paystage-ticket" data-state="active" transform="translate(48 39) scale(0.177)" aria-label="PayStage ticket">
-  <defs>
-    <mask id="paystage-ticket-mask-7" maskUnits="userSpaceOnUse" x="0" y="0" width="356" height="208">
-      <rect x="0" y="0" width="356" height="208" fill="#FFFFFF"/>
-      <circle data-scallop="1" cx="5" cy="5" r="17.68" fill="#000000"/><circle data-scallop="2" cx="351" cy="5" r="17.68" fill="#000000"/><circle data-scallop="3" cx="5" cy="203" r="17.68" fill="#000000"/><circle data-scallop="4" cx="351" cy="203" r="17.68" fill="#000000"/><circle data-notch="left" cx="0" cy="104" r="21.84" fill="#000000"/><circle data-notch="right" cx="356" cy="104" r="21.84" fill="#000000"/>
-    </mask>
-  </defs>
-  <rect data-body="1" x="5" y="5" width="346" height="198"
-        rx="28" fill="#FFFFFF" mask="url(#paystage-ticket-mask-7)"/>
-  <g data-print-set="lucide/fingerprint-pattern" data-print-grid="24" data-print-stroke="2"
-      data-print-stroke-scale="1" data-print-scale="5.027"
-      transform="translate(117.68 43.68) scale(5.027)"
-      fill="none" stroke="#101322" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path data-print="1" d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
-    <path data-print="1" d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
-    <path data-print="1" d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
-    <path data-print="1" d="M2 12a10 10 0 0 1 18-6"/>
-    <path data-print="1" d="M2 16h.01"/>
-    <path data-print="1" d="M21.8 16c.2-2 .131-5.354 0-6"/>
-    <path data-print="1" d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
-    <path data-print="1" d="M8.65 22c.21-.66.45-1.32.57-2"/>
-    <path data-print="1" d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
-  </g>
-</g>
-  <text x="126" y="72" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="28.5"
-       font-weight="500" letter-spacing="0.01em" text-anchor="start" fill="#FFFFFF">vouchguard</text>
-  <text x="126" y="94.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="18"
-       font-weight="500" letter-spacing="0.03em" text-anchor="start" fill="rgba(255,255,255,0.72)">via Grok · research</text>
-  <rect x="552" y="39" width="150" height="46.5" rx="23.25"
-        fill="rgba(255,255,255,0.92)"/>
-    <text x="627" y="69.75" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="21.75"
-       font-weight="700" letter-spacing="0.12em" text-anchor="middle" fill="#1A5F7A">ACTIVE</text>
+  <text x="48" y="55.5" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, Times New Roman, serif" font-size="27" font-weight="600" letter-spacing="0.16em"
+       text-anchor="start" fill="#12110F">VOUCHED BY PAYSTAGE</text>
+  <text x="702" y="55.5" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, Times New Roman, serif" font-size="21" font-weight="650" letter-spacing="0.14em"
+       text-anchor="end" fill="#C2410C">PRINCIPAL</text>
+  <text x="702" y="85.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="25.5" font-weight="500" letter-spacing="0.02em"
+       text-anchor="end" fill="#12110F">Northwind Ltd</text>
+  <rect x="48" y="99" width="654" height="1.65" fill="#C2410C"/>
 
-  <text x="375" y="258.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="150"
-       font-weight="600" letter-spacing="-0.015em" text-anchor="middle" fill="#FFFFFF">Grok Bot</text>
-  <text x="375" y="310.75" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="19.5"
-       font-weight="500" letter-spacing="0.02em" text-anchor="middle" fill="rgba(255,255,255,0.66)">this teammate is authorised to spend within the caps below</text>
+  <text x="48" y="166.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="22.5" font-weight="650" letter-spacing="0.18em"
+       text-anchor="start" fill="#C2410C">UP TO</text>
+  <text x="48" y="243" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="85.5" font-weight="600" letter-spacing="-0.01em"
+       text-anchor="start" fill="#12110F">$0.50</text>
 
-  <text x="48" y="408.925" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="28.5"
-       font-weight="650" letter-spacing="0.14em" text-anchor="start" fill="#5B6472">UP TO</text>
-  <text x="48" y="507.25" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="112.5"
-       font-weight="700" letter-spacing="-0.02em" text-anchor="start" fill="#101322">$0.50</text>
+  <rect x="48" y="277.5" width="654" height="1.35" fill="#D9D3C6"/>
+  <text x="48" y="304.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="19.5" font-weight="650" letter-spacing="0.14em"
+       text-anchor="start" fill="#6F6A62">PER CALL</text>
+  <text x="48" y="333" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.02em"
+       text-anchor="start" fill="#12110F">$0.50</text>
+  <text x="285" y="304.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="19.5" font-weight="650" letter-spacing="0.14em"
+       text-anchor="start" fill="#6F6A62">WINDOW</text>
+  <text x="285" y="333" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.02em"
+       text-anchor="start" fill="#12110F">$20.00 per 24h</text>
+  <text x="525" y="304.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="19.5" font-weight="650" letter-spacing="0.14em"
+       text-anchor="start" fill="#6F6A62">EXPIRES</text>
+  <text x="525" y="333" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="27" font-weight="600" letter-spacing="0.02em"
+       text-anchor="start" fill="#12110F">31 Jan 2027</text>
+  <rect x="48" y="355.5" width="654" height="1.35" fill="#D9D3C6"/>
+
+  <text x="48" y="397.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="19.5" font-weight="650" letter-spacing="0.14em"
+       text-anchor="start" fill="#6F6A62">REMAINING TODAY</text>
+  <text x="48" y="444" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="39" font-weight="600" letter-spacing="0.01em"
+       text-anchor="start" fill="#C2410C">not tracked</text>
+
   
-  <text x="52.5" y="549.25" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="27"
-       font-weight="500" letter-spacing="0.02em" text-anchor="start" fill="#5B6472">each purchase · $20.00 per 24h</text>
+  <rect x="495" y="366.75" width="219" height="219" fill="#FFFFFF"/>
+  <rect x="507" y="378.75" width="195" height="195" fill="#FFFFFF" stroke="#D9D3C6" stroke-width="1.5"/>
+  <text x="604.5" y="608.25" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="17.25" font-weight="650" letter-spacing="0.14em"
+       text-anchor="middle" fill="#6F6A62">SCAN TO VERIFY</text>
 
-  <text x="48" y="626.2750000000001" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="22.5"
-       font-weight="650" letter-spacing="0.14em" text-anchor="start" fill="#5B6472">EXPIRES</text>
-  <text x="48" y="662.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="31.5"
-       font-weight="600" letter-spacing="0.01em" text-anchor="start" fill="#101322">31 Jan 2027</text>
-  <text x="315" y="626.2750000000001" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="22.5"
-       font-weight="650" letter-spacing="0.14em" text-anchor="start" fill="#5B6472">PRINCIPAL</text>
-  <text x="315" y="662.5" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="31.5"
-       font-weight="600" letter-spacing="0.01em" text-anchor="start" fill="#101322">Northwind Ltd</text>
+  <text x="48" y="720" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="19.5" font-weight="650" letter-spacing="0.14em"
+       text-anchor="start" fill="#6F6A62">ISSUED BY</text>
+  <text x="48" y="754.5" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, Times New Roman, serif" font-size="33" font-weight="600" letter-spacing="0.01em"
+       text-anchor="start" fill="#12110F">PayStage</text>
+  <text x="48" y="798" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, Times New Roman, serif" font-size="25.5" font-weight="400" letter-spacing="0.01em"
+       text-anchor="start" fill="#6F6A62">A signed spending mandate. The link is the live view;</text>
+  <text x="48" y="829.5" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, Times New Roman, serif" font-size="25.5" font-weight="400" letter-spacing="0.01em"
+       text-anchor="start" fill="#6F6A62">this card is a snapshot of the moment it was issued.</text>
 
-  <rect x="48" y="709.075" width="654" height="1.5" fill="#DDD9CF"/>
-
-  <rect x="48" y="740.125" width="315" height="165" fill="none" stroke="#CFC9BC" stroke-width="2.25"/>
-       <text x="67.5" y="780.625" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="21"
-       font-weight="650" letter-spacing="0.14em" text-anchor="start" fill="#5B6472">VERIFY</text>
-       <text x="67.5" y="824.125" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="24"
-       font-weight="600" letter-spacing="0.01em" text-anchor="start" fill="#101322">paystage.xyz/m/7F3</text>
-       <text x="67.5" y="861.625" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="21"
-       font-weight="500" letter-spacing="0.02em" text-anchor="start" fill="#5B6472">no app, no account</text>
-  <text x="400.5" y="771.625" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="19.5"
-       font-weight="650" letter-spacing="0.14em" text-anchor="start" fill="#5B6472">FUNDED BY</text>
-  <text x="400.5" y="807.625" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="28.5"
-       font-weight="600" letter-spacing="0.02em" text-anchor="start" fill="#101322">test credits</text>
-  <text x="400.5" y="845.125" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="19.5"
-       font-weight="650" letter-spacing="0.14em" text-anchor="start" fill="#5B6472">ISSUED BY</text>
-  <text x="400.5" y="881.125" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="28.5"
-       font-weight="600" letter-spacing="0.01em" text-anchor="start" fill="#101322">PayStage</text>
-
-  <text x="48" y="1008.6" font-family="Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="24"
-       font-weight="600" letter-spacing="0.01em" text-anchor="start" fill="#101322">They scan to verify. You tap Manage.</text>
+  <rect x="48" y="912" width="654" height="1.35" fill="#D9D3C6"/>
+  <text x="48" y="951" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="21.75" font-weight="500" letter-spacing="0.04em"
+       text-anchor="start" fill="#6F6A62">vch-7F3</text>
+  <text x="702" y="951" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="21.75" font-weight="650" letter-spacing="0.16em"
+       text-anchor="end" fill="#C2410C">ACTIVE</text>
+  <text x="702" y="988.5" font-family="SF Mono, ui-monospace, Menlo, Consolas, Liberation Mono, monospace" font-size="19.5" font-weight="500" letter-spacing="0.02em"
+       text-anchor="end" fill="#6F6A62">vouchguard.app</text>
 </svg>
