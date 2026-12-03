@@ -18,21 +18,19 @@ here is used as a verdict, a security claim, or public marketing copy.
   `2026-11-30T22:00:37Z` from the x402 Observatory snapshot dated `2026-12-01`, plus Atlas and
   the advertised census). The observatory file at `/work/ops/docs/state/` is read only as a
   cross-check, not as the population.
-- **Unit:** a **seller**, not a listing host. The census lists mirror hosts of one operator
-  separately and repeats the operator's aggregate on each: HALOWERK appears as 125 `*.halowerk.com`
-  hosts with the identical `6066 / 32 / 29.02` triple, Locus as 21 `*.paywithlocus.com` hosts
-  with `6207 / 25 / 51.03`. Counting hosts would turn one seller into 125 and inflate its
-  transfers by two orders of magnitude.
-- **Clustering rule:** two hosts are the same seller when their 7-day `(transfers7d, payers7d,
-  income7dUsd)` triple is **byte-identical** — mirrors report the same aggregate — or when they
-  share an exact `name` and one host is a subdomain/alias of the other. The cluster's rank is
-  its `transfers7d`; its representative is the highest-ranked host. The JSON records every
-  clustered host, so the merge is auditable and reversible.
+- **Unit:** one **listing host**, which is the census's own seller unit: each host is one
+  operator endpoint with its own price, routes and 7-day transfer count. The ranking is not
+  re-clustered, because rewriting the census would make the run incomparable with the file it
+  came from.
 - **Ranking:** `transfers7d` descending, ties broken by `payers7d` then host. Take the first 200
-  clusters. The cutoff is recorded with the population so the next run can compare like with like.
-- **Residual risk, stated:** byte-identical triples are near-impossible for two independent
-  operators at these volumes, but the rule *would* merge them. The clusters above the cutoff are
-  spot-checked to be one operator each; the JSON carries the alias list for re-checking.
+  hosts with `transfers7d > 0`. Record the cutoff value, the snapshot date and the source path.
+- **Concentration, reported not hidden:** the top 200 hosts are **not 200 independent
+  businesses**. Exact `(transfers7d, payers7d, income7dUsd)` triples collapse them to about 35
+  operator clusters; 123 of the 200 are `*.halowerk.com` subdomains of one operator and 21 are
+  `*.paywithlocus.com` wrappers of another. The JSON records the operator cluster for every row
+  and the note states the concentration beside the distribution, so the category totals are read
+  as *listing composition* (how many endpoints sell what), not as a count of independent firms.
+  No label is merged across hosts: each host's evidence is its own.
 
 ## Taxonomy
 
