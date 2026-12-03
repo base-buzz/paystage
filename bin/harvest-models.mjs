@@ -97,6 +97,8 @@ export function usableEvidence(evidence) {
   const excerpt = clean(evidence.excerpt);
   if (excerpt.length < 40) return false;
   if (ERROR_PAGE.test(excerpt)) return false;
+  // A bare 402 sentence with no product after it is the paywall talking, not the seller describing an offering.
+  if (/^payment required\b/i.test(excerpt) && excerpt.length < 200) return false;
   if (/^(404|page not found|not found)\b/i.test(excerpt) && excerpt.length < 220) return false;
   return true;
 }
@@ -393,6 +395,7 @@ async function refresh() {
     const triage = cache.triage[row.host];
     return usableEvidence(evidence) && triage && !cache.review[row.host];
   });
+  const beforeReview = Object.keys(cache.review).length;
   for (const batch of chunk(needReview, BATCH)) {
     const items = batch.map((row) => {
       const evidence = cache.evidence[row.host] ?? rawEvidence(row.host, rawMap);
@@ -413,7 +416,7 @@ async function refresh() {
     }
     for (const [id, label] of labels) cache.review[id] = label;
   }
-  console.log(`review: ${Object.keys(cache.review).length}/${needReview.length} sent`);
+  console.log(`review: ${Object.keys(cache.review).length - (beforeReview ?? 0)} newly reviewed of ${needReview.length} sent, ${Object.keys(cache.review).length} total`);
 
   writeFileSync(CACHE, JSON.stringify(cache));
 
@@ -561,7 +564,7 @@ function writeNote(payload) {
     "## Review and uncertainty",
     "",
     `- **Sent to the second model (Gemini):** ${summary.reviewed} sellers. **Changed:** ${summary.changed}. **Kept:** ${summary.kept}.`,
-    `- **Remain uncertain:** ${summary.uncertain} sellers — of these, ${noEvidenceRows.length} had no fetchable evidence URL at all, and the rest were reviewed but stayed uncertain.`,
+    `- **Remain uncertain:** ${summary.uncertain} sellers — of these, ${noEvidenceRows.length} had no usable evidence URL at all, and the rest were reviewed but stayed uncertain.`,
     `- **Reviewer unreachable:** ${summary.reviewUnavailable} sellers stayed low/uncertain rather than being promoted.`,
     "",
     "A label without an evidence URL does not exist: no URL, no category. The JSON stores the exact URL and a verbatim excerpt for every non-uncertain row; the model never saw anything the URL did not return.",
