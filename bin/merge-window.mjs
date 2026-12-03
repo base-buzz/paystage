@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+/**
+ * The merge window: one gate at a time on `main`, and it is a file rather than a promise (#merge-window).
+ *
+ * The failure it exists for, measured three times on 2026-12-03: a session starts a six-minute `ci-local` gate, another session lands a commit while it
+ * runs, the gate goes red on the rebase it did not do, and the push carries main's old head so the *push* succeeds and the *fix* does not. A norm did not
+ * survive one evening; a marker plus a hook does, because `pre-push` cannot be talked out of it.
+ *
+ *   node bin/merge-window.mjs --acquire [minutes]   # exit 0 taken · 10 someone else holds it
+ *   node bin/merge-window.mjs --release             # exit 0 released · 10 not the holder
+ *   node bin/merge-window.mjs --status              # exit 0 free · 10 held
+ *
+ * An expired window is **stolen, not respected**: a crashed gate must not block main forever, and the 15-minute default is short enough that a real
+ * gate (6–8 minutes) fits inside it with room for a rebase.
+ */
+import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+
+/**
+ * **The marker lives in the ops tree, not the repo** — `main` is one thing shared by every session, and the ops volume is the only path all of them see.
+ * A first version wrote it under the repo's `docs/state`, which meant two sessions could each hold a "window" and neither would see the other's.
+ * `MERGE_WINDOW_FILE` exists for tests; production uses the shared path.
+ */
+const FILE = process.env.MERGE_WINDOW_FILE || "/work/ops/docs/state/merge-window";
+const STATE = FILE.slice(0, FILE.lastIndexOf("/")) || "/work/ops/docs/state";
+const DEFAULT_MINUTES = 15;
+
+const args = process.argv.slice(2);
+mkdirSync(STATE, { recursive: true });
+
+/** Who this process is: the session id when the harness provides one, then the pid — never a person's name. */
+function holder() {
+  const raw = (process.env.DSH_SESSION_ID || process.env.DSH_SESSION || "").replace(/^session-/, "");
+  return raw ? `session-${raw.slice(0, 8)}` : `pid-${process.pid}`;
+}
+
+function read() {
+  if (!existsSync(FILE)) return null;
+  try {
+    return JSON.parse(readFileSync(FILE, "utf8"));
+  } catch {
+    return { holder: "unreadable", expiresAt: new Date(0).toISOString(), note: "the marker is not JSON" };
+  }
+}
+
+function alive(window) {
+  return window && Date.parse(window.expiresAt) > Date.now();
+}
+
+if (args.includes("--status")) {
+  const window = read();
+  if (!alive(window)) {
+    console.log("merge-window: free" + (window ? ` (an expired window by ${window.holder} is clearable)` : ""));
+    process.exit(0);
+  }
+  console.log(`merge-window: held by ${window.holder ?? window.owner ?? window.session ?? window.by ?? "an unnamed session"} until ${window.expiresAt}`);
+  process.exit(10);
+}
+
+if (args.includes("--release")) {
+  const window = read();
+  if (!window) {
+    console.log("merge-window: free (nothing to release)");
+    process.exit(0);
+  }
+  /**
+   * **No `--force` release, on purpose.** I added one for a minute and used it by accident, clearing a window another session had just taken — which is
+   * precisely the accident the window exists to prevent, committed by the tool built to prevent it. A crashed gate does not need a force flag: the marker
+   * expires, `check-merge-window` names a stale one on the board, and `pre-push` treats expired as free.
+   */
+  const me = holder();
+  if (window.holder !== me) {
+    console.log(`merge-window: held by ${window.holder}; only its holder may release it (it expires on its own)`);
+    process.exit(10);
+  }
+  unlinkSync(FILE);
+  console.log("merge-window: released");
+  process.exit(0);
+}
+
+if (args.includes("--acquire")) {
+  const index = args.indexOf("--acquire");
+  const minutes = Number(args[index + 1]) || DEFAULT_MINUTES;
+  const window = read();
+  const me = holder();
+  if (alive(window) && window.holder !== me) {
+    console.log(`merge-window: held by ${window.holder} until ${window.expiresAt} — gate after it clears, or steal it with --force`);
+    process.exit(10);
+  }
+  const stamp = new Date(Date.now() + minutes * 60_000).toISOString();
+  /** `owner` as well as `holder`: the Master's marker uses `owner`, and two spellings of one fact is how a marker gets misread. */
+  writeFileSync(FILE, `${JSON.stringify({ holder: me, owner: me, acquiredAt: new Date().toISOString(), expiresAt: stamp, minutes }, null, 2)}\n`);
+  console.log(`merge-window: acquired for ${minutes} min by ${me} until ${stamp}`);
+  process.exit(0);
+}
+
+/** No flag: a plain read is the useful default — it is what a hook and a human both want. */
+const window = read();
+if (alive(window)) {
+  console.log(`merge-window: held by ${window.holder} until ${window.expiresAt}`);
+  process.exit(10);
+}
+console.log("merge-window: free");
+process.exit(0);

@@ -47,6 +47,29 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   fi
 done
 
+# 0b. The merge window: one gate at a time on main (#merge-window, 2026-12-03).
+#
+# Three times tonight a session gated `main`, another landed a commit mid-gate, the gate went red on a rebase it had not done, and the push carried
+# main's old head — a push that succeeds while the fix does not ship. A window that only the polite obey is no window, so the refusal lives here.
+# The holder may push; anyone else is refused with the holder's name. An expired window is free, because a crashed gate must not block main.
+protected_window_is_main_here=1
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "$protected" ] || continue
+  case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
+  window_out=$(node bin/merge-window.mjs --status 2>/dev/null) || window_status=$?
+  window_status=${window_status:-0}
+  if [ "$window_status" -eq 10 ]; then
+    holder=$(printf '%s' "$window_out" | sed -n 's/.*held by \([^ ]*\) until.*/\1/p')
+    me="session-$(printf '%s' "${DSH_SESSION_ID:-}" | sed 's/^session-//' | cut -c1-8)"
+    if [ -n "$holder" ] && [ "$holder" != "$me" ]; then
+      note "the merge window is held by $holder — not pushing to $protected while a gate is running"
+      note "  wait for it to clear, or take it with: node bin/merge-window.mjs --acquire 15"
+      exit 1
+    fi
+  fi
+  break
+done
+
 # 1. Every package declares what it builds. @paystage/mcp shipped .d.ts files with no
 #    "types" field for three releases; nobody noticed because nobody imported it in TS.
 if ! node scripts/check-manifests.mjs; then
