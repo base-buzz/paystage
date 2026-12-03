@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * One gate per batch of up to three merges, not one per row (#merge-window speed lever, 2026-12-03).
+ * One gate per batch of up to three merges, not one per row — and **no push**: it hands the Master a SHA (#merge-window speed lever, 2026-12-03).
  *
  * The measured problem: 31 items shipped at a median of 25 minutes each, and most of that is a clean build plus a CI wait **per row**. The queue is not the
  * constraint; per-item wall clock is.
@@ -16,7 +16,7 @@
  *
  *   node scripts/merge-batch.mjs --branch lane/a --branch lane/b [--branch lane/c] [--dry]
  *
- * Exit 0 pushed · 1 a gate failed (nothing pushed) · 2 usage/setup · 3 the window is held by someone else.
+ * Exit 0 batch ready (SHA printed, **nothing pushed**) · 1 the gate failed · 2 usage/setup · 3 the window is held by someone else.
  */
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -109,11 +109,15 @@ if (gate.status !== 0) {
   process.exit(1);
 }
 
-/** One push. `--no-verify` is deliberately absent: the hook is fast now, and its refusals are the ones worth keeping. */
-const push = spawnSync("git", ["push", "origin", "HEAD:main"], { cwd: worktree, encoding: "utf8", stdio: "inherit" });
-if (push.status !== 0) {
-  console.error("merge-batch: the push was refused — read the hook's message rather than reaching for --no-verify");
-  process.exit(1);
-}
-
-console.log(`merge-batch: pushed ${merged.join(", ")} as one commit`);
+/**
+ * **It stops here and hands over the SHA** (#merge-window speed lever, 2026-12-03).
+ *
+ * Rule 14 is one push identity: the Master session pushes, every session reads. A batch script that pushed would be a second identity with a nicer name —
+ * and tonight a second push path is exactly how a `--no-verify` push carried main's head while everyone believed a fix had shipped. So the batch's job ends
+ * at "this tree is green and one push away"; the push itself stays where the audit trail says it lives.
+ */
+const head = spawnSync("git", ["rev-parse", "HEAD"], { cwd: worktree, encoding: "utf8" }).stdout.trim();
+const held = window.status === 10 ? window.stdout.trim() : "";
+console.log(`batch ready: ${head}  (${merged.length} branch(es): ${merged.join(", ")} · ci-local green · ${held || "no window held"})`);
+console.log("merge-batch: not pushing — rule 14, one push identity. Take the SHA, push it, release the window.");
+process.exit(0);
