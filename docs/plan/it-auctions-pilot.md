@@ -99,6 +99,17 @@ card was attempted.
   not copied into the output.
 - **Tests:** parser runs against a committed fixture; no network.
 
+### What the build found
+
+The completed pilot (see [`docs/research/it-auctions-milano.md`](../research/it-auctions-milano.md))
+kept the scope above and added one honest qualification: **no lot in the
+upcoming window had a prior sale**, so `history` is empty for all 459 listed
+lots. The same court's most recent documented re-offer (sale 1995726, offered
+2023-05-09 at €396,000 and again 2023-09-26 at €316,800) is included as
+`historyExamples[0]`, marked as outside the window, to prove the history shape
+against real data. Every listed record still traces to a dated PVP page and an
+attached court PDF.
+
 ## Reuse and privacy notes for the record
 
 - The source publishes debtor/counterparty names in documents and in the
