@@ -646,3 +646,45 @@ html {
     grid-column: 1 / -1;
   }
 }
+
+/* #632: the landing pipeline. A card animates once, on arrival, and then stops being special. */
+.board-pipeline-cards {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-pipeline-card {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--board-border, #2e3137);
+  border-radius: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-pipeline-card-fresh {
+  animation: board-card-arrive 620ms ease-out 1;
+}
+
+@keyframes board-card-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+    background: color-mix(in srgb, var(--board-accent, #8a4b2a) 16%, transparent);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-pipeline-card-fresh { animation: none; }
+}
