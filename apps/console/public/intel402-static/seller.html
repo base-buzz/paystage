@@ -60,16 +60,14 @@
       <p class="cert-host">https://example.com</p>
       <div class="badges"><span class="badge ok">answers</span><span class="badge pay">x402 dialect</span><span class="badge">price band</span><span class="badge">liveness</span></div>
       <dl class="cert-data">
-        <dt>origin</dt><dd>&lt;the origin asked about&gt;</dd>
-        <dt>verified_at</dt><dd>&lt;ISO-8601 timestamp&gt;</dd>
-        <dt>dialect</dt><dd>&lt;x402 dialect&gt;</dd>
-        <dt>header_bytes</dt><dd>&lt;integer&gt;</dd>
-        <dt>answers</dt><dd>&lt;true | false&gt;</dd>
-        <dt>price_band</dt><dd>p50 / p90 &lt;USDC amount&gt;</dd>
-        <dt>routes</dt><dd>&lt;integer&gt;</dd>
-        <dt>categories</dt><dd>&lt;category&gt;</dd>
+        <dt>host</dt><dd>&lt;the seller host asked about&gt;</dd>
+        <dt>question</dt><dd>&quot;what is this seller&quot;</dd>
+        <dt>answer</dt><dd>&lt;the record: price band, routes, categories, demand&gt;</dd>
+        <dt>price_paid</dt><dd>&lt;USDC amount actually charged, or 0 in the free preview&gt;</dd>
+        <dt>free_preview</dt><dd>&lt;present only while the free preview is on: mode, note, remaining_today&gt;</dd>
+        <dt>verified</dt><dd>&lt;in_snapshot, snapshot_verified_on, means — what the route checked, and what it does not promise&gt;</dd>
       </dl>
-      <p class="plain"><span>In plain words</span>This is the form an answer will take. No seller has been measured yet because no route is deployed, so no value here is a claim about anybody.</p>
+      <p class="plain"><span>In plain words</span>This is the shape a live answer carries — the field list was corrected on 2026-12-04 against the route itself, because the page had been describing a form the API never returned. A seller answer was live before this correction; the route is deployed, so no value here is a claim about anybody.</p>
     </div>
     <aside class="cert-side">
       <p class="cert-label">Price for this answer</p>
