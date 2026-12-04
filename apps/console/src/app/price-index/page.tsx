@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
+import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, priceLabel, underCentPercent, usdLabel } from "@/lib/provider-resources";
 
 /**
  * **The route lives at `/price-index` and `/index` 301s to it, because a folder named `index` breaks the App Router.**
@@ -115,6 +116,69 @@ export default function PriceIndexPage() {
           <strong>Population:</strong> the observatory&apos;s sellers, not our probe&apos;s. <strong>Income is 7-day</strong> USDC transfers to payout addresses, counted
           where a single operator does not distort the total — the excluded host is shown as excluded, never silently dropped. It is not a count of calls and not a
           count of people.
+        </p>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-xl font-bold tracking-tight text-ink">The price, and the path it belongs to</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          A price with no resource is a number a reader cannot check. The observatory publishes each provider&apos;s{" "}
+          <em>endpoint count</em> and its <em>cheapest call</em>, but not the path — so the price cannot be re-derived or
+          clicked through to the thing it prices. This record adds it: <strong>{number(PROVIDER_RESOURCES.population.withPricedPath)}</strong>{" "}
+          observatory providers whose own per-provider detail carried a priced endpoint, each with the exact resource URL,
+          method and quoted amount. Prices belong to the observatory&apos;s {PROVIDER_RESOURCES.source.capturedOn} provider
+          capture; its endpoint detail was read on {PROVIDER_RESOURCES.source.detailReadOn}.
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          Across those {number(PROVIDER_RESOURCES.distribution.pricedSellers)} records the <strong>median cheapest call is{" "}
+          {usdLabel(PROVIDER_RESOURCES.distribution.p50Usd)}</strong>, p90 is <strong>{usdLabel(PROVIDER_RESOURCES.distribution.p90Usd)}</strong>,
+          and <strong>{underCentPercent()}</strong> are under a cent ({number(PROVIDER_RESOURCES.distribution.underCent)} of{" "}
+          {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from {usdLabel(PROVIDER_RESOURCES.distribution.minUsd)} to{" "}
+          {usdLabel(PROVIDER_RESOURCES.distribution.maxUsd)}. The percentiles are
+          nearest-rank over quoted prices, so each is a price a seller actually asks, never an interpolation between two
+          quotes. {number(PROVIDER_RESOURCES.population.unresolved)} providers could not be given a path — their detail
+          answered a 404 or published no priced endpoint — and are counted in the record as unresolved rather than dropped.
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              The twelve sellers with the most recorded 7-day transfers, from the same record. Every price links to the
+              resource path it quotes.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">seller</th>
+                <th className="py-2 pr-4 font-normal">cheapest call</th>
+                <th className="py-2 pr-4 font-normal">priced resource</th>
+                <th className="py-2 font-normal">method</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              {linkedProviders().map((provider) => (
+                <tr key={provider.host} className="border-t border-ink/10">
+                  <td className="py-2 pr-4">{provider.host}</td>
+                  <td className="py-2 pr-4 tabular-nums">{priceLabel(provider)}</td>
+                  <td className="py-2 pr-4 break-all">
+                    <a className="text-deep hover:underline" href={provider.url} rel="noopener noreferrer">
+                      {provider.path}
+                    </a>
+                    {provider.tiedPathCount > 1 ? <span className="text-ink/40"> (+{provider.tiedPathCount - 1} at this price)</span> : null}
+                  </td>
+                  <td className="py-2">{provider.method}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50">
+          <strong>The full record is downloadable:</strong>{" "}
+          <a className="text-deep hover:underline" href="/api/provider-resources">
+            /api/provider-resources
+          </a>{" "}
+          carries every provider row and the unresolved list, so a reader can re-derive the distribution above and call any
+          path themselves. On {PROVIDER_VERIFICATION.checkedOn}, {PROVIDER_VERIFICATION.matched} of{" "}
+          {PROVIDER_VERIFICATION.checked} sampled paths were re-fetched and quoted the recorded amount; that check is separate
+          from CI because the endpoints belong to other people.
         </p>
       </section>
 

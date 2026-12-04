@@ -587,6 +587,44 @@ const INTEL402_CATEGORY_BODY = {
   },
 } as const;
 
+const INTEL402_QUOTE_BODY = {
+  type: "object",
+  required: ["question", "request", "quote", "notes"],
+  properties: {
+    question: { type: "string", description: "Echoed: `what does this request cost`." },
+    request: {
+      type: "object",
+      required: ["host", "resource", "method", "category"],
+      properties: {
+        host: { type: "string" },
+        resource: { type: "string", description: "The advertised URL the snapshot priced, echoed back so the quote names its request." },
+        method: { type: "string" },
+        category: { type: "string" },
+      },
+    },
+    quote: {
+      type: "object",
+      required: ["amount_usd", "amount_atomic", "asset", "network", "unit", "verified_on", "snapshot_generated_at"],
+      properties: {
+        amount_usd: { type: "number", description: "The snapshot row's advertised USD price for this request. Free to read; no payment was taken." },
+        amount_atomic: { type: "string", description: "The same amount in atomic USDC (6 decimals), ready for a 402 challenge." },
+        asset: { type: "string" },
+        network: { type: "string", description: "CAIP-2 network the seller's challenge names." },
+        unit: { type: "string" },
+        chain: { type: "string" },
+        chains: { type: "array", items: { type: "string" } },
+        verified_on: { type: "string", description: "When the checked-sellers probe last verified this resource." },
+        verified_by: { type: "string" },
+        snapshot_generated_at: { type: "string" },
+        snapshot_verified_on: { type: "string" },
+        pay_to: { type: "string" },
+        challenge_bytes: { type: "integer" },
+      },
+    },
+    notes: { type: "array", items: { type: "string" } },
+  },
+} as const;
+
 const INTEL402_COST_BODY = {
   type: "object",
   required: ["host", "calls", "question", "answer", "price_paid", "receipt"],
@@ -756,23 +794,51 @@ export const OPENAPI_DOCUMENT = {
         ok: { description: "The category price distribution and top sellers, with price_paid and the receipt.", schema: INTEL402_CATEGORY_BODY },
       },
     ),
-    "/v1/intel402/cost": paidOperation(
-      "What will N calls cost",
-      "Arithmetic from the seller's advertised price: total for N calls, per-call price, the category median and the " +
-        "percentage difference. Use it to compare an actual quote against the category. Do not use it as a quote, or to decide whether to pay: it excludes " +
-        "the buyer's gas and any upstream surcharge; the body's notes say so. " +
-        "Input is the query string: ?host=<seller host>&calls=<1..1000000>; calls defaults to 100.",
-      { type: "object", properties: {} },
-      {
-        price: "0.01",
-        bodyRequired: false,
+    "/v1/intel402/cost": {
+      /**
+       * The free half of the same path (#772): a pre-purchase quote for one named request.
+       * It is a GET so it is not in the x402 price table — the buyer sees the price before
+       * signing, which is the point, and no receipt is issued because nothing was paid.
+       */
+      get: {
+        summary: "What does this request cost",
+        description:
+          "A free pre-purchase quote for one exact request: the snapshot's advertised price for the resource named by " +
+          "`host` and `resource`, echoed back as `request` so the quote cannot be mistaken for a market statement. " +
+          "Use it before signing an x402 payment to know what that call costs. Do NOT use it as a settlement receipt, " +
+          "a liveness check, or a market-wide price: it is a dated snapshot row, it excludes the buyer's gas and any " +
+          "upstream surcharge, and a resource the snapshot did not verify answers 404 rather than a nearby price. " +
+          "Input is the query string: ?host=<seller host>&resource=<path or advertised URL>&method=<optional HTTP method>.",
+        operationId: "get_intel402_quote",
         parameters: [
           { name: "host", in: "query", required: true, schema: { type: "string" }, description: "Seller host, with or without a scheme." },
-          { name: "calls", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 1000000, default: 100 }, description: "How many calls to price." },
+          { name: "resource", in: "query", required: true, schema: { type: "string" }, description: "The request path (`/fetch`) or its advertised URL." },
+          { name: "method", in: "query", required: false, schema: { type: "string" }, description: "HTTP method; defaults to the one the snapshot priced." },
         ],
-        ok: { description: "The cost comparison, with price_paid and the settlement receipt.", schema: INTEL402_COST_BODY },
+        responses: {
+          "200": json("The quote for one request, naming the request it priced. No price_paid and no receipt: nothing was charged.", INTEL402_QUOTE_BODY),
+          "400": problem("`host` or `resource` is missing or invalid, or the resource URL names a different host."),
+          "404": problem("The snapshot has no priced row for this request; `available_methods` lists the ones it did price."),
+        },
       },
-    ),
+      ...paidOperation(
+        "What will N calls cost",
+        "Arithmetic from the seller's advertised price: total for N calls, per-call price, the category median and the " +
+          "percentage difference. Use it to compare an actual quote against the category. Do not use it as a quote, or to decide whether to pay: it excludes " +
+          "the buyer's gas and any upstream surcharge; the body's notes say so. " +
+          "Input is the query string: ?host=<seller host>&calls=<1..1000000>; calls defaults to 100.",
+        { type: "object", properties: {} },
+        {
+          price: "0.01",
+          bodyRequired: false,
+          parameters: [
+            { name: "host", in: "query", required: true, schema: { type: "string" }, description: "Seller host, with or without a scheme." },
+            { name: "calls", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 1000000, default: 100 }, description: "How many calls to price." },
+          ],
+          ok: { description: "The cost comparison, with price_paid and the settlement receipt.", schema: INTEL402_COST_BODY },
+        },
+      ),
+    },
 
     /* ------------------------------------------------------------------------------------------------------------
      * Free public reads, facilitator surface, writes and transports. None is payable.

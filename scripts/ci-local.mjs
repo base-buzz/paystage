@@ -134,6 +134,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #579/#581: /lab publishes the observatory row's four supply/demand figures. A snapshot that drifts from the
        committed source row, or a row whose counted total collapses back to the naive sum, is red here. */
     "gen-market-observatory.mjs --check",
+    /* #774: every provider record must carry a priced resource path, and the price distribution must
+       re-derive from those rows — a price with no path is the defect the row was filed for. */
+    "gen-provider-resources.mjs --check",
+    "check-provider-resources.mjs",
     "check-mocks-index.mjs",
     /* #482: `/lab/mesh` renders a committed snapshot. A missing latest.json, a row without a tx, a
        filename/window mismatch, or aggregates that stop summing to the rows is red here. */
@@ -272,6 +276,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
+  /* #774: the provider record's arithmetic and refusals — a path on another origin, or a price with no
+     endpoint, must stay unresolved rather than become a row the page links. */
+  runFast("test scripts/gen-provider-resources", "node", ["--test", "scripts/gen-provider-resources.test.mjs"], ROOT);
   /* #666: the judicial-auction normaliser is pinned to saved PVP responses; no test may hit the portal. */
   runFast("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], ROOT);
   /* #678: the seed classifier is the thing that decides what gets filed. Its fixtures pin the two failure
@@ -478,6 +485,10 @@ try {
     /* #579/#581: /lab publishes the observatory row's four supply/demand figures. A snapshot that drifts from the
        committed source row, or a row whose counted total collapses back to the naive sum, is red here. */
     "gen-market-observatory.mjs --check",
+    /* #774: every provider record must carry a priced resource path, and the price distribution must
+       re-derive from those rows — a price with no path is the defect the row was filed for. */
+    "gen-provider-resources.mjs --check",
+    "check-provider-resources.mjs",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length

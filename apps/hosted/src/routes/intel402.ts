@@ -8,8 +8,10 @@ import {
   SNAPSHOT,
   categorySlugs,
   findCategory,
+  findResource,
   findSeller,
   normaliseHost,
+  resourceMethods,
   roundUsd,
   type CategoryStats,
   type Seller,
@@ -237,6 +239,20 @@ export function intel402FreeMiddleware(options: { enabled: boolean }): Middlewar
   };
 }
 
+/** Atomic USDC from the snapshot's USD number, so the quote and the challenge cannot disagree. */
+function atomicAmount(priceUsd: number): string {
+  return BigInt(Math.round(priceUsd * 1_000_000)).toString();
+}
+
+/** The hostname of an absolute resource URL, or `null` when the input is a path. */
+function resourceHostname(raw: string): string | null {
+  try {
+    return new URL(raw).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 export function createIntel402Routes(options: Intel402Options = {}): Hono {
   const network = options.network ?? "eip155:8453";
   const routes = new Hono();
@@ -334,6 +350,115 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
       question: "what does this category cost",
       answer: categoryAnswer(category),
       price_paid: pricePaid(INTEL402_PRICES.category, network),
+    });
+  });
+
+  /**
+   * **A pre-purchase quote for one request (#772).**
+   *
+   * The paid routes answer questions *about* a seller or a call count. A buyer deciding whether to sign
+   * needs a different thing: the price of the exact request it is about to send, named back to it, before
+   * any payment. That is this GET — free on purpose, because charging for the price is charging before
+   * the buyer knows whether to buy, and because a quote that costs a call cannot be used to decide
+   * whether to make one.
+   *
+   * The number is the snapshot row's `priceUsd`, converted to atomic USDC; nothing here types a price.
+   * It is a GET so it never enters the x402 price table, which is keyed on `POST /v1/intel402/cost`.
+   */
+  routes.get("/v1/intel402/cost", (c) => {
+    const rawHost = c.req.query("host");
+    const rawResource = c.req.query("resource");
+    if (!rawHost) {
+      return c.json(
+        { error: "missing_query", detail: "Pass ?host=<seller host>&resource=<request path or URL>.", field: "host", is_retriable: false },
+        400,
+      );
+    }
+    const host = normaliseHost(rawHost);
+    if (!host) {
+      return c.json(
+        { error: "invalid_query", detail: "`host` must be a DNS name, with or without a scheme.", field: "host", is_retriable: false },
+        400,
+      );
+    }
+    if (!rawResource) {
+      return c.json(
+        {
+          error: "missing_query",
+          detail: "Pass ?resource=<the request path or advertised URL> so the quote names the request it priced.",
+          field: "resource",
+          is_retriable: false,
+        },
+        400,
+      );
+    }
+    const namedHost = resourceHostname(rawResource);
+    if (namedHost !== null && namedHost !== host) {
+      return c.json(
+        {
+          error: "invalid_query",
+          detail: `\`resource\` names ${namedHost}, but \`host\` is ${host}; a quote for one request cannot mix two sellers.`,
+          field: "resource",
+          is_retriable: false,
+        },
+        400,
+      );
+    }
+    const method = c.req.query("method")?.trim().toUpperCase() || undefined;
+    const row = findResource(host, rawResource, method);
+    if (!row) {
+      const methods = resourceMethods(host, rawResource);
+      return c.json(
+        {
+          error: "not_in_snapshot",
+          title: "Request not in the checked-sellers snapshot",
+          detail:
+            methods.length > 0 && method
+              ? `${method} is not a method the snapshot priced for this resource; it priced ${methods.join(", ")}. No quote was produced.`
+              : `${host} has no priced snapshot row for ${rawResource}. No quote was produced.`,
+          field: methods.length > 0 && method ? "method" : "resource",
+          ...(methods.length > 0 ? { available_methods: methods } : {}),
+          is_retriable: false,
+          snapshot: { verified_on: SNAPSHOT.verifiedOn, generated_at: SNAPSHOT.generatedAt },
+        },
+        404,
+      );
+    }
+    const seller = findSeller(host);
+    const notes = [
+      `price is the snapshot row's advertised amount, verified ${row.lastVerifiedOn}; it is not a request-time probe`,
+      "excludes the buyer's gas and any upstream surcharge the seller adds",
+      "free to read: this quote is not a paid call and carries no settlement receipt",
+    ];
+    if (seller && row.priceUsd !== seller.minPriceUsd) {
+      notes.push(
+        `this request is $${row.priceUsd}, above the seller's lowest advertised price of $${seller.minPriceUsd} for another route`,
+      );
+    }
+    return c.json({
+      question: "what does this request cost",
+      request: {
+        host: row.host,
+        resource: row.resource,
+        method: row.method,
+        category: row.category,
+      },
+      quote: {
+        amount_usd: row.priceUsd,
+        amount_atomic: atomicAmount(row.priceUsd),
+        asset: "USDC",
+        network,
+        unit: row.priceUnit ?? "request",
+        chain: row.chain,
+        chains: row.chains ?? [row.chain],
+        verified_on: row.lastVerifiedOn,
+        verified_by: row.verifiedSource,
+        snapshot_generated_at: SNAPSHOT.generatedAt,
+        snapshot_verified_on: SNAPSHOT.verifiedOn,
+        pay_to: row.payTo,
+        challenge_bytes: row.challengeBytes,
+      },
+      notes,
     });
   });
 

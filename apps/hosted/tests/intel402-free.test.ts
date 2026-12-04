@@ -23,7 +23,10 @@ describe("intel402 free preview", () => {
     const res = await app(true).request("/v1/intel402/seller?host=api.example", { method: "POST" });
     expect(res.status).toBe(200);
     expect(res.headers.get("x-intel402-mode")).toBe("free");
-    const body = await res.json();
+    const body = (await res.json()) as {
+      free_preview: { mode: string; note: string };
+      answer: string;
+    };
     expect(body.free_preview.mode).toBe("free");
     expect(body.free_preview.note).toContain("paid route returns the same answer with a receipt");
     expect(body.answer).toBe("record");
@@ -42,7 +45,11 @@ describe("intel402 free preview", () => {
     }
     const over = await a.request("/v1/intel402/seller?host=cap.example", { method: "POST", headers });
     expect(over.status).toBe(429);
-    const body = await over.json();
+    const body = (await over.json()) as {
+      error: string;
+      limit_per_day: number;
+      resets_in_seconds: number;
+    };
     expect(body.error).toBe("free_cap");
     expect(body.limit_per_day).toBe(INTEL402_FREE_DAILY_LIMIT);
     expect(body.resets_in_seconds).toBeGreaterThan(0);
@@ -53,7 +60,7 @@ describe("intel402 free preview", () => {
     const res = await app(false).request("/v1/intel402/seller?host=api.example", { method: "POST" });
     expect(res.status).toBe(200);
     expect(res.headers.get("x-intel402-mode")).toBeNull();
-    const body = await res.json();
+    const body = (await res.json()) as { free_preview?: unknown };
     expect(body.free_preview).toBeUndefined();
   });
 });

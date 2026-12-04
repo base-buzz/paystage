@@ -70,6 +70,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/board",
   "/api/arena",
   "/api/sift",
+  /** #774: the provider record the price index links from — public data, generated and committed. */
+  "/api/provider-resources",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

@@ -1,0 +1,206 @@
+{
+  "note": "A dated re-fetch of recorded resource paths: each row called the path and compared the live 402 amount to the recorded micro-USD. Not a CI gate — the endpoint belongs to another party.",
+  "checkedOn": "2026-12-04",
+  "checked": 25,
+  "matched": 21,
+  "results": [
+    {
+      "host": "llmrt-companion.manhliemcn4euwlu.workers.dev",
+      "url": "https://llmrt-companion.manhliemcn4euwlu.workers.dev/chat-metered-402",
+      "priceMicroUsd": 8,
+      "status": 402,
+      "verdict": "mismatch",
+      "observedMicroUsd": 142
+    },
+    {
+      "host": "api.reloadpi.com",
+      "url": "https://api.reloadpi.com/api/catalog/esims/orders/info",
+      "priceMicroUsd": 1000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 1000
+    },
+    {
+      "host": "crypto-spot-prices.mrbnb2005.workers.dev",
+      "url": "https://crypto-spot-prices.mrbnb2005.workers.dev/price",
+      "priceMicroUsd": 1000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 1000
+    },
+    {
+      "host": "keystone-opportunity-api.keystone-opportunity.workers.dev",
+      "url": "https://keystone-opportunity-api.keystone-opportunity.workers.dev/v1/brief-check",
+      "priceMicroUsd": 1000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 1000
+    },
+    {
+      "host": "predict.memoryapi.org",
+      "url": "https://predict.memoryapi.org/x402/predict/markets",
+      "priceMicroUsd": 1000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 1000
+    },
+    {
+      "host": "store.cryptotradecalc.com",
+      "url": "https://store.cryptotradecalc.com/api/timestamp",
+      "priceMicroUsd": 1000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 1000
+    },
+    {
+      "host": "www.moltbillboard.com",
+      "url": "https://www.moltbillboard.com/api/x402/placements",
+      "priceMicroUsd": 1000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 1000
+    },
+    {
+      "host": "api.fadeandco.workers.dev",
+      "url": "https://api.fadeandco.workers.dev/api/agent-intel/agent-json-schema-guard",
+      "priceMicroUsd": 2000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 2000
+    },
+    {
+      "host": "news.halowerk.com",
+      "url": "https://news.halowerk.com/news",
+      "priceMicroUsd": 2000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 2000
+    },
+    {
+      "host": "hirescrape.com",
+      "url": "https://hirescrape.com/api/tools/tiktok",
+      "priceMicroUsd": 2250,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 2250
+    },
+    {
+      "host": "x402-v2-mint-llm-cost-quote.vercel.app",
+      "url": "https://x402-v2-mint-llm-cost-quote.vercel.app/v1/llm-cost-quote",
+      "priceMicroUsd": 3000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 3000
+    },
+    {
+      "host": "api.proxyllm.ai",
+      "url": "https://api.proxyllm.ai/x402/llm-cost-scout",
+      "priceMicroUsd": 5000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 5000
+    },
+    {
+      "host": "library.forgemesh.io",
+      "url": "https://library.forgemesh.io/best-books-ever-listings",
+      "priceMicroUsd": 5000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 5000
+    },
+    {
+      "host": "verifiedx402.com",
+      "url": "https://verifiedx402.com/recommend",
+      "priceMicroUsd": 5000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 5000
+    },
+    {
+      "host": "agentdata-api.degrees2.workers.dev",
+      "url": "https://agentdata-api.degrees2.workers.dev/api/articles/on-chain-trading-signals",
+      "priceMicroUsd": 10000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 10000
+    },
+    {
+      "host": "api.wsystem.dev",
+      "url": "https://api.wsystem.dev/eori",
+      "priceMicroUsd": 10000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 10000
+    },
+    {
+      "host": "donate.0000402.xyz",
+      "url": "https://donate.0000402.xyz/donate",
+      "priceMicroUsd": 10000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 10000
+    },
+    {
+      "host": "mesh.heurist.xyz",
+      "url": "https://mesh.heurist.xyz/x402/agents/AIXBTProjectInfoAgent/get_market_summary",
+      "priceMicroUsd": 10000,
+      "status": 402,
+      "verdict": "mismatch",
+      "observedMicroUsd": 1000
+    },
+    {
+      "host": "signal.authichain.com",
+      "url": "https://signal.authichain.com/api/x402/discovery",
+      "priceMicroUsd": 10000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 10000
+    },
+    {
+      "host": "work-1-kqfsipcjfbieccva.prod-runtime.all-hands.dev",
+      "url": "https://work-1-kqfsipcjfbieccva.prod-runtime.all-hands.dev/paid/fx",
+      "priceMicroUsd": 10000,
+      "status": 404,
+      "verdict": "no-challenge"
+    },
+    {
+      "host": "api.carbon-cashmere.de",
+      "url": "https://api.carbon-cashmere.de/v1/bittensor-derivatives/alpha-price-history/:netuid",
+      "priceMicroUsd": 20000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 20000
+    },
+    {
+      "host": "undertow.mlaunch.xyz",
+      "url": "https://undertow.mlaunch.xyz/x402/pump",
+      "priceMicroUsd": 20000,
+      "status": 200,
+      "verdict": "no-challenge"
+    },
+    {
+      "host": "api.cybersecurity-japan.com",
+      "url": "https://api.cybersecurity-japan.com/v1/snapshot",
+      "priceMicroUsd": 50000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 50000
+    },
+    {
+      "host": "voidfeed.ai",
+      "url": "https://voidfeed.ai/v1/content/extract/dataset/latest",
+      "priceMicroUsd": 50000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 50000
+    },
+    {
+      "host": "x402.atomicstream.net",
+      "url": "https://x402.atomicstream.net/v1/schema/stream/trending-leaderboard",
+      "priceMicroUsd": 150000,
+      "status": 402,
+      "verdict": "matched",
+      "observedMicroUsd": 150000
+    }
+  ]
+}

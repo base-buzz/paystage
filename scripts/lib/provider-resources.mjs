@@ -1,0 +1,171 @@
+/**
+ * The provider record: a seller's price with the resource path it belongs to (#774).
+ *
+ * The observatory publishes `endpoints: 8` and `cheapestUsd: "0.001"` on a provider, and a root URL that
+ * answers a homepage. Neither tells a buyer **which path** the price is for, so the price cannot be
+ * re-checked or linked. This module turns the observatory's per-provider endpoint detail into a record
+ * where every provider carries at least one priced resource path, and derives the published price
+ * distribution from those same records rather than from a second, hand-typed number.
+ *
+ * Rules it enforces so the page cannot publish a price that belongs to nothing:
+ *
+ *  - a provider is only emitted with a path when its detail carried at least one priced endpoint;
+ *  - the recorded price is the endpoint's own `priceMicroUsd`, converted once, with the micro value kept;
+ *  - the endpoint must be `https:` and its host must be the provider's host — a price recorded against
+ *    another origin is not evidence that this seller quotes it;
+ *  - the distribution's denominator is the number of records emitted, and every percentile is derived
+ *    from those prices, never passed in.
+ *
+ * Missing is `unresolved`: a provider whose detail 404s or carries no priced endpoint is counted and
+ * named, never dropped; the page says how many records could not be built.
+ */
+
+/** USDC and the observatory's `priceMicroUsd` both carry six decimals; one conversion, in one place. */
+export const MICRO_USD_PER_USD = 1_000_000;
+/** Under a cent is a fact about the price, stated as a strict bound so $0.0100 is not counted as under. */
+export const UNDER_CENT_USD = 0.01;
+
+/**
+ * The nearest-rank percentile, chosen and stated rather than left to a library.
+ *
+ * With a discrete price grid (many sellers at $0.001) an interpolating percentile invents a price between
+ * two quotes that nobody offers. Nearest-rank returns a price some seller actually quotes, which is what
+ * "the median cheapest call" has to mean here.
+ */
+export function percentile(prices, p) {
+  if (!Array.isArray(prices) || prices.length === 0) return null;
+  if (!(p >= 0 && p <= 1)) throw new Error(`percentile: p must be 0..1, got ${p}`);
+  const sorted = [...prices].sort((a, b) => a - b);
+  const rank = Math.max(1, Math.ceil(p * sorted.length));
+  return sorted[rank - 1];
+}
+
+/** Micro-USD to USD, with the division in one function so no page re-implements it. */
+export function usdFromMicro(micro) {
+  return micro / MICRO_USD_PER_USD;
+}
+
+/** The exact decimal string a price is written as, without trailing zeros or a floating-point locale. */
+export function formatUsd(value) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  return value.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+}
+
+/**
+ * The cheapest priced endpoint on a provider detail. Ties are broken by URL so the record is stable, and
+ * every tied path is kept in `tiedPaths` because two paths at one price are both true answers.
+ */
+export function cheapestEndpoint(endpoints) {
+  if (!Array.isArray(endpoints) || endpoints.length === 0) return null;
+  const priced = endpoints
+    .filter((e) => Number.isInteger(e?.priceMicroUsd) && e.priceMicroUsd > 0)
+    .sort((a, b) => a.priceMicroUsd - b.priceMicroUsd || String(a.url).localeCompare(String(b.url)));
+  if (priced.length === 0) return null;
+  const cheapest = priced[0];
+  return {
+    cheapest,
+    tied: priced.filter((e) => e.priceMicroUsd === cheapest.priceMicroUsd),
+  };
+}
+
+/** The host a URL belongs to, lower-cased, or null when it is not an absolute https URL. */
+export function httpsHost(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" ? parsed.host.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One provider record, or a stated reason it could not be built. */
+export function providerRecord(entry, listingsByHost = new Map()) {
+  const host = String(entry?.host ?? "").toLowerCase();
+  if (!host) return { host, reason: "no host" };
+  const endpoints = Array.isArray(entry?.endpoints) ? entry.endpoints : [];
+  if (endpoints.length === 0) return { host, reason: entry?.error ? `detail answered ${entry.error}` : "no endpoints published" };
+  const pick = cheapestEndpoint(endpoints);
+  if (!pick) return { host, reason: "no priced endpoint" };
+  const pathHost = httpsHost(pick.cheapest.url);
+  if (pathHost === null) return { host, reason: "cheapest endpoint is not an https URL" };
+  if (pathHost !== host) return { host, reason: `cheapest endpoint belongs to ${pathHost}, not the provider` };
+
+  const listing = listingsByHost.get(host) ?? null;
+  const priceUsd = usdFromMicro(pick.cheapest.priceMicroUsd);
+  return {
+    record: {
+      host,
+      name: entry?.name ?? listing?.name ?? null,
+      endpointCount: Number.isInteger(entry?.endpointCount) ? entry.endpointCount : null,
+      /** The number the observable world shows: a path and what it costs. */
+      path: new URL(pick.cheapest.url).pathname,
+      url: pick.cheapest.url,
+      method: pick.cheapest.method ?? "GET",
+      priceMicroUsd: pick.cheapest.priceMicroUsd,
+      priceUsd,
+      priceUsdText: `$${formatUsd(priceUsd)}`,
+      networks: Array.isArray(pick.cheapest.networks) ? pick.cheapest.networks : [],
+      tiedPathCount: pick.tied.length,
+      /** Marketplace fields, carried through only when the committed listings snapshot has them. */
+      settled: listing?.settled ?? null,
+      transfers7d: typeof listing?.transfers7d === "number" ? listing.transfers7d : null,
+      income7dUsd: typeof listing?.income7dUsd === "number" ? listing.income7dUsd : null,
+    },
+  };
+}
+
+/**
+ * The whole artefact. `source` is the provenance block copied from the source snapshot; `population` and
+ * `distribution` are derived here, so the page can never pair a total with a different denominator.
+ */
+export function deriveProviderResources(source, listings = []) {
+  const listingsByHost = new Map(
+    listings.filter((l) => l && typeof l.host === "string").map((l) => [l.host.toLowerCase(), l]),
+  );
+  const providers = [];
+  const unresolved = [];
+  for (const entry of source.providers ?? []) {
+    const result = providerRecord(entry, listingsByHost);
+    if (result.record) providers.push(result.record);
+    else unresolved.push({ host: result.host, reason: result.reason });
+  }
+  providers.sort((a, b) => a.priceUsd - b.priceUsd || a.host.localeCompare(b.host));
+
+  const prices = providers.map((p) => p.priceUsd);
+  const underCent = prices.filter((p) => p < UNDER_CENT_USD).length;
+  const distribution = {
+    /** The denominator the percentages use: records with a priced path, not the provider list. */
+    pricedSellers: providers.length,
+    p50Usd: percentile(prices, 0.5),
+    p90Usd: percentile(prices, 0.9),
+    minUsd: prices.length ? Math.min(...prices) : null,
+    maxUsd: prices.length ? Math.max(...prices) : null,
+    underCent,
+    underCentShare: prices.length ? underCent / prices.length : null,
+    method:
+      "cheapest priced endpoint per provider from the observatory's own per-provider detail; percentile = nearest-rank over the quoted prices (never interpolated); 'under a cent' is a strict < $0.01",
+  };
+
+  return {
+    schema: "paystage-provider-resources/v1",
+    source: {
+      name: source.source?.name ?? "x402 Observatory",
+      listUrl: source.source?.listUrl ?? null,
+      detailUrl: source.source?.detailUrl ?? null,
+      /** The observatory's provider capture this records — the date the prices belong to. */
+      capturedOn: source.source?.capturedOn ?? null,
+      /** When the per-provider details were read: a different date from the capture, and stated separately. */
+      detailReadOn: source.source?.detailReadOn ?? null,
+      note:
+        "A provider record is the observatory's endpoint detail for that host: the quoted price is the endpoint's own priceMicroUsd, not an aggregate. The observatory's provider list publishes an endpoint count and a cheapest price without a path; this artefact is that missing path, one per provider.",
+    },
+    population: {
+      providersInSource: (source.providers ?? []).length,
+      withPricedPath: providers.length,
+      unresolved: unresolved.length,
+    },
+    distribution,
+    providers,
+    unresolved,
+  };
+}

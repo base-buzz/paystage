@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createApp } from "../src/app.js";
+import { SNAPSHOT } from "../src/intel402-catalogue.js";
 
 /**
  * intel402 (#594): three priced routes, each of which must answer a real x402 challenge when
@@ -104,7 +105,8 @@ describe("intel402 unpaid challenge", () => {
 
   it("is not reachable without payment by GET", async () => {
     const app = createApp(baseEnv, { facilitatorClient: mockFacilitatorClient(false) });
-    for (const path of ROUTES) {
+    // `/v1/intel402/cost` is the one path with a free GET half (#772): the pre-purchase quote.
+    for (const path of ROUTES.filter((route) => route !== "/v1/intel402/cost")) {
       const res = await app.request(path + FIXTURE.routes[path]?.query, { method: "GET" });
       expect(res.status, path).toBe(404);
     }
@@ -210,4 +212,90 @@ it("the intel402 challenge publishes the answer's shape, not just its content ty
   expect(fetched.status).toBe(200);
   const schema = (await fetched.json()) as { properties?: Record<string, unknown> };
   expect(Object.keys(schema.properties ?? {})).toEqual(expect.arrayContaining(["payable", "live"]));
+});
+
+/**
+ * **The readable quote (#772).**
+ *
+ * A buyer deciding whether to sign needs the price of the exact request it is about to send, named back
+ * to it, before any payment. The assertions derive every expected number from the snapshot rather than
+ * typing a price: a fixture with `$0.001` in it would keep passing after the snapshot moved.
+ */
+describe("get a pre-purchase quote for one request", () => {
+  const row = SNAPSHOT.rows[0];
+  if (!row) throw new Error("the directory snapshot has no rows");
+
+  it("returns the snapshot's price for the named request, with no charge and no receipt", async () => {
+    const client = mockFacilitatorClient(false);
+    const app = createApp(baseEnv, { facilitatorClient: client });
+    const resource = new URL(row.resource).pathname;
+    const path =
+      `/v1/intel402/cost?host=${encodeURIComponent(row.host)}` +
+      `&resource=${encodeURIComponent(resource)}&method=${encodeURIComponent(row.method)}`;
+    const res = await app.request(path);
+    expect(res.status).toBe(200);
+
+    const body = (await res.json()) as {
+      question: string;
+      request: { host: string; resource: string; method: string; category: string };
+      quote: {
+        amount_usd: number;
+        amount_atomic: string;
+        asset: string;
+        network: string;
+        verified_on: string;
+        snapshot_generated_at: string;
+      };
+      notes: string[];
+    };
+
+    expect(body.question).toBe("what does this request cost");
+    // The quote names the request it priced — the row's own URL and method, not the ones typed.
+    expect(body.request.host).toBe(row.host);
+    expect(body.request.resource).toBe(row.resource);
+    expect(body.request.method).toBe(row.method);
+    expect(body.request.category).toBe(row.category);
+
+    // Every number is the snapshot's, converted once; nothing here was typed into the route.
+    expect(body.quote.amount_usd).toBe(row.priceUsd);
+    expect(body.quote.amount_atomic).toBe(BigInt(Math.round(row.priceUsd * 1_000_000)).toString());
+    expect(body.quote.asset).toBe("USDC");
+    expect(body.quote.network).toBe("eip155:84532");
+    expect(body.quote.verified_on).toBe(row.lastVerifiedOn);
+    expect(body.quote.snapshot_generated_at).toBe(SNAPSHOT.generatedAt);
+    expect(body.notes.some((note) => note.includes("not a request-time probe"))).toBe(true);
+
+    // Free means free: no payment request, no settlement, no receipt body.
+    expect(res.headers.get("payment-required")).toBeNull();
+    expect(client.settle).not.toHaveBeenCalled();
+    expect(body).not.toHaveProperty("price_paid");
+    expect(body).not.toHaveProperty("receipt");
+  });
+
+  it("refuses a method the snapshot did not price, and lists the ones it did", async () => {
+    const app = createApp(baseEnv, { facilitatorClient: mockFacilitatorClient(false) });
+    const resource = new URL(row.resource).pathname;
+    const wrong = row.method === "GET" ? "POST" : "GET";
+    const res = await app.request(
+      `/v1/intel402/cost?host=${encodeURIComponent(row.host)}` +
+        `&resource=${encodeURIComponent(resource)}&method=${wrong}`,
+    );
+    expect(res.status).toBe(404);
+    const body = (await res.json()) as { field: string; available_methods: string[] };
+    expect(body.field).toBe("method");
+    expect(body.available_methods).toContain(row.method);
+  });
+
+  it("answers 400 when the request is not named", async () => {
+    const app = createApp(baseEnv, { facilitatorClient: mockFacilitatorClient(false) });
+    const missing = await app.request(`/v1/intel402/cost?host=${encodeURIComponent(row.host)}`);
+    expect(missing.status).toBe(400);
+    expect(((await missing.json()) as { field: string }).field).toBe("resource");
+
+    const mixed = await app.request(
+      `/v1/intel402/cost?host=${encodeURIComponent(row.host)}&resource=https%3A%2F%2Fother.example%2Ffetch`,
+    );
+    expect(mixed.status).toBe(400);
+    expect(((await mixed.json()) as { field: string }).field).toBe("resource");
+  });
 });
