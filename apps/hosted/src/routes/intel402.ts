@@ -296,6 +296,18 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
       question: "what is this seller",
       answer: sellerAnswer(seller),
       price_paid: pricePaid(INTEL402_PRICES.seller, network),
+      /**
+       * **What was verified, and when — so a reader can tell a checked seller from a remembered one (#649).**
+       *
+       * The page has wanted a "verified" column since 2026-12-03; the answer carried none, so a column would have rendered nothing. This is the honest minimum the route
+       * can say: the seller was found in the snapshot, the snapshot carries a verified date, and **it is not a claim that the seller can be paid right now** — the route
+       * cannot prove that, and says so by naming only what it checked.
+       */
+      verified: {
+        in_snapshot: true,
+        snapshot_verified_on: SNAPSHOT.verifiedOn,
+        means: "this host was in the checked-sellers snapshot; it is not a promise that the seller is reachable or solvent",
+      },
     });
   });
 

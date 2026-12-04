@@ -57,3 +57,22 @@ describe("intel402 free preview", () => {
     expect(body.free_preview).toBeUndefined();
   });
 });
+
+describe("the answer says what was verified (#649)", () => {
+  it("carries a verified block naming the snapshot date and what it does not promise", async () => {
+    /** The real route, not the stub above: this asserts the field the route itself adds. */
+    const { createIntel402Routes } = await import("../src/routes/intel402.js");
+    const a = new Hono();
+    for (const route of ["/v1/intel402/seller"]) {
+      const sub = createIntel402Routes({ network: "eip155:8453" });
+      a.route("/", sub);
+    }
+    const res = await a.request("/v1/intel402/seller?host=api.exa.ai", { method: "POST" });
+    const body = (await res.json()) as { verified?: { in_snapshot?: boolean; snapshot_verified_on?: string; means?: string } };
+    expect(res.status).toBe(200);
+    expect(body.verified?.in_snapshot).toBe(true);
+    expect(body.verified?.snapshot_verified_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    /** The sentence matters as much as the field: the route can prove presence, not solvency. */
+    expect(body.verified?.means).toMatch(/not a promise/i);
+  });
+});
