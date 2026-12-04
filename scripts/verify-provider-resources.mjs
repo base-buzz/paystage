@@ -67,7 +67,22 @@ async function check(provider) {
     if (response.status !== 402) {
       return { host: provider.host, url: provider.url, priceMicroUsd: provider.priceMicroUsd, status: response.status, verdict: "no-challenge" };
     }
-    const body = await response.json().catch(() => null);
+    let body = await response.json().catch(() => null);
+    /**
+     * x402 v2 allows the challenge to travel in a base64 `payment-required` header with an empty or
+     * `{}` body — three of the first sample's "no amount" rows were this shape, not a price change.
+     * Read the header before calling it a mismatch.
+     */
+    if (amountsFromChallenge(body).length === 0) {
+      const header = response.headers.get("payment-required") ?? response.headers.get("x-payment-required");
+      if (header) {
+        try {
+          body = JSON.parse(Buffer.from(header, "base64").toString("utf8"));
+        } catch {
+          /** A malformed header is left as the body, and the verdict stays `mismatch`, not a crash. */
+        }
+      }
+    }
     const amounts = amountsFromChallenge(body);
     const okay = amounts.includes(provider.priceMicroUsd);
     return {
