@@ -310,6 +310,15 @@ const runFast = (label, command, commandArgs, cwd) => {
   for (const app of ["hosted", "console"]) {
     const appDir = join(ROOT, "apps", app);
     if (!existsSync(join(appDir, "package.json"))) continue;
+    /**
+     * **Each app carries its own lockfile and its own dependencies, and the root `npm ci` does not install them (2026-12-04, #707).** The root
+     * `workspaces` field is `packages/*` only, so a clean clone has no `apps/hosted/node_modules` — and `npx vitest` there fails on the first import
+     * (`@x402/hono`) rather than on a test. **A gate that needs a hand-prepared checkout is not a gate:** if the dependencies are missing, install
+     * them here, from the app's own lockfile, with `--ignore-scripts` because this container has no C toolchain.
+     */
+    if (!existsSync(join(appDir, "node_modules"))) {
+      runFast(`install apps/${app}`, "npm", ["ci", "--ignore-scripts"], appDir);
+    }
     runFast(`test apps/${app}`, "npx", ["vitest", "run"], appDir);
   }
   /**
