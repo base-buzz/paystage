@@ -14,6 +14,7 @@ import { readBoard, unavailableReason } from "@/lib/board";
 import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
+import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
 import { marketCounts, marketTabLabel } from "@/lib/listings";
 
@@ -158,7 +159,10 @@ export default async function BoardSiteHome({
             <SprintCard board={board} />
           </div>
 
-          <BoardTable board={board} />
+          {/* #632: the pipeline above the table — the last hour leads the 24-hour ranking. */}
+      <BoardLivePipeline />
+
+      <BoardTable board={board} />
           <Ticker board={board} />
           <Coverage board={board} />
         </>
