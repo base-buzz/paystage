@@ -303,8 +303,10 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
         {counts.total.toLocaleString("en-US")} sellers are listed, of which{" "}
         <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> come from the{" "}
         {market.source.source} — the rest are merged from other listings — and{" "}
-        <strong>{counts.settledWithCount.toLocaleString("en-US")}</strong> of the total have a settlement in the last{" "}
-        {market.source.windowDays} days. The count is a USDC transfer to the seller&apos;s payout address,{" "}
+        <strong>{SNAPSHOT.withTransfer.toLocaleString("en-US")}</strong> of the{" "}
+        {SNAPSHOT.providers.toLocaleString("en-US")} sellers in the observatory&apos;s own capture on{" "}
+        <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days — the capture&apos;s figure, not our listings
+        snapshot&apos;s, which is a day behind by construction (#747). The count is a USDC transfer to the seller&apos;s payout address,{" "}
         <strong>multi-chain (all networks)</strong> — the observatory&apos;s measurement, captured{" "}
         {market.source.capturedOn}, not ours, and it publishes no per-chain split. The figures on this tab are{" "}
         <strong>not</strong> a Base-only market measure.
