@@ -129,6 +129,14 @@ export function deriveObservatory(row) {
   }));
   const excludedUsd = excluded.reduce((sum, provider) => sum + provider.income7dUsd, 0);
   const residual = row.income7dNaive - row.income7dCounted - excludedUsd;
+  /**
+   * **A one-dollar rounding residual is not a disagreement (2026-12-04).** The capture is published in whole dollars and `income7dCounted` is a sum of
+   * per-provider values each rounded on its own, so the identity can miss by a dollar on a $944M naive total. Zeroed inside that tolerance and recorded
+   * in `roundingUsd`, because a reader should be able to see that the capture did not balance to the cent. **Larger residuals stay unattributed — that is
+   * a real gap between what was counted and what was excluded, and hiding it would be the failure this field exists to prevent.**
+   */
+  const roundingUsd = Math.abs(residual) <= 1 ? residual : 0;
+  const unattributed = residual - roundingUsd;
 
   return {
     schema: 1,
@@ -147,7 +155,9 @@ export function deriveObservatory(row) {
       countedUsd: row.income7dCounted,
       naiveUsd: row.income7dNaive,
       excludedUsd,
-      unattributedUsd: residual,
+      unattributedUsd: unattributed,
+      roundingUsd,
+      roundingUsd,
       residualReason: residual === 0 ? null : RESIDUAL_REASON,
       excluded,
       outlierCutUsd: row.outlierCutUsd ?? null,

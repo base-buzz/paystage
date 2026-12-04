@@ -61,9 +61,15 @@ describe("market observatory block", () => {
     );
     // A zero residual carries no reason, so the assertion follows the data rather than a sentence that was true on one day.
     if (snapshot.income.unattributedUsd !== 0) expect(html).toMatch(/unknown|rounding|excluded/i);
+    /**
+     * **The identity holds to the cent once the recorded rounding is included (2026-12-04).** The capture publishes whole dollars and `countedUsd` is a
+     * sum of per-provider values each rounded on its own, so `naive - counted - excluded` can land a dollar off. That dollar is not a gap in the market,
+     * it is arithmetic — so it is carried in `roundingUsd`, never silently dropped, and the residual itself must still be a real number or zero.
+     */
     expect(
-      snapshot.income.countedUsd + snapshot.income.excludedUsd + snapshot.income.unattributedUsd,
+      snapshot.income.countedUsd + snapshot.income.excludedUsd + snapshot.income.unattributedUsd + snapshot.income.roundingUsd,
     ).toBe(snapshot.income.naiveUsd);
+    expect(Math.abs(snapshot.income.roundingUsd)).toBeLessThanOrEqual(1);
     expect(snapshot.income.unattributedUsd).toBeGreaterThanOrEqual(0);
   });
 

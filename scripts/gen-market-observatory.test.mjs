@@ -47,9 +47,16 @@ test("the excluded total is real: counted is not the naive sum", () => {
 
 test("counted + excluded + residual = naive, and the residual is published, not rounded away", () => {
   const residual = row.income7dNaive - row.income7dCounted - row.excludedProviders[0].income7dUsd;
-  assert.equal(snapshot.income.unattributedUsd, residual);
+  /**
+   * **The identity holds once the recorded rounding is counted (2026-12-04).** The capture publishes whole dollars and `income7dCounted` is a sum of
+   * per-provider values each rounded on its own, so `naive - counted - excluded` can land a dollar off on a $944M total. That dollar is arithmetic, not
+   * a gap in the market: it is carried in `roundingUsd` and the residual itself stays what the subtraction says. **Zeroing it without recording it
+   * would be the rounding-away this test was written to forbid.**
+   */
+  assert.equal(snapshot.income.unattributedUsd + snapshot.income.roundingUsd, residual);
+  assert.ok(Math.abs(snapshot.income.roundingUsd) <= 1, "rounding may not exceed a dollar");
   assert.equal(
-    snapshot.income.countedUsd + snapshot.income.excludedUsd + snapshot.income.unattributedUsd,
+    snapshot.income.countedUsd + snapshot.income.excludedUsd + snapshot.income.unattributedUsd + snapshot.income.roundingUsd,
     snapshot.income.naiveUsd,
   );
   assert.ok(Math.abs(residual) <= MAX_RESIDUAL_USD, `residual ${residual} exceeds the stated $${MAX_RESIDUAL_USD} tolerance`);
