@@ -142,17 +142,17 @@ export const LISTS = {
         ]
       }
     ],
-    "denominator": 1544,
+    "denominator": 1557,
     "denominatorKind": "distinct payees in the supply catalogue",
-    "ratio": 0.1489637305699482,
-    "percent": 14.896373056994818,
+    "ratio": 0.14771997430956968,
+    "percent": 14.771997430956969,
     "enforcedNumerator": 230,
     "collectedOnly": 0,
-    "catalogueSnapshot": "2026-12-03.json",
-    "catalogueMeasuredAt": "2026-12-03T23:12:44.479Z",
+    "catalogueSnapshot": "2026-12-04.json",
+    "catalogueMeasuredAt": "2026-12-04T23:12:47.397Z",
     "catalogueSource": "https://facilitator.payai.network/discovery/resources",
-    "catalogueRows": 27554,
-    "catalogueTotalAdvertised": 19488
+    "catalogueRows": 28388,
+    "catalogueTotalAdvertised": 19722
   },
   "ofac": {
     "name": "OFAC SDN — Digital Currency Address, ETH",
