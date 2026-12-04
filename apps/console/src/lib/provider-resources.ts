@@ -81,6 +81,11 @@ export interface ProviderVerification {
 export const PROVIDER_RESOURCES: ProviderResources = generated as ProviderResources;
 export const PROVIDER_VERIFICATION: ProviderVerification = verification as ProviderVerification;
 
+/** A distribution value as money, with `not recorded` for a missing one — never `$null`. */
+export function usdLabel(value: number | null | undefined): string {
+  return value === null || value === undefined ? "not recorded" : `$${value}`;
+}
+
 /** `$0.001` — the recorded decimal string, never reformatted into a rounded display price. */
 export function priceLabel(record: Pick<ProviderResourceRecord, "priceUsdText">): string {
   return record.priceUsdText;

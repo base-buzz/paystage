@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
-import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, priceLabel, underCentPercent } from "@/lib/provider-resources";
+import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, priceLabel, underCentPercent, usdLabel } from "@/lib/provider-resources";
 
 /**
  * **The route lives at `/price-index` and `/index` 301s to it, because a folder named `index` breaks the App Router.**
@@ -131,10 +131,10 @@ export default function PriceIndexPage() {
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           Across those {number(PROVIDER_RESOURCES.distribution.pricedSellers)} records the <strong>median cheapest call is{" "}
-          ${PROVIDER_RESOURCES.distribution.p50Usd}</strong>, p90 is <strong>${PROVIDER_RESOURCES.distribution.p90Usd}</strong>,
+          {usdLabel(PROVIDER_RESOURCES.distribution.p50Usd)}</strong>, p90 is <strong>{usdLabel(PROVIDER_RESOURCES.distribution.p90Usd)}</strong>,
           and <strong>{underCentPercent()}</strong> are under a cent ({number(PROVIDER_RESOURCES.distribution.underCent)} of{" "}
-          {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from{" "}
-          ${PROVIDER_RESOURCES.distribution.minUsd} to ${PROVIDER_RESOURCES.distribution.maxUsd}. The percentiles are
+          {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from {usdLabel(PROVIDER_RESOURCES.distribution.minUsd)} to{" "}
+          {usdLabel(PROVIDER_RESOURCES.distribution.maxUsd)}. The percentiles are
           nearest-rank over quoted prices, so each is a price a seller actually asks, never an interpolation between two
           quotes. {number(PROVIDER_RESOURCES.population.unresolved)} providers could not be given a path — their detail
           answered a 404 or published no priced endpoint — and are counted in the record as unresolved rather than dropped.
