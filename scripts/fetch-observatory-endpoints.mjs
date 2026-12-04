@@ -139,13 +139,18 @@ const body = {
 if (rawPath) {
   body.providers = fromRaw(rawPath);
 } else {
-  const cache = cachePath && existsSync(cachePath) ? JSON.parse(readFileSync(cachePath, "utf8")) : {};
+  const cached = cachePath && existsSync(cachePath) ? JSON.parse(readFileSync(cachePath, "utf8")) : {};
+  /** The cache is `host → compact record`, written every 100 so an interrupted run resumes without re-fetching. */
+  const cacheOut = { ...cached };
   for (const host of population) {
-    body.providers.push(cache[host] ?? (await fetchOne(host)));
-    if (cachePath) writeFileSync(cachePath, JSON.stringify(body.providers.reduce((acc, p) => ((acc[p.host] = p), acc), {})));
+    const record = cacheOut[host] ?? (await fetchOne(host));
+    body.providers.push(record);
+    cacheOut[host] = record;
+    if (cachePath && body.providers.length % 100 === 0) writeFileSync(cachePath, JSON.stringify(cacheOut));
     if (body.providers.length % 100 === 0) console.error(`fetch-observatory-endpoints: ${body.providers.length}/${population.length}`);
     await sleep(delayMs);
   }
+  if (cachePath) writeFileSync(cachePath, JSON.stringify(cacheOut));
 }
 
 const priced = body.providers.filter((p) => p.endpoints.length > 0).length;
