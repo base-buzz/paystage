@@ -1,36 +1,36 @@
 {
   "schema": 1,
-  "at": "2026-12-03",
+  "at": "2026-12-04",
   "window": "7 days",
   "source": "https://logicnodes.io/v1/observatory/providers",
   "providers": 5048,
-  "withTransfer": 3852,
-  "withTransferShare": 0.7630744849445324,
-  "top10Share": 0.6360743748621007,
+  "withTransfer": 3844,
+  "withTransferShare": 0.7614896988906498,
+  "top10Share": 0.6273244148852337,
   "median": {
     "value": null,
     "reason": "the series records totals and a concentration share, not a percentile"
   },
   "income": {
-    "countedUsd": 693560,
-    "naiveUsd": 925619356,
-    "excludedUsd": 924925796,
-    "unattributedUsd": 0,
-    "residualReason": null,
+    "countedUsd": 589576,
+    "naiveUsd": 944403028,
+    "excludedUsd": 943813453,
+    "unattributedUsd": -1,
+    "residualReason": "unknown — the row carries aggregate totals and does not say whether this is rounding in the upstream figures or a second exclusion it does not name",
     "excluded": [
       {
         "host": "api.cleave.fi",
-        "income7dUsd": 924925796
+        "income7dUsd": 943813453
       }
     ],
-    "outlierCutUsd": 1414928,
+    "outlierCutUsd": 820330,
     "rule": "A provider reporting more than 100× the median of the top 20 providers is an outlier: it stays displayed but is excluded from the 7-day income sum.",
     "definitions": {
       "transfers": "USDC transfers to payout addresses, all networks, not x402 calls",
       "income": "per payout address; shared addresses excluded from the count"
     }
   },
-  "generatedAt": "2026-12-03T18:00:29.284Z",
+  "generatedAt": "2026-12-04T10:22:31.666Z",
   "history": [
     {
       "at": "2026-11-30",
@@ -96,6 +96,25 @@
         {
           "host": "api.cleave.fi",
           "incomeUsd": 924925796
+        }
+      ],
+      "prices": {
+        "pricedSellers": 4928,
+        "p50Usd": 0.005,
+        "p90Usd": 0.05
+      }
+    },
+    {
+      "at": "2026-12-04",
+      "window": "7 days",
+      "providers": 5048,
+      "withTransfer": 3844,
+      "incomeCountedUsd": 589576,
+      "incomeNaiveUsd": 944403028,
+      "excluded": [
+        {
+          "host": "api.cleave.fi",
+          "incomeUsd": 943813453
         }
       ],
       "prices": {
