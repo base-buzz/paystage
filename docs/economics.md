@@ -3,8 +3,8 @@
 One line, because this is the number that decides whether per-call pricing is viable at all:
 
 > **A call sells for $0.002000 and costs about $0.000650 to settle on Base — 32% of revenue, before any facilitator fee.**
-> Measured 2026-11-27: gas price **0.006 gwei**, ETH **$1,665.44**, **65,000** gas for an EIP-3009 transfer
-> (`$0.000650` = 65,000 × 0.006 gwei × $1,665.44).
+> Measured **2026-12-04**: gas price **0.0063 gwei** (`eth_gasPrice` on Base = 0x5fd11d), ETH **$1,615.10** (Coinbase spot),
+> **65,000** gas for an EIP-3009 transfer (`$0.000661` = 65,000 × 0.0063 gwei × $1,615.10).
 
 ## The gas price is a distribution, and a calm sample is not a bound
 
@@ -44,8 +44,8 @@ the sentence and the arithmetic cannot drift apart.
 |---|---|---|
 | `PRICE_ATOMIC` | `2000` (USDC, 6 decimals → $0.002) | the `accepts[]` entry our route returns |
 | `GAS_UNITS` | `65,000` | one EIP-3009 `transferWithAuthorization` on Base |
-| `GAS_PRICE_GWEI` | `0.006` | `eth_gasPrice` on Base, 2026-11-27 |
-| `ETH_USD` | `1665.44` | spot at the same moment |
+| `GAS_PRICE_GWEI` | `0.0063` | `eth_gasPrice` on Base, 2026-12-04 |
+| `ETH_USD` | `1615.10` | Coinbase spot, 2026-12-04, same moment |
 
 ## What is *not* in it
 
