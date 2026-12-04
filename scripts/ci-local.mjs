@@ -116,6 +116,18 @@ const runFast = (label, command, commandArgs, cwd) => {
    * because these checks live in the cold block that only triggers on a lockfile, workflow or build-script change. A text change that adds an env var is exactly the case the gate
    * missed, so the cheap ones run here as well: each is sub-second and none touches the network.
    */
+  /**
+   * **App dependencies are installed before the checks, not before the tests (2026-12-04, #707).** The root `workspaces` field is `packages/*` only,
+   * and several cheap checks read built or app-owned assets through the app's own `node_modules`. On a clean clone the first run therefore failed two
+   * checks and the second run passed — **the same code, the same commit, a different verdict**, which is the worst kind of gate. Installing here, once,
+   * makes a fresh checkout behave like a prepared one.
+   */
+  for (const app of ["hosted", "console"]) {
+    const appDir = join(ROOT, "apps", app);
+    if (existsSync(join(appDir, "package.json")) && !existsSync(join(appDir, "node_modules"))) {
+      runFast(`install apps/${app}`, "npm", ["ci", "--ignore-scripts"], appDir);
+    }
+  }
   for (const cheap of [
     "check-env-vars.mjs",
     "check-version-parity.mjs",
