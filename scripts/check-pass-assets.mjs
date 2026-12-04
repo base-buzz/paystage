@@ -147,6 +147,20 @@ const FRONT_LABELS = ["UP TO", "PER PURCHASE", "DAILY CAP", "EXPIRES", "ACTING F
 const CARD_COLOURS = { backgroundColor: "rgb(255,255,255)", foregroundColor: "rgb(16,19,34)", labelColor: "rgb(26,95,122)" };
 if (existsSync(ARCHIVE)) {
   try {
+    /**
+     * **`packages/pass` is built, not committed (2026-12-04, #707).** A clean clone has no `dist/`, so importing it threw and this check reported a missing
+     * asset it had never seen. **Pre-build absence is "not built yet", not "asset missing"** — the check says so and exits 0, and `ci-local` decides whether a
+     * build was expected by setting `EXPECT_BUILT_DIST=1`.
+     */
+    const { existsSync } = await import("node:fs");
+    if (!existsSync(new URL("../packages/pass/dist/index.js", import.meta.url))) {
+      if (process.env.EXPECT_BUILT_DIST === "1") {
+        console.error("pass-assets: packages/pass/dist is missing after a build was expected");
+        process.exit(1);
+      }
+      console.log("pass-assets: skipped — packages/pass/dist is not built in this checkout");
+      process.exit(0);
+    }
     const { readZipEntry } = await import("../packages/pass/dist/index.js");
     const json = JSON.parse(readZipEntry(readFileSync(ARCHIVE), "pass.json").toString("utf8"));
     for (const [key, want] of Object.entries(CARD_COLOURS)) {

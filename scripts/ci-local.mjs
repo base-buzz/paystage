@@ -268,6 +268,12 @@ const runFast = (label, command, commandArgs, cwd) => {
      * missing artefact here is a real failure; in a fresh worktree that never built, `check-structured-data` skips instead of failing a lane for
      * something its change did not touch.
      */
+    /**
+     * **Checks that read `packages/<pkg>/dist` are told whether a build was expected (2026-12-04, #707).** On a clean clone the dist directories do not exist
+     * yet, and two checks reported missing assets and broken imports for output the build was going to create. They now say "pending" instead, and this line
+     * is what turns pending into a failure when a build has already run.
+     */
+    process.env.EXPECT_BUILT_DIST = existsSync(join(ROOT, "packages", "pass", "dist")) ? "1" : "0";
     if (script === "check-structured-data.mjs") process.env.EXPECT_BUILT_HTML = built === true ? "1" : "0";
     if (!existsSync(join(ROOT, "scripts", script))) continue;
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);

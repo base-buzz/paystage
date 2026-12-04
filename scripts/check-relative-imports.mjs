@@ -53,6 +53,7 @@ const resolves = (fromDir, spec) => {
 };
 
 const problems = [];
+const pending = [];
 let checked = 0;
 for (const path of files) {
   const source = readFileSync(path, "utf8");
@@ -66,7 +67,17 @@ for (const path of files) {
     if (!spec.startsWith(".")) continue;
     checked += 1;
     if (!resolves(dirname(path), spec)) {
-      problems.push({ path, spec, why: `resolves to ${resolve(dirname(path), spec)}, which does not exist` });
+      /**
+       * **A specifier into a built package is not missing before the build (2026-12-04, #707).** `packages/<pkg>/dist` is generated, so a clean clone has no
+       * `../dist/index.js` and this check reported a broken import that the build was about to create. Those are **pending**, not broken: counted and
+       * reported, and only an error when `EXPECT_BUILT_DIST=1` says a build has already happened.
+       */
+      const target = resolve(dirname(path), spec);
+      if (/\/packages\/[^/]+\/dist\//.test(target)) {
+        pending.push({ path, spec });
+        continue;
+      }
+      problems.push({ path, spec, why: `resolves to ${target}, which does not exist` });
     }
   }
 }
@@ -130,8 +141,15 @@ for (const path of pythonFiles) {
   }
 }
 
+const pendingNote = pending.length
+  ? ` — ${pending.length} into packages/*/dist, not built yet (${process.env.EXPECT_BUILT_DIST === "1" ? "and a build was expected, so these are failures" : "pending"})`
+  : "";
+if (problems.length === 0 && pending.length && process.env.EXPECT_BUILT_DIST === "1") {
+  console.log(`relative-imports: ${pending.length} relative import(s) into packages/*/dist with no build output${pendingNote}`);
+  process.exit(10);
+}
 if (problems.length === 0) {
-  console.log(`relative-imports: ${checked} relative import(s) across ${files.length} file(s), all resolve`);
+  console.log(`relative-imports: ${checked} relative import(s) across ${files.length} file(s), all resolve${pendingNote}`);
 } else {
   console.log(`relative-imports: ${problems.length} of ${checked} relative import(s) point at nothing`);
   for (const problem of problems.slice(0, 20)) console.log(`  ${problem.path}: "${problem.spec}" — ${problem.why}`);
