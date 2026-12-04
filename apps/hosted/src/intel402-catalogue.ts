@@ -31,9 +31,12 @@ interface DirectoryRow {
   resource: string;
   category: string;
   priceUsd: number;
+  priceUnit?: string;
   method: string;
   chain: string;
+  chains?: string[];
   challengeBytes: number;
+  firstVerifiedOn?: string;
   lastVerifiedOn: string;
   verifiedSource: string;
   payTo: string;
