@@ -134,6 +134,105 @@ export function findSeller(host: string): Seller | null {
   return SELLERS.get(host) ?? null;
 }
 
+/**
+ * **One adverised resource, priced by the snapshot (#772).**
+ *
+ * A seller's `minPriceUsd` answers "what does this host start at"; a pre-purchase quote has to answer
+ * "what does *this* request cost". The directory rows already carry that, so the row is exposed rather
+ * than a second price computed somewhere else — a quote derived from a different source than the page
+ * is exactly how a buyer is told one number and charged another.
+ */
+export interface Resource {
+  host: string;
+  resource: string;
+  category: string;
+  priceUsd: number;
+  priceUnit?: string;
+  method: string;
+  chain: string;
+  chains?: string[];
+  challengeBytes: number;
+  firstVerifiedOn?: string;
+  lastVerifiedOn: string;
+  verifiedSource: string;
+  payTo: string;
+  challengeCorrect?: boolean;
+  endpointsChecked?: number;
+  endpointsCorrect?: number;
+}
+
+const RESOURCES: Resource[] = SNAPSHOT.rows.map((row) => ({
+  host: row.host.toLowerCase(),
+  resource: row.resource,
+  category: row.category,
+  priceUsd: row.priceUsd,
+  ...(row.priceUnit ? { priceUnit: row.priceUnit } : {}),
+  method: row.method,
+  chain: row.chain,
+  ...(row.chains ? { chains: row.chains } : {}),
+  challengeBytes: row.challengeBytes,
+  ...(row.firstVerifiedOn ? { firstVerifiedOn: row.firstVerifiedOn } : {}),
+  lastVerifiedOn: row.lastVerifiedOn,
+  verifiedSource: row.verifiedSource,
+  payTo: row.payTo,
+  ...(typeof row.challengeCorrect === "boolean" ? { challengeCorrect: row.challengeCorrect } : {}),
+  ...(typeof row.endpointsChecked === "number" ? { endpointsChecked: row.endpointsChecked } : {}),
+  ...(typeof row.endpointsCorrect === "number" ? { endpointsCorrect: row.endpointsCorrect } : {}),
+}));
+
+/**
+ * The part of a resource URL a request names: path and query, without the scheme or host.
+ *
+ * A buyer may paste either the advertised URL or the path they are about to call. Both must find the
+ * same row, or the quote depends on how it was typed — and a quote that changes with its spelling is
+ * not a quote. Returns `null` for input that cannot be a path, so the caller can answer `invalid_query`
+ * instead of silently quoting nothing.
+ */
+export function resourceKey(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return `${url.pathname}${url.search}`;
+  } catch {
+    /* not an absolute URL; fall through to the path form */
+  }
+  if (!value.startsWith("/")) return null;
+  try {
+    const url = new URL(`https://resource.invalid${value}`);
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The row for one exact request, or `null`. `method` is optional because the advertised row already
+ * states the method the challenge priced; a caller that names a different one gets `null` rather than
+ * the nearest price, since the wrong method is a different request.
+ */
+export function findResource(host: string, resource: string, method?: string): Resource | null {
+  const key = resourceKey(resource);
+  if (key === null) return null;
+  const wantedMethod = method?.trim().toUpperCase();
+  for (const row of RESOURCES) {
+    if (row.host !== host) continue;
+    if (resourceKey(row.resource) !== key) continue;
+    if (wantedMethod && row.method.toUpperCase() !== wantedMethod) continue;
+    return row;
+  }
+  return null;
+}
+
+/** The methods the snapshot priced for one resource, so a mismatch can say what is available. */
+export function resourceMethods(host: string, resource: string): string[] {
+  const key = resourceKey(resource);
+  if (key === null) return [];
+  return RESOURCES.filter((row) => row.host === host && resourceKey(row.resource) === key)
+    .map((row) => row.method)
+    .sort();
+}
+
 /** Nearest-rank percentile over a non-empty, ascending-sorted list. */
 function percentile(sorted: number[], fraction: number): number {
   if (sorted.length === 0) return 0;
