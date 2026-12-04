@@ -57,6 +57,17 @@ const decisions = existsSync(DECISIONS)
       .filter(Boolean)
   : [];
 
+/**
+ * **A floor on the blocker list (2026-12-04, #752).** The blockers live in `docs/legal-gates.json`, and a list that lives in a file can shrink — by an edit, a
+ * merge, or an accident — and this check would then report "0 release blocker(s), all with a recorded decision", which is true and is the opposite of
+ * consent. So the config declares a `floor`, and a list shorter than the floor fails as a configuration error rather than passing as a clean run. **The
+ * floor is a number the operator sets, not one we infer from the current list**, because inferring it would let the same shrinkage lower it silently.
+ */
+const floor = Number(config.floor ?? 0);
+if (Number.isFinite(floor) && floor > 0 && blockers.length < floor) {
+  fail(2, `check-legal-gates: ${blockers.length} release blocker(s) against a floor of ${floor} — the list shrank, which is not the same as the questions being answered`);
+}
+
 const answered = new Set(decisions.filter((d) => d?.row && d?.tag && d?.verdict).map((d) => `${d.row}:${String(d.tag).toLowerCase()}`));
 const outstanding = blockers.filter((b) => !answered.has(`${b.row}:${String(b.tag).toLowerCase()}`));
 const scoped = decisions.filter((d) => d.verdict === "restricted" && !d.scope);

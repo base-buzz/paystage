@@ -33,5 +33,7 @@
     "release": "gate \u2014 a stable tag or a public/paid data surface requires a recorded decision for every blocker, at which point the question is exactly 'these insights, from these sources'"
   },
   "gate_stage": "release",
-  "decisions_note": "Recorded for #665 on 2026-12-02 from the operator's reading of NZGOAL: CC-BY 4.0 permits commercial reuse of derived insights, with attribution, no endorsement, facts over verbatim content, Privacy Act 2020 for personal details, and the API Terms of Use on top of the licence. Bulk-register terms are not binding while we use the API; business.govt.nz and tradingstandards.govt.nz are CC BY-NC and excluded."
+  "decisions_note": "Recorded for #665 on 2026-12-02 from the operator's reading of NZGOAL: CC-BY 4.0 permits commercial reuse of derived insights, with attribution, no endorsement, facts over verbatim content, Privacy Act 2020 for personal details, and the API Terms of Use on top of the licence. Bulk-register terms are not binding while we use the API; business.govt.nz and tradingstandards.govt.nz are CC BY-NC and excluded.",
+  "floor": 2,
+  "floor_note": "Two release blockers are the questions this project must answer before a stable tag. A shorter list is a configuration error, not a clearance."
 }
