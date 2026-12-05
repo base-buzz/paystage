@@ -31,7 +31,7 @@
  * **No pass bytes are invented.** `GET /v1/passes/:passTypeId/:serial` serves from an injected
  * `PassArtifactSource` (the signer's output). With none configured the route answers 404
  * `pass_not_stored`, which is the same code Apple specifies for a serial the service does not know and is
- * the truth until the signer is wired (#432). It never returns a synthetic `.pkpass`.
+ * the truth until the signer is wired (#432). It never returns a pass that was never issued.
  */
 
 import { Hono } from "hono";

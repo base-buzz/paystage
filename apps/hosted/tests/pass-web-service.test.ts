@@ -297,7 +297,7 @@ describe("the registration store round-trips", () => {
   });
 });
 
-describe("push is a boundary, not a fake", () => {
+describe("push is a boundary, not a fabricated success", () => {
   it("returns push_unavailable and moves the updated tag anyway", async () => {
     const store = createMemoryPassRegistrationStore([
       {

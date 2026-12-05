@@ -20,7 +20,7 @@
  *    result per registration. A caller must treat `push_unavailable` as "the phone will not learn yet",
  *    never as success.
  *
- * No fake is provided on purpose: a client that resolves `{ ok: true }` without contacting APNs would
+ * No fabricated success is provided on purpose: a client that resolves `{ ok: true }` without contacting APNs would
  * turn a missing credential into a green test and a product claim that is false.
  */
 
