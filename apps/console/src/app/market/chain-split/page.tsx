@@ -103,9 +103,9 @@ export default function ChainSplitPage() {
     (acc, row) => ({
       rows: acc.rows + row.before.rows,
       transfers: acc.transfers + row.duplicate.transfers,
-      incomeUsd: acc.incomeUsd + row.duplicate.incomeUsd,
+      revenueUsd: acc.revenueUsd + row.duplicate.incomeUsd,
     }),
-    { rows: 0, transfers: 0, incomeUsd: 0 },
+    { rows: 0, transfers: 0, revenueUsd: 0 },
   );
   const payerBeforeTransfers = payerAddresses.reduce((sum, row) => sum + row.before.transfers, 0);
   const payerAfterTransfers = payerAddresses.reduce((sum, row) => sum + (row.transfers ?? 0), 0);
@@ -389,7 +389,7 @@ export default function ChainSplitPage() {
             and <strong>{formatPayerUsd(payerBeforeIncome)}</strong> of income; the table counts the address once —{" "}
             <strong>{formatCount(payerAfterTransfers)} transfers</strong> and <strong>{formatPayerUsd(payerAfterIncome)}</strong> —
             excluding <strong>{formatCount(payerDuplicate.transfers)} transfers</strong> and{" "}
-            <strong>{formatPayerUsd(payerDuplicate.incomeUsd)}</strong> of double-counted revenue.{" "}
+            <strong>{formatPayerUsd(payerDuplicate.revenueUsd)}</strong> of double-counted revenue.{" "}
             {payerSharedAddresses.length === 0
               ? "No two apps in this sample share a payout address."
               : `${payerSharedAddresses.length} shared address${payerSharedAddresses.length === 1 ? "" : "es"} in the sample are counted once.`}{" "}

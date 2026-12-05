@@ -1,4 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+
+import ChainSplitPage from "@/app/market/chain-split/page";
 
 import {
   NOT_MEASURED,
@@ -123,5 +127,18 @@ describe("one payout address is one payee", () => {
     expect(after).toBeLessThanOrEqual(before);
     expect(deduped.reduce((sum, seller) => sum + seller.duplicateIncomeUsd, 0)).toBeCloseTo(before - after, 9);
     expect(deduped.some((seller) => seller.duplicateIncomeUsd > 0)).toBe(true);
+  });
+});
+
+describe("the published surface", () => {
+  it("renders the concentration table, its window, and the dedupe correction", () => {
+    const html = renderToStaticMarkup(createElement(ChainSplitPage));
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const ax1 = PAYER_CONCENTRATION.apps.find((app) => app.host === "ax1-new.vercel.app");
+    expect(text).toContain("Payer concentration per app");
+    expect(text).toContain("Top-ten share");
+    expect(text).toContain("One payout address, one row");
+    if (ax1?.status === "measured") expect(text).toContain(formatShare(ax1.topTenShare as number));
+    expect(text).toContain("not measured");
   });
 });
