@@ -1,0 +1,64 @@
+{
+  "schema": "paystage-observatory-field-movement/v1",
+  "id": "r125",
+  "report": "docs/research/r125-which-fields-are-live.md",
+  "sampledOn": "2026-12-05",
+  "captures": [
+    {
+      "at": "2026-12-03",
+      "snapshot": "2026-12-03-65cf47ac8411b7f3.json.gz"
+    },
+    {
+      "at": "2026-12-03",
+      "snapshot": "2026-12-03-97f2c23c9924cdd0.json.gz"
+    },
+    {
+      "at": "2026-12-04",
+      "snapshot": "2026-12-04-d2139cbde74c37d2.json.gz"
+    },
+    {
+      "at": "2026-12-05",
+      "snapshot": "2026-12-05-041c1ec16198a169.json.gz"
+    }
+  ],
+  "hostsInAllFour": 5009,
+  "fields": {
+    "income7dUsd": {
+      "comparable": 5009,
+      "moved": 3126
+    },
+    "transfers7d": {
+      "comparable": 5009,
+      "moved": 3113
+    },
+    "score": {
+      "comparable": 5009,
+      "moved": 2941
+    },
+    "payers7d": {
+      "comparable": 5009,
+      "moved": 2483
+    },
+    "cheapestUsd": {
+      "comparable": 5005,
+      "moved": 22
+    },
+    "checkedAt": {
+      "comparable": 3832,
+      "moved": 0
+    },
+    "uptime72h": {
+      "comparable": 3832,
+      "moved": 0
+    },
+    "live": {
+      "comparable": 5009,
+      "moved": 0
+    },
+    "lastCheck": {
+      "comparable": 3832,
+      "moved": 0
+    }
+  },
+  "note": "transcribed from R125's per-field comparison of four held observatory captures. The four snapshots live in the ops tree (/work/ops/docs/state/market-snapshots), so the counts are a committed transcription rather than a re-derivation in CI; gen-observatory-movement.mjs re-derives them when that tree is present."
+}

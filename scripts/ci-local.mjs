@@ -195,8 +195,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
     "gen-not-live-probe.mjs --check",
     "check-not-live-probe.mjs",
-    /* #775/R124: the price column is frozen at 2026-11-20 while the capture is newer. The page must
-       say so, count the stale rows, and stamp every price figure with its row's checkedAt. Static. */
+    /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
+       a price is dated by its capture and checkedAt stays a record date. The movement table must
+       re-derive, the page must stamp every price with its capture date, and a published sentence may
+       not use uptime72h or live without 2026-11-20 or our own probe. Static, no network. */
+    "gen-observatory-movement.mjs --check",
     "check-observatory-freshness.mjs",
     "check-mocks-index.mjs",
     /* #482: `/lab/mesh` renders a committed snapshot. A missing latest.json, a row without a tx, a
@@ -653,8 +656,11 @@ try {
        capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
     "gen-not-live-probe.mjs --check",
     "check-not-live-probe.mjs",
-    /* #775/R124: the price column is frozen at 2026-11-20 while the capture is newer. The page must
-       say so, count the stale rows, and stamp every price figure with its row's checkedAt. Static. */
+    /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
+       a price is dated by its capture and checkedAt stays a record date. The movement table must
+       re-derive, the page must stamp every price with its capture date, and a published sentence may
+       not use uptime72h or live without 2026-11-20 or our own probe. Static, no network. */
+    "gen-observatory-movement.mjs --check",
     "check-observatory-freshness.mjs",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",

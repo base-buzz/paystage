@@ -25,9 +25,15 @@ export interface MarketListing {
   settled: boolean;
   provenance: string[];
   name: string | null;
+  /** The observatory's flag at its last check — a record, dated by `checkedAt`, not by the price's capture. */
   live: boolean | null;
-  uptime72h: number | null;
   responseMs: number | null;
+  /**
+   * The price this row advertises. Its date is the capture's `generatedAt`, because the upstream row
+   * carries no price timestamp: `checkedAt` is the per-host check date and did not move while the
+   * price did (#776 / R125). `uptime72h` is deliberately absent — it is frozen at the same check and
+   * a published sentence may not use it without that date or a probe of our own.
+   */
   cheapestUsd: number | null;
   /** USDC transfers to payout addresses in the observatory's 7-day window. Absent (not zero) on atlas-only rows. */
   transfers7d: number | null;

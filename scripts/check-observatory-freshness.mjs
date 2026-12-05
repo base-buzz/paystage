@@ -1,22 +1,26 @@
 #!/usr/bin/env node
 /**
- * The guard for #775 / R124: the price column must say it is frozen, and every price figure must
- * carry the row's own `checkedAt` rather than the capture's date.
+ * The guard for #776 / R125: a price is dated by its capture, `checkedAt` is only a record date, and
+ * a published sentence may not use `uptime72h` or the observatory's `live` flag without the
+ * 2026-11-20 date or a probe of our own.
  *
- * R124 compared three observatory captures: `cheapestUsd` moved on **0 of 5,048 hosts** while
- * transfers and income moved on 2,514, because every host carries the same `checkedAt` of
- * 2026-11-20. The payload is refreshed; the row date never is. That makes a stale column look
- * current, which is the defect this check refuses to let back in.
+ * R125 compared four observatory captures. `cheapestUsd` moved on 22 of 5,005 hosts while
+ * `checkedAt`, `uptime72h`, `live` and `lastCheck` moved on none, so #775's rule — date every field
+ * by the row's `checkedAt` — dates a moving price by a frozen field. The corrected rule is:
+ *
+ *   - `priceDate` = the capture's own date (moves with the price);
+ *   - `checkedAt` = the observatory's last per-host check (a record date, not a price date);
+ *   - `uptime72h` / `live` are frozen records, published only beside 2026-11-20 or our own probe.
  *
  * Read-only, offline, committed bytes only. It refuses the change when:
  *
  *   1. the listings capture has no readable capture date or no dated rows;
- *   2. the module that derives the counters or the copy is missing;
- *   3. the price page stops rendering the frozen-column sentence, the staleness counter, or the
- *      row-date label beside every price figure;
- *   4. the frozen sentence is not derived from the row date and the capture date, or the capture
- *      date is used as the price's date;
- *   5. the priced-hosts table stops showing the per-row check date it already carries.
+ *   2. R125's movement artefact is missing, malformed, or contradicts the finding (price did not
+ *      move, or the record date did);
+ *   3. the freshness module stops putting the price on the capture date, or resurrects the row-date
+ *      price label / frozen-price sentence;
+ *   4. the page stops stamping every price with its capture date, or starts dating one by checkedAt;
+ *   5. the table stops showing the price capture date and the record check date as two columns.
  *
  *   node scripts/check-observatory-freshness.mjs   # exit 0 clean · 1 a claim is unsupported · 2 unreadable
  */
@@ -27,6 +31,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = {
   listings: join(ROOT, "apps/console/src/lib/listings.generated.json"),
+  movement: join(ROOT, "apps/console/src/lib/observatory-movement.generated.json"),
   freshness: join(ROOT, "apps/console/src/lib/observatory-freshness.ts"),
   page: join(ROOT, "apps/console/src/app/price-index/page.tsx"),
   table: join(ROOT, "apps/console/src/components/PricedHostsTable.tsx"),
@@ -52,6 +57,7 @@ const json = (path, label) => {
 };
 
 const listings = json(FILES.listings, "the listings capture");
+const movement = json(FILES.movement, "R125's movement artefact");
 const source = read(FILES.freshness, "the freshness module");
 const page = read(FILES.page, "the price-index page");
 const table = read(FILES.table, "the priced-host table");
@@ -67,6 +73,7 @@ const daysBetween = (older, newer) => {
   return Number.isFinite(from) && Number.isFinite(to) ? Math.floor((to - from) / DAY_MS) : null;
 };
 
+/** 1. The capture's own dates, derived from the committed bytes. */
 const captureDate = dateOnly(listings.generatedAt);
 const rows = Array.isArray(listings.listings) ? listings.listings : [];
 if (captureDate === null) fail("the listings capture has no readable generatedAt date");
@@ -80,53 +87,61 @@ const priced = rows.filter(hasPrice);
 const datedPriced = priced.filter((row) => dateOnly(row.checkedAt) !== null);
 const rowDates = [...new Set(dated.map((row) => dateOnly(row.checkedAt)))].sort();
 const rowDate = rowDates.length === 1 ? rowDates[0] : null;
-const daysStale = rowDate === null || captureDate === null ? null : daysBetween(rowDate, captureDate);
-const frozen = rowDate !== null && daysStale !== null && daysStale > 0;
 const staleRows = dated.filter((row) => (daysBetween(dateOnly(row.checkedAt), captureDate) ?? 0) > threshold).length;
 const stalePricedRows = datedPriced.filter((row) => (daysBetween(dateOnly(row.checkedAt), captureDate) ?? 0) > threshold).length;
 const undatedRows = rows.length - dated.length;
 const undatedPricedRows = priced.length - datedPriced.length;
 
-/** 2. The module deriving the counters must still be the one the page reads. */
-if (!/export function fieldFreshness/.test(source)) fail("the freshness module has no `fieldFreshness` derivation");
-if (!/export function priceColumnFrozenSentence/.test(source)) fail("the freshness module has no frozen-column sentence");
-if (!/export function stalenessCounterSentence/.test(source)) fail("the freshness module has no staleness counter");
-if (!/export function figureDateLabel/.test(source)) fail("the freshness module has no per-figure date label");
-
-/** 3. The page must render the sentence and the counter from that module, not retype them. */
-if (!/from "@\/lib\/observatory-freshness"/.test(page)) fail("the price page does not import the freshness module");
-if (!/priceColumnFrozenSentence\(\)/.test(page)) fail("the price page does not render `priceColumnFrozenSentence()`");
-if (!/stalenessCounterSentence\(\)/.test(page)) fail("the price page does not render `stalenessCounterSentence()`");
-if (!/figureDateLabel\(\)/.test(page)) fail("the price page does not render `figureDateLabel()`");
-if (!/seriesPriceDateSentence\(\)/.test(page)) fail("the series does not state the row date behind its prices");
-if (!/data-frozen-price-column/.test(page)) fail("the frozen-column sentence has no marker a test can find");
-if (!/data-staleness-counter/.test(page)) fail("the staleness counter has no marker a test can find");
-if (!/data-series-price-date/.test(page)) fail("the series row-date sentence has no marker a test can find");
-if (!/\{rowDateLabel\}/.test(page)) fail("the series price cells do not render the per-row date label");
-
-/** 4. The sentence must be about the row date and the capture date, and must not stand in one for the other. */
-if (frozen) {
-  if (!/The price column is frozen at \$\{freshness\.rowDate\}/.test(source)) {
-    fail("the frozen sentence does not name the row date it is derived from");
-  }
-  if (!/no dated row is newer than it/.test(source)) fail("the frozen sentence does not say why the column is frozen");
-  if (!/The capture is dated/.test(source) || !/freshness\.captureDate/.test(source)) fail("the frozen sentence does not name the separate capture date");
-  if (!/never the price on the capture date/.test(source)) fail("the frozen sentence does not refuse the capture date as the price's date");
-} else {
-  fail(`the price column is no longer frozen (row dates ${rowDates.join(", ") || "none"} against ${captureDate}) — R124 is resolved, refile #775 before shipping`);
+/** 2. R125's movement artefact must still say the price moved and the record date did not. */
+if (movement?.schema !== "paystage-observatory-field-movement/v1") fail("R125's movement artefact has the wrong schema");
+if (!Array.isArray(movement?.captures) || movement.captures.length !== 4) fail("R125's movement artefact does not name four captures");
+if (!Number.isInteger(movement?.hostsInAllFour) || movement.hostsInAllFour <= 0) fail("R125's movement artefact has no host population");
+const movedPrice = movement?.fields?.cheapestUsd;
+const movedRecord = movement?.fields?.checkedAt;
+if (!movedPrice || movedPrice.moved <= 0) fail("R125's movement artefact says cheapestUsd never moved — the price's date could then be the row date, and #776 is unnecessary");
+if (!movedRecord || movedRecord.moved !== 0) fail("R125's movement artefact says checkedAt moved — then it could date a price, and #776's premise is wrong");
+for (const field of ["uptime72h", "live", "lastCheck"]) {
+  if (movement?.fields?.[field]?.moved !== 0) fail(`R125's movement artefact says ${field} moved — a published sentence would then need a newer date or a probe`);
 }
 
-/** 5. The table must keep showing each row's own check date. */
-if (!/checkedOn \?\? "no check date"/.test(table)) fail("the priced-hosts table stopped showing per-row check dates");
-if (!/rowDate/.test(table)) fail("the priced-hosts table caption does not name the row date");
-if (!/every check date inside it is a row's own/.test(pricedHosts)) fail("the coverage sentence stopped separating the capture date from the row date");
+/** 3. The module must put the price on the capture date and keep checkedAt as a record. */
+if (!/priceDate: string \| null/.test(source)) fail("the freshness module has no `priceDate` field");
+if (!/priceDate: captureDate,/.test(source)) fail("the freshness module does not set `priceDate` from the capture date");
+if (!/recordDateFrozen/.test(source)) fail("the freshness module does not name the checkedAt freeze as a record-date fact");
+if (!/export function priceDateLabel/.test(source)) fail("the freshness module has no `priceDateLabel`");
+if (!/export function priceDateSentence/.test(source)) fail("the freshness module has no `priceDateSentence`");
+if (!/export function seriesPriceDateSentence/.test(source)) fail("the freshness module has no `seriesPriceDateSentence`");
+if (!/export function stalenessCounterSentence/.test(source)) fail("the freshness module has no `stalenessCounterSentence`");
+if (/priceColumnFrozenSentence/.test(source)) fail("the frozen-price-column sentence is back — R125 shows the price moves, so it cannot be called frozen");
+if (/figureDateLabel/.test(source)) fail("the row-`checkedAt` price label is back — a price may not be dated by checkedAt");
+if (!/never the price's date/.test(source)) fail("the price-date sentence does not refuse checkedAt as the price's date");
+if (!/checkedAt moved on/.test(source)) fail("the price-date sentence does not cite R125's checkedAt movement");
+
+/** 4. The page must render the price's capture date, and must not date a price by checkedAt. */
+if (!/from "@\/lib\/observatory-freshness"/.test(page)) fail("the price page does not import the freshness module");
+if (!/priceDateSentence\(\)/.test(page)) fail("the price page does not render `priceDateSentence()`");
+if (!/priceDateLabel\(capture\.at\)/.test(page)) fail("the series does not stamp each price cell with its own capture date");
+if (!/priceDateLabel\(row\.priceDate\)/.test(table)) fail("the priced-host table does not stamp a row's price with the row's price date");
+if (!/stalenessCounterSentence\(\)/.test(page)) fail("the price page does not render `stalenessCounterSentence()`");
+if (!/data-price-date/.test(page)) fail("the price-date sentence has no marker a test can find");
+if (/data-frozen-price-column/.test(page)) fail("the page still marks a frozen price column");
+if (/figureDateLabel|priceColumnFrozenSentence|rowDateLabel/.test(page)) fail("the page still uses the row-`checkedAt` price label");
+if (/row checkedAt/.test(page + table)) fail("a price figure is still labelled `row checkedAt`");
+if (/uptime72h/.test(page + table)) fail("a published sentence names uptime72h");
+
+/** 5. The table must show the price date and the record check date as two different columns. */
+if (!/price captured/.test(table)) fail("the priced-host table has no `price captured` column");
+if (!/checked \(record\)/.test(table)) fail("the priced-host table does not label its check column as a record date");
+if (!/checkedOn \?\? "no check date"/.test(table)) fail("the priced-host table stopped showing the record check date");
+if (!/every check date inside it is a row's own/.test(pricedHosts)) fail("the coverage sentence stopped separating the capture date from the record date");
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`observatory-freshness: ${problem}`);
   process.exit(1);
 }
 console.log(
-  `observatory-freshness: price column frozen at ${rowDate} (${daysStale} days before the ${captureDate} capture); ` +
-    `staleness ${staleRows}/${rows.length} hosts and ${stalePricedRows}/${priced.length} priced older than ${threshold} days; ` +
-    `${undatedRows} undated (${undatedPricedRows} priced) — sentence, counter and per-figure date are rendered from the artefact`,
+  `observatory-freshness: price dated by the ${captureDate} capture; checkedAt is a record date at ${rowDate ?? "mixed dates"} ` +
+    `(${daysBetween(rowDate, captureDate)} days older); R125 movement price ${movedPrice.moved}/${movedPrice.comparable}, ` +
+    `checkedAt ${movedRecord.moved}/${movedRecord.comparable}; record staleness ${staleRows}/${rows.length} hosts and ` +
+    `${stalePricedRows}/${priced.length} priced older than ${threshold} days; ${undatedRows} undated (${undatedPricedRows} priced)`,
 );

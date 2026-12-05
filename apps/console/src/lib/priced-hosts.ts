@@ -1,11 +1,16 @@
 /**
- * The priced-host population behind `/price-index` (#794).
+ * The priced-host population behind `/price-index` (#794, #776).
  *
  * R135/R136 asked whether the price page should drop the `live: false` rows. R136 measured 68 of 98
  * not-live-but-priced hosts answering a 402, so the answer is **no** — filtering to live would hide
  * most of the market to avoid a minority of dead hosts. This module therefore exposes **every priced
  * row in the committed listings capture**, with the observatory's live flag and the date of its last
  * check, and nothing is dropped for its flag.
+ *
+ * The two dates are not the same date (#776). `priceDate` is the capture's own date — the date the
+ * price was observed. `checkedOn` is the observatory's per-host `checkedAt`, a record date that did
+ * not move across four captures while `cheapestUsd` did (R125: 0 of 3,832 against 22 of 5,005). A
+ * price therefore never takes the check date, and a live flag never takes the price's date.
  *
  * The vocabulary is #791's, not a second one: `live`, `stale path` and `dead host` are the three
  * states a *path probe* assigns, and the page renders them in its page-price section. The flag in
@@ -22,9 +27,11 @@ export interface PricedHostRow {
   host: string;
   priceUsd: number;
   priceText: string;
+  /** The date the price was observed: the capture's date, never the row's `checkedAt`. */
+  priceDate: string | null;
   /** The observatory's last answer, or null when the record carries no flag. */
   live: boolean | null;
-  /** `YYYY-MM-DD` of the last check, or null when the record carries no date. */
+  /** `YYYY-MM-DD` of the last check — a record date, not the price's date. */
   checkedOn: string | null;
   flag: PricedHostFlag;
 }
@@ -86,18 +93,30 @@ function priceOf(row: { cheapestUsd?: number | null; minPriceUsd?: number | null
  * Every priced host in the committed capture, live or not. The only rows absent are rows with no
  * price at all; the count is asserted against the artefact in `tests/priced-hosts.test.ts`, so a
  * filter added here turns that test red rather than quietly shrinking the page.
+ *
+ * **The price's date is carried, not rendered as "now".** A row that already carries
+ * `cheapestUsdAt` uses it; otherwise the price is dated by the capture that observed it
+ * (`generatedAt`). No other date is available upstream: the observatory row has no price timestamp.
  */
-export function pricedHosts(capture: { listings: readonly Record<string, unknown>[] } = listings as { listings: Record<string, unknown>[] }): PricedHostRow[] {
+export function pricedHosts(
+  capture: { generatedAt?: string | null; listings: readonly Record<string, unknown>[] } = listings as {
+    generatedAt?: string | null;
+    listings: Record<string, unknown>[];
+  },
+): PricedHostRow[] {
+  const captureDate = isDate(capture.generatedAt) ? capture.generatedAt.slice(0, 10) : null;
   const rows: PricedHostRow[] = [];
   for (const raw of capture.listings) {
     const price = priceOf(raw as { cheapestUsd?: number | null; minPriceUsd?: number | null });
     if (price === null) continue;
     const live = typeof raw.live === "boolean" ? raw.live : null;
     const checkedOn = isDate(raw.checkedAt) ? raw.checkedAt.slice(0, 10) : null;
+    const priceDate = isDate(raw.cheapestUsdAt) ? raw.cheapestUsdAt.slice(0, 10) : captureDate;
     rows.push({
       host: String(raw.host ?? ""),
       priceUsd: price,
       priceText: `$${price}`,
+      priceDate,
       live,
       checkedOn,
       flag: hostFlag({ live, checkedOn }),
@@ -115,8 +134,9 @@ const present = new Intl.NumberFormat("en-US");
  *   - priced / live / not live / unchecked, from the listings capture;
  *   - the 68-of-98 re-probe and its date, from R136's committed transcription.
  *
- * The two dates are kept separate on purpose: the flag was set on the capture's check date, and the
- * re-probe happened later. One date standing for both would overstate how fresh the flag is.
+ * The dates are kept separate on purpose. The live flag was set at the observatory's last check
+ * (2026-11-20), which is a record date; the price each row carries was observed at the capture's
+ * date (2026-11-30). One date standing for both is exactly the defect #776 corrects.
  */
 export function coverageSentence(population: PricedHostPopulation = PRICED_HOST_POPULATION, probe: NotLiveProbe = NOT_LIVE_PROBE): string {
   const priced = present.format(population.priced);
@@ -124,20 +144,34 @@ export function coverageSentence(population: PricedHostPopulation = PRICED_HOST_
   const notLive = present.format(population.notLive);
   const unchecked = present.format(population.unchecked);
   const share = `${Math.round(probe.answeringShare * 100)}%`;
+  const recorded = population.checkedOn ?? "an unrecorded date";
+  const captured = PRICED_HOSTS.source.listings.capturedOn ?? "an unrecorded date";
   return (
-    `${priced} priced hosts; ${live} live and ${notLive} not live at the last check on ` +
-    `${population.checkedOn ?? "an unrecorded date"}, and ${unchecked} with no check date that read unchecked. ` +
-    `Of ${probe.probes} not-live-but-priced hosts re-probed on ${probe.sampledOn}, ${probe.answeringPriced} still ` +
+    `${priced} priced hosts; ${live} live and ${notLive} not live at the observatory's last check on ${recorded} ` +
+    `— a record date, not a probe of ours — and ${unchecked} with no check date that read unchecked. ` +
+    `Of ${probe.probes} not-live-but-priced hosts re-probed by us on ${probe.sampledOn}, ${probe.answeringPriced} still ` +
     `answered a 402 (${share}) — so filtering this table to live would hide most of the market. ` +
-    `The capture is dated ${PRICED_HOSTS.source.listings.capturedOn ?? "an unrecorded date"}; every check date inside it is a row's own.`
+    `The price each row publishes was observed in the ${captured} capture; every check date inside it is a row's own.`
   );
 }
 
-/** The #791 vocabulary this page already renders, named once so the table's flag cannot be read as a fourth state. */
-export function livenessVocabularySentence(): string {
+/**
+ * The #791 vocabulary this page already renders, named once so the table's flag cannot be read as a
+ * fourth state.
+ *
+ * The live flag is a record of the 2026-11-20 check, and the only evidence in this sentence that is
+ * younger than that check is our own re-probe. Both dates are carried, because R125 found the flag
+ * itself moved on none of 5,009 hosts across four captures.
+ */
+export function livenessVocabularySentence(
+  population: PricedHostPopulation = PRICED_HOST_POPULATION,
+  probe: NotLiveProbe = NOT_LIVE_PROBE,
+): string {
+  const recorded = population.checkedOn ?? "an unrecorded date";
   return (
     "The three states above — live, stale path and dead host — are what a path probe assigns. The flag in this table " +
-    "is the observatory's live flag: it records whether the host answered its last check, not whether a listed path " +
-    "still exists, so a not live row is not a dead-host verdict. The re-probe is what keeps the two apart."
+    `is the observatory's live flag, set at its last per-host check on ${recorded} (a record date, not a probe of ` +
+    "ours): it records whether the host answered that check, not whether a listed path still exists, so a not live row " +
+    `is not a dead-host verdict. Our own re-probe on ${probe.sampledOn} is what keeps the two apart.`
   );
 }

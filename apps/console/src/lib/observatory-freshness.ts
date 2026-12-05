@@ -1,29 +1,32 @@
 /**
- * The freshness of the observatory's per-row fields (#775, R124).
+ * The two dates an observatory figure can carry, and why they are not the same (#775 / #776, R124 / R125).
  *
- * R124 compared three observatory captures and found `cheapestUsd` moved on **0 of 5,048 hosts** while
- * transfers and income moved on 2,514, because **every host carries the same `checkedAt` of
- * 2026-11-20T07:16:52Z in all three payloads**. The field is stale *by construction*: the container
- * is refreshed, the per-row date never is, and a figure quoted from it therefore inherits the row's
- * date, not the capture's.
+ * R124 compared three captures and found `cheapestUsd` moved on 0 of 5,048 hosts while transfers and
+ * income moved on 2,514, so #775 dated every figure by the row's `checkedAt` and called the price
+ * column frozen at 2026-11-20. R125 compared four captures and corrected that: **`cheapestUsd` did
+ * move — on 22 of 5,005 hosts — while `checkedAt` moved on none, and `uptime72h`, `live` and
+ * `lastCheck` moved on none either.** The price updates without updating its date, so `checkedAt`
+ * cannot date a price.
  *
- * This module derives that fact from the committed listings capture rather than typing it into a page:
+ * The upstream observatory row carries no price timestamp: it has `cheapestUsd` and a per-host
+ * `checkedAt`, and nothing that records when the price was read. The only date the data carries for
+ * a price is the date of the capture that observed it. This module therefore keeps two dates:
  *
- *  - the capture date is the artefact's own `generatedAt` date;
- *  - the row date is the `checkedAt` the priced rows carry;
- *  - a host is **stale** when its `checkedAt` is older than the capture by more than
- *    {@link STALE_AFTER_DAYS} days — a counter, not a label;
- *  - the column is **frozen** when every dated row shares one date and that date is older than the
- *    capture, which is true here and is what makes the price column read as current when it is not.
+ *  - **`priceDate`** is the capture's own date. A changed price appears in a newer capture, so this
+ *    date moves with the price. It is a stored date, never "now at render time".
+ *  - **`rowDate`** is the observatory's `checkedAt` — when it last checked the host. It is a record
+ *    date: it says when the row was checked, not when its price was observed, and it does not move
+ *    when the price moves.
  *
- * The sentences below are the only place the page gets those numbers. If a later capture advances
- * `checkedAt`, `frozen` becomes false, {@link priceColumnFrozenSentence} returns `null`, and the page
- * stops claiming a freeze that no longer exists.
+ * `uptime72h` and `live` are frozen at the row date too (R125: 0 moves on 5,009 and 3,832 hosts), so
+ * a published sentence may mention them only beside the 2026-11-20 record date or a probe of our
+ * own. They are never dated by the price's capture date.
  */
 import listings from "@/lib/listings.generated.json";
+import movement from "@/lib/observatory-movement.generated.json";
 import observatory from "@/lib/market-observatory.generated.json";
 
-/** A row older than the capture by more than this many days is counted as stale. */
+/** A row older than the capture by more than this many days is counted as stale as a *record*. */
 export const STALE_AFTER_DAYS = 7;
 
 const DAY_MS = 86_400_000;
@@ -36,8 +39,10 @@ export interface FreshnessCapture {
 }
 
 export interface FieldFreshness {
-  /** The date the container payload was captured — **not** the date of any field inside it. */
+  /** The date the container payload was captured — and therefore the date of every price in it. */
   captureDate: string | null;
+  /** The date a price is observed at: the capture's own date, never the row's `checkedAt`. */
+  priceDate: string | null;
   /** Every distinct `checkedAt` date among the dated rows, sorted oldest first. */
   rowDates: string[];
   /** The one row date when the dated rows agree, otherwise null. */
@@ -56,9 +61,28 @@ export interface FieldFreshness {
   datedPricedRows: number;
   stalePricedRows: number;
   undatedPricedRows: number;
-  /** True when every dated row shares one date that is older than the capture. */
-  frozen: boolean;
+  /** True when every dated row shares one record date older than the capture — a record fact, not a price fact. */
+  recordDateFrozen: boolean;
 }
+
+export interface MovementField {
+  comparable: number;
+  moved: number;
+}
+
+export interface ObservatoryMovement {
+  schema: string;
+  id: string;
+  report: string;
+  sampledOn: string;
+  captures: { at: string; snapshot: string }[];
+  hostsInAllFour: number;
+  fields: Record<string, MovementField>;
+  note: string;
+}
+
+/** R125's four-capture comparison, committed as an artefact and re-derivable with gen-observatory-movement.mjs. */
+export const OBSERVATORY_MOVEMENT: ObservatoryMovement = movement as ObservatoryMovement;
 
 const dateOnly = (value: unknown): string | null =>
   typeof value === "string" && DATE.test(value) ? value.slice(0, 10) : null;
@@ -78,7 +102,7 @@ export function daysBetween(older: string | null, newer: string | null): number 
 }
 
 /**
- * Derive the column's freshness from a capture's own rows.
+ * Derive the record's freshness from a capture's own rows.
  *
  * `thresholdDays` is a parameter so the counter's rule is testable, but the page always uses
  * {@link STALE_AFTER_DAYS}; the two cannot drift apart because the page reads the constant through
@@ -125,6 +149,7 @@ export function fieldFreshness(
 
   return {
     captureDate,
+    priceDate: captureDate,
     rowDates: dates,
     rowDate,
     newestRowDate,
@@ -138,7 +163,7 @@ export function fieldFreshness(
     datedPricedRows,
     stalePricedRows,
     undatedPricedRows,
-    frozen: rowDate !== null && daysStale !== null && daysStale > 0,
+    recordDateFrozen: rowDate !== null && daysStale !== null && daysStale > 0,
   };
 }
 
@@ -146,91 +171,106 @@ export function fieldFreshness(
 export const LISTINGS_FRESHNESS: FieldFreshness = fieldFreshness();
 
 /**
- * The sentence the price column must carry while it is frozen.
+ * The date a price figure renders beside itself: the date of the capture that observed it.
  *
- * Returns `null` when the column is not frozen, so the page cannot keep showing a stale warning after
- * the rows start advancing — the guard tests both branches.
+ * `date` is the per-capture date on the series table and `row.priceDate` in the priced-host table.
+ * With no date the label says so; a blank would read as fresh.
  */
-export function priceColumnFrozenSentence(freshness: FieldFreshness = LISTINGS_FRESHNESS): string | null {
-  if (!freshness.frozen || freshness.rowDate === null || freshness.captureDate === null) return null;
+export function priceDateLabel(date: string | null = LISTINGS_FRESHNESS.priceDate): string {
+  return date === null ? "price date unknown" : `price captured ${date}`;
+}
+
+/**
+ * Why every price is dated by its capture and not by the row's `checkedAt`, in one sentence.
+ *
+ * The counts are R125's, read from the committed movement artefact: `cheapestUsd` moved on 22 of
+ * 5,005 hosts while `checkedAt` moved on 0 of 3,832. That is the whole argument for the split — a
+ * date that does not move cannot date a value that does.
+ */
+export function priceDateSentence(
+  freshness: FieldFreshness = LISTINGS_FRESHNESS,
+  comparison: ObservatoryMovement = OBSERVATORY_MOVEMENT,
+): string {
+  const price = comparison.fields.cheapestUsd;
+  const checked = comparison.fields.checkedAt;
+  const capture = freshness.priceDate ?? "an unrecorded capture date";
+  const record = freshness.rowDate ?? "no single record date";
   return (
-    `The price column is frozen at ${freshness.rowDate}: all ${number.format(freshness.datedPricedRows)} priced hosts ` +
-    `that carry a checkedAt share that one date, and no dated row is newer than it. The capture is dated ` +
-    `${freshness.captureDate}, so every price in it is at least ${freshness.daysStale} days old — this is the price the ` +
-    `observatory last saw on ${freshness.rowDate}, never the price on the capture date.`
+    `Every price here is dated by the capture that observed it (${capture}), not by the row's checkedAt. ` +
+    `Across the four held captures, cheapestUsd moved on ${number.format(price.moved)} of ${number.format(price.comparable)} ` +
+    `hosts while checkedAt moved on ${number.format(checked.moved)} of ${number.format(checked.comparable)} — so checkedAt is ` +
+    `a record of when the host was last checked (${record}), never the price's date. A price that changes appears in a ` +
+    `newer capture and its date moves with it; a checkedAt that never moves cannot.`
   );
 }
 
 /**
- * The staleness counter: how many hosts are older than the capture by more than the threshold, and how
- * many cannot say their age at all. Both counts are derived from the same rows as the prices.
+ * The staleness counter: how old the *record* is, host by host.
+ *
+ * This is deliberately not called a price age. It counts rows whose `checkedAt` is older than the
+ * capture by more than the threshold, and rows that cannot say when they were checked at all. The
+ * price's own date is the capture date, stated separately.
  */
 export function stalenessCounterSentence(freshness: FieldFreshness = LISTINGS_FRESHNESS): string {
   const capture = freshness.captureDate ?? "an unrecorded capture date";
   return (
-    `Staleness counter: ${number.format(freshness.staleRows)} of ${number.format(freshness.totalRows)} hosts ` +
+    `Record-date counter: ${number.format(freshness.staleRows)} of ${number.format(freshness.totalRows)} hosts ` +
     `(${number.format(freshness.stalePricedRows)} of ${number.format(freshness.pricedRows)} priced) carry a checkedAt ` +
-    `older than the ${capture} capture by more than ${freshness.thresholdDays} days; ` +
+    `older than the ${capture} capture by more than ${freshness.thresholdDays} days, and ` +
     `${number.format(freshness.undatedRows)} hosts (${number.format(freshness.undatedPricedRows)} priced) carry no ` +
-    `checkedAt at all, so their age is unknown rather than fresh.`
+    `checkedAt at all. That is the age of the observatory's record, not of the price: the price is dated by the ` +
+    `${capture} capture above.`
   );
 }
 
-/**
- * The date a figure must render beside itself: the row's `checkedAt`, never the capture's.
- *
- * A single row date reads as `row checkedAt YYYY-MM-DD`; several dates read as a range; no dates read
- * as `no row checkedAt`, which is a fact and not a blank.
- */
-export function figureDateLabel(freshness: FieldFreshness = LISTINGS_FRESHNESS): string {
-  if (freshness.rowDate !== null) return `row checkedAt ${freshness.rowDate}`;
-  if (freshness.newestRowDate !== null) return `row checkedAt ${freshness.rowDates[0]}–${freshness.newestRowDate}`;
-  return "no row checkedAt";
-}
-
-/**
- * Whether a figure derived from a row older than its container capture must print the row's own date.
- * This is the rule the guard enforces; `figureDateLabel` is the renderer that satisfies it.
- */
-export function figureMustRenderOwnDate(freshness: FieldFreshness = LISTINGS_FRESHNESS): boolean {
-  return freshness.rowDate !== null && freshness.captureDate !== null && freshness.daysStale !== null && freshness.daysStale > 0;
-}
-
-/** The captures whose `prices` block is derived from the same frozen rows. */
+/** The captures whose `prices` block is derived from the rows dated by each capture. */
 export interface SeriesPriceFreshness {
-  rowDate: string | null;
-  latestCapture: string | null;
+  /** The date of the latest capture that carries a `prices` block. */
+  latestPriceDate: string | null;
+  /** The date of the earliest capture that carries a `prices` block. */
+  firstPriceDate: string | null;
   capturesWithPrices: number;
-  daysStale: number | null;
+  /** True when at least two captures carry prices, so the stored date can be seen to advance. */
+  dateMoves: boolean;
 }
 
-export function seriesPriceFreshness(freshness: FieldFreshness = LISTINGS_FRESHNESS): SeriesPriceFreshness {
+export function seriesPriceFreshness(): SeriesPriceFreshness {
   const history = (observatory as { history?: { at?: string; prices?: unknown }[] }).history ?? [];
   const withPrices = history.filter((capture) => capture.prices !== null && capture.prices !== undefined);
-  const latestCapture = history.at(-1)?.at ?? null;
+  const dates = withPrices.map((capture) => dateOnly(capture.at)).filter((date): date is string => date !== null);
   return {
-    rowDate: freshness.rowDate,
-    latestCapture,
+    latestPriceDate: dates.at(-1) ?? null,
+    firstPriceDate: dates[0] ?? null,
     capturesWithPrices: withPrices.length,
-    daysStale: daysBetween(freshness.rowDate, latestCapture),
+    dateMoves: dates.length > 1 && dates[0] !== dates.at(-1),
   };
 }
 
 /**
- * The series' median and p90 columns are stamped with the row date, and this says why they repeat
- * rather than measure: the priced rows have not been re-checked since `rowDate`.
+ * The series' median and p90 columns are dated by the capture they were read in — the date in the
+ * first column — because that is when the price was observed. The row's `checkedAt` is not used, and
+ * this says why: it did not move across the four held captures while the price did.
  */
 export function seriesPriceDateSentence(
   freshness: FieldFreshness = LISTINGS_FRESHNESS,
-  series: SeriesPriceFreshness = seriesPriceFreshness(freshness),
+  series: SeriesPriceFreshness = seriesPriceFreshness(),
+  comparison: ObservatoryMovement = OBSERVATORY_MOVEMENT,
 ): string {
-  if (series.rowDate === null) {
-    return "No capture carries a per-row check date, so the median and p90 columns cannot say which day their prices belong to.";
+  if (series.latestPriceDate === null) {
+    return "No capture carries a prices block, so the median and p90 columns cannot say which day their prices belong to.";
   }
-  const age = series.daysStale === null ? "" : `, ${series.daysStale} days older than the ${series.latestCapture} capture`;
+  const price = comparison.fields.cheapestUsd;
+  const checked = comparison.fields.checkedAt;
+  const span =
+    series.firstPriceDate !== null && series.firstPriceDate !== series.latestPriceDate
+      ? `${series.firstPriceDate} to ${series.latestPriceDate}`
+      : series.latestPriceDate;
   return (
-    `Every median and p90 above is stamped with the source row's own checkedAt (${series.rowDate})${age} — not the ` +
-    `capture date it sits under. The priced rows have not been re-checked since ${series.rowDate}, so those columns ` +
-    `repeat a price rather than measure a new one, while transfers and income move.`
+    `Each median and p90 above is dated by the capture it was read in — ${span}, ${series.capturesWithPrices} ` +
+    `capture${series.capturesWithPrices === 1 ? "" : "s"} — because the price is observed at capture time, and the date ` +
+    `advances whenever a capture records a price. The per-row checkedAt (${freshness.rowDate ?? "no single date"}) is the ` +
+    `observatory's last check and moved on ${number.format(checked.moved)} of ${number.format(checked.comparable)} hosts ` +
+    `across the four held captures, while cheapestUsd moved on ${number.format(price.moved)} of ` +
+    `${number.format(price.comparable)}; it therefore cannot date these figures.`
   );
 }

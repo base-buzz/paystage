@@ -21,7 +21,6 @@ function listing(host: string, transfers7d: number | null, extra: Partial<Listin
     provenance: ["observatory"],
     name: null,
     live: true,
-    uptime72h: 100,
     responseMs: 200,
     cheapestUsd: 0.001,
     transfers7d,

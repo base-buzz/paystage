@@ -16,8 +16,9 @@ import {
 import { productClass } from "@/lib/product-names";
 import { coverageSentence as pricedCoverageSentence, livenessVocabularySentence, pricedHosts } from "@/lib/priced-hosts";
 import {
-  figureDateLabel,
-  priceColumnFrozenSentence,
+  LISTINGS_FRESHNESS,
+  priceDateLabel,
+  priceDateSentence,
   seriesPriceDateSentence,
   stalenessCounterSentence,
 } from "@/lib/observatory-freshness";
@@ -80,8 +81,7 @@ export default function PriceIndexPage() {
   const latest = captures.at(-1) ?? null;
   const earliest = captures[0] ?? null;
   const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
-  const frozenSentence = priceColumnFrozenSentence();
-  const rowDateLabel = figureDateLabel();
+  const pricesSentence = priceDateSentence();
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -113,10 +113,10 @@ export default function PriceIndexPage() {
                 <th className="py-2 pr-4 font-normal">sellers</th>
                 <th className="py-2 pr-4 font-normal">with a settlement</th>
                 <th className="py-2 pr-4 font-normal">attributed income</th>
-                <th className="py-2 pr-4 font-normal" title={`median cheapest advertised call across the priced sellers, stamped with the row's own ${rowDateLabel}`}>
+                <th className="py-2 pr-4 font-normal" title="median cheapest advertised call across the priced sellers, dated by the capture it was read in">
                   median call (priced hosts)
                 </th>
-                <th className="py-2 pr-4 font-normal" title={`p90 cheapest advertised call across the priced sellers, stamped with the row's own ${rowDateLabel}`}>
+                <th className="py-2 pr-4 font-normal" title="p90 cheapest advertised call across the priced sellers, dated by the capture it was read in">
                   p90 call (priced hosts)
                 </th>
                 <th className="py-2 font-normal">naive total</th>
@@ -135,7 +135,7 @@ export default function PriceIndexPage() {
                     ) : (
                       <>
                         {`$${capture.prices.p50Usd}`}
-                        <span className="block text-xs font-normal text-ink/40">{rowDateLabel}</span>
+                        <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
                       </>
                     )}
                   </td>
@@ -145,7 +145,7 @@ export default function PriceIndexPage() {
                     ) : (
                       <>
                         {`$${capture.prices.p90Usd}`}
-                        <span className="block text-xs font-normal text-ink/40">{rowDateLabel}</span>
+                        <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
                       </>
                     )}
                   </td>
@@ -300,7 +300,7 @@ export default function PriceIndexPage() {
           directory. Those are different faults, so the page-derived sample ({PAGE_PATH_LIVENESS.population.sampled}{" "}
           pages) is classified into three states: <strong>live</strong> (the path answered),{" "}
           <strong>stale path</strong> (the host answered, the path 404s) and <strong>dead host</strong> (nothing
-          answered). {coverageSentence()} Only the live rows are prices; the other two are never averaged in.
+          answered). {coverageSentence()} Only the rows whose path answered are prices; the other two are never averaged in.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           {namedPublisher() ? (
@@ -350,24 +350,23 @@ export default function PriceIndexPage() {
       </section>
 
       <section className="mt-12">
-        <h2 className="text-xl font-bold tracking-tight text-ink">Every priced host, with its live flag and the date it was last checked</h2>
+        <h2 className="text-xl font-bold tracking-tight text-ink">Every priced host, with the price&apos;s own capture date and the record date of its live flag</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           <strong>{pricedCoverageSentence()}</strong>
         </p>
-        {frozenSentence ? (
-          <p className="mt-3 rounded border border-amber-500/40 bg-amber-500/5 p-4 text-sm leading-relaxed text-ink/80" data-frozen-price-column>
-            <strong>{frozenSentence}</strong>
-          </p>
-        ) : null}
+        <p className="mt-3 rounded border border-sky-500/40 bg-sky-500/5 p-4 text-sm leading-relaxed text-ink/80" data-price-date>
+          <strong>{pricesSentence}</strong>
+        </p>
         <p className="mt-3 text-sm leading-relaxed text-ink/70" data-staleness-counter>
           {stalenessCounterSentence()}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           {livenessVocabularySentence()} The table below carries every priced row in the committed listings
-          capture — <strong>nothing is filtered for its flag</strong> — because a not-live host is still a seller
-          while its price is on the page, and the R136 re-probe shows most of them are. The check date is the
-          observatory&apos;s last check, not today: a price beside a stale flag is history, and the page says so
-          rather than dropping the row.
+          capture — <strong>nothing is filtered for its flag</strong> — because a host flagged not live at the{" "}
+          {LISTINGS_FRESHNESS.rowDate ?? "recorded"} check is still a seller while its price is on the page, and the R136
+          re-probe shows most of them are. The checked column is the observatory&apos;s last check, not today, and the
+          price in the same row is dated by the capture that observed it, not by that check: a price beside a stale flag
+          is history, and the page says so rather than dropping the row.
         </p>
         <PricedHostsTable rows={pricedHosts()} />
       </section>

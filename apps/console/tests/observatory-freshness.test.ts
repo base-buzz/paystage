@@ -6,39 +6,39 @@ import PriceIndexPage from "@/app/price-index/page";
 import { MARKET } from "@/lib/listings";
 import {
   LISTINGS_FRESHNESS,
+  OBSERVATORY_MOVEMENT,
   STALE_AFTER_DAYS,
   daysBetween,
   fieldFreshness,
-  figureDateLabel,
-  figureMustRenderOwnDate,
-  priceColumnFrozenSentence,
+  priceDateLabel,
+  priceDateSentence,
   seriesPriceDateSentence,
+  seriesPriceFreshness,
   stalenessCounterSentence,
 } from "@/lib/observatory-freshness";
-import { PRICED_HOST_POPULATION } from "@/lib/priced-hosts";
+import { PRICED_HOST_POPULATION, pricedHosts } from "@/lib/priced-hosts";
 
 /**
- * #775 / R124 — a field's date is the field's, not the file's.
+ * #776 / R125 — a price's date is its capture's, not the row's `checkedAt`.
  *
- * R124 found `cheapestUsd` moved on **0 of 5,048 hosts** across three captures while transfers and
- * income moved on 2,514, because every host carries the same `checkedAt` of 2026-11-20. The price
- * column is therefore stale by construction and reads as current. These tests pin four things:
+ * R125 compared four observatory captures and found `cheapestUsd` moved on **22 of 5,005 hosts**
+ * while `checkedAt`, `uptime72h`, `live` and `lastCheck` moved on **none**. A date that never moves
+ * cannot date a value that does, so these tests pin five things:
  *
  *  1. every count in the freshness record re-derives from the committed listings capture;
- *  2. the price column names the row date and says it is frozen, with the capture date distinct;
- *  3. the staleness counter counts rows older than the capture by more than N days;
- *  4. a figure whose row is older than its capture renders the row's date, and the frozen sentence
- *     exists while — and only while — the column is frozen.
+ *  2. the price's date is the capture date, and the row's `checkedAt` stays a separate record date;
+ *  3. R125's movement table is committed and says price moved while the record date did not;
+ *  4. the copy names the capture date as the price's date and never the row date;
+ *  5. the rendered page stamps every price with its capture date, not `checkedAt`.
  */
+
+const dateOnly = (value: unknown): string | null =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null;
 
 const isPriced = (row: Record<string, unknown>): boolean =>
   (typeof row.cheapestUsd === "number" && Number.isFinite(row.cheapestUsd)) ||
   (typeof row.minPriceUsd === "number" && Number.isFinite(row.minPriceUsd));
 
-const dateOnly = (value: unknown): string | null =>
-  typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null;
-
-/** What the committed bytes say, recomputed here so the module cannot drift from its artefact. */
 function fromArtefact() {
   const captureDate = MARKET.generatedAt.slice(0, 10);
   const rows = MARKET.listings as unknown as Record<string, unknown>[];
@@ -60,7 +60,7 @@ function fromArtefact() {
   };
 }
 
-describe("the observatory price column's freshness (#775)", () => {
+describe("the observatory's two dates (#776)", () => {
   it("derives every count from the committed capture, not from a typed number", () => {
     const expected = fromArtefact();
     expect(LISTINGS_FRESHNESS.captureDate).toBe(expected.captureDate);
@@ -75,99 +75,101 @@ describe("the observatory price column's freshness (#775)", () => {
     expect(LISTINGS_FRESHNESS.undatedPricedRows).toBe(expected.undatedPricedRows);
   });
 
-  it("names one row date, 2026-11-20, and a later capture date", () => {
-    expect(LISTINGS_FRESHNESS.rowDate).toBe("2026-11-20");
-    expect(LISTINGS_FRESHNESS.rowDates).toEqual(["2026-11-20"]);
+  it("puts the price on the capture date and keeps checkedAt as the record date", () => {
+    expect(LISTINGS_FRESHNESS.priceDate).toBe("2026-11-30");
     expect(LISTINGS_FRESHNESS.captureDate).toBe("2026-11-30");
+    expect(LISTINGS_FRESHNESS.rowDate).toBe("2026-11-20");
+    expect(LISTINGS_FRESHNESS.priceDate).not.toBe(LISTINGS_FRESHNESS.rowDate);
     expect(LISTINGS_FRESHNESS.daysStale).toBe(10);
-    expect(LISTINGS_FRESHNESS.frozen).toBe(true);
+    expect(LISTINGS_FRESHNESS.recordDateFrozen).toBe(true);
   });
 
-  it("counts hosts older than the capture by more than N days as stale", () => {
-    const sentence = stalenessCounterSentence();
-    expect(sentence).toMatch(/^Staleness counter:/);
-    expect(sentence).toContain(`${LISTINGS_FRESHNESS.staleRows.toLocaleString("en-US")} of ${LISTINGS_FRESHNESS.totalRows.toLocaleString("en-US")} hosts`);
-    expect(sentence).toContain(`${LISTINGS_FRESHNESS.stalePricedRows.toLocaleString("en-US")} of ${LISTINGS_FRESHNESS.pricedRows.toLocaleString("en-US")} priced`);
-    expect(sentence).toContain(`more than ${STALE_AFTER_DAYS} days`);
-    expect(sentence).toContain(`${LISTINGS_FRESHNESS.undatedRows.toLocaleString("en-US")} hosts`);
-    expect(sentence).toContain("unknown rather than fresh");
-  });
-
-  it("states that the price column is frozen at 2026-11-20, and why", () => {
-    const sentence = priceColumnFrozenSentence();
-    expect(sentence).not.toBeNull();
-    expect(sentence).toContain("The price column is frozen at 2026-11-20");
-    expect(sentence).toContain("checkedAt");
-    expect(sentence).toContain("no dated row is newer than it");
-    expect(sentence).toContain(LISTINGS_FRESHNESS.captureDate!);
-    expect(sentence).toContain(`at least ${LISTINGS_FRESHNESS.daysStale} days old`);
-    expect(sentence).toContain("never the price on the capture date");
-  });
-
-  it("stamps every series price figure with the row's checkedAt, not the capture date", () => {
-    const sentence = seriesPriceDateSentence();
-    expect(sentence).toContain(`checkedAt (${LISTINGS_FRESHNESS.rowDate})`);
-    expect(sentence).toContain("not the capture date it sits under");
-    expect(sentence).toContain("transfers and income move");
+  it("dates every priced row by the capture and every flag by the record date", () => {
+    for (const row of pricedHosts()) {
+      expect(row.priceDate).toBe(LISTINGS_FRESHNESS.priceDate);
+      // A row with no check date is undated, not fresh: its record date is null, never the capture date.
+      if (row.checkedOn !== null) expect(row.checkedOn).toBe("2026-11-20");
+    }
   });
 });
 
-describe("a figure whose row is older than its capture renders its own date (#775)", () => {
-  it("says the figure must render its own date and labels it with that date", () => {
-    expect(figureMustRenderOwnDate()).toBe(true);
-    expect(figureDateLabel()).toBe(`row checkedAt ${LISTINGS_FRESHNESS.rowDate}`);
+describe("R125's four-capture movement is committed, not remembered (#776)", () => {
+  it("records 22 of 5,005 prices moving while the record date moved on none", () => {
+    expect(OBSERVATORY_MOVEMENT.hostsInAllFour).toBe(5009);
+    expect(OBSERVATORY_MOVEMENT.fields.cheapestUsd).toEqual({ comparable: 5005, moved: 22 });
+    expect(OBSERVATORY_MOVEMENT.fields.checkedAt).toEqual({ comparable: 3832, moved: 0 });
+    expect(OBSERVATORY_MOVEMENT.fields.uptime72h.moved).toBe(0);
+    expect(OBSERVATORY_MOVEMENT.fields.live.moved).toBe(0);
+  });
+});
+
+describe("the copy dates the price by its capture, not by checkedAt (#776)", () => {
+  it("labels a price with its capture date", () => {
+    expect(priceDateLabel()).toBe("price captured 2026-11-30");
+    expect(priceDateLabel("2026-12-05")).toBe("price captured 2026-12-05");
+    expect(priceDateLabel(null)).toBe("price date unknown");
   });
 
-  it("renders the row date under every captured price cell on the page", () => {
-    const markup = renderToStaticMarkup(createElement(PriceIndexPage));
-    // The series prices carry the label every time they are rendered, including the ones that repeat.
-    const labels = (markup.match(/row checkedAt 2026-11-20/g) ?? []).length;
-    expect(labels).toBeGreaterThanOrEqual(2);
-    expect(markup).toContain('data-series-price-date');
-    expect(markup).toContain("no dated row is newer than it");
+  it("says the price is dated by the capture and why checkedAt cannot date it", () => {
+    const sentence = priceDateSentence();
+    expect(sentence).toContain("dated by the capture that observed it (2026-11-30)");
+    expect(sentence).toContain("not by the row's checkedAt");
+    expect(sentence).toContain("cheapestUsd moved on 22 of 5,005");
+    expect(sentence).toContain("checkedAt moved on 0 of 3,832");
+    expect(sentence).toContain("never the price's date");
   });
 
-  it("renders the frozen-column sentence and the staleness counter", () => {
+  it("dates the series' median and p90 by each capture, spanning 2026-12-01 to 2026-12-05", () => {
+    const series = seriesPriceFreshness();
+    expect(series.latestPriceDate).toBe("2026-12-05");
+    expect(series.firstPriceDate).toBe("2026-12-01");
+    expect(series.capturesWithPrices).toBeGreaterThan(1);
+    const sentence = seriesPriceDateSentence();
+    expect(sentence).toContain("2026-12-01 to 2026-12-05");
+    expect(sentence).toContain("dated by the capture it was read in");
+    expect(sentence).toContain("cannot date these figures");
+    expect(sentence).not.toContain("stamped with the source row's own checkedAt");
+  });
+
+  it("calls the staleness counter a record age, not a price age", () => {
+    const sentence = stalenessCounterSentence();
+    expect(sentence).toMatch(/^Record-date counter:/);
+    expect(sentence).toContain(`${LISTINGS_FRESHNESS.staleRows.toLocaleString("en-US")} of ${LISTINGS_FRESHNESS.totalRows.toLocaleString("en-US")} hosts`);
+    expect(sentence).toContain("That is the age of the observatory's record, not of the price");
+    expect(sentence).not.toContain("Staleness counter:");
+  });
+});
+
+describe("the rendered price page (#776)", () => {
+  it("stamps every series price cell with its capture date and every row price with its capture", () => {
     const markup = renderToStaticMarkup(createElement(PriceIndexPage));
-    expect(markup).toContain('data-frozen-price-column');
-    expect(markup).toContain("The price column is frozen at 2026-11-20");
-    expect(markup).toContain('data-staleness-counter');
-    expect(markup).toContain("Staleness counter:");
-    // The per-row table already shows each row's own date.
-    expect(markup).toContain("last checked");
+    expect(markup).toContain("data-price-date");
+    expect(markup).toContain("price captured 2026-11-30");
+    expect(markup).toContain("price captured 2026-12-01");
+    expect(markup).toContain("price captured 2026-12-05");
+    // The defect #775 introduced is gone: no price is dated by the row's checkedAt.
+    expect(markup).not.toContain("row checkedAt 2026");
+    expect(markup).not.toContain("data-frozen-price-column");
+    expect(markup).not.toContain("The price column is frozen");
+  });
+
+  it("shows a price-captured column and a checked record column for every row", () => {
+    const markup = renderToStaticMarkup(createElement(PriceIndexPage));
+    expect(markup).toContain("price captured");
+    expect(markup).toContain("checked (record)");
     expect(markup).toContain("2026-11-20");
+    expect(markup).toContain("2026-11-30");
+    expect(markup).toContain('data-staleness-counter');
   });
 
-  it("drops the frozen sentence once the rows advance to the capture date", () => {
-    const advancing = fieldFreshness({
-      generatedAt: "2026-12-05T00:00:00.000Z",
-      listings: [
-        { host: "a.example", cheapestUsd: 0.01, checkedAt: "2026-12-05T01:00:00.000Z" },
-        { host: "b.example", cheapestUsd: 0.02, checkedAt: "2026-12-05T02:00:00.000Z" },
-      ],
-    });
-    expect(advancing.frozen).toBe(false);
-    expect(priceColumnFrozenSentence(advancing)).toBeNull();
-    expect(figureMustRenderOwnDate(advancing)).toBe(false);
+  it("drops the price date to unknown rather than inventing one", () => {
+    const undated = fieldFreshness({ generatedAt: null, listings: [{ host: "a.example", cheapestUsd: 0.01, checkedAt: "2026-11-20T01:00:00Z" }] });
+    expect(undated.priceDate).toBeNull();
+    expect(priceDateLabel(undated.priceDate)).toBe("price date unknown");
+    expect(priceDateSentence(undated)).toContain("an unrecorded capture date");
   });
 
-  it("keeps a one-day-old row dated and frozen when it is behind a newer capture", () => {
-    const behind = fieldFreshness({
-      generatedAt: "2026-12-05T00:00:00.000Z",
-      listings: [
-        { host: "a.example", cheapestUsd: 0.01, checkedAt: "2026-12-04T01:00:00.000Z" },
-        { host: "b.example", cheapestUsd: 0.02, checkedAt: "2026-12-04T02:00:00.000Z" },
-      ],
-    });
-    expect(behind.daysStale).toBe(1);
-    expect(behind.frozen).toBe(true);
-    expect(figureMustRenderOwnDate(behind)).toBe(true);
-    expect(figureDateLabel(behind)).toBe("row checkedAt 2026-12-04");
-    expect(priceColumnFrozenSentence(behind)).toContain("frozen at 2026-12-04");
-    expect(priceColumnFrozenSentence(behind)).toContain("2026-12-05");
-  });
-
-  it("calls the counter's threshold a parameter, so N is testable and not a magic 7", () => {
+  it("counts record staleness with a threshold parameter, so N is testable", () => {
     const capture = {
       generatedAt: "2026-12-05T00:00:00.000Z",
       listings: [
@@ -178,19 +180,5 @@ describe("a figure whose row is older than its capture renders its own date (#77
     expect(fieldFreshness(capture, 3).staleRows).toBe(1);
     expect(fieldFreshness(capture, 0).staleRows).toBe(2);
     expect(fieldFreshness(capture, 30).staleRows).toBe(0);
-  });
-
-  it("labels a column whose rows disagree with a range, never one row's date", () => {
-    const mixed = fieldFreshness({
-      generatedAt: "2026-12-05T00:00:00.000Z",
-      listings: [
-        { host: "a.example", cheapestUsd: 0.01, checkedAt: "2026-12-01T01:00:00.000Z" },
-        { host: "b.example", cheapestUsd: 0.02, checkedAt: "2026-12-04T02:00:00.000Z" },
-      ],
-    });
-    expect(mixed.rowDate).toBeNull();
-    expect(mixed.frozen).toBe(false);
-    expect(figureDateLabel(mixed)).toBe("row checkedAt 2026-12-01–2026-12-04");
-    expect(priceColumnFrozenSentence(mixed)).toBeNull();
   });
 });

@@ -57,11 +57,23 @@ describe("priced hosts", () => {
     expect(markup).toContain("priced hosts");
   });
 
+  it("gives every price its own capture date, never the row's checkedAt", () => {
+    const rows = pricedHosts();
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.priceDate).toBe(MARKET.generatedAt.slice(0, 10));
+    }
+    const checkedDates = new Set(rows.map((row) => row.checkedOn).filter(Boolean));
+    expect(checkedDates).toEqual(new Set(["2026-11-20"]));
+    expect(MARKET.generatedAt.slice(0, 10)).not.toBe("2026-11-20");
+  });
+
   it("renders a host with no check date as unchecked, never live", () => {
     const undated: PricedHostRow = {
       host: "undated.example",
       priceUsd: 0.01,
       priceText: "$0.01",
+      priceDate: MARKET.generatedAt.slice(0, 10),
       live: true,
       checkedOn: null,
       flag: hostFlag({ live: true, checkedOn: null }),
