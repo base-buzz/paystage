@@ -21,6 +21,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { rowProblems, SCHEMA } from "./lib/market-chain-split.mjs";
+import { measuredProblems } from "./lib/market-chain-split-measured.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = {
@@ -31,6 +32,8 @@ const FILES = {
   api: join(ROOT, "apps/console/src/app/api/market/chain-split/route.ts"),
   lab: join(ROOT, "apps/console/src/app/lab/page.tsx"),
   test: join(ROOT, "apps/console/tests/market-chain-split.test.ts"),
+  measured: join(ROOT, "apps/console/src/lib/market-chain-split-measured.generated.json"),
+  measuredLib: join(ROOT, "scripts/lib/market-chain-split-measured.mjs"),
 };
 
 const failures = [];
@@ -91,14 +94,38 @@ if (projection && rows.length > 0) {
   if (JSON.stringify(actualWeeks.map((row) => row.week)) !== JSON.stringify(expectedWeeks.map((row) => row.week))) {
     fail("the JSON projection's weeks are not the JSONL's weeks");
   }
-  if (JSON.stringify(projection.latest) !== JSON.stringify(expectedWeeks[expectedWeeks.length - 1])) {
+  /**
+   * A week row may carry the #782 `measured` block. It is not part of the append-only JSONL, so compare the
+   * row itself with `measured` stripped, then validate the block separately below. */
+  const stripMeasured = (row) => {
+    const { measured: _measured, ...rest } = row;
+    return rest;
+  };
+  if (JSON.stringify(stripMeasured(projection.latest)) !== JSON.stringify(expectedWeeks[expectedWeeks.length - 1])) {
     fail("the JSON projection's `latest` is not the last row of the series");
+  }
+  for (const row of actualWeeks) {
+    const base = expectedWeeks.find((entry) => entry.week === row.week);
+    if (!base || JSON.stringify(stripMeasured(row)) !== JSON.stringify(base)) fail(`projection ${row.week}: the row does not equal the committed JSONL row`);
   }
   for (const row of actualWeeks) {
     const problems = rowProblems(row);
     for (const problem of problems) fail(`projection ${row.week}: ${problem}`);
   }
 }
+
+const measured = readJson(FILES.measured, "the measured artefact");
+if (measured) {
+  for (const problem of measuredProblems(measured)) fail(`measured: ${problem}`);
+  const match = rows.find((row) => row.capture?.used?.at === measured.capture?.at);
+  if (!match) fail("the measured block is not joined to any capture week");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(measured.capture?.at))) fail("measured.capture.at is not a date");
+  if (!(measured.coverage?.measuredSellers + measured.coverage?.notMeasuredSellers === measured.sellers.length)) {
+    fail("measured coverage does not add up");
+  }
+}
+const measuredLib = read(FILES.measuredLib, "the measured derivation");
+if (measuredLib && /\bfetch\s*\(/.test(measuredLib)) fail("the pure measured module calls fetch — it must stay testable with committed bytes");
 
 const lib = read(FILES.lib, "the read-side model");
 if (lib) {
@@ -118,6 +145,7 @@ if (page) {
   if (!/capture/.test(page) || !/week/i.test(page)) fail("the page does not name its capture and week");
   if (/incomeUsd\s*:\s*0\b/.test(page)) fail("the page contains a literal zero income");
   if (/\$\s*[0-9]/.test(page)) fail("the page holds a typed dollar figure instead of reading the series");
+  if (!/measured/i.test(page)) fail("the page does not render the measured block");
 }
 
 const api = read(FILES.api, "the chain-split API route");

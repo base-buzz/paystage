@@ -33,6 +33,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { deriveWeekSplit, isoWeek, rowProblems, SCHEMA } from "./lib/market-chain-split.mjs";
+import { measuredProblems } from "./lib/market-chain-split-measured.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -40,6 +41,7 @@ const stateFlag = args.indexOf("--state-dir");
 const OPS_STATE = stateFlag >= 0 ? resolve(args[stateFlag + 1]) : "/work/ops/docs/state";
 const SERIES_JSONL = join(ROOT, "apps/console/src/lib/market-chain-split.generated.jsonl");
 const SERIES_JSON = join(ROOT, "apps/console/src/lib/market-chain-split.generated.json");
+const MEASURED_JSON = join(ROOT, "apps/console/src/lib/market-chain-split-measured.generated.json");
 const CHECK = args.includes("--check");
 const REBUILD = args.includes("--rebuild");
 const MARKET_SERIES = join(OPS_STATE, "market-series.jsonl");
@@ -137,8 +139,28 @@ function readCommittedSeries() {
   return rows;
 }
 
-function projection(rows) {
-  const weeks = rows.slice().sort((a, b) => String(a.week).localeCompare(String(b.week)));
+/** The on-chain measured block (#782), keyed by the capture it was scanned beside. */
+function readMeasured() {
+  if (!existsSync(MEASURED_JSON)) return null;
+  let block;
+  try {
+    block = JSON.parse(readFileSync(MEASURED_JSON, "utf8"));
+  } catch (error) {
+    fail(2, `measured artefact is not JSON: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const problems = measuredProblems(block);
+  if (problems.length > 0) {
+    for (const problem of problems) console.error(`gen-market-chain-split: measured: ${problem}`);
+    process.exit(10);
+  }
+  return block;
+}
+
+function projection(rows, measured = null) {
+  const weeks = rows
+    .slice()
+    .sort((a, b) => String(a.week).localeCompare(String(b.week)))
+    .map((row) => (measured && measured.capture?.at === row.capture?.used?.at ? { ...row, measured } : row));
   return {
     schema: SCHEMA,
     generatedAt: new Date().toISOString(),
@@ -146,7 +168,7 @@ function projection(rows) {
       marketSeries: "docs/state/market-series.jsonl",
       observatory: "https://logicnodes.io/v1/observatory/providers",
       captureDir: "docs/state/market-snapshots",
-      note: "One row per ISO week. Each row measures the trailing 7-day window named by the capture; every per-chain value is derived from the capture bytes, and a chain the capture cannot split is `not measured`.",
+      note: "One row per ISO week. Each row measures the trailing 7-day window named by the capture; every per-chain value is derived from the capture bytes, and a chain the capture cannot split is `not measured`. A row may also carry a `measured` block (#782) with an on-chain 24-hour sample of the multi-chain sellers, sized and labelled separately.",
     },
     weeks,
     latest: weeks.length > 0 ? weeks[weeks.length - 1] : null,
@@ -162,8 +184,8 @@ function validateRow(row) {
   }
 }
 
-function writeProjection(rows) {
-  const next = projection(rows);
+function writeProjection(rows, measured = null) {
+  const next = projection(rows, measured);
   const text = `${JSON.stringify(next, null, 2)}\n`;
   writeFileSync(SERIES_JSON, text);
   return next;
@@ -171,12 +193,13 @@ function writeProjection(rows) {
 
 const marketRows = readMarketRows();
 const snapshots = readSnapshots();
+const measured = readMeasured();
 
 if (CHECK) {
   const committed = readCommittedSeries();
   if (committed.length === 0) fail(10, "committed series is missing or empty — run `node scripts/gen-market-chain-split.mjs`");
   for (const row of committed) validateRow(row);
-  const expected = projection(committed);
+  const expected = projection(committed, measured);
   if (!existsSync(SERIES_JSON)) fail(10, "the generated JSON projection is missing — run the generator");
   const actual = JSON.parse(readFileSync(SERIES_JSON, "utf8"));
   if (canonical(stripGeneratedAt(actual)) !== canonical(stripGeneratedAt(expected))) {
@@ -254,5 +277,5 @@ for (const row of derivedWeeks) {
 const ordered = [...byWeek.values()].sort((a, b) => String(a.week).localeCompare(String(b.week)));
 mkdirSync(dirname(SERIES_JSONL), { recursive: true });
 writeFileSync(SERIES_JSONL, `${ordered.map(canonical).join("\n")}\n`);
-writeProjection(ordered);
+writeProjection(ordered, measured);
 console.log(`gen-market-chain-split: wrote ${byWeek.size} week(s) to ${SERIES_JSONL.replace(`${ROOT}/`, "")}`);

@@ -12,6 +12,68 @@
 
 import SERIES_JSON from "@/lib/market-chain-split.generated.json";
 
+/**
+ * #782: a 24-hour on-chain sample of the multi-chain sellers. This is **address inflow**, not x402
+ * revenue, and it is joined to the week by its capture date. A chain that was not scanned, refused or
+ * has no committed payout address is `null` with a reason; it is never `$0`.
+ */
+export type MeasuredChainCell = {
+  chain: string;
+  chainName: string;
+  address: string | null;
+  asset: string | null;
+  status: "measured" | "not measured";
+  transfers: number | null;
+  valueAtomic: string | null;
+  valueUsd: number | null;
+  valuesAtomic: string[] | null;
+  reason: string | null;
+};
+
+export type MeasuredSeller = {
+  host: string;
+  aliasHosts: string[];
+  income7dUsd: number;
+  status: "measured" | "not measured";
+  perChain: MeasuredChainCell[];
+};
+
+export type MeasuredBlock = {
+  schema: string;
+  generatedAt: string;
+  capture: { at: string; sha256: string; file: string };
+  method: {
+    source: string;
+    value: string;
+    addressSource: string;
+    chains: Record<string, { name: string; rpc: string }>;
+  };
+  requestedWindow: { label: string; seconds: number };
+  window: { label: string; seconds: number; fromIso: string; toIso: string; note: string };
+  sizing: Array<{
+    chain: string;
+    chainName: string;
+    rpc: string;
+    blockSeconds: number;
+    blocksRequested: number;
+    maxRangeBlocks: number | null;
+    probe?: string;
+    requestedWindow?: string;
+    chosenWindowSeconds: number | null;
+    chosenBlocks: number | null;
+    chunks: number;
+    reason: string | null;
+  }>;
+  coverage: {
+    candidateSellers: number;
+    measuredSellers: number;
+    notMeasuredSellers: number;
+    measuredChains: string[];
+    notMeasuredChains: string[];
+  };
+  sellers: MeasuredSeller[];
+};
+
 export type ChainCell = {
   chain: string;
   chainName: string;
@@ -86,6 +148,7 @@ export type ChainSplitWeek = {
   };
   chains: ChainSplitChain[];
   sellers: ChainSplitSeller[];
+  measured?: MeasuredBlock | null;
   x402Share: {
     status: "not measured";
     numerator: string;
@@ -135,4 +198,27 @@ export function formatChainCell(seller: ChainSplitSeller, chainId: string): stri
   const cell = seller.perChain.find((entry) => entry.chain === chainId);
   if (!cell) return NOT_MEASURED;
   return cell.incomeUsd === null ? NOT_MEASURED : formatUsdWhole(cell.incomeUsd);
+}
+
+/** The measured row for a seller, matching either its canonical host or an alias host. */
+export function measuredForSeller(week: ChainSplitWeek | null, seller: ChainSplitSeller): MeasuredSeller | null {
+  if (!week?.measured) return null;
+  const hosts = new Set([seller.host, ...(seller.aliasHosts ?? [])]);
+  return week.measured.sellers.find((entry) => entry.host === seller.host || entry.aliasHosts.some((host) => hosts.has(host))) ?? null;
+}
+
+/** The coverage sentence's three numbers, derived from the measured block rather than typed. */
+export function measuredCoverage(week: ChainSplitWeek | null): { candidateSellers: number; measuredSellers: number; notMeasuredSellers: number } {
+  if (!week?.measured) return { candidateSellers: 0, measuredSellers: 0, notMeasuredSellers: 0 };
+  return {
+    candidateSellers: week.measured.coverage.candidateSellers,
+    measuredSellers: week.measured.coverage.measuredSellers,
+    notMeasuredSellers: week.measured.coverage.notMeasuredSellers,
+  };
+}
+
+/** A measured cell; a null is `not measured`, never `$0`. */
+export function formatMeasuredCell(cell: MeasuredChainCell | null | undefined): string {
+  if (!cell || cell.valueUsd === null || !Number.isFinite(cell.valueUsd)) return NOT_MEASURED;
+  return formatUsd(cell.valueUsd);
 }

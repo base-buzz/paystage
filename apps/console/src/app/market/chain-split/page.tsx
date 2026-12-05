@@ -8,10 +8,14 @@ import {
   LATEST,
   NOT_MEASURED,
   formatChainCell,
+  formatMeasuredCell,
   formatPercent,
   formatUsd,
   formatUsdWhole,
+  measuredCoverage,
+  measuredForSeller,
   type ChainSplitWeek,
+  type MeasuredChainCell,
 } from "@/lib/market-chain-split";
 
 /**
@@ -73,6 +77,17 @@ export default function ChainSplitPage() {
   const notMeasured = week.split.notMeasuredIncomeUsd;
   const countedChains = week.chains.filter((chain) => chain.countedSellers > 0).map((chain) => chain.chainName);
   const countedLabel = countedChains.length === 1 ? `on ${countedChains[0]}` : `across ${countedChains.length} chains`;
+  const coverage = measuredCoverage(week);
+  const measuredSellers = week.measured
+    ? week.sellers
+        .filter((seller) => seller.status !== "counted")
+        .map((seller) => ({ seller, row: measuredForSeller(week, seller) }))
+        .filter((entry): entry is { seller: (typeof week.sellers)[number]; row: NonNullable<ReturnType<typeof measuredForSeller>> } => entry.row !== null)
+    : [];
+  const withNumber = week.split.sellersCounted + coverage.measuredSellers;
+  const stillNull = week.split.sellersNotMeasured - coverage.measuredSellers;
+  const measuredCell = (row: NonNullable<ReturnType<typeof measuredForSeller>>, chain: string): MeasuredChainCell | null =>
+    row.perChain.find((cell) => cell.chain === chain) ?? null;
 
   return (
     <main className="lp lp-shell chain-split-page">
@@ -90,6 +105,16 @@ export default function ChainSplitPage() {
             capture can support it — one advertised chain and a payout address that is not shared. Every other
             per-chain cell is <strong>not measured</strong>, never zero.
           </p>
+          {week.measured ? (
+            <p className="mesh-lede">
+              <strong>#782 measured the gap on chain.</strong> Of the {week.split.sellersNotMeasured} sellers the capture
+              cannot split, <strong>{coverage.measuredSellers}</strong> now have a {week.measured.window.label} address-inflow
+              sample over {week.measured.coverage.measuredChains.length} chains, so <strong>{withNumber} of{" "}
+              {week.split.sellersTotal}</strong> sellers have a published number and <strong>{stillNull}</strong> remain{" "}
+              <strong>not measured</strong>. The sample is address inflow, not x402 revenue, and its size is the transfer
+              count printed in the table below.
+            </p>
+          ) : null}
           <dl className="chain-split-facts">
             <div>
               <dt>Week</dt>
@@ -115,6 +140,22 @@ export default function ChainSplitPage() {
                 {week.split.sellersNotMeasured} · {formatUsdWhole(notMeasured)}
               </dd>
             </div>
+            {week.measured ? (
+              <>
+                <div>
+                  <dt>Measured on chain (#782)</dt>
+                  <dd>
+                    {coverage.measuredSellers} of {coverage.candidateSellers} · {week.measured.window.label}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Sellers with a number</dt>
+                  <dd>
+                    {withNumber} of {week.split.sellersTotal} · {stillNull} still null
+                  </dd>
+                </div>
+              </>
+            ) : null}
           </dl>
         </header>
 
@@ -162,6 +203,86 @@ export default function ChainSplitPage() {
             found the money mostly off Base, so a Base-only count is a floor on Base, not a ceiling on the market.
           </p>
         </section>
+
+        {week.measured ? (
+          <section className="chain-split-panel">
+            <h2>The sellers the capture cannot split, measured on chain — {week.measured.window.label} sample</h2>
+            <p className="chain-split-note">
+              A {week.measured.requestedWindow.label} <span className="chain-split-code">eth_getLogs</span> exceeded the free
+              endpoints&apos; block-range cap, so the range was sized first and the window shrunk to{" "}
+              <strong>{week.measured.window.label}</strong> ({week.measured.window.fromIso.slice(0, 16).replace("T", " ")}Z to{" "}
+              {week.measured.window.toIso.slice(0, 16).replace("T", " ")}Z). The sample size is the{" "}
+              <strong>transfer count</strong> in each cell; it is not a week and it is not x402 revenue. Values are
+              address inflow into the seller&apos;s advertised stablecoin payout address.
+            </p>
+            <div className="chain-split-table-wrap">
+              <table className="chain-split-table">
+                <thead>
+                  <tr>
+                    <th>Seller</th>
+                    <th className="chain-split-num">Income 7d</th>
+                    {["eip155:8453", "eip155:42161", "eip155:137"].map((chain) => (
+                      <th key={chain} className="chain-split-num">
+                        {CHAIN_LABELS[chain] ?? chain} transfers / value
+                      </th>
+                    ))}
+                    <th>Other advertised chains</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {measuredSellers.map(({ seller, row }) => {
+                    const evm = ["eip155:8453", "eip155:42161", "eip155:137"];
+                    const other = row.perChain.filter((cell) => !evm.includes(cell.chain));
+                    return (
+                      <tr key={seller.host}>
+                        <td>
+                          <strong>{seller.host}</strong>
+                          {seller.payoutAddressShared ? (
+                            <>
+                              <br />
+                              <span className="chain-split-note">shared payout address</span>
+                            </>
+                          ) : null}
+                        </td>
+                        <td className="chain-split-num">{formatUsdWhole(seller.income7dUsd)}</td>
+                        {evm.map((chain) => {
+                          const cell = measuredCell(row, chain);
+                          return (
+                            <td key={chain} className="chain-split-num">
+                              {cell?.status === "measured" ? (
+                                <>
+                                  {cell.transfers?.toLocaleString("en-US")} / {formatMeasuredCell(cell)}
+                                </>
+                              ) : (
+                                <span className="chain-split-not-measured">not measured</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="chain-split-note">
+                          {other.length === 0
+                            ? "none"
+                            : other.map((cell) => `${cell.chainName}: ${cell.status === "measured" ? `${cell.transfers} transfers` : "not measured"}`).join("; ")}
+                        </td>
+                        <td>{row.status}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="chain-split-note">
+              Still null with its reason:{" "}
+              {week.measured.sellers
+                .filter((row) => row.status !== "measured")
+                .map((row) => `${row.host} (${[...new Set(row.perChain.map((cell) => cell.reason).filter(Boolean))].join("; ")})`)
+                .join(" · ")}
+              . The scanned chains are {week.measured.coverage.measuredChains.map((chain) => CHAIN_LABELS[chain] ?? chain).join(", ")}; a chain
+              that refused is `not measured — RPC refused <chain>`, and no other chain&apos;s number is substituted.
+            </p>
+          </section>
+        ) : null}
 
         <section className="chain-split-panel">
           <h2>One row per week, append-only</h2>

@@ -1,0 +1,353 @@
+{
+  "schema": "paystage-market-chain-split-addresses/v1",
+  "generatedAt": "2026-12-05T02:16:01.989Z",
+  "sources": [
+    "docs/research/r57-chain-coverage.json",
+    "docs/state/payto-sweep-method-2026-12-02.jsonl",
+    "docs/state/harvest-models-raw.jsonl"
+  ],
+  "note": "Payout addresses advertised by the seller's 402 challenge. Only addresses observed in a probe are listed; a seller absent here has no committed payout address, not a zero. Base addresses recovered by the 2026-12-02 sweep are used on Base only.",
+  "sellers": [
+    {
+      "host": "api.beforeape.com",
+      "chains": [
+        {
+          "chain": "eip155:4663",
+          "address": "0x231596DE9c72b95B5e2DC3Ccd6CaB81414a970cf",
+          "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+          "source": "/work/ops/docs/state/harvest-models-raw.jsonl (2026-12-01 probe)"
+        },
+        {
+          "chain": "eip155:8453",
+          "address": "0x231596DE9c72b95B5e2DC3Ccd6CaB81414a970cf",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "/work/ops/docs/state/harvest-models-raw.jsonl (2026-12-01 probe)"
+        }
+      ]
+    },
+    {
+      "host": "api.bitrefill.com",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        },
+        {
+          "chain": "eip155:42161",
+          "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        },
+        {
+          "chain": "eip155:137",
+          "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+          "asset": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "address": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        },
+        {
+          "chain": "lnbtc:000000000019d6689c085ae165831e93",
+          "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+          "asset": "BTC",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "api.chainmarket-api.workers.dev",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "/work/ops/docs/state/payto-sweep-method-2026-12-02.jsonl (2026-12-02 402 probe)"
+        }
+      ]
+    },
+    {
+      "host": "api.messari.io",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x75Ddd3c42eAce13c59EA0CD1141B886A1c70D2A5",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "/work/ops/docs/state/harvest-models-raw.jsonl (2026-12-01 probe)"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "address": "jPt2dffmPi7WEtV8J6UFHJQaatEJVyuSFmz5b4DHFG8",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "source": "/work/ops/docs/state/harvest-models-raw.jsonl (2026-12-01 probe)"
+        },
+        {
+          "chain": "eip155:196",
+          "address": "0xda60f4d061fc9acf3b107123f0bf44c293b328d0",
+          "asset": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+          "source": "/work/ops/docs/state/harvest-models-raw.jsonl (2026-12-01 probe)"
+        }
+      ]
+    },
+    {
+      "host": "api.sitecheck-api.workers.dev",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "/work/ops/docs/state/payto-sweep-method-2026-12-02.jsonl (2026-12-02 402 probe)"
+        }
+      ]
+    },
+    {
+      "host": "api.surplusintelligence.ai",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x0F99fc0CBD7A114b2DA171FDa5A0167858f7afC2",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "api.vapinetwork.ai",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "apiv2.laevitas.ch",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0xdB5C2dF47e4A6Df74edeb6DE3159ae38b8Cc10fd",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "/work/ops/docs/state/payto-sweep-method-2026-12-02.jsonl (2026-12-02 402 probe)"
+        }
+      ]
+    },
+    {
+      "host": "ausca.com",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x26572ff23c6c52bfb1a69cb0c9114a8be443b422",
+          "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "ax1-new.vercel.app",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "blockrun.ai",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "chat-api.memchat.io",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x9deEBB5D1b22e4a6e027977CeAd13893A7E4cC1a",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "cheaptokens.ai",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x213c8d7434E2ae7AA1C392767c5120778D413215",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "console.ax1.vc",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "degenscan-intel.onrender.com",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x21f4A2DA07bccE60878cAb223358D11aD8F11a94",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "/work/ops/docs/state/payto-sweep-method-2026-12-02.jsonl (2026-12-02 402 probe)"
+        }
+      ]
+    },
+    {
+      "host": "finanz-seo-x402.vercel.app",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0xA0C780B988c6Df213B39346eeB6878970DC0fdf1",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "/work/ops/docs/state/payto-sweep-method-2026-12-02.jsonl (2026-12-02 402 probe)"
+        }
+      ]
+    },
+    {
+      "host": "laso.finance",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "address": "3MZVk97x9SeRxbYpc3jhzRfU2fyA3emYutnqfn9kNfYX",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "signals.incomefather.com",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x6d7be981c103eD360874a7703ad3CD6a98929aFB",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "/work/ops/docs/state/payto-sweep-method-2026-12-02.jsonl (2026-12-02 402 probe)"
+        }
+      ]
+    },
+    {
+      "host": "stableenrich.dev",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x325bdF6F7efAB24a2210c48c1b64cAb2eAe1d430",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "/work/ops/docs/state/payto-sweep-method-2026-12-02.jsonl (2026-12-02 402 probe)"
+        }
+      ]
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "www.api-xpay.com",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "www.blockchainiq.co",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "address": "HJF8qQWbgwHM3yzVSnsGDupTaZ2mfpjwwyzUfgqwvZUu",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        },
+        {
+          "chain": "eip155:137",
+          "address": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "www.kognai.ai",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x260E18591371A6E7A3da0AC5f9d47Ff06508B61F",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "address": "AVkn9dntXgtphvkEVBdPCvdDqhYKNYE6KgbVBgqbw8Tv",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "x402-kalshi.onrender.com",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x6d7be981c103eD360874a7703ad3CD6a98929aFB",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "x402.clashofcoins.com",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    }
+  ]
+}
