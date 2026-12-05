@@ -154,6 +154,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
     "check-market-chain-split.mjs",
+    /* #702: /categories publishes R63's guarded ratios, sample sizes, buyers and routes. The transcription is
+       committed because R63 is a research markdown only; the ratio must re-derive from the counts on every row, and a
+       category with no buyer must keep its `no identified buyer` label. Static, no network. */
+    "gen-category-ranking.mjs --check",
+    "check-category-ranking.mjs",
     /* #782: the on-chain measured block re-derives from its raw transfer values, and a null that
        acquired a number is red. Static, no network. */
     "gen-chain-split-measured.mjs --check",
@@ -537,6 +542,11 @@ try {
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
     "check-market-chain-split.mjs",
+    /* #702: /categories publishes R63's guarded ratios, sample sizes, buyers and routes. The transcription is
+       committed because R63 is a research markdown only; the ratio must re-derive from the counts on every row, and a
+       category with no buyer must keep its `no identified buyer` label. Static, no network. */
+    "gen-category-ranking.mjs --check",
+    "check-category-ranking.mjs",
     /* #782: the on-chain measured block re-derives from its raw transfer values, and a null that
        acquired a number is red. Static, no network. */
     "gen-chain-split-measured.mjs --check",

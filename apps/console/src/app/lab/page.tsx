@@ -547,6 +547,18 @@ export default async function LabPage() {
         </p>
 
         {/*
+          #702: R63's ranking of public-record source categories by guarded ratio, with the sample size, buyer and
+          route per row. Linked here because it is the measurement the next build choice is argued from, and because a
+          category with no identified buyer keeps its row and says so.
+        */}
+        <p style={{ fontSize: 13, lineHeight: 1.7, marginTop: 8 }}>
+          <a href="/categories">Public-record categories, ranked by guarded ratio →</a>{" "}
+          <span style={{ opacity: 0.75 }}>
+            — R63&apos;s sample sizes, buyers and routes, with <em>no identified buyer</em> kept as a finding.
+          </span>
+        </p>
+
+        {/*
           The categories the market itself uses, with the caveat attached to them rather than in a footnote.
           Attribution: the five-category framing is an external explainer's (9 Nov 2026), not our data — our census
           counts endpoints, and classification is not in it. A reader who has met their taxonomy should find our

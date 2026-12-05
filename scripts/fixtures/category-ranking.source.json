@@ -1,0 +1,117 @@
+{
+  "schema": "paystage.category-ranking.source/1",
+  "researchId": "R63",
+  "title": "R63 — the categories ranked by what they cost to reach, and the buyer named before the build",
+  "readAt": "2026-12-03",
+  "transcribedAt": "2026-12-05",
+  "source": {
+    "kind": "research markdown",
+    "path": "/work/ops/docs/research/r63-category-ranking.md",
+    "tableLines": "8-16",
+    "tableHeaderLine": "| rank | category | sources probed | reachable (200) | **guarded** | buyer | route | effort |",
+    "transcriptionNote": "R63 exists only as a research markdown in the ops tree; there is no machine-readable R63 file. This committed JSON is a verbatim transcription of the R63 table (lines 8-16) plus the closing question (lines 47-51). The site reads a generated projection of this file, never the ops tree, and the generated artefact names this path and line range so a reader can check the transcription against the source."
+  },
+  "definition": {
+    "sourcesCounted": "R63's 'sources probed' column — the sample size the category was measured on.",
+    "reachable": "R63's 'reachable (200)' column — sources that answered a readable 2xx.",
+    "guardedShare": "The share of a category's probed sources that a machine may not read: a non-2xx status, a robots.txt disallow, or a stated no-reuse clause. This is R63's '*'guarded*' column.",
+    "ratioDerivation": "R63 states whole-percent guarded shares, not integer counts. guardedCount = round(guardedShareStated × sourcesCounted); guardedRatio = guardedCount ÷ sourcesCounted. The integer count is therefore the smallest count that reproduces R63's stated share at whole-percent precision — it is arithmetic on the transcription, never a second measurement, and the generated artefact keeps guardedShareStated beside it for checking."
+  },
+  "totals": {
+    "statedSources": 166,
+    "statedCategories": 8,
+    "tableSources": 163,
+    "tableCategories": 7,
+    "discrepancy": "R63's prose says '166 sources across eight categories', while its table ranks seven rows whose 'sources probed' column adds to 163. This artefact publishes the seven table rows and records the 166/8 claim rather than inventing an eighth row to close the gap."
+  },
+  "categories": [
+    {
+      "rank": 1,
+      "id": "courts",
+      "label": "courts (state)",
+      "sourcesCounted": 11,
+      "reachable": 3,
+      "guardedShareStated": 0.73,
+      "buyerPersona": "litigation finance, debt buyers, insurers",
+      "route": "R2 for PACER, R3 for states",
+      "effort": "weeks–months"
+    },
+    {
+      "rank": 2,
+      "id": "state-registries",
+      "label": "state registries (SoS)",
+      "sourcesCounted": 9,
+      "reachable": 5,
+      "guardedShareStated": 0.44,
+      "buyerPersona": "KYC, sales ops, M&A",
+      "route": "R3",
+      "effort": "weeks"
+    },
+    {
+      "rank": 3,
+      "id": "county-recorders",
+      "label": "county recorders",
+      "sourcesCounted": 14,
+      "reachable": 6,
+      "guardedShareStated": 0.43,
+      "buyerPersona": "title insurers, iBuyers, distressed debt",
+      "route": "R3",
+      "effort": "months (3,000 portals)"
+    },
+    {
+      "rank": 4,
+      "id": "licence-boards",
+      "label": "licence boards",
+      "sourcesCounted": 14,
+      "reachable": 9,
+      "guardedShareStated": 0.29,
+      "buyerPersona": "marketplaces, insurers, recruiters",
+      "route": "R3",
+      "effort": "weeks"
+    },
+    {
+      "rank": 5,
+      "id": "unclaimed-property",
+      "label": "unclaimed property",
+      "sourcesCounted": 52,
+      "reachable": 38,
+      "guardedShareStated": 0.25,
+      "buyerPersona": "finders, compliance officers",
+      "route": "R3 + 3 vendor talks",
+      "effort": "6–8 weeks measured",
+      "measuredBusiness": true,
+      "measuredNote": "R63: the only category where all four numbers exist — sources (52 portals), barrier (25% guarded), a measured price (#699, $0.10–0.25 per name) and a named buyer (R64), with measured effort (6–8 weeks national, 2 weeks for 12 states)."
+    },
+    {
+      "rank": 6,
+      "id": "auctions",
+      "label": "auctions",
+      "sourcesCounted": 4,
+      "reachable": 3,
+      "guardedShareStated": 0.25,
+      "buyerPersona": "tax-lien funds, developers",
+      "route": "R1/R3",
+      "effort": "days–weeks"
+    },
+    {
+      "rank": 7,
+      "id": "federal-other",
+      "label": "federal / other",
+      "sourcesCounted": 59,
+      "reachable": 41,
+      "guardedShareStated": 0.22,
+      "buyerPersona": null,
+      "buyerStated": "already served by vendors",
+      "route": null,
+      "routeStated": "—",
+      "effort": "not a business"
+    }
+  ],
+  "nextCategory": {
+    "id": "courts",
+    "label": "courts",
+    "question": "Do courts buy per call, or do they buy a feed?",
+    "decidedBy": "PACER's terms and one buyer's actual invoice decide it.",
+    "sourceLine": "R63 lines 47-51; queued as R70."
+  }
+}
