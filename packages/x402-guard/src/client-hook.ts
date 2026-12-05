@@ -192,10 +192,12 @@ function checkRequirementRelative(
   }
 
   const spender = namedSpender(requirements);
-  if (spender !== null && facts.spender !== undefined && !sameAddress(facts.spender, spender)) {
+  // A Permit2 signature always names the spender it authorises; if the requirement names one, an absent
+  // or different spender is a mismatch too, so a payload that omits it fails closed rather than skipping.
+  if (spender !== null && permit2 && !sameAddress(facts.spender, spender)) {
     return {
       field: "spender",
-      detail: `spender ${JSON.stringify(facts.spender)} is not the settlement proxy the requirement names (${JSON.stringify(
+      detail: `spender ${JSON.stringify(facts.spender ?? null)} is not the settlement proxy the requirement names (${JSON.stringify(
         spender,
       )})`,
     };
