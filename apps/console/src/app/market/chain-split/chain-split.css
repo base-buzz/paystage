@@ -1,0 +1,124 @@
+/* #691 — the per-chain split page. Plain table styles; the page ships no client JavaScript. */
+.chain-split-page {
+  max-width: 1120px;
+}
+
+.chain-split-hero {
+  margin-bottom: 28px;
+}
+
+.chain-split-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+}
+
+.chain-split-facts > div {
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.chain-split-facts dt {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.chain-split-facts dd {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.chain-split-panel {
+  margin-top: 32px;
+}
+
+.chain-split-panel h2 {
+  font-size: 22px;
+  margin: 0 0 8px;
+}
+
+.chain-split-panel p {
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0 0 12px;
+}
+
+.chain-split-table-wrap {
+  overflow-x: auto;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 8px;
+}
+
+.chain-split-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chain-split-table th,
+.chain-split-table td {
+  padding: 9px 11px;
+  text-align: left;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  vertical-align: top;
+}
+
+.chain-split-table th {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
+.chain-split-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.chain-split-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.chain-split-not-measured {
+  font-style: italic;
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
+.chain-split-counted {
+  font-weight: 600;
+}
+
+.chain-split-note {
+  font-size: 12px;
+  line-height: 1.6;
+  opacity: 0.8;
+  margin-top: 10px;
+}
+
+.chain-split-code {
+  font-family: var(--lp-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.chain-split-link {
+  font-weight: 600;
+}
+
+.chain-split-eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin: 0 0 10px;
+}

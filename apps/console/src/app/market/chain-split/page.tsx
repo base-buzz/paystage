@@ -1,0 +1,297 @@
+import type { Metadata } from "next";
+
+import "../../landing.css";
+import "./chain-split.css";
+
+import {
+  CHAIN_SPLIT,
+  LATEST,
+  NOT_MEASURED,
+  formatChainCell,
+  formatPercent,
+  formatUsd,
+  formatUsdWhole,
+  type ChainSplitWeek,
+} from "@/lib/market-chain-split";
+
+/**
+ * `/market/chain-split` — the weekly per-chain split of the top 50 sellers by income (#691).
+ *
+ * Every number is read from `market-chain-split.generated.json`, which the generator writes from the
+ * observatory capture and the market-series row. The page derives nothing and types no figure. The capture
+ * has no per-chain income, so a cell it cannot support renders **not measured**; `formatChainCell` is the
+ * only path from a seller to a per-chain cell, and it returns `null` as "not measured", never a zero.
+ *
+ * Public and indexable: the split is a published measurement, and the page it links from is /lab.
+ */
+export const dynamic = "force-static";
+
+export const metadata: Metadata = {
+  title: "Per-chain split — top 50 sellers, measured weekly",
+  description:
+    "A weekly series of the per-chain income split for the top 50 sellers by observatory income, with every gap labelled not measured.",
+  robots: { index: true, follow: true },
+};
+
+const CHAIN_COLUMNS = ["eip155:8453", "eip155:42161", "eip155:137", "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"] as const;
+const CHAIN_LABELS: Record<string, string> = {
+  "eip155:8453": "Base",
+  "eip155:42161": "Arbitrum",
+  "eip155:137": "Polygon",
+  "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": "Solana",
+};
+
+function chainCellClass(value: string): string {
+  return value === NOT_MEASURED ? "chain-split-not-measured" : "chain-split-counted";
+}
+
+function WeekHeader({ week }: { week: ChainSplitWeek }) {
+  return (
+    <p className="chain-split-note">
+      Week <strong>{week.week}</strong> · capture <strong>{week.capture.used.at}</strong> · window{" "}
+      <strong>{week.window.label ?? "not stated"}</strong> ending that day · source{" "}
+      <a href={week.capture.used.file.replace("docs/state/", "/")}>{week.capture.used.file}</a> (sha256{" "}
+      <span className="chain-split-code">{week.capture.used.sha256}</span>)
+    </p>
+  );
+}
+
+export default function ChainSplitPage() {
+  if (!LATEST) {
+    return (
+      <main className="lp lp-shell chain-split-page">
+        <div className="lp-wrap">
+          <h1>Per-chain split — not measured</h1>
+          <p>The committed series is empty, so there is no week to publish.</p>
+        </div>
+      </main>
+    );
+  }
+
+  const week = LATEST;
+  const counted = week.split.countedIncomeUsd;
+  const notMeasured = week.split.notMeasuredIncomeUsd;
+  const multiChain = week.split.multiChainIncomeUsd;
+
+  return (
+    <main className="lp lp-shell chain-split-page">
+      <div className="lp-wrap">
+        <header className="chain-split-hero">
+          <p className="chain-split-eyebrow">Lab · #691 · the per-chain split, measured weekly</p>
+          <h1>
+            {formatUsdWhole(counted)} counted on Base. {formatUsdWhole(notMeasured)} is not measured.
+          </h1>
+          <p className="mesh-lede mesh-lede--hero">
+            The top 50 sellers by observatory income account for {formatUsdWhole(week.market.top50IncomeUsd)} in the
+            week ending <strong>{week.capture.used.at}</strong> ({formatPercent(week.market.top50ShareOfCounted)} of the
+            market&apos;s counted income). The capture publishes each seller&apos;s income and the chains it advertises,
+            but <strong>not the income on each chain</strong>. So this page counts a seller on a chain only when the
+            capture can support it — one advertised chain and a payout address that is not shared. Every other
+            per-chain cell is <strong>not measured</strong>, never zero.
+          </p>
+          <dl className="chain-split-facts">
+            <div>
+              <dt>Week</dt>
+              <dd>{week.week}</dd>
+            </div>
+            <div>
+              <dt>Capture</dt>
+              <dd>{week.capture.used.at}</dd>
+            </div>
+            <div>
+              <dt>Sellers in the top 50</dt>
+              <dd>{week.split.sellersTotal}</dd>
+            </div>
+            <div>
+              <dt>Counted on one chain</dt>
+              <dd>
+                {week.split.sellersCounted} · {formatUsdWhole(counted)}
+              </dd>
+            </div>
+            <div>
+              <dt>Not measured</dt>
+              <dd>
+                {week.split.sellersNotMeasured} · {formatUsdWhole(notMeasured)}
+              </dd>
+            </div>
+          </dl>
+        </header>
+
+        <section className="chain-split-panel">
+          <h2>The chain table is a split of what the capture can count — not of the whole market</h2>
+          <WeekHeader week={week} />
+          <div className="chain-split-table-wrap">
+            <table className="chain-split-table">
+              <thead>
+                <tr>
+                  <th>Chain</th>
+                  <th className="chain-split-num">Top-50 sellers listing it</th>
+                  <th className="chain-split-num">Counted sellers</th>
+                  <th className="chain-split-num">Counted income</th>
+                  <th className="chain-split-num">Share of counted</th>
+                  <th className="chain-split-num">Not measured sellers</th>
+                </tr>
+              </thead>
+              <tbody>
+                {week.chains.map((chain) => (
+                  <tr key={chain.chain}>
+                    <td>
+                      {chain.chainName}
+                      <br />
+                      <span className="chain-split-code">{chain.chain}</span>
+                    </td>
+                    <td className="chain-split-num">{chain.listedSellers}</td>
+                    <td className="chain-split-num">{chain.countedSellers}</td>
+                    <td className={`chain-split-num ${chain.countedIncomeUsd === null ? "chain-split-not-measured" : "chain-split-counted"}`}>
+                      {formatUsd(chain.countedIncomeUsd)}
+                    </td>
+                    <td className="chain-split-num">{formatPercent(chain.shareOfCountedIncome)}</td>
+                    <td className="chain-split-num">{chain.notMeasuredSellers}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="chain-split-note">
+            Every chain except Base reads <strong>not measured</strong>, not a zero. The capture lists those chains on
+            multi-chain sellers but publishes one income figure for the seller across all of them; splitting it would be
+            an allocation, not a measurement. The R60 six-hour sample is why this page does not spread the remainder
+            evenly: it found the money mostly off Base, so a Base-only count is a floor on Base, not a ceiling on the
+            market.
+          </p>
+        </section>
+
+        <section className="chain-split-panel">
+          <h2>One row per week, append-only</h2>
+          <p className="chain-split-note">
+            Each row measures the trailing <strong>{week.window.label ?? "window"}</strong> ending on its capture date.
+            A week is appended when a capture lands in a new ISO week; an existing week is never rewritten. The series
+            starts at <strong>{week.week}</strong> because that is the first week the observatory captures in the
+            committed state cover.
+          </p>
+          <div className="chain-split-table-wrap">
+            <table className="chain-split-table">
+              <thead>
+                <tr>
+                  <th>Week</th>
+                  <th>Capture</th>
+                  <th>Window ends</th>
+                  <th className="chain-split-num">Top-50 income</th>
+                  <th className="chain-split-num">Counted</th>
+                  <th className="chain-split-num">Not measured</th>
+                  <th className="chain-split-num">Counted share</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CHAIN_SPLIT.weeks.map((row) => (
+                  <tr key={row.week}>
+                    <td>{row.week}</td>
+                    <td>{row.capture.used.at}</td>
+                    <td>{row.window.endsAt}</td>
+                    <td className="chain-split-num">{formatUsdWhole(row.market.top50IncomeUsd)}</td>
+                    <td className="chain-split-num">{formatUsdWhole(row.split.countedIncomeUsd)}</td>
+                    <td className="chain-split-num">{formatUsdWhole(row.split.notMeasuredIncomeUsd)}</td>
+                    <td className="chain-split-num">{formatPercent(row.split.shareOfIncomeCounted)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="chain-split-panel">
+          <h2>The 50 sellers, with the cell the capture cannot fill left as not measured</h2>
+          <WeekHeader week={week} />
+          <div className="chain-split-table-wrap">
+            <table className="chain-split-table">
+              <thead>
+                <tr>
+                  <th>Seller</th>
+                  <th className="chain-split-num">Income 7d</th>
+                  <th>Chains advertised</th>
+                  {CHAIN_COLUMNS.map((chain) => (
+                    <th key={chain} className="chain-split-num">
+                      {CHAIN_LABELS[chain]}
+                    </th>
+                  ))}
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {week.sellers.map((seller) => (
+                  <tr key={seller.host}>
+                    <td>
+                      <strong>{seller.host}</strong>
+                      {seller.aliasCount > 1 ? (
+                        <>
+                          <br />
+                          <span className="chain-split-note">{seller.aliasCount} alias hosts collapsed</span>
+                        </>
+                      ) : null}
+                    </td>
+                    <td className="chain-split-num">{formatUsdWhole(seller.income7dUsd)}</td>
+                    <td className="chain-split-code">{seller.networks.join(", ") || "none stated"}</td>
+                    {CHAIN_COLUMNS.map((chain) => {
+                      const value = formatChainCell(seller, chain);
+                      return (
+                        <td key={chain} className={`chain-split-num ${chainCellClass(value)}`}>
+                          {value}
+                        </td>
+                      );
+                    })}
+                    <td>{seller.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="chain-split-note">
+            The excluded outlier is <strong>{week.population.excluded.map((entry) => entry.host).join(", ") || "none"}</strong>{" "}
+            ({formatUsdWhole(week.population.excluded.reduce((sum, entry) => sum + entry.income7dUsd, 0))}), named in the
+            market-series row&apos;s <span className="chain-split-code">excludedProviders</span> and left out of the top 50
+            exactly as the market&apos;s counted total leaves it out. {week.population.aliasGroups} alias groups
+            ({week.population.hostRows} host rows) were collapsed to {week.population.distinctSellers} distinct sellers
+            before ranking.
+          </p>
+        </section>
+
+        <section className="chain-split-panel">
+          <h2>The corrected x402 share against a multi-chain denominator: not measured</h2>
+          <p>
+            {week.x402Share.reason}. The published Base-only x402 share is not reused here, because swapping its
+            single-chain denominator for this multi-chain one would be exactly the comparison R60 warned about. This is
+            the remaining gap on #691&apos;s done-when, and it is a measurement, not a presentation change.
+          </p>
+        </section>
+
+        <section className="chain-split-panel">
+          <h2>Where every field comes from</h2>
+          <p className="chain-split-note">
+            <strong>Sellers, income and chains:</strong>{" "}
+            <span className="chain-split-code">income7dUsd</span>, <span className="chain-split-code">networks</span>,{" "}
+            <span className="chain-split-code">payers7d</span>, <span className="chain-split-code">transfers7d</span>,{" "}
+            <span className="chain-split-code">payoutAddressShared</span> and{" "}
+            <span className="chain-split-code">largeValueAddress</span> from the observatory capture{" "}
+            <a href={week.capture.used.file.replace("docs/state/", "/")}>{week.capture.used.file}</a> (sha256{" "}
+            <span className="chain-split-code">{week.capture.used.sha256}</span>, {week.capture.used.rows.toLocaleString("en-US")}{" "}
+            rows).
+            <br />
+            <strong>Market denominator and outlier:</strong>{" "}
+            <span className="chain-split-code">income7dCounted</span>, <span className="chain-split-code">providers</span>,{" "}
+            <span className="chain-split-code">withTransfer</span> and{" "}
+            <span className="chain-split-code">excludedProviders</span> from{" "}
+            <span className="chain-split-code">{CHAIN_SPLIT.source.marketSeries}</span> row{" "}
+            <strong>{week.market.at}</strong>.
+            <br />
+            <strong>Banned by the data:</strong> a per-seller per-chain income. The capture has no such field, so no
+            number on this page is an allocation of an income figure across chains.
+          </p>
+          <p className="chain-split-note">
+            Machine-readable: <a className="chain-split-link" href="/api/market/chain-split">/api/market/chain-split</a>{" "}
+            (the committed series, including every seller row).
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}

@@ -536,6 +536,17 @@ export default async function LabPage() {
         <MarketObservatoryPanel />
 
         {/*
+          #691: the weekly per-chain split. Linked from the market section because the observatory's income figure is
+          multi-chain, and the split page is where the part the capture cannot split is labelled rather than guessed.
+        */}
+        <p style={{ fontSize: 13, lineHeight: 1.7, marginTop: 12 }}>
+          <a href="/market/chain-split">Per-chain split of the top 50 sellers →</a>{" "}
+          <span style={{ opacity: 0.75 }}>
+            — weekly, append-only, with every chain the capture cannot split marked <em>not measured</em>.
+          </span>
+        </p>
+
+        {/*
           The categories the market itself uses, with the caveat attached to them rather than in a footnote.
           Attribution: the five-category framing is an external explainer's (9 Nov 2026), not our data — our census
           counts endpoints, and classification is not in it. A reader who has met their taxonomy should find our

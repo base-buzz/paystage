@@ -72,6 +72,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/sift",
   /** #774: the provider record the price index links from — public data, generated and committed. */
   "/api/provider-resources",
+  /** #691: the committed weekly per-chain split, served beside the public /market/chain-split page. */
+  "/api/market/chain-split",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {
