@@ -31,7 +31,11 @@ export const PROJECTION_PATH = "apps/console/src/lib/socrata-history.generated.j
 export const DATASETS = [
   {
     slug: "ramsey-unclaimed-money",
-    name: "Unclaimed Money",
+    /* #724: the row is a county's uncashed cheques, not the state-held escheated-property list the
+       product is named for. The slug stays because it names the committed snapshot files and their
+       hashes; the display name is the product's name. */
+    name: "Uncashed cheques",
+    datasetClass: "uncashed-cheques",
     domain: "data.ramseycountymn.gov",
     resourceId: "ea8s-irrm",
     keyField: "payee_id",

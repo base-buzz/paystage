@@ -75,6 +75,10 @@ import {
   shortHash,
 } from "@/lib/unclaimed-hit-rate";
 import { OKLAHOMA_UNVERIFIED_ELSEWHERE, PROVENANCE_ROWS, UNVERIFIED_ELSEWHERE } from "@/lib/hit-rate-provenance";
+import { productClass } from "@/lib/product-names";
+
+/** #724: this page prices the escheated-property list, the product sold as unclaimed property. */
+const ESCHEATED = productClass("escheated-property");
 
 export const metadata: Metadata = {
   title: "Unclaimed-property screening — 10 to 25 cents per query",
@@ -120,6 +124,14 @@ export default function UnclaimedPricingPage() {
         or a miss. It costs <strong>{PRICE.lowCents} to {PRICE.highCents} cents</strong>. Priced per query, never per hit:
         every name in a batch costs the same, a miss costs the same as a hit, and{" "}
         <strong>we take no share of any recovery</strong>.
+      </p>
+
+      <p className="text-sm leading-relaxed text-ink/70">
+        <strong>Which list this is.</strong> The product is unclaimed property, and this page prices one class of list:{" "}
+        <strong>{ESCHEATED.name}</strong> — {ESCHEATED.definition} That is not the same as a municipal{" "}
+        <strong>uncashed cheques</strong> list, which names the payees of cheques a county issued but nobody cashed, or a{" "}
+        <strong>name lookup</strong> index, which carries no amounts at all. The three names and their one-line definitions
+        are on <Link href="/history">the history page</Link>.
       </p>
 
       <h2>The price</h2>

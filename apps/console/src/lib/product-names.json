@@ -1,0 +1,23 @@
+{
+  "$comment": "One naming decision, read by the pages and by scripts/check-dataset-names.mjs (#724). The product is unclaimed property; the escheated-property, uncashed-cheques and name-lookup lists are three products with three names, and no one may be presented as another. Changing a name or a definition here changes it everywhere the guard reads.",
+  "productName": "unclaimed property",
+  "productRule": "The product is named unclaimed property. Escheated property, uncashed cheques and name lookup are three products with three names, and no one is sold as another.",
+  "classes": [
+    {
+      "id": "escheated-property",
+      "name": "escheated property",
+      "soldAs": "unclaimed property",
+      "definition": "Property a holder reported to a state as abandoned; the state holds it, and an owner or heir can claim it."
+    },
+    {
+      "id": "uncashed-cheques",
+      "name": "uncashed cheques",
+      "definition": "Cheques a municipality or county issued that were never cashed; the list exists so the payee can claim one."
+    },
+    {
+      "id": "name-lookup",
+      "name": "name lookup",
+      "definition": "A name-only index with no amounts: it can confirm a name appears, not what is owed."
+    }
+  ]
+}

@@ -153,6 +153,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        count from the hits, requires search_context on every query, and proves a hit from
        another jurisdiction stays foreign. Static, no network; `--scan` is the live half. */
     "check-municipal-socrata.mjs",
+    /* #724: three published lists measure three different things, so the product is unclaimed
+       property and a page may not use that name for a dataset #723 classifies as uncashed
+       cheques. Reuses the artefact; static, no network. */
+    "check-dataset-names.mjs",
     "gen-glossary.mjs --check",
     "check-provenance-wording.mjs",
     "check-provenance-table.mjs",
@@ -360,6 +364,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #723: the federation trap — Austin's dataset must classify as foreign to Chicago, and a
      names-only or non-tabular hit must stay unusable. Offline fixtures only. */
   runFast("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], ROOT);
+  /* #724: the three classes, the manifest's cheque name, and the misuse rule's deliberate
+     mismatch — offline; the same test runs in the clean checkout. */
+  runFast("test scripts/product-names", "node", ["--test", "scripts/product-names.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).
@@ -525,6 +532,8 @@ try {
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
   run("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], worktree);
+  // #724: the three product names and the misuse rule's negative case, in the clean checkout too.
+  run("test scripts/product-names", "node", ["--test", "scripts/product-names.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
   run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
   // #791: the three path-liveness states and the refusal to emit a non-live page price, in the clean checkout too.
@@ -661,6 +670,8 @@ try {
     /* #723: the municipal scan artefact must re-derive, and its unpinned control must show
        more than one jurisdiction. Offline; the fast pass runs the same guard. */
     "check-municipal-socrata.mjs",
+    /* #724: the product naming rule, reusing #723's classification; offline, same guard as the fast pass. */
+    "check-dataset-names.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",

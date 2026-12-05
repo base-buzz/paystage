@@ -19,7 +19,7 @@
   "datasets": [
     {
       "slug": "ramsey-unclaimed-money",
-      "name": "Unclaimed Money",
+      "name": "Uncashed cheques",
       "domain": "data.ramseycountymn.gov",
       "resourceId": "ea8s-irrm",
       "keyField": "payee_id",

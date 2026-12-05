@@ -20,7 +20,7 @@ published record.
 
 | dataset | host | `4x4` id | key | probe rows | licence published by metadata |
 |---|---|---|---|---|---|
-| Unclaimed Money | `data.ramseycountymn.gov` | `ea8s-irrm` | `payee_id` | 732 | Public Domain |
+| Uncashed cheques | `data.ramseycountymn.gov` | `ea8s-irrm` | `payee_id` | 732 | Public Domain |
 | Green Roofs | `data.sfgov.org` | `sfnk-6tdn` | `objectid` | 35 | ODC PDDL 1.0 |
 | Housing Maintenance Code Violations | `data.cityofnewyork.us` | `wvxf-dwi5` | `violationid` | 11,498,658 | none published |
 | Building Permits | `data.seattle.gov` | `76t5-zqzr` | `permitnum` | 194,564 | Public Domain |
@@ -28,6 +28,14 @@ published record.
 | Crimes — 2001 to Present | `data.cityofchicago.org` | `ijzp-q8t2` | `id` | 8,691,568 | "See Terms of Use" |
 | Listing of Active Businesses | `data.lacity.org` | `6rrh-rzua` | `location_account` | probe at capture | probe at capture |
 | Health Care Provider Credential Data | `data.wa.gov` | `qxh8-f4bd` | `credentialnumber` | probe at capture | probe at capture |
+
+**Names are product classes (#724).** The product is **unclaimed property**; the three list classes are
+**escheated property**, **uncashed cheques** and **name lookup**, each with its own definition in
+`apps/console/src/lib/product-names.json`. Ramsey's `ea8s-irrm` is an **uncashed-cheques** list, not the
+state-held escheated-property file, so it is named that way in the manifest and on `/history`. The slug
+`ramsey-unclaimed-money` is retained only because it names the committed snapshot files and their hashes.
+`scripts/check-dataset-names.mjs` re-classifies this dataset from `docs/state/municipal-socrata-scan.json`
+(#723) and fails if a page calls it unclaimed property.
 
 A dataset that refuses, times out or changes key shape is **recorded and skipped**, never retried
 behind a block and never replaced with invented rows. LA and WA enter only if the capture probe

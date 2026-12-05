@@ -13,6 +13,10 @@ import {
   UNVERIFIED_ELSEWHERE,
   UNVERIFIED_ELSEWHERE_BASIS,
 } from "@/lib/hit-rate-provenance";
+import { productClass } from "@/lib/product-names";
+
+/** #724: every figure in the unclaimed block is the escheated-property class, not a cheque list. */
+const ESCHEATED = productClass("escheated-property");
 
 /**
  * **The route lives at `/price-index` and `/index` 301s to it, because a folder named `index` breaks the App Router.**
@@ -234,6 +238,13 @@ export default function PriceIndexPage() {
           discipline: <strong>{OKLAHOMA_UNVERIFIED_ELSEWHERE}.</strong>
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">{TWO_MEASUREMENTS}</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          <strong>Which class every figure here is.</strong> Both rows are <strong>{ESCHEATED.name}</strong> — the state-held
+          list sold as {ESCHEATED.soldAs} — where the file lists owners and amounts. They are not an{" "}
+          <strong>uncashed cheques</strong> list, which names the payees of cheques a county issued but nobody cashed, and
+          not a <strong>name lookup</strong> index, which carries no amounts. The three names and their definitions are on{" "}
+          <Link href="/history">the history page</Link>.
+        </p>
         <p className="mt-2 text-xs leading-relaxed text-ink/50">
           <strong>The rate is one state&rsquo;s, and the denominators differ.</strong> Wisconsin&rsquo;s share divides{" "}
           {number(wisconsin?.numerator)} owners by an approximate population of {number(wisconsin?.denominator)}, a

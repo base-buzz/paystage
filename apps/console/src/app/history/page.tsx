@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import projection from "@/lib/socrata-history.generated.json";
+import { PRODUCT_CLASSES, PRODUCT_NAME, PRODUCT_RULE } from "@/lib/product-names";
 
 /**
  * `/history` — #687: the Socrata snapshot series, rendered from the manifest projection.
@@ -92,6 +93,25 @@ export default function HistoryPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-2xl font-bold tracking-tight text-ink">Three lists, three names</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink/70">
+          {PRODUCT_RULE} The product is <strong>{PRODUCT_NAME}</strong>. Each list carries its own name and definition, and
+          the manifest labels every captured dataset with the class it belongs to.
+        </p>
+        <dl className="mt-6 grid gap-4 sm:grid-cols-3">
+          {PRODUCT_CLASSES.map((entry) => (
+            <div key={entry.id} className="rounded-md border border-ink/10 bg-ink/[0.03] p-4">
+              <dt className="text-sm font-semibold text-ink">
+                {entry.name}
+                {entry.soldAs ? <span className="font-normal text-ink/60"> (sold as {entry.soldAs})</span> : null}
+              </dt>
+              <dd className="mt-2 text-sm leading-relaxed text-ink/70">{entry.definition}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="mt-12">
