@@ -28,6 +28,7 @@
  * Exit 0 wrote the source · 1 a provider detail was malformed or a walk was short · 2 no population / no output.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { withProof } from "./lib/snapshot-proof.mjs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertComplete, walkVerifiedPages } from "./lib/verified-pager.mjs";
@@ -195,21 +196,21 @@ const body = {
     note:
       "One record per observatory provider, from the observatory's per-provider detail. Each record keeps only the cheapest-priced endpoints (up to 8 ties) and every distinct quoted price, so the minimum is re-derivable from the committed bytes. A provider whose detail 404s or has no priced endpoint is recorded with an error and makes no price claim.",
   },
-  providers: [],
+  rows: [],
 };
 
 if (rawPath) {
-  body.providers = fromRaw(rawPath);
+  body.rows = fromRaw(rawPath);
 } else {
   const cached = cachePath && existsSync(cachePath) ? JSON.parse(readFileSync(cachePath, "utf8")) : {};
   /** The cache is `host → compact record`, written every 100 so an interrupted run resumes without re-fetching. */
   const cacheOut = { ...cached };
   for (const host of population) {
     const record = cacheOut[host] ?? (await fetchOne(host));
-    body.providers.push(record);
+    body.rows.push(record);
     cacheOut[host] = record;
-    if (cachePath && body.providers.length % 100 === 0) writeFileSync(cachePath, JSON.stringify(cacheOut));
-    if (body.providers.length % 100 === 0) console.error(`fetch-observatory-endpoints: ${body.providers.length}/${population.length}`);
+    if (cachePath && body.rows.length % 100 === 0) writeFileSync(cachePath, JSON.stringify(cacheOut));
+    if (body.rows.length % 100 === 0) console.error(`fetch-observatory-endpoints: ${body.rows.length}/${population.length}`);
     await sleep(delayMs);
   }
   if (cachePath) writeFileSync(cachePath, JSON.stringify(cacheOut));
@@ -221,19 +222,25 @@ if (rawPath) {
  * disagree, this exits with both numbers rather than writing a source that is quietly short.
  */
 assertComplete({
-  fetched: body.providers.length,
+  fetched: body.rows.length,
   total: population.length,
   label: "fetch-observatory-endpoints detail walk",
   unit: " providers",
   source: LIST_URL,
 });
 
-const priced = body.providers.filter((p) => p.endpoints.length > 0).length;
+const priced = body.rows.filter((p) => p.endpoints.length > 0).length;
 if (priced === 0) {
   console.error("fetch-observatory-endpoints: no provider carries a priced endpoint — refusing to write an empty source");
   process.exit(1);
 }
-writeFileSync(outPath, `${JSON.stringify(body, null, 1)}\n`);
+const proof = withProof({
+  at: body.source.detailReadOn,
+  sourceTotal: population.length,
+  fetched: body.rows.length,
+  rows: body.rows,
+});
+writeFileSync(outPath, `${JSON.stringify({ ...proof, source: body.source }, null, 1)}\n`);
 console.error(
-  `fetch-observatory-endpoints: wrote ${outPath} — ${body.providers.length} providers, ${priced} with a priced path, ${body.providers.length - priced} unresolved`,
+  `fetch-observatory-endpoints: wrote ${outPath} — ${body.rows.length} providers, ${priced} with a priced path, ${body.rows.length - priced} unresolved`,
 );

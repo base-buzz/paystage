@@ -1,4 +1,8 @@
 {
+ "at": "2026-12-04",
+ "sourceTotal": 5073,
+ "fetched": 5073,
+ "complete": true,
  "source": {
   "name": "x402 Observatory",
   "listUrl": "https://logicnodes.io/v1/observatory/providers",
@@ -7,7 +11,7 @@
   "detailReadOn": "2026-12-04",
   "note": "One record per observatory provider, from the observatory's per-provider detail. Each record keeps only the cheapest-priced endpoints (up to 8 ties) and every distinct quoted price, so the minimum is re-derivable from the committed bytes. A provider whose detail 404s or has no priced endpoint is recorded with an error and makes no price claim."
  },
- "providers": [
+ "rows": [
   {
    "host": "ax1-new.vercel.app",
    "name": "AX1 Console",

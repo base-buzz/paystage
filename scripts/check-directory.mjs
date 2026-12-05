@@ -18,6 +18,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { UnprovenSnapshotError, readProvenSnapshot } from "./lib/snapshot-proof.mjs";
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SNAPSHOT = join(ROOT, "apps/console/src/lib/directory.generated.json");
 const LIB = join(ROOT, "apps/console/src/lib/directory.ts");
@@ -37,14 +39,13 @@ function read(path, label) {
   return readFileSync(path, "utf8");
 }
 
-const raw = read(SNAPSHOT, "directory snapshot");
+/** #742: the snapshot must prove its capture closed before any published count is read from it. */
 let data = null;
-if (raw) {
-  try {
-    data = JSON.parse(raw);
-  } catch (error) {
-    fail(`directory snapshot is not JSON: ${error.message}`);
-  }
+try {
+  data = readProvenSnapshot(SNAPSHOT);
+} catch (error) {
+  if (error instanceof UnprovenSnapshotError) fail(`directory snapshot refused: ${error.message}`);
+  else fail(`directory snapshot is not readable: ${error.message}`);
 }
 
 if (data) {
@@ -53,6 +54,10 @@ if (data) {
   if (!Array.isArray(data.taxonomy) || data.taxonomy.length === 0) fail("directory has no taxonomy");
   if (!isDate(data.firstVerifiedOn) || !isDate(data.verifiedOn)) fail("the snapshot has no readable first/last verified date");
   if (data.firstVerifiedOn > data.verifiedOn) fail("firstVerifiedOn is after verifiedOn");
+  /** The envelope says how many rows the capture accounts for; the payload has to match it. */
+  if (Array.isArray(data.rows) && data.fetched !== data.rows.length) {
+    fail(`the proof says fetched ${data.fetched} but the snapshot holds ${data.rows.length} rows`);
+  }
 
   const rows = Array.isArray(data.rows) ? data.rows : [];
   const seen = new Set();

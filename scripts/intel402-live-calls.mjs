@@ -19,7 +19,7 @@
  *
  * Exit 0 either way: a skip is a successful tick. Exit 2 when the call itself failed, so the run is visibly red rather than quietly empty.
  */
-import { readFileSync } from "node:fs";
+import { readProvenSnapshot } from "./lib/snapshot-proof.mjs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -39,7 +39,7 @@ function roll() {
 
 /** Hosts with a live price only: a call that asks about a host nobody priced answers nothing. */
 function pricedHosts() {
-  const rows = JSON.parse(readFileSync(CATALOGUE, "utf8")).rows ?? [];
+  const rows = readProvenSnapshot(CATALOGUE).rows ?? [];
   const priced = rows.filter((row) => typeof row.priceUsd === "number" && row.priceUsd > 0 && row.challengeCorrect !== false);
   return priced.length > 0 ? priced : rows.filter((row) => typeof row.host === "string");
 }

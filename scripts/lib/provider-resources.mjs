@@ -124,7 +124,7 @@ export function deriveProviderResources(source, listings = []) {
   );
   const providers = [];
   const unresolved = [];
-  for (const entry of source.providers ?? []) {
+  for (const entry of source.rows ?? source.providers ?? []) {
     const result = providerRecord(entry, listingsByHost);
     if (result.record) providers.push(result.record);
     else unresolved.push({ host: result.host, reason: result.reason });
@@ -160,7 +160,7 @@ export function deriveProviderResources(source, listings = []) {
         "A provider record is the observatory's endpoint detail for that host: the quoted price is the endpoint's own priceMicroUsd, not an aggregate. The observatory's provider list publishes an endpoint count and a cheapest price without a path; this artefact is that missing path, one per provider.",
     },
     population: {
-      providersInSource: (source.providers ?? []).length,
+      providersInSource: (source.rows ?? source.providers ?? []).length,
       withPricedPath: providers.length,
       unresolved: unresolved.length,
     },

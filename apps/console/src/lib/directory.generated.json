@@ -1,4 +1,8 @@
 {
+  "at": "2026-11-27",
+  "sourceTotal": 96,
+  "fetched": 96,
+  "complete": true,
   "schema": "x402-merchant-directory/v1",
   "$schema": "/directory.schema.json",
   "generatedAt": "2026-11-27T17:58:53.633Z",

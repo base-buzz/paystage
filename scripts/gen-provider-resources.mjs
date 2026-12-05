@@ -16,6 +16,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deriveProviderResources } from "./lib/provider-resources.mjs";
+import { UnprovenSnapshotError, readProvenSnapshot } from "./lib/snapshot-proof.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = join(ROOT, "apps/console/src/lib/provider-endpoints.source.json");
@@ -31,13 +32,20 @@ const fail = (code, message) => {
 if (!existsSync(SOURCE)) fail(2, `provider-resources: no source at ${SOURCE} — run scripts/fetch-observatory-endpoints.mjs`);
 if (!existsSync(LISTINGS)) fail(2, `provider-resources: no listings snapshot at ${LISTINGS}`);
 
+const listings = (() => {
+  try {
+    return JSON.parse(readFileSync(LISTINGS, "utf8")).listings ?? [];
+  } catch (error) {
+    fail(2, `provider-resources: unreadable listings — ${error instanceof Error ? error.message : String(error)}`);
+  }
+})();
 let source;
-let listings;
 try {
-  source = JSON.parse(readFileSync(SOURCE, "utf8"));
-  listings = JSON.parse(readFileSync(LISTINGS, "utf8")).listings ?? [];
+  /** #742: the source must prove the detail walk closed before any published price is derived from it. */
+  source = readProvenSnapshot(SOURCE);
 } catch (error) {
-  fail(2, `provider-resources: unreadable input — ${error instanceof Error ? error.message : String(error)}`);
+  if (error instanceof UnprovenSnapshotError) fail(2, `provider-resources: refusing unproven source — ${error.message}`);
+  fail(2, `provider-resources: unreadable source — ${error instanceof Error ? error.message : String(error)}`);
 }
 
 const derived = deriveProviderResources(source, listings);

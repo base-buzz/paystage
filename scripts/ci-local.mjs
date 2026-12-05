@@ -358,6 +358,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #774: the provider record's arithmetic and refusals — a path on another origin, or a price with no
      endpoint, must stay unresolved rather than become a row the page links. */
   runFast("test scripts/gen-provider-resources", "node", ["--test", "scripts/gen-provider-resources.test.mjs"], ROOT);
+  /* #742: a snapshot that cannot prove its capture closed is refused; fetched < sourceTotal loses to the
+     count even when `complete` claims true. */
+  runFast("test scripts/snapshot-proof", "node", ["--test", "scripts/snapshot-proof.test.mjs"], ROOT);
   /* #791: the three classifications and the guard's refusal — stored status pairs only, no network. */
   runFast("test scripts/page-path-liveness", "node", ["--test", "scripts/page-path-liveness.test.mjs"], ROOT);
   /* #666: the judicial-auction normaliser is pinned to saved PVP responses; no test may hit the portal. */
