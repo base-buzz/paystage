@@ -15,11 +15,25 @@ import generated from "@/lib/page-path-liveness.generated.json";
 
 export type PagePriceState = "live" | "stale-path" | "dead-host";
 
+/**
+ * #788/R131: the probe's own outcome is part of its evidence. Older rows predate these fields; a
+ * row without them keeps the status-only rule, and a recorded failure can never read as live.
+ */
+export type FetchOutcome = "ok" | "fetch_failure" | "not_found" | "timeout";
+
 export interface PagePriceProbe {
   pathStatus: number | null;
   pathError: string | null;
+  pathBytes?: number;
+  pathOutcome?: FetchOutcome;
+  pathAttempts?: number;
+  pathElapsedMs?: number;
   rootStatus: number | null;
   rootError: string | null;
+  rootBytes?: number;
+  rootOutcome?: FetchOutcome;
+  rootAttempts?: number;
+  rootElapsedMs?: number;
   readOn: string;
 }
 
@@ -88,6 +102,8 @@ export function isLivePrice(row: PagePriceRow): boolean {
     row.state === "live" &&
     Number.isInteger(row.probe?.pathStatus) &&
     row.probe.pathStatus !== 404 &&
+    row.probe?.pathOutcome !== "timeout" &&
+    row.probe?.pathOutcome !== "fetch_failure" &&
     /^\d{4}-\d{2}-\d{2}$/.test(row.probe?.readOn ?? "")
   );
 }

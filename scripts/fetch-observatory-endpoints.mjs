@@ -32,6 +32,7 @@ import { writeSnapshot } from "./lib/provenance.mjs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertComplete, walkVerifiedPages } from "./lib/verified-pager.mjs";
+import { assertFetched, fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LISTINGS = join(ROOT, "apps/console/src/lib/listings.generated.json");
@@ -65,23 +66,23 @@ const population = limit > 0 ? hosts.slice(0, limit) : hosts;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Every list-page request, so the committed source can be audited without re-fetching it (#788). */
+const listFetches = [];
+
 /** The list endpoint shares the 120/minute budget with the details, so its pages are paced too. */
 async function listPage(url) {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    await sleep(delayMs);
-    const response = await fetch(url, {
-      headers: { "user-agent": "paystage/1.0 (+https://paystage.xyz)" },
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (response.status === 429) {
-      const retryAfter = Number(response.headers.get("retry-after") ?? "10");
-      await sleep(Math.max(5, retryAfter) * 1000);
-      continue;
-    }
-    if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText} for ${url}`);
-    return response.json();
-  }
-  throw new Error(`rate limited after 4 attempts for ${url}`);
+  await sleep(delayMs);
+  const result = await fetchRecorded(url, {
+    headers: { "user-agent": "paystage/1.0 (+https://paystage.xyz)" },
+    timeoutMs: 20_000,
+    attempts: 4,
+    retryDelayMs: 500,
+    parse: (text) => JSON.parse(text),
+  });
+  listFetches.push({ url, ...recordOf(result) });
+  // #788/R131: the thrown error keeps the HTTP status, byte count and attempt count.
+  assertFetched(result, `fetch-observatory-endpoints list ${url}`);
+  return result.parsed;
 }
 
 /**
@@ -161,24 +162,27 @@ function fromRaw(path) {
   return providers;
 }
 
+/**
+ * One provider detail through the shared recorder (#788/R131). A 404 is `not_found`; a 200 with
+ * 0 bytes or an unparseable body is `fetch_failure` with its status and size; a timeout is `timeout`.
+ * Every row carries the recorded status, byte count, elapsed time and attempt count, so an
+ * unresolved provider is never indistinguishable from one with no priced endpoint.
+ */
 async function fetchOne(host) {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    try {
-      const response = await fetch(`${LIST_URL}/${encodeURIComponent(host)}`, { signal: AbortSignal.timeout(20_000) });
-      if (response.status === 429) {
-        const retryAfter = Number(response.headers.get("retry-after") ?? "10");
-        await sleep(Math.max(5, retryAfter) * 1000);
-        continue;
-      }
-      if (response.status === 404) return { host, error: "404 not found", pricesMicroUsd: [], endpoints: [] };
-      if (!response.ok) return { host, error: `HTTP ${response.status}`, pricesMicroUsd: [], endpoints: [] };
-      return compact(host, await response.json());
-    } catch (error) {
-      if (attempt === 3) return { host, error: error instanceof Error ? error.message : String(error), pricesMicroUsd: [], endpoints: [] };
-      await sleep(1000 * (attempt + 1));
-    }
+  const result = await fetchRecorded(`${LIST_URL}/${encodeURIComponent(host)}`, {
+    timeoutMs: 20_000,
+    attempts: 4,
+    retryDelayMs: 1000,
+    parse: (text) => JSON.parse(text),
+  });
+  const fetched = recordOf(result);
+  if (result.outcome === "not_found") {
+    return { host, ...fetched, error: "404 not found", pricesMicroUsd: [], endpoints: [] };
   }
-  return { host, error: "rate limited after 4 attempts", pricesMicroUsd: [], endpoints: [] };
+  if (!result.ok) {
+    return { host, ...fetched, error: `${result.outcome}: ${result.error}`, pricesMicroUsd: [], endpoints: [] };
+  }
+  return { ...compact(host, result.parsed), ...fetched };
 }
 
 const body = {
@@ -193,6 +197,9 @@ const body = {
     listTotal: listWalk?.total ?? null,
     listFetched: listWalk?.rows.length ?? null,
     listingHostsNotInLiveList: missingFromLive.length,
+    /** #788/R131: every list-page request and every detail request records status and byte size. */
+    listFetches,
+    detailRecording: "status, bytes, elapsedMs, attempt, attempts and outcome on every provider row",
     note:
       "One record per observatory provider, from the observatory's per-provider detail. Each record keeps only the cheapest-priced endpoints (up to 8 ties) and every distinct quoted price, so the minimum is re-derivable from the committed bytes. A provider whose detail 404s or has no priced endpoint is recorded with an error and makes no price claim.",
   },

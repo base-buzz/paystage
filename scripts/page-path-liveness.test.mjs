@@ -62,6 +62,31 @@ test("no response at all is a dead host", () => {
   assert.equal(classifyProbe(probe(null)), "dead-host");
 });
 
+/**
+ * #788/R131: the probe's outcome is part of the evidence. A 200 with 0 bytes, or a timeout, is a
+ * failed fetch — classifying it `live` would publish a price on the strength of a starved request.
+ */
+test("#788: a 200 that delivered 0 bytes is a failed probe, not a live price", () => {
+  const empty = { ...probe(200), pathOutcome: "fetch_failure", pathBytes: 0, pathAttempts: 3 };
+  assert.equal(classifyProbe(empty), "dead-host");
+  const fixture = { sampledOn: "2026-12-05", source: { name: "fixture" }, rows: [{ ...row("empty.example", 200), probe: empty }] };
+  const index = derivePagePriceIndex(fixture);
+  assert.deepEqual(index.population, { sampled: 1, live: 0, stalePath: 0, deadHost: 1 });
+  assert.equal(index.withheld.deadHost[0].reason, "HTTP 200 with 0 bytes produced no readable body");
+});
+
+test("#788: a timeout is never live, and the guard refuses a live label over it", () => {
+  const timedOut = { ...probe(null), pathOutcome: "timeout", pathAttempts: 3 };
+  assert.equal(classifyProbe(timedOut), "dead-host");
+  assert.match(
+    derivePagePriceIndex({ sampledOn: "2026-12-05", source: { name: "fixture" }, rows: [{ ...row("slow.example", null), probe: timedOut }] })
+      .withheld.deadHost[0].reason,
+    /deadline after 3 attempt\(s\)/,
+  );
+  const bad = { prices: [{ host: "slow.example", priceText: "$0.01", state: "live", probe: { ...probe(402), pathOutcome: "timeout" } }] };
+  assert.equal(unprobedPagePrices(bad).length, 1);
+});
+
 test("a page price with no probe is an error, never silently live or invalid", () => {
   assert.throws(() => classifyProbe(undefined), /no probe/);
 });

@@ -113,6 +113,9 @@ jobs:
       # #733: one verified pager for every API walk that publishes a `total`. An exact fit passes, a short
       # walk fails naming both counts (fetched 4,948 of 5,073), and a walk past the page cap fails. Offline.
       - run: node --test scripts/verified-pager.test.mjs
+      # #788/R131: a 0-byte 200 is a fetch_failure with its status and size, a 404 is not_found, and a
+      # timeout keeps its attempt count. Offline fixtures — no socket.
+      - run: node --test scripts/fetch-recording.test.mjs
       # #490: the pricing page's incoming-payment counts must be the committed classifier snapshot, and every
       # transfer in it must be classified against the published ours-list. No network: the snapshot is committed.
       - run: node scripts/check-payments-incoming.mjs

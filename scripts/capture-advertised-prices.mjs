@@ -13,6 +13,11 @@
  * that answered something other than a 402 and one whose 402 carried no readable `accepts[]`.
  * A failed parse is a row on the page, never a silent omission.
  *
+ * #788/R131: every probe goes through `scripts/lib/fetch-recording.mjs`, so each row carries the
+ * HTTP status, byte count, attempt number and outcome. A 200 with 0 bytes or an unparseable body is
+ * a `fetch_failure` with that status and size, a 404 is `not_found`, and a timeout is `timeout` —
+ * an empty `accepts[]` is never reported as "the seller advertises nothing".
+ *
  *   node scripts/capture-advertised-prices.mjs
  *
  * The committed output is `apps/console/src/lib/advertised-prices.generated.json`. Tests and
@@ -22,6 +27,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROVIDERS = join(ROOT, "apps/console/src/lib/provider-resources.generated.json");
@@ -104,63 +110,71 @@ function targetsOf(providers) {
   return targets;
 }
 
+/** One request through the shared recorder; an empty challenge is a `fetch_failure`, never "no price". */
 async function probe(target) {
   const readAt = new Date().toISOString();
   const readDate = readAt.slice(0, 10);
-  const base = { ...target, readAt, readDate, status: null, challengeSource: null, challengeSha256: null, accepts: [], failure: null };
-  try {
-    const isPost = target.method === "POST";
-    const res = await fetch(target.url, {
-      method: isPost ? "POST" : "GET",
-      redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: {
-        accept: "application/json, */*",
-        "user-agent": USER_AGENT,
-        ...(isPost ? { "content-type": "application/json" } : {}),
-      },
-      ...(isPost ? { body: "{}" } : {}),
-    });
-    const body = await res.text().catch(() => "");
-    const headerRaw = res.headers.get("payment-required") ?? res.headers.get("x-payment-required");
-    const fromHeader = decodeHeader(headerRaw);
-    const fromBody = decodeChallenge(body);
+  const isPost = target.method === "POST";
+  const result = await fetchRecorded(target.url, {
+    method: isPost ? "POST" : "GET",
+    headers: {
+      accept: "application/json, */*",
+      "user-agent": USER_AGENT,
+      ...(isPost ? { "content-type": "application/json" } : {}),
+    },
+    body: isPost ? "{}" : undefined,
+    redirect: "manual",
+    timeoutMs: TIMEOUT_MS,
+    attempts: 3,
+    retryDelayMs: 500,
+    // A 402 is the expected answer; every other status is recorded as a failure with its code.
+    okStatuses: [402],
+    parse: (text, response) => {
+      const headerRaw = response?.headers?.get?.("payment-required") ?? response?.headers?.get?.("x-payment-required");
+      const fromHeader = decodeHeader(headerRaw);
+      const fromBody = decodeChallenge(text);
+      const headerAccepts = readAccepts(fromHeader);
+      const bodyAccepts = readAccepts(fromBody);
+      let source = null;
+      let challenge = null;
+      if (headerAccepts !== null) {
+        source = "header";
+        challenge = fromHeader;
+      } else if (bodyAccepts !== null) {
+        source = "body";
+        challenge = fromBody;
+      }
+      const accepts = source === "header" ? headerAccepts : source === "body" ? bodyAccepts : [];
+      return { source, challenge, accepts: accepts ?? [] };
+    },
+    /** R131: an empty parse is a fetch failure, not a seller with no advertised option. */
+    isEmpty: (parsed) => !parsed || !Array.isArray(parsed.accepts) || parsed.accepts.length === 0,
+  });
 
-    let source = null;
-    let challenge = null;
-    const headerAccepts = readAccepts(fromHeader);
-    const bodyAccepts = readAccepts(fromBody);
-    if (headerAccepts !== null) {
-      source = "header";
-      challenge = fromHeader;
-    } else if (bodyAccepts !== null) {
-      source = "body";
-      challenge = fromBody;
-    }
-
-    const accepts = source === "header" ? headerAccepts : source === "body" ? bodyAccepts : [];
-    const attempt = {
-      ...base,
-      status: res.status,
-      challengeSource: source,
-      challengeSha256: challenge === null ? null : sha256(JSON.stringify(challenge)),
-      accepts: accepts ?? [],
-      failure:
-        res.status !== 402
-          ? `answered HTTP ${res.status}, not a 402 challenge`
-          : source === null
-            ? "answered 402 without a readable accepts[] block"
-            : accepts === null || accepts.length === 0
-              ? "answered 402 with an empty accepts[] block"
-              : null,
-    };
-    return attempt;
-  } catch (error) {
-    return {
-      ...base,
-      failure: `no answer within ${TIMEOUT_MS / 1000} seconds (${error?.name ?? "error"})`,
-    };
+  const parsed = result.parsed ?? { source: null, challenge: null, accepts: [] };
+  let failure = null;
+  if (result.outcome === "not_found") {
+    failure = `HTTP 404 not found after ${result.attempts} attempt(s) (${result.bytes} bytes)`;
+  } else if (result.outcome === "timeout") {
+    failure = `no answer within ${TIMEOUT_MS / 1000} seconds after ${result.attempts} attempt(s)`;
+  } else if (result.status !== 402) {
+    failure = `answered HTTP ${result.status ?? "no status"} with ${result.bytes} bytes, not a 402 challenge`;
+  } else if (parsed.accepts.length === 0) {
+    failure = `answered 402 without a readable accepts[] block (${result.bytes} bytes)`;
+  } else if (result.outcome !== "ok") {
+    failure = `${result.outcome}: ${result.error} (HTTP ${result.status ?? "no status"}, ${result.bytes} bytes)`;
   }
+
+  return {
+    ...target,
+    readAt,
+    readDate,
+    ...recordOf(result),
+    challengeSource: parsed.source,
+    challengeSha256: parsed.challenge === null ? null : sha256(JSON.stringify(parsed.challenge)),
+    accepts: parsed.accepts,
+    failure,
+  };
 }
 
 async function main() {
@@ -172,7 +186,8 @@ async function main() {
     process.stdout.write(`probe ${target.method} ${target.url} … `);
     const result = await probe(target);
     probes.push(result);
-    console.log(result.status === null ? "unreachable" : `${result.status}${result.accepts.length > 0 ? ` (${result.accepts.length} accepts)` : ""}`);
+    const status = result.status === null ? result.outcome : `HTTP ${result.status}`;
+    console.log(`${status} · ${result.bytes} bytes · ${result.accepts.length > 0 ? `${result.accepts.length} accepts` : result.failure ?? "ok"}`);
   }
   const finishedAt = new Date().toISOString();
   const readDates = probes.map((p) => p.readDate).sort();
@@ -190,14 +205,20 @@ async function main() {
       window: { from: readDates[0] ?? null, to: readDates.at(-1) ?? null },
       targets: targets.length,
       probes: probes.length,
+      /** #788/R131: a probe without a status and size may not be read as "no advertised price". */
+      recording: "status, bytes, elapsedMs, attempt and attempts on every probe",
     },
     probes,
   };
   writeFileSync(OUT, `${JSON.stringify(artefact, null, 2)}\n`);
   const parsed = probes.filter((p) => p.accepts.length > 0).length;
   const failed = probes.length - parsed;
+  const byOutcome = probes.reduce((counts, p) => ({ ...counts, [p.outcome]: (counts[p.outcome] ?? 0) + 1 }), {});
   console.log(`\nwrote ${OUT}`);
-  console.log(`${probes.length} probes · ${new Set(probes.map((p) => p.host)).size} sellers · ${parsed} with accepts[] · ${failed} failed or not a challenge · ${readDates[0]} to ${readDates.at(-1)}`);
+  console.log(
+    `${probes.length} probes · ${new Set(probes.map((p) => p.host)).size} sellers · ${parsed} with accepts[] · ${failed} failed ` +
+      `(${byOutcome.fetch_failure ?? 0} fetch_failure · ${byOutcome.timeout ?? 0} timeout · ${byOutcome.not_found ?? 0} not_found) · ${readDates[0]} to ${readDates.at(-1)}`,
+  );
 }
 
 main().catch((error) => {

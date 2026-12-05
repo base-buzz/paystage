@@ -20,6 +20,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { renderProvenArtefact, writeProvenArtefact } from "./lib/provenance.mjs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 import { derivePagePriceIndex, unprobedPagePrices } from "./lib/page-path-liveness.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -44,27 +45,37 @@ try {
 
 const timeoutMs = 12_000;
 
-/** One HTTP status, or null when nothing answered. The verb is the one the page states. */
+/**
+ * One probe through the shared recorder (#788/R131).
+ *
+ * A 404 is `not_found`; a timeout is `timeout`; a 200 with 0 bytes or with no body at all is a
+ * `fetch_failure` carrying its status and size. **Only an `ok` record may be classified `live`** —
+ * a path that did not deliver a body is not evidence that a page-derived price is still sold.
+ */
 async function probeUrl(url, method) {
-  try {
-    const response = await fetch(url, {
-      method,
-      headers: method === "POST" ? { "content-type": "application/json" } : undefined,
-      body: method === "POST" ? "{}" : undefined,
-      redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    return { status: response.status, error: null };
-  } catch (error) {
-    return { status: null, error: error instanceof Error ? error.message.slice(0, 120) : String(error).slice(0, 120) };
-  }
+  const result = await fetchRecorded(url, {
+    method,
+    headers: method === "POST" ? { "content-type": "application/json" } : undefined,
+    body: method === "POST" ? "{}" : undefined,
+    redirect: "manual",
+    timeoutMs,
+    attempts: 3,
+    retryDelayMs: 500,
+    // Any answered status below 500 is evidence the host/path exists; 404 is kept separate below.
+    okStatuses: (status) => status >= 200 && status < 500,
+  });
+  return {
+    ...recordOf(result),
+    error: result.error,
+    /** Kept apart from `error` so a caller can tell a timeout from a 0-byte 200 without parsing prose. */
+  };
 }
 
 if (PROBE) {
   const readOn = new Date().toISOString().slice(0, 10);
   for (const row of sample.rows) {
     const path = await probeUrl(row.url, row.method);
-    let root = { status: null, error: null };
+    let root = { status: null, error: null, bytes: 0, outcome: "not_found", attempts: 0, elapsedMs: 0 };
     if (path.status === 404) {
       const origin = new URL(row.url).origin;
       root = await probeUrl(`${origin}/`, "GET");
@@ -72,11 +83,21 @@ if (PROBE) {
     row.probe = {
       pathStatus: path.status,
       pathError: path.error,
+      pathBytes: path.bytes,
+      pathOutcome: path.outcome,
+      pathAttempts: path.attempts,
+      pathElapsedMs: path.elapsedMs,
       rootStatus: root.status,
       rootError: root.error,
+      rootBytes: root.bytes,
+      rootOutcome: root.outcome,
+      rootAttempts: root.attempts,
+      rootElapsedMs: root.elapsedMs,
       readOn,
     };
-    console.error(`page-path-liveness: probed ${row.host} ${row.url} — path ${path.status ?? path.error}`);
+    console.error(
+      `page-path-liveness: probed ${row.host} ${row.url} — path ${path.status ?? path.outcome} (${path.bytes} bytes, ${path.attempts} attempt(s))`,
+    );
   }
   writeFileSync(SAMPLE, `${JSON.stringify(sample, null, 2)}\n`);
   console.error(`page-path-liveness: updated probes in ${SAMPLE}`);

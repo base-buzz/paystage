@@ -32,6 +32,12 @@ export interface AdvertisedProbe {
   readAt: string;
   readDate: string;
   status: number | null;
+  /** #788/R131: recorded per request, so a failure can never read as "no advertised price". */
+  bytes?: number;
+  elapsedMs?: number;
+  attempt?: number;
+  attempts?: number;
+  outcome?: "ok" | "fetch_failure" | "not_found" | "timeout";
   challengeSource: "header" | "body" | null;
   challengeSha256: string | null;
   accepts: AdvertisedAccept[];
@@ -44,6 +50,7 @@ export interface AdvertisedCapture {
   window: { from: string | null; to: string | null };
   targets: number;
   probes: number;
+  recording?: string;
 }
 
 export interface AdvertisedPriceRecord {

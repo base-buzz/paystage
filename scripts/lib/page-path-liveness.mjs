@@ -33,6 +33,17 @@ export const PAGE_PRICE_STATE_LABELS = {
 const integerStatus = (value) => (Number.isInteger(value) ? value : null);
 
 /**
+ * #788/R131: a probe whose body was empty, unparseable or never delivered is not evidence of a live
+ * price, whatever status preceded it. The outcome is recorded beside the status by the fetch wrapper;
+ * a stored probe without an outcome predates the field and keeps the status-only rule.
+ */
+const PROBE_FAILURE_OUTCOMES = new Set(["timeout", "fetch_failure"]);
+
+export function probeFailed(probe) {
+  return PROBE_FAILURE_OUTCOMES.has(probe?.pathOutcome);
+}
+
+/**
  * Classify one page-derived price from its two probes.
  *
  * `probe.pathStatus` is the listed path's HTTP status (null when nothing answered).
@@ -52,6 +63,11 @@ export function classifyProbe(probe) {
     if (rootStatus !== null && rootStatus !== 404) return "stale-path";
     return "dead-host";
   }
+  /**
+   * #788/R131: a 200 with 0 bytes, an unparseable body, a timeout or a 5xx after retries is a failed
+   * probe, not a live path. Reporting it `live` is the R131 defect with the opposite sign.
+   */
+  if (probeFailed(probe)) return "dead-host";
   if (pathStatus !== null) return "live";
   /** No HTTP status: DNS failure, connect refusal or timeout. Nothing answered. */
   return "dead-host";
@@ -71,6 +87,7 @@ export function isLivePrice(row) {
     row.probe &&
     Number.isInteger(row.probe.pathStatus) &&
     row.probe.pathStatus !== 404 &&
+    !probeFailed(row.probe) &&
     typeof row.probe.readOn === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(row.probe.readOn)
   );
@@ -146,9 +163,13 @@ function toWithheldRow(row) {
     reason:
       row.state === "stale-path"
         ? "host answers, listed path returns 404"
-        : Number.isInteger(row.probe?.pathStatus)
-          ? "listed path and host root both return 404"
-          : "nothing answered (DNS, connect failure or timeout)",
+        : row.probe?.pathOutcome === "timeout"
+          ? `nothing answered before the deadline after ${row.probe.pathAttempts ?? "?"} attempt(s)`
+          : row.probe?.pathOutcome === "fetch_failure"
+            ? `HTTP ${row.probe.pathStatus ?? "no status"} with ${row.probe.pathBytes ?? 0} bytes produced no readable body`
+            : Number.isInteger(row.probe?.pathStatus)
+              ? "listed path and host root both return 404"
+              : "nothing answered (DNS, connect failure or timeout)",
     probe: row.probe,
   };
 }
@@ -208,7 +229,12 @@ export function unprobedPagePrices(candidate) {
       problems.push(
         `${price.host ?? "unknown host"} emits ${price.priceText ?? price.priceUsd ?? "a price"} as page-derived without a live path probe (state ${state ?? "none"})`,
       );
-    } else if (!price.probe || !Number.isInteger(price.probe.pathStatus) || price.probe.pathStatus === 404) {
+    } else if (
+      !price.probe ||
+      !Number.isInteger(price.probe.pathStatus) ||
+      price.probe.pathStatus === 404 ||
+      probeFailed(price.probe)
+    ) {
       problems.push(`${price.host ?? "unknown host"} is live but carries no readable path probe`);
     }
   }

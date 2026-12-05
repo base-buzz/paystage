@@ -369,6 +369,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #733: one verified pager — an exact walk passes, a short walk fails naming both counts, and a walk past
      the cap fails. Fixtures only, no network; the static case keeps every observatory walker on the module. */
   runFast("test scripts/verified-pager", "node", ["--test", "scripts/verified-pager.test.mjs"], ROOT);
+  /* #788/R131: the fetch record — a 0-byte 200 is a fetch_failure with its status and size, a 404 is
+     not_found, and a timeout keeps its attempt count. Offline `fetchImpl` fixtures; no socket. */
+  runFast("test scripts/fetch-recording", "node", ["--test", "scripts/fetch-recording.test.mjs"], ROOT);
   /* #774: the provider record's arithmetic and refusals — a path on another origin, or a price with no
      endpoint, must stay unresolved rather than become a row the page links. */
   runFast("test scripts/gen-provider-resources", "node", ["--test", "scripts/gen-provider-resources.test.mjs"], ROOT);
@@ -588,6 +591,8 @@ try {
   run("test scripts/verified-pager", "node", ["--test", "scripts/verified-pager.test.mjs"], worktree);
   // #791: the three path-liveness states and the refusal to emit a non-live page price, in the clean checkout too.
   run("test scripts/page-path-liveness", "node", ["--test", "scripts/page-path-liveness.test.mjs"], worktree);
+  // #788/R131: the fetch record's three failure classes, its retries and its attempt count, in the clean checkout too.
+  run("test scripts/fetch-recording", "node", ["--test", "scripts/fetch-recording.test.mjs"], worktree);
   // #666: saved PVP fixtures only — the parser must not need the portal to pass.
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
 
