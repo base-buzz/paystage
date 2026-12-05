@@ -122,3 +122,77 @@
   opacity: 0.7;
   margin: 0 0 10px;
 }
+
+/* #708 — the two figures, side by side, each with its own per-chain mix. */
+.market-figures {
+  margin: 18px 0 24px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 10px;
+}
+
+.market-figures-heading {
+  font-size: 13px;
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
+.market-figures-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.market-figure {
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.market-figure h3 {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin: 0;
+}
+
+.market-figure-total {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 6px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-figure-caption {
+  font-size: 12px;
+  opacity: 0.7;
+  margin: 0 0 10px;
+}
+
+.market-figure-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-figure-table th,
+.market-figure-table td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  vertical-align: top;
+}
+
+.market-figure-table th {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.market-figure-table tr:last-child td {
+  border-bottom: 0;
+}

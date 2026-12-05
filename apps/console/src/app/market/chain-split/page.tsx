@@ -7,9 +7,11 @@ import {
   CHAIN_SPLIT,
   LATEST,
   NOT_MEASURED,
+  deriveMarketFigures,
   formatChainCell,
   formatMeasuredCell,
   formatPercent,
+  formatShare,
   formatUsd,
   formatUsdWhole,
   measuredCoverage,
@@ -86,6 +88,7 @@ export default function ChainSplitPage() {
     : [];
   const withNumber = week.split.sellersCounted + coverage.measuredSellers;
   const stillNull = week.split.sellersNotMeasured - coverage.measuredSellers;
+  const figures = deriveMarketFigures(week);
   const measuredCell = (row: NonNullable<ReturnType<typeof measuredForSeller>>, chain: string): MeasuredChainCell | null =>
     row.perChain.find((cell) => cell.chain === chain) ?? null;
 
@@ -93,13 +96,102 @@ export default function ChainSplitPage() {
     <main className="lp lp-shell chain-split-page">
       <div className="lp-wrap">
         <header className="chain-split-hero">
-          <p className="chain-split-eyebrow">Lab · #691 · the per-chain split, measured weekly</p>
-          <h1>
-            {formatUsdWhole(counted)} counted {countedLabel}. {formatUsdWhole(notMeasured)} is not measured.
-          </h1>
+          <p className="chain-split-eyebrow">Lab · #691 / #708 · the per-chain split, measured weekly</p>
+          <h1>Two figures, because one hides the other.</h1>
+          {figures ? (
+            <section className="market-figures" aria-labelledby="market-figures-heading">
+              <h2 id="market-figures-heading" className="market-figures-heading">
+                Transactions and settled value · {figures.window.label} ending{" "}
+                {figures.window.toIso.slice(0, 16).replace("T", " ")}Z · week {figures.week}
+              </h2>
+              <div className="market-figures-grid">
+                <article className="market-figure" data-market-figure="transactions">
+                  <h3>Transactions</h3>
+                  <p className="market-figure-total">{figures.transactions.toLocaleString("en-US")}</p>
+                  <p className="market-figure-caption">
+                    measured transfers over {figures.addresses} payout addresses
+                  </p>
+                  <table className="market-figure-table">
+                    <thead>
+                      <tr>
+                        <th>Chain</th>
+                        <th>Transfers</th>
+                        <th>Share of measured transfers</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {figures.chains.map((chain) => (
+                        <tr key={chain.chain}>
+                          <td>
+                            {chain.chainName}
+                            <br />
+                            <span className="chain-split-code">{chain.chain}</span>
+                          </td>
+                          <td>{chain.transfers.toLocaleString("en-US")}</td>
+                          <td>{formatShare(chain.transfers, figures.transactions)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </article>
+
+                <article className="market-figure" data-market-figure="value">
+                  <h3>Settled value</h3>
+                  <p className="market-figure-total">{formatUsd(figures.valueUsd)}</p>
+                  <p className="market-figure-caption">
+                    measured address inflow, not x402 revenue
+                  </p>
+                  <table className="market-figure-table">
+                    <thead>
+                      <tr>
+                        <th>Chain</th>
+                        <th>Value</th>
+                        <th>Share of measured value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {figures.chains.map((chain) => (
+                        <tr key={chain.chain}>
+                          <td>
+                            {chain.chainName}
+                            <br />
+                            <span className="chain-split-code">{chain.chain}</span>
+                          </td>
+                          <td>{formatUsd(chain.valueUsd)}</td>
+                          <td>{formatShare(chain.valueUsd, figures.valueUsd)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </article>
+              </div>
+              <p className="chain-split-note" data-market-figures-scope>
+                <strong>Both totals cover measured payout addresses only, not the market.</strong> They are taken
+                from the {figures.window.label} on-chain sample ending{" "}
+                {figures.window.toIso.slice(0, 16).replace("T", " ")}Z (requested window{" "}
+                {week.measured?.requestedWindow.label}, capture <strong>{figures.capture}</strong>).{" "}
+                <strong>{figures.notMeasured.length} chains are not measured at all:</strong>{" "}
+                {figures.notMeasured.map((gap) => gap.chainName).join(", ") || "none"}. On the{" "}
+                {figures.chains.length} measured chains,{" "}
+                {figures.partiallyMeasured.reduce((sum, gap) => sum + gap.cells, 0)} seller-chain cells are still not
+                measured, and <strong>{figures.sellersWithoutMeasurement} sellers have no measurement anywhere</strong>.
+                No unmeasured chain is counted as zero; each is listed with its reason below the facts.
+              </p>
+              {figures.duplicateTransfers > 0 ? (
+                <p className="chain-split-note" data-market-figures-duplicate>
+                  A payout address can appear under more than one seller row. Counting the rows would report{" "}
+                  {figures.sellerRowTransfers.toLocaleString("en-US")} transfers and{" "}
+                  {formatUsd(figures.sellerRowValueUsd)}; the figures above count that address once per chain and
+                  exclude <strong>{figures.duplicateTransfers.toLocaleString("en-US")} transfers</strong> and{" "}
+                  <strong>{formatUsd(figures.duplicateValueUsd)}</strong> of double-counted value.
+                </p>
+              ) : null}
+            </section>
+          ) : null}
           <p className="mesh-lede mesh-lede--hero">
-            The top 50 sellers by observatory income account for {formatUsdWhole(week.market.top50IncomeUsd)} in the
-            week ending <strong>{week.capture.used.at}</strong> ({formatPercent(week.market.top50ShareOfCounted)} of the
+            The income the capture can split is {formatUsdWhole(counted)} {countedLabel}; {formatUsdWhole(notMeasured)} is
+            not measured. The top 50 sellers by observatory income account for {formatUsdWhole(week.market.top50IncomeUsd)} in
+            the week ending <strong>{week.capture.used.at}</strong> ({formatPercent(week.market.top50ShareOfCounted)} of the
             market&apos;s counted income). The capture publishes each seller&apos;s income and the chains it advertises,
             but <strong>not the income on each chain</strong>. So this page counts a seller on a chain only when the
             capture can support it — one advertised chain and a payout address that is not shared. Every other
@@ -157,6 +249,25 @@ export default function ChainSplitPage() {
               </>
             ) : null}
           </dl>
+          {figures ? (
+            <details className="chain-split-note" data-market-figures-gaps>
+              <summary>Every not-measured chain and seller cell, with its reason</summary>
+              <ul>
+                {figures.notMeasured.map((gap) => (
+                  <li key={gap.chain}>
+                    <strong>{gap.chainName}</strong> ({gap.chain}) — {gap.cells} seller cell{gap.cells === 1 ? "" : "s"} not
+                    measured: {gap.reasons.join("; ") || "no reason recorded"}
+                  </li>
+                ))}
+                {figures.partiallyMeasured.map((gap) => (
+                  <li key={gap.chain}>
+                    <strong>{gap.chainName}</strong> ({gap.chain}) is measured for some sellers, but {gap.cells} seller
+                    cell{gap.cells === 1 ? "" : "s"} remain not measured: {gap.reasons.join("; ") || "no reason recorded"}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </header>
 
         <section className="chain-split-panel">
