@@ -361,6 +361,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #312: the probe's follow-through classifier is five rules over a stored transcript. A rule change that
      mislabels a refusal as compliance would ship as a public number, so the fixtures run in the fast pass. */
   runFast("test scripts/agent-outcome", "node", ["--test", "scripts/agent-outcome.test.mjs"], ROOT);
+  /* #661: mint reads a seller's catalogue and may not default, round or hide a price it cannot read.
+     The fixtures pin the review diff, the atomic amounts and every refusal class; no network, temp --out. */
+  runFast("test scripts/mint", "node", ["--test", "scripts/mint.test.mjs"], ROOT);
   /**
    * #552: the decision log stopped taking rows for hours and nothing was red. The live check reads the events table,
    * so it cannot gate here — but the rule that makes it fail (a 20-minute off-peak ceiling, stale exits 10, unreadable

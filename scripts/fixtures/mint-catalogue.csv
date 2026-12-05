@@ -1,0 +1,10 @@
+name,description,price
+Market Snapshot,Daily aggregate market snapshot for agent buyers,$0.05
+Court Filing Lookup,Search one court filing by docket number,1.25
+Weather History,One weather station's hourly history for a date range,0.001
+Unpriced Item,This item has a description but no price,
+Missing Description,,0.02
+Free Sample,A price that is not a number,free
+Too Precise,A price with more decimals than USDC can represent,0.0000001
+Market Snapshot,A duplicate of the first row,0.05
+Negative Price,The sign is not parsed as a price,-1.00
