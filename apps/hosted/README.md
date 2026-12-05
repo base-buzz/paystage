@@ -60,6 +60,24 @@ serial is `404` here rather than the read route's `200 unknown`, because a write
 "maybe". A revoked serial makes `GET /v1/mandate/:serial` answer `revoked` / `do_not_trust` and makes
 the paid evaluator refuse with `accept.mandate.revoked`.
 
+## GLEIF entity resolver — `GET /v1/gleif/entity`
+
+`GET /v1/gleif/entity?name=<legal name>` resolves one company name against GLEIF's Global LEI
+Index (CC0 1.0, keyless) to one record: `lei`, `legalName`, `jurisdiction`, `registrationStatus`,
+`ultimateParent` (LEI, legal name and jurisdiction, or `null` with a named status) and the Golden
+Copy publish date. Price is **$0.05** per resolved entity (`50000` atomic USDC). The full contract,
+the quoted GLEIF sentences and the non-claims are in
+[`docs/gleif-entity.md`](../../docs/gleif-entity.md).
+
+The name resolves **before** the payment middleware. A name that does not resolve to exactly one
+legal entity is answered free: `404 not_found` (query echoed), `409 ambiguous` (up to five
+candidates, no silent pick) or `503 upstream_unavailable` (retriable, no invented LEI). Only an exact
+normalised legal-name match reaches the 402.
+
+One `GLEIF_TIMEOUT_MS` deadline (default `4000`) covers the name search and the ultimate-parent
+read, and results are cached per isolate (24 h found, 6 h miss, 30 s unavailable) with concurrent
+lookups sharing one upstream request.
+
 ## NZ entity record — UNPUBLISHED (MBIE-derived)
 
 `GET /v1/nz/entity?id=<nzbn>` returns one NZ business entity record derived from the MBIE NZBN
@@ -90,6 +108,7 @@ answered before payment.
 | --- | --- |
 | `MBIE_API_KEY` | The operator's existing MBIE Developer Portal subscription key. No default, no cache. Unset answers `503 mbie_not_configured` and makes **no** outbound request. |
 | `MBIE_PUBLISH_APPROVED` | Release gate. Only `true` serves the paid surface; anything else is `503 mbie_publish_not_approved`. |
+| `GLEIF_TIMEOUT_MS` | Total upstream budget for one GLEIF name resolution, in milliseconds (default `4000`). Shared by the name search and the ultimate-parent read; a request never waits on GLEIF without this deadline. |
 
 The API base is the documented NZBN v5 gateway, `https://api.business.govt.nz/gateway/nzbn/v5`.
 `https://portal.api.business.govt.nz` is the Developer Portal and documentation surface, not the API
