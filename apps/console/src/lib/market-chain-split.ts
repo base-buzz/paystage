@@ -220,5 +220,7 @@ export function measuredCoverage(week: ChainSplitWeek | null): { candidateSeller
 /** A measured cell; a null is `not measured`, never `$0`. */
 export function formatMeasuredCell(cell: MeasuredChainCell | null | undefined): string {
   if (!cell || cell.valueUsd === null || !Number.isFinite(cell.valueUsd)) return NOT_MEASURED;
+  // Micro-settlements are common here; two decimals would print a measured $0.001 as if it were zero.
+  if (cell.valueUsd > 0 && cell.valueUsd < 1) return `$${cell.valueUsd.toFixed(6)}`;
   return formatUsd(cell.valueUsd);
 }

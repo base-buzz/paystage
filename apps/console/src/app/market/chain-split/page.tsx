@@ -279,7 +279,7 @@ export default function ChainSplitPage() {
                 .map((row) => `${row.host} (${[...new Set(row.perChain.map((cell) => cell.reason).filter(Boolean))].join("; ")})`)
                 .join(" · ")}
               . The scanned chains are {week.measured.coverage.measuredChains.map((chain) => CHAIN_LABELS[chain] ?? chain).join(", ")}; a chain
-              that refused is `not measured — RPC refused <chain>`, and no other chain&apos;s number is substituted.
+              that refused is `not measured — RPC refused &lt;chain&gt;`, and no other chain&apos;s number is substituted.
             </p>
           </section>
         ) : null}
