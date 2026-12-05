@@ -142,6 +142,12 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 - \`POST /v1/mandate/:serial/revoke\` — revokes a mandate with the same signed statement a seller would verify: body is the
   revocation object itself. Bearer-token gated, idempotent (a second call answers 409 with the first \`revoked_at\` and writes
   nothing), 404 for an unknown serial. A revoked mandate makes every check answer \`do_not_trust\`.
+- \`POST /v1/passes/register\` and \`DELETE /v1/passes/register\` — Apple Wallet's pass web service: a device
+  registers its APNs push token against a pass serial, and unregisters on removal. Authenticated per pass with
+  \`Authorization: ApplePass <token>\`; answers the status codes Wallet branches on (201/200 register, 200 delete).
+- \`GET /v1/passes/:passTypeId/:serial\` — the signed \`.pkpass\` for a serial, or 204 with \`Last-Modified\` when the
+  device's \`If-Modified-Since\` is current. \`GET /v1/passes?deviceLibraryIdentifier=&passTypeIdentifier=\` lists the
+  serials changed since \`passesUpdatedSince\`. Both are authenticated with the same per-pass token.
 - \`POST /v1/guard-verdict\` — turn a preflight verdict into a receipt-shaped response.
 - \`/v1/public/cadence.json\` — release and check history. Read \`current\` for "did the last run pass" and
   \`all_recent_passing\` for the whole window; \`all_passing\` is the window and is kept only for one release under

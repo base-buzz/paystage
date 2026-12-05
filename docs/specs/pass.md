@@ -149,6 +149,48 @@ reminder.
 - [`packages/pass/tests/pass.test.ts`](../../packages/pass/tests/pass.test.ts) — archive, manifest,
   signature, named failures, inactive mandate, Google parity
 
+## The live pass and its web service (#719)
+
+A pass can carry Apple's two PassKit web-service keys when the issuer supplies them:
+
+```ts
+buildApplePass(mandate, {
+  webServiceURL: "https://api.paystage.xyz",
+  authenticationToken: "<per-pass token>",
+});
+```
+
+- `webServiceURL` is where Wallet registers the device after install.
+- `authenticationToken` is the **per-pass** token Wallet echoes as `Authorization: ApplePass <token>`.
+  `apps/hosted/src/pass-auth.ts` derives it as HMAC-SHA-256(`PASS_AUTH_SECRET`, `v1\n<passType>\n<serial>`),
+  so a token minted for one serial is refused on another. The secret never enters the `.pkpass`.
+- Both keys are written together or neither is: a URL with no token makes Wallet register and be refused,
+  and a token with no URL is never sent. When both are present the back fields say the pass updates; when
+  they are absent the snapshot caveat from #503 stays, because it is still true.
+
+The server half lives in `apps/hosted/src/routes/pass-web-service.ts`:
+
+| Call | Status |
+|---|---|
+| `POST /v1/passes/register` | 201 created · 200 already registered · 401 wrong token · 400 malformed · 503 not configured |
+| `DELETE /v1/passes/register` | 200 (idempotent) · 401 · 400 · 503 |
+| `GET /v1/passes/:passTypeId/:serial` | 200 pass + `Last-Modified` · 204 unchanged · 404 no signed pass · 401 · 503 |
+| `GET /v1/passes?deviceLibraryIdentifier=&passTypeIdentifier=` | 200 `{lastUpdated, serialNumbers}` · 204 nothing newer · 401 · 400 · 503 |
+
+The registration store is `apps/hosted/src/pass-registration-store.ts`; its DDL is
+`apps/hosted/sql/pass_registrations.sql` (apply by hand). With no Supabase bindings the routes answer 503
+rather than keeping registrations in process memory.
+
+**Push is not implemented here.** Wallet updates need an APNs authentication key and an HTTP/2 provider
+client, neither of which exists in this container. `apps/hosted/src/pass-push.ts` defines the
+`PassPushClient` boundary and returns `{ ok: false, reason: "push_unavailable" }` naming the missing
+credential; it never reports a fake success. `notifyPassUpdated()` still moves the updated tag, so a device
+that next fetches or lists will see the change even though no push was sent.
+
+**Not yet done:** the issue path that produces a signed `.pkpass` and the `PassArtifactSource` that serves it
+(#432). Until it lands, `GET /v1/passes/:passTypeId/:serial` answers 404 `pass_not_stored`; it never returns
+a synthetic pass.
+
 ## Two style keys, on purpose (#447)
 
 `pass.json` carries **both** `generic` and `posterGeneric`. A Wallet pass holds exactly one style key, so shipping two

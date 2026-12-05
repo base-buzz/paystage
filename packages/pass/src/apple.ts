@@ -22,6 +22,19 @@ export interface ApplePassOptions extends CertificateOptions, AssetOptions {
   revocations?: readonly Revocation[];
   /** Set when the caller already knows this serial was revoked. */
   revoked?: boolean;
+  /**
+   * #719: the base URL Wallet calls for device registration and pass updates. Supplied by the issuer
+   * (e.g. `https://api.paystage.xyz`), not guessed by this package.
+   */
+  webServiceURL?: string;
+  /**
+   * #719: the per-pass token Wallet echoes as `Authorization: ApplePass <token>`. Derive it from the
+   * serial (see `apps/hosted/src/pass-auth.ts`) so a token for one pass does not open another.
+   *
+   * Both this and `webServiceURL` must be present; a half-configured web service is omitted rather than
+   * emitted with an empty token that Wallet would send and the server would reject.
+   */
+  authenticationToken?: string;
 }
 
 export interface ApplePassArtifact {
@@ -41,7 +54,7 @@ export interface ApplePassArtifact {
 }
 
 /** The back of the pass, shared by both style keys so the two faces cannot disagree about what this is. */
-function backFields(face: PassFace) {
+function backFields(face: PassFace, live: boolean) {
   return [
     field(
       "about",
@@ -67,30 +80,35 @@ function backFields(face: PassFace) {
     field("mandate", "MANDATE ID", face.serial),
     field("limits", "LIMITS", `${face.perPayment} per purchase; ${face.windowAmount} ${face.windowLabel}; expires ${face.expiryLabel}`),
     /**
-     * Phase two, stated on the card rather than only in a row (#pass-redesign back): the live pass — `webServiceURL`, device registration,
-     * push updates — is what makes "remaining today" real and revoking visible in a minute. Until it exists, the snapshot caveat below is the
-     * truth, and this line is where a reader learns that it is a plan rather than an omission.
+     * #719: the back says which kind of pass this is. A pass with `webServiceURL` can be updated by a
+     * push; one without it is a signed snapshot (#503). The two sentences must not both appear, because
+     * "this pass does not update" on an updatable pass is as false as the reverse.
      */
-    field(
-      "liveness-plan",
-      "WHAT IS COMING",
-      "A live pass: this face would update within a minute of a spend or a revocation. Until then the verification link is the live view.",
-    ),
-    /**
-     * The honest sentence about liveness (#503).
-     *
-     * A `.pkpass` is a **signed snapshot**, and Wallet cannot be told it changed without a web service that pushes an update — which this
-     * pass does not have. So the card on a phone keeps saying what it said when it was issued, and a revoked mandate leaves it reading
-     * "active". That is not a bug to hide behind wording: it is the reason the **link** is authoritative and the card is a receipt.
-     *
-     * Saying so on the back is what makes the product honest without pretending to infrastructure we do not run. The alternative — a
-     * web service with device registration and APNs — is a real thing to build, and it is a different row.
-     */
-    field(
-      "liveness",
-      "THIS PASS DOES NOT UPDATE",
-      "It is a signed snapshot from the moment it was issued; a phone cannot be told it changed. Revocation happens on the server, so this pass can read \"active\" after the mandate was revoked. The VERIFY link is the live answer — check it, not this pass.",
-    ),
+    ...(live
+      ? [
+          field(
+            "liveness-plan",
+            "LIVE PASS",
+            "This pass registers with PayStage when it is installed. A spend or a revocation updates it through a push; the VERIFY link stays the independent check.",
+          ),
+          field(
+            "liveness",
+            "THIS PASS UPDATES",
+            "The server can push a change when the remaining allowance or the revocation state moves. A device that is offline catches up on its next fetch; the VERIFY link is still authoritative.",
+          ),
+        ]
+      : [
+          field(
+            "liveness-plan",
+            "WHAT IS COMING",
+            "A live pass: this face would update within a minute of a spend or a revocation. Until then the verification link is the live view.",
+          ),
+          field(
+            "liveness",
+            "THIS PASS DOES NOT UPDATE",
+            "It is a signed snapshot from the moment it was issued; a phone cannot be told it changed. Revocation happens on the server, so this pass can read \"active\" after the mandate was revoked. The VERIFY link is the live answer — check it, not this pass.",
+          ),
+        ]),
     field(
       "revocation",
       "REVOCATION",
@@ -106,7 +124,13 @@ function field(key: string, label: string, value: string) {
 }
 
 /** Visible copy. It deliberately never says "card" or "credit": this is a spending pass. */
-function passJson(mandate: Mandate, face: PassFace, identity: { passTypeIdentifier: string; teamIdentifier: string }, organizationName: string) {
+function passJson(
+  mandate: Mandate,
+  face: PassFace,
+  identity: { passTypeIdentifier: string; teamIdentifier: string },
+  organizationName: string,
+  webService: { url: string; token: string } | null,
+) {
   return {
     formatVersion: 1,
     passTypeIdentifier: identity.passTypeIdentifier,
@@ -165,7 +189,7 @@ function passJson(mandate: Mandate, face: PassFace, identity: { passTypeIdentifi
         field("issuedby", "ISSUED BY", "PayStage"),
         field("fundedby", "FUNDED BY", face.fundedFrom ?? "test credits"),
       ],
-      backFields: backFields(face),
+      backFields: backFields(face, webService !== null),
     },
     posterGeneric: {
       headerFields: [],
@@ -190,8 +214,9 @@ function passJson(mandate: Mandate, face: PassFace, identity: { passTypeIdentifi
         field("issuedby", "ISSUED BY", "PayStage"),
         field("fundedby", "FUNDED BY", face.fundedFrom ?? "test credits"),
       ],
-      backFields: backFields(face),
+      backFields: backFields(face, webService !== null),
     },
+    ...(webService === null ? {} : { webServiceURL: webService.url, authenticationToken: webService.token }),
     barcodes: [
       {
         format: "PKBarcodeFormatQR",
@@ -227,7 +252,14 @@ export async function buildApplePass(mandate: Mandate, options: ApplePassOptions
   const identity = await loadSigningIdentity(options);
   const organizationName = options.organizationName ?? face.brand;
 
-  const pass = passJson(mandate, face, identity, organizationName);
+  const webService =
+    typeof options.webServiceURL === "string" &&
+    options.webServiceURL.trim() !== "" &&
+    typeof options.authenticationToken === "string" &&
+    options.authenticationToken.trim() !== ""
+      ? { url: options.webServiceURL.trim(), token: options.authenticationToken.trim() }
+      : null;
+  const pass = passJson(mandate, face, identity, organizationName, webService);
   const passJsonBytes = Buffer.from(`${JSON.stringify(pass, null, 2)}\n`, "utf8");
 
   const files: Record<string, string> = {

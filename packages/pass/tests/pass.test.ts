@@ -488,3 +488,57 @@ describe("the printed reference resolves", () => {
     }
   });
 });
+
+/**
+ * #719: a pass that is meant to be live carries the two PassKit web-service keys together.
+ *
+ * `webServiceURL` tells Wallet where to register the device; `authenticationToken` is the per-pass token
+ * it sends back as `Authorization: ApplePass <token>`. One without the other is worse than neither: a URL
+ * with no token makes Wallet register and be refused, and a token with no URL is never sent.
+ */
+describe("the live pass carries its web-service keys", () => {
+  it("writes webServiceURL and authenticationToken into pass.json", async () => {
+    const { mandate } = await signedMandate();
+    const artifact = await buildApplePass(mandate, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+      webServiceURL: "https://api.paystage.xyz",
+      authenticationToken: "derived-token-for-this-serial",
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    expect(pass.webServiceURL).toBe("https://api.paystage.xyz");
+    expect(pass.authenticationToken).toBe("derived-token-for-this-serial");
+    // The back no longer claims a live pass cannot update.
+    const liveness = pass.generic.backFields.find((field: { key: string }) => field.key === "liveness");
+    expect(String(liveness?.label).toLowerCase()).toContain("updates");
+    expect(JSON.stringify(pass.generic.backFields).toLowerCase()).not.toContain("does not update");
+  });
+
+  it("omits both keys when the web service is not configured, and keeps the snapshot caveat", async () => {
+    const { mandate } = await signedMandate();
+    const artifact = await buildApplePass(mandate, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    expect(pass.webServiceURL).toBeUndefined();
+    expect(pass.authenticationToken).toBeUndefined();
+    const liveness = pass.generic.backFields.find((field: { key: string }) => field.key === "liveness");
+    expect(String(liveness?.label).toLowerCase()).toContain("does not update");
+  });
+
+  it("omits both keys when only one half is supplied", async () => {
+    const { mandate } = await signedMandate();
+    const artifact = await buildApplePass(mandate, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+      webServiceURL: "https://api.paystage.xyz",
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    expect(pass.webServiceURL).toBeUndefined();
+    expect(pass.authenticationToken).toBeUndefined();
+  });
+});

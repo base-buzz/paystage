@@ -1253,6 +1253,87 @@ export const OPENAPI_DOCUMENT = {
         },
       },
     },
+    "/v1/passes/register": {
+      post: {
+        summary: "Register an Apple Wallet device for a pass",
+        description:
+          "Wallet calls this after a pass is installed. Body is `{ deviceLibraryIdentifier, passTypeIdentifier, " +
+          "serialNumber, pushToken }`. Authenticated with the pass's own token as `Authorization: ApplePass <token>`. " +
+          "Returns 201 for a new registration and 200 for a re-registration, because Wallet branches on the difference.",
+        operationId: "post_pass_register",
+        responses: {
+          "200": { description: "This device was already registered; the push token and updated tag were refreshed." },
+          "201": { description: "A new registration was stored." },
+          "400": problem("The body is not JSON or a required field is missing/empty."),
+          "401": problem("The ApplePass token is missing or was minted for another pass serial."),
+          "503": problem("This deployment has no registration store or no pass auth secret."),
+        },
+      },
+      delete: {
+        summary: "Unregister an Apple Wallet device from a pass",
+        description:
+          "Pass `deviceLibraryIdentifier`, `passTypeIdentifier` and `serialNumber` as query parameters (a JSON body is " +
+          "accepted too). Idempotent: 200 whether a row was deleted or was already absent.",
+        operationId: "delete_pass_register",
+        responses: {
+          "200": { description: "The registration is gone (or never existed)." },
+          "400": problem("A required identity field is missing."),
+          "401": problem("The ApplePass token is missing or was minted for another pass serial."),
+          "503": problem("This deployment has no registration store or no pass auth secret."),
+        },
+      },
+    },
+    "/v1/passes": {
+      get: {
+        summary: "List the pass serials that changed for a device",
+        description:
+          "Returns `{ lastUpdated, serialNumbers }` for the named device and pass type, optionally only those newer " +
+          "than `passesUpdatedSince`. 204 means nothing changed. The per-pass token must match one of the device's " +
+          "registrations; with no registration there is nothing to authenticate against and the answer is 401.",
+        operationId: "get_pass_list",
+        parameters: [
+          { name: "deviceLibraryIdentifier", in: "query", required: true, schema: { type: "string" } },
+          { name: "passTypeIdentifier", in: "query", required: true, schema: { type: "string" } },
+          { name: "passesUpdatedSince", in: "query", required: false, schema: { type: "string" } },
+        ],
+        responses: {
+          "200": json("The serials changed since the tag, plus the current tag.", {
+            type: "object",
+            required: ["lastUpdated", "serialNumbers"],
+            properties: {
+              lastUpdated: { type: "string" },
+              serialNumbers: { type: "array", items: { type: "string" } },
+            },
+          }),
+          "204": { description: "No registered pass has changed since `passesUpdatedSince`." },
+          "400": problem("`deviceLibraryIdentifier` or `passTypeIdentifier` is missing."),
+          "401": problem("The ApplePass token matches none of this device's registrations."),
+          "503": problem("This deployment has no registration store or no pass auth secret."),
+        },
+      },
+    },
+    "/v1/passes/{passTypeId}/{serial}": {
+      get: {
+        summary: "Fetch the signed pass for a serial",
+        description:
+          "Returns the `.pkpass` bytes with `Last-Modified`. If the request's `If-Modified-Since` is at or after that " +
+          "tag, returns 204 with the header and no body — Apple's code for 'the pass has not changed'. 404 means this " +
+          "deployment has no signed pass for the serial, not that the serial is unknown to the mandate record.",
+        operationId: "get_pass",
+        parameters: [
+          { name: "passTypeId", in: "path", required: true, schema: { type: "string" } },
+          { name: "serial", in: "path", required: true, schema: { type: "string" } },
+          { name: "If-Modified-Since", in: "header", required: false, schema: { type: "string" } },
+        ],
+        responses: {
+          "200": { description: "The signed `.pkpass` bytes.", content: { "application/vnd.apple.pkpass": { schema: { type: "string", format: "binary" } } } },
+          "204": { description: "The pass has not changed since `If-Modified-Since`; `Last-Modified` is still returned." },
+          "401": problem("The ApplePass token is missing or was minted for another pass serial."),
+          "404": problem("No signed pass is stored for this serial in this deployment."),
+          "503": problem("This deployment has no registration store or no pass auth secret."),
+        },
+      },
+    },
     "/faucet": {
       get: {
         summary: "Describe the testnet faucet",

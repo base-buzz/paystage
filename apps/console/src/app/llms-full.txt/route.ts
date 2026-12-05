@@ -109,6 +109,16 @@ than 404, because a scanner needs an answer and "unknown" is one. The response i
 source configured, every serial answers \`unknown\`; the route reports that rather than inventing an
 active mandate.
 
+`POST /v1/passes/register` and `DELETE /v1/passes/register` are Apple Wallet's pass web service.
+A device posts `{ deviceLibraryIdentifier, passTypeIdentifier, serialNumber, pushToken }` to register, and the
+same identity as query parameters to unregister. Registration answers 201 for a new row and 200 for a
+re-registration; delete answers 200 even when the row was already gone. `GET /v1/passes/:passTypeId/:serial`
+returns the signed pass with `Last-Modified`, or 204 when the request's `If-Modified-Since` is current.
+`GET /v1/passes?deviceLibraryIdentifier=&passTypeIdentifier=` returns `{ lastUpdated, serialNumbers }`, or 204
+when nothing is newer than `passesUpdatedSince`. Every call carries `Authorization: ApplePass <token>`, and a
+token minted for one serial is refused on another. With no pass registration store configured, the routes answer
+503 rather than keeping device tokens in process memory.
+
 The hosted API runs the same evaluation code. Use it when you cannot run a local
 process; run locally when you can, because it removes the network hop before a
 payment.

@@ -62,6 +62,8 @@ import type { SupportedResponse } from "@x402/core/types";
 import { isMbieConfigured, NZBN_PATTERN } from "./mbie/client.js";
 import { supabaseNzEntityStore, type NzEntityStore } from "./mbie/store.js";
 import { createNzEntityRoutes, type NzEntityVariables } from "./routes/nz-entity.js";
+import { createPassWebServiceRoutes, type PassArtifactSource } from "./routes/pass-web-service.js";
+import { supabasePassRegistrationStore, type PassRegistrationStore } from "./pass-registration-store.js";
 
 export interface AppEnv {
   PAYSTAGE_PAYTO: string;
@@ -98,6 +100,8 @@ export interface AppEnv {
   MANDATE_REVOKE_TOKEN?: string;
   /** #455: the tenant every minted row belongs to. Deployment configuration, never a request field. */
   MANDATE_TENANT_ID?: string;
+  /** #719: HMAC key for the per-pass Wallet web-service token. Unset = the pass web service answers 503. */
+  PASS_AUTH_SECRET?: string;
   /** Free tier for callers with no payment and no account. Default on. */
   FREE_TIER_ENABLED?: string;
   /** `1`/`true` makes the intel402 routes free and metered (#intel402-free); default off. */
@@ -169,6 +173,14 @@ export interface CreateAppOptions {
    * both bindings are set; `null` means "not configured" and the route answers 503 before payment.
    */
   nzEntityStore?: NzEntityStore | null;
+  /**
+   * #719 test/deployment seams for the pass web service. The store defaults to Supabase; the secret
+   * to `PASS_AUTH_SECRET`; the artifact source is the issue path's signer output and is unset until
+   * the Pass Type ID signer is wired (#432).
+   */
+  passRegistrationStore?: PassRegistrationStore;
+  passAuthSecret?: string;
+  passArtifacts?: PassArtifactSource;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -657,6 +669,21 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     now: opts.mandateRevoke?.now,
   });
   app.route("/", mandateRevokeRoutes);
+
+  /**
+   * #719: Apple Wallet's pass web service. Public and un-paywalled on purpose — Wallet is not an x402
+   * client and cannot pay for an update — and authenticated per pass serial with the token embedded in
+   * `pass.json`. Mounted before the payment middleware like the mandate reads.
+   */
+  const passRegistrationStore = opts.passRegistrationStore ?? supabasePassRegistrationStore(env);
+  app.route(
+    "/",
+    createPassWebServiceRoutes({
+      store: passRegistrationStore,
+      secret: opts.passAuthSecret ?? env.PASS_AUTH_SECRET,
+      ...(opts.passArtifacts === undefined ? {} : { artifacts: opts.passArtifacts }),
+    }),
+  );
 
   /**
    * The MBIE-derived record's readiness gate.

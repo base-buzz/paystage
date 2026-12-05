@@ -305,6 +305,8 @@ export const PAYSTAGE_MANIFEST = {
       "GET /wallets/:address — stored observations about one payee with source and read date; no score or combined verdict",
     mandate:
       "GET /v1/mandate/:serial — status, scope, principal and seller verdict for one Vouch mandate serial; unknown serials answer 200 with status unknown",
+    pass_web_service:
+      "POST /v1/passes/register and DELETE /v1/passes/register — Apple Wallet device registration for a pass serial; GET /v1/passes/:passTypeId/:serial serves the signed pass (204 when unchanged) and GET /v1/passes lists changed serials. Authenticated per pass with Authorization: ApplePass <token>.",
   },
   not_advice: true,
 } as const;
