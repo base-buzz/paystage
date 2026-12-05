@@ -10,6 +10,7 @@ import {
   advertisedSummary,
   coverageSentence,
   readDateOf,
+  versionSplitSentence,
 } from "@/lib/advertised-prices";
 
 /**
@@ -52,6 +53,9 @@ describe("the advertised-price page", () => {
         // v1 and v2 name the amount differently; the page must not silently relabel one as the other.
         expect(["maxAmountRequired", "amount"]).toContain(accept.amountField);
       }
+      // #790/R132: the version is recorded on the parsed challenge, not assumed from the page.
+      expect([1, 2]).toContain(probe.x402Version);
+      expect(probe.challengeClass).toBe("readable");
     }
   });
 
@@ -74,27 +78,81 @@ describe("the advertised-price page", () => {
     expect(summary.sellers).toBe(new Set(ADVERTISED_PRICES.probes.map((probe) => probe.host)).size);
     expect(summary.probes).toBe(ADVERTISED_PRICES.probes.length);
     expect(summary.entries).toBe(ADVERTISED_PRICES.probes.reduce((total, probe) => total + probe.accepts.length, 0));
-    expect(summary.failedProbes + summary.readableChallenges).toBe(summary.probes);
+    expect(summary.readableChallenges + summary.unreadable).toBe(summary.probes);
+    expect(summary.v1 + summary.v2).toBe(summary.readableChallenges);
     expect(summary.windowFrom).toBe(ADVERTISED_PRICES.capture.window.from);
     expect(summary.windowTo).toBe(ADVERTISED_PRICES.capture.window.to);
 
     const sentence = coverageSentence(summary);
     expect(sentence).toContain(String(summary.sellers));
     expect(sentence).toContain(summary.windowFrom ?? "an unrecorded date");
-    expect(sentence).toContain(`${summary.failedProbes} probe`);
+    expect(sentence).toContain(`${summary.unreadable} probe`);
+    expect(sentence).not.toMatch(/\bfailed\b/);
   });
 
-  it("prints the three limits: advertised is not charged, the maximum may exceed settlement, and a failed parse is counted", () => {
+  it("#790: states the version split on the page, so the reader's coverage is not assumed", () => {
+    const summary = advertisedSummary();
+    expect(summary.v1).toBeGreaterThan(0);
+    expect(summary.v2).toBeGreaterThan(0);
+    const sentence = versionSplitSentence(summary);
+    expect(sentence).toContain(`${summary.v2} readable x402 v2`);
+    expect(sentence).toContain(`${summary.v1} readable x402 v1`);
+    expect(sentence).toContain(`${summary.unreadable} unreadable`);
+
+    const markup = renderToStaticMarkup(createElement(AdvertisedPricesPage));
+    expect(markup).toContain("data-challenge-version-split");
+    expect(markup).toContain(`${summary.v2} readable x402 v2`);
+    expect(markup).toContain(`${summary.v1} readable x402 v1`);
+    expect(markup).toContain("x402 v1");
+  });
+
+  it("#790: records a version and a named class on every captured probe", () => {
+    const allowed = new Set(["readable", "stale_path", "parse_failure", "unreachable", "wrong_state"]);
+    for (const probe of ADVERTISED_PRICES.probes) {
+      expect(allowed.has(String(probe.challengeClass)), `${probe.host} has class ${probe.challengeClass}`).toBe(true);
+      expect(probe.challengeClass).not.toBe("failed");
+      if (probe.challengeClass === "readable") {
+        expect([1, 2]).toContain(probe.x402Version);
+      } else {
+        expect(probe.x402Version).toBeNull();
+      }
+    }
+  });
+
+  it("#790: keeps the three findings apart and has no bucket called failed", () => {
+    const summary = advertisedSummary();
+    expect(summary.stalePath).toBeGreaterThan(0);
+    expect(summary.parseFailure).toBeGreaterThan(0);
+    expect(summary.unreachable).toBeGreaterThan(0);
+    expect(summary.wrongState).toBeGreaterThan(0);
+    expect(summary.unreadable).toBe(
+      summary.stalePath + summary.parseFailure + summary.unreachable + summary.wrongState,
+    );
+    expect(Object.keys(summary)).not.toContain("failedProbes");
+    expect(Object.keys(summary)).not.toContain("failed");
+
+    const stale = ADVERTISED_PRICES.probes.find((probe) => probe.status === 404);
+    expect(stale?.challengeClass).toBe("stale_path");
+    expect(stale?.failure).toMatch(/stale path, not a price failure/);
+
+    const unparseable = ADVERTISED_PRICES.probes.find(
+      (probe) => probe.status === 402 && probe.accepts.length === 0,
+    );
+    expect(unparseable?.challengeClass).toBe("parse_failure");
+  });
+
+  it("prints the three limits: advertised is not charged, the maximum may exceed settlement, and an unparsed challenge is counted", () => {
     expect(ADVERTISED_LIMITS).toHaveLength(3);
     const text = ADVERTISED_LIMITS.join(" ");
     expect(text).toMatch(/advertise.*not what they charge/i);
     expect(text).toMatch(/may exceed the settled price/i);
-    expect(text).toMatch(/failed to parse is counted/i);
+    expect(text).toMatch(/does not parse is counted/i);
+    expect(text).toMatch(/never folded into a bucket called failed/i);
 
     const markup = renderToStaticMarkup(createElement(AdvertisedPricesPage));
     expect(markup).toMatch(/advertise.*not what they charge/i);
     expect(markup).toMatch(/may exceed the settled price/i);
-    expect(markup).toMatch(/failed to parse is counted/i);
+    expect(markup).toMatch(/does not parse is counted/i);
     expect(markup).toContain("The honest limits");
   });
 });

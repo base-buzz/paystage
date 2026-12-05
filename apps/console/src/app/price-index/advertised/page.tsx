@@ -9,6 +9,7 @@ import {
   atomicLabel,
   coverageSentence,
   readDateOf,
+  versionSplitSentence,
 } from "@/lib/advertised-prices";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +45,9 @@ export default function AdvertisedPricesPage() {
       </p>
 
       <p className="mt-6 max-w-4xl text-sm leading-relaxed text-ink/70">{coverageSentence(summary)}</p>
+      <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-challenge-version-split>
+        {versionSplitSentence(summary)}
+      </p>
       <p className="mt-2 text-xs leading-relaxed text-ink/50">
         Capture window: <strong>{capture.window.from ?? "undated"}</strong> to{" "}
         <strong>{capture.window.to ?? "undated"}</strong>. Every row below carries the date its own challenge was read,
@@ -70,8 +74,8 @@ export default function AdvertisedPricesPage() {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-3 text-left text-xs text-ink/50">
-              {summary.sellers} sellers · {summary.readableChallenges} challenges with a readable accepts[] block ·{" "}
-              {summary.entries} advertised options · {summary.failedProbes} unparsed or non-402 probes, all counted.
+              {summary.sellers} sellers · {summary.readableChallenges} readable challenges ({summary.v2} v2, {summary.v1} v1) ·{" "}
+              {summary.entries} advertised options · {summary.unreadable} unreadable, each with its own cause.
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
@@ -112,6 +116,8 @@ export default function AdvertisedPricesPage() {
                     ) : null}
                   </td>
                   <td className="max-w-[14rem] py-2 text-xs leading-relaxed text-ink/55">
+                    {row.x402Version !== null ? <span className="block font-medium text-ink/70">x402 v{row.x402Version}</span> : null}
+                    {row.challengeClass === "stale_path" ? <span className="block font-medium text-ink/70">stale path</span> : null}
                     {row.failure ?? `${row.status ?? "no answer"} · ${row.challengeSource ?? "unreadable"} challenge`}
                   </td>
                 </tr>

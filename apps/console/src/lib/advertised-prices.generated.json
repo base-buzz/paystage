@@ -29,7 +29,9 @@
       "challengeSource": null,
       "challengeSha256": null,
       "accepts": [],
-      "failure": "answered HTTP 404, not a 402 challenge"
+      "failure": "page-listed path answered HTTP 404 — stale path, not a price failure (0 bytes, 0 attempt(s))",
+      "x402Version": null,
+      "challengeClass": "stale_path"
     },
     {
       "host": "api.spendpreflight.com",
@@ -43,7 +45,9 @@
       "challengeSource": null,
       "challengeSha256": null,
       "accepts": [],
-      "failure": "answered HTTP 400, not a 402 challenge"
+      "failure": "answered HTTP 400, not a 402 challenge",
+      "x402Version": null,
+      "challengeClass": "wrong_state"
     },
     {
       "host": "app.ravn.exchange",
@@ -57,7 +61,9 @@
       "challengeSource": null,
       "challengeSha256": null,
       "accepts": [],
-      "failure": "answered HTTP 405, not a 402 challenge"
+      "failure": "answered HTTP 405, not a 402 challenge",
+      "x402Version": null,
+      "challengeClass": "wrong_state"
     },
     {
       "host": "bursar-provider.bursar.workers.dev",
@@ -96,7 +102,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "curvecall.onrender.com",
@@ -135,7 +143,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "gblin.digital",
@@ -149,7 +159,9 @@
       "challengeSource": null,
       "challengeSha256": null,
       "accepts": [],
-      "failure": "answered HTTP 400, not a 402 challenge"
+      "failure": "answered HTTP 400, not a 402 challenge",
+      "x402Version": null,
+      "challengeClass": "wrong_state"
     },
     {
       "host": "nojunk-stocks.mick8511.workers.dev",
@@ -172,7 +184,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "app.gtxagent.com",
@@ -195,7 +209,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "claim-quote-checker.fmf-x402.workers.dev",
@@ -218,7 +234,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "miorail.xyz",
@@ -241,7 +259,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "trader.rigoblock.com",
@@ -264,7 +284,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "x402-v2-mint-llm-cost-quote.vercel.app",
@@ -287,7 +309,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "agent.dopamint.xyz",
@@ -310,7 +334,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "agents.tickerlayer.com",
@@ -324,7 +350,9 @@
       "challengeSource": null,
       "challengeSha256": null,
       "accepts": [],
-      "failure": "answered HTTP 401, not a 402 challenge"
+      "failure": "answered HTTP 401, not a 402 challenge",
+      "x402Version": null,
+      "challengeClass": "wrong_state"
     },
     {
       "host": "agents.x402stock.xyz",
@@ -338,7 +366,9 @@
       "challengeSource": null,
       "challengeSha256": null,
       "accepts": [],
-      "failure": "answered HTTP 401, not a 402 challenge"
+      "failure": "answered HTTP 401, not a 402 challenge",
+      "x402Version": null,
+      "challengeClass": "wrong_state"
     },
     {
       "host": "feed.toughlovesec.win",
@@ -352,7 +382,9 @@
       "challengeSource": null,
       "challengeSha256": null,
       "accepts": [],
-      "failure": "no answer within 15 seconds (TypeError)"
+      "failure": "no answer within 15 seconds (TypeError)",
+      "x402Version": null,
+      "challengeClass": "unreachable"
     },
     {
       "host": "flow-kg4x.vercel.app",
@@ -366,7 +398,9 @@
       "challengeSource": null,
       "challengeSha256": null,
       "accepts": [],
-      "failure": "answered 402 without a readable accepts[] block"
+      "failure": "answered 402 without a readable accepts[] block",
+      "x402Version": null,
+      "challengeClass": "parse_failure"
     },
     {
       "host": "ngm-agent-api.nextgenmovers.workers.dev",
@@ -389,7 +423,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "v0-x402-endpoint-creation-o5.vercel.app",
@@ -412,7 +448,9 @@
           "amountField": "maxAmountRequired"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 1,
+      "challengeClass": "readable"
     },
     {
       "host": "x402-pricegap-poc.vercel.app",
@@ -435,7 +473,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "api.getplexa.com",
@@ -482,7 +522,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "falcon-structures.falcon-sol.workers.dev",
@@ -513,7 +555,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "x402-twstock.semiwasabi-dao.workers.dev",
@@ -536,7 +580,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "x402.momusai.io",
@@ -567,7 +613,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "sendquotenow.com",
@@ -590,7 +638,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "api.tronenergyfrog.com",
@@ -621,7 +671,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "www.api-xpay.com",
@@ -644,7 +696,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     },
     {
       "host": "agent402.tools",
@@ -803,7 +857,9 @@
           "amountField": "amount"
         }
       ],
-      "failure": null
+      "failure": null,
+      "x402Version": 2,
+      "challengeClass": "readable"
     }
   ]
 }
