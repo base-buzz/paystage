@@ -18,6 +18,25 @@ import {
   priceLowUsd,
   usd,
 } from "@/lib/unclaimed-pricing";
+import {
+  BANDS,
+  BAND_BASIS,
+  CITY_QUALIFIED_INTERVAL,
+  CITY_QUALIFIED_RATE,
+  COUNTS,
+  EXACT_GIVEN_INTERVAL,
+  EXACT_GIVEN_RATE,
+  INTERVAL,
+  MATCHED_ROWS,
+  PRICE_ASSUMPTION_STATUS,
+  RATE,
+  SAMPLE,
+  SOURCE,
+  bytesLabel,
+  count,
+  percent,
+  shortHash,
+} from "@/lib/unclaimed-hit-rate";
 
 export const metadata: Metadata = {
   title: "Unclaimed-property screening — 10 to 25 cents per query",
@@ -162,7 +181,8 @@ export default function UnclaimedPricingPage() {
               {HIT_RATE.lowPercent}%–{HIT_RATE.highPercent}%
             </td>
             <td>
-              <strong>assumption</strong> — not measured; see below
+              <strong>assumption</strong> — this is a claim probability for a specific person, not a name-match rate;
+              #704 measured the latter below and it is a different quantity
             </td>
           </tr>
         </tbody>
@@ -219,25 +239,169 @@ export default function UnclaimedPricingPage() {
         query, and the band is still inside it at the {HIT_RATE.lowPercent}% end.
       </p>
 
-      <h2>The hit rate is an assumption, not a measurement</h2>
+      <h2>The price input is an assumption. The bulk file can be measured, and here is that measurement</h2>
 
       <p>
-        The {HIT_RATE.lowPercent}–{HIT_RATE.highPercent}% figure is the least certain number on this page, and it is{" "}
-        <strong>an assumption</strong>. Nothing in this repository measures it. Backlog row #700, which asked for it,
-        probed eight states&rsquo; live searches and drove none of them to an answer; row #704 is the pending offline
-        measurement — match 1,000 names from a documented neutral population against a state&rsquo;s owner-level bulk file,
-        by last name plus given-name initial, and report the hit rate with a 95% interval and a distribution by amount band.
-        Until #704 runs, the band rests on an assumption, and this page says so rather than dressing it as a finding.
+        The {HIT_RATE.lowPercent}–{HIT_RATE.highPercent}% figure is the least certain number on this page, and it remains{" "}
+        <strong>an assumption</strong> about one thing: the chance that a screened person turns out to own property. Backlog
+        row #700, which asked for it, probed eight states&rsquo; live searches and drove none of them to an answer. Row #704
+        took the route that does exist — the free owner-level bulk file Oklahoma publishes — and ran the offline measurement
+        the earlier version of this page said was pending. It produces a real rate, but it is a <em>name-match</em> rate, not
+        the claim probability the price rests on, and this page keeps the two apart.
       </p>
 
+      <h3>The measurement, with its denominator</h3>
+
       <p>
-        <strong>What would settle it.</strong> A measured hit rate with its interval, beside a precision figure — because a
-        hit rate without a false-positive rate is not an identification: two people share a name, and &ldquo;the name is in
-        the file&rdquo; is not &ldquo;this is the owner&rdquo;. #704 produces the rate; publishing it before precision is
-        measured would repeat the mistake this paragraph exists to avoid. If the measured rate lands below{" "}
-        {HIT_RATE.lowPercent}%, the band comes down with it; if it lands above {HIT_RATE.highPercent}%, the band does not
-        rise on one state&rsquo;s file. A finder is paid only after a claim is approved, so a hit on a name that cannot be
-        matched to the right person is worth nothing to them.
+        <strong>{count(COUNTS.hits)} of {count(COUNTS.denominator)} names</strong> appear at least once in{" "}
+        <a href={SOURCE.url} rel="noopener">
+          {SOURCE.fileName}
+        </a>
+        , matched by <strong>last name + given-name initial</strong>. That is{" "}
+        <strong>{percent(RATE, 2)}</strong>, with a 95% interval of{" "}
+        {percent(INTERVAL[0], 1)} to {percent(INTERVAL[1], 1)}. The denominator is every name drawn, not every hit:{" "}
+        {count(COUNTS.misses)} names returned nothing.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">measurement</th>
+            <th scope="col">value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>names screened</td>
+            <td>
+              <strong>{count(COUNTS.denominator)}</strong>
+            </td>
+          </tr>
+          <tr>
+            <td>names with at least one matching record</td>
+            <td>
+              <strong>{count(COUNTS.hits)}</strong>
+            </td>
+          </tr>
+          <tr>
+            <td>names with no matching record</td>
+            <td>{count(COUNTS.misses)}</td>
+          </tr>
+          <tr>
+            <td>hit rate</td>
+            <td>
+              <strong>{percent(RATE, 2)}</strong>
+            </td>
+          </tr>
+          <tr>
+            <td>95% Wilson interval</td>
+            <td>
+              {percent(INTERVAL[0], 1)}–{percent(INTERVAL[1], 1)}
+            </td>
+          </tr>
+          <tr>
+            <td>city-qualified subset (the matching record also carries a usable city)</td>
+            <td>
+              {percent(CITY_QUALIFIED_RATE, 2)} ({count(COUNTS.cityQualifiedHits)} of {count(COUNTS.denominator)};{" "}
+              {percent(CITY_QUALIFIED_INTERVAL[0], 1)}–{percent(CITY_QUALIFIED_INTERVAL[1], 1)})
+            </td>
+          </tr>
+          <tr>
+            <td>exact given-name subset (a conservative floor: a record carrying only initials cannot match)</td>
+            <td>
+              {percent(EXACT_GIVEN_RATE, 2)} ({count(COUNTS.exactGivenHits)} of {count(COUNTS.denominator)};{" "}
+              {percent(EXACT_GIVEN_INTERVAL[0], 1)}–{percent(EXACT_GIVEN_INTERVAL[1], 1)})
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>The file, its metadata, and the page that links it</h3>
+
+      <ul>
+        <li>
+          <strong>File:</strong>{" "}
+          <a href={SOURCE.url} rel="noopener">
+            {SOURCE.fileName}
+          </a>{" "}
+          — {bytesLabel(SOURCE.bytes)}, {count(SOURCE.dataRows)} data rows, {SOURCE.columns} columns.
+        </li>
+        <li>
+          <strong>Columns used:</strong> {SOURCE.columnsUsed.join(", ")}.
+        </li>
+        <li>
+          <strong>Published:</strong> {SOURCE.publishedDate} — {SOURCE.publishedDateEvidence}. Fetched {SOURCE.fetchedAt}.
+        </li>
+        <li>
+          <strong>SHA-256:</strong> <code>{shortHash(SOURCE.sha256)}</code>, so a different file is detectable.
+        </li>
+        <li>
+          <strong>Linked from:</strong>{" "}
+          <a href={SOURCE.linkingPage} rel="noopener">
+            {SOURCE.linkingPage}
+          </a>
+          , the state&rsquo;s data-portal page whose download control points at this exact CSV.
+        </li>
+        <li>
+          <strong>Records the parser could not fully read:</strong> {count(SOURCE.malformedRows)} of {count(SOURCE.dataRows)} carry a
+          stray quote in an address field. They are counted and their owner name is still matched; their city and amount are
+          reported as unknown rather than guessed.
+        </li>
+      </ul>
+
+      <h3>Where the 1,000 names came from</h3>
+
+      <p>
+        The names are a <strong>neutral population</strong>, drawn independently of Oklahoma&rsquo;s file: US Census 2010
+        surnames weighted by how many people carry each one, and US Census 1990 given names weighted by frequency, combined
+        at 50/50 across the female and male lists. The draw is weighted sampling without replacement keyed by seed{" "}
+        <code>{SAMPLE.seed}</code>, so the same sources and seed reproduce the same 1,000 names; the derivation, the source
+        URLs, their SHA-256 hashes and the byte sizes are committed in <code>data/r704/neutral-names.json</code> and printed
+        with the measurement. A name was not chosen because it matched.
+      </p>
+
+      <h3>Amounts, by band</h3>
+
+      <p>{BAND_BASIS} A name can match several unrelated records — the median hit name matched{" "}
+        {count(MATCHED_ROWS.medianPerHitName)} rows — so the band uses the largest single record, not a sum that would read
+        as one person&rsquo;s property.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">largest matched record</th>
+            <th scope="col">hit names</th>
+            <th scope="col">share of the {count(COUNTS.hits)} hits</th>
+          </tr>
+        </thead>
+        <tbody>
+          {BANDS.map((band) => (
+            <tr key={band.id}>
+              <td>{band.label}</td>
+              <td>{count(band.names)}</td>
+              <td>{percent(band.names / COUNTS.hits, 1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <p>
+        <strong>What this does to the {HIT_RATE.lowPercent}–{HIT_RATE.highPercent}% input.</strong> It{" "}
+        {PRICE_ASSUMPTION_STATUS} The measured{" "}
+        {percent(RATE, 1)} is evidence about screening <em>recall</em> — most names return something — and the exact-given
+        subset at {percent(EXACT_GIVEN_RATE, 1)} is the closest this file gets to precision without a city or an address to
+        disambiguate. Neither is the price input, and neither is used to move the band.
+      </p>
+
+      <h2>What would settle the 1–5%</h2>
+
+      <p>
+        A precision figure: of the names the file returns, how many belong to the person who was screened. That needs an
+        address or another identifier on the query side, not just a name, and it is not something this bulk file can answer
+        alone. Until then the band keeps its assumption, and the measured name-match rate sits beside it rather than in place
+        of it. This is the distinction the earlier version of this page asked for: &ldquo;the name is in the file&rdquo; is
+        not &ldquo;this is the owner&rdquo;.
       </p>
 
       <h2>Per query, never per hit</h2>

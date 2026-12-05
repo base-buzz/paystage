@@ -100,13 +100,14 @@ describe("/unclaimed — the arithmetic", () => {
 });
 
 describe("/unclaimed — the honesty", () => {
-  it("labels the hit rate an assumption and names the measurement that would settle it", () => {
+  it("labels the price input an assumption and publishes #704's measurement beside it, kept separate", () => {
     expect(inputs.assumptions.hitRate.status).toBe("assumption");
-    expect(text).toContain("The hit rate is an assumption, not a measurement");
-    expect(text).toContain("an assumption");
-    expect(text.toLowerCase()).toContain("nothing in this repository measures it");
+    expect(text).toContain("remains an assumption");
     expect(text).toContain("#704");
     expect(text).toContain("95% interval");
+    // #704 ran, so the page must no longer say no measurement exists; it must say the measurement is a different quantity.
+    expect(text).toContain("does not confirm or revise the price band's 1–5% input");
+    expect(text).toContain("638 of 1,000 names");
   });
 
   it("never presents the hit rate as measured", () => {

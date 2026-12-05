@@ -1,0 +1,143 @@
+{
+  "schema": "paystage-unclaimed-hit-rate/v1",
+  "row": 704,
+  "measuredAt": "2026-12-05T07:58:55.717Z",
+  "headline": "1,000 neutral US names matched against Oklahoma's owner-level unclaimed-property CSV by last name + given-name initial",
+  "source": {
+    "url": "https://yourmoney.ok.gov/upd-property-records/RegularFinderFile_20261029.csv",
+    "linkingPage": "https://yourmoney.ok.gov/Oklahoma-Unclaimed-Property-Data-Portal",
+    "fileName": "RegularFinderFile_20261029.csv",
+    "bytes": 472620888,
+    "sha256": "e1657ff0594ed50b607676cfbb05a7e972681d14cbbd28ccc70eb26f8b340c54",
+    "dataRows": 2000784,
+    "malformedRows": 24,
+    "columns": 25,
+    "columnsUsed": [
+      "OwnerName",
+      "OwnerCity",
+      "RemainingCash"
+    ],
+    "publishedDate": "2026-10-29",
+    "publishedDateEvidence": "the file name carries 20261029 and the server's Last-Modified is Thu, 29 Oct 2026 14:15:18 GMT",
+    "fetchedAt": "2026-12-05T07:55Z"
+  },
+  "sample": {
+    "seed": "r704-neutral-2026-12-05",
+    "n": 1000,
+    "derivation": {
+      "method": "Efraimidis-Spirakis weighted sampling without replacement, exponential keys",
+      "formula": "key = -ln(u) / weight, where u = (int(sha256('<seed>|<kind>|<NAME>')[0..13 hex], 16) + 1) / 2^52; keep the n smallest keys",
+      "surnameWeight": "US Census 2010 count of people carrying the surname",
+      "givenWeight": "US Census 1990 first-name frequency (percent of that sex), halved and pooled across the female and male lists",
+      "pairing": "the two independent draws are paired by rank (the i-th surname with the i-th given name)",
+      "sexRatioAssumption": "50/50, because the 1990 files give each name as a percentage of its own sex",
+      "tieBreak": "name ascending"
+    },
+    "sources": [
+      {
+        "kind": "surnames",
+        "url": "https://www2.census.gov/topics/genealogy/2010surnames/names.zip",
+        "sha256": "6b4933178060b4e5ac8dd9a611ec15472d35eab98fe9027474bc5ccc5b7a8708"
+      },
+      {
+        "kind": "given-female",
+        "url": "https://www2.census.gov/topics/genealogy/1990surnames/dist.female.first",
+        "sha256": "bd2f310fc4e5d5e5ea122c9d4342c9821145823118eb20db1647f305ec77b358"
+      },
+      {
+        "kind": "given-male",
+        "url": "https://www2.census.gov/topics/genealogy/1990surnames/dist.male.first",
+        "sha256": "0a5078ef6effe3b483d15b0f7f95047662126c9bfb624ecd5e5b978fc0f2470b"
+      }
+    ]
+  },
+  "counts": {
+    "denominator": 1000,
+    "hits": 638,
+    "misses": 362,
+    "cityQualifiedHits": 622,
+    "exactGivenHits": 92
+  },
+  "rate": {
+    "numerator": 638,
+    "denominator": 1000,
+    "value": 0.638,
+    "percent": 63.800000000000004,
+    "wilson95": {
+      "low": 0.607737663737362,
+      "high": 0.6672061122527942,
+      "percentLow": 60.7737663737362,
+      "percentHigh": 66.72061122527943
+    }
+  },
+  "sensitivities": {
+    "cityQualified": {
+      "hits": 622,
+      "denominator": 1000,
+      "percent": 62.2,
+      "wilson95": [
+        0.5915334005989225,
+        0.6515328361459983
+      ]
+    },
+    "exactGiven": {
+      "hits": 92,
+      "denominator": 1000,
+      "percent": 9.2,
+      "wilson95": [
+        0.075613625710728,
+        0.1115091235357667
+      ]
+    },
+    "namesWithAFileFullGiven": 637
+  },
+  "bands": [
+    {
+      "id": "under-50",
+      "label": "under $50",
+      "min": 0,
+      "max": 49.999,
+      "names": 0
+    },
+    {
+      "id": "50-99",
+      "label": "$50 to $99.99",
+      "min": 50,
+      "max": 99.999,
+      "names": 53
+    },
+    {
+      "id": "100-499",
+      "label": "$100 to $499.99",
+      "min": 100,
+      "max": 499.999,
+      "names": 188
+    },
+    {
+      "id": "500-999",
+      "label": "$500 to $999.99",
+      "min": 500,
+      "max": 999.999,
+      "names": 57
+    },
+    {
+      "id": "1000-plus",
+      "label": "$1,000 or more",
+      "min": 1000,
+      "max": null,
+      "names": 340
+    }
+  ],
+  "bandBasis": "the largest single matched record for each hit name, not the sum across homonyms — a common surname can match dozens of unrelated records, and summing them would read as one person's property",
+  "matchedRows": {
+    "total": 31081,
+    "medianPerHitName": 11,
+    "maxPerHitName": 2336
+  },
+  "matchKey": {
+    "primary": "OwnerName first token (surname) + first character of the second token (given-name initial)",
+    "cityQualified": "a primary match whose row also carries a usable OwnerCity (not blank/UNKNOWN/UNK/N/A/NONE)",
+    "exactGiven": "a primary match where the file's second token is a full given name equal to the sampled given name",
+    "exclusions": "owner names carrying a legal-entity token (LLC, INC, TRUST, ESTATE, BANK, …) are not people and are skipped"
+  }
+}

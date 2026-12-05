@@ -139,6 +139,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
     "check-unclaimed-pricing.mjs",
+    /* #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive from the
+       Oklahoma measurement, the 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits,
+       and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
+    "gen-unclaimed-hit-rate.mjs --check",
+    "check-unclaimed-hit-rate.mjs",
     "gen-glossary.mjs --check",
     "check-provenance-wording.mjs",
     "check-provenance-table.mjs",
@@ -507,6 +512,11 @@ try {
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
     "check-unclaimed-pricing.mjs",
+    /* #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive from the
+       Oklahoma measurement, the 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits,
+       and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
+    "gen-unclaimed-hit-rate.mjs --check",
+    "check-unclaimed-hit-rate.mjs",
     "check-client-manifests.mjs",
     "check-agent-tool-parity.mjs --live",
     "gen-lists-manifest.mjs --check",

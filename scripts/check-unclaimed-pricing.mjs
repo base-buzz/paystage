@@ -162,16 +162,25 @@ const required = [
   ["the not-yet-for-sale strip", /not yet for sale/i],
   ["no share of any recovery", /take no share of any recovery/i],
   ["we receive no percentage of a recovery", /do not receive a percentage of anything recovered/i],
-  ["the hit rate labelled an assumption", /hit rate is an assumption, not a measurement/i],
-  ["the measurement that would settle it", /#704/],
+  ["the price input still labelled an assumption", /remains[\s\S]{0,60}an assumption/i],
+  ["the measurement that was run", /#704/],
+  ["the measured rate rendered from counts, not typed", /COUNTS\.hits/.test(page) && /COUNTS\.denominator/.test(page)],
+  ["the separation sentence rendered from the measurement module", /PRICE_ASSUMPTION_STATUS/.test(page)],
   ["not legal advice", /not legal advice/i],
   ["no licensing, entity or access claim", /claim no us licence/i],
 ];
 for (const [label, pattern] of required) {
-  if (!pattern.test(page)) problems.push(`${PATHS.page}: missing ${label}`);
+  const ok = typeof pattern === "boolean" ? pattern : pattern.test(page);
+  if (!ok) problems.push(`${PATHS.page}: missing ${label}`);
 }
-if (/hit rate (?:is|was) (?:measured|known)/i.test(page)) {
-  problems.push(`${PATHS.page}: states the hit rate as measured — #700 found no measurement and #704 has not run`);
+// The 1–5% is the *price input* and must never be dressed as measured, even after #704 ran: the measurement is a
+// name-match rate for a different quantity, and the separation is asserted in the measurement module.
+if (/1[–-]5%[^.]{0,40}(?:is|was) measured/i.test(page)) {
+  problems.push(`${PATHS.page}: calls the 1–5% price input measured — it is a claim-probability assumption; #704 measured a name-match rate, a different quantity`);
+}
+const measurementLib = read("apps/console/src/lib/unclaimed-hit-rate.ts");
+if (!/does not confirm or revise the price band's 1[–-]5% input/.test(measurementLib)) {
+  problems.push("apps/console/src/lib/unclaimed-hit-rate.ts: the separation sentence does not say the measurement fails to confirm or revise the 1–5% input");
 }
 
 /** 6. Reachability: a page nothing links to is not published. */

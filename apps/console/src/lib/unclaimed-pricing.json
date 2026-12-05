@@ -29,7 +29,7 @@
       "lowPercent": 1,
       "highPercent": 5,
       "status": "assumption",
-      "basis": "The share of screened names that turn out to have property. It is assumed, not measured. Backlog row #700 asked for it and found no state's live search drivable; row #704 is the pending offline measurement — 1,000 neutral names matched against a state's owner-level bulk file, reported with a 95% interval and amount bands. Until #704 runs, this band rests on this assumption."
+      "basis": "#704 ran the offline measurement on 2026-12-05: 638 of 1,000 neutral US names matched Oklahoma's owner-level bulk file by last name + given-name initial (63.8%, 95% CI 60.8-66.7%). That is a name-match rate, not the claim probability this input means - most names return some record, and a record is not the screened person - so this input remains an assumption and the measurement is published beside it on /unclaimed rather than substituted for it."
     }
   }
 }
