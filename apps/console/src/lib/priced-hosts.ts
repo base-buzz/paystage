@@ -128,7 +128,8 @@ export function coverageSentence(population: PricedHostPopulation = PRICED_HOST_
     `${priced} priced hosts; ${live} live and ${notLive} not live at the last check on ` +
     `${population.checkedOn ?? "an unrecorded date"}, and ${unchecked} with no check date that read unchecked. ` +
     `Of ${probe.probes} not-live-but-priced hosts re-probed on ${probe.sampledOn}, ${probe.answeringPriced} still ` +
-    `answered a 402 (${share}) — so filtering this table to live would hide most of the market.`
+    `answered a 402 (${share}) — so filtering this table to live would hide most of the market. ` +
+    `The capture is dated ${PRICED_HOSTS.source.listings.capturedOn ?? "an unrecorded date"}; every check date inside it is a row's own.`
   );
 }
 

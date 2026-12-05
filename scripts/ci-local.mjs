@@ -195,6 +195,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
     "gen-not-live-probe.mjs --check",
     "check-not-live-probe.mjs",
+    /* #775/R124: the price column is frozen at 2026-11-20 while the capture is newer. The page must
+       say so, count the stale rows, and stamp every price figure with its row's checkedAt. Static. */
+    "check-observatory-freshness.mjs",
     "check-mocks-index.mjs",
     /* #482: `/lab/mesh` renders a committed snapshot. A missing latest.json, a row without a tx, a
        filename/window mismatch, or aggregates that stop summing to the rows is red here. */
@@ -650,6 +653,9 @@ try {
        capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
     "gen-not-live-probe.mjs --check",
     "check-not-live-probe.mjs",
+    /* #775/R124: the price column is frozen at 2026-11-20 while the capture is newer. The page must
+       say so, count the stale rows, and stamp every price figure with its row's checkedAt. Static. */
+    "check-observatory-freshness.mjs",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length

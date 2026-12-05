@@ -1,4 +1,5 @@
 import type { PricedHostRow } from "@/lib/priced-hosts";
+import { LISTINGS_FRESHNESS } from "@/lib/observatory-freshness";
 
 /**
  * Every priced host, with its live flag and last check date (#794).
@@ -16,8 +17,10 @@ export function PricedHostsTable({ rows }: { rows: PricedHostRow[] }) {
       <div className="mt-3 overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <caption className="pb-2 text-left text-xs text-ink/50">
-            Every priced host in the committed capture, cheapest call first. A row with no check date reads{" "}
-            <em>unchecked</em>, never live.
+            Every priced host in the committed {LISTINGS_FRESHNESS.captureDate ?? "undated"} capture, cheapest call first.
+            The last-checked column is each row&apos;s own <code>checkedAt</code>
+            {LISTINGS_FRESHNESS.rowDate ? ` — here every dated row reads ${LISTINGS_FRESHNESS.rowDate}` : ""}. A row with
+            no check date reads <em>unchecked</em>, never live.
           </caption>
           <thead>
             <tr className="text-left text-ink/50">

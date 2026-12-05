@@ -15,6 +15,12 @@ import {
 } from "@/lib/hit-rate-provenance";
 import { productClass } from "@/lib/product-names";
 import { coverageSentence as pricedCoverageSentence, livenessVocabularySentence, pricedHosts } from "@/lib/priced-hosts";
+import {
+  figureDateLabel,
+  priceColumnFrozenSentence,
+  seriesPriceDateSentence,
+  stalenessCounterSentence,
+} from "@/lib/observatory-freshness";
 import { PricedHostsTable } from "@/components/PricedHostsTable";
 
 /** #724: every figure in the unclaimed block is the escheated-property class, not a cheque list. */
@@ -74,6 +80,8 @@ export default function PriceIndexPage() {
   const latest = captures.at(-1) ?? null;
   const earliest = captures[0] ?? null;
   const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
+  const frozenSentence = priceColumnFrozenSentence();
+  const rowDateLabel = figureDateLabel();
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -105,10 +113,10 @@ export default function PriceIndexPage() {
                 <th className="py-2 pr-4 font-normal">sellers</th>
                 <th className="py-2 pr-4 font-normal">with a settlement</th>
                 <th className="py-2 pr-4 font-normal">attributed income</th>
-                <th className="py-2 pr-4 font-normal" title="median cheapest advertised call across the priced sellers in this capture">
+                <th className="py-2 pr-4 font-normal" title={`median cheapest advertised call across the priced sellers, stamped with the row's own ${rowDateLabel}`}>
                   median call (priced hosts)
                 </th>
-                <th className="py-2 pr-4 font-normal" title="p90 cheapest advertised call across the priced sellers in this capture">
+                <th className="py-2 pr-4 font-normal" title={`p90 cheapest advertised call across the priced sellers, stamped with the row's own ${rowDateLabel}`}>
                   p90 call (priced hosts)
                 </th>
                 <th className="py-2 font-normal">naive total</th>
@@ -122,10 +130,24 @@ export default function PriceIndexPage() {
                   <td className="py-2 pr-4 tabular-nums">{number(capture.withTransfer)}</td>
                   <td className="py-2 pr-4 tabular-nums">{money(capture.incomeCountedUsd)}</td>
                   <td className="py-2 pr-4 tabular-nums">
-                    {capture.prices?.p50Usd === null || capture.prices?.p50Usd === undefined ? "not captured" : `$${capture.prices.p50Usd}`}
+                    {capture.prices?.p50Usd === null || capture.prices?.p50Usd === undefined ? (
+                      "not captured"
+                    ) : (
+                      <>
+                        {`$${capture.prices.p50Usd}`}
+                        <span className="block text-xs font-normal text-ink/40">{rowDateLabel}</span>
+                      </>
+                    )}
                   </td>
                   <td className="py-2 pr-4 tabular-nums">
-                    {capture.prices?.p90Usd === null || capture.prices?.p90Usd === undefined ? "not captured" : `$${capture.prices.p90Usd}`}
+                    {capture.prices?.p90Usd === null || capture.prices?.p90Usd === undefined ? (
+                      "not captured"
+                    ) : (
+                      <>
+                        {`$${capture.prices.p90Usd}`}
+                        <span className="block text-xs font-normal text-ink/40">{rowDateLabel}</span>
+                      </>
+                    )}
                   </td>
                   <td className="py-2 tabular-nums opacity-70">{money(capture.incomeNaiveUsd)}</td>
                 </tr>
@@ -133,6 +155,9 @@ export default function PriceIndexPage() {
             </tbody>
           </table>
         </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink/70" data-series-price-date>
+          <strong>{seriesPriceDateSentence()}</strong>
+        </p>
         <p className="mt-3 text-xs leading-relaxed text-ink/50">
           <strong>The median and p90 columns</strong> are the percentiles of the **cheapest advertised call per seller**, over the priced sellers in each capture —
           **never an average**, because one operator holds 15% of all transfers and would pull it far above the median of the same hosts — so the median is the figure shown
@@ -153,13 +178,16 @@ export default function PriceIndexPage() {
           <em>endpoint count</em> and its <em>cheapest call</em>, but not the path — so the price cannot be re-derived or
           clicked through to the thing it prices. This record adds it: <strong>{number(PROVIDER_RESOURCES.population.withPricedPath)}</strong>{" "}
           observatory providers whose own per-provider detail carried a priced endpoint, each with the exact resource URL,
-          method and quoted amount. Prices belong to the observatory&apos;s {PROVIDER_RESOURCES.source.capturedOn} provider
-          capture; its endpoint detail was read on {PROVIDER_RESOURCES.source.detailReadOn}.
+          method and quoted amount. Each quoted price was read from that provider&apos;s own detail on{" "}
+          {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"} — the price&apos;s field date — while the provider
+          list it was joined to was captured on {PROVIDER_RESOURCES.source.capturedOn ?? "an unrecorded date"}. The
+          capture date is not the price&apos;s date.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          Across those {number(PROVIDER_RESOURCES.distribution.pricedSellers)} records the <strong>median cheapest call is{" "}
+          Across those {number(PROVIDER_RESOURCES.distribution.pricedSellers)} priced hosts the <strong>median cheapest call is{" "}
           {usdLabel(PROVIDER_RESOURCES.distribution.p50Usd)}</strong>, p90 is <strong>{usdLabel(PROVIDER_RESOURCES.distribution.p90Usd)}</strong>,
-          and <strong>{underCentPercent()}</strong> are under a cent ({number(PROVIDER_RESOURCES.distribution.underCent)} of{" "}
+          quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}, and{" "}
+          <strong>{underCentPercent()}</strong> are under a cent ({number(PROVIDER_RESOURCES.distribution.underCent)} of{" "}
           {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from {usdLabel(PROVIDER_RESOURCES.distribution.minUsd)} to{" "}
           {usdLabel(PROVIDER_RESOURCES.distribution.maxUsd)}. The percentiles are
           nearest-rank over quoted prices, so each is a price a seller actually asks, never an interpolation between two
@@ -170,7 +198,7 @@ export default function PriceIndexPage() {
           <table className="w-full border-collapse text-sm">
             <caption className="pb-2 text-left text-xs text-ink/50">
               The twelve sellers with the most recorded 7-day transfers, from the same record. Every price links to the
-              resource path it quotes.
+              resource path it quotes, and each was quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}.
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
@@ -325,6 +353,14 @@ export default function PriceIndexPage() {
         <h2 className="text-xl font-bold tracking-tight text-ink">Every priced host, with its live flag and the date it was last checked</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           <strong>{pricedCoverageSentence()}</strong>
+        </p>
+        {frozenSentence ? (
+          <p className="mt-3 rounded border border-amber-500/40 bg-amber-500/5 p-4 text-sm leading-relaxed text-ink/80" data-frozen-price-column>
+            <strong>{frozenSentence}</strong>
+          </p>
+        ) : null}
+        <p className="mt-3 text-sm leading-relaxed text-ink/70" data-staleness-counter>
+          {stalenessCounterSentence()}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           {livenessVocabularySentence()} The table below carries every priced row in the committed listings
