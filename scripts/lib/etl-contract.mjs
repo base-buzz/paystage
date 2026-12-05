@@ -109,9 +109,11 @@ export function servedRecord(doc, row) {
   if (!doc || typeof doc !== "object") throw new TypeError("servedRecord needs a snapshot document");
   if (!Array.isArray(doc.rows)) throw new TypeError("servedRecord needs a snapshot with rows");
   const date = snapshotDateFromId(doc.snapshotId);
+  const key = row?.[doc.keyField] === undefined || row?.[doc.keyField] === null ? "" : String(row[doc.keyField]);
+  if (key === "") throw new TypeError(`servedRecord: a ${doc.dataset} row has no ${doc.keyField}`);
   const record = {
     dataset: doc.dataset,
-    key: String(row?.[doc.keyField] ?? ""),
+    key,
     snapshot_id: servedSnapshotId({ slug: doc.dataset, date, contentHash: doc.contentHash }),
     snapshot_date: date,
     content_hash: doc.contentHash,
