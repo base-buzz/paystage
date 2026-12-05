@@ -177,6 +177,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #791: a page-derived price is emitted only when the path it belongs to answered. The three
+       states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
+    "gen-page-path-liveness.mjs --check",
+    "check-page-path-liveness.mjs",
     "check-mocks-index.mjs",
     /* #482: `/lab/mesh` renders a committed snapshot. A missing latest.json, a row without a tx, a
        filename/window mismatch, or aggregates that stop summing to the rows is red here. */
@@ -324,6 +328,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #774: the provider record's arithmetic and refusals — a path on another origin, or a price with no
      endpoint, must stay unresolved rather than become a row the page links. */
   runFast("test scripts/gen-provider-resources", "node", ["--test", "scripts/gen-provider-resources.test.mjs"], ROOT);
+  /* #791: the three classifications and the guard's refusal — stored status pairs only, no network. */
+  runFast("test scripts/page-path-liveness", "node", ["--test", "scripts/page-path-liveness.test.mjs"], ROOT);
   /* #666: the judicial-auction normaliser is pinned to saved PVP responses; no test may hit the portal. */
   runFast("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], ROOT);
   /* #678: the seed classifier is the thing that decides what gets filed. Its fixtures pin the two failure
@@ -506,6 +512,8 @@ try {
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
   run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
+  // #791: the three path-liveness states and the refusal to emit a non-live page price, in the clean checkout too.
+  run("test scripts/page-path-liveness", "node", ["--test", "scripts/page-path-liveness.test.mjs"], worktree);
   // #666: saved PVP fixtures only — the parser must not need the portal to pass.
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
 
@@ -576,6 +584,9 @@ try {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #791: the page-price classification and its refusal, in the clean checkout. */
+    "gen-page-path-liveness.mjs --check",
+    "check-page-path-liveness.mjs",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length

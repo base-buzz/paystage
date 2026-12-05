@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
 import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, priceLabel, underCentPercent, usdLabel } from "@/lib/provider-resources";
+import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices } from "@/lib/page-path-liveness";
 
 /**
  * **The route lives at `/price-index` and `/index` 301s to it, because a folder named `index` breaks the App Router.**
@@ -179,6 +180,62 @@ export default function PriceIndexPage() {
           path themselves. On {PROVIDER_VERIFICATION.checkedOn}, {PROVIDER_VERIFICATION.matched} of{" "}
           {PROVIDER_VERIFICATION.checked} sampled paths were re-fetched and quoted the recorded amount; that check is separate
           from CI because the endpoints belong to other people.
+        </p>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-xl font-bold tracking-tight text-ink">A page price only counts while its path answers</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          A page can list a path that has moved, and a host can disappear while its page is still in a
+          directory. Those are different faults, so the page-derived sample ({PAGE_PATH_LIVENESS.population.sampled}{" "}
+          pages) is classified into three states: <strong>live</strong> (the path answered),{" "}
+          <strong>stale path</strong> (the host answered, the path 404s) and <strong>dead host</strong> (nothing
+          answered). {coverageSentence()} Only the live rows are prices; the other two are never averaged in.
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          {namedPublisher() ? (
+            <>
+              The stale-path cluster belongs to one publisher, <strong>{namedPublisher()?.publisher}</strong> (
+              {namedPublisher()?.stalePathCount} listed paths that 404 while the host answers). The same publisher&apos;s
+              pages also say <strong>${namedPublisher()?.pageChallengeDisagreement?.pageUsd}</strong> against a{" "}
+              <strong>${namedPublisher()?.pageChallengeDisagreement?.challengeUsd}</strong> challenge (R130) — the
+              challenge is the authority, and the disagreement is named rather than averaged into one “wrong” rate.
+            </>
+          ) : (
+            "No publisher carries more than one stale path in this sample."
+          )}
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              Every withheld page price, with its cause. A stale path is a page defect; a dead host is an
+              availability finding.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">host</th>
+                <th className="py-2 pr-4 font-normal">page price</th>
+                <th className="py-2 pr-4 font-normal">state</th>
+                <th className="py-2 font-normal">why withheld</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              {withheldPagePrices().map((row) => (
+                <tr key={row.url} className="border-t border-ink/10">
+                  <td className="py-2 pr-4 break-all">{row.host}</td>
+                  <td className="py-2 pr-4 tabular-nums">{row.priceText}</td>
+                  <td className="py-2 pr-4">{row.stateLabel}</td>
+                  <td className="py-2">{row.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50">
+          The record also keeps what R133 published beside the correction the raw probe bytes force: R133
+          reported 3 stale and 3 dead from a six-row table, but its seventh 404 is a fourth stale path and
+          the unreachable path is a fourth dead host. Counts are derived from the committed probes, never
+          typed on this page.
         </p>
       </section>
 

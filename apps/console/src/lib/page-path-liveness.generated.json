@@ -1,0 +1,2861 @@
+{
+  "schema": "paystage-page-path-liveness/v1",
+  "source": {
+    "name": "R133 — page-staleness rate",
+    "pagesUrl": "https://logicnodes.io/observatory/p/<host>",
+    "snapshot": "2026-12-05-041c1ec16198a169.json.gz",
+    "note": "80 randomly chosen observatory pages (seed 41) from the 5,092-page population; the first path each page lists was probed with the method the page states. Raw responses were captured on 2026-12-05. The root probe distinguishes a stale path (host root answers non-404) from a dead host (root 404 or no response).",
+    "r133Published": {
+      "live": 65,
+      "notFound": 7,
+      "badRequest": 4,
+      "other": 4,
+      "stalePath": 3,
+      "deadHost": 3
+    },
+    "correction": "R133 published 3 stale / 3 dead from a six-row table, but the 7th 404 (intact.kopachelli.workers.dev) is a fourth stale path; the one unreachable path (encoding.openverbs.com) is a fourth dead host. The raw probe bytes below carry 4 / 4. The published counts are kept beside the correction rather than overwritten."
+  },
+  "sampledOn": "2026-12-05",
+  "population": {
+    "sampled": 80,
+    "live": 72,
+    "stalePath": 4,
+    "deadHost": 4
+  },
+  "prices": [
+    {
+      "host": "api.speechischeap.com",
+      "url": "https://api.speechischeap.com/v2/x402/jobs/",
+      "method": "POST",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "sweeper-public.sweeperdata.workers.dev",
+      "url": "https://sweeper-public.sweeperdata.workers.dev/v1/data/tx-costs",
+      "method": "GET",
+      "priceUsd": 0.0043,
+      "priceText": "$0.0043",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 503,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "randomfactsx402.vercel.app",
+      "url": "https://randomfactsx402.vercel.app/api/random-fact",
+      "method": "GET",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.awesomefee.com",
+      "url": "https://api.awesomefee.com/x402/v1/tron/bandwidth",
+      "method": "POST",
+      "priceUsd": 0.165603,
+      "priceText": "$0.165603",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 400,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.paywallwatch.com",
+      "url": "https://api.paywallwatch.com/v1/email/verify",
+      "method": "GET",
+      "priceUsd": 0.003,
+      "priceText": "$0.003",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "intel.twzrd.xyz",
+      "url": "https://intel.twzrd.xyz/v1/intel/quick/",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 400,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "apexseo-geo-mcp.vercel.app",
+      "url": "https://apexseo-geo-mcp.vercel.app/api/audit/crawlers",
+      "method": "POST",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "trademypage.com",
+      "url": "https://trademypage.com/check.php",
+      "method": "GET",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "rest.coincap.io",
+      "url": "https://rest.coincap.io/v3/agentFriendly/full_assets_by_slug",
+      "method": "GET",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.proxyllm.ai",
+      "url": "https://api.proxyllm.ai/x402/llm-cost-scout",
+      "method": "POST",
+      "priceUsd": 0.005,
+      "priceText": "$0.005",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "natur.halowerk.com",
+      "url": "https://natur.halowerk.com/v1/earthquake-brief",
+      "method": "POST",
+      "priceUsd": 0.004,
+      "priceText": "$0.004",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "houjin.agentic-jp.com",
+      "url": "https://houjin.agentic-jp.com/stats",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "standortdossier.halowerk.com",
+      "url": "https://standortdossier.halowerk.com/v1/dossier-arable-crops-balanced",
+      "method": "POST",
+      "priceUsd": 0.012,
+      "priceText": "$0.012",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.chaink9.com",
+      "url": "https://api.chaink9.com/feed",
+      "method": "GET",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "mortgage-amortization.underscoredone.com",
+      "url": "https://mortgage-amortization.underscoredone.com/calculate",
+      "method": "POST",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "trader.rigoblock.com",
+      "url": "https://trader.rigoblock.com/api/quote",
+      "method": "GET",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.ironflow.sh",
+      "url": "https://api.ironflow.sh/x402/v1/markets/snapshot",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "imagcon.app",
+      "url": "https://imagcon.app/routes/x402/check-icon",
+      "method": "POST",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "cve-intel-72343955726.us-central1.run.app",
+      "url": "https://cve-intel-72343955726.us-central1.run.app/v1/cve-intel",
+      "method": "GET",
+      "priceUsd": 0,
+      "priceText": "$0.00",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "www.wimp911.com",
+      "url": "https://www.wimp911.com/api/x402/customs",
+      "method": "POST",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "subnano.me",
+      "url": "https://subnano.me/api/posts/",
+      "method": "GET",
+      "priceUsd": 0.56,
+      "priceText": "$0.56",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 200,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "content.lonestaroracle.xyz",
+      "url": "https://content.lonestaroracle.xyz/repurpose",
+      "method": "POST",
+      "priceUsd": 0.15,
+      "priceText": "$0.15",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "opennow.kopachelli.workers.dev",
+      "url": "https://opennow.kopachelli.workers.dev/v1/open",
+      "method": "GET",
+      "priceUsd": 0.005,
+      "priceText": "$0.005",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "agentpay.help",
+      "url": "https://agentpay.help/v1/eth-gas",
+      "method": "POST",
+      "priceUsd": 0.003,
+      "priceText": "$0.003",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "settle.moneytools.dev",
+      "url": "https://settle.moneytools.dev/v1/spend/check",
+      "method": "POST",
+      "priceUsd": 0.005,
+      "priceText": "$0.005",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "freelancedesk-payments.obtranzat.workers.dev",
+      "url": "https://freelancedesk-payments.obtranzat.workers.dev/v1/bounties",
+      "method": "GET",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "socrata-vahub.kopachelli.workers.dev",
+      "url": "https://socrata-vahub.kopachelli.workers.dev/v1/veteran-estimates",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "miningincidents.org",
+      "url": "https://miningincidents.org/api/x402/fatality/",
+      "method": "GET",
+      "priceUsd": 0.005,
+      "priceText": "$0.005",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 301,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "agent-web-extract-api.akhabr09.workers.dev",
+      "url": "https://agent-web-extract-api.akhabr09.workers.dev/extract",
+      "method": "POST",
+      "priceUsd": 0.005,
+      "priceText": "$0.005",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "spark.lonestaroracle.xyz",
+      "url": "https://spark.lonestaroracle.xyz/power",
+      "method": "GET",
+      "priceUsd": 0.05,
+      "priceText": "$0.05",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "pageverified.com",
+      "url": "https://pageverified.com/api/v1/x402/inspect",
+      "method": "POST",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "bild.halowerk.com",
+      "url": "https://bild.halowerk.com/v1/girocode-generate",
+      "method": "POST",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "pharma.lonestaroracle.xyz",
+      "url": "https://pharma.lonestaroracle.xyz/catalysts",
+      "method": "GET",
+      "priceUsd": 0.05,
+      "priceText": "$0.05",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "docs-vs-live-checker.fmf-x402.workers.dev",
+      "url": "https://docs-vs-live-checker.fmf-x402.workers.dev/v1/docs-vs-live",
+      "method": "GET",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "uk-business-check-x402.onrender.com",
+      "url": "https://uk-business-check-x402.onrender.com/uk-company-search",
+      "method": "GET",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "x402-v2-mint-itunes-search.vercel.app",
+      "url": "https://x402-v2-mint-itunes-search.vercel.app/v1/itunes-search",
+      "method": "POST",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "solana-wallet-intel.falcon-sol.workers.dev",
+      "url": "https://solana-wallet-intel.falcon-sol.workers.dev/wallet/quick",
+      "method": "GET",
+      "priceUsd": 0.003,
+      "priceText": "$0.003",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.aestheticdata.io",
+      "url": "https://api.aestheticdata.io/x402/brands",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "solana-escrow-lookup-86kz.basic-toast-1946.chatgpt.site",
+      "url": "https://solana-escrow-lookup-86kz.basic-toast-1946.chatgpt.site/api/x402",
+      "method": "GET",
+      "priceUsd": 0.05,
+      "priceText": "$0.05",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "x402-seller-pmlm.onrender.com",
+      "url": "https://x402-seller-pmlm.onrender.com/gas",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "preauth-terminal.onrender.com",
+      "url": "https://preauth-terminal.onrender.com/api/x402/v1/risk",
+      "method": "GET",
+      "priceUsd": 0.02,
+      "priceText": "$0.02",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "x402-v2-mint-token-count.vercel.app",
+      "url": "https://x402-v2-mint-token-count.vercel.app/v1/token-count",
+      "method": "POST",
+      "priceUsd": 0.004,
+      "priceText": "$0.004",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "geodns.iwsolutions.ca",
+      "url": "https://geodns.iwsolutions.ca/api/resolve",
+      "method": "POST",
+      "priceUsd": 0.005,
+      "priceText": "$0.005",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.builtwith.com",
+      "url": "https://api.builtwith.com/agent/domain",
+      "method": "GET",
+      "priceUsd": 0.0495,
+      "priceText": "$0.0495",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.idphantom.com",
+      "url": "https://api.idphantom.com/verify",
+      "method": "POST",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "depth.genexxis.com",
+      "url": "https://depth.genexxis.com/kimchi",
+      "method": "GET",
+      "priceUsd": 0.003,
+      "priceText": "$0.003",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "email-check.restockalarm.workers.dev",
+      "url": "https://email-check.restockalarm.workers.dev/v1/check",
+      "method": "GET",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "sml-token-verdict-pro.onrender.com",
+      "url": "https://sml-token-verdict-pro.onrender.com/v1/route",
+      "method": "POST",
+      "priceUsd": 0.005,
+      "priceText": "$0.005",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "tools.landingen24h.com",
+      "url": "https://tools.landingen24h.com/web/read",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "tikhub.x402.stage.paywithlocus.com",
+      "url": "https://tikhub.x402.stage.paywithlocus.com/tikhub/reddit-search",
+      "method": "POST",
+      "priceUsd": 0.004,
+      "priceText": "$0.004",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "dns.intel.rallylive.ca",
+      "url": "https://dns.intel.rallylive.ca/dns/dkim/1",
+      "method": "GET",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "blockchain-api.x402-chain-tools.workers.dev",
+      "url": "https://blockchain-api.x402-chain-tools.workers.dev/chain/block",
+      "method": "POST",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.x402-hosting.com",
+      "url": "https://api.x402-hosting.com/v1/projects/",
+      "method": "POST",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 400,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "x402.dtelecom.org",
+      "url": "https://x402.dtelecom.org/v1/credits/purchase",
+      "method": "POST",
+      "priceUsd": 5,
+      "priceText": "$5.00",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 400,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "bluesky.use.x402atlas.com",
+      "url": "https://bluesky.use.x402atlas.com/posts/by-account",
+      "method": "POST",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "agdata.shveik.dev",
+      "url": "https://agdata.shveik.dev/x402/unblock",
+      "method": "POST",
+      "priceUsd": 0.01655,
+      "priceText": "$0.01655",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "world-clock-cungkring.jefriardi-88.workers.dev",
+      "url": "https://world-clock-cungkring.jefriardi-88.workers.dev/now",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "reference-data-api.onrender.com",
+      "url": "https://reference-data-api.onrender.com/v1/bic",
+      "method": "GET",
+      "priceUsd": 0.0225,
+      "priceText": "$0.0225",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "workspace-x402-paywall.onrender.com",
+      "url": "https://workspace-x402-paywall.onrender.com/predict/spread",
+      "method": "GET",
+      "priceUsd": 0.005,
+      "priceText": "$0.005",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "openapi.aisa.one",
+      "url": "https://openapi.aisa.one/resource",
+      "method": "GET",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 403,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "cbs.thesoulnetwork.eu",
+      "url": "https://cbs.thesoulnetwork.eu/cbs/housing-snapshot",
+      "method": "GET",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.wickedapi.com",
+      "url": "https://api.wickedapi.com/v1/basis",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "orbitwren.cybermaxtools.com",
+      "url": "https://orbitwren.cybermaxtools.com/x402/api/next",
+      "method": "GET",
+      "priceUsd": 0.003,
+      "priceText": "$0.003",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "vaaya.ai",
+      "url": "https://vaaya.ai/api/run/agentmail/send",
+      "method": "POST",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "commerce-south.halowerk.com",
+      "url": "https://commerce-south.halowerk.com/v1/cy/adr-information",
+      "method": "POST",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "mr-river9.makar52nn2016.workers.dev",
+      "url": "https://mr-river9.makar52nn2016.workers.dev/api/crypto-price",
+      "method": "GET",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "anomaly.forgemesh.io",
+      "url": "https://anomaly.forgemesh.io/api/depeg-monitor",
+      "method": "GET",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "x402-v2-mint-erc20-meta.vercel.app",
+      "url": "https://x402-v2-mint-erc20-meta.vercel.app/v1/erc20-meta",
+      "method": "POST",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "api.isitdownapi.com",
+      "url": "https://api.isitdownapi.com/v1/incidents",
+      "method": "GET",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "socrata-erieco.kopachelli.workers.dev",
+      "url": "https://socrata-erieco.kopachelli.workers.dev/v1/capital-budget",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "gbif.kopachelli.workers.dev",
+      "url": "https://gbif.kopachelli.workers.dev/v1/species/search",
+      "method": "GET",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    },
+    {
+      "host": "agents.chain.link",
+      "url": "https://agents.chain.link/v1/register",
+      "method": "POST",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "state": "live",
+      "stateLabel": "live",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      }
+    }
+  ],
+  "withheld": {
+    "stalePath": [
+      {
+        "host": "nhl-games.kopachelli.workers.dev",
+        "url": "https://nhl-games.kopachelli.workers.dev/v1/score/",
+        "method": "GET",
+        "priceUsd": 0.001,
+        "priceText": "$0.001",
+        "state": "stale-path",
+        "stateLabel": "stale path",
+        "reason": "host answers, listed path returns 404",
+        "probe": {
+          "pathStatus": 404,
+          "pathError": null,
+          "rootStatus": 200,
+          "rootError": null,
+          "readOn": "2026-12-05"
+        }
+      },
+      {
+        "host": "dbip.kopachelli.workers.dev",
+        "url": "https://dbip.kopachelli.workers.dev/v1/ip/",
+        "method": "GET",
+        "priceUsd": 0.001,
+        "priceText": "$0.001",
+        "state": "stale-path",
+        "stateLabel": "stale path",
+        "reason": "host answers, listed path returns 404",
+        "probe": {
+          "pathStatus": 404,
+          "pathError": null,
+          "rootStatus": 200,
+          "rootError": null,
+          "readOn": "2026-12-05"
+        }
+      },
+      {
+        "host": "x402-taskmgmt-poc.theliminalguy.workers.dev",
+        "url": "https://x402-taskmgmt-poc.theliminalguy.workers.dev/projects/",
+        "method": "GET",
+        "priceUsd": 0.009,
+        "priceText": "$0.009",
+        "state": "stale-path",
+        "stateLabel": "stale path",
+        "reason": "host answers, listed path returns 404",
+        "probe": {
+          "pathStatus": 404,
+          "pathError": null,
+          "rootStatus": 200,
+          "rootError": null,
+          "readOn": "2026-12-05"
+        }
+      },
+      {
+        "host": "intact.kopachelli.workers.dev",
+        "url": "https://intact.kopachelli.workers.dev/v1/interactions/",
+        "method": "GET",
+        "priceUsd": 0.001,
+        "priceText": "$0.001",
+        "state": "stale-path",
+        "stateLabel": "stale path",
+        "reason": "host answers, listed path returns 404",
+        "probe": {
+          "pathStatus": 404,
+          "pathError": null,
+          "rootStatus": 200,
+          "rootError": null,
+          "readOn": "2026-12-05"
+        }
+      }
+    ],
+    "deadHost": [
+      {
+        "host": "genadd.riftwood.workers.dev",
+        "url": "https://genadd.riftwood.workers.dev/opportunities",
+        "method": "GET",
+        "priceUsd": 0.09,
+        "priceText": "$0.09",
+        "state": "dead-host",
+        "stateLabel": "dead host",
+        "reason": "listed path and host root both return 404",
+        "probe": {
+          "pathStatus": 404,
+          "pathError": null,
+          "rootStatus": 404,
+          "rootError": null,
+          "readOn": "2026-12-05"
+        }
+      },
+      {
+        "host": "x402-api-production-266e.up.railway.app",
+        "url": "https://x402-api-production-266e.up.railway.app/v1/calls",
+        "method": "POST",
+        "priceUsd": 0.1,
+        "priceText": "$0.10",
+        "state": "dead-host",
+        "stateLabel": "dead host",
+        "reason": "listed path and host root both return 404",
+        "probe": {
+          "pathStatus": 404,
+          "pathError": null,
+          "rootStatus": 404,
+          "rootError": null,
+          "readOn": "2026-12-05"
+        }
+      },
+      {
+        "host": "infinite-flux2.bot.stream",
+        "url": "https://infinite-flux2.bot.stream/api/tip/1",
+        "method": "POST",
+        "priceUsd": 0.01,
+        "priceText": "$0.01",
+        "state": "dead-host",
+        "stateLabel": "dead host",
+        "reason": "listed path and host root both return 404",
+        "probe": {
+          "pathStatus": 404,
+          "pathError": null,
+          "rootStatus": 404,
+          "rootError": null,
+          "readOn": "2026-12-05"
+        }
+      },
+      {
+        "host": "encoding.openverbs.com",
+        "url": "https://encoding.openverbs.com/v1/normalize",
+        "method": "POST",
+        "priceUsd": 0.002,
+        "priceText": "$0.002",
+        "state": "dead-host",
+        "stateLabel": "dead host",
+        "reason": "nothing answered (DNS, connect failure or timeout)",
+        "probe": {
+          "pathStatus": null,
+          "pathError": "no HTTP response (curl timeout)",
+          "rootStatus": null,
+          "rootError": null,
+          "readOn": "2026-12-05"
+        }
+      }
+    ]
+  },
+  "operators": [
+    {
+      "publisher": "kopachelli.workers.dev",
+      "stalePathHosts": [
+        "dbip.kopachelli.workers.dev",
+        "intact.kopachelli.workers.dev",
+        "nhl-games.kopachelli.workers.dev"
+      ],
+      "stalePathCount": 3,
+      "pageChallengeDisagreement": {
+        "pageUsd": 0.001,
+        "challengeUsd": 0.005,
+        "hosts": 4,
+        "source": "R130",
+        "note": "four pages understate the challenge five-fold; the challenge is the authority, the page is marked wrong"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "index": 0,
+      "host": "api.speechischeap.com",
+      "page": "https://logicnodes.io/observatory/p/api.speechischeap.com",
+      "method": "POST",
+      "url": "https://api.speechischeap.com/v2/x402/jobs/",
+      "pagePath": "/v2/x402/jobs/",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 1,
+      "host": "sweeper-public.sweeperdata.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/sweeper-public.sweeperdata.workers.dev",
+      "method": "GET",
+      "url": "https://sweeper-public.sweeperdata.workers.dev/v1/data/tx-costs",
+      "pagePath": "/v1/data/tx-costs",
+      "pagePriceUsd": 0.0043,
+      "pagePriceText": "$0.0043",
+      "probe": {
+        "pathStatus": 503,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 2,
+      "host": "randomfactsx402.vercel.app",
+      "page": "https://logicnodes.io/observatory/p/randomfactsx402.vercel.app",
+      "method": "GET",
+      "url": "https://randomfactsx402.vercel.app/api/random-fact",
+      "pagePath": "/api/random-fact",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 3,
+      "host": "api.awesomefee.com",
+      "page": "https://logicnodes.io/observatory/p/api.awesomefee.com",
+      "method": "POST",
+      "url": "https://api.awesomefee.com/x402/v1/tron/bandwidth",
+      "pagePath": "/x402/v1/tron/bandwidth",
+      "pagePriceUsd": 0.165603,
+      "pagePriceText": "$0.165603",
+      "probe": {
+        "pathStatus": 400,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 4,
+      "host": "api.paywallwatch.com",
+      "page": "https://logicnodes.io/observatory/p/api.paywallwatch.com",
+      "method": "GET",
+      "url": "https://api.paywallwatch.com/v1/email/verify",
+      "pagePath": "/v1/email/verify",
+      "pagePriceUsd": 0.003,
+      "pagePriceText": "$0.003",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 5,
+      "host": "intel.twzrd.xyz",
+      "page": "https://logicnodes.io/observatory/p/intel.twzrd.xyz",
+      "method": "GET",
+      "url": "https://intel.twzrd.xyz/v1/intel/quick/",
+      "pagePath": "/v1/intel/quick/",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 400,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 6,
+      "host": "apexseo-geo-mcp.vercel.app",
+      "page": "https://logicnodes.io/observatory/p/apexseo-geo-mcp.vercel.app",
+      "method": "POST",
+      "url": "https://apexseo-geo-mcp.vercel.app/api/audit/crawlers",
+      "pagePath": "/api/audit/crawlers",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 7,
+      "host": "trademypage.com",
+      "page": "https://logicnodes.io/observatory/p/trademypage.com",
+      "method": "GET",
+      "url": "https://trademypage.com/check.php",
+      "pagePath": "/check.php",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 8,
+      "host": "rest.coincap.io",
+      "page": "https://logicnodes.io/observatory/p/rest.coincap.io",
+      "method": "GET",
+      "url": "https://rest.coincap.io/v3/agentFriendly/full_assets_by_slug",
+      "pagePath": "/v3/agentFriendly/full_assets_by_slug",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 9,
+      "host": "api.proxyllm.ai",
+      "page": "https://logicnodes.io/observatory/p/api.proxyllm.ai",
+      "method": "POST",
+      "url": "https://api.proxyllm.ai/x402/llm-cost-scout",
+      "pagePath": "/x402/llm-cost-scout",
+      "pagePriceUsd": 0.005,
+      "pagePriceText": "$0.005",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 10,
+      "host": "genadd.riftwood.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/genadd.riftwood.workers.dev",
+      "method": "GET",
+      "url": "https://genadd.riftwood.workers.dev/opportunities",
+      "pagePath": "/opportunities",
+      "pagePriceUsd": 0.09,
+      "pagePriceText": "$0.09",
+      "probe": {
+        "pathStatus": 404,
+        "pathError": null,
+        "rootStatus": 404,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "dead-host",
+      "stateLabel": "dead host"
+    },
+    {
+      "index": 11,
+      "host": "natur.halowerk.com",
+      "page": "https://logicnodes.io/observatory/p/natur.halowerk.com",
+      "method": "POST",
+      "url": "https://natur.halowerk.com/v1/earthquake-brief",
+      "pagePath": "/v1/earthquake-brief",
+      "pagePriceUsd": 0.004,
+      "pagePriceText": "$0.004",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 12,
+      "host": "houjin.agentic-jp.com",
+      "page": "https://logicnodes.io/observatory/p/houjin.agentic-jp.com",
+      "method": "GET",
+      "url": "https://houjin.agentic-jp.com/stats",
+      "pagePath": "/stats",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 13,
+      "host": "standortdossier.halowerk.com",
+      "page": "https://logicnodes.io/observatory/p/standortdossier.halowerk.com",
+      "method": "POST",
+      "url": "https://standortdossier.halowerk.com/v1/dossier-arable-crops-balanced",
+      "pagePath": "/v1/dossier-arable-crops-balanced",
+      "pagePriceUsd": 0.012,
+      "pagePriceText": "$0.012",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 14,
+      "host": "api.chaink9.com",
+      "page": "https://logicnodes.io/observatory/p/api.chaink9.com",
+      "method": "GET",
+      "url": "https://api.chaink9.com/feed",
+      "pagePath": "/feed",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 15,
+      "host": "mortgage-amortization.underscoredone.com",
+      "page": "https://logicnodes.io/observatory/p/mortgage-amortization.underscoredone.com",
+      "method": "POST",
+      "url": "https://mortgage-amortization.underscoredone.com/calculate",
+      "pagePath": "/calculate",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 16,
+      "host": "trader.rigoblock.com",
+      "page": "https://logicnodes.io/observatory/p/trader.rigoblock.com",
+      "method": "GET",
+      "url": "https://trader.rigoblock.com/api/quote",
+      "pagePath": "/api/quote",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 17,
+      "host": "api.ironflow.sh",
+      "page": "https://logicnodes.io/observatory/p/api.ironflow.sh",
+      "method": "GET",
+      "url": "https://api.ironflow.sh/x402/v1/markets/snapshot",
+      "pagePath": "/x402/v1/markets/snapshot",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 18,
+      "host": "imagcon.app",
+      "page": "https://logicnodes.io/observatory/p/imagcon.app",
+      "method": "POST",
+      "url": "https://imagcon.app/routes/x402/check-icon",
+      "pagePath": "/routes/x402/check-icon",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 19,
+      "host": "cve-intel-72343955726.us-central1.run.app",
+      "page": "https://logicnodes.io/observatory/p/cve-intel-72343955726.us-central1.run.app",
+      "method": "GET",
+      "url": "https://cve-intel-72343955726.us-central1.run.app/v1/cve-intel",
+      "pagePath": "/v1/cve-intel",
+      "pagePriceUsd": 0,
+      "pagePriceText": "$0.00",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 20,
+      "host": "www.wimp911.com",
+      "page": "https://logicnodes.io/observatory/p/www.wimp911.com",
+      "method": "POST",
+      "url": "https://www.wimp911.com/api/x402/customs",
+      "pagePath": "/api/x402/customs",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 21,
+      "host": "subnano.me",
+      "page": "https://logicnodes.io/observatory/p/subnano.me",
+      "method": "GET",
+      "url": "https://subnano.me/api/posts/",
+      "pagePath": "/api/posts/",
+      "pagePriceUsd": 0.56,
+      "pagePriceText": "$0.56",
+      "probe": {
+        "pathStatus": 200,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 22,
+      "host": "nhl-games.kopachelli.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/nhl-games.kopachelli.workers.dev",
+      "method": "GET",
+      "url": "https://nhl-games.kopachelli.workers.dev/v1/score/",
+      "pagePath": "/v1/score/",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 404,
+        "pathError": null,
+        "rootStatus": 200,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "stale-path",
+      "stateLabel": "stale path"
+    },
+    {
+      "index": 23,
+      "host": "content.lonestaroracle.xyz",
+      "page": "https://logicnodes.io/observatory/p/content.lonestaroracle.xyz",
+      "method": "POST",
+      "url": "https://content.lonestaroracle.xyz/repurpose",
+      "pagePath": "/repurpose",
+      "pagePriceUsd": 0.15,
+      "pagePriceText": "$0.15",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 24,
+      "host": "x402-api-production-266e.up.railway.app",
+      "page": "https://logicnodes.io/observatory/p/x402-api-production-266e.up.railway.app",
+      "method": "POST",
+      "url": "https://x402-api-production-266e.up.railway.app/v1/calls",
+      "pagePath": "/v1/calls",
+      "pagePriceUsd": 0.1,
+      "pagePriceText": "$0.10",
+      "probe": {
+        "pathStatus": 404,
+        "pathError": null,
+        "rootStatus": 404,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "dead-host",
+      "stateLabel": "dead host"
+    },
+    {
+      "index": 25,
+      "host": "opennow.kopachelli.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/opennow.kopachelli.workers.dev",
+      "method": "GET",
+      "url": "https://opennow.kopachelli.workers.dev/v1/open",
+      "pagePath": "/v1/open",
+      "pagePriceUsd": 0.005,
+      "pagePriceText": "$0.005",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 26,
+      "host": "agentpay.help",
+      "page": "https://logicnodes.io/observatory/p/agentpay.help",
+      "method": "POST",
+      "url": "https://agentpay.help/v1/eth-gas",
+      "pagePath": "/v1/eth-gas",
+      "pagePriceUsd": 0.003,
+      "pagePriceText": "$0.003",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 27,
+      "host": "settle.moneytools.dev",
+      "page": "https://logicnodes.io/observatory/p/settle.moneytools.dev",
+      "method": "POST",
+      "url": "https://settle.moneytools.dev/v1/spend/check",
+      "pagePath": "/v1/spend/check",
+      "pagePriceUsd": 0.005,
+      "pagePriceText": "$0.005",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 28,
+      "host": "freelancedesk-payments.obtranzat.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/freelancedesk-payments.obtranzat.workers.dev",
+      "method": "GET",
+      "url": "https://freelancedesk-payments.obtranzat.workers.dev/v1/bounties",
+      "pagePath": "/v1/bounties",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 29,
+      "host": "socrata-vahub.kopachelli.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/socrata-vahub.kopachelli.workers.dev",
+      "method": "GET",
+      "url": "https://socrata-vahub.kopachelli.workers.dev/v1/veteran-estimates",
+      "pagePath": "/v1/veteran-estimates",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 30,
+      "host": "miningincidents.org",
+      "page": "https://logicnodes.io/observatory/p/miningincidents.org",
+      "method": "GET",
+      "url": "https://miningincidents.org/api/x402/fatality/",
+      "pagePath": "/api/x402/fatality/",
+      "pagePriceUsd": 0.005,
+      "pagePriceText": "$0.005",
+      "probe": {
+        "pathStatus": 301,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 31,
+      "host": "agent-web-extract-api.akhabr09.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/agent-web-extract-api.akhabr09.workers.dev",
+      "method": "POST",
+      "url": "https://agent-web-extract-api.akhabr09.workers.dev/extract",
+      "pagePath": "/extract",
+      "pagePriceUsd": 0.005,
+      "pagePriceText": "$0.005",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 32,
+      "host": "spark.lonestaroracle.xyz",
+      "page": "https://logicnodes.io/observatory/p/spark.lonestaroracle.xyz",
+      "method": "GET",
+      "url": "https://spark.lonestaroracle.xyz/power",
+      "pagePath": "/power",
+      "pagePriceUsd": 0.05,
+      "pagePriceText": "$0.05",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 33,
+      "host": "pageverified.com",
+      "page": "https://logicnodes.io/observatory/p/pageverified.com",
+      "method": "POST",
+      "url": "https://pageverified.com/api/v1/x402/inspect",
+      "pagePath": "/api/v1/x402/inspect",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 34,
+      "host": "bild.halowerk.com",
+      "page": "https://logicnodes.io/observatory/p/bild.halowerk.com",
+      "method": "POST",
+      "url": "https://bild.halowerk.com/v1/girocode-generate",
+      "pagePath": "/v1/girocode-generate",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 35,
+      "host": "pharma.lonestaroracle.xyz",
+      "page": "https://logicnodes.io/observatory/p/pharma.lonestaroracle.xyz",
+      "method": "GET",
+      "url": "https://pharma.lonestaroracle.xyz/catalysts",
+      "pagePath": "/catalysts",
+      "pagePriceUsd": 0.05,
+      "pagePriceText": "$0.05",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 36,
+      "host": "docs-vs-live-checker.fmf-x402.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/docs-vs-live-checker.fmf-x402.workers.dev",
+      "method": "GET",
+      "url": "https://docs-vs-live-checker.fmf-x402.workers.dev/v1/docs-vs-live",
+      "pagePath": "/v1/docs-vs-live",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 37,
+      "host": "uk-business-check-x402.onrender.com",
+      "page": "https://logicnodes.io/observatory/p/uk-business-check-x402.onrender.com",
+      "method": "GET",
+      "url": "https://uk-business-check-x402.onrender.com/uk-company-search",
+      "pagePath": "/uk-company-search",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 38,
+      "host": "x402-v2-mint-itunes-search.vercel.app",
+      "page": "https://logicnodes.io/observatory/p/x402-v2-mint-itunes-search.vercel.app",
+      "method": "POST",
+      "url": "https://x402-v2-mint-itunes-search.vercel.app/v1/itunes-search",
+      "pagePath": "/v1/itunes-search",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 39,
+      "host": "dbip.kopachelli.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/dbip.kopachelli.workers.dev",
+      "method": "GET",
+      "url": "https://dbip.kopachelli.workers.dev/v1/ip/",
+      "pagePath": "/v1/ip/",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 404,
+        "pathError": null,
+        "rootStatus": 200,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "stale-path",
+      "stateLabel": "stale path"
+    },
+    {
+      "index": 40,
+      "host": "x402-taskmgmt-poc.theliminalguy.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/x402-taskmgmt-poc.theliminalguy.workers.dev",
+      "method": "GET",
+      "url": "https://x402-taskmgmt-poc.theliminalguy.workers.dev/projects/",
+      "pagePath": "/projects/",
+      "pagePriceUsd": 0.009,
+      "pagePriceText": "$0.009",
+      "probe": {
+        "pathStatus": 404,
+        "pathError": null,
+        "rootStatus": 200,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "stale-path",
+      "stateLabel": "stale path"
+    },
+    {
+      "index": 41,
+      "host": "solana-wallet-intel.falcon-sol.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/solana-wallet-intel.falcon-sol.workers.dev",
+      "method": "GET",
+      "url": "https://solana-wallet-intel.falcon-sol.workers.dev/wallet/quick",
+      "pagePath": "/wallet/quick",
+      "pagePriceUsd": 0.003,
+      "pagePriceText": "$0.003",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 42,
+      "host": "api.aestheticdata.io",
+      "page": "https://logicnodes.io/observatory/p/api.aestheticdata.io",
+      "method": "GET",
+      "url": "https://api.aestheticdata.io/x402/brands",
+      "pagePath": "/x402/brands",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 43,
+      "host": "solana-escrow-lookup-86kz.basic-toast-1946.chatgpt.site",
+      "page": "https://logicnodes.io/observatory/p/solana-escrow-lookup-86kz.basic-toast-1946.chatgpt.site",
+      "method": "GET",
+      "url": "https://solana-escrow-lookup-86kz.basic-toast-1946.chatgpt.site/api/x402",
+      "pagePath": "/api/x402",
+      "pagePriceUsd": 0.05,
+      "pagePriceText": "$0.05",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 44,
+      "host": "x402-seller-pmlm.onrender.com",
+      "page": "https://logicnodes.io/observatory/p/x402-seller-pmlm.onrender.com",
+      "method": "GET",
+      "url": "https://x402-seller-pmlm.onrender.com/gas",
+      "pagePath": "/gas",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 45,
+      "host": "preauth-terminal.onrender.com",
+      "page": "https://logicnodes.io/observatory/p/preauth-terminal.onrender.com",
+      "method": "GET",
+      "url": "https://preauth-terminal.onrender.com/api/x402/v1/risk",
+      "pagePath": "/api/x402/v1/risk",
+      "pagePriceUsd": 0.02,
+      "pagePriceText": "$0.02",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 46,
+      "host": "infinite-flux2.bot.stream",
+      "page": "https://logicnodes.io/observatory/p/infinite-flux2.bot.stream",
+      "method": "POST",
+      "url": "https://infinite-flux2.bot.stream/api/tip/1",
+      "pagePath": "/api/tip/1",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 404,
+        "pathError": null,
+        "rootStatus": 404,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "dead-host",
+      "stateLabel": "dead host"
+    },
+    {
+      "index": 47,
+      "host": "x402-v2-mint-token-count.vercel.app",
+      "page": "https://logicnodes.io/observatory/p/x402-v2-mint-token-count.vercel.app",
+      "method": "POST",
+      "url": "https://x402-v2-mint-token-count.vercel.app/v1/token-count",
+      "pagePath": "/v1/token-count",
+      "pagePriceUsd": 0.004,
+      "pagePriceText": "$0.004",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 48,
+      "host": "geodns.iwsolutions.ca",
+      "page": "https://logicnodes.io/observatory/p/geodns.iwsolutions.ca",
+      "method": "POST",
+      "url": "https://geodns.iwsolutions.ca/api/resolve",
+      "pagePath": "/api/resolve",
+      "pagePriceUsd": 0.005,
+      "pagePriceText": "$0.005",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 49,
+      "host": "intact.kopachelli.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/intact.kopachelli.workers.dev",
+      "method": "GET",
+      "url": "https://intact.kopachelli.workers.dev/v1/interactions/",
+      "pagePath": "/v1/interactions/",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 404,
+        "pathError": null,
+        "rootStatus": 200,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "stale-path",
+      "stateLabel": "stale path"
+    },
+    {
+      "index": 50,
+      "host": "api.builtwith.com",
+      "page": "https://logicnodes.io/observatory/p/api.builtwith.com",
+      "method": "GET",
+      "url": "https://api.builtwith.com/agent/domain",
+      "pagePath": "/agent/domain",
+      "pagePriceUsd": 0.0495,
+      "pagePriceText": "$0.0495",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 51,
+      "host": "api.idphantom.com",
+      "page": "https://logicnodes.io/observatory/p/api.idphantom.com",
+      "method": "POST",
+      "url": "https://api.idphantom.com/verify",
+      "pagePath": "/verify",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 52,
+      "host": "depth.genexxis.com",
+      "page": "https://logicnodes.io/observatory/p/depth.genexxis.com",
+      "method": "GET",
+      "url": "https://depth.genexxis.com/kimchi",
+      "pagePath": "/kimchi",
+      "pagePriceUsd": 0.003,
+      "pagePriceText": "$0.003",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 53,
+      "host": "email-check.restockalarm.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/email-check.restockalarm.workers.dev",
+      "method": "GET",
+      "url": "https://email-check.restockalarm.workers.dev/v1/check",
+      "pagePath": "/v1/check",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 54,
+      "host": "sml-token-verdict-pro.onrender.com",
+      "page": "https://logicnodes.io/observatory/p/sml-token-verdict-pro.onrender.com",
+      "method": "POST",
+      "url": "https://sml-token-verdict-pro.onrender.com/v1/route",
+      "pagePath": "/v1/route",
+      "pagePriceUsd": 0.005,
+      "pagePriceText": "$0.005",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 55,
+      "host": "tools.landingen24h.com",
+      "page": "https://logicnodes.io/observatory/p/tools.landingen24h.com",
+      "method": "GET",
+      "url": "https://tools.landingen24h.com/web/read",
+      "pagePath": "/web/read",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 56,
+      "host": "tikhub.x402.stage.paywithlocus.com",
+      "page": "https://logicnodes.io/observatory/p/tikhub.x402.stage.paywithlocus.com",
+      "method": "POST",
+      "url": "https://tikhub.x402.stage.paywithlocus.com/tikhub/reddit-search",
+      "pagePath": "/tikhub/reddit-search",
+      "pagePriceUsd": 0.004,
+      "pagePriceText": "$0.004",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 57,
+      "host": "dns.intel.rallylive.ca",
+      "page": "https://logicnodes.io/observatory/p/dns.intel.rallylive.ca",
+      "method": "GET",
+      "url": "https://dns.intel.rallylive.ca/dns/dkim/1",
+      "pagePath": "/dns/dkim/1",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 58,
+      "host": "blockchain-api.x402-chain-tools.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/blockchain-api.x402-chain-tools.workers.dev",
+      "method": "POST",
+      "url": "https://blockchain-api.x402-chain-tools.workers.dev/chain/block",
+      "pagePath": "/chain/block",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 59,
+      "host": "api.x402-hosting.com",
+      "page": "https://logicnodes.io/observatory/p/api.x402-hosting.com",
+      "method": "POST",
+      "url": "https://api.x402-hosting.com/v1/projects/",
+      "pagePath": "/v1/projects/",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 400,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 60,
+      "host": "x402.dtelecom.org",
+      "page": "https://logicnodes.io/observatory/p/x402.dtelecom.org",
+      "method": "POST",
+      "url": "https://x402.dtelecom.org/v1/credits/purchase",
+      "pagePath": "/v1/credits/purchase",
+      "pagePriceUsd": 5,
+      "pagePriceText": "$5.00",
+      "probe": {
+        "pathStatus": 400,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 61,
+      "host": "bluesky.use.x402atlas.com",
+      "page": "https://logicnodes.io/observatory/p/bluesky.use.x402atlas.com",
+      "method": "POST",
+      "url": "https://bluesky.use.x402atlas.com/posts/by-account",
+      "pagePath": "/posts/by-account",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 62,
+      "host": "agdata.shveik.dev",
+      "page": "https://logicnodes.io/observatory/p/agdata.shveik.dev",
+      "method": "POST",
+      "url": "https://agdata.shveik.dev/x402/unblock",
+      "pagePath": "/x402/unblock",
+      "pagePriceUsd": 0.01655,
+      "pagePriceText": "$0.01655",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 63,
+      "host": "world-clock-cungkring.jefriardi-88.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/world-clock-cungkring.jefriardi-88.workers.dev",
+      "method": "GET",
+      "url": "https://world-clock-cungkring.jefriardi-88.workers.dev/now",
+      "pagePath": "/now",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 64,
+      "host": "reference-data-api.onrender.com",
+      "page": "https://logicnodes.io/observatory/p/reference-data-api.onrender.com",
+      "method": "GET",
+      "url": "https://reference-data-api.onrender.com/v1/bic",
+      "pagePath": "/v1/bic",
+      "pagePriceUsd": 0.0225,
+      "pagePriceText": "$0.0225",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 65,
+      "host": "workspace-x402-paywall.onrender.com",
+      "page": "https://logicnodes.io/observatory/p/workspace-x402-paywall.onrender.com",
+      "method": "GET",
+      "url": "https://workspace-x402-paywall.onrender.com/predict/spread",
+      "pagePath": "/predict/spread",
+      "pagePriceUsd": 0.005,
+      "pagePriceText": "$0.005",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 66,
+      "host": "openapi.aisa.one",
+      "page": "https://logicnodes.io/observatory/p/openapi.aisa.one",
+      "method": "GET",
+      "url": "https://openapi.aisa.one/resource",
+      "pagePath": "/resource",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 403,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 67,
+      "host": "cbs.thesoulnetwork.eu",
+      "page": "https://logicnodes.io/observatory/p/cbs.thesoulnetwork.eu",
+      "method": "GET",
+      "url": "https://cbs.thesoulnetwork.eu/cbs/housing-snapshot",
+      "pagePath": "/cbs/housing-snapshot",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 68,
+      "host": "api.wickedapi.com",
+      "page": "https://logicnodes.io/observatory/p/api.wickedapi.com",
+      "method": "GET",
+      "url": "https://api.wickedapi.com/v1/basis",
+      "pagePath": "/v1/basis",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 69,
+      "host": "orbitwren.cybermaxtools.com",
+      "page": "https://logicnodes.io/observatory/p/orbitwren.cybermaxtools.com",
+      "method": "GET",
+      "url": "https://orbitwren.cybermaxtools.com/x402/api/next",
+      "pagePath": "/x402/api/next",
+      "pagePriceUsd": 0.003,
+      "pagePriceText": "$0.003",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 70,
+      "host": "vaaya.ai",
+      "page": "https://logicnodes.io/observatory/p/vaaya.ai",
+      "method": "POST",
+      "url": "https://vaaya.ai/api/run/agentmail/send",
+      "pagePath": "/api/run/agentmail/send",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 71,
+      "host": "commerce-south.halowerk.com",
+      "page": "https://logicnodes.io/observatory/p/commerce-south.halowerk.com",
+      "method": "POST",
+      "url": "https://commerce-south.halowerk.com/v1/cy/adr-information",
+      "pagePath": "/v1/cy/adr-information",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 72,
+      "host": "mr-river9.makar52nn2016.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/mr-river9.makar52nn2016.workers.dev",
+      "method": "GET",
+      "url": "https://mr-river9.makar52nn2016.workers.dev/api/crypto-price",
+      "pagePath": "/api/crypto-price",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 73,
+      "host": "anomaly.forgemesh.io",
+      "page": "https://logicnodes.io/observatory/p/anomaly.forgemesh.io",
+      "method": "GET",
+      "url": "https://anomaly.forgemesh.io/api/depeg-monitor",
+      "pagePath": "/api/depeg-monitor",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 74,
+      "host": "x402-v2-mint-erc20-meta.vercel.app",
+      "page": "https://logicnodes.io/observatory/p/x402-v2-mint-erc20-meta.vercel.app",
+      "method": "POST",
+      "url": "https://x402-v2-mint-erc20-meta.vercel.app/v1/erc20-meta",
+      "pagePath": "/v1/erc20-meta",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 75,
+      "host": "api.isitdownapi.com",
+      "page": "https://logicnodes.io/observatory/p/api.isitdownapi.com",
+      "method": "GET",
+      "url": "https://api.isitdownapi.com/v1/incidents",
+      "pagePath": "/v1/incidents",
+      "pagePriceUsd": 0.01,
+      "pagePriceText": "$0.01",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 76,
+      "host": "socrata-erieco.kopachelli.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/socrata-erieco.kopachelli.workers.dev",
+      "method": "GET",
+      "url": "https://socrata-erieco.kopachelli.workers.dev/v1/capital-budget",
+      "pagePath": "/v1/capital-budget",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 77,
+      "host": "gbif.kopachelli.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/gbif.kopachelli.workers.dev",
+      "method": "GET",
+      "url": "https://gbif.kopachelli.workers.dev/v1/species/search",
+      "pagePath": "/v1/species/search",
+      "pagePriceUsd": 0.001,
+      "pagePriceText": "$0.001",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    },
+    {
+      "index": 78,
+      "host": "encoding.openverbs.com",
+      "page": "https://logicnodes.io/observatory/p/encoding.openverbs.com",
+      "method": "POST",
+      "url": "https://encoding.openverbs.com/v1/normalize",
+      "pagePath": "/v1/normalize",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": null,
+        "pathError": "no HTTP response (curl timeout)",
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "dead-host",
+      "stateLabel": "dead host"
+    },
+    {
+      "index": 79,
+      "host": "agents.chain.link",
+      "page": "https://logicnodes.io/observatory/p/agents.chain.link",
+      "method": "POST",
+      "url": "https://agents.chain.link/v1/register",
+      "pagePath": "/v1/register",
+      "pagePriceUsd": 0.002,
+      "pagePriceText": "$0.002",
+      "probe": {
+        "pathStatus": 402,
+        "pathError": null,
+        "rootStatus": null,
+        "rootError": null,
+        "readOn": "2026-12-05"
+      },
+      "state": "live",
+      "stateLabel": "live"
+    }
+  ]
+}
