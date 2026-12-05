@@ -1,6 +1,6 @@
 {
   "schema": "paystage-market-chain-split/v1",
-  "generatedAt": "2026-12-05T01:31:31.087Z",
+  "generatedAt": "2026-12-05T01:32:06.154Z",
   "source": {
     "marketSeries": "docs/state/market-series.jsonl",
     "observatory": "https://logicnodes.io/v1/observatory/providers",
@@ -73,6 +73,7 @@
         "sharedAddressIncomeUsd": 2560.724695,
         "noChainIncomeUsd": 0,
         "shareOfIncomeCounted": 0.384589,
+        "attributionBasis": "the seller's only advertised chain in the observatory capture; not an on-chain settlement count",
         "notMeasuredLabel": "not measured"
       },
       "chains": [
@@ -1999,6 +2000,7 @@
       "sharedAddressIncomeUsd": 2560.724695,
       "noChainIncomeUsd": 0,
       "shareOfIncomeCounted": 0.384589,
+      "attributionBasis": "the seller's only advertised chain in the observatory capture; not an on-chain settlement count",
       "notMeasuredLabel": "not measured"
     },
     "chains": [

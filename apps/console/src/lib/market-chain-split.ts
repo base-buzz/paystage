@@ -81,6 +81,7 @@ export type ChainSplitWeek = {
     sharedAddressIncomeUsd: number;
     noChainIncomeUsd: number;
     shareOfIncomeCounted: number | null;
+    attributionBasis: string;
     notMeasuredLabel: string;
   };
   chains: ChainSplitChain[];

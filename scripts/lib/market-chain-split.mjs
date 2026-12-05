@@ -259,6 +259,8 @@ export function deriveWeekSplit({ capture, marketRow, captureMeta }) {
       sharedAddressIncomeUsd,
       noChainIncomeUsd,
       shareOfIncomeCounted: totalIncomeUsd > 0 ? round6(countedIncomeUsd / totalIncomeUsd) : null,
+      /** Attribution is by the only chain the capture advertises, not by a settlement log. */
+      attributionBasis: "the seller's only advertised chain in the observatory capture; not an on-chain settlement count",
       /** The sentence every surface must carry beside a chain it could not count. */
       notMeasuredLabel: "not measured",
     },

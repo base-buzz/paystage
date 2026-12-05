@@ -71,7 +71,8 @@ export default function ChainSplitPage() {
   const week = LATEST;
   const counted = week.split.countedIncomeUsd;
   const notMeasured = week.split.notMeasuredIncomeUsd;
-  const multiChain = week.split.multiChainIncomeUsd;
+  const countedChains = week.chains.filter((chain) => chain.countedSellers > 0).map((chain) => chain.chainName);
+  const countedLabel = countedChains.length === 1 ? `on ${countedChains[0]}` : `across ${countedChains.length} chains`;
 
   return (
     <main className="lp lp-shell chain-split-page">
@@ -79,7 +80,7 @@ export default function ChainSplitPage() {
         <header className="chain-split-hero">
           <p className="chain-split-eyebrow">Lab · #691 · the per-chain split, measured weekly</p>
           <h1>
-            {formatUsdWhole(counted)} counted on Base. {formatUsdWhole(notMeasured)} is not measured.
+            {formatUsdWhole(counted)} counted {countedLabel}. {formatUsdWhole(notMeasured)} is not measured.
           </h1>
           <p className="mesh-lede mesh-lede--hero">
             The top 50 sellers by observatory income account for {formatUsdWhole(week.market.top50IncomeUsd)} in the
@@ -127,7 +128,7 @@ export default function ChainSplitPage() {
                   <th>Chain</th>
                   <th className="chain-split-num">Top-50 sellers listing it</th>
                   <th className="chain-split-num">Counted sellers</th>
-                  <th className="chain-split-num">Counted income</th>
+                  <th className="chain-split-num">Attributable income</th>
                   <th className="chain-split-num">Share of counted</th>
                   <th className="chain-split-num">Not measured sellers</th>
                 </tr>
@@ -155,9 +156,10 @@ export default function ChainSplitPage() {
           <p className="chain-split-note">
             Every chain except Base reads <strong>not measured</strong>, not a zero. The capture lists those chains on
             multi-chain sellers but publishes one income figure for the seller across all of them; splitting it would be
-            an allocation, not a measurement. The R60 six-hour sample is why this page does not spread the remainder
-            evenly: it found the money mostly off Base, so a Base-only count is a floor on Base, not a ceiling on the
-            market.
+            an allocation, not a measurement. <strong>Attribution is by advertised chain, not by a settlement log:</strong>{" "}
+            a seller that advertises one chain is counted there, which is what the capture can support, not proof that no
+            transfer arrived elsewhere. The R60 six-hour sample is why this page does not spread the remainder evenly: it
+            found the money mostly off Base, so a Base-only count is a floor on Base, not a ceiling on the market.
           </p>
         </section>
 

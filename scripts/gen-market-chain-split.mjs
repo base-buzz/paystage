@@ -22,6 +22,7 @@
  *   node scripts/gen-market-chain-split.mjs            # append new weeks + refresh the JSON projection
  *   node scripts/gen-market-chain-split.mjs --check    # fail when committed bytes no longer re-derive
  *   node scripts/gen-market-chain-split.mjs --rebuild  # rewrite the whole series (pre-commit only)
+ *   node scripts/gen-market-chain-split.mjs --state-dir <dir>  # use another ops state directory
  *
  * Exit 0 in step · 10 out of step / append-only refused · 2 an input is unreadable.
  */
@@ -34,11 +35,13 @@ import { fileURLToPath } from "node:url";
 import { deriveWeekSplit, isoWeek, rowProblems, SCHEMA } from "./lib/market-chain-split.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const OPS_STATE = process.env.PAYSTAGE_OPS_STATE || "/work/ops/docs/state";
+const args = process.argv.slice(2);
+const stateFlag = args.indexOf("--state-dir");
+const OPS_STATE = stateFlag >= 0 ? resolve(args[stateFlag + 1]) : "/work/ops/docs/state";
 const SERIES_JSONL = join(ROOT, "apps/console/src/lib/market-chain-split.generated.jsonl");
 const SERIES_JSON = join(ROOT, "apps/console/src/lib/market-chain-split.generated.json");
-const CHECK = process.argv.includes("--check");
-const REBUILD = process.argv.includes("--rebuild");
+const CHECK = args.includes("--check");
+const REBUILD = args.includes("--rebuild");
 const MARKET_SERIES = join(OPS_STATE, "market-series.jsonl");
 const SNAPSHOT_DIR = join(OPS_STATE, "market-snapshots");
 
