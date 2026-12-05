@@ -1,0 +1,7 @@
+Year,Property ID,LastName,FirstName,MI,Address 1,Address 2,City,State,Zip,Amount,Property Type,Holder,Submitted Date
+2024,1,SMITH,JOHN,A,1 Main,,Madison,WI,53703,$100.00,Cash,Holder A,2024-01-01
+2024,2,SMITH,JOHN,A,1 Main,,Madison,WI,53703,$300.00,Cash,Holder A,2024-01-01
+2023,3,DOE,JANE,,2 Oak,,Milwaukee,WI,53202,$50.00,Cash,Holder B,2023-01-01
+2023,4,DOE,JANE,,9 Elm,,Milwaukee,WI,53202,"$1,050.50",Cash,Holder B,2023-01-01
+2022,5,ROE,RICHARD,,3 Pine,,Green Bay,WI,54301,not an amount,Cash,Holder C,2022-01-01
+2022,6,PUBLIC,JOHN,Q,4 Ash,,Kenosha,WI,53140,"$1,595.00",Cash,Holder D,2022-01-01

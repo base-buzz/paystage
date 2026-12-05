@@ -1,0 +1,301 @@
+/**
+ * Derivation for #721 — the unclaimed hit rate's provenance, one figure, one state, one file, one date at a time.
+ *
+ * Two measurements exist and they are not interchangeable:
+ *
+ *  - **Wisconsin** (R69, read 2026-12-03) counts owner-level records in the state's published `HeirFinderCD.xlsx`:
+ *    595,677 distinct owners in 774,221 rows, a $270.89 median and a $1,595.00 p90. Its "hit rate" is those distinct
+ *    owners divided by a population of about 5.9 million — a share of residents, with an **approximate** denominator.
+ *  - **Oklahoma** (R704/R789, read 2026-12-05) screens 1,000 neutral names against the state's owner-level CSV and gets
+ *    638 matches (recall, 63.8%) and 16 plausible one-person matches out of 100 sampled (precision, 16.0%).
+ *
+ * Merging them into one "hit rate" would divide Wisconsin's owner count by Oklahoma's denominator. So every row this
+ * module produces carries its own `state`, `file` and `dateRead`, the percentages are **computed from their own counts**
+ * rather than stored, and `sourceProblems()` refuses a transcription whose quote does not contain the figure it claims to
+ * support. The page renders rows, never percentages.
+ */
+
+const RATE_LABEL = "hit rate";
+
+const money = (value, digits = Number.isInteger(value) ? 0 : 2) =>
+  value.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+
+const count = (value) => value.toLocaleString("en-US");
+
+/** One decimal place: the Wisconsin denominator is approximate and the Oklahoma interval is ±3 points, so a second
+ * decimal would claim precision neither measurement has. */
+const percent = (value) => `${(value * 100).toFixed(1)}%`;
+
+const digitsOf = (value) => String(value).replace(/[^0-9]/g, "");
+
+/** The quote must contain the figure, in the transcription's own formatting, or the figure is unsupported. */
+function quoteSupports(quote, value) {
+  if (typeof quote !== "string" || quote.length === 0) return false;
+  return digitsOf(quote).includes(digitsOf(value));
+}
+
+function requireField(object, field, problems, where) {
+  const value = object?.[field];
+  if (typeof value !== "string" || value.trim().length === 0) {
+    problems.push(`${where}.${field} is missing — every figure must name its ${field}`);
+  }
+  return value;
+}
+
+/**
+ * Structural checks on the committed transcription. Runs in the generator (`exit 2`) and in the guard. A missing state,
+ * file or date is not a formatting nit: it is the exact defect the row exists to prevent, so it is refused before any
+ * row can be derived.
+ */
+export function sourceProblems(source) {
+  const problems = [];
+  if (!source || typeof source !== "object") return ["the transcription is not an object"];
+  if (source.schema !== "paystage-hit-rate-provenance-source/v1") {
+    problems.push(`schema is ${JSON.stringify(source.schema)}, expected paystage-hit-rate-provenance-source/v1`);
+  }
+  if (source.row !== 721) problems.push(`row is ${JSON.stringify(source.row)}, expected 721`);
+
+  const reports = Array.isArray(source.reports) ? source.reports : [];
+  if (reports.length === 0) problems.push("no source reports are cited");
+  for (const report of reports) {
+    for (const field of ["id", "path", "date"]) requireField(report, field, problems, `reports[${report.id ?? "?"}]`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(report.date ?? "")) problems.push(`report ${report.id} has no ISO date`);
+    if (!/^(?:\/work\/ops\/docs\/research\/r\d+-|docs\/research\/r\d+-)/.test(report.path ?? "")) {
+      problems.push(`report ${report.id} does not cite an r-numbered research note path`);
+    }
+  }
+  const reportIds = new Set(reports.map((report) => report.id));
+
+  if (source.pilot?.firstState !== "Wisconsin") {
+    problems.push(`pilot.firstState is ${JSON.stringify(source.pilot?.firstState)} — the pilot's first state is Wisconsin`);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(source.pilot?.filedOn ?? "")) problems.push("pilot.filedOn is not an ISO date");
+
+  const wi = source.wisconsin ?? {};
+  requireField(wi, "state", problems, "wisconsin");
+  requireField(wi, "file", problems, "wisconsin");
+  requireField(wi, "dateRead", problems, "wisconsin");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(wi.dateRead ?? "")) problems.push("wisconsin.dateRead is not an ISO date");
+  if (!reportIds.has(wi.report)) problems.push(`wisconsin.report ${JSON.stringify(wi.report)} is not a cited report`);
+  if (!Number.isInteger(wi.bytes) || wi.bytes <= 0) problems.push("wisconsin.bytes is not a positive integer");
+  if (!(wi.counts?.propertyRows > 0) || !(wi.counts?.distinctOwners > 0)) {
+    problems.push("wisconsin counts are missing — property rows and distinct owners are the numerators");
+  }
+  if (wi.counts?.distinctOwners > wi.counts?.propertyRows) {
+    problems.push("wisconsin distinct owners exceed property rows — one owner can hold many rows, never fewer");
+  }
+  if (!(wi.amountsUsd?.median > 0) || !(wi.amountsUsd?.p90 > 0)) problems.push("wisconsin amounts are missing");
+  if (wi.amountsUsd?.median > wi.amountsUsd?.p90) problems.push("wisconsin median exceeds p90");
+  if (!(wi.population?.value > 0)) problems.push("wisconsin.population is missing — the owner share has no denominator");
+  if (wi.population?.status !== "approximate") {
+    problems.push("wisconsin.population is not labelled approximate — that denominator was never verified");
+  }
+  const quotes = wi.quotes ?? {};
+  const quoted = [
+    ["file", wi.file, quotes.file],
+    ["bytes", wi.bytes, quotes.bytes],
+    ["propertyRows", wi.counts?.propertyRows, quotes.propertyRows],
+    ["distinctOwners", wi.counts?.distinctOwners, quotes.distinctOwners],
+    ["rowsWithAmount", wi.counts?.rowsWithAmount, quotes.rowsWithAmount],
+    ["totalAmountUsd", wi.counts?.totalAmountUsd, quotes.totalAmountUsd],
+    ["median", wi.amountsUsd?.median, quotes.median],
+    ["p90", wi.amountsUsd?.p90, quotes.p90],
+  ];
+  for (const [label, value, quote] of quoted) {
+    const supported = label === "file" ? typeof quote === "string" && quote.includes(value) : quoteSupports(quote, value);
+    if (!supported) {
+      problems.push(`wisconsin.quotes.${label} does not contain ${value} — the transcription is not supported by its quote`);
+    }
+  }
+  if (!quoteSupports(quotes.rate, wi.counts?.distinctOwners)) {
+    problems.push("wisconsin.quotes.rate does not contain the distinct-owner count");
+  }
+
+  const second = source.secondState ?? {};
+  if (!reportIds.has(second.report)) problems.push("secondState.report is not a cited report");
+  if (second.ownerLevelFiles !== 1) problems.push(`secondState.ownerLevelFiles is ${JSON.stringify(second.ownerLevelFiles)}, expected 1`);
+  if (!(second.portalsScanned > 0)) problems.push("secondState.portalsScanned is missing — the scan size is the basis");
+  if (!quoteSupports(second.quote, second.ownerLevelFiles)) {
+    problems.push("secondState.quote does not contain the owner-level file count");
+  }
+  if (!/measured in Wisconsin; unverified elsewhere/.test(second.sentenceQuote ?? "")) {
+    problems.push("secondState.sentenceQuote does not carry the verbatim 'measured in Wisconsin; unverified elsewhere' sentence");
+  }
+
+  const ok = source.oklahoma ?? {};
+  requireField(ok, "state", problems, "oklahoma");
+  requireField(ok, "file", problems, "oklahoma");
+  requireField(ok, "dateRead", problems, "oklahoma");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ok.dateRead ?? "")) problems.push("oklahoma.dateRead is not an ISO date");
+  if (!Array.isArray(ok.reports) || !ok.reports.every((id) => reportIds.has(id))) {
+    problems.push("oklahoma.reports names a report that is not cited");
+  }
+  requireField(ok, "artefact", problems, "oklahoma");
+  return problems;
+}
+
+/**
+ * Build the published rows from the transcription plus the committed Oklahoma artefact. Every rate is a division here,
+ * so a percentage typed into the page cannot survive: it is not in the data.
+ */
+export function deriveProvenance(source, oklahomaGenerated) {
+  const wi = source.wisconsin;
+  const counts = wi.counts;
+  const amounts = wi.amountsUsd;
+  const ok = source.oklahoma;
+  const okSource = oklahomaGenerated.source ?? {};
+  const okCounts = oklahomaGenerated.counts ?? {};
+  const okPrecision = oklahomaGenerated.precision?.counts ?? {};
+
+  if (okSource.fileName !== ok.file) {
+    throw new Error(
+      `the Oklahoma artefact names ${JSON.stringify(okSource.fileName)} but the transcription names ${JSON.stringify(ok.file)} — one file, one name`,
+    );
+  }
+  if (!Number.isInteger(okCounts.hits) || !Number.isInteger(okCounts.denominator) || okCounts.denominator <= 0) {
+    throw new Error("the Oklahoma artefact has no recall counts — a rate over zero names is undefined, not 0%");
+  }
+  if (!Number.isInteger(okPrecision.plausible) || !Number.isInteger(okPrecision.sampled) || okPrecision.sampled <= 0) {
+    throw new Error("the Oklahoma artefact has no precision counts — a rate over zero matches is undefined, not 0%");
+  }
+
+  const ownerShare = counts.distinctOwners / wi.population.value;
+
+  const rows = [
+    {
+      id: "wi-hit-rate",
+      figure: `${RATE_LABEL} — distinct owners as a share of residents (approximate denominator)`,
+      kind: "rate",
+      value: ownerShare,
+      valueDisplay: percent(ownerShare),
+      numerator: counts.distinctOwners,
+      denominator: wi.population.value,
+      state: wi.state,
+      file: wi.file,
+      dateRead: wi.dateRead,
+      dateReadBasis: "the date R69 was measured; the file itself carries no publication date in the note",
+      basis: `distinct owners ÷ Wisconsin population of about ${count(wi.population.value)}. ${wi.population.basis}`,
+      sourceId: wi.report,
+      quote: wi.quotes.rate,
+    },
+    {
+      id: "wi-distinct-owners",
+      figure: "distinct owners (last + first + ZIP) in the file",
+      kind: "count",
+      value: counts.distinctOwners,
+      valueDisplay: count(counts.distinctOwners),
+      state: wi.state,
+      file: wi.file,
+      dateRead: wi.dateRead,
+      basis: "counted by last name + first name + ZIP across the file's 14 sheets, each sheet mapped by its own header row",
+      sourceId: wi.report,
+      quote: wi.quotes.distinctOwners,
+    },
+    {
+      id: "wi-property-rows",
+      figure: "property rows in the file",
+      kind: "count",
+      value: counts.propertyRows,
+      valueDisplay: count(counts.propertyRows),
+      state: wi.state,
+      file: wi.file,
+      dateRead: wi.dateRead,
+      basis: "every data row in the file; one owner can hold several rows, which is why the owner count is smaller",
+      sourceId: wi.report,
+      quote: wi.quotes.propertyRows,
+    },
+    {
+      id: "wi-median",
+      figure: "median amount per property row",
+      kind: "money",
+      value: amounts.median,
+      valueDisplay: money(amounts.median, 2),
+      state: wi.state,
+      file: wi.file,
+      dateRead: wi.dateRead,
+      basis: `median over the ${count(counts.rowsWithAmount)} rows carrying a parseable amount`,
+      sourceId: wi.report,
+      quote: wi.quotes.median,
+    },
+    {
+      id: "wi-p90",
+      figure: "p90 amount per property row",
+      kind: "money",
+      value: amounts.p90,
+      valueDisplay: money(amounts.p90, 2),
+      state: wi.state,
+      file: wi.file,
+      dateRead: wi.dateRead,
+      basis: `p90 over the same ${count(counts.rowsWithAmount)} rows carrying a parseable amount`,
+      sourceId: wi.report,
+      quote: wi.quotes.p90,
+    },
+    {
+      id: "wi-total",
+      figure: "total amount held in the file",
+      kind: "money",
+      value: counts.totalAmountUsd,
+      valueDisplay: money(counts.totalAmountUsd),
+      state: wi.state,
+      file: wi.file,
+      dateRead: wi.dateRead,
+      basis: `sum of the ${count(counts.rowsWithAmount)} rows carrying a parseable amount`,
+      sourceId: wi.report,
+      quote: wi.quotes.totalAmountUsd,
+    },
+    {
+      id: "ok-recall",
+      figure: "name-match recall — names that matched at least one record",
+      kind: "rate",
+      value: okCounts.hits / okCounts.denominator,
+      valueDisplay: percent(okCounts.hits / okCounts.denominator),
+      numerator: okCounts.hits,
+      denominator: okCounts.denominator,
+      state: ok.state,
+      file: ok.file,
+      dateRead: ok.dateRead,
+      dateReadBasis: `the file was published ${ok.publishedDate}; the measurement was read on ${ok.dateRead}`,
+      basis: `${count(okCounts.hits)} of ${count(okCounts.denominator)} neutral names matched by last name + given-name initial. A common name returns a record for someone else, so this is an upper bound on finding the screened person — not the probability that a person owns property.`,
+      sourceId: "R704",
+      quote: null,
+    },
+    {
+      id: "ok-precision",
+      figure: "precision — matches that plausibly belong to one person",
+      kind: "rate",
+      value: okPrecision.plausible / okPrecision.sampled,
+      valueDisplay: percent(okPrecision.plausible / okPrecision.sampled),
+      numerator: okPrecision.plausible,
+      denominator: okPrecision.sampled,
+      state: ok.state,
+      file: ok.file,
+      dateRead: ok.dateRead,
+      dateReadBasis: `the file was published ${ok.publishedDate}; the measurement was read on ${ok.dateRead}`,
+      basis: `${count(okPrecision.plausible)} of ${count(okPrecision.sampled)} recalled names, sampled from the matches, carry the sampled full given name plus a usable city and street address. A different denominator and a different question from recall.`,
+      sourceId: "R789",
+      quote: null,
+    },
+  ];
+
+  return {
+    schema: "paystage-hit-rate-provenance/v1",
+    row: 721,
+    pilot: {
+      state: source.pilot.firstState,
+      first: true,
+      why: source.pilot.why,
+    },
+    unverifiedElsewhere: {
+      wisconsin: "measured in Wisconsin; unverified elsewhere",
+      oklahoma: "measured in Oklahoma; unverified elsewhere",
+      basis: `R82 scanned all ${count(source.secondState.portalsScanned)} state portals in the NAUPA directory and found ${count(source.secondState.ownerLevelFiles)} owner-level data file: ${source.wisconsin.state}'s. A rate from one state is not a national rate, and no page here presents it as one.`,
+    },
+    sources: source.reports.map((report) => ({ ...report })),
+    rows,
+  };
+}

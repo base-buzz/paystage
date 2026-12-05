@@ -4,6 +4,15 @@ import Link from "next/link";
 import observatory from "@/lib/market-observatory.generated.json";
 import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, priceLabel, underCentPercent, usdLabel } from "@/lib/provider-resources";
 import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices } from "@/lib/page-path-liveness";
+import {
+  ASSUMPTION_STATUS,
+  OKLAHOMA_UNVERIFIED_ELSEWHERE,
+  PILOT,
+  PROVENANCE_ROWS,
+  TWO_MEASUREMENTS,
+  UNVERIFIED_ELSEWHERE,
+  UNVERIFIED_ELSEWHERE_BASIS,
+} from "@/lib/hit-rate-provenance";
 
 /**
  * **The route lives at `/price-index` and `/index` 301s to it, because a folder named `index` breaks the App Router.**
@@ -52,6 +61,10 @@ const money = (value: number | null | undefined) =>
 const number = (value: number | null | undefined) => (value === null || value === undefined ? "—" : value.toLocaleString("en-US"));
 
 export default function PriceIndexPage() {
+  const row = (id: string) => PROVENANCE_ROWS.find((candidate) => candidate.id === id);
+  const wisconsin = row("wi-hit-rate");
+  const recall = row("ok-recall");
+  const precision = row("ok-precision");
   const latest = captures.at(-1) ?? null;
   const earliest = captures[0] ?? null;
   const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
@@ -180,6 +193,55 @@ export default function PriceIndexPage() {
           path themselves. On {PROVIDER_VERIFICATION.checkedOn}, {PROVIDER_VERIFICATION.matched} of{" "}
           {PROVIDER_VERIFICATION.checked} sampled paths were re-fetched and quoted the recorded amount; that check is separate
           from CI because the endpoints belong to other people.
+        </p>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-xl font-bold tracking-tight text-ink">The unclaimed hit rate, and the file and date behind every figure</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          The pilot starts in <strong>{PILOT.state}</strong>, which is the first and so far only state in the pilot:{" "}
+          {PILOT.why} That makes it a measurement, not a template — and every figure below names the state it was
+          measured in, the file it came from and the date it was read.
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              Each row is one figure with its own state, file and date. The percentages are computed from their own
+              numerator and denominator, never typed here.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">figure</th>
+                <th className="py-2 pr-4 font-normal">value · source file · date read</th>
+                <th className="py-2 font-normal">state</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              {PROVENANCE_ROWS.map((row) => (
+                <tr key={row.id} className="border-t border-ink/10">
+                  <td className="py-2 pr-4">{row.figure}</td>
+                  <td className="py-2 pr-4">
+                    <strong className="tabular-nums">{row.valueDisplay}</strong> · {row.file} · read {row.dateRead}
+                  </td>
+                  <td className="py-2">{row.state}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-sm leading-relaxed text-ink/70">
+          <strong>{UNVERIFIED_ELSEWHERE}.</strong> {UNVERIFIED_ELSEWHERE_BASIS} The Oklahoma figures carry the same
+          discipline: <strong>{OKLAHOMA_UNVERIFIED_ELSEWHERE}.</strong>
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">{TWO_MEASUREMENTS}</p>
+        <p className="mt-2 text-xs leading-relaxed text-ink/50">
+          <strong>The rate is one state&rsquo;s, and the denominators differ.</strong> Wisconsin&rsquo;s share divides{" "}
+          {number(wisconsin?.numerator)} owners by an approximate population of {number(wisconsin?.denominator)}, a
+          denominator that was not verified when the file was read. Oklahoma&rsquo;s recall divides{" "}
+          {number(recall?.numerator)} matches by the {number(recall?.denominator)} names screened; its precision divides{" "}
+          {number(precision?.numerator)} plausible matches by the {number(precision?.denominator)} matches sampled.{" "}
+          {ASSUMPTION_STATUS} A second state&rsquo;s file would be the next observation, and R82 found none published — so
+          no figure here is presented as national.
         </p>
       </section>
 

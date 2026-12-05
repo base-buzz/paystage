@@ -43,6 +43,10 @@ jobs:
       # must stay an error rather than 0%. Static: the 472 MB CSV is not a CI input.
       - run: node scripts/gen-unclaimed-hit-rate.mjs --check
       - run: node scripts/check-unclaimed-hit-rate.mjs
+      # #721/#722: the unclaimed hit rate's provenance. Wisconsin's figures are transcribed from R69 with a verbatim quote
+      # each, every row carries its own state, file and date, and both pages print "measured in ... unverified elsewhere".
+      - run: node scripts/gen-hit-rate-provenance.mjs --check
+      - run: node scripts/check-hit-rate-provenance.mjs
       - run: node scripts/check-client-manifests.mjs
       - run: node scripts/check-published-links.mjs
       # Publish lists are hand-written in three places; a package missing from one is never released and
@@ -95,6 +99,9 @@ jobs:
       # #466: one fixture per price shape, and a challenge whose price matches no shape must stay unknown, not become
       # a number. The fixtures are committed, so this runs without the ops volume.
       - run: node --test scripts/price-shape.test.mjs
+      # #721: the Wisconsin pilot's parser derives distinct owners and the amount percentiles from the state's published
+      # columns. The 66 MB workbook is not a CI input; a committed sample pins the owner key and both percentile rules.
+      - run: node --test scripts/r721-wisconsin-file.test.mjs
       # #312: what an agent does after the verdict, classified from the stored transcript. The fixtures pin
       # the five outcomes and keep an unexpected verdict out of them.
       - run: node --test scripts/agent-outcome.test.mjs

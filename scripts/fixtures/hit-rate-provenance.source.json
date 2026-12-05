@@ -1,0 +1,104 @@
+{
+  "$comment": "Transcription for #721: the unclaimed hit-rate figures that have no committed artefact in this repo. Wisconsin's measurement exists only as the research note R69 on the ops volume, which CI cannot read, so the figures are transcribed here with a verbatim quote for each and the note's path and date. The Oklahoma figures are not transcribed here: they already have committed artefacts (data/r704, data/r789, apps/console/src/lib/unclaimed-hit-rate.generated.json) and the generator derives them from those bytes. Nothing in this file is a published number by itself; scripts/gen-hit-rate-provenance.mjs derives the page's figures from it.",
+  "schema": "paystage-hit-rate-provenance-source/v1",
+  "row": 721,
+  "pilot": {
+    "firstState": "Wisconsin",
+    "filedOn": "2026-12-03",
+    "why": "Wisconsin is the one state in the NAUPA directory that publishes an owner-level data file a plain request can download (R82: 79 portals scanned, 1 owner-level file). It needs no email and no browser, so it is the pilot's first state."
+  },
+  "reports": [
+    {
+      "id": "R69",
+      "title": "Wisconsin publishes the file, and the hit rate is ~13%, not the 1–5% the price assumed",
+      "path": "/work/ops/docs/research/r69-hit-rate-measured.md",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "R82",
+      "title": "There is no second free file: Wisconsin is one of seventy-nine portals, and that is the whole free-publication category",
+      "path": "/work/ops/docs/research/r82-second-state.md",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "R704",
+      "title": "Oklahoma's bulk file: 1,000 neutral names, measured",
+      "path": "docs/research/r704-oklahoma-bulk-hit-rate.md",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "R789",
+      "title": "Oklahoma name matches: precision, measured beside recall",
+      "path": "docs/research/r789-oklahoma-precision.md",
+      "date": "2026-12-05"
+    }
+  ],
+  "wisconsin": {
+    "state": "Wisconsin",
+    "file": "HeirFinderCD.xlsx",
+    "dateRead": "2026-12-03",
+    "report": "R69",
+    "bytes": 66193276,
+    "sheets": 14,
+    "columns": [
+      "Year",
+      "Property ID",
+      "LastName",
+      "FirstName",
+      "MI",
+      "Address 1",
+      "Address 2",
+      "City",
+      "State",
+      "Zip",
+      "Amount",
+      "Property Type",
+      "Holder",
+      "Submitted Date"
+    ],
+    "counts": {
+      "propertyRows": 774221,
+      "distinctOwners": 595677,
+      "rowsWithAmount": 736429,
+      "totalAmountUsd": 665854089
+    },
+    "amountsUsd": {
+      "median": 270.89,
+      "p90": 1595
+    },
+    "population": {
+      "value": 5900000,
+      "status": "approximate",
+      "basis": "R69's denominator is \"about 5.9 million\" and was not verified on 2026-12-03: the Census API needs a key and QuickFacts returned 403. The owner count is measured; the population is approximate, so the share derived from it is labelled approximate and never presented as a precise rate."
+    },
+    "quotes": {
+      "file": "`HeirFinderCD.xlsx` downloads with a plain GET, no login, no captcha — **66 MB, 14 sheets, owner-level columns**",
+      "bytes": "**Downloaded in full** (66,193,276 bytes, `PK` zip, 36 entries)",
+      "propertyRows": "| **property rows** | **774,221** |",
+      "distinctOwners": "| **distinct owners** (last + first + ZIP) | **595,677** |",
+      "rowsWithAmount": "| rows carrying a parseable amount | 736,429 |",
+      "totalAmountUsd": "| **total amount** | **$665,854,089** |",
+      "median": "| **median amount** | **$270.89** |",
+      "p90": "| **p90 amount** | **$1,595.00** |",
+      "rate": "**595,677 distinct owners against a Wisconsin population of about 5.9 million** is **roughly one in ten residents** — call it **~10%, and 13% if you count adults only**"
+    }
+  },
+  "secondState": {
+    "report": "R82",
+    "date": "2026-12-03",
+    "portalsScanned": 79,
+    "ownerLevelFiles": 1,
+    "quote": "| **with an owner-level data file** | **1 — Wisconsin** |",
+    "sentenceQuote": "the honest statement is *\"measured in Wisconsin; unverified elsewhere\"* on every page that quotes it"
+  },
+  "oklahoma": {
+    "state": "Oklahoma",
+    "file": "RegularFinderFile_20261029.csv",
+    "dateRead": "2026-12-05",
+    "reports": ["R704", "R789"],
+    "artefact": "apps/console/src/lib/unclaimed-hit-rate.generated.json",
+    "publishedDate": "2026-10-29",
+    "fileStatus": "measured",
+    "basis": "Oklahoma's free owner-level CSV, matched by last name + given-name initial (recall) and checked for a matching record carrying the sampled full given name plus a usable city and street address (precision). Recall and precision are different quantities with different denominators: 1,000 names screened for recall, 100 recalled names sampled for precision."
+  }
+}

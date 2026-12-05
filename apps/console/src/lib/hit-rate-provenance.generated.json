@@ -1,0 +1,155 @@
+{
+  "schema": "paystage-hit-rate-provenance/v1",
+  "row": 721,
+  "pilot": {
+    "state": "Wisconsin",
+    "first": true,
+    "why": "Wisconsin is the one state in the NAUPA directory that publishes an owner-level data file a plain request can download (R82: 79 portals scanned, 1 owner-level file). It needs no email and no browser, so it is the pilot's first state."
+  },
+  "unverifiedElsewhere": {
+    "wisconsin": "measured in Wisconsin; unverified elsewhere",
+    "oklahoma": "measured in Oklahoma; unverified elsewhere",
+    "basis": "R82 scanned all 79 state portals in the NAUPA directory and found 1 owner-level data file: Wisconsin's. A rate from one state is not a national rate, and no page here presents it as one."
+  },
+  "sources": [
+    {
+      "id": "R69",
+      "title": "Wisconsin publishes the file, and the hit rate is ~13%, not the 1–5% the price assumed",
+      "path": "/work/ops/docs/research/r69-hit-rate-measured.md",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "R82",
+      "title": "There is no second free file: Wisconsin is one of seventy-nine portals, and that is the whole free-publication category",
+      "path": "/work/ops/docs/research/r82-second-state.md",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "R704",
+      "title": "Oklahoma's bulk file: 1,000 neutral names, measured",
+      "path": "docs/research/r704-oklahoma-bulk-hit-rate.md",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "R789",
+      "title": "Oklahoma name matches: precision, measured beside recall",
+      "path": "docs/research/r789-oklahoma-precision.md",
+      "date": "2026-12-05"
+    }
+  ],
+  "rows": [
+    {
+      "id": "wi-hit-rate",
+      "figure": "hit rate — distinct owners as a share of residents (approximate denominator)",
+      "kind": "rate",
+      "value": 0.1009622033898305,
+      "valueDisplay": "10.1%",
+      "numerator": 595677,
+      "denominator": 5900000,
+      "state": "Wisconsin",
+      "file": "HeirFinderCD.xlsx",
+      "dateRead": "2026-12-03",
+      "dateReadBasis": "the date R69 was measured; the file itself carries no publication date in the note",
+      "basis": "distinct owners ÷ Wisconsin population of about 5,900,000. R69's denominator is \"about 5.9 million\" and was not verified on 2026-12-03: the Census API needs a key and QuickFacts returned 403. The owner count is measured; the population is approximate, so the share derived from it is labelled approximate and never presented as a precise rate.",
+      "sourceId": "R69",
+      "quote": "**595,677 distinct owners against a Wisconsin population of about 5.9 million** is **roughly one in ten residents** — call it **~10%, and 13% if you count adults only**"
+    },
+    {
+      "id": "wi-distinct-owners",
+      "figure": "distinct owners (last + first + ZIP) in the file",
+      "kind": "count",
+      "value": 595677,
+      "valueDisplay": "595,677",
+      "state": "Wisconsin",
+      "file": "HeirFinderCD.xlsx",
+      "dateRead": "2026-12-03",
+      "basis": "counted by last name + first name + ZIP across the file's 14 sheets, each sheet mapped by its own header row",
+      "sourceId": "R69",
+      "quote": "| **distinct owners** (last + first + ZIP) | **595,677** |"
+    },
+    {
+      "id": "wi-property-rows",
+      "figure": "property rows in the file",
+      "kind": "count",
+      "value": 774221,
+      "valueDisplay": "774,221",
+      "state": "Wisconsin",
+      "file": "HeirFinderCD.xlsx",
+      "dateRead": "2026-12-03",
+      "basis": "every data row in the file; one owner can hold several rows, which is why the owner count is smaller",
+      "sourceId": "R69",
+      "quote": "| **property rows** | **774,221** |"
+    },
+    {
+      "id": "wi-median",
+      "figure": "median amount per property row",
+      "kind": "money",
+      "value": 270.89,
+      "valueDisplay": "$270.89",
+      "state": "Wisconsin",
+      "file": "HeirFinderCD.xlsx",
+      "dateRead": "2026-12-03",
+      "basis": "median over the 736,429 rows carrying a parseable amount",
+      "sourceId": "R69",
+      "quote": "| **median amount** | **$270.89** |"
+    },
+    {
+      "id": "wi-p90",
+      "figure": "p90 amount per property row",
+      "kind": "money",
+      "value": 1595,
+      "valueDisplay": "$1,595.00",
+      "state": "Wisconsin",
+      "file": "HeirFinderCD.xlsx",
+      "dateRead": "2026-12-03",
+      "basis": "p90 over the same 736,429 rows carrying a parseable amount",
+      "sourceId": "R69",
+      "quote": "| **p90 amount** | **$1,595.00** |"
+    },
+    {
+      "id": "wi-total",
+      "figure": "total amount held in the file",
+      "kind": "money",
+      "value": 665854089,
+      "valueDisplay": "$665,854,089",
+      "state": "Wisconsin",
+      "file": "HeirFinderCD.xlsx",
+      "dateRead": "2026-12-03",
+      "basis": "sum of the 736,429 rows carrying a parseable amount",
+      "sourceId": "R69",
+      "quote": "| **total amount** | **$665,854,089** |"
+    },
+    {
+      "id": "ok-recall",
+      "figure": "name-match recall — names that matched at least one record",
+      "kind": "rate",
+      "value": 0.638,
+      "valueDisplay": "63.8%",
+      "numerator": 638,
+      "denominator": 1000,
+      "state": "Oklahoma",
+      "file": "RegularFinderFile_20261029.csv",
+      "dateRead": "2026-12-05",
+      "dateReadBasis": "the file was published 2026-10-29; the measurement was read on 2026-12-05",
+      "basis": "638 of 1,000 neutral names matched by last name + given-name initial. A common name returns a record for someone else, so this is an upper bound on finding the screened person — not the probability that a person owns property.",
+      "sourceId": "R704",
+      "quote": null
+    },
+    {
+      "id": "ok-precision",
+      "figure": "precision — matches that plausibly belong to one person",
+      "kind": "rate",
+      "value": 0.16,
+      "valueDisplay": "16.0%",
+      "numerator": 16,
+      "denominator": 100,
+      "state": "Oklahoma",
+      "file": "RegularFinderFile_20261029.csv",
+      "dateRead": "2026-12-05",
+      "dateReadBasis": "the file was published 2026-10-29; the measurement was read on 2026-12-05",
+      "basis": "16 of 100 recalled names, sampled from the matches, carry the sampled full given name plus a usable city and street address. A different denominator and a different question from recall.",
+      "sourceId": "R789",
+      "quote": null
+    }
+  ]
+}

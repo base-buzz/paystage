@@ -74,6 +74,7 @@ import {
   percent,
   shortHash,
 } from "@/lib/unclaimed-hit-rate";
+import { OKLAHOMA_UNVERIFIED_ELSEWHERE, PROVENANCE_ROWS, UNVERIFIED_ELSEWHERE } from "@/lib/hit-rate-provenance";
 
 export const metadata: Metadata = {
   title: "Unclaimed-property screening — 10 to 25 cents per query",
@@ -99,6 +100,7 @@ export const metadata: Metadata = {
  * pinned by `tests/unclaimed-pricing.test.ts` and the sources and wiring by `scripts/check-unclaimed-pricing.mjs`.
  */
 export default function UnclaimedPricingPage() {
+  const provenanceValue = (id: string) => PROVENANCE_ROWS.find((row) => row.id === id)?.valueDisplay ?? "not measured";
   return (
     <main className="lp-wrap lp-prose">
       <div
@@ -466,6 +468,16 @@ export default function UnclaimedPricingPage() {
         {percent(PRECISION_RATE, 1)} measures how many of those returned records carry the full name plus a usable city
         and address, and even that is a name-to-address corroboration, not a claim probability.{" "}
         <strong>{PRICE_ASSUMPTION_UNTESTED}</strong> Neither figure moves the band.
+      </p>
+
+      <p>
+        <strong>{OKLAHOMA_UNVERIFIED_ELSEWHERE}.</strong> Oklahoma is the state this measurement was taken in, and it is not
+        projected to any other: R82 scanned all 79 state portals in the NAUPA directory and found exactly one publishing an
+        owner-level file, so there is no second observation to compare against. Wisconsin&rsquo;s own file is a{" "}
+        <em>different measurement</em> — distinct owners as a share of the state&rsquo;s residents, with a median of{" "}
+        {provenanceValue("wi-median")} and a p90 of {provenanceValue("wi-p90")} — and it is published on{" "}
+        <Link href="/price-index">the price page</Link> with its own file and date: <strong>{UNVERIFIED_ELSEWHERE}.</strong>{" "}
+        That owner share and the recall and precision above are never merged into one hit rate.
       </p>
 
       <h2>What would settle the 1–5%</h2>

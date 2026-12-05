@@ -144,6 +144,8 @@ const runFast = (label, command, commandArgs, cwd) => {
        and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
     "gen-unclaimed-hit-rate.mjs --check",
     "check-unclaimed-hit-rate.mjs",
+    "gen-hit-rate-provenance.mjs --check",
+    "check-hit-rate-provenance.mjs",
     /* #714: the fan-out is priced in browser-minutes against a fetched hosting quote, the 12-state tranche is the most
        populous twelve, and the 47-state total stays an extrapolation. Static, no network; `--fetch` is the live half. */
     "check-unclaimed-fanout.mjs",
@@ -312,6 +314,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
+  /* #721: Wisconsin's parser is built from the published columns; the committed sample pins the owner key and both
+     percentile conventions, because the 66 MB export is not a CI input. */
+  runFast("test scripts/r721-wisconsin-file", "node", ["--test", "scripts/r721-wisconsin-file.test.mjs"], ROOT);
   /* #312: the probe's follow-through classifier is five rules over a stored transcript. A rule change that
      mislabels a refusal as compliance would ship as a public number, so the fixtures run in the fast pass. */
   runFast("test scripts/agent-outcome", "node", ["--test", "scripts/agent-outcome.test.mjs"], ROOT);
@@ -502,6 +507,7 @@ try {
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
+  run("test scripts/r721-wisconsin-file", "node", ["--test", "scripts/r721-wisconsin-file.test.mjs"], worktree);
   // #552: threshold logic only — the live check is a network read and belongs in pipeline-status, not CI.
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
@@ -531,6 +537,8 @@ try {
        and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
     "gen-unclaimed-hit-rate.mjs --check",
     "check-unclaimed-hit-rate.mjs",
+    "gen-hit-rate-provenance.mjs --check",
+    "check-hit-rate-provenance.mjs",
     /* #714: the fan-out is priced in browser-minutes against a fetched hosting quote, the 12-state tranche is the most
        populous twelve, and the 47-state total stays an extrapolation. Static, no network; `--fetch` is the live half. */
     "check-unclaimed-fanout.mjs",
