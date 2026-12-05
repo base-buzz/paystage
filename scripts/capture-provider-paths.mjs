@@ -27,6 +27,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deriveProviderPaths, parseEndpointPage } from "./lib/provider-paths.mjs";
+import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const RECORD = join(ROOT, "apps/console/src/lib/provider-resources.generated.json");
@@ -79,15 +80,24 @@ const sample = seededSample(providers, sampleSize);
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 const readOn = new Date().toISOString().slice(0, 10);
 
-async function fetchText(url, method = "GET") {
-  const response = await fetch(url, {
+/**
+ * One request through the shared recorder (#788/R131). A page or path that does not answer is a
+ * recorded `fetch_failure`/`not_found`/`timeout` with its status and byte count — never an empty list
+ * that a parser can mistake for "the page has no data".
+ */
+async function fetchRecordedUrl(url, { method = "GET", body } = {}) {
+  const result = await fetchRecorded(url, {
     method,
     headers: method === "POST" ? { "content-type": "application/json", "user-agent": USER_AGENT } : { "user-agent": USER_AGENT },
-    body: method === "POST" ? "{}" : undefined,
+    body: method === "POST" ? body ?? "{}" : undefined,
     redirect: "follow",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    timeoutMs: TIMEOUT_MS,
+    attempts: 3,
+    retryDelayMs: 500,
+    okStatuses: (status) => status >= 200 && status < 500,
+    allowEmptyBody: true,
   });
-  return response;
+  return result;
 }
 
 /** Every amount the challenge offers, in the observatory's micro-USD unit. */
@@ -105,11 +115,16 @@ function amountsFromChallenge(body) {
  * Read a 402 challenge from the body, or from the base64 `payment-required` header x402 v2 uses when the
  * body is empty (R128). The header is decoded before the path is called "no amount".
  */
-async function readChallenge(response) {
-  let body = await response.json().catch(() => null);
+function readChallenge(result) {
+  let body = null;
   let source = "body";
+  try {
+    body = result.body ? JSON.parse(result.body) : null;
+  } catch {
+    body = null;
+  }
   if (amountsFromChallenge(body).length === 0) {
-    const header = response.headers.get("payment-required") ?? response.headers.get("x-payment-required");
+    const header = result.headers?.get?.("payment-required") ?? result.headers?.get?.("x-payment-required");
     if (header) {
       try {
         body = JSON.parse(Buffer.from(header, "base64").toString("utf8"));
@@ -119,35 +134,32 @@ async function readChallenge(response) {
       }
     }
   }
-  return { status: response.status, amountsMicroUsd: amountsFromChallenge(body), source };
+  return { status: result.status, amountsMicroUsd: amountsFromChallenge(body), source };
 }
 
 async function probePath(path) {
-  try {
-    const response = await fetchText(path.url, path.method);
-    const challenge = response.status === 402 ? await readChallenge(response) : { status: response.status, amountsMicroUsd: [], source: null };
-    let rootStatus = null;
-    let rootError = null;
-    if (response.status === 404) {
-      try {
-        const root = await fetchText(new URL(path.url).origin + "/");
-        rootStatus = root.status;
-      } catch (error) {
-        rootError = error instanceof Error ? error.message.slice(0, 120) : String(error).slice(0, 120);
-      }
-    }
-    return {
-      probe: { pathStatus: response.status, pathError: null, rootStatus, rootError, readOn },
-      challenge,
-      error: null,
-    };
-  } catch (error) {
-    return {
-      probe: { pathStatus: null, pathError: error instanceof Error ? error.message.slice(0, 120) : String(error).slice(0, 120), rootStatus: null, rootError: null, readOn },
-      challenge: null,
-      error: error instanceof Error ? error.message.slice(0, 120) : String(error).slice(0, 120),
-    };
+  const result = await fetchRecordedUrl(path.url, { method: path.method });
+  const recorded = recordOf(result);
+  let challenge = { status: result.status, amountsMicroUsd: [], source: null };
+  if (result.status === 402) challenge = readChallenge(result);
+  let root = { status: null, error: null, bytes: 0, outcome: "not_found", attempts: 0, elapsedMs: 0 };
+  if (result.status === 404) {
+    root = recordOf(await fetchRecordedUrl(new URL(path.url).origin + "/"));
   }
+  return {
+    probe: {
+      ...recorded,
+      pathStatus: result.status,
+      pathError: result.error,
+      pathOutcome: result.outcome,
+      rootStatus: root.status ?? null,
+      rootError: root.error ?? null,
+      rootOutcome: root.outcome ?? null,
+      readOn,
+    },
+    challenge,
+    error: result.error,
+  };
 }
 
 /** The paths worth calling: the page's cheapest (the price the record carries), plus the first listed. */
@@ -183,18 +195,28 @@ for (const provider of sample) {
   };
   try {
     await sleep(DELAY_MS);
-    const response = await fetchText(page);
-    row.pageStatus = response.status;
-    if (!response.ok) {
-      row.pageError = `HTTP ${response.status}`;
+    const result = await fetchRecordedUrl(page);
+    Object.assign(row, {
+      pageStatus: result.status,
+      pageError: result.error,
+      pageOutcome: result.outcome,
+      pageBytes: result.bytes,
+      pageAttempts: result.attempts,
+      pageElapsedMs: result.elapsedMs,
+      pageReadOn: readOn,
+    });
+    if (result.status !== 200) {
+      row.pageError = result.error ?? `HTTP ${result.status}`;
     } else {
-      const parsed = parseEndpointPage(await response.text());
+      const parsed = parseEndpointPage(result.body);
       row.paths = parsed.paths;
       if (!parsed.found) row.pageError = "page has no Paid endpoints section";
       else if (parsed.paths.length === 0) row.pageError = "Paid endpoints section lists no path";
     }
   } catch (error) {
     row.pageError = error instanceof Error ? error.message.slice(0, 120) : String(error).slice(0, 120);
+    row.pageOutcome = "fetch_failure";
+    row.pageReadOn = readOn;
   }
 
   const probes = chooseProbes(row.paths);
@@ -207,7 +229,7 @@ for (const provider of sample) {
   }
   captured.push(row);
   const listed = row.paths.length;
-  const live = row.paths.filter((path) => path.probe && classify(row)).length;
+  const live = row.paths.filter((path) => path.probe && classify(path) === "live").length;
   console.error(
     `capture-provider-paths: ${provider.host} — page ${row.pageStatus ?? row.pageError}, ${listed} path(s), ${probes.length} probed, ${live} live`,
   );

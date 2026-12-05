@@ -299,7 +299,7 @@ export default function PriceIndexPage() {
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           A page can list a path that has moved, and a host can disappear while its page is still in a
           directory. Those are different faults, so the page-derived sample ({PAGE_PATH_LIVENESS.population.sampled}{" "}
-          pages) is classified into three states: <strong>live</strong> (the path answered),{" "}
+          pages) is classified into three states: <strong>answered</strong> (the path answered),{" "}
           <strong>stale path</strong> (the host answered, the path 404s) and <strong>dead host</strong> (nothing
           answered). {coverageSentence()} Only the rows whose path answered are prices; the other two are never averaged in.
         </p>
@@ -453,7 +453,7 @@ export default function PriceIndexPage() {
       </section>
 
       <section className="mt-12">
-        <h2 className="text-xl font-bold tracking-tight text-ink">Every priced host, with the price&apos;s own capture date and the record date of its live flag</h2>
+        <h2 className="text-xl font-bold tracking-tight text-ink">Every priced host, with the price&apos;s own capture date and the date its last check was recorded</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           <strong>{pricedCoverageSentence()}</strong>
         </p>
@@ -465,11 +465,11 @@ export default function PriceIndexPage() {
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           {livenessVocabularySentence()} The table below carries every priced row in the committed listings
-          capture — <strong>nothing is filtered for its flag</strong> — because a host flagged not live at the{" "}
+          capture — <strong>nothing is filtered for its answer</strong> — because a host recorded as not answering at the{" "}
           {LISTINGS_FRESHNESS.rowDate ?? "recorded"} check is still a seller while its price is on the page, and the R136
-          re-probe shows most of them are. The checked column is the observatory&apos;s last check, not today, and the
-          price in the same row is dated by the capture that observed it, not by that check: a price beside a stale flag
-          is history, and the page says so rather than dropping the row.
+          re-probe shows most of them answered a 402. The checked column is the observatory&apos;s last check, not today,
+          and the price in the same row is dated by the capture that observed it, not by that check: a price beside a
+          stale answer is history, and the page says so rather than dropping the row.
         </p>
         <PricedHostsTable rows={pricedHosts()} />
       </section>

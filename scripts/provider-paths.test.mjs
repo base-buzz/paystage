@@ -127,17 +127,28 @@ test("the record keeps the full path list and the old count beside it", () => {
   assert.deepEqual(row.paths.map((p) => p.path), ["/v1/thing", "/v1/two"]);
 });
 
-test("liveness is a listed path answering, not the root and not a stale path", () => {
+test("the answer state is a listed path answering, not the root and not a stale path", () => {
   const dead = deriveProviderPaths(fixture([provider({ paths: [path({ probe: probe(404, 200), challenge: challenge(404) })] })]));
   assert.equal(dead.providers[0].paths[0].state, "stale-path");
-  assert.equal(dead.providers[0].live, false, "a root 200 with a 404 path is not liveness");
+  assert.equal(dead.providers[0].answerState, "not-answered", "a root 200 with a 404 path is not an answer");
 
   const nothing = deriveProviderPaths(fixture([provider({ paths: [path({ probe: probe(null), challenge: null })] })]));
-  assert.equal(nothing.providers[0].live, false);
+  assert.equal(nothing.providers[0].answerState, "not-answered");
 
   const live = deriveProviderPaths(fixture([provider()]));
-  assert.equal(live.providers[0].live, true);
-  assert.equal(live.providers[0].liveEvidence, "listed path answered");
+  assert.equal(live.providers[0].answerState, "answered");
+  assert.equal(live.providers[0].answeredOn, "2026-12-05");
+});
+
+test("every derived record carries its first path and the page read date (#777)", () => {
+  const index = deriveProviderPaths(fixture([provider()]));
+  const row = index.providers[0];
+  assert.equal(row.path, "/v1/thing");
+  assert.equal(row.pathUrl, "https://a.test/v1/thing");
+  assert.equal(row.pathReadOn, "2026-12-05");
+  const noPage = deriveProviderPaths(fixture([provider({ paths: [], pageStatus: 404 })]));
+  assert.equal(noPage.providers[0].path, null);
+  assert.equal(noPage.providers[0].answerState, "unchecked");
 });
 
 test("the stored cheapest price is compared with the cheapest 402 actually observed", () => {
@@ -167,16 +178,27 @@ test("a failed page is recorded as a failure, never as an invented path", () => 
     fixture([provider({ host: "gone.test", page: "https://logicnodes.io/observatory/p/gone.test", pageStatus: 404, pageError: "HTTP 404", paths: [] })]),
   );
   assert.equal(index.providers[0].pathCount, 0);
-  assert.equal(index.providers[0].live, false);
+  assert.equal(index.providers[0].answerState, "unchecked");
   assert.equal(index.population.pagesResolved, 0);
   assert.deepEqual(auditProviderPaths(index), []);
 });
 
-test("the guard refuses a live claim without an answering listed path", () => {
+test("the guard refuses an answered claim without an answering listed path", () => {
   const index = deriveProviderPaths(fixture([provider({ paths: [path({ probe: probe(404, 200) })] })]));
   const tampered = structuredClone(index);
-  tampered.providers[0].live = true;
-  assert.ok(auditProviderPaths(tampered).some((problem) => /live is true|live without/.test(problem)));
+  tampered.providers[0].answerState = "answered";
+  assert.ok(auditProviderPaths(tampered).some((problem) => /answerState/.test(problem)));
+});
+
+test("the guard refuses a record with no path or no read date (#777)", () => {
+  const index = deriveProviderPaths(fixture([provider()]));
+  const noPath = structuredClone(index);
+  noPath.providers[0].path = null;
+  assert.ok(auditProviderPaths(noPath).some((problem) => /no resource path/.test(problem)));
+
+  const noDate = structuredClone(index);
+  noDate.providers[0].pathReadOn = null;
+  assert.ok(auditProviderPaths(noDate).some((problem) => /no date for the page URL read/.test(problem)));
 });
 
 test("the guard refuses an edited path list or an unkept count", () => {
@@ -195,14 +217,15 @@ test("the committed R127 capture really read paths, re-derived prices, and decid
   assert.equal(sample.providers.length >= 30, true);
   assert.equal(committed.population.pathsRead > 0, true);
   assert.equal(committed.population.challenges402 > 0, true);
-  assert.equal(committed.population.pathLive > 0, true);
+  assert.equal(committed.population.pathAnswered > 0, true);
   const derived = deriveProviderPaths(sample);
   assert.deepEqual(committed.population, derived.population);
   assert.deepEqual(auditProviderPaths(committed), []);
   for (const provider of committed.providers) {
     if (provider.pathCount === 0) continue;
     assert.ok(Array.isArray(provider.paths) && provider.paths.length === provider.pathCount);
-    assert.equal(provider.live, provider.paths.some((p) => p.state === "live"));
+    assert.equal(provider.answerState, provider.paths.some((p) => p.state === "live") ? "answered" : "not-answered");
+    assert.match(provider.pathReadOn, /^\d{4}-\d{2}-\d{2}$/);
   }
 });
 

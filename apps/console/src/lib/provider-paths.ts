@@ -49,6 +49,15 @@ export interface ProviderPathRecord {
   host: string;
   name: string | null;
   page: string;
+  /** A resource path read from `page`, and the URL a reader can call. */
+  path: string | null;
+  pathUrl: string | null;
+  /** The date `page` was read for the path list. */
+  pathReadOn: string | null;
+  /** What the recorded probe measured: answered / not-answered / unchecked. */
+  answerState: "answered" | "not-answered" | "unchecked";
+  /** The date a listed path answered, or null when none did. */
+  answeredOn: string | null;
   pageStatus: number | null;
   pageError: string | null;
   endpointCount: number | null;
@@ -59,15 +68,13 @@ export interface ProviderPathRecord {
   storedCheapestObservedMicroUsd: number | null;
   storedCheapestObservedUsd: number | null;
   storedCheapestVerdict: "matched" | "mismatch" | "no-challenge";
-  live: boolean;
-  liveEvidence: string;
   /** Whether this host's price came from a readable 402, or the finding that it did not (#783). */
   challengeState: ChallengeState;
   challengeNote: string | null;
   pricedPathCount: number;
   disagreementCount: number;
   paths: ProviderPathRow[];
-  counts: { listed: number; probed: number; live: number; stalePath: number; deadHost: number; unprobed: number; priced: number; disagreements: number };
+  counts: { listed: number; probed: number; answered: number; stalePath: number; deadHost: number; unprobed: number; priced: number; disagreements: number };
   pageVerdicts: { matched: number; mismatched: number; noPagePrice: number; noChallenge: number; unprobed: number };
 }
 
@@ -81,7 +88,7 @@ export interface ProviderPaths {
     pagesWithPaths: number;
     pathsRead: number;
     pathsProbed: number;
-    pathLive: number;
+    pathAnswered: number;
     pathStale: number;
     pathDead: number;
     pathUnprobed: number;
@@ -112,16 +119,46 @@ export const PROVIDER_PATHS = generated as unknown as ProviderPaths;
  */
 export function providerPathsSentence(): string {
   const p = PROVIDER_PATHS.population;
+  const readOn = PROVIDER_PATHS.sampledOn ?? "an unrecorded date";
   return (
-    `A separate capture read each sampled provider's own page URL for its path list: ${p.providersSampled} pages ` +
-    `sampled, ${p.pagesResolved} answered, ${p.pathsRead} paths listed. ${p.pathsProbed} of those paths were called ` +
-    `to re-derive a price: ${p.challenges402} answered 402, and ${p.matchedPage} of those matched the page's dollar ` +
-    `figure while ${p.mismatchedPage} did not; ${p.noChallenge} gave no challenge. Liveness here is the listed path ` +
-    `answering (${p.pathLive} live, ${p.pathStale} stale path, ${p.pathDead} dead host), never the root returning 200. ` +
+    `A separate capture read each sampled provider's own page URL for its path list on ${readOn}: ${p.providersSampled} pages ` +
+    `sampled, ${p.pagesResolved} answered, ${p.pathsRead} paths listed. Every record keeps the first listed path and that ` +
+    `read date. ${p.pathsProbed} of those paths were called to re-derive a price: ${p.challenges402} answered 402, and ` +
+    `${p.matchedPage} of those matched the page's dollar figure while ${p.mismatchedPage} did not; ${p.noChallenge} gave ` +
+    `no challenge. What the probes measured is stated, not a flag: ${p.pathAnswered} paths answered, ${p.pathStale} ` +
+    `returned 404 while the host answered, and ${p.pathDead} answered nothing — the listed path, never the root returning 200, is the evidence. ` +
     `The stored cheapest price matched a 402 at a listed path for ${p.storedCheapestMatched} of ${p.providersSampled} ` +
     `providers and differed for ${p.storedCheapestMismatched}; ${p.storedCheapestNoChallenge} answered no 402 at the ` +
     `probed paths.`
   );
+}
+
+
+/**
+ * #777: the guard behind a provider record. A record is publishable only when it carries a resource
+ * path read from its page URL, the date that page was read, and an answer state derived from a probe
+ * — or `unchecked` when there is no date. Returns every reason, so a test names the missing field.
+ */
+export function providerRecordProblems(record: ProviderPathRecord): string[] {
+  const problems: string[] = [];
+  const date = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (record.paths.length > 0) {
+    if (typeof record.path !== "string" || record.path === "") problems.push(`${record.host}: no resource path from the page URL`);
+    if (typeof record.pathUrl !== "string" || !/^https:\/\//.test(record.pathUrl)) problems.push(`${record.host}: no resource URL from the page URL`);
+  } else if (!record.pageError) {
+    problems.push(`${record.host}: no listed path and no recorded page failure`);
+  }
+  if (!date(record.pathReadOn)) problems.push(`${record.host}: no read date beside the resource path`);
+  if (!["answered", "not-answered", "unchecked"].includes(record.answerState)) {
+    problems.push(`${record.host}: answerState is "${record.answerState}", expected answered / not-answered / unchecked`);
+  }
+  if (record.answerState === "answered" && !date(record.answeredOn)) problems.push(`${record.host}: answered with no answeredOn date`);
+  return problems;
+}
+
+/** Every provider record in the committed capture, checked for the #777 fields. */
+export function allProviderRecordProblems(providers: readonly ProviderPathRecord[] = PROVIDER_PATHS.providers): string[] {
+  return providers.flatMap(providerRecordProblems);
 }
 
 /** Rows whose stored cheapest price differs from the cheapest 402 observed, so a reader can inspect the gap. */

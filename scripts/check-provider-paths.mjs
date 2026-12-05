@@ -79,15 +79,21 @@ if (JSON.stringify(committedBody) !== JSON.stringify(expectedBody)) fail("the co
 /** The three done-when properties must actually be present, not merely well-formed. */
 if (!(expected.population.pathsRead > 0)) fail("no path was read from a page URL");
 if (!(expected.population.challenges402 > 0)) fail("no price was re-derived from a 402 at a listed path");
-if (!(expected.population.pathLive > 0)) fail("no listed path answered, so liveness is unproven");
+if (!(expected.population.pathAnswered > 0)) fail("no listed path answered, so the answer state is unproven");
 for (const provider of expected.providers) {
   if (provider.pathCount > 0 && provider.endpointCount === null) fail(`${provider.host}: the old endpoints count was not kept beside the path list`);
-  const liveFromPath = provider.paths.some((path) => ["live", "stale-path", "dead-host"].includes(path.state) && path.probe?.pathStatus !== null && path.probe?.pathStatus !== 404);
-  if (provider.live !== liveFromPath) fail(`${provider.host}: live is ${provider.live}, but the listed paths ${liveFromPath ? "did" : "did not"} answer`);
-  /** A root 200/402 may never be the sole reason a provider is live. */
-  if (provider.live && !provider.paths.some((path) => Number.isInteger(path.probe?.pathStatus) && path.probe?.pathStatus !== 404)) {
-    fail(`${provider.host}: live without a listed path answering — the root is not a path probe`);
+  const answeredFromPath = provider.paths.some((path) => path.state === "live" && Number.isInteger(path.probe?.pathStatus) && path.probe?.pathStatus !== 404);
+  const expectedAnswer = provider.paths.length === 0 ? "unchecked" : answeredFromPath ? "answered" : "not-answered";
+  if (provider.answerState !== expectedAnswer) fail(`${provider.host}: answerState is ${provider.answerState}, but the listed paths derive ${expectedAnswer}`);
+  /** #777: a provider record must carry a path read from its page URL, with the read date. */
+  if (provider.paths.length > 0) {
+    if (typeof provider.path !== "string" || provider.path === "") fail(`${provider.host}: no resource path carried from the page URL`);
+    if (typeof provider.pathUrl !== "string" || !/^https:\/\//.test(provider.pathUrl)) fail(`${provider.host}: no resource URL carried from the page URL`);
+  } else if (!provider.pageError) {
+    fail(`${provider.host}: no listed path and no recorded page failure`);
   }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(provider.pathReadOn))) fail(`${provider.host}: no read date beside the resource path`);
+  if (answeredFromPath && !/^\d{4}-\d{2}-\d{2}$/.test(String(provider.answeredOn))) fail(`${provider.host}: an answered record has no answeredOn date`);
 }
 
 /** 6. The page and the route read the one artefact through the typed module. */
@@ -109,5 +115,5 @@ console.log(
   `provider-paths: ${expected.population.providersSampled} page URLs, ${expected.population.pathsRead} paths read, ` +
     `${expected.population.challenges402} 402s re-derived (${expected.population.storedCheapestMatched} stored prices matched, ` +
     `${expected.population.storedCheapestMismatched} differed, ${expected.population.storedCheapestNoChallenge} no 402); ` +
-    `liveness by path: ${expected.population.pathLive} live / ${expected.population.pathStale} stale / ${expected.population.pathDead} dead`,
+    `answers by path: ${expected.population.pathAnswered} answered / ${expected.population.pathStale} stale / ${expected.population.pathDead} dead`,
 );

@@ -46,6 +46,8 @@ test("a path that answers is live, whatever the status", () => {
   for (const status of [200, 402, 400, 403, 503]) {
     assert.equal(classifyProbe(probe(status)), "live", `HTTP ${status} should be live`);
   }
+  /** #777: the internal state is `live`; the published label is the measurement. */
+  assert.equal(stateLabel("live"), "answered");
 });
 
 test("a 404 on a live host is a stale path, not a dead host", () => {
