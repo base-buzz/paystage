@@ -1,10 +1,14 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import ChainSplitPage from "@/app/market/chain-split/page";
 import {
   LATEST,
   NOT_MEASURED,
   deriveMarketFigures,
   formatShare,
+  formatUsd,
   type ChainSplitWeek,
   type MeasuredBlock,
   type MeasuredChainCell,
@@ -211,5 +215,22 @@ describe("#708 the two market figures", () => {
       (chain) => formatShare(chain.transfers, figures.transactions) !== formatShare(chain.valueUsd, figures.valueUsd),
     );
     expect(shareDiffers).toBe(true);
+  });
+
+  it("renders both figures side by side and labels the window and the unmeasured chains", () => {
+    const figures = deriveMarketFigures(LATEST);
+    expect(figures).not.toBeNull();
+    if (!figures) return;
+
+    const html = renderToStaticMarkup(createElement(ChainSplitPage));
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+    expect(text).toContain("Transactions");
+    expect(text).toContain("Settled value");
+    expect(text).toContain(figures.transactions.toLocaleString("en-US"));
+    expect(text).toContain(formatUsd(figures.valueUsd));
+    expect(text).toContain(figures.window.label);
+    expect(text).toContain("chains are not measured at all");
+    expect(text).toContain("No unmeasured chain is counted as zero");
   });
 });
