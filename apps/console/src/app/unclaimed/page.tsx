@@ -474,7 +474,7 @@ export default function UnclaimedPricingPage() {
         <strong>{OKLAHOMA_UNVERIFIED_ELSEWHERE}.</strong> Oklahoma is the state this measurement was taken in, and it is not
         projected to any other: R82 scanned all 79 state portals in the NAUPA directory and found exactly one publishing an
         owner-level file, so there is no second observation to compare against. Wisconsin&rsquo;s own file is a{" "}
-        <em>different measurement</em> — distinct owners as a share of the state&rsquo;s residents, with a median of{" "}
+        <em>different measurement</em> — distinct owners as a share of the state&rsquo;s resident population, with a median of{" "}
         {provenanceValue("wi-median")} and a p90 of {provenanceValue("wi-p90")} — and it is published on{" "}
         <Link href="/price-index">the price page</Link> with its own file and date: <strong>{UNVERIFIED_ELSEWHERE}.</strong>{" "}
         That owner share and the recall and precision above are never merged into one hit rate.
