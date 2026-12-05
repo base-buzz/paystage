@@ -1,0 +1,72 @@
+{
+  "$comment": "Inputs behind the courts section on /categories (#706). Every rendered dollar, percentage and break-even page is derived by courts-pricing.ts from the values below; none is stored. Each third-party figure is quoted verbatim with the URL it was read from and the date it was read (rule 28). A source whose price page did not publish a number is marked `unverified` and must render as text, never as a number.",
+  "researchId": "R706",
+  "readOn": "2026-12-05",
+  "unit": {
+    "buyerGets": "one document",
+    "statement": "One document, delivered once. This band does not price a search, a lookup, an alert or a subscription: those are different products with different source prices, and PACER charges search results by the page generated with no maximum.",
+    "lookupCostNote": "A lookup is not what this band prices. PACER's own page says a search is charged by the number of pages generated and has no maximum fee; a per-lookup product would need its own measurement."
+  },
+  "price": {
+    "currency": "USD",
+    "pointsCents": [25, 50, 75, 100],
+    "lowCents": 25,
+    "highCents": 100,
+    "unit": "document",
+    "status": "set, not yet charged",
+    "note": "A published band for a surface that is not live. No record has been sold at it."
+  },
+  "benchmark": {
+    "name": "Docket Alarm",
+    "priceUsd": 4,
+    "measure": "per document",
+    "url": "https://docketalarm.com/pricing",
+    "quote": "On top of that, you are charged only for what you use: $4 per document accessed, $3 per day for each case alert, and $3 per docket update.",
+    "readOn": "2026-12-05",
+    "status": "verified",
+    "qualifier": "The $4 is Docket Alarm's Pay-As-You-Go per-document price. Their Flat-Fee plan is $99 per user per month with unlimited document access and PACER fees billed separately, so only the $4 figure is compared here, on the same measure: one document."
+  },
+  "pacer": {
+    "name": "PACER",
+    "url": "https://pacer.uscourts.gov/pacer-pricing-how-fees-work",
+    "readOn": "2026-12-05",
+    "status": "verified",
+    "perPageUsd": 0.1,
+    "perPageQuote": "$0.10 per page:",
+    "documentCapUsd": 3,
+    "documentCapQuote": "You won't be charged more than $3 per document.",
+    "waiverQuarterUsd": 30,
+    "billingQuote": "Users are billed on a quarterly basis if they accrue more than $30 in the previous quarter.",
+    "waiverQuote": "Spend $30 or less on court records in a quarter and fees are WAIVED…",
+    "searchQuote": "Anytime a search is performed you are charged a fee based on the number of pages generated in the search, even if the search displays “no matches found.” There is no maximum fee for these searches.",
+    "sourceNote": "The fee schedule puts the same cap in words: “$0.10 per page, not to exceed the fee for thirty pages.” The page itself states the cap in dollars, not pages, and the page reading is the one quoted here."
+  },
+  "courtListener": {
+    "name": "CourtListener / Free Law Project",
+    "membershipUrl": "https://free.law/membership/",
+    "apiUrl": "https://www.courtlistener.com/help/api/rest/",
+    "readOn": "2026-12-05",
+    "status": "verified",
+    "membershipTiersUsdPerMonth": [10, 25, 50, 100],
+    "membershipQuote": "Individual Memberships: Starting at just $10/month, individuals can access powerful research tools, receive member updates, and help sustain our mission.",
+    "membershipTable": "Tier 1 $10/mo or $100/yr; Tier 2 $25/mo or $250/yr; Tier 3 $50/mo or $500/yr; Tier 4 $100/mo or $1000/yr",
+    "apiQuote": "By default, authenticated users may make up to 5 requests per minute, 50 requests per hour, and 125 requests per day.",
+    "apiTable": "API Access: 5/minute, 50/hour, 125/day on Tier 1, rising to 25/minute, 300/hour, 1,400/day on Tier 4",
+    "note": "A monthly subscription with a request cap, not a per-document price. It cannot be placed in the per-document margin table as a number.",
+    "commercial": {
+      "status": "unverified",
+      "url": "https://www.courtlistener.com/help/api/rest/",
+      "lastReadOn": "2026-12-05",
+      "quote": "Commercial agreements are also available.",
+      "note": "The API page says a commercial agreement exists and publishes no price for it. Until a commercial price is read, the per-document or per-request cost is `unverified` and must not be rendered as a number."
+    }
+  },
+  "licence": {
+    "url": "https://www.uscourts.gov/services-forms/fees/electronic-public-access-fee-schedule",
+    "readOn": "2026-12-05",
+    "status": "unverified",
+    "quote": "it is not intended for redistribution on the internet or for commercial purposes",
+    "exemptionQuote": "the user receiving the exemption must agree not to sell the data obtained as a result, and must not transfer any data obtained as the result of a fee exemption, unless expressly authorized by the court",
+    "note": "The only redistribution sentence in the fee schedule disqualifies the free/exemption path. It does not grant a paid account the right to resell, and no separate permission has been read. The right to redistribute is unverified; no record may be sold before it is settled."
+  }
+}

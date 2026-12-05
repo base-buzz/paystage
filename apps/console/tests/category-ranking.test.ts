@@ -39,8 +39,15 @@ const text = html
   .replace(/\s+/g, " ")
   .trim();
 
+/**
+ * The page now carries two extra tables for the courts price band (#706). Scope the ranking assertions to
+ * the table that has the ranking's own header, so a row elsewhere cannot satisfy them by accident.
+ */
+const rankingTable = (html.match(/<table[\s\S]*?<\/table>/g) ?? []).find((table) => table.includes("Guarded ratio"));
+if (!rankingTable) throw new Error("no table renders the R63 ranking");
+
 function rowText(categoryLabel: string): string {
-  const rows = html.match(/<tr[\s\S]*?<\/tr>/g) ?? [];
+  const rows = rankingTable.match(/<tr[\s\S]*?<\/tr>/g) ?? [];
   const row = rows.find((candidate) => candidate.includes(categoryLabel));
   if (!row) throw new Error(`no table row renders ${categoryLabel}`);
   return row
@@ -94,7 +101,7 @@ describe("a category with no buyer persona", () => {
   it("exists in the transcription rather than being filtered out", () => {
     expect(noBuyer.length).toBeGreaterThan(0);
     expect(CATEGORY_RANKING.categories).toHaveLength(CATEGORY_RANKING.totals.categories);
-    const rows = html.match(/<tr[\s\S]*?<\/tr>/g) ?? [];
+    const rows = rankingTable.match(/<tr[\s\S]*?<\/tr>/g) ?? [];
     /** One header row plus one row per category — a dropped category is a missing <tr>. */
     expect(rows.length).toBe(CATEGORY_RANKING.categories.length + 1);
   });
