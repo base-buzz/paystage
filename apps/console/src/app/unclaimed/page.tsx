@@ -3,6 +3,35 @@ import Link from "next/link";
 
 import "../landing.css";
 import {
+  BREAK_EVEN_SECONDS_PER_STATE,
+  CHOSEN_STATES,
+  FAN_OUT_ROWS,
+  HOSTING,
+  MEASURED_PORTALS,
+  MINIMUM_CHARGE_USD,
+  NAMES_PER_DROPLET_MONTH,
+  NAMED_RATE_IS_R68_TIMES,
+  PER_STATE,
+  POPULATION_SOURCE,
+  SECONDS_PER_STATE,
+  TOTAL,
+  TOTAL_AT_R68_RATE,
+  TOTAL_SHARE_OF_CEILING,
+  TOTAL_SHARE_OF_FLOOR,
+  TRANCHE,
+  TRANCHES_POPULATION_SHARE,
+  TRANCHE_SHARE_OF_CEILING,
+  USD_PER_BROWSER_MINUTE,
+  VARIANCE,
+  centsFine,
+  count as fanCount,
+  minutes as fanMinutes,
+  percent as fanPercent,
+  seconds as fanSeconds,
+  times as fanTimes,
+  usdFine,
+} from "@/lib/unclaimed-fanout";
+import {
   BATCHES,
   BEST_EV_USD,
   CEILING_FITS_IN_BEST,
@@ -449,6 +478,129 @@ export default function UnclaimedPricingPage() {
         rather than in place of it. This is the distinction the earlier version of this page asked for: &ldquo;the name is
         in the file&rdquo; is not &ldquo;this is the owner&rdquo;, and even &ldquo;this record carries an address&rdquo; is
         not &ldquo;this person owns unclaimed property&rdquo;.
+      </p>
+
+      <h2>What the fan-out costs to run, and why twelve states come first</h2>
+
+      <p>
+        The band prices an answer. Producing one means opening each state&rsquo;s search in a browser and reading the
+        result, because in every portal measured the lookup is a JavaScript app rather than a form a plain request can post
+        to. R68 timed three of them to a usable form:
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">state portal</th>
+            <th scope="col">seconds to usable</th>
+          </tr>
+        </thead>
+        <tbody>
+          {MEASURED_PORTALS.map((portal) => (
+            <tr key={portal.state}>
+              <td>{portal.state}</td>
+              <td>{portal.secondsToUsable.toFixed(1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <p>
+        R68 adds about four seconds to fill, submit and read a result and rounds the unit to{" "}
+        <strong>{fanSeconds(SECONDS_PER_STATE)} seconds per state per name</strong>. A browser-minute is one browser
+        session running for sixty seconds. The host is a{" "}
+        <a href={HOSTING.url} rel="noopener">
+          {HOSTING.provider} {HOSTING.plan} Basic Droplet
+        </a>
+        , quoted at <strong>{usdFine(HOSTING.usdPerHour)} per hour</strong> when read on {HOSTING.readOn}. One browser
+        session at a time gives <strong>{usdFine(USD_PER_BROWSER_MINUTE)} per browser-minute</strong> (
+        {usdFine(HOSTING.usdPerHour)} ÷ 60 ÷ {HOSTING.concurrentBrowserSessions} session). The provider&rsquo;s billing
+        rule, copied rather than paraphrased, is: &ldquo;{HOSTING.quote}&rdquo;
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">quantity</th>
+            <th scope="col">browser-minutes</th>
+            <th scope="col">hosting cost at the named price</th>
+            <th scope="col">status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {FAN_OUT_ROWS.map((row) => (
+            <tr key={row.id}>
+              <td>{row.label}</td>
+              <td>{fanMinutes(row.estimate.browserMinutes)}</td>
+              <td>
+                {usdFine(row.estimate.costUsd)} <span className="text-ink/60">({centsFine(row.estimate.costUsd)})</span>
+              </td>
+              <td>{row.estimate.status}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <p>
+        The forty-seven-state row is <strong>an extrapolation, not a measurement</strong>: three of those forty-seven
+        portals were timed, and the other forty-four are assumed to behave like them. It comes to{" "}
+        <strong>{usdFine(TOTAL.costUsd)} per name</strong> — {fanPercent(TOTAL_SHARE_OF_CEILING)} of the top of the band
+        and {fanPercent(TOTAL_SHARE_OF_FLOOR)} of the bottom. A droplet kept running and fully used would answer about{" "}
+        {fanCount(NAMES_PER_DROPLET_MONTH)} names a month at that rate. R68 costed the same fan-out at its
+        planning rate of one cent per browser-minute: {usdFine(TOTAL_AT_R68_RATE)} per name. The named quote is{" "}
+        {fanTimes(NAMED_RATE_IS_R68_TIMES)} times cheaper, so the model&rsquo;s premise that the hosting bill sets the
+        margin does not survive a fetched price. What the price has to survive is coverage: a state would have to take{" "}
+        {fanSeconds(BREAK_EVEN_SECONDS_PER_STATE)} seconds of browser time before hosting alone reached the top of the
+        band.
+      </p>
+
+      <h3>The twelve-state first tranche</h3>
+
+      <p>
+        <strong>The rule is population.</strong> The twelve states with the largest resident population in the Census
+        Bureau&rsquo;s{" "}
+        <a href={POPULATION_SOURCE.url} rel="noopener">
+          {POPULATION_SOURCE.dataset}
+        </a>
+        , column <code>{POPULATION_SOURCE.column}</code>, read {POPULATION_SOURCE.readOn}. Population is the only
+        per-state quantity on the record, and it sets how many names one integration can reach. The guarded ratio from
+        #702 is a category-level ratio, not a per-state one, and per-state search volume is unmeasured, so neither can
+        rank states. The twelve chosen hold {fanPercent(TRANCHES_POPULATION_SHARE * 100, 1)} of the national population.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">state</th>
+            <th scope="col">resident population, {POPULATION_SOURCE.column}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CHOSEN_STATES.map((state) => (
+            <tr key={state.name}>
+              <td>{state.name}</td>
+              <td>{fanCount(state.population)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <p>
+        At the same rate the tranche costs <strong>{usdFine(TRANCHE.costUsd)} per name</strong> (
+        {centsFine(TRANCHE.costUsd)}, {fanPercent(TRANCHE_SHARE_OF_CEILING)} of the band&rsquo;s ceiling) and{" "}
+        {fanMinutes(TRANCHE.browserMinutes)} browser-minutes. Twelve first is not a saving — it is a measurement: the
+        per-state time is known for three portals and unknown for the other forty-four, and a block is not a slow page.
+      </p>
+
+      <p>
+        <strong>What is not measured.</strong> Per-state variance beyond those three portals is{" "}
+        <strong>{VARIANCE.status}</strong>, and this page puts no number on it. R701 timed Texas at 13.4 s to a fillable
+        form and then hit a browser-verification challenge at submit, so one known state is slower than the unit rate and
+        one known state produced no answer. The forty-seven-state figure is an extrapolation from three portals and is
+        labelled that way wherever it appears; it is not a measured total, and no blocked-state rate is priced. The
+        hosting number also excludes proxies, anti-bot clearance and engineering time. If a droplet were started and
+        destroyed per name, the provider&rsquo;s {usdFine(MINIMUM_CHARGE_USD)} minimum would dominate at{" "}
+        {centsFine(MINIMUM_CHARGE_USD)} per name.
       </p>
 
       <h2>Per query, never per hit</h2>

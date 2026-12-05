@@ -144,6 +144,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
     "gen-unclaimed-hit-rate.mjs --check",
     "check-unclaimed-hit-rate.mjs",
+    /* #714: the fan-out is priced in browser-minutes against a fetched hosting quote, the 12-state tranche is the most
+       populous twelve, and the 47-state total stays an extrapolation. Static, no network; `--fetch` is the live half. */
+    "check-unclaimed-fanout.mjs",
     "gen-glossary.mjs --check",
     "check-provenance-wording.mjs",
     "check-provenance-table.mjs",
@@ -517,6 +520,9 @@ try {
        and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
     "gen-unclaimed-hit-rate.mjs --check",
     "check-unclaimed-hit-rate.mjs",
+    /* #714: the fan-out is priced in browser-minutes against a fetched hosting quote, the 12-state tranche is the most
+       populous twelve, and the 47-state total stays an extrapolation. Static, no network; `--fetch` is the live half. */
+    "check-unclaimed-fanout.mjs",
     "check-client-manifests.mjs",
     "check-agent-tool-parity.mjs --live",
     "gen-lists-manifest.mjs --check",
