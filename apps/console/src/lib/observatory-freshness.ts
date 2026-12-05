@@ -257,7 +257,7 @@ export function seriesPriceDateSentence(
   comparison: ObservatoryMovement = OBSERVATORY_MOVEMENT,
 ): string {
   if (series.latestPriceDate === null) {
-    return "No capture carries a prices block, so the median and p90 columns cannot say which day their prices belong to.";
+    return "No capture carries a prices block, so the median and p90 columns, over the priced hosts in each capture, cannot say which day their prices belong to.";
   }
   const price = comparison.fields.cheapestUsd;
   const checked = comparison.fields.checkedAt;
