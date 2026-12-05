@@ -200,7 +200,13 @@ export function deriveProviderVisits({ capture, listings }) {
           answered402 += 1;
           if (lastStatus.kind === "priced-402") answeredPriced += 1;
         }
-        if (lastStatus.kind !== "priced-402") answeredOther += 1;
+        /**
+         * **The buckets must partition, not overlap.** A 402 whose amount could not be read was counted as both
+         * `answered402` and `answeredOther`, so the summary read 899 + 54 + 8 = 961 against 959 probes — a guard line
+         * that does not add up is how a number stops being checkable. Only a non-402 counts as "answered unpriced" here;
+         * the unreadable 402s stay inside `answered402` and are named by `answeredPriced`.
+         */
+        if (probe.status !== 402) answeredOther += 1;
       } else {
         errors += 1;
         const kind = lastStatus.kind;

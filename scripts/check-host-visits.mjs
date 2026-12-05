@@ -178,6 +178,6 @@ if (problems.length > 0) {
 const p = expected.population;
 console.log(
   `host-visits: ${p.priced} priced hosts — ${p.confirmed} confirmed / ${p.visitedUnpriced} visited-unpriced / ` +
-    `${p.neverVisited} never-visited; ${p.probesAttempted} probes: ${p.answered402} answered 402, ` +
+    `${p.neverVisited} never-visited; ${p.probesAttempted} probes: ${p.answered402} answered 402 (${p.answeredPriced} priced), ` +
     `${p.answeredOther} answered unpriced, ${p.errors} errors (${JSON.stringify(p.byErrorKind)})`,
 );
