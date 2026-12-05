@@ -10,6 +10,11 @@ import inputs from "./unclaimed-pricing.json";
  *
  * The unit of the whole page is **one query to one finder**: what it costs them, and what one answer is expected to be
  * worth to them. It is not a forecast of anyone's revenue and it is not advice to anyone.
+ *
+ * **A correction worth keeping.** The backlog row that asked for this page summarised the outcome as "$1.50–150" per query.
+ * The arithmetic does not support the upper figure: 1–5% hits × 30% × $500–$2,000 is **$1.50–$30**, and $150 is the fee on a
+ * single $500 recovery, i.e. the value at a 100% hit rate. The page publishes the computed range and the check recomputes it,
+ * so the wrong number cannot come back by being copied into a sentence.
  */
 export const PRICE = inputs.price;
 export const FEE_CAP = inputs.feeCap;

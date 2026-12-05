@@ -25,6 +25,7 @@ const TARGETS = process.env.LIVE_PAGES || existsSync(`${ROOT}/docs/state/live-pa
     { url: 'https://paystage.xyz/', expect: ['PayStage'] },
     { url: 'https://paystage.xyz/lab', expect: ['Discovery', 'Decision'] },
     { url: 'https://paystage.xyz/directory', expect: ['directory'] },
+    { url: 'https://paystage.xyz/unclaimed', expect: ['Unclaimed-property screening', 'per query, never per hit'] },
     { url: 'https://paystage.xyz/status', expect: ['status'] },
     { url: 'https://vouchguard.app/', expect: ['VouchGuard'] },
     { url: 'https://intel402.xyz/', expect: ['intel402'] },

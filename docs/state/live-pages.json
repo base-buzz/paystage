@@ -25,6 +25,13 @@
     ]
   },
   {
+    "url": "https://paystage.xyz/unclaimed",
+    "expect": [
+      "Unclaimed-property screening",
+      "per query, never per hit"
+    ]
+  },
+  {
     "url": "https://vouchguard.app/",
     "expect": [
       "VouchGuard"
