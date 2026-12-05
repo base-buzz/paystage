@@ -211,6 +211,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        page renders all three rather than one "live" percentage. Static, no network. */
     "probe-unvisited-hosts.mjs --check",
     "check-unvisited-probe.mjs",
+    /* #803/R144: the published seller count re-derives from the payee sweep's stored addresses, the
+       sample size is present beside it, and a host with no readable payTo is never counted as one. */
+    "sweep-payees.mjs --check",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
@@ -386,6 +389,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #790/R132: the reader accepts x402 v1 and v2 with the version recorded, a page-listed 404 is
      stale_path, and an unparseable v2 is parse_failure — three classes, no `failed` bucket. Offline. */
   runFast("test scripts/challenge-reader", "node", ["--test", "scripts/challenge-reader.test.mjs"], ROOT);
+  /* #803/R144: the seller count is distinct payees, a host without a payTo is a no-address host and
+     never a seller, and a partial sweep must carry its sample size and reason. Offline fixtures. */
+  runFast("test scripts/payee-sweep", "node", ["--test", "scripts/payee-sweep.test.mjs"], ROOT);
   /* #774: the provider record's arithmetic and refusals — a path on another origin, or a price with no
      endpoint, must stay unresolved rather than become a row the page links. */
   runFast("test scripts/gen-provider-resources", "node", ["--test", "scripts/gen-provider-resources.test.mjs"], ROOT);
@@ -705,6 +711,9 @@ try {
        page renders all three rather than one "live" percentage. Static, no network. */
     "probe-unvisited-hosts.mjs --check",
     "check-unvisited-probe.mjs",
+    /* #803/R144: the published seller count re-derives from the payee sweep's stored addresses, the
+       sample size is present beside it, and a host with no readable payTo is never counted as one. */
+    "sweep-payees.mjs --check",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may

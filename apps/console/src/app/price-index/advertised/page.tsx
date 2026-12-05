@@ -11,13 +11,20 @@ import {
   readDateOf,
   versionSplitSentence,
 } from "@/lib/advertised-prices";
+import {
+  PAYEE_LIMITS,
+  PAYEE_SWEEP,
+  largestPayeeSentence,
+  noAddressSentence,
+  payeeCoverageSentence,
+} from "@/lib/payee-sweep";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "What x402 sellers advertise in their 402 challenge",
   description:
-    "The accepts[] blocks parsed from real, unpaid 402 challenges: scheme, network, asset, payee and the advertised maximum, with the date each challenge was read and the URL probed.",
+    "The accepts[] blocks parsed from real, unpaid 402 challenges: scheme, network, asset, payee and the advertised maximum, with the date each challenge was read and the URL probed. The seller count is distinct payees, with its sample size.",
 };
 
 /**
@@ -32,6 +39,7 @@ export default function AdvertisedPricesPage() {
   const rows = advertisedPriceRows();
   const summary = advertisedSummary();
   const capture = ADVERTISED_PRICES.capture;
+  const payees = PAYEE_SWEEP.summary;
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-16">
@@ -43,6 +51,22 @@ export default function AdvertisedPricesPage() {
         from real 402 responses and shows it, dated, in one place. A buyer can browse the advertised price before they
         have a resource URL.
       </p>
+
+      <section className="mt-8 rounded border border-ink/15 bg-ink/[0.03] p-5" data-payee-sweep>
+        <h2 className="text-sm font-bold text-ink">The seller count: distinct payees</h2>
+        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-count>
+          {payeeCoverageSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-no-address>
+          {noAddressSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70">{largestPayeeSentence()}</p>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-relaxed text-ink/55">
+          {PAYEE_LIMITS.map((limit) => (
+            <li key={limit}>{limit}</li>
+          ))}
+        </ul>
+      </section>
 
       <p className="mt-6 max-w-4xl text-sm leading-relaxed text-ink/70">{coverageSentence(summary)}</p>
       <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-challenge-version-split>
@@ -74,12 +98,15 @@ export default function AdvertisedPricesPage() {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-3 text-left text-xs text-ink/50">
-              {summary.sellers} sellers · {summary.readableChallenges} readable challenges ({summary.v2} v2, {summary.v1} v1) ·{" "}
-              {summary.entries} advertised options · {summary.unreadable} unreadable, each with its own cause.
+              {payees.distinctPayees.toLocaleString("en-US")} distinct payees · {payees.hostsSwept.toLocaleString("en-US")} hosts swept{PAYEE_SWEEP.population.sampled ? " (stated sample)" : ""} ·{" "}
+              {summary.hostsProbed.toLocaleString("en-US")} hosts probed in this capture · {summary.readableChallenges} readable challenges ({summary.v2} v2,{" "}
+              {summary.v1} v1) · {summary.entries} advertised options · {summary.unreadable} unreadable, each with its own cause.
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">seller</th>
+                <th className="py-2 pr-4 font-normal" title="the host probed — a host is not a seller; the seller count is distinct payees">
+                  host
+                </th>
                 <th className="py-2 pr-4 font-normal">read date</th>
                 <th className="py-2 pr-4 font-normal">URL probed</th>
                 <th className="py-2 pr-4 font-normal">scheme</th>

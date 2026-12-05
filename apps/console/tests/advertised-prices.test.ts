@@ -73,9 +73,9 @@ describe("the advertised-price page", () => {
     }
   });
 
-  it("derives the seller and challenge counts from the capture, and states the window", () => {
+  it("derives the host and challenge counts from the capture, and states the window", () => {
     const summary = advertisedSummary();
-    expect(summary.sellers).toBe(new Set(ADVERTISED_PRICES.probes.map((probe) => probe.host)).size);
+    expect(summary.hostsProbed).toBe(new Set(ADVERTISED_PRICES.probes.map((probe) => probe.host)).size);
     expect(summary.probes).toBe(ADVERTISED_PRICES.probes.length);
     expect(summary.entries).toBe(ADVERTISED_PRICES.probes.reduce((total, probe) => total + probe.accepts.length, 0));
     expect(summary.readableChallenges + summary.unreadable).toBe(summary.probes);
@@ -84,7 +84,9 @@ describe("the advertised-price page", () => {
     expect(summary.windowTo).toBe(ADVERTISED_PRICES.capture.window.to);
 
     const sentence = coverageSentence(summary);
-    expect(sentence).toContain(String(summary.sellers));
+    expect(sentence).toContain(String(summary.hostsProbed));
+    // #803/R144: the host count is a diagnostic; the sentence says so and never calls it a seller count.
+    expect(sentence).toContain("That is a host count, not a seller count");
     expect(sentence).toContain(summary.windowFrom ?? "an unrecorded date");
     expect(sentence).toContain(`${summary.unreadable} probe`);
     expect(sentence).not.toMatch(/\bfailed\b/);
@@ -139,6 +141,12 @@ describe("the advertised-price page", () => {
       (probe) => probe.status === 402 && probe.accepts.length === 0,
     );
     expect(unparseable?.challengeClass).toBe("parse_failure");
+  });
+
+  it("#803: does not expose a host-derived seller count at all", () => {
+    const summary = advertisedSummary();
+    expect(Object.keys(summary)).not.toContain("sellers");
+    expect(Object.keys(summary)).toContain("hostsProbed");
   });
 
   it("prints the three limits: advertised is not charged, the maximum may exceed settlement, and an unparsed challenge is counted", () => {

@@ -126,7 +126,8 @@ export function advertisedPriceRows(record: AdvertisedPriceRecord = ADVERTISED_P
 }
 
 export interface AdvertisedSummary {
-  sellers: number;
+  /** Hosts probed — a diagnostic, never the seller count (#803). The payee count lives in `payee-sweep.ts`. */
+  hostsProbed: number;
   probes: number;
   answered402: number;
   readableChallenges: number;
@@ -149,7 +150,7 @@ export function advertisedSummary(record: AdvertisedPriceRecord = ADVERTISED_PRI
   const readable = probes.filter((probe) => probe.accepts.some((accept) => accept.amountField !== null));
   const classOf = (probe: AdvertisedProbe) => probe.challengeClass ?? classOfProbe(probe);
   return {
-    sellers: new Set(probes.map((probe) => probe.host)).size,
+    hostsProbed: new Set(probes.map((probe) => probe.host)).size,
     probes: probes.length,
     answered402: probes.filter((probe) => probe.status === 402).length,
     readableChallenges: readable.length,
@@ -169,11 +170,15 @@ export function advertisedSummary(record: AdvertisedPriceRecord = ADVERTISED_PRI
 const number = new Intl.NumberFormat("en-US");
 
 /**
- * How many sellers, how many challenges, and the capture window — with the unparsed probes named
- * as a count rather than left for the table to imply.
+ * How many hosts, how many challenges, and the capture window — with the unparsed probes named as a
+ * count rather than left for the table to imply.
+ *
+ * #803/R144: this sentence used to call the host count "sellers". It no longer does. The published
+ * seller count is distinct payees (see `payee-sweep.ts`); the number here is **hosts probed**, a
+ * diagnostic, and the copy says so in the same sentence.
  */
 export function coverageSentence(summary: AdvertisedSummary = advertisedSummary()): string {
-  const sellers = number.format(summary.sellers);
+  const hosts = number.format(summary.hostsProbed);
   const probes = number.format(summary.probes);
   const answered = number.format(summary.answered402);
   const readable = number.format(summary.readableChallenges);
@@ -182,7 +187,8 @@ export function coverageSentence(summary: AdvertisedSummary = advertisedSummary(
   const from = summary.windowFrom ?? "an unrecorded date";
   const to = summary.windowTo ?? "an unrecorded date";
   return (
-    `${sellers} sellers were probed ${probes === sellers ? "once each" : `once (${probes} probes)`}, between ${from} and ${to}. ` +
+    `${hosts} hosts were probed ${probes === hosts ? "once each" : `once (${probes} probes)`}, between ${from} and ${to}. ` +
+    `That is a host count, not a seller count: the seller figure on this page is distinct payees, measured on the payee sweep above. ` +
     `${answered} answered a 402; ${readable} of those carried a readable accepts[] block, yielding ${entries} advertised payment ` +
     `options. ${unreadable} probe${unreadable === "1" ? " is" : "s are"} unreadable, and each one keeps its cause ` +
     `(${summary.stalePath} stale path, ${summary.parseFailure} parse failure, ${summary.unreachable} unreachable, ${summary.wrongState} wrong state) ` +
@@ -237,5 +243,5 @@ export function readDateOf(row: AdvertisedPriceRow): string {
 export const ADVERTISED_LIMITS = [
   "This is what sellers advertise in their unpaid challenge, not what they charge. A settled payment is a different number, and this page does not observe settlements.",
   "An advertised maxAmountRequired may exceed the settled price. It is the ceiling the challenge asks for, not a receipt.",
-  "A challenge that does not parse is counted in its own row and class, with the status it returned. It is not dropped, it does not disappear from the seller count, and it is never folded into a bucket called failed.",
+  "A challenge that does not parse is counted in its own row and class, with the status it returned. It is not dropped, it does not disappear from the row count, and it is never folded into a bucket called failed. A host with no readable payTo is counted in the no address line, never as a seller.",
 ] as const;
