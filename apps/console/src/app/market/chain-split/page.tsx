@@ -212,7 +212,8 @@ export default function ChainSplitPage() {
               endpoints&apos; block-range cap, so the range was sized first and the window shrunk to{" "}
               <strong>{week.measured.window.label}</strong> ({week.measured.window.fromIso.slice(0, 16).replace("T", " ")}Z to{" "}
               {week.measured.window.toIso.slice(0, 16).replace("T", " ")}Z). The sample size is the{" "}
-              <strong>transfer count</strong> in each cell; it is not a week and it is not x402 revenue. Values are
+              <strong>transfer count</strong> in each cell (sample total: {week.measured.sample.transfers.toLocaleString("en-US")}{" "}
+              transfers); it is not a week and it is not x402 revenue. Values are
               address inflow into the seller&apos;s advertised stablecoin payout address.
             </p>
             <div className="chain-split-table-wrap">

@@ -381,6 +381,17 @@ const block = {
     note: "A 7-day eth_getLogs exceeds the free endpoints' block-range cap, so the window was shrunk before scanning. The sample size is the transfer count on each row; it is not a week.",
   },
   sizing: [...sizingByChain.values()],
+  sample: {
+    measuredSellers: rows.filter((row) => row.status === "measured").length,
+    chains: coverageOf(rows).measuredChains.length,
+    transfers: rows.reduce((sum, row) => sum + row.perChain.reduce((inner, cell) => inner + (cell.transfers ?? 0), 0), 0),
+    byChain: Object.fromEntries(
+      coverageOf(rows).measuredChains.map((chain) => [
+        chain,
+        rows.reduce((sum, row) => sum + (row.perChain.find((cell) => cell.chain === chain)?.transfers ?? 0), 0),
+      ]),
+    ),
+  },
   coverage: coverageOf(rows),
   sellers: rows,
   notMeasured: rows.filter((row) => row.status !== "measured").map((row) => ({

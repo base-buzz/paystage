@@ -64,6 +64,12 @@ export type MeasuredBlock = {
     chunks: number;
     reason: string | null;
   }>;
+  sample: {
+    measuredSellers: number;
+    chains: number;
+    transfers: number;
+    byChain: Record<string, number>;
+  };
   coverage: {
     candidateSellers: number;
     measuredSellers: number;

@@ -1,6 +1,6 @@
 {
   "schema": "paystage-market-chain-split/v1",
-  "generatedAt": "2026-12-05T02:19:53.165Z",
+  "generatedAt": "2026-12-05T02:22:51.555Z",
   "source": {
     "marketSeries": "docs/state/market-series.jsonl",
     "observatory": "https://logicnodes.io/v1/observatory/providers",
@@ -2035,6 +2035,16 @@
             "reason": "not measured — RPC refused X Layer"
           }
         ],
+        "sample": {
+          "measuredSellers": 14,
+          "chains": 3,
+          "transfers": 4368,
+          "byChain": {
+            "eip155:137": 122,
+            "eip155:42161": 96,
+            "eip155:8453": 4150
+          }
+        },
         "coverage": {
           "candidateSellers": 21,
           "measuredSellers": 14,
@@ -9598,6 +9608,16 @@
           "reason": "not measured — RPC refused X Layer"
         }
       ],
+      "sample": {
+        "measuredSellers": 14,
+        "chains": 3,
+        "transfers": 4368,
+        "byChain": {
+          "eip155:137": 122,
+          "eip155:42161": 96,
+          "eip155:8453": 4150
+        }
+      },
       "coverage": {
         "candidateSellers": 21,
         "measuredSellers": 14,
