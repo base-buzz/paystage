@@ -38,6 +38,11 @@ jobs:
       # #699: /unclaimed's per-query band, its statute quote and its read date, the two labelled assumptions, and the
       # wiring that makes the page reachable. Static: no network.
       - run: node scripts/check-unclaimed-pricing.mjs
+      # #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive, the
+      # 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits, and a zero denominator
+      # must stay an error rather than 0%. Static: the 472 MB CSV is not a CI input.
+      - run: node scripts/gen-unclaimed-hit-rate.mjs --check
+      - run: node scripts/check-unclaimed-hit-rate.mjs
       - run: node scripts/check-client-manifests.mjs
       - run: node scripts/check-published-links.mjs
       # Publish lists are hand-written in three places; a package missing from one is never released and
