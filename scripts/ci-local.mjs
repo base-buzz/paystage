@@ -196,6 +196,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        never the root. Static, no network. */
     "gen-provider-paths.mjs --check",
     "check-provider-paths.mjs",
+    /* #795/R137: confirmed / visited-unpriced / never-visited, last status stored, unvisited probed. */
+    "gen-host-visits.mjs --check",
+    "check-host-visits.mjs",
     /* #783/R129: the price is the 402's amount, the page figure is an aid, and every disagreement is
        flagged beside it. An unreadable host is named with its statuses, not priced at zero. Static. */
     "check-challenge-price.mjs",
@@ -676,6 +679,9 @@ try {
     /* #778/R127: the path list, the re-derived 402 and the path-based liveness, in the clean checkout. */
     "gen-provider-paths.mjs --check",
     "check-provider-paths.mjs",
+    /* #795/R137: confirmed / visited-unpriced / never-visited, last status stored, unvisited probed. */
+    "gen-host-visits.mjs --check",
+    "check-host-visits.mjs",
     /* #783/R129: the price is the 402's amount, the page figure is an aid, and every disagreement is
        flagged beside it. An unreadable host is named with its statuses, not priced at zero. */
     "check-challenge-price.mjs",

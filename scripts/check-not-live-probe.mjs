@@ -9,7 +9,7 @@
  *   3. a row with no check date is counted as live;
  *   4. the R136 table no longer sums to 98 probes or 68 402 answers;
  *   5. the page renders the population through anything other than `pricedHosts()` and
- *      `PricedHostsTable`, or stops saying `unchecked`.
+ *      `PricedHostsTable`, or stops saying `never-visited` (the #795 successor of `unchecked`).
  *
  *   node scripts/check-not-live-probe.mjs   # exit 0 clean · 1 a claim is unsupported · 2 unreadable
  */
@@ -102,7 +102,8 @@ if (generated?.probe?.sampledOn !== fixture?.sampledOn) fail("the record's sampl
 if (!/from "@\/lib\/priced-hosts"/.test(page)) fail("the page does not import the priced-host module");
 if (!/pricedHosts\(\)/.test(page)) fail("the page does not render `pricedHosts()`");
 if (!/PricedHostsTable/.test(page)) fail("the page does not render PricedHostsTable");
-if (!/unchecked/.test(table)) fail("the table does not render the `unchecked` state");
+if (!/never-visited/.test(table)) fail("the table does not render the `never-visited` state");
+if (!/data-visit-state/.test(table)) fail("the table does not carry the three visit states (#795)");
 if (!/data-priced-host=\{row\.host\}/.test(table)) fail("the table rows carry no data-priced-host marker for the count test");
 
 if (problems.length > 0) {

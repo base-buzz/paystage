@@ -15,7 +15,7 @@ import {
   UNVERIFIED_ELSEWHERE_BASIS,
 } from "@/lib/hit-rate-provenance";
 import { productClass } from "@/lib/product-names";
-import { coverageSentence as pricedCoverageSentence, livenessVocabularySentence, pricedHosts } from "@/lib/priced-hosts";
+import { coverageSentence as pricedCoverageSentence, pricedHosts, visitStateSentence } from "@/lib/priced-hosts";
 import {
   LISTINGS_FRESHNESS,
   priceDateLabel,
@@ -453,7 +453,7 @@ export default function PriceIndexPage() {
       </section>
 
       <section className="mt-12">
-        <h2 className="text-xl font-bold tracking-tight text-ink">Every priced host, with the price&apos;s own capture date and the date its last check was recorded</h2>
+        <h2 className="text-xl font-bold tracking-tight text-ink">Every priced host, its three-state visit record and the last status seen</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           <strong>{pricedCoverageSentence()}</strong>
         </p>
@@ -463,13 +463,13 @@ export default function PriceIndexPage() {
         <p className="mt-3 text-sm leading-relaxed text-ink/70" data-staleness-counter>
           {stalenessCounterSentence()}
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          {livenessVocabularySentence()} The table below carries every priced row in the committed listings
-          capture — <strong>nothing is filtered for its answer</strong> — because a host recorded as not answering at the{" "}
-          {LISTINGS_FRESHNESS.rowDate ?? "recorded"} check is still a seller while its price is on the page, and the R136
-          re-probe shows most of them answered a 402. The checked column is the observatory&apos;s last check, not today,
-          and the price in the same row is dated by the capture that observed it, not by that check: a price beside a
-          stale answer is history, and the page says so rather than dropping the row.
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-visit-states>
+          {visitStateSentence()} The table below carries every priced row in the committed listings capture —{" "}
+          <strong>nothing is filtered for its visit state</strong> — because a host that was visited at a listed path and
+          answered without a price is still a seller while its price is on the page, and a host with no visit is a gap in
+          the record rather than a verdict on the seller. The checked column is the observatory&apos;s own record date, not
+          today, and the price in the same row is dated by the capture that observed it, not by that check: a price beside
+          an older visit is history, and the page says so rather than dropping the row.
         </p>
         <PricedHostsTable rows={pricedHosts()} />
       </section>

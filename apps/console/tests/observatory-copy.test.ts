@@ -9,7 +9,7 @@ import {
   seriesPriceDateSentence,
   stalenessCounterSentence,
 } from "@/lib/observatory-freshness";
-import { coverageSentence, livenessVocabularySentence } from "@/lib/priced-hosts";
+import { coverageSentence, visitStateSentence } from "@/lib/priced-hosts";
 
 /**
  * #776 / #777 — the copy guard, both directions.
@@ -48,7 +48,7 @@ describe("the observatory copy guard catches the defect (#776)", () => {
   });
 
   it("allows the measured replacements, including a dated answer or unchecked", () => {
-    expect(findUnsafeSentences("At the 2026-11-20 check, 3,545 priced hosts answered and 438 did not.")).toEqual([]);
+    expect(findUnsafeSentences("At the 2026-11-20 check, 3,545 priced hosts were confirmed and 438 were visited-unpriced.")).toEqual([]);
     expect(findUnsafeSentences("Our own re-probe on 2026-12-05 found 68 of 98 hosts answered a 402.")).toEqual([]);
     expect(findUnsafeSentences("1,090 hosts carry no check date and read unchecked.")).toEqual([]);
     expect(findUnsafeSentences("The price is dated by its capture (2026-11-30), not by the row's checkedAt.")).toEqual([]);
@@ -68,7 +68,7 @@ describe("the shipped copy passes its own guard (#776)", () => {
   });
 
   it("finds no bare claim in the priced-host coverage and vocabulary sentences", () => {
-    for (const sentence of [coverageSentence(), livenessVocabularySentence()]) {
+    for (const sentence of [coverageSentence(), visitStateSentence()]) {
       expect(findUnsafeSentences(sentence)).toEqual([]);
     }
   });

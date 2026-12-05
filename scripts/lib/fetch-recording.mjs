@@ -169,6 +169,7 @@ export async function fetchRecorded(url, options = {}) {
     let text = "";
     let headersOut = null;
     let transportError = null;
+    let transportCode = null;
     let response = null;
 
     try {
@@ -185,9 +186,12 @@ export async function fetchRecorded(url, options = {}) {
         text = await response.text();
       } catch (error) {
         transportError = error instanceof Error ? error.message : String(error);
+        transportCode = error?.cause?.code ?? error?.code ?? null;
       }
     } catch (error) {
       transportError = error instanceof Error ? error.message : String(error);
+      /** The cause's code is the difference between DNS, TLS and a refused connection (#795). */
+      transportCode = error?.cause?.code ?? error?.code ?? null;
     } finally {
       clearTimeout(timer);
     }
@@ -208,6 +212,8 @@ export async function fetchRecorded(url, options = {}) {
       ok: false,
       parsed: null,
       error: null,
+      /** `ENOTFOUND`, `ERR_TLS_CERT_ALTNAME_INVALID`, `ECONNREFUSED` … when a transport call failed. */
+      errorCode: transportCode,
       retried: attempt > 1,
     };
 

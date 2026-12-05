@@ -147,7 +147,9 @@ if (/data-provider-paths/.test(page)) {
 if (!/price captured/.test(table)) fail("the priced-host table has no `price captured` column");
 if (!/checked \(record\)/.test(table)) fail("the priced-host table does not label its check column as a record date");
 if (!/checkedOn \?\? "no check date"/.test(table)) fail("the priced-host table stopped showing the record check date");
-if (!/every check date inside it is a row's own/.test(pricedHosts)) fail("the coverage sentence stopped separating the capture date from the record date");
+if (!/Every check date inside the record is a row's own/.test(pricedHosts)) fail("the coverage sentence stopped separating the capture date from the record date");
+if (!/data-visit-state/.test(table)) fail("the priced-host table does not carry the three visit states (#795)");
+if (/\b(?:hosts?\s+(?:are|were|is|was)\s+live|live\s+hosts?|not\s+live)\b/i.test(table)) fail("the priced-host table still says live (#795)");
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`observatory-freshness: ${problem}`);
