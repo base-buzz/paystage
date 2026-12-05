@@ -170,6 +170,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #782: the on-chain measured block re-derives from its raw transfer values, and a null that
        acquired a number is red. Static, no network. */
     "gen-chain-split-measured.mjs --check",
+    /* #720: per-payer concentration re-derives from the committed payer rows, a top-ten share above
+       100% is red, and an unmeasured app never acquires a zero. Static, no network. */
+    "gen-market-payer-concentration.mjs --check",
     /* #774: every provider record must carry a priced resource path, and the price distribution must
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
@@ -566,6 +569,9 @@ try {
     /* #782: the on-chain measured block re-derives from its raw transfer values, and a null that
        acquired a number is red. Static, no network. */
     "gen-chain-split-measured.mjs --check",
+    /* #720: per-payer concentration re-derives from the committed payer rows, a top-ten share above
+       100% is red, and an unmeasured app never acquires a zero. Static, no network. */
+    "gen-market-payer-concentration.mjs --check",
     /* #774: every provider record must carry a priced resource path, and the price distribution must
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",

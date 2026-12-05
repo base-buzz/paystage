@@ -4,6 +4,14 @@ import "../../landing.css";
 import "./chain-split.css";
 
 import {
+  PAYER_CONCENTRATION,
+  dedupeByPayoutAddress,
+  dedupeSellerRows,
+  formatCount,
+  formatShare as formatPayerShare,
+  formatUsd as formatPayerUsd,
+} from "@/lib/market-payer-concentration";
+import {
   CHAIN_SPLIT,
   LATEST,
   NOT_MEASURED,
@@ -89,6 +97,24 @@ export default function ChainSplitPage() {
   const withNumber = week.split.sellersCounted + coverage.measuredSellers;
   const stillNull = week.split.sellersNotMeasured - coverage.measuredSellers;
   const figures = deriveMarketFigures(week);
+  const payerAddresses = dedupeByPayoutAddress(PAYER_CONCENTRATION.apps);
+  const payerMeasured = payerAddresses.filter((row) => row.status === "measured");
+  const payerDuplicate = payerAddresses.reduce(
+    (acc, row) => ({
+      rows: acc.rows + row.before.rows,
+      transfers: acc.transfers + row.duplicate.transfers,
+      incomeUsd: acc.incomeUsd + row.duplicate.incomeUsd,
+    }),
+    { rows: 0, transfers: 0, incomeUsd: 0 },
+  );
+  const payerBeforeTransfers = payerAddresses.reduce((sum, row) => sum + row.before.transfers, 0);
+  const payerAfterTransfers = payerAddresses.reduce((sum, row) => sum + (row.transfers ?? 0), 0);
+  const payerBeforeIncome = payerAddresses.reduce((sum, row) => sum + row.before.incomeUsd, 0);
+  const payerAfterIncome = payerAddresses.reduce((sum, row) => sum + row.incomeUsd, 0);
+  const payerSharedAddresses = payerAddresses.filter((row) => row.before.rows > 1);
+  const dedupedSellers = dedupeSellerRows(week.sellers);
+  const sellerBeforeIncome = week.sellers.reduce((sum, seller) => sum + seller.income7dUsd, 0);
+  const sellerAfterIncome = dedupedSellers.reduce((sum, seller) => sum + seller.income7dUsd, 0);
   const measuredCell = (row: NonNullable<ReturnType<typeof measuredForSeller>>, chain: string): MeasuredChainCell | null =>
     row.perChain.find((cell) => cell.chain === chain) ?? null;
 
@@ -270,6 +296,108 @@ export default function ChainSplitPage() {
           ) : null}
         </header>
 
+        <section className="chain-split-panel" data-payer-concentration>
+          <h2>Payer concentration per app — {PAYER_CONCENTRATION.window.label} on-chain sample</h2>
+          <p className="chain-split-note" data-payer-sample>
+            <strong>What the sample is:</strong> a {PAYER_CONCENTRATION.window.label} <span className="chain-split-code">eth_getLogs</span>{" "}
+            count of the <span className="chain-split-code">Transfer</span> payers into each top app&apos;s committed payout
+            address (requested {PAYER_CONCENTRATION.requestedWindow.label}; window{" "}
+            {PAYER_CONCENTRATION.window.fromIso.slice(0, 16).replace("T", " ")}Z to{" "}
+            {PAYER_CONCENTRATION.window.toIso.slice(0, 16).replace("T", " ")}Z). A payer is a wallet, not a buyer: the
+            chain shows who sent, never who was behind it. <strong>{PAYER_CONCENTRATION.sample.measuredApps} of{" "}
+            {PAYER_CONCENTRATION.sample.requestedApps}</strong> top apps by income were measured over{" "}
+            <strong>{PAYER_CONCENTRATION.sample.measuredChains.length} chains</strong> (
+            {PAYER_CONCENTRATION.sample.measuredChains.map((chain) => CHAIN_LABELS[chain] ?? chain).join(", ")});{" "}
+            <strong>{PAYER_CONCENTRATION.sample.notMeasuredChains.length} chains are not measured at all</strong> and{" "}
+            <strong>{PAYER_CONCENTRATION.sample.notMeasuredApps} apps are not measured</strong> — an unmeasured app or
+            chain reads <strong>not measured</strong>, never a zero. The {PAYER_CONCENTRATION.window.label} sample holds{" "}
+            <strong>{formatCount(PAYER_CONCENTRATION.sample.transfers)} transfers</strong> from{" "}
+            <strong>{formatCount(PAYER_CONCENTRATION.sample.distinctPayers)} distinct payer wallets</strong>.
+          </p>
+          <div className="chain-split-table-wrap">
+            <table className="chain-split-table">
+              <thead>
+                <tr>
+                  <th>App</th>
+                  <th className="chain-split-num">Distinct payers</th>
+                  <th className="chain-split-num">Transfers</th>
+                  <th className="chain-split-num">Top payer share</th>
+                  <th className="chain-split-num">Top-ten share</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payerAddresses.map((row) => (
+                  <tr key={row.payoutAddress ?? row.host}>
+                    <td>
+                      <strong>{row.host}</strong>
+                      {row.hosts.length > 1 ? (
+                        <>
+                          <br />
+                          <span className="chain-split-note">
+                            {row.hosts.length} hostnames, one payout address — counted once
+                          </span>
+                        </>
+                      ) : null}
+                      {row.payoutAddress ? (
+                        <>
+                          <br />
+                          <span className="chain-split-code">{row.payoutAddress}</span>
+                        </>
+                      ) : null}
+                    </td>
+                    <td className="chain-split-num">
+                      {row.status === "measured" ? formatCount(row.distinctPayers) : <span className="chain-split-not-measured">not measured</span>}
+                    </td>
+                    <td className="chain-split-num">
+                      {row.status === "measured" ? formatCount(row.transfers) : <span className="chain-split-not-measured">not measured</span>}
+                    </td>
+                    <td className="chain-split-num">
+                      {row.status === "measured" ? formatPayerShare(row.topPayerShare) : <span className="chain-split-not-measured">not measured</span>}
+                    </td>
+                    <td className="chain-split-num">
+                      {row.status === "measured" ? formatPayerShare(row.topTenShare) : <span className="chain-split-not-measured">not measured</span>}
+                    </td>
+                    <td>{row.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <details className="chain-split-note" data-payer-gaps>
+            <summary>Every app and chain the sample could not measure, with its reason</summary>
+            <ul>
+              {PAYER_CONCENTRATION.apps
+                .filter((app) => app.status !== "measured")
+                .map((app) => (
+                  <li key={app.host}>
+                    <strong>{app.host}</strong> — {app.reason ?? "not measured — no reason recorded"}
+                  </li>
+                ))}
+              {PAYER_CONCENTRATION.sample.notMeasuredChains.map((chain) => (
+                <li key={chain}>
+                  <strong>{CHAIN_LABELS[chain] ?? chain}</strong> ({chain}) — not measured on every app that advertises it
+                </li>
+              ))}
+            </ul>
+          </details>
+          <p className="chain-split-note" data-payer-dedupe>
+            <strong>One payout address, one row.</strong> R73 found a per-seller table that counted{" "}
+            <span className="chain-split-code">ax1-new.vercel.app</span> and{" "}
+            <span className="chain-split-code">console.ax1.vc</span> separately against one address; here a shared
+            address is one payee. Counting the host rows would report <strong>{formatCount(payerBeforeTransfers)} transfers</strong>{" "}
+            and <strong>{formatPayerUsd(payerBeforeIncome)}</strong> of income; the table counts the address once —{" "}
+            <strong>{formatCount(payerAfterTransfers)} transfers</strong> and <strong>{formatPayerUsd(payerAfterIncome)}</strong> —
+            excluding <strong>{formatCount(payerDuplicate.transfers)} transfers</strong> and{" "}
+            <strong>{formatPayerUsd(payerDuplicate.incomeUsd)}</strong> of double-counted revenue.{" "}
+            {payerSharedAddresses.length === 0
+              ? "No two apps in this sample share a payout address."
+              : `${payerSharedAddresses.length} shared address${payerSharedAddresses.length === 1 ? "" : "es"} in the sample are counted once.`}{" "}
+            The transaction count beside the concentration is the same deduplicated count, so a double count cannot hide
+            inside a revenue claim.
+          </p>
+        </section>
+
         <section className="chain-split-panel">
           <h2>The chain table is a split of what the capture can count — not of the whole market</h2>
           <WeekHeader week={week} />
@@ -437,6 +565,16 @@ export default function ChainSplitPage() {
         <section className="chain-split-panel">
           <h2>The 50 sellers, with the cell the capture cannot fill left as not measured</h2>
           <WeekHeader week={week} />
+          <p className="chain-split-note" data-seller-dedupe>
+            <strong>One row per payout address, not per hostname (#720).</strong> R73 found R66 listing two
+            hostnames against one address and counting the same revenue twice. Counted by host the table holds{" "}
+            <strong>{week.sellers.length} rows</strong> and <strong>{formatUsdWhole(sellerBeforeIncome)}</strong> of
+            income; grouped by payout address it holds <strong>{dedupedSellers.length} rows</strong> and{" "}
+            <strong>{formatUsdWhole(sellerAfterIncome)}</strong>, a difference of{" "}
+            <strong>{formatUsdWhole(sellerBeforeIncome - sellerAfterIncome)}</strong> that was the same address counted
+            twice. A host with no committed payout address stays its own row, because we cannot claim it shares one.
+            The per-payer table above uses the same address unit.
+          </p>
           <div className="chain-split-table-wrap">
             <table className="chain-split-table">
               <thead>
@@ -453,14 +591,16 @@ export default function ChainSplitPage() {
                 </tr>
               </thead>
               <tbody>
-                {week.sellers.map((seller) => (
-                  <tr key={seller.host}>
+                {dedupedSellers.map((seller) => (
+                  <tr key={seller.hosts.join("|")}>
                     <td>
                       <strong>{seller.host}</strong>
-                      {seller.aliasCount > 1 ? (
+                      {seller.hosts.length > 1 ? (
                         <>
                           <br />
-                          <span className="chain-split-note">{seller.aliasCount} alias hosts collapsed</span>
+                          <span className="chain-split-note">
+                            {seller.hosts.length} hostnames, one payout address — counted once
+                          </span>
                         </>
                       ) : null}
                     </td>
@@ -517,6 +657,12 @@ export default function ChainSplitPage() {
             <span className="chain-split-code">excludedProviders</span> from{" "}
             <span className="chain-split-code">{CHAIN_SPLIT.source.marketSeries}</span> row{" "}
             <strong>{week.market.at}</strong>.
+            <br />
+            <strong>Payer concentration (#720):</strong> the committed payer rows in{" "}
+            <span className="chain-split-code">market-payer-concentration.generated.json</span> — the{" "}
+            {PAYER_CONCENTRATION.window.label} <span className="chain-split-code">eth_getLogs</span> sample in which each
+            payer address maps to its transfer count. Distinct payers, the top payer share and the top-ten share are
+            divisions of those rows; the generated-at time is <strong>{PAYER_CONCENTRATION.generatedAt}</strong>.
             <br />
             <strong>Banned by the data:</strong> a per-seller per-chain income. The capture has no such field, so no
             number on this page is an allocation of an income figure across chains.
