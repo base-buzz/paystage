@@ -1,0 +1,22 @@
+{
+  "id": "r136",
+  "source": {
+    "name": "R136 — \"not live\" is not \"dead\": 69% of the flagged-down hosts still answer a priced challenge",
+    "report": "docs/research/r136-not-live-is-not-dead.md",
+    "method": "one randomly chosen not-live-but-priced host, probed at the first path its page lists",
+    "population": "hosts flagged live:false in the observatory capture that still carry a positive cheapestUsd"
+  },
+  "sampledOn": "2026-12-05",
+  "probes": 98,
+  "results": {
+    "pricedChallenge": 68,
+    "notFound": 11,
+    "wantsParameter": 7,
+    "unreachableOrOther": 12
+  },
+  "liveSet": {
+    "answered": 96,
+    "probes": 100,
+    "measuredOn": "2026-11-20"
+  }
+}

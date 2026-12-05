@@ -14,6 +14,8 @@ import {
   UNVERIFIED_ELSEWHERE_BASIS,
 } from "@/lib/hit-rate-provenance";
 import { productClass } from "@/lib/product-names";
+import { coverageSentence as pricedCoverageSentence, livenessVocabularySentence, pricedHosts } from "@/lib/priced-hosts";
+import { PricedHostsTable } from "@/components/PricedHostsTable";
 
 /** #724: every figure in the unclaimed block is the escheated-property class, not a cheque list. */
 const ESCHEATED = productClass("escheated-property");
@@ -310,6 +312,21 @@ export default function PriceIndexPage() {
           the unreachable path is a fourth dead host. Counts are derived from the committed probes, never
           typed on this page.
         </p>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-xl font-bold tracking-tight text-ink">Every priced host, with its live flag and the date it was last checked</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          <strong>{pricedCoverageSentence()}</strong>
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          {livenessVocabularySentence()} The table below carries every priced row in the committed listings
+          capture — <strong>nothing is filtered for its flag</strong> — because a not-live host is still a seller
+          while its price is on the page, and the R136 re-probe shows most of them are. The check date is the
+          observatory&apos;s last check, not today: a price beside a stale flag is history, and the page says so
+          rather than dropping the row.
+        </p>
+        <PricedHostsTable rows={pricedHosts()} />
       </section>
 
       <section className="mt-12">

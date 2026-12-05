@@ -191,6 +191,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
     "gen-page-path-liveness.mjs --check",
     "check-page-path-liveness.mjs",
+    /* #794: the price page lists every priced host. The population re-derives from the listings
+       capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
+    "gen-not-live-probe.mjs --check",
+    "check-not-live-probe.mjs",
     "check-mocks-index.mjs",
     /* #482: `/lab/mesh` renders a committed snapshot. A missing latest.json, a row without a tx, a
        filename/window mismatch, or aggregates that stop summing to the rows is red here. */
@@ -621,6 +625,10 @@ try {
     /* #791: the page-price classification and its refusal, in the clean checkout. */
     "gen-page-path-liveness.mjs --check",
     "check-page-path-liveness.mjs",
+    /* #794: the price page lists every priced host. The population re-derives from the listings
+       capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
+    "gen-not-live-probe.mjs --check",
+    "check-not-live-probe.mjs",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length

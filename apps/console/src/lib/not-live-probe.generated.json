@@ -1,0 +1,43 @@
+{
+  "schema": "paystage-priced-hosts/v1",
+  "source": {
+    "listings": {
+      "capturedOn": "2026-11-30",
+      "source": "apps/console/src/lib/listings.generated.json",
+      "note": "one row per host; a row is priced when it carries cheapestUsd or minPriceUsd, and no row is dropped for its live flag"
+    },
+    "probe": {
+      "name": "R136 — \"not live\" is not \"dead\": 69% of the flagged-down hosts still answer a priced challenge",
+      "report": "docs/research/r136-not-live-is-not-dead.md",
+      "method": "one randomly chosen not-live-but-priced host, probed at the first path its page lists",
+      "population": "hosts flagged live:false in the observatory capture that still carry a positive cheapestUsd",
+      "sampledOn": "2026-12-05"
+    }
+  },
+  "population": {
+    "priced": 5218,
+    "live": 3545,
+    "notLive": 438,
+    "unchecked": 1235,
+    "checkedOn": "2026-11-20",
+    "closes": true
+  },
+  "probe": {
+    "sampledOn": "2026-12-05",
+    "probes": 98,
+    "answeringPriced": 68,
+    "answeringShare": 0.6938775510204082,
+    "results": {
+      "pricedChallenge": 68,
+      "notFound": 11,
+      "wantsParameter": 7,
+      "unreachableOrOther": 12
+    },
+    "liveSet": {
+      "answered": 96,
+      "probes": 100,
+      "measuredOn": "2026-11-20"
+    },
+    "note": "transcribed from R136's result table; the raw per-host responses are not committed, so the counts are the artefact rather than a re-derivation from them"
+  }
+}
