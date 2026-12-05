@@ -1,0 +1,98 @@
+{
+  "$comment": "The first-product manifest (#732), one machine-readable record of what the business sells first. Every threshold here is a third party's rule, so it carries the state, the statute citation, the URL and the date it was read — rule 28. The guard scripts/check-notice-manifest.mjs fails if a threshold loses any of those, if its quote stops containing the number it claims, or if the compliance boundary weakens. Nothing on this file is legal advice and nothing here decides whether a holder complied.",
+  "schema": "paystage-first-product-manifest/v1",
+  "row": 732,
+  "readOn": "2026-12-05",
+  "firstProduct": {
+    "id": "due-diligence-notice-fulfilment",
+    "name": "due-diligence notice fulfilment",
+    "rank": 1,
+    "soldTo": "the holder",
+    "revenueShape": "per statutory obligation, whether or not the owner responds",
+    "oneLine": "A holder's dormant list goes in; one notice record per owner comes out, with the evidence that it was sent.",
+    "whyFirst": "The obligation is owed before anyone agrees with us: a holder owes a due-diligence notice on property worth $50 or more, at least 90 but not more than 180 days before filing, to the last known address or from other available sources.",
+    "implementationStatus": "shape only — stated, not implemented end to end",
+    "dataPresent": false,
+    "dataNote": "The repo holds no holder dormant list, so no notice has been generated or sent by this code. The input and output below are the contract a run would have to satisfy."
+  },
+  "thresholds": [
+    {
+      "id": "notice-minimum-value-and-window",
+      "state": "Florida",
+      "statute": "Florida Statutes § 717.117(2)",
+      "citation": "Fla. Stat. § 717.117(2)",
+      "edition": "The 2026 Florida Statutes",
+      "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0717/Sections/0717.117.html",
+      "dateRead": "2026-12-05",
+      "amount": { "usd": 50, "operator": "or more" },
+      "window": { "minDaysBeforeFiling": 90, "maxDaysBeforeFiling": 180 },
+      "quote": "Holders of property presumed abandoned which has a value of $50 or more shall use due diligence to locate and notify the apparent owner that the holder is in possession of property subject to this chapter. At least 90 days, but not more than 180 days, before filing the report required by this section, a holder in possession of presumed abandoned property shall send written notice by first-class United States mail to the apparent owner’s last known address as shown in the holder’s records or from other available sources, or by e-mail if the apparent owner has elected for e-mail delivery, informing the apparent owner that the holder is in possession of property subject to this chapter, provided that the holder’s records contain a mailing or e-mail address for the apparent owner which is not known by the holder to be inaccurate. The holder may provide notice by mail, by e-mail, or by both methods. If the holder’s records indicate that the mailing address is inaccurate, notice may be provided by e-mail if the apparent owner has elected e-mail delivery."
+    },
+    {
+      "id": "certified-second-notice",
+      "state": "Florida",
+      "statute": "Florida Statutes § 717.117(3)",
+      "citation": "Fla. Stat. § 717.117(3)",
+      "edition": "The 2026 Florida Statutes",
+      "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0717/Sections/0717.117.html",
+      "dateRead": "2026-12-05",
+      "amount": { "usd": 1000, "operator": "greater than" },
+      "window": { "minDaysBeforeFiling": 60, "maxDaysBeforeFiling": null },
+      "quote": "If the value of the property is greater than $1,000, the holder must send a second written notice by certified United States mail, return receipt requested, to the apparent owner’s last known address at least 60 days before filing the report required by this section, if the holder’s records contain a mailing address for the apparent owner which is not known by the holder to be inaccurate."
+    }
+  ],
+  "input": {
+    "name": "a holder's dormant list",
+    "unit": "one row per apparent owner with property presumed abandoned",
+    "requiredFields": [
+      { "name": "holderName", "type": "string", "note": "the holder that owes the notice" },
+      { "name": "holderState", "type": "string", "note": "the state whose statute creates the obligation; the threshold's state must match it" },
+      { "name": "reportDueDate", "type": "string", "note": "ISO date of the filing the notice precedes; the notice window is computed from this" },
+      { "name": "ownerName", "type": "string", "note": "the apparent owner as the holder's records show it" },
+      { "name": "ownerLastKnownAddress", "type": "string|null", "note": "may be null; if null the notice depends on other available sources" },
+      { "name": "propertyType", "type": "string", "note": "what the property is, for the notice's description element" },
+      { "name": "propertyValueUsd", "type": "number", "note": "compared to the threshold's amount, not guessed" },
+      { "name": "datePropertyBecamePayable", "type": "string", "note": "ISO date; the dormancy clock, not the notice window" }
+    ]
+  },
+  "output": {
+    "name": "per-owner notice records",
+    "unit": "one record per owner notice, each with the evidence that it was sent",
+    "requiredFields": [
+      { "name": "noticeId", "type": "string", "note": "stable id for this notice" },
+      { "name": "ownerRef", "type": "string", "note": "the input row this notice answers" },
+      { "name": "holderRef", "type": "string", "note": "the holder and reporting cycle this notice belongs to" },
+      { "name": "channel", "type": "string", "enum": ["first-class-mail", "email", "certified-mail"], "note": "the method actually used" },
+      { "name": "recipientAddress", "type": "string", "note": "where the notice was sent" },
+      { "name": "addressSource", "type": "string", "note": "the holder's record or the other available source the address came from" },
+      { "name": "noticeDate", "type": "string", "note": "ISO date the notice was sent" },
+      { "name": "windowOpensOn", "type": "string", "note": "ISO date derived from reportDueDate and the statute's window" },
+      { "name": "windowClosesOn", "type": "string", "note": "ISO date derived from reportDueDate and the statute's window" },
+      { "name": "content", "type": "string[]", "note": "the notice text elements; § 717.117(4) lists the required ones" },
+      { "name": "evidenceOfSending", "type": "object", "note": "the proof: carrier receipt, certified tracking, or an email send log with its message id" },
+      { "name": "status", "type": "string", "enum": ["prepared", "sent", "delivery-evidenced"], "note": "what the provider knows, not what the law concludes" }
+    ],
+    "evidenceOfSending": {
+      "requiredFields": [
+        { "name": "kind", "type": "string", "note": "carrier-receipt | certified-tracking | email-log" },
+        { "name": "capturedAt", "type": "string", "note": "ISO timestamp the evidence was recorded" },
+        { "name": "reference", "type": "string", "note": "the receipt number, tracking number or message id" }
+      ],
+      "rule": "A notice record without evidenceOfSending is not a notice record this product emits."
+    },
+    "neverEmitted": "a compliance verdict — whether the holder complied is not ours to decide"
+  },
+  "complianceBoundary": {
+    "statement": "We produce notices and evidence of sending. We do not decide whether a holder complied with any statute, and we do not offer legal advice.",
+    "weProvide": ["the notice", "the evidence of sending", "the audit trail"],
+    "weDoNotProvide": ["a compliance determination", "legal advice", "a legal opinion"],
+    "requiredPhrases": [
+      "do not decide whether a holder complied",
+      "do not offer legal advice"
+    ]
+  },
+  "guard": {
+    "script": "scripts/check-notice-manifest.mjs",
+    "rule": "Any published threshold carries its state, statute citation, URL and date read, and its quote contains the amount and window it claims. A threshold without a citation is red."
+  }
+}

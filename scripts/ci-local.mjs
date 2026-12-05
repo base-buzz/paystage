@@ -243,6 +243,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
     "check-alpha-manifest.mjs",
+    /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
+       carry its state, citation, URL and read date and its quote must still contain the number. The shape
+       must require evidence of sending, and the compliance boundary may not weaken. Offline. */
+    "check-notice-manifest.mjs",
     /* #687: the Socrata snapshot series — every committed snapshot re-hashed, the baseline's diff
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
@@ -368,6 +372,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #685: the two new axes, the 10:1 combination bound, the resale rules and the manifest guard's
      negative cases — fixtures only, no network. */
   runFast("test scripts/alpha-manifest", "node", ["--test", "scripts/alpha-manifest.test.mjs"], ROOT);
+  /* #732: the threshold guard's negative cases — a lost citation, URL, read date, quoted number,
+     evidence field or boundary sentence must each turn it red, and the shape fields are pinned. */
+  runFast("test scripts/notice-manifest", "node", ["--test", "scripts/notice-manifest.test.mjs"], ROOT);
   /* #687: the diff on two fixtures, the hash definition, resolution at a date, and the manifest
      guard's negative cases — no network, no second snapshot seeded. */
   runFast("test scripts/socrata-snapshots", "node", ["--test", "scripts/socrata-snapshots.test.mjs"], ROOT);
@@ -679,6 +686,10 @@ try {
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
     "check-alpha-manifest.mjs",
+    /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
+       carry its state, citation, URL and read date and its quote must still contain the number. The shape
+       must require evidence of sending, and the compliance boundary may not weaken. Offline. */
+    "check-notice-manifest.mjs",
     /* #687: the Socrata snapshot series — every committed snapshot re-hashed, the baseline's diff
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
