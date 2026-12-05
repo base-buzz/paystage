@@ -2,8 +2,9 @@
 /**
  * Publish the market observatory's supply/demand block from the committed row copy (#579, #581).
  *
- * The row is one line copied byte-for-byte from `/work/ops/docs/state/market-series.jsonl` into
- * `apps/console/src/lib/market-observatory.source.json`. This script reads that committed copy — never the
+ * The rows are copied from `/work/ops/docs/state/market-series.jsonl` into
+ * `apps/console/src/lib/market-observatory.source.json`, with one repo-only addition: a row whose stored input
+ * was never kept carries an `unreproducible` reason (#726). This script reads that committed copy — never the
  * network — and writes the small snapshot `/lab` renders, with the outlier excluded from the aggregate, the
  * excluded host named, and the median recorded as `unknown` with its reason.
  *
