@@ -276,6 +276,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
     "check-socrata-snapshots.mjs",
+    /* #669: the ETL contract — the served records, projection and diffs must re-derive
+       byte-identically from the raw snapshots, every record must carry its snapshot_id, and a
+       second write to an existing snapshot path must be refused. Offline; no network. */
+    "check-etl-contract.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",
@@ -431,6 +435,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #687: the diff on two fixtures, the hash definition, resolution at a date, and the manifest
      guard's negative cases — no network, no second snapshot seeded. */
   runFast("test scripts/socrata-snapshots", "node", ["--test", "scripts/socrata-snapshots.test.mjs"], ROOT);
+  /* #669: the ETL contract — snapshot_id derived from hash and date, a byte-identical rebuild twice,
+     and a write to an existing snapshot path refused with the original bytes intact. */
+  runFast("test scripts/etl-contract", "node", ["--test", "scripts/etl-contract.test.mjs"], ROOT);
   /* #723: the federation trap — Austin's dataset must classify as foreign to Chicago, and a
      names-only or non-tabular hit must stay unusable. Offline fixtures only. */
   runFast("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], ROOT);
@@ -602,6 +609,8 @@ try {
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
   run("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], worktree);
+  // #669: the ETL contract's refusal and byte-identical rebuild, in the clean checkout too.
+  run("test scripts/etl-contract", "node", ["--test", "scripts/etl-contract.test.mjs"], worktree);
   // #724: the three product names and the misuse rule's negative case, in the clean checkout too.
   run("test scripts/product-names", "node", ["--test", "scripts/product-names.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
@@ -778,6 +787,9 @@ try {
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
     "check-socrata-snapshots.mjs",
+    /* #669: the served records, projection and diffs must re-derive byte-identically from the raw
+       snapshots; every record carries its snapshot_id and an existing path is never overwritten. */
+    "check-etl-contract.mjs",
     /* #723: the municipal scan artefact must re-derive, and its unpinned control must show
        more than one jurisdiction. Offline; the fast pass runs the same guard. */
     "check-municipal-socrata.mjs",

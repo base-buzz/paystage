@@ -43,10 +43,21 @@ import {
   validateManifest,
   verifySnapshot,
 } from "../scripts/lib/socrata-snapshots.mjs";
+import {
+  RECORDS_PATH,
+  SnapshotExistsError,
+  buildServedTable,
+  rebuildProblems,
+  renderDiffFile,
+  renderProjection,
+  renderServedTable,
+  writeImmutableSnapshot,
+} from "../scripts/lib/etl-contract.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MANIFEST = join(ROOT, MANIFEST_PATH);
 const PROJECTION = join(ROOT, PROJECTION_PATH);
+const RECORDS = join(ROOT, RECORDS_PATH);
 const PAGE = join(ROOT, "apps/console/src/app/history/page.tsx");
 const USER_AGENT = "paystage-socrata-snapshot/1.0 (+https://paystage.xyz/history)";
 const TIMEOUT_MS = 60_000;
@@ -55,7 +66,15 @@ function parseArgs(argv) {
   const args = { mode: "capture", dataset: null, date: null, key: null, cap: SNAPSHOT_ROW_CAP };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--capture" || arg === "--check" || arg === "--project" || arg === "--diff" || arg === "--resolve") {
+    if (
+      arg === "--capture" ||
+      arg === "--check" ||
+      arg === "--project" ||
+      arg === "--records" ||
+      arg === "--rebuild" ||
+      arg === "--diff" ||
+      arg === "--resolve"
+    ) {
       args.mode = arg.slice(2);
     } else if (arg === "--dataset") args.dataset = argv[++index];
     else if (arg === "--date") args.date = utcDate(argv[++index]);
@@ -84,6 +103,20 @@ function readJson(path, label) {
 function writeJson(path, value, { pretty = false } = {}) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value)}\n`);
+}
+
+/** Write pre-rendered bytes. The render functions are shared with the guard, so bytes cannot drift. */
+function writeText(path, text) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+}
+
+/** Rebuild the served record table from the committed snapshots. Derived, so it is replaceable. */
+function writeServedRecords(manifest) {
+  const docs = loadSnapshotDocs(manifest);
+  const table = buildServedTable(manifest, docs);
+  writeText(RECORDS, renderServedTable(table));
+  return table;
 }
 
 async function fetchJson(url, label) {
@@ -227,7 +260,20 @@ async function capture(args) {
         rows: canonicalRows,
       };
       const file = snapshotPath(dataset.slug, date);
-      writeJson(join(ROOT, file), doc);
+      /**
+       * #669 — **the immutability rule.** The manifest check above catches a re-capture on the same
+       * date; the exclusive create catches the case the manifest cannot: a file that already exists
+       * on disk but is not in the manifest (an interrupted run, a hand-copied snapshot, a second
+       * writer). The path wins, and the existing bytes are left alone.
+       */
+      try {
+        writeImmutableSnapshot(join(ROOT, file), doc);
+      } catch (error) {
+        if (error instanceof SnapshotExistsError) {
+          throw new Error(`a snapshot file already exists at ${file}; refusing to overwrite history even though the manifest does not list it`);
+        }
+        throw error;
+      }
 
       let diff;
       if (!previous) {
@@ -237,17 +283,7 @@ async function capture(args) {
         const before = readJson(previousPath, previous.file);
         const computed = diffSnapshots(before, doc);
         const computedPath = diffPath(dataset.slug, date);
-        writeJson(join(ROOT, computedPath), {
-          schemaVersion: 1,
-          dataset: dataset.slug,
-          keyField: dataset.keyField,
-          from: computed.from,
-          to: computed.to,
-          counts: computed.counts,
-          added: computed.added,
-          removed: computed.removed,
-          changed: computed.changed,
-        });
+        writeText(join(ROOT, computedPath), renderDiffFile(dataset.slug, computed));
         diff = {
           status: "computed",
           base: previous.snapshotId,
@@ -302,11 +338,31 @@ async function capture(args) {
     cap: args.cap,
   });
   writeJson(MANIFEST, manifestOut, { pretty: true });
-  writeJson(PROJECTION, projectManifest(manifestOut), { pretty: true });
+  writeText(PROJECTION, renderProjection(manifestOut));
+  const records = writeServedRecords(manifestOut);
   const window = historyWindow(manifestOut);
   console.log(`manifest: ${manifestOut.datasets.length} datasets, ${window.captures} capture date(s), window ${window.label}`);
+  console.log(`records: ${records.records.length} served records, each carrying its snapshot_id`);
   if (failures) console.error(`socrata-snapshot: ${failures} dataset(s) refused; the rest are captured and the refusals are in the manifest`);
   process.exit(failures ? 1 : 0);
+}
+
+/** The rebuild check over committed bytes: snapshots in, derived artefacts out, twice. */
+function rebuildCheck() {
+  if (!existsSync(MANIFEST)) fail(`manifest is missing at ${MANIFEST_PATH}`, 2);
+  const manifest = readJson(MANIFEST, MANIFEST_PATH);
+  const docs = loadSnapshotDocs(manifest);
+  const diffBytes = new Map();
+  for (const dataset of manifest.datasets ?? []) {
+    for (const snapshot of dataset.snapshots ?? []) {
+      if (!snapshot.diff?.file) continue;
+      const path = join(ROOT, snapshot.diff.file);
+      if (existsSync(path)) diffBytes.set(snapshot.snapshotId, readFileSync(path, "utf8"));
+    }
+  }
+  const recordsBytes = existsSync(RECORDS) ? readFileSync(RECORDS, "utf8") : null;
+  const projectionBytes = existsSync(PROJECTION) ? readFileSync(PROJECTION, "utf8") : null;
+  return rebuildProblems({ manifest, docs, recordsBytes, projectionBytes, diffBytes });
 }
 
 function check() {
@@ -321,6 +377,7 @@ function check() {
     if (!source.includes("socrata-history.generated.json")) problems.push("the page does not read the generated projection");
     if (!source.includes("copy.disclaimer")) problems.push("the page does not render the disclaimer from the projection");
   }
+  problems.push(...rebuildCheck());
   if (problems.length) {
     console.error(`check-socrata-snapshots: ${problems.length} problem(s)`);
     for (const problem of problems.slice(0, 25)) console.error(`  - ${problem}`);
@@ -334,8 +391,25 @@ function check() {
 
 function project() {
   const manifest = readJson(MANIFEST, MANIFEST_PATH);
-  writeJson(PROJECTION, projectManifest(manifest), { pretty: true });
-  console.log(`socrata-snapshot: wrote ${PROJECTION_PATH}`);
+  writeText(PROJECTION, renderProjection(manifest));
+  const records = writeServedRecords(manifest);
+  console.log(`socrata-snapshot: wrote ${PROJECTION_PATH} and ${RECORDS_PATH} (${records.records.length} records)`);
+}
+
+function records() {
+  const manifest = readJson(MANIFEST, MANIFEST_PATH);
+  const table = writeServedRecords(manifest);
+  console.log(`socrata-snapshot: wrote ${RECORDS_PATH} — ${table.records.length} records, every one with a snapshot_id`);
+}
+
+function rebuild() {
+  const problems = rebuildCheck();
+  if (problems.length) {
+    console.error(`socrata-snapshot: rebuild failed — ${problems.length} problem(s)`);
+    for (const problem of problems.slice(0, 25)) console.error(`  - ${problem}`);
+    process.exit(1);
+  }
+  console.log("socrata-snapshot: rebuild is byte-identical twice — records, projection and diffs re-derive from the raw snapshots");
 }
 
 function diff(args) {
@@ -379,6 +453,8 @@ function help() {
   node bin/socrata-snapshot.mjs --check
   node bin/socrata-snapshot.mjs --project
   node bin/socrata-snapshot.mjs --diff [--dataset <slug>]
+  node bin/socrata-snapshot.mjs --records
+  node bin/socrata-snapshot.mjs --rebuild
   node bin/socrata-snapshot.mjs --resolve --dataset <slug> --key <value> [--date YYYY-MM-DD]`);
 }
 
@@ -388,6 +464,8 @@ try {
   else if (args.mode === "capture") await capture(args);
   else if (args.mode === "check") check();
   else if (args.mode === "project") project();
+  else if (args.mode === "records") records();
+  else if (args.mode === "rebuild") rebuild();
   else if (args.mode === "diff") diff(args);
   else if (args.mode === "resolve") resolveOne(args);
 } catch (error) {

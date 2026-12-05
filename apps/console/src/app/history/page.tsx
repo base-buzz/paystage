@@ -121,8 +121,15 @@ export default function HistoryPage() {
           the newest capture on or before that date, together with the snapshot id, the file and the hash of the rows it
           read. The same key can be resolved at an earlier date to see what it said then.
         </p>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink/70">
+          The served endpoint applies the same rule. Every record it returns carries{" "}
+          <code className="text-xs">snapshot_id</code> — the capture&apos;s date and sha256 in one id — so a disputed value
+          resolves to a file with a hash and a date. A record that cannot name its snapshot is refused, not served.
+        </p>
         <pre className="mt-3 overflow-x-auto rounded-md border border-ink/10 bg-ink/[0.03] px-4 py-3 text-xs leading-relaxed text-ink">
-          <code>{`node bin/socrata-snapshot.mjs --resolve \\
+          <code>{`GET /api/history/record?dataset=<slug>&key=<value>&date=<YYYY-MM-DD>
+
+node bin/socrata-snapshot.mjs --resolve \\
   --dataset ramsey-unclaimed-money --key <payee_id> --date <YYYY-MM-DD>`}</code>
         </pre>
         <p className="mt-2 text-xs leading-relaxed text-ink/50">
