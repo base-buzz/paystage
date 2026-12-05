@@ -809,7 +809,8 @@ export const OPENAPI_DOCUMENT = {
       "One GLEIF Global LEI Index record for a company legal name: the LEI, the legal name as GLEIF publishes it, " +
         "the jurisdiction, the registration status, the ultimate parent (or a named reason there is none) and the " +
         "Golden Copy publish date. Use it when an agent is about to pay a legal entity and needs to know which entity " +
-        "it is dealing with. Do not treat it as proof the entity exists, is solvent, or is the entity you meant. " +
+        "it is dealing with. Do not use it as proof the entity exists, is solvent, or is the entity you meant — it is a name-to-LEI lookup, not a credit or ownership check. " +
+        "Every field is a JSON string exactly as GLEIF publishes it (dates ISO-8601, jurisdiction as an ISO-3166 code where GLEIF supplies one); nothing is numeric and no field is an atomic amount. " +
         "A name that does not resolve to exactly one entity answers 404 not_found or 409 ambiguous with candidates, " +
         "before payment and at no charge; 503 upstream_unavailable is retriable and invents no LEI.",
       { type: "object", properties: {} },
