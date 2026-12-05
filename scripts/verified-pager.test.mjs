@@ -171,7 +171,9 @@ test("pageUrl keeps existing parameters and sets limit/offset", () => {
  * This is a static scan, not a network check — it catches the copy-pasted loop before it ships.
  */
 test("every observatory-walking script in this repo imports the shared pager", () => {
-  // A walker is an executable .mjs that names the observatory endpoint and actually calls `fetch`.
+  // A walker is an executable .mjs that names the observatory endpoint and actually fetches.
+  // #788 migrated the walker onto the shared fetch recorder, so `fetchRecorded(` counts as a fetch
+  // just as `fetch(` did; committed JSON and metadata name the URL without walking it.
   // Committed JSON and metadata name the URL without walking it, so they are not in this set.
   const walkers = [];
   for (const dir of ["scripts", "bin"]) {
@@ -179,7 +181,7 @@ test("every observatory-walking script in this repo imports the shared pager", (
       if (!entry.endsWith(".mjs") || entry.endsWith(".test.mjs")) continue;
       const text = readFileSync(join(ROOT, dir, entry), "utf8");
       if (!text.includes("logicnodes.io/v1/observatory/providers")) continue;
-      if (!/\bfetch\s*\(/.test(text)) continue;
+      if (!/\bfetch\s*\(/.test(text) && !/\bfetchRecorded\s*\(/.test(text)) continue;
       walkers.push({ file: `${dir}/${entry}`, text });
     }
   }
