@@ -1,0 +1,809 @@
+{
+  "schema": "paystage-advertised-prices/v1",
+  "note": "One row per probe; each accepts[] entry is the seller's advertised payment option, never a settled price.",
+  "targetSource": {
+    "name": "provider-resources.generated.json quote paths + R122's two named routes",
+    "capturedOn": "2026-12-01",
+    "readFrom": "apps/console/src/lib/provider-resources.generated.json"
+  },
+  "capture": {
+    "startedAt": "2026-12-05T17:02:13.148Z",
+    "finishedAt": "2026-12-05T17:02:38.492Z",
+    "window": {
+      "from": "2026-12-05",
+      "to": "2026-12-05"
+    },
+    "targets": 28,
+    "probes": 28
+  },
+  "probes": [
+    {
+      "host": "api.3route.io",
+      "path": "/v1/:chainId/quote",
+      "method": "GET",
+      "url": "https://api.3route.io/v1/:chainId/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:13.149Z",
+      "readDate": "2026-12-05",
+      "status": 404,
+      "challengeSource": null,
+      "challengeSha256": null,
+      "accepts": [],
+      "failure": "answered HTTP 404, not a 402 challenge"
+    },
+    {
+      "host": "api.spendpreflight.com",
+      "path": "/quote-check",
+      "method": "POST",
+      "url": "https://api.spendpreflight.com/quote-check",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:14.395Z",
+      "readDate": "2026-12-05",
+      "status": 400,
+      "challengeSource": null,
+      "challengeSha256": null,
+      "accepts": [],
+      "failure": "answered HTTP 400, not a 402 challenge"
+    },
+    {
+      "host": "app.ravn.exchange",
+      "path": "/api/v1/x402/quote",
+      "method": "GET",
+      "url": "https://app.ravn.exchange/api/v1/x402/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:14.463Z",
+      "readDate": "2026-12-05",
+      "status": 405,
+      "challengeSource": null,
+      "challengeSha256": null,
+      "accepts": [],
+      "failure": "answered HTTP 405, not a 402 challenge"
+    },
+    {
+      "host": "bursar-provider.bursar.workers.dev",
+      "path": "/quote",
+      "method": "GET",
+      "url": "https://bursar-provider.bursar.workers.dev/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:14.834Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "9f196a2a86bb7214b9d1bd0532466494a674e6ab6b331d96781c0e5f2641ed76",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x5210D8df060A9D5ce4c1305045ED5c9548fca374",
+          "maxAmountRequired": "1000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "escrow",
+          "network": "eip155:4663",
+          "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+          "payTo": "0x5210D8df060A9D5ce4c1305045ED5c9548fca374",
+          "maxAmountRequired": "1000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:4663",
+          "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+          "payTo": "0x5210D8df060A9D5ce4c1305045ED5c9548fca374",
+          "maxAmountRequired": "1000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "curvecall.onrender.com",
+      "path": "/v1/quote/buy",
+      "method": "GET",
+      "url": "https://curvecall.onrender.com/v1/quote/buy",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:14.906Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "e2d343e15a5c4ed6728c88044d20d0ddb764812a39ce4b623d92b4fe599e9b7a",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x21ef7f9c9546915624ea6852bed4a5b3e48831b0",
+          "maxAmountRequired": "1000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "DTdGKbbSnnaD7CFMELxJPXx981Gc8k6b8ND6NXBgnfW3",
+          "maxAmountRequired": "1000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "zcash:mainnet",
+          "asset": "ZEC",
+          "payTo": "u12aqzh5mc270u33zhz6xjah4cl4zmc6g2rfzxxv8ywaxzxt50j975v38x3dsakw7e7wfkg657s2p8rv6ne4p6njlw68tlwws2aunumuc5",
+          "maxAmountRequired": "124",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "gblin.digital",
+      "path": "/api/x402/quote",
+      "method": "GET",
+      "url": "https://gblin.digital/api/x402/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:15.513Z",
+      "readDate": "2026-12-05",
+      "status": 400,
+      "challengeSource": null,
+      "challengeSha256": null,
+      "accepts": [],
+      "failure": "answered HTTP 400, not a 402 challenge"
+    },
+    {
+      "host": "nojunk-stocks.mick8511.workers.dev",
+      "path": "/quote",
+      "method": "GET",
+      "url": "https://nojunk-stocks.mick8511.workers.dev/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:16.226Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "d3d20febd7b8845145cbf304b5c45fdf479a63b344137c90bc25e14c61be747b",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x6f762720b8515b7091e6aa69e8361f7b9909233f",
+          "maxAmountRequired": "1000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "app.gtxagent.com",
+      "path": "/x402/market/quote",
+      "method": "GET",
+      "url": "https://app.gtxagent.com/x402/market/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:16.306Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "ae6f98cb86e41f160410627d874d29d95cd85320a2ae49d9254caa32a0735bf4",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x2eb3e9ee27debc7c66045881c9fc0932f575a480",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "claim-quote-checker.fmf-x402.workers.dev",
+      "path": "/v1/quote-check",
+      "method": "GET",
+      "url": "https://claim-quote-checker.fmf-x402.workers.dev/v1/quote-check",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:16.606Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "ca20fef274a262bec790b7470e48242677cd9d756f1288a60f4feaa438d5affc",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xB2070a4A874E7141E551890a3642bF7B24a1a148",
+          "maxAmountRequired": "1250",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "miorail.xyz",
+      "path": "/api/x402/intelligence/v1/still/loan-quote",
+      "method": "GET",
+      "url": "https://miorail.xyz/api/x402/intelligence/v1/still/loan-quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:17.210Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "b8478cc757f32e1658ae906f636ce0658b24391750b8d0dabd489693ad419d59",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x8e525BfCe1eF40Aa8075ef64E45421b5855C8909",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "trader.rigoblock.com",
+      "path": "/api/quote",
+      "method": "GET",
+      "url": "https://trader.rigoblock.com/api/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:18.276Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "72854e6e9030de1da7c8c9334125523514f8b8ad3bc2538a738fd4ce4e9fe066",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xA0F9C380ad1E1be09046319fd907335B2B452B37",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "x402-v2-mint-llm-cost-quote.vercel.app",
+      "path": "/v1/llm-cost-quote",
+      "method": "POST",
+      "url": "https://x402-v2-mint-llm-cost-quote.vercel.app/v1/llm-cost-quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:18.350Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "782cbfb8b37d9162a4e8e2db737a199c963e6001e3dca497a9418f013edecb26",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xc22f9CAEBAc37fE72D5142f35f21f6696Ea9Ef69",
+          "maxAmountRequired": "3000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "agent.dopamint.xyz",
+      "path": "/x402/swap/quote",
+      "method": "POST",
+      "url": "https://agent.dopamint.xyz/x402/swap/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:19.079Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "464a57828fb0a58195725d1ef7441ccee8d7706889c61d45125ffca8218ba942",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x415693FB8F81292187A4335a3eAD599c5FD6A4b8",
+          "maxAmountRequired": "10000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "agents.tickerlayer.com",
+      "path": "/stocks/quote/:symbol",
+      "method": "GET",
+      "url": "https://agents.tickerlayer.com/stocks/quote/:symbol",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:19.607Z",
+      "readDate": "2026-12-05",
+      "status": 401,
+      "challengeSource": null,
+      "challengeSha256": null,
+      "accepts": [],
+      "failure": "answered HTTP 401, not a 402 challenge"
+    },
+    {
+      "host": "agents.x402stock.xyz",
+      "path": "/api/v1/quote/:ticker",
+      "method": "GET",
+      "url": "https://agents.x402stock.xyz/api/v1/quote/:ticker",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:19.844Z",
+      "readDate": "2026-12-05",
+      "status": 401,
+      "challengeSource": null,
+      "challengeSha256": null,
+      "accepts": [],
+      "failure": "answered HTTP 401, not a 402 challenge"
+    },
+    {
+      "host": "feed.toughlovesec.win",
+      "path": "/api/quote",
+      "method": "POST",
+      "url": "https://feed.toughlovesec.win/api/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:20.089Z",
+      "readDate": "2026-12-05",
+      "status": null,
+      "challengeSource": null,
+      "challengeSha256": null,
+      "accepts": [],
+      "failure": "no answer within 15 seconds (TypeError)"
+    },
+    {
+      "host": "flow-kg4x.vercel.app",
+      "path": "/api/quote",
+      "method": "POST",
+      "url": "https://flow-kg4x.vercel.app/api/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:30.188Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": null,
+      "challengeSha256": null,
+      "accepts": [],
+      "failure": "answered 402 without a readable accepts[] block"
+    },
+    {
+      "host": "ngm-agent-api.nextgenmovers.workers.dev",
+      "path": "/quote",
+      "method": "POST",
+      "url": "https://ngm-agent-api.nextgenmovers.workers.dev/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:30.332Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "9d4688eba68fa79e64b51c10459dba461887eada0bf6aa98ef63cff4ef2bedcc",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x22ef7CF04362021709Af7c804eb4b09eeF6A5731",
+          "maxAmountRequired": "10000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "v0-x402-endpoint-creation-o5.vercel.app",
+      "path": "/api/quote",
+      "method": "GET",
+      "url": "https://v0-x402-endpoint-creation-o5.vercel.app/api/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:30.872Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "body",
+      "challengeSha256": "dcbe8917732a293b7757f6007c63e844eadcd6e59f31771ec92e41de9724bfab",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "base",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xB2560A3228c609aA6a2De5000B243Dd012793675",
+          "maxAmountRequired": "10000",
+          "amountField": "maxAmountRequired"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "x402-pricegap-poc.vercel.app",
+      "path": "/quote",
+      "method": "GET",
+      "url": "https://x402-pricegap-poc.vercel.app/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:31.382Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "c6bd83833133760ee1cd166a19b23a8dceb189c8881a8bc168365851b59fadf6",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xd1E9dD6b705312d6b5F9DB43ed90490cF0a2c3Ba",
+          "maxAmountRequired": "10000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "api.getplexa.com",
+      "path": "/v1/quote",
+      "method": "POST",
+      "url": "https://api.getplexa.com/v1/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:31.975Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "3c77574ca49f20e8e2c7e531e012ef5a8e6cfd470b069ca6ecfbfa81244ca138",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xd993eAfBA87cFfa2ca2CFF5A56EF89034575A7ef",
+          "maxAmountRequired": "20000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "payTo": "0xd993eAfBA87cFfa2ca2CFF5A56EF89034575A7ef",
+          "maxAmountRequired": "20000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "payTo": "0xd993eAfBA87cFfa2ca2CFF5A56EF89034575A7ef",
+          "maxAmountRequired": "20000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "D6FqEyoFvkgGy4PpJjckHc3xRXhzL6mWQ25gz4rkVLor",
+          "maxAmountRequired": "20000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "falcon-structures.falcon-sol.workers.dev",
+      "path": "/v1/quote",
+      "method": "POST",
+      "url": "https://falcon-structures.falcon-sol.workers.dev/v1/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:33.024Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "3a7b138e1b7279e6fc76f21360777581dac907f1f44eaf733637f967ec354775",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "HD1ryR3dYSXBVNGfJZydbpmnChiE1wrAQkupWWtHt4pM",
+          "maxAmountRequired": "20000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xa30f3C68f2F6067EE5b9d5f651426E44Ea8AdAE9",
+          "maxAmountRequired": "20000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "x402-twstock.semiwasabi-dao.workers.dev",
+      "path": "/quote",
+      "method": "GET",
+      "url": "https://x402-twstock.semiwasabi-dao.workers.dev/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:34.225Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "22ec339f5e41acc5ba06c3a16dcbdc89af903cdcad3d137ed2e40bff0c18dae2",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x0830AD1CC3bF19148dccC4331617c653671E4195",
+          "maxAmountRequired": "20000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "x402.momusai.io",
+      "path": "/quote",
+      "method": "GET",
+      "url": "https://x402.momusai.io/quote",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:34.557Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "8d477adb6f403ecf81f1daa116dfc0502489f0faeab94ee52502c2acf5a7f7dd",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x370e246f9a0f7969a59469D5A3beBDE5F6A73c68",
+          "maxAmountRequired": "50000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:4663",
+          "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+          "payTo": "0x8Eeed843678B8EC9DDaA81b148D41ca2a9b9e439",
+          "maxAmountRequired": "50000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "sendquotenow.com",
+      "path": "/v1/x402/quote/generate",
+      "method": "POST",
+      "url": "https://sendquotenow.com/v1/x402/quote/generate",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:35.556Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "d8c2d1a42a20bbbe962309c70ba4758045c014d12bca27d5bcf3a8004ad6f8ad",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xba61c06e3534bf80dfe85c79982dfba5d3f7258a",
+          "maxAmountRequired": "100000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "api.tronenergyfrog.com",
+      "path": "/v1/x402/rentals/:quote_id",
+      "method": "POST",
+      "url": "https://api.tronenergyfrog.com/v1/x402/rentals/:quote_id",
+      "source": "provider-resources.generated.json (quote path)",
+      "readAt": "2026-12-05T17:02:36.503Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "a7ad4b9c5c38dc4b4b0013d78295e1d321f7f55755e428ae274100e667f9aaa7",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xcFaa66a13e1B16c0Cd8273eC3CD809A0a635F13F",
+          "maxAmountRequired": "10000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "8xNTWmNvRarQwPKR2GbMhNzgRSVp5TYCHvB4WdjeCnHF",
+          "maxAmountRequired": "10000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "www.api-xpay.com",
+      "path": "/x402/quote",
+      "method": "GET",
+      "url": "https://www.api-xpay.com/x402/quote",
+      "source": "R122 (read by hand 2026-12-04)",
+      "readAt": "2026-12-05T17:02:36.864Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "97b9dd0b1d9ccdc6e8d9201e2a28aa348a37fe6d9827bb3ac90a4f5102a40a56",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+          "maxAmountRequired": "5000",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "host": "agent402.tools",
+      "path": "/api/x402-quote",
+      "method": "GET",
+      "url": "https://agent402.tools/api/x402-quote",
+      "source": "R122 (read by hand 2026-12-04)",
+      "readAt": "2026-12-05T17:02:37.529Z",
+      "readDate": "2026-12-05",
+      "status": 402,
+      "challengeSource": "header",
+      "challengeSha256": "42bfae6bcf067cd31abf12843b829fc424001ad7c52145ceb476f18d433cad65",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:143",
+          "asset": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:43114",
+          "asset": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:1329",
+          "asset": "0xe15fC38F6D8c56aF07bbCBe3BAf5708A2Bf42392",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:10",
+          "asset": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "3000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:4663",
+          "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42220",
+          "asset": "0xcebA9300f2b948710d2653dD7B07f33A8B32118C",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:57073",
+          "asset": "0x2D270e6886d130D724215A266106e6832161EAEd",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "upto",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "J7aN3PLJnTCF5qpEnvJHJsnCjcGuqC2rYtEM8Gv3xwg",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "stellar:pubnet",
+          "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+          "payTo": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+          "maxAmountRequired": "20000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73k",
+          "asset": "31566704",
+          "payTo": "C7IIHG7SPLPZ5H7ZT6HW3UV2OQMQQE6Y2HBNGZXSLRJULE42BEE2OY2XIE",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:5042",
+          "asset": "0x3600000000000000000000000000000000000000",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "2000",
+          "amountField": "amount"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:4663",
+          "asset": "0x020bfC650A365f8BB26819deAAbF3E21291018b4",
+          "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+          "maxAmountRequired": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+          "amountField": "amount"
+        }
+      ],
+      "failure": null
+    }
+  ]
+}

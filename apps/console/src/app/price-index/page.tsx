@@ -83,6 +83,13 @@ export default function PriceIndexPage() {
         the history is the asset, because a snapshot can be recomputed by anyone and **the past cannot**.
       </p>
 
+      <p className="mt-4 text-sm leading-relaxed text-ink/70">
+        <Link href="/price-index/advertised" className="text-deep hover:underline">
+          Browse the advertised accepts[] blocks →
+        </Link>{" "}
+        — the undiscounted price each seller publishes in its own 402, parsed from real challenges and dated per row.
+      </p>
+
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">The series</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
