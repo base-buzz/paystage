@@ -74,6 +74,32 @@ export interface Sensitivity {
   wilson95: [number, number];
 }
 
+export interface PrecisionCounts {
+  sampled: number;
+  plausible: number;
+  notPlausible: number;
+}
+
+export interface PrecisionRate {
+  numerator: number;
+  denominator: number;
+  value: number;
+  percent: number;
+  wilson95: { low: number; high: number; percentLow: number; percentHigh: number };
+}
+
+export interface Precision {
+  row: number;
+  question: string;
+  definition: { recall: string; precision: string; not: string };
+  sample: { frame: string; frameSize: number; n: number; seed: string; method: string };
+  counts: PrecisionCounts;
+  rate: PrecisionRate;
+  sensitivity: {
+    singleAddress: { plausible: number; denominator: number; value: number; percent: number; wilson95: number[]; label: string };
+  };
+}
+
 export const SOURCE: HitRateSource = generated.source;
 export const SAMPLE: Sample = generated.sample;
 export const COUNTS: HitRateCounts = generated.counts;
@@ -82,6 +108,9 @@ export const BAND_BASIS: string = generated.bandBasis;
 export const MATCHED_ROWS = generated.matchedRows;
 export const MATCH_KEY = generated.matchKey;
 export const SENSITIVITIES = generated.sensitivities;
+export const PRECISION: Precision = generated.precision;
+export const PRECISION_COUNTS: PrecisionCounts = generated.precision.counts;
+export const PRECISION_SENSITIVITY = generated.precision.sensitivity;
 
 /**
  * A rate is a division of two integers. A denominator of zero is **undefined**, not zero percent: the caller asked
@@ -98,6 +127,24 @@ export function hitRate(hits: number, denominator: number): number {
     throw new Error(`hitRate: ${hits} hits out of ${denominator} names is impossible`);
   }
   return hits / denominator;
+}
+
+/**
+ * Precision is a ratio of a different pair of integers than recall: plausible matches over the names *sampled from the
+ * matches*, not over the 1,000 names screened. It is a separate function so the two can never silently share a
+ * denominator, and it refuses a zero sample for the same reason `hitRate` refuses a zero one.
+ */
+export function precisionRate(plausible: number, sampled: number): number {
+  if (!Number.isInteger(plausible) || !Number.isInteger(sampled)) {
+    throw new Error(`precisionRate: ${plausible}/${sampled} is not a ratio of counts`);
+  }
+  if (sampled <= 0) {
+    throw new Error("precisionRate: zero denominator — no matches were sampled, so there is no precision (not 0%)");
+  }
+  if (plausible < 0 || plausible > sampled) {
+    throw new Error(`precisionRate: ${plausible} plausible out of ${sampled} sampled matches is impossible`);
+  }
+  return plausible / sampled;
 }
 
 /** Wilson score interval for a binomial proportion, 95% by default. Throws on a zero denominator for the same reason. */
@@ -117,6 +164,22 @@ export const CITY_QUALIFIED_RATE = hitRate(generated.counts.cityQualifiedHits, g
 export const CITY_QUALIFIED_INTERVAL = wilson95(generated.counts.cityQualifiedHits, generated.counts.denominator);
 export const EXACT_GIVEN_RATE = hitRate(generated.counts.exactGivenHits, generated.counts.denominator);
 export const EXACT_GIVEN_INTERVAL = wilson95(generated.counts.exactGivenHits, generated.counts.denominator);
+
+/** Recall and precision are different quantities with different denominators; the names say which is which. */
+export const RECALL_LABEL = "names that matched at least one record";
+export const PRECISION_LABEL = "matches that plausibly belong to one person";
+export const PRECISION_RATE = precisionRate(
+  generated.precision.counts.plausible,
+  generated.precision.counts.sampled,
+);
+export const PRECISION_INTERVAL = wilson95(
+  generated.precision.counts.plausible,
+  generated.precision.counts.sampled,
+);
+export const SINGLE_ADDRESS_PRECISION = precisionRate(
+  generated.precision.sensitivity.singleAddress.plausible,
+  generated.precision.sensitivity.singleAddress.denominator,
+);
 
 /** One decimal place is enough for a rate whose interval is ±3 points; more would claim precision the sample lacks. */
 export function percent(value: number, digits = 1): string {
@@ -146,3 +209,11 @@ export function shortHash(value: string): string {
  */
 export const PRICE_ASSUMPTION_STATUS =
   "does not confirm or revise the price band's 1–5% input: that input is a claim-probability assumption about a specific person, while this measurement counts whether the bulk file returns any record for a name at all. They are different quantities, and the 1–5% stays an assumption.";
+
+/**
+ * #789's sentence, printed on the page rather than left to a report: a low precision figure is not evidence against the
+ * 1–5%. The pair measures name-to-address corroboration, which is a different quantity from claim probability, so the
+ * price input is **untested by this data**, not contradicted by it.
+ */
+export const PRICE_ASSUMPTION_UNTESTED =
+  "The 1–5% assumption is untested by this data, not contradicted.";

@@ -139,5 +139,51 @@
     "cityQualified": "a primary match whose row also carries a usable OwnerCity (not blank/UNKNOWN/UNK/N/A/NONE)",
     "exactGiven": "a primary match where the file's second token is a full given name equal to the sampled given name",
     "exclusions": "owner names carrying a legal-entity token (LLC, INC, TRUST, ESTATE, BANK, …) are not people and are skipped"
+  },
+  "precision": {
+    "row": 789,
+    "question": "Of the Oklahoma name matches, what share plausibly belong to one person — a matching record carrying the sampled full given name plus a usable city and street address?",
+    "definition": {
+      "recall": "names that matched at least one record by last name + given-name initial (#704). A common name returns a record for someone else, so this is recall, not precision.",
+      "precision": "matches that plausibly belong to one person: a matching row carries the sampled full given name AND a usable OwnerCity AND a usable OwnerAddress1. The city/address is the second identifier in the file; an initial-only or address-less record is not evidence the owner is the person screened.",
+      "not": "this is a name-to-address corroboration rate. It is not a claim probability and it does not confirm or revise the price band's 1–5% input, which is about whether a specific screened person owns property."
+    },
+    "sample": {
+      "frame": "the 638 names with at least one match in data/r704/ok-match.json",
+      "frameSize": 638,
+      "n": 100,
+      "seed": "r789-precision-2026-12-05",
+      "method": "hit names ordered by sha256('<seed>|<index>|<surname>|<given>'); the smallest n keys are taken"
+    },
+    "counts": {
+      "sampled": 100,
+      "plausible": 16,
+      "notPlausible": 84
+    },
+    "rate": {
+      "numerator": 16,
+      "denominator": 100,
+      "value": 0.16,
+      "percent": 16,
+      "wilson95": {
+        "low": 0.10095202349473717,
+        "high": 0.24420444558894414,
+        "percentLow": 10.095202349473716,
+        "percentHigh": 24.420444558894413
+      }
+    },
+    "sensitivity": {
+      "singleAddress": {
+        "plausible": 3,
+        "denominator": 100,
+        "value": 0.03,
+        "percent": 3,
+        "wilson95": [
+          0.010254338223414816,
+          0.08452078080402699
+        ],
+        "label": "stricter: the sampled full name resolves to exactly one address, so the name does not fan out across several homonymous people (a person with two claims is counted as not-single-address here, which makes this a floor)"
+      }
+    }
   }
 }

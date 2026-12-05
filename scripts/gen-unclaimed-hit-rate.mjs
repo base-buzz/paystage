@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MEASUREMENT = join(ROOT, "data/r704/ok-match.json");
 const NAMES = join(ROOT, "data/r704/neutral-names.json");
+const PRECISION = join(ROOT, "data/r789/precision.json");
 const OUT = join(ROOT, "apps/console/src/lib/unclaimed-hit-rate.generated.json");
 const CHECK = process.argv.includes("--check");
 
@@ -27,15 +28,17 @@ const fail = (code, message) => {
   process.exit(code);
 };
 
-for (const [label, file] of [["measurement", MEASUREMENT], ["name sample", NAMES]]) {
-  if (!existsSync(file)) fail(2, `${label} missing at ${file} — run scripts/r704-match.mjs first`);
+for (const [label, file] of [["measurement", MEASUREMENT], ["name sample", NAMES], ["precision measurement", PRECISION]]) {
+  if (!existsSync(file)) fail(2, `${label} missing at ${file} — run scripts/r704-match.mjs and scripts/r789-precision.mjs first`);
 }
 
 let measurement;
 let sample;
+let precision;
 try {
   measurement = JSON.parse(readFileSync(MEASUREMENT, "utf8"));
   sample = JSON.parse(readFileSync(NAMES, "utf8"));
+  precision = JSON.parse(readFileSync(PRECISION, "utf8"));
 } catch (error) {
   fail(2, `a source is not JSON — ${error instanceof Error ? error.message : error}`);
 }
@@ -73,6 +76,33 @@ const rate = hits / denominator;
 const interval = wilson95(hits, denominator);
 const bandTotal = (measurement.bands ?? []).reduce((sum, band) => sum + band.names, 0);
 if (bandTotal !== hits) fail(2, `the amount bands count ${bandTotal} names, but ${hits} names hit`);
+
+/** #789 precision: a different denominator and a different question, published beside recall — never instead of it. */
+const pCounts = precision.counts ?? {};
+const pSample = precision.sample ?? {};
+const pDenominator = pCounts.sampled;
+const pPlausible = pCounts.plausible;
+if (!Number.isInteger(pDenominator) || pDenominator <= 0) {
+  fail(2, `the precision sample is ${JSON.stringify(pDenominator)} — a precision over zero sampled names is undefined, not 0%`);
+}
+if (!Number.isInteger(pPlausible) || pPlausible < 0 || pPlausible > pDenominator) {
+  fail(2, `the precision plausible count is ${JSON.stringify(pPlausible)} against ${pDenominator} sampled names`);
+}
+if (pCounts.notPlausible !== pDenominator - pPlausible) {
+  fail(2, `the precision measurement says ${pCounts.notPlausible} not plausible, but ${pDenominator} − ${pPlausible} = ${pDenominator - pPlausible}`);
+}
+if (!Array.isArray(precision.decisions) || precision.decisions.length !== pDenominator) {
+  fail(2, `the precision per-name decisions are ${precision.decisions?.length}, not the sampled ${pDenominator}`);
+}
+if (!(pSample.frameSize > 0) || pDenominator > pSample.frameSize) {
+  fail(2, `the precision sample ${pDenominator} is not a sample of the ${pSample.frameSize} recalled names`);
+}
+const pRate = pPlausible / pDenominator;
+const pInterval = wilson95(pPlausible, pDenominator);
+const pSensitivity = precision.sensitivity?.singleAddress ?? {};
+if (!Number.isInteger(pSensitivity.plausible) || pSensitivity.plausible < 0 || pSensitivity.plausible > pPlausible) {
+  fail(2, `the precision single-address sensitivity is ${JSON.stringify(pSensitivity.plausible)} against ${pPlausible} plausible`);
+}
 
 const payload = {
   schema: "paystage-unclaimed-hit-rate/v1",
@@ -133,6 +163,40 @@ const payload = {
   bandBasis: measurement.bandBasis,
   matchedRows: measurement.matchedRows,
   matchKey: measurement.matchKey,
+  precision: {
+    row: 789,
+    question: precision.question,
+    definition: precision.definition,
+    sample: {
+      frame: pSample.frame,
+      frameSize: pSample.frameSize,
+      n: pSample.n,
+      seed: pSample.seed,
+      method: pSample.method,
+    },
+    counts: {
+      sampled: pDenominator,
+      plausible: pPlausible,
+      notPlausible: pCounts.notPlausible,
+    },
+    rate: {
+      numerator: pPlausible,
+      denominator: pDenominator,
+      value: pRate,
+      percent: pRate * 100,
+      wilson95: { low: pInterval[0], high: pInterval[1], percentLow: pInterval[0] * 100, percentHigh: pInterval[1] * 100 },
+    },
+    sensitivity: {
+      singleAddress: {
+        plausible: pSensitivity.plausible,
+        denominator: pDenominator,
+        value: pSensitivity.plausible / pDenominator,
+        percent: (pSensitivity.plausible / pDenominator) * 100,
+        wilson95: pSensitivity.wilson95,
+        label: pSensitivity.label,
+      },
+    },
+  },
 };
 
 const text = `${JSON.stringify(payload, null, 2)}\n`;
@@ -145,11 +209,11 @@ if (CHECK) {
       `${OUT.replace(`${ROOT}/`, "")} no longer re-derives from ${MEASUREMENT.replace(`${ROOT}/`, "")} — a count changed, a band drifted, or the artefact was edited by hand. Re-run and commit.`,
     );
   }
-  console.log(`gen-unclaimed-hit-rate: ${hits}/${denominator} (${(rate * 100).toFixed(2)}%, 95% CI ${(interval[0] * 100).toFixed(2)}–${(interval[1] * 100).toFixed(2)}%) re-derived from the counts`);
+  console.log(`gen-unclaimed-hit-rate: ${hits}/${denominator} (${(rate * 100).toFixed(2)}%, 95% CI ${(interval[0] * 100).toFixed(2)}–${(interval[1] * 100).toFixed(2)}%) recall · ${pPlausible}/${pDenominator} (${(pRate * 100).toFixed(2)}%, 95% CI ${(pInterval[0] * 100).toFixed(2)}–${(pInterval[1] * 100).toFixed(2)}%) precision re-derived from the counts`);
   process.exit(0);
 }
 
 writeFileSync(OUT, text);
 console.log(
-  `gen-unclaimed-hit-rate: ${hits}/${denominator} (${(rate * 100).toFixed(2)}%, 95% CI ${(interval[0] * 100).toFixed(2)}–${(interval[1] * 100).toFixed(2)}%) → ${OUT.replace(`${ROOT}/`, "")}`,
+  `gen-unclaimed-hit-rate: ${hits}/${denominator} (${(rate * 100).toFixed(2)}%, 95% CI ${(interval[0] * 100).toFixed(2)}–${(interval[1] * 100).toFixed(2)}%) recall · ${pPlausible}/${pDenominator} (${(pRate * 100).toFixed(2)}%, 95% CI ${(pInterval[0] * 100).toFixed(2)}–${(pInterval[1] * 100).toFixed(2)}%) precision → ${OUT.replace(`${ROOT}/`, "")}`,
 );

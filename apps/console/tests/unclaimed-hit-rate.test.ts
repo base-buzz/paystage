@@ -9,19 +9,29 @@ import {
   COUNTS,
   EXACT_GIVEN_RATE,
   INTERVAL,
+  PRECISION,
+  PRECISION_COUNTS,
+  PRECISION_INTERVAL,
+  PRECISION_LABEL,
+  PRECISION_RATE,
+  PRICE_ASSUMPTION_UNTESTED,
   RATE,
+  RECALL_LABEL,
+  SINGLE_ADDRESS_PRECISION,
   SOURCE,
   hitRate,
   percent,
+  precisionRate,
   wilson95,
 } from "@/lib/unclaimed-hit-rate";
 
 /**
- * `/unclaimed` — the measured bulk-file hit rate (#704).
+ * `/unclaimed` — the measured bulk-file recall and precision (#704, #789).
  *
- * The row's hard requirement is that the rate is a **division of two printed counts** and that a zero denominator is an
- * error rather than `0%`. These tests re-derive the rate and the interval from the committed integers (never from the
- * stored percentage), assert the page renders those derived values, and exercise the zero-denominator paths directly.
+ * Both rows require a figure that is a **division of two printed counts**, and both require that a zero denominator is an
+ * error rather than `0%`. These tests re-derive each figure and its interval from the committed integers (never from a
+ * stored percentage), assert the page renders the labels and the derived values, and exercise both zero-denominator paths
+ * directly. Recall and precision must never share a denominator: they answer different questions.
  */
 
 const html = renderToStaticMarkup(createElement(UnclaimedPricingPage));
@@ -112,9 +122,11 @@ describe("#704 — the page renders the measurement with its denominator", () =>
     expect(text).toContain("OwnerName");
   });
 
-  it("keeps the price input separate from the measured name-match rate", () => {
+  it("labels recall and prints the untested-not-contradicted sentence for the price input", () => {
+    expect(text).toContain(RECALL_LABEL);
+    expect(text).toContain(PRECISION_LABEL);
     expect(text).toContain("does not confirm or revise the price band's 1–5% input");
-    expect(text.toLowerCase()).toContain("remains");
+    expect(text).toContain(PRICE_ASSUMPTION_UNTESTED);
     expect(text).toContain("1,000 names");
   });
 
@@ -123,5 +135,60 @@ describe("#704 — the page renders the measurement with its denominator", () =>
       expect(text).toContain(band.label);
       expect(text).toContain(String(band.names));
     }
+  });
+});
+
+describe("#789 — precision re-derives from its own counts, beside recall", () => {
+  const pNumerator = PRECISION_COUNTS.plausible;
+  const pDenominator = PRECISION_COUNTS.sampled;
+
+  it("uses the precision counts as the only source of the precision rate", () => {
+    expect(pNumerator).toBe(16);
+    expect(pDenominator).toBe(100);
+    expect(PRECISION_COUNTS.notPlausible).toBe(pDenominator - pNumerator);
+    expect(PRECISION_RATE).toBeCloseTo(precisionRate(pNumerator, pDenominator), 12);
+    expect(PRECISION_RATE).toBeCloseTo(pNumerator / pDenominator, 12);
+    expect(PRECISION.rate.value).toBeCloseTo(PRECISION_RATE, 12);
+  });
+
+  it("recomputes the precision Wilson interval from the same n", () => {
+    const [low, high] = wilson95(pNumerator, pDenominator);
+    expect(PRECISION_INTERVAL[0]).toBeCloseTo(low, 12);
+    expect(PRECISION_INTERVAL[1]).toBeCloseTo(high, 12);
+    expect(PRECISION.rate.wilson95.low).toBeCloseTo(low, 12);
+    expect(PRECISION.rate.wilson95.high).toBeCloseTo(high, 12);
+  });
+
+  it("keeps precision out of the recall denominator", () => {
+    expect(pDenominator).not.toBe(denominator);
+    expect(pDenominator).toBeLessThanOrEqual(COUNTS.hits);
+    expect(pNumerator).toBeLessThanOrEqual(pDenominator);
+    expect(SINGLE_ADDRESS_PRECISION).toBeLessThanOrEqual(PRECISION_RATE);
+  });
+
+  it("re-derives both figures from their counts, never from a stored percentage", () => {
+    expect(RATE).toBeCloseTo(COUNTS.hits / COUNTS.denominator, 12);
+    expect(PRECISION_RATE).toBeCloseTo(PRECISION_COUNTS.plausible / PRECISION_COUNTS.sampled, 12);
+    expect(PRECISION.rate.numerator).toBe(pNumerator);
+    expect(PRECISION.rate.denominator).toBe(pDenominator);
+  });
+
+  it("refuses a zero denominator for precision as well as recall", () => {
+    expect(() => precisionRate(0, 0)).toThrow(/zero denominator/);
+    expect(() => precisionRate(0, 0)).toThrow(/not 0%/);
+    expect(() => precisionRate(0.5, 100)).toThrow(/ratio of counts/);
+    expect(() => precisionRate(101, 100)).toThrow(/impossible/);
+    expect(() => wilson95(0, 0)).toThrow(/zero denominator/);
+    expect(() => hitRate(0, 0)).toThrow(/zero denominator/);
+  });
+
+  it("renders precision with its sample size, seed and interval, beside recall", () => {
+    expect(text).toContain(PRECISION_LABEL);
+    expect(text).toContain(PRECISION.sample.seed);
+    expect(text).toContain(`${pNumerator} of ${pDenominator}`);
+    expect(text).toContain(percent(PRECISION_RATE, 2));
+    expect(text).toContain(percent(PRECISION_INTERVAL[0], 1));
+    expect(text).toContain(percent(PRECISION_INTERVAL[1], 1));
+    expect(text).toContain("OwnerCity");
   });
 });

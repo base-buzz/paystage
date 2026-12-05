@@ -28,9 +28,17 @@ import {
   EXACT_GIVEN_RATE,
   INTERVAL,
   MATCHED_ROWS,
+  PRECISION,
+  PRECISION_COUNTS,
+  PRECISION_INTERVAL,
+  PRECISION_LABEL,
+  PRECISION_RATE,
   PRICE_ASSUMPTION_STATUS,
+  PRICE_ASSUMPTION_UNTESTED,
   RATE,
+  RECALL_LABEL,
   SAMPLE,
+  SINGLE_ADDRESS_PRECISION,
   SOURCE,
   bytesLabel,
   count,
@@ -250,17 +258,35 @@ export default function UnclaimedPricingPage() {
         the claim probability the price rests on, and this page keeps the two apart.
       </p>
 
-      <h3>The measurement, with its denominator</h3>
+      <h3>Two figures, two different questions</h3>
 
       <p>
-        <strong>{count(COUNTS.hits)} of {count(COUNTS.denominator)} names</strong> appear at least once in{" "}
+        <strong>Recall &mdash; {RECALL_LABEL}.</strong> <strong>{count(COUNTS.hits)} of {count(COUNTS.denominator)} names</strong>{" "}
+        appear at least once in{" "}
         <a href={SOURCE.url} rel="noopener">
           {SOURCE.fileName}
         </a>
         , matched by <strong>last name + given-name initial</strong>. That is{" "}
         <strong>{percent(RATE, 2)}</strong>, with a 95% interval of{" "}
         {percent(INTERVAL[0], 1)} to {percent(INTERVAL[1], 1)}. The denominator is every name drawn, not every hit:{" "}
-        {count(COUNTS.misses)} names returned nothing.
+        {count(COUNTS.misses)} names returned nothing. Recall counts whether the file returns <em>anything</em> for a
+        name; a common name returns a record for someone else, so recall is an upper bound on finding the screened
+        person, not a hit rate.
+      </p>
+
+      <p>
+        <strong>Precision &mdash; {PRECISION_LABEL}.</strong> A random sample of{" "}
+        {count(PRECISION_COUNTS.sampled)} of the {count(COUNTS.hits)} recalled names (seed{" "}
+        <code>{PRECISION.sample.seed}</code>) was checked against a second identifier in the file: the matching record&rsquo;s{" "}
+        <code>OwnerCity</code> plus its street address, with the full given name required, not just the initial.{" "}
+        <strong>
+          {count(PRECISION_COUNTS.plausible)} of {count(PRECISION_COUNTS.sampled)}
+        </strong>{" "}
+        plausibly belong to one person: <strong>{percent(PRECISION_RATE, 2)}</strong>, 95% interval{" "}
+        {percent(PRECISION_INTERVAL[0], 1)} to {percent(PRECISION_INTERVAL[1], 1)}. This is a different denominator and a
+        different question from recall, and it is not a correction to the {percent(RATE, 1)}. The strictest reading —
+        the full name resolving to exactly one address, no homonym spread — is {percent(SINGLE_ADDRESS_PRECISION, 1)} (
+        {count(PRECISION.sensitivity.singleAddress.plausible)} of {count(PRECISION_COUNTS.sampled)}), a floor.
       </p>
 
       <table>
@@ -288,15 +314,34 @@ export default function UnclaimedPricingPage() {
             <td>{count(COUNTS.misses)}</td>
           </tr>
           <tr>
-            <td>hit rate</td>
+            <td>recall rate &mdash; {RECALL_LABEL}</td>
             <td>
-              <strong>{percent(RATE, 2)}</strong>
+              <strong>{percent(RATE, 2)}</strong> ({count(COUNTS.hits)} of {count(COUNTS.denominator)})
             </td>
           </tr>
           <tr>
-            <td>95% Wilson interval</td>
+            <td>recall 95% Wilson interval</td>
             <td>
               {percent(INTERVAL[0], 1)}–{percent(INTERVAL[1], 1)}
+            </td>
+          </tr>
+          <tr>
+            <td>precision &mdash; {PRECISION_LABEL}</td>
+            <td>
+              <strong>{percent(PRECISION_RATE, 2)}</strong> ({count(PRECISION_COUNTS.plausible)} of{" "}
+              {count(PRECISION_COUNTS.sampled)} sampled)
+            </td>
+          </tr>
+          <tr>
+            <td>precision 95% Wilson interval</td>
+            <td>
+              {percent(PRECISION_INTERVAL[0], 1)}–{percent(PRECISION_INTERVAL[1], 1)}
+            </td>
+          </tr>
+          <tr>
+            <td>precision sample (recalled names, seed)</td>
+            <td>
+              {count(PRECISION_COUNTS.sampled)} of {count(PRECISION.sample.frameSize)}, seed <code>{PRECISION.sample.seed}</code>
             </td>
           </tr>
           <tr>
@@ -388,20 +433,22 @@ export default function UnclaimedPricingPage() {
 
       <p>
         <strong>What this does to the {HIT_RATE.lowPercent}–{HIT_RATE.highPercent}% input.</strong> It{" "}
-        {PRICE_ASSUMPTION_STATUS} The measured{" "}
-        {percent(RATE, 1)} is evidence about screening <em>recall</em> — most names return something — and the exact-given
-        subset at {percent(EXACT_GIVEN_RATE, 1)} is the closest this file gets to precision without a city or an address to
-        disambiguate. Neither is the price input, and neither is used to move the band.
+        {PRICE_ASSUMPTION_STATUS} Recall at {percent(RATE, 1)} measures whether a name returns a record; precision at{" "}
+        {percent(PRECISION_RATE, 1)} measures how many of those returned records carry the full name plus a usable city
+        and address, and even that is a name-to-address corroboration, not a claim probability.{" "}
+        <strong>{PRICE_ASSUMPTION_UNTESTED}</strong> Neither figure moves the band.
       </p>
 
       <h2>What would settle the 1–5%</h2>
 
       <p>
-        A precision figure: of the names the file returns, how many belong to the person who was screened. That needs an
-        address or another identifier on the query side, not just a name, and it is not something this bulk file can answer
-        alone. Until then the band keeps its assumption, and the measured name-match rate sits beside it rather than in place
-        of it. This is the distinction the earlier version of this page asked for: &ldquo;the name is in the file&rdquo; is
-        not &ldquo;this is the owner&rdquo;.
+        A claim-probability measurement: of the people screened, how many actually own property the file can be tied to.
+        That needs a query-side identifier — an address, a city, a date of birth — matched to the file&rsquo;s owner
+        record, then a verified claim outcome. Name alone cannot produce it, and the bulk file does not carry the query
+        side of that join. Until then the band keeps its assumption, and the measured recall and precision sit beside it
+        rather than in place of it. This is the distinction the earlier version of this page asked for: &ldquo;the name is
+        in the file&rdquo; is not &ldquo;this is the owner&rdquo;, and even &ldquo;this record carries an address&rdquo; is
+        not &ldquo;this person owns unclaimed property&rdquo;.
       </p>
 
       <h2>Per query, never per hit</h2>

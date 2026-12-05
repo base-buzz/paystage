@@ -32,6 +32,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PATHS = {
   measurement: "data/r704/ok-match.json",
   sample: "data/r704/neutral-names.json",
+  precision: "data/r789/precision.json",
   generated: "apps/console/src/lib/unclaimed-hit-rate.generated.json",
   lib: "apps/console/src/lib/unclaimed-hit-rate.ts",
   page: "apps/console/src/app/unclaimed/page.tsx",
@@ -39,6 +40,7 @@ const PATHS = {
   gen: "scripts/gen-unclaimed-hit-rate.mjs",
   matcher: "scripts/r704-match.mjs",
   namer: "scripts/r704-neutral-names.mjs",
+  precisionScript: "scripts/r789-precision.mjs",
 };
 
 const problems = [];
@@ -64,6 +66,7 @@ function readJson(relative) {
 
 const measurement = readJson(PATHS.measurement);
 const sample = readJson(PATHS.sample);
+const precision = readJson(PATHS.precision);
 const generated = readJson(PATHS.generated);
 const page = read(PATHS.page);
 const lib = read(PATHS.lib);
@@ -165,26 +168,115 @@ for (const key of ["cityQualified", "exactGiven"]) {
   }
 }
 
+/**
+ * 3b. Precision (#789) is a separate figure with a separate denominator. It must re-derive from the sampled counts, sit
+ * beside recall in the artefact, and never be swapped for it.
+ */
+const pCounts = precision.counts ?? {};
+const pDenominator = pCounts.sampled;
+const pPlausible = pCounts.plausible;
+if (!Number.isInteger(pDenominator) || pDenominator <= 0) {
+  problems.push(`${PATHS.precision}: sampled is ${JSON.stringify(pDenominator)} — precision over zero matches is undefined, not 0%`);
+}
+if (!Number.isInteger(pPlausible) || pPlausible < 0 || pPlausible > pDenominator) {
+  problems.push(`${PATHS.precision}: plausible is ${JSON.stringify(pPlausible)} against ${pDenominator} sampled`);
+}
+if (pCounts.notPlausible !== pDenominator - pPlausible) {
+  problems.push(`${PATHS.precision}: notPlausible ${JSON.stringify(pCounts.notPlausible)} does not equal ${pDenominator} − ${pPlausible}`);
+}
+if (!Array.isArray(precision.decisions) || precision.decisions.length !== pDenominator) {
+  problems.push(`${PATHS.precision}: the per-name decisions are ${precision.decisions?.length}, not ${pDenominator}`);
+}
+if (precision.decisions?.filter((row) => row.plausible === true).length !== pPlausible) {
+  problems.push(`${PATHS.precision}: the per-name decisions do not reconcile to ${pPlausible} plausible`);
+}
+if (!(precision.sample?.frameSize > 0) || pDenominator > precision.sample.frameSize) {
+  problems.push(`${PATHS.precision}: the sample is not drawn from the recalled names`);
+}
+if (!/^r789-/.test(precision.sample?.seed ?? "")) {
+  problems.push(`${PATHS.precision}: no r789 seed recorded — the sample would not be reproducible`);
+}
+if (precision.source?.sha256 !== source.sha256) {
+  problems.push(`${PATHS.precision}: the CSV hash does not match #704's source`);
+}
+const precisionGen = generated.precision ?? {};
+if (precisionGen.rate?.numerator !== pPlausible || precisionGen.rate?.denominator !== pDenominator) {
+  problems.push(`${PATHS.generated}: the precision numerator/denominator are not ${pPlausible}/${pDenominator}`);
+}
+if (precisionGen.counts?.plausible !== pPlausible || precisionGen.counts?.sampled !== pDenominator) {
+  problems.push(`${PATHS.generated}: the precision counts do not match the measurement`);
+}
+const pRate = pPlausible / pDenominator;
+const pInterval = wilson(pRate, pDenominator);
+if (Math.abs(precisionGen.rate?.value - pRate) > 1e-12) {
+  problems.push(`${PATHS.generated}: stored precision ${precisionGen.rate?.value} does not re-derive from ${pPlausible}/${pDenominator}`);
+}
+if (
+  Math.abs(precisionGen.rate?.wilson95?.low - pInterval[0]) > 1e-12 ||
+  Math.abs(precisionGen.rate?.wilson95?.high - pInterval[1]) > 1e-12
+) {
+  problems.push(`${PATHS.generated}: the stored precision Wilson interval does not re-derive from ${pPlausible}/${pDenominator}`);
+}
+if (pDenominator === denominator) {
+  problems.push(`${PATHS.precision}: precision shares the recall denominator ${denominator} — the two figures must not be computed from the same n`);
+}
+
 /** 4. The page reads the module, renders the denominator and the source, and types no rate of its own. */
-for (const required of ["COUNTS.denominator", "COUNTS.hits", "RATE", "INTERVAL", "SOURCE.url", "SOURCE.linkingPage", "BANDS", "PRICE_ASSUMPTION_STATUS"]) {
+for (const required of [
+  "COUNTS.denominator",
+  "COUNTS.hits",
+  "RATE",
+  "INTERVAL",
+  "SOURCE.url",
+  "SOURCE.linkingPage",
+  "BANDS",
+  "PRICE_ASSUMPTION_STATUS",
+  "PRECISION_COUNTS.sampled",
+  "PRECISION_RATE",
+  "PRECISION_INTERVAL",
+  "PRECISION_LABEL",
+  "RECALL_LABEL",
+  "PRICE_ASSUMPTION_UNTESTED",
+]) {
   if (!page.includes(required)) problems.push(`${PATHS.page}: does not render ${required}`);
 }
 if (!/from "@\/lib\/unclaimed-hit-rate"/.test(page)) problems.push(`${PATHS.page}: does not read the measurement module`);
 if (/\b63\.8\s*%|\b60\.8\s*%|\b66\.7\s*%/.test(page)) {
   problems.push(`${PATHS.page}: types the measured rate or interval as prose — it must render the counts`);
 }
+if (/\b16\.0\s*%|\b10\.1\s*%|\b24\.4\s*%/.test(page)) {
+  problems.push(`${PATHS.page}: types the precision figure or interval as prose — it must render the counts`);
+}
 if (!new RegExp(`count\\(COUNTS\\.denominator\\)`).test(page)) problems.push(`${PATHS.page}: the denominator is not printed`);
 if (!/does not confirm or revise the price band's 1[–-]5% input/.test(lib)) {
   problems.push(`${PATHS.lib}: the separation sentence is missing or weakened`);
 }
+if (!/The 1[–-]5% assumption is untested by this data, not contradicted\./.test(lib)) {
+  problems.push(`${PATHS.lib}: the untested-not-contradicted sentence is missing from the module`);
+}
+if (!/PRICE_ASSUMPTION_UNTESTED/.test(page)) {
+  problems.push(`${PATHS.page}: the untested-not-contradicted sentence is not printed on the page`);
+}
+if (!/names that matched at least one record/.test(lib) || !/matches that plausibly belong to one person/.test(lib)) {
+  problems.push(`${PATHS.lib}: the recall/precision labels are missing`);
+}
 
-/** 5. Zero denominator is an error, not 0%; the runnable test exercises the throw. */
+/** 5. Zero denominator is an error, not 0%, for both figures; the runnable test exercises both throws. */
 if (!/denominator\s*<=\s*0/.test(lib) || !/throw new Error/.test(lib)) {
   problems.push(`${PATHS.lib}: hitRate does not refuse a zero denominator`);
 }
-for (const phrase of ["zero denominator", "hitRate(0, 0)", "wilson95(0, 0)"]) {
+if (!/sampled\s*<=\s*0/.test(lib) || !/precisionRate/.test(lib)) {
+  problems.push(`${PATHS.lib}: precisionRate does not refuse a zero denominator`);
+}
+for (const phrase of ["zero denominator", "hitRate(0, 0)", "wilson95(0, 0)", "precisionRate(0, 0)"]) {
   const testSource = read(PATHS.test);
   if (!testSource.includes(phrase)) problems.push(`${PATHS.test}: the test does not exercise ${phrase}`);
+}
+if (!/r789-precision\.mjs/.test(read(PATHS.gen))) {
+  problems.push(`${PATHS.gen}: the generator does not read the #789 precision measurement`);
+}
+if (!existsSync(join(ROOT, PATHS.precisionScript))) {
+  problems.push(`${PATHS.precisionScript}: the precision measurement script is missing`);
 }
 
 if (problems.length > 0) {
@@ -193,7 +285,8 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-notes.push(`${hits}/${denominator} = ${(rate * 100).toFixed(2)}% (95% CI ${(interval[0] * 100).toFixed(1)}–${(interval[1] * 100).toFixed(1)}%)`);
+notes.push(`${hits}/${denominator} = ${(rate * 100).toFixed(2)}% recall (95% CI ${(interval[0] * 100).toFixed(1)}–${(interval[1] * 100).toFixed(1)}%)`);
+notes.push(`${pPlausible}/${pDenominator} = ${(pRate * 100).toFixed(2)}% precision (95% CI ${(pInterval[0] * 100).toFixed(1)}–${(pInterval[1] * 100).toFixed(1)}%, seed ${precision.sample.seed})`);
 notes.push(`${sample.names.length} names · seed ${sample.seed} · ${source.dataRows.toLocaleString("en-US")} rows · ${source.columns} columns`);
 notes.push(`bands sum to ${bandTotal} hits · city-qualified ${sensitivities.cityQualified.hits}/${denominator} · exact given ${sensitivities.exactGiven.hits}/${denominator}`);
 console.log(`check-unclaimed-hit-rate: clean — ${notes.join(" · ")}`);
