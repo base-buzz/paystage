@@ -15,5 +15,9 @@
     "priced": 5218,
     "withToolList": 1237
   },
-  "note": "A copied snapshot, never a runtime read of /work/ops: a deploy must not depend on the ops tree. Regenerate by copying the market file over this one and updating generatedAt/capturedOn here. It carries no payee address, so settlements in `events` are attributed by the payee index in directory.generated.json where one is known; elsewhere the page says `unknown`, never 0."
+  "note": "A copied snapshot, never a runtime read of /work/ops: a deploy must not depend on the ops tree. Regenerate by copying the market file over this one and updating generatedAt/capturedOn here. It carries no payee address, so settlements in `events` are attributed by the payee index in directory.generated.json where one is known; elsewhere the page says `unknown`, never 0.",
+  "unreproducible": {
+    "reason": "no generator in this repository: listings.generated.json is a copy of /work/ops/docs/state/listings.json produced by /work/ops/bin/ingest-listings.mjs, and running that writer would write the ops tree; no stored input in this tree can re-derive the rows, so the artefact is kept as recorded and marked unreproducible",
+    "row": "#745"
+  }
 }

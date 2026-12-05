@@ -17,6 +17,7 @@
  * Exit 0 written/in step · 1 refused or out of step · 2 the sample is unreadable.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { renderProvenArtefact, writeProvenArtefact } from "./lib/provenance.mjs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { derivePagePriceIndex, unprobedPagePrices } from "./lib/page-path-liveness.mjs";
@@ -94,7 +95,17 @@ if (emitted.length > 0) {
   fail(1, `page-path-liveness: refusing to write ${emitted.length} price(s) emitted without a live path probe`);
 }
 
-const text = `${JSON.stringify(derived, null, 2)}\n`;
+/**
+ * #745: the proof describes the committed sample this record was derived from. Every row must carry a
+ * probe; a row without one is a short capture and would be refused rather than classified as a state.
+ */
+const proof = {
+  at: sample.sampledOn,
+  sourceTotal: sample.rows.length,
+  fetched: sample.rows.filter((row) => row.probe).length,
+  label: "page-path-liveness",
+};
+const text = renderProvenArtefact({ payload: derived, ...proof });
 if (CHECK) {
   if (!existsSync(OUT)) fail(1, `page-path-liveness: ${OUT} is missing — run node scripts/gen-page-path-liveness.mjs`);
   if (readFileSync(OUT, "utf8") !== text) {
@@ -104,7 +115,7 @@ if (CHECK) {
     `page-path-liveness: in step — ${derived.population.sampled} page prices: ${derived.population.live} live, ${derived.population.stalePath} stale path, ${derived.population.deadHost} dead host`,
   );
 } else {
-  writeFileSync(OUT, text);
+  writeProvenArtefact({ path: OUT, payload: derived, ...proof });
   console.log(
     `page-path-liveness: wrote ${OUT} — ${derived.population.live} live of ${derived.population.sampled}; withheld ${derived.population.stalePath} stale path and ${derived.population.deadHost} dead host`,
   );

@@ -24,9 +24,10 @@
  *
  * Exit 0 written/in step · 10 out of step or row invalid · 2 the source row is unreadable.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderProvenArtefact, writeProvenArtefact } from "./lib/provenance.mjs";
 import { deriveObservatory, latestRowLine, populationStep, PROVIDER_TOLERANCE, rowProblems } from "./lib/market-observatory.mjs";
 import {
   REDERIVE_TOLERANCE,
@@ -143,7 +144,18 @@ for (const line of sourceRows) {
 }
 
 const snapshot = { ...deriveObservatory(row), history };
-const serialise = (value) => `${JSON.stringify(value, null, 2)}\n`;
+/**
+ * #745: the proof describes the observatory capture behind the latest line. `snapshotRows` is the
+ * capture's own row count when it recorded one; `providers` is what was summed. A short read is
+ * refused here rather than published as a market total.
+ */
+const proof = {
+  at: snapshot.at,
+  sourceTotal: Number.isInteger(row.snapshotRows) ? row.snapshotRows : snapshot.providers,
+  fetched: snapshot.providers,
+  label: "market-observatory",
+};
+const expected = JSON.parse(renderProvenArtefact({ payload: snapshot, ...proof }));
 
 if (CHECK) {
   if (!existsSync(OUT)) {
@@ -156,7 +168,7 @@ if (CHECK) {
    * gate for a change that touched nothing — the same lesson `gen-payer-alert.mjs` records.
    */
   const { generatedAt: _committedAt, ...committedBody } = committed;
-  const { generatedAt: _derivedAt, ...derivedBody } = snapshot;
+  const { generatedAt: _derivedAt, ...derivedBody } = expected;
   if (JSON.stringify(committedBody) !== JSON.stringify(derivedBody)) {
     console.error(
       "market-observatory: out of step — the committed snapshot disagrees with the source row; run `node scripts/gen-market-observatory.mjs`",
@@ -214,7 +226,7 @@ if (CHECK) {
   process.exit(0);
 }
 
-writeFileSync(OUT, serialise(snapshot));
+writeProvenArtefact({ path: OUT, payload: snapshot, ...proof });
 console.log(
   `market-observatory: ${snapshot.at} · ${snapshot.providers.toLocaleString("en-US")} providers · $${snapshot.income.countedUsd.toLocaleString("en-US")} counted of $${snapshot.income.naiveUsd.toLocaleString("en-US")} naive (excluded ${snapshot.income.excluded.map((e) => e.host).join(", ") || "none"}) → apps/console/src/lib/market-observatory.generated.json`,
 );

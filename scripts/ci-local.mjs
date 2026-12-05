@@ -361,6 +361,12 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #742: a snapshot that cannot prove its capture closed is refused; fetched < sourceTotal loses to the
      count even when `complete` claims true. */
   runFast("test scripts/snapshot-proof", "node", ["--test", "scripts/snapshot-proof.test.mjs"], ROOT);
+  /* #745: one writer — a short capture throws, allowPartial+reason stores complete:false, and a
+     re-derived artefact round-trips byte-identically. */
+  runFast("test scripts/provenance", "node", ["--test", "scripts/provenance.test.mjs"], ROOT);
+  /* #745: every known snapshot carries its proof or is ledgered as unreproducible, and a new
+     `*.source.json` cannot appear unproven. */
+  runFast("check-snapshot-proofs", "node", ["scripts/check-snapshot-proofs.mjs"], ROOT);
   /* #791: the three classifications and the guard's refusal — stored status pairs only, no network. */
   runFast("test scripts/page-path-liveness", "node", ["--test", "scripts/page-path-liveness.test.mjs"], ROOT);
   /* #666: the judicial-auction normaliser is pinned to saved PVP responses; no test may hit the portal. */

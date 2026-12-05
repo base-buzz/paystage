@@ -10,7 +10,8 @@
  *
  * Exit 0 written/in step · 10 out of step (with --check) · 2 could not read.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { writeProvenArtefact } from "./lib/provenance.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const OPS = "/work/ops/docs/state";
@@ -41,7 +42,22 @@ const snapshot = {
   generatedAt: new Date().toISOString(),
 };
 
-const serialise = (o) => `${JSON.stringify(o, null, 2)}\n`;
+/**
+ * #745: the payer sweep is a legacy artefact the public page reads. `payers-seen.json` stores a
+ * distinct-payer count and a check time, never the payer rows, so the walk's completeness cannot be
+ * proved. The writer is allowed to store it **as incomplete** and records why; a future sweep that
+ * keeps its rows can become `complete: true` without changing this file's shape.
+ */
+const knownPayers = Number.isInteger(seen?.knownPayers) ? seen.knownPayers : 0;
+const proof = {
+  at: snapshot.lastCheckedAt ?? snapshot.generatedAt,
+  sourceTotal: knownPayers,
+  fetched: 0,
+  allowPartial: true,
+  reason:
+    "payers-seen.json records a distinct-payer count and a check time but not the payer rows, so the sweep's own walk cannot prove it was complete",
+  label: "payer-alert",
+};
 
 if (CHECK) {
   if (!existsSync(OUT)) { console.error("payer-alert: the generated file is missing — run without --check"); process.exit(10); }
@@ -59,5 +75,5 @@ if (CHECK) {
   process.exit(0);
 }
 
-writeFileSync(OUT, serialise(snapshot));
+writeProvenArtefact({ path: OUT, payload: snapshot, ...proof });
 console.log(`payer-alert: ${snapshot.state}${snapshot.lastCheckedAt ? `, last checked ${snapshot.lastCheckedAt}` : ""} → apps/console/src/lib/payer-alert.generated.json`);

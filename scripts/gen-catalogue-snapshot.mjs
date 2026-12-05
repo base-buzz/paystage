@@ -23,6 +23,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deriveSupplyCensus } from "./lib/census.mjs";
+import { writeProvenArtefact } from "./lib/provenance.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = process.env.PAYSTAGE_SUPPLY_DIR ?? "/work/ops/docs/state/supply";
@@ -72,7 +73,19 @@ const censusBody = {
 };
 
 writeFileSync(OUT, `${JSON.stringify(body, null, 2)}\n`);
-writeFileSync(CENSUS_OUT, `${JSON.stringify(censusBody, null, 2)}\n`);
+/**
+ * #745: the census is one of the four legacy artefacts the public pages read. Its proof describes the
+ * supply snapshot it was derived from: every `items[]` row read, and the accepts counted from them.
+ * The two are equal today; if a future snapshot is read partially the writer refuses it.
+ */
+writeProvenArtefact({
+  path: CENSUS_OUT,
+  payload: censusBody,
+  at: (snapshot.measured_at ?? snapshotName).slice(0, 10),
+  sourceTotal: Array.isArray(snapshot.items) ? snapshot.items.length : census.accepts,
+  fetched: census.accepts,
+  label: "census",
+});
 console.log(
   `catalogue-snapshot: wrote ${OUT} and ${CENSUS_OUT} — ${census.payees} payees, ${census.accepts} accepts, median $${census.medianAskUsdc} from ${snapshotName}`,
 );

@@ -107,5 +107,9 @@
       "totalAdvertised (the discovery endpoint's pagination total, read from the snapshot header)",
       "request methods (no supply row carries a method field; see methods.recorded)"
     ]
-  }
+  },
+  "at": "2026-12-04",
+  "sourceTotal": 28388,
+  "fetched": 28388,
+  "complete": true
 }

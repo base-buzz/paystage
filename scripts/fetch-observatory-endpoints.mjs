@@ -28,7 +28,7 @@
  * Exit 0 wrote the source · 1 a provider detail was malformed or a walk was short · 2 no population / no output.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { withProof } from "./lib/snapshot-proof.mjs";
+import { writeSnapshot } from "./lib/provenance.mjs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertComplete, walkVerifiedPages } from "./lib/verified-pager.mjs";
@@ -234,13 +234,14 @@ if (priced === 0) {
   console.error("fetch-observatory-endpoints: no provider carries a priced endpoint — refusing to write an empty source");
   process.exit(1);
 }
-const proof = withProof({
+writeSnapshot({
+  path: outPath,
   at: body.source.detailReadOn,
+  source: body.source,
   sourceTotal: population.length,
   fetched: body.rows.length,
   rows: body.rows,
 });
-writeFileSync(outPath, `${JSON.stringify({ ...proof, source: body.source }, null, 1)}\n`);
 console.error(
   `fetch-observatory-endpoints: wrote ${outPath} — ${body.rows.length} providers, ${priced} with a priced path, ${body.rows.length - priced} unresolved`,
 );
