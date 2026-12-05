@@ -1,0 +1,322 @@
+/**
+ * The payee-level market: join the observatory's per-host volume onto the payee sweep's addresses (#809 / R146).
+ *
+ * #803 measured the seller identity from the unpaid `PAYMENT-REQUIRED` challenge and stored one primary
+ * `payTo` per host. This module puts the dated observatory volume beside that address, so the market is
+ * counted per seller rather than per listing. It reads only committed input: no network, no re-sweep.
+ *
+ * Three rules decide every number here, because each one has already produced a wrong published figure:
+ *
+ *   1. **The zero address is `no address`, never a seller.** `0x000…000` is what a seller writes when they
+ *      accept payments nowhere. Its hosts are counted in the `no address` block and **never** in the payee
+ *      count; its transfers and its income leave every total. R146 found `api.cleave.fi` carrying $1.25B of
+ *      the sample's income on the zero address — that money is unattributed, not a top earner.
+ *   2. **A host contributes its volume once, to its primary `payTo`.** 840 of the 4,094 joined hosts
+ *      advertise more than one payee; adding the host's volume to every accepted address would count the
+ *      same transfers several times. The primary `payTo` is the address the challenge names first, and a
+ *      host with several accepts is recorded as one attribution, not several.
+ *   3. **Aliases are not extra volume.** R143 measured 3.9 host rows per distinct observation: the same
+ *      `(transfers7d, income7dUsd, payers7d)` is repeated on many hostnames belonging to one payee. Summing
+ *      the host rows would call one seller twice. Within a payee, identical observations collapse to one;
+ *      the host count still records every hostname, because that is the listing count.
+ */
+
+/** The zero EVM address in any case — the "I take payments nowhere" that is not a seller. */
+export const ZERO_ADDRESS = /^0x0{40}$/;
+
+/** The schema of the published market artefact. */
+export const MARKET_PAYEES_SCHEMA = "paystage-market-payees/v1";
+
+/** The schema of the committed volume input. */
+export const MARKET_VOLUME_SCHEMA = "paystage-market-payees-volume/v1";
+
+const finite = (value) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+
+const round2 = (value) => Math.round(value * 100) / 100;
+
+const round4 = (value) => Math.round(value * 10000) / 10000;
+
+/** Normalise one advertised address; null for empty, non-string or the zero address. */
+export function normaliseAddress(value) {
+  if (typeof value !== "string") return null;
+  const address = value.trim().toLowerCase();
+  if (address === "" || ZERO_ADDRESS.test(address)) return null;
+  return address;
+}
+
+/**
+ * The observation signature R143 established. Two hosts reporting the same three figures are one
+ * observation repeated on an alias; collapsing them is what keeps a per-payee total from counting one
+ * seller twice.
+ */
+export function observationKey(volume) {
+  return `${finite(volume?.transfers7d)}|${finite(volume?.income7dUsd)}|${finite(volume?.payers7d)}`;
+}
+
+/**
+ * Derive the market from the #803 artefact and the committed volume capture.
+ *
+ * Returns the exact record the generator writes. Throws on malformed input, because a market with a
+ * missing denominator or a zero address in the payee list is not publishable.
+ */
+export function derivePayeeMarket(payeeSweep, volumeRecord) {
+  if (!payeeSweep || !Array.isArray(payeeSweep.rows)) throw new Error("market-payees: the payee sweep has no rows");
+  if (!volumeRecord || !Array.isArray(volumeRecord.rows)) throw new Error("market-payees: the volume capture has no rows");
+
+  const volumeByHost = new Map();
+  for (const row of volumeRecord.rows) {
+    if (!row || typeof row.host !== "string") continue;
+    volumeByHost.set(row.host.trim().toLowerCase(), row);
+  }
+
+  const perPayee = new Map();
+  const zeroHostnames = [];
+  const noAddressCauses = Object.create(null);
+  let hostsWithVolume = 0;
+  let joinedHosts = 0;
+  let multiPayeeHosts = 0;
+  let noAddressHosts = 0;
+  let noAddressTransfers = 0;
+  let noAddressIncome = 0;
+  let zeroHosts = 0;
+  let zeroTransfers = 0;
+  let zeroIncome = 0;
+  let rawTransfers = 0;
+  let rawIncome = 0;
+
+  for (const sweepRow of payeeSweep.rows) {
+    const host = typeof sweepRow?.host === "string" ? sweepRow.host.trim().toLowerCase() : "";
+    const volume = volumeByHost.get(host);
+    if (!volume) continue;
+    hostsWithVolume += 1;
+    rawTransfers += finite(volume.transfers7d);
+    rawIncome += finite(volume.income7dUsd);
+
+    const payToAll = Array.isArray(sweepRow.payToAll) ? sweepRow.payToAll : [];
+    const advertised = Array.isArray(sweepRow.payees) ? sweepRow.payees : [];
+    const publishesZero = payToAll.some((value) => typeof value === "string" && ZERO_ADDRESS.test(value.trim().toLowerCase()));
+    const primary = normaliseAddress(sweepRow.payTo) ?? (advertised.length === 1 ? normaliseAddress(advertised[0]) : null);
+
+    if (publishesZero) {
+      zeroHosts += 1;
+      zeroTransfers += finite(volume.transfers7d);
+      zeroIncome += finite(volume.income7dUsd);
+      zeroHostnames.push({ host, transfers: finite(volume.transfers7d), incomeUsd: finite(volume.income7dUsd) });
+      noAddressHosts += 1;
+      noAddressTransfers += finite(volume.transfers7d);
+      noAddressIncome += finite(volume.income7dUsd);
+      noAddressCauses.zero_address = (noAddressCauses.zero_address ?? 0) + 1;
+      continue;
+    }
+
+    if (primary === null) {
+      noAddressHosts += 1;
+      noAddressTransfers += finite(volume.transfers7d);
+      noAddressIncome += finite(volume.income7dUsd);
+      const cause = typeof sweepRow.noAddressCause === "string" ? sweepRow.noAddressCause : "missing_payee";
+      noAddressCauses[cause] = (noAddressCauses[cause] ?? 0) + 1;
+      continue;
+    }
+
+    if (advertised.length > 1) multiPayeeHosts += 1;
+    joinedHosts += 1;
+    if (!perPayee.has(primary)) perPayee.set(primary, { hosts: new Set(), observations: new Map() });
+    const entry = perPayee.get(primary);
+    entry.hosts.add(host);
+    entry.observations.set(observationKey(volume), {
+      transfers: finite(volume.transfers7d),
+      incomeUsd: finite(volume.income7dUsd),
+    });
+  }
+
+  const payees = [...perPayee.entries()]
+    .map(([address, entry]) => ({
+      address,
+      hosts: entry.hosts.size,
+      transfers: [...entry.observations.values()].reduce((sum, value) => sum + value.transfers, 0),
+      incomeUsd: round2([...entry.observations.values()].reduce((sum, value) => sum + value.incomeUsd, 0)),
+    }))
+    .sort((a, b) => b.transfers - a.transfers || a.address.localeCompare(b.address));
+
+  const totalTransfers = payees.reduce((sum, row) => sum + row.transfers, 0);
+  const totalIncome = round2(payees.reduce((sum, row) => sum + row.incomeUsd, 0));
+  const totalHosts = payees.reduce((sum, row) => sum + row.hosts, 0);
+  if (totalTransfers === 0) throw new Error("market-payees: the joined market has no transfers, so no share can be stated");
+
+  const largest = payees[0] ?? null;
+  const second = payees[1] ?? null;
+  const share = (value) => round4(value / totalTransfers);
+
+  return {
+    schema: MARKET_PAYEES_SCHEMA,
+    sources: {
+      payeeSweep: {
+        file: "apps/console/src/lib/payee-sweep.generated.json",
+        schema: payeeSweep.schema ?? null,
+        sweepDate: payeeSweep.sweepDate ?? null,
+        hostsSwept: payeeSweep.summary?.hostsSwept ?? null,
+        distinctPayeesAdvertised: payeeSweep.summary?.distinctPayees ?? null,
+      },
+      volume: {
+        file: "apps/console/src/lib/market-payees.volume.json",
+        schema: volumeRecord.schema ?? null,
+        captureAt: volumeRecord.capture?.at ?? null,
+        captureFile: volumeRecord.capture?.file ?? null,
+        captureRows: volumeRecord.capture?.rows ?? null,
+      },
+    },
+    method:
+      "Payee identity comes from the #803 payee sweep (one primary payTo per host, read from the unpaid challenge). " +
+      "Volume comes from the dated observatory capture in market-payees.volume.json, joined on host. A host contributes " +
+      "its volume once, to its primary payTo; identical (transfers7d, income7dUsd, payers7d) observations within one " +
+      "payee collapse to one (R143), while the host count keeps every hostname. The zero address is no address: its " +
+      "hosts, transfers and income are reported in the no-address block and are in no payee total. No network read and " +
+      "no re-sweep: this is derived from the two committed inputs.",
+    join: {
+      sweptHosts: payeeSweep.rows.length,
+      hostsWithVolume,
+      joinedHosts,
+      noAddressHosts,
+      multiPayeeHosts,
+      closed: joinedHosts + noAddressHosts === hostsWithVolume,
+      rawTransfers,
+      rawIncomeUsd: round2(rawIncome),
+    },
+    totals: {
+      payees: payees.length,
+      hosts: totalHosts,
+      transfers: totalTransfers,
+      incomeUsd: totalIncome,
+      hostsPerPayee: payees.length === 0 ? null : round2(joinedHosts / payees.length),
+    },
+    concentration: {
+      largest: largest
+        ? {
+            address: largest.address,
+            hosts: largest.hosts,
+            transfers: largest.transfers,
+            incomeUsd: largest.incomeUsd,
+            share: share(largest.transfers),
+          }
+        : null,
+      second: second
+        ? {
+            address: second.address,
+            hosts: second.hosts,
+            transfers: second.transfers,
+            incomeUsd: second.incomeUsd,
+            share: share(second.transfers),
+          }
+        : null,
+      topTwo:
+        largest && second
+          ? {
+              addresses: [largest.address, second.address],
+              transfers: largest.transfers + second.transfers,
+              share: share(largest.transfers + second.transfers),
+            }
+          : null,
+    },
+    noAddress: {
+      hostsWithVolume: noAddressHosts,
+      transfers: noAddressTransfers,
+      incomeUsd: round2(noAddressIncome),
+      causes: { ...noAddressCauses },
+      zeroAddress: {
+        address: "0x0000000000000000000000000000000000000000",
+        hosts: zeroHosts,
+        hostnames: zeroHostnames.sort((a, b) => a.host.localeCompare(b.host)),
+        transfers: zeroTransfers,
+        incomeUsd: round2(zeroIncome),
+      },
+    },
+    payees,
+  };
+}
+
+/**
+ * Refuse a market artefact whose published figures do not re-derive from its own payee rows.
+ *
+ * The four refusals are the row's promises:
+ *   1. the zero address is nowhere in the payee list, and is present in the no-address block;
+ *   2. there is one row per distinct payee, and the totals are the sum of those rows;
+ *   3. the top-two and largest shares re-derive from the rows;
+ *   4. the no-address block closes to the joined hosts, and its income is not in the payee total.
+ */
+export function assertPayeeMarket(record) {
+  if (record === null || typeof record !== "object") throw new Error("market-payees: the artefact is not an object");
+  if (record.schema !== MARKET_PAYEES_SCHEMA) throw new Error(`market-payees: unknown schema ${String(record.schema)}`);
+  const rows = Array.isArray(record.payees) ? record.payees : null;
+  if (rows === null || rows.length === 0) throw new Error("market-payees: the artefact has no payee rows");
+
+  const seen = new Set();
+  for (const row of rows) {
+    if (typeof row?.address !== "string" || row.address === "") throw new Error("market-payees: a payee row has no address");
+    if (ZERO_ADDRESS.test(row.address)) throw new Error("market-payees: the zero address is a payee — it is no address, not a seller");
+    if (seen.has(row.address)) throw new Error(`market-payees: ${row.address} appears twice — a total must be per distinct payee`);
+    seen.add(row.address);
+    if (!Number.isInteger(row.hosts) || row.hosts < 1) throw new Error(`market-payees: ${row.address} has no host count`);
+    if (!Number.isInteger(row.transfers) || row.transfers < 0) throw new Error(`market-payees: ${row.address} has no transfer count`);
+    if (typeof row.incomeUsd !== "number" || !Number.isFinite(row.incomeUsd) || row.incomeUsd < 0) {
+      throw new Error(`market-payees: ${row.address} has no income figure`);
+    }
+  }
+
+  const totals = record.totals ?? {};
+  if (totals.payees !== rows.length) throw new Error(`market-payees: ${totals.payees} payees published, ${rows.length} rows`);
+  const transfers = rows.reduce((sum, row) => sum + row.transfers, 0);
+  const income = round2(rows.reduce((sum, row) => sum + row.incomeUsd, 0));
+  const hosts = rows.reduce((sum, row) => sum + row.hosts, 0);
+  if (totals.transfers !== transfers) throw new Error(`market-payees: transfers ${totals.transfers}, rows sum to ${transfers}`);
+  if (Math.abs(totals.incomeUsd - income) > 0.01) throw new Error(`market-payees: income ${totals.incomeUsd}, rows sum to ${income}`);
+  if (totals.hosts !== hosts) throw new Error(`market-payees: hosts ${totals.hosts}, rows sum to ${hosts}`);
+
+  const join = record.join ?? {};
+  if (join.closed !== true) throw new Error("market-payees: joined hosts + no-address hosts do not close to the swept hosts with volume");
+  if (join.joinedHosts !== totals.hosts) throw new Error("market-payees: a joined host is attributed more than once");
+
+  const noAddress = record.noAddress ?? {};
+  const zero = noAddress.zeroAddress ?? {};
+  if (!ZERO_ADDRESS.test(String(zero.address ?? ""))) throw new Error("market-payees: the no-address block does not name the zero address");
+  if (!Number.isInteger(zero.hosts) || zero.hosts < 0) throw new Error("market-payees: the zero address has no host count");
+  if (typeof zero.incomeUsd !== "number" || zero.incomeUsd < 0) throw new Error("market-payees: the zero address has no income figure");
+  if (join.joinedHosts + noAddress.hostsWithVolume !== join.hostsWithVolume) {
+    throw new Error("market-payees: the no-address block does not close the joined volume");
+  }
+  if (totals.transfers > join.rawTransfers) throw new Error("market-payees: deduplicated transfers exceed the raw joined transfers");
+  if (totals.incomeUsd > join.rawIncomeUsd + 0.01) throw new Error("market-payees: deduplicated income exceeds the raw joined income");
+
+  const concentration = record.concentration ?? {};
+  const sorted = [...rows].sort((a, b) => b.transfers - a.transfers || a.address.localeCompare(b.address));
+  const share = (value) => round4(value / totals.transfers);
+  if (!concentration.largest || concentration.largest.address !== sorted[0].address) {
+    throw new Error("market-payees: the largest payee does not re-derive from the rows");
+  }
+  if (concentration.largest.transfers !== sorted[0].transfers || concentration.largest.share !== share(sorted[0].transfers)) {
+    throw new Error("market-payees: the largest payee's share does not re-derive from the rows");
+  }
+  const second = sorted[1] ?? null;
+  if (second && (!concentration.second || concentration.second.address !== second.address)) {
+    throw new Error("market-payees: the second payee does not re-derive from the rows");
+  }
+  if (second && (!concentration.topTwo || concentration.topTwo.addresses.join("|") !== [sorted[0].address, second.address].join("|"))) {
+    throw new Error("market-payees: the top two do not re-derive from the rows");
+  }
+  if (second) {
+    const topTwo = sorted[0].transfers + second.transfers;
+    if (concentration.topTwo.transfers !== topTwo || concentration.topTwo.share !== share(topTwo)) {
+      throw new Error("market-payees: the top-two share does not re-derive from the rows");
+    }
+  }
+  if (concentration.largest.share > 1 || (concentration.topTwo && concentration.topTwo.share > 1)) {
+    throw new Error("market-payees: a share above 100% is impossible");
+  }
+
+  return {
+    payees: rows.length,
+    transfers: totals.transfers,
+    incomeUsd: totals.incomeUsd,
+    topTwoShare: concentration.topTwo?.share ?? 0,
+    largestShare: concentration.largest.share,
+  };
+}
