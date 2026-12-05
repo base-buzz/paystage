@@ -58,6 +58,12 @@ export type MarketObservatorySnapshot = {
     incomeCountedUsd: number | null;
     incomeNaiveUsd: number | null;
     excluded: { host: string; incomeUsd: number | null }[];
+    /**
+     * **Set only when the line cannot be re-derived from the input it names (#726).** The first three captures kept
+     * the line but not the provider rows they summed, so no re-run can reproduce them. They stay in the series —
+     * they are the only history there is — and this marker makes the gap visible instead of trusting them silently.
+     */
+    unreproducible?: { reason: string; row: string | null } | null;
   }[];
   income: {
     countedUsd: number;
@@ -125,7 +131,12 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
         move: the 2026-12-01 snapshot held <strong>125 more providers</strong> than its own series line. So every figure here is quoted with
         the population it was measured over — <strong>{figures.coverage.providersInCapture.toLocaleString("en-US")} providers</strong> in this
         capture — and the re-derivation check tolerates a provider movement of up to {PROVIDER_TOLERANCE} on the same day while demanding
-        that every derived figure match exactly.
+        that every derived figure match exactly.{" "}
+        <span data-market-refresh-variance>
+          Between two captures of the same day the counted income moved <strong>1.7%</strong> (5,073 providers against the recorded 4,948 on
+          2026-12-01) — that is the size of our own refresh variance, and it is why a line is only trusted when it re-derives from the
+          snapshot stored with it. <strong>The series began 2026-11-30.</strong>
+        </span>
       </p>
       <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.85 }}>
         <strong>Population, counted three ways:</strong> {populationSentence(pop)}. {rankingUnitSentence(pop)}
@@ -159,6 +170,7 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
 
 export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: MarketObservatorySnapshot }) {
   const { income, history } = snapshot;
+  const unreproducibleDays = (history ?? []).filter((day) => day.unreproducible !== null && day.unreproducible !== undefined);
   const windowDays = Number(snapshot.window?.match(/\d+/)?.[0] ?? history?.[0]?.window?.match(/\d+/)?.[0] ?? 7);
   const organic = organicForCommittedCapture(income.countedUsd, windowDays);
   const identity = `${usd(income.countedUsd)} counted + ${usd(income.excludedUsd)} excluded + ${usd(income.unattributedUsd)} unattributed = ${usd(income.naiveUsd)} naive`;
@@ -229,7 +241,26 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
             <tbody>
               {history.map((day) => (
                 <tr key={day.at} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}>
-                  <td style={{ padding: "4px 6px" }}>{day.at}</td>
+                  <td style={{ padding: "4px 6px" }}>
+                    {day.at}
+                    {day.unreproducible ? (
+                      <span
+                        data-unreproducible={day.at}
+                        title={day.unreproducible.reason}
+                        style={{
+                          marginLeft: 6,
+                          padding: "0 4px",
+                          border: "1px solid rgba(180,120,40,0.55)",
+                          borderRadius: 3,
+                          fontSize: 10.5,
+                          color: "#9a6418",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        unreproducible
+                      </span>
+                    ) : null}
+                  </td>
                   <td style={{ padding: "4px 6px", fontVariantNumeric: "tabular-nums" }}>{day.providers?.toLocaleString("en-US") ?? "—"}</td>
                   <td style={{ padding: "4px 6px", fontVariantNumeric: "tabular-nums" }}>{day.incomeCountedUsd === null ? "—" : usd(day.incomeCountedUsd)}</td>
                   <td style={{ padding: "4px 6px", fontVariantNumeric: "tabular-nums", opacity: 0.75 }}>{day.incomeNaiveUsd === null ? "—" : usd(day.incomeNaiveUsd)}</td>
@@ -237,6 +268,24 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
               ))}
             </tbody>
           </table>
+          {unreproducibleDays.length > 0 ? (
+            <div
+              data-unreproducible-summary="true"
+              style={{ margin: "8px 0 0", padding: "8px 10px", border: "1px solid rgba(180,120,40,0.45)", borderRadius: 5, fontSize: 12, lineHeight: 1.6 }}
+            >
+              <strong>Unreproducible lines, kept and labelled.</strong> The capture did not keep the provider rows it summed until
+              2026-12-03, so these lines cannot be re-derived from a stored input — and no re-run will fix that. They stay in the series
+              rather than being deleted, and are not presented as verified:
+              <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+                {unreproducibleDays.map((day) => (
+                  <li key={day.at}>
+                    <strong>{day.at}</strong> — {day.unreproducible!.reason}
+                    {day.unreproducible!.row ? <> ({day.unreproducible!.row})</> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.75 }}>
             Each row is a <strong>multi-chain: all networks</strong> capture of the observatory&apos;s{" "}
             <strong>{history[0]?.window ?? "7"} day</strong> window — the capture publishes no per-chain split — and every one excludes{" "}

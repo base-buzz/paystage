@@ -153,3 +153,37 @@ test("#727: the population may move within the daily tolerance, nothing else may
   assert.equal(populationStep(base, { ...base, transfers7d: 1 }).ok, false, "transfers may not differ at all");
   assert.equal(populationStep(base, { ...base, at: "2026-12-02" }).ok, false, "a different day is not a population movement");
 });
+
+test("#726: every line without a stored input carries an unreproducible reason, and no verified line is labelled", () => {
+  const rows = readFileSync(SOURCE, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  for (const candidate of rows) {
+    if (candidate.snapshot) {
+      assert.equal(candidate.unreproducible, undefined, `${candidate.at} re-derives, so it must not be labelled unreproducible`);
+    } else {
+      assert.match(
+        String(candidate.unreproducible?.reason ?? ""),
+        /no stored input/,
+        `${candidate.at} has no snapshot and must say why it cannot be re-derived`,
+      );
+    }
+  }
+});
+
+test("negative: a row with no snapshot and no marker fails the check", () => {
+  const dir = mkdtempSync(join(tmpdir(), "market-observatory-nomarker-"));
+  try {
+    const bare = structuredClone(row);
+    delete bare.snapshot;
+    delete bare.unreproducible;
+    const source = join(dir, "series.jsonl");
+    writeFileSync(source, `${JSON.stringify(bare)}\n`);
+    const result = spawnSync(process.execPath, [SCRIPT, "--check"], {
+      env: { ...process.env, PAYSTAGE_MARKET_SERIES: source },
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 10, `expected exit 10, got ${result.status}: ${result.stderr}`);
+    assert.match(result.stderr, /no stored input and no `unreproducible` reason/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

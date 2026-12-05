@@ -97,6 +97,51 @@ describe("the series, not just today (#618)", () => {
   });
 });
 
+describe("unreproducible lines are labelled, not silently trusted (#726)", () => {
+  const days =
+    (snapshot as { history?: { at: string; unreproducible?: { reason: string; row: string | null } | null }[] }).history ?? [];
+  const marked = days.filter((day) => day.unreproducible);
+
+  it("labels exactly the pre-input captures in the committed series", () => {
+    expect(marked.map((day) => day.at)).toEqual(["2026-11-30", "2026-12-01", "2026-12-02"]);
+    for (const day of marked) {
+      expect(day.unreproducible!.reason.length).toBeGreaterThan(0);
+      // The badge is attached to the row and names its date, so a reader can see which line is unverified.
+      expect(html).toContain(`data-unreproducible="${day.at}"`);
+    }
+    expect(html).toContain("Unreproducible lines, kept and labelled");
+  });
+
+  it("renders the reason beside the date, including R77's measured 1.7% on the 12-01 line", () => {
+    const reason = marked.find((day) => day.at === "2026-12-01")!.unreproducible!.reason;
+    expect(reason).toContain("1.7%");
+    expect(reason).toContain("5,073 providers against 4,948");
+    // The visible sentence, not only a `title` attribute.
+    expect(html).toContain(reason.slice(0, 40));
+  });
+
+  it("does not label a line that re-derives from its stored input", () => {
+    expect(html).not.toContain('data-unreproducible="2026-12-05"');
+    expect(html).not.toContain('data-unreproducible="2026-12-04"');
+  });
+
+  it("labels a synthetic unverified row with its own reason", () => {
+    const fixture = structuredClone(snapshot) as unknown as {
+      history: { at: string; unreproducible?: { reason: string; row: string | null } | null }[];
+    };
+    fixture.history = [
+      {
+        ...fixture.history[0],
+        at: "2026-01-01",
+        unreproducible: { reason: "fixture: the input was never stored", row: "#726" },
+      },
+    ];
+    const markup = renderToStaticMarkup(createElement(MarketObservatoryPanel, { snapshot: fixture as never }));
+    expect(markup).toContain('data-unreproducible="2026-01-01"');
+    expect(markup).toContain("fixture: the input was never stored");
+  });
+});
+
 describe("the last hour is answerable in three seconds (#605)", () => {
   /**
    * The failure this prevents is a strip that renders nothing and means "quiet" — so the test asserts the *word* is there on both branches, and that the

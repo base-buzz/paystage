@@ -338,6 +338,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
+  /* #726: the capture's refusal — a diverging fixture must name the field and leave the (temp) series untouched. */
+  runFast("test scripts/gen-market-series", "node", ["--test", "scripts/gen-market-series.test.mjs"], ROOT);
   /* #774: the provider record's arithmetic and refusals — a path on another origin, or a price with no
      endpoint, must stay unresolved rather than become a row the page links. */
   runFast("test scripts/gen-provider-resources", "node", ["--test", "scripts/gen-provider-resources.test.mjs"], ROOT);
@@ -536,6 +538,8 @@ try {
   run("test scripts/product-names", "node", ["--test", "scripts/product-names.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
   run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
+  // #726: the append guard's refusal on a diverging fixture, in the clean checkout too.
+  run("test scripts/gen-market-series", "node", ["--test", "scripts/gen-market-series.test.mjs"], worktree);
   // #791: the three path-liveness states and the refusal to emit a non-live page price, in the clean checkout too.
   run("test scripts/page-path-liveness", "node", ["--test", "scripts/page-path-liveness.test.mjs"], worktree);
   // #666: saved PVP fixtures only — the parser must not need the portal to pass.

@@ -10,11 +10,13 @@
  *   node scripts/gen-market-observatory.mjs           # write apps/console/src/lib/market-observatory.generated.json
  *   node scripts/gen-market-observatory.mjs --check   # fail when the committed snapshot is out of step
  *
- * `--check` verifies three things:
+ * `--check` verifies four things:
  *   1. the source row's invariants (the counted figure is not the naive one, the excluded host is named, and
  *      the parts add up within the stated residual — see `scripts/lib/market-observatory.mjs`);
- *   2. the committed generated JSON equals what the source row derives;
- *   3. when the ops volume is mounted, the committed source copy is still byte-identical to the ops row.
+ *   2. **every line that names a snapshot re-derives from it within the stated tolerance (#726)**, and every
+ *      line that cannot be re-derived carries an `unreproducible` reason; a false marker is red as well;
+ *   3. the committed generated JSON equals what the source row derives;
+ *   4. when the ops volume is mounted, the committed source copy is still byte-identical to the ops row.
  *
  * `PAYSTAGE_MARKET_SERIES` overrides the source path. The tests use it to feed a doctored row, which is how
  * `income7dCounted === income7dNaive` is proven to fail rather than render.
@@ -25,6 +27,12 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deriveObservatory, latestRowLine, populationStep, PROVIDER_TOLERANCE, rowProblems } from "./lib/market-observatory.mjs";
+import {
+  REDERIVE_TOLERANCE,
+  REDERIVE_TOLERANCE_REASON,
+  formatDivergence,
+  verifyLineAgainstSnapshot,
+} from "./lib/market-from-snapshot.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OPS = "/work/ops/docs/state/market-series.jsonl";
@@ -50,9 +58,11 @@ let row;
  * compares; `row` stays the latest, because every other number on the page is about today.
  */
 let history;
+let sourceRows;
 try {
   const lines = readFileSync(sourcePath, "utf8").trim().split("\n").filter(Boolean);
   const rows = lines.map((line) => JSON.parse(line));
+  sourceRows = rows;
   row = JSON.parse(latestRowLine(readFileSync(sourcePath, "utf8")));
   history = rows
     .slice()
@@ -65,6 +75,14 @@ try {
       incomeCountedUsd: r.income7dCounted ?? null,
       incomeNaiveUsd: r.income7dNaive ?? null,
       excluded: (r.excludedProviders ?? []).map((x) => ({ host: x.host, incomeUsd: x.income7dUsd ?? null })),
+      /**
+       * **The line says why it cannot be re-derived (#726).** R77 found the first captures stored the line but not the provider rows they
+       * summed; those rows are kept and labelled, never deleted and never silently trusted. A marker is carried into the published history so
+       * the page can print it beside the date rather than leaving a reader to assume every line was verified.
+       */
+      unreproducible: r.unreproducible
+        ? { reason: String(r.unreproducible.reason ?? ""), row: r.unreproducible.row ?? null }
+        : null,
       /**
        * **Prices, carried through so the index can plot a percentile** (#642). `null` when a capture predates the field — the page then shows no percentile for that
        * day rather than inventing one, which is the same rule every other number here follows.
@@ -81,6 +99,46 @@ const problems = rowProblems(row);
 if (problems.length > 0) {
   for (const problem of problems) console.error(`market-observatory: ${problem}`);
   process.exit(10);
+}
+
+/**
+ * **Re-verify every historical line against the input it names (#726).**
+ *
+ * When the snapshot is available (the ops volume mounted, or a fixture beside the source) a line that does not
+ * re-derive is red: it was appended by a capture that could not reproduce it, which is the failure R77 found. A
+ * line without a snapshot must carry an `unreproducible` reason — otherwise the page would show it as if it were
+ * checked. The reverse is red too: a marked line that *does* re-derive is a false label and must not ship.
+ *
+ * In a GitHub checkout the snapshots are absent; the state is reported as `unverifiable`, never as a pass.
+ */
+let verified = 0;
+let unverifiable = 0;
+for (const line of sourceRows) {
+  if (line.snapshot) {
+    const result = verifyLineAgainstSnapshot(line, { candidateDir: dirname(sourcePath), root: ROOT, tolerance: REDERIVE_TOLERANCE });
+    if (result.status === "unverifiable") {
+      unverifiable += 1;
+      continue;
+    }
+    if (!result.ok) {
+      console.error(`market-observatory: line ${line.at} cannot be re-derived from ${result.path}`);
+      for (const divergence of result.divergences) console.error(`  ${formatDivergence(divergence)}`);
+      console.error(`  tolerance: ${(REDERIVE_TOLERANCE * 100).toFixed(1)}% — ${REDERIVE_TOLERANCE_REASON}`);
+      process.exit(10);
+    }
+    if (line.unreproducible) {
+      console.error(
+        `market-observatory: line ${line.at} is labelled unreproducible but re-derives from ${result.path}; the label is false and must be removed`,
+      );
+      process.exit(10);
+    }
+    verified += 1;
+  } else if (typeof line.unreproducible?.reason !== "string" || line.unreproducible.reason.trim() === "") {
+    console.error(
+      `market-observatory: line ${line.at} has no stored input and no \`unreproducible\` reason; a line that cannot be checked must say so`,
+    );
+    process.exit(10);
+  }
 }
 
 const snapshot = { ...deriveObservatory(row), history };
@@ -150,7 +208,7 @@ if (CHECK) {
   }
 
   console.log(
-    `market-observatory: in step — ${snapshot.providers.toLocaleString("en-US")} providers, ${snapshot.withTransfer.toLocaleString("en-US")} with a transfer, $${snapshot.income.countedUsd.toLocaleString("en-US")} counted, $${snapshot.income.unattributedUsd} unattributed`,
+    `market-observatory: in step — ${snapshot.providers.toLocaleString("en-US")} providers, ${snapshot.withTransfer.toLocaleString("en-US")} with a transfer, $${snapshot.income.countedUsd.toLocaleString("en-US")} counted, $${snapshot.income.unattributedUsd} unattributed; ${verified} line(s) re-derived, ${unverifiable} unverifiable here, ${sourceRows.filter((line) => line.unreproducible).length} labelled unreproducible`,
   );
   process.exit(0);
 }

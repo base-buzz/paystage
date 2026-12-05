@@ -31,7 +31,7 @@
       "income": "per payout address; shared addresses excluded from the count"
     }
   },
-  "generatedAt": "2026-12-05T00:26:06.457Z",
+  "generatedAt": "2026-12-05T12:31:05.368Z",
   "history": [
     {
       "at": "2026-11-30",
@@ -46,6 +46,10 @@
           "incomeUsd": 891052067
         }
       ],
+      "unreproducible": {
+        "reason": "no stored input: the 2026-11-30 line predates the R77 rule that the capture keep the provider snapshot it summed, so the line cannot be re-derived and is kept as recorded rather than deleted",
+        "row": "#726"
+      },
       "prices": null
     },
     {
@@ -61,6 +65,10 @@
           "incomeUsd": 1002790613
         }
       ],
+      "unreproducible": {
+        "reason": "no stored input: the line predates the R77 rule; R77 re-derived it from a later refresh of the same day and the counted income differed by 1.7% (498,269 vs 487,091) with 5,073 providers against 4,948, so even that refresh is not the capture's input",
+        "row": "#726"
+      },
       "prices": {
         "pricedSellers": 4833,
         "p50Usd": 0.005,
@@ -80,6 +88,10 @@
           "incomeUsd": 758622896
         }
       ],
+      "unreproducible": {
+        "reason": "no stored input: the line predates the R77 rule that the capture keep the provider snapshot it summed; it is kept as recorded and is not re-derivable",
+        "row": "#726"
+      },
       "prices": {
         "pricedSellers": 4833,
         "p50Usd": 0.005,
@@ -99,6 +111,7 @@
           "incomeUsd": 924925796
         }
       ],
+      "unreproducible": null,
       "prices": {
         "pricedSellers": 4928,
         "p50Usd": 0.005,
@@ -118,6 +131,7 @@
           "incomeUsd": 943813453
         }
       ],
+      "unreproducible": null,
       "prices": {
         "pricedSellers": 4928,
         "p50Usd": 0.005,
@@ -137,6 +151,7 @@
           "incomeUsd": 1064216484
         }
       ],
+      "unreproducible": null,
       "prices": {
         "pricedSellers": 4947,
         "p50Usd": 0.005,
