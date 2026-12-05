@@ -127,8 +127,9 @@ async function probe(target) {
     timeoutMs: TIMEOUT_MS,
     attempts: 3,
     retryDelayMs: 500,
-    // A 402 is the expected answer; every other status is recorded as a failure with its code.
-    okStatuses: [402],
+    // Parse any answered status so a 200/403 challenge body is still read; `failure` below records
+    // that it was not the expected 402. A 404 and a retryable status never reach the parser.
+    okStatuses: (status) => status >= 200 && status < 500,
     parse: (text, response) => {
       const headerRaw = response?.headers?.get?.("payment-required") ?? response?.headers?.get?.("x-payment-required");
       const fromHeader = decodeHeader(headerRaw);
