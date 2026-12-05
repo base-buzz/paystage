@@ -149,6 +149,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #714: the fan-out is priced in browser-minutes against a fetched hosting quote, the 12-state tranche is the most
        populous twelve, and the 47-state total stays an extrapolation. Static, no network; `--fetch` is the live half. */
     "check-unclaimed-fanout.mjs",
+    /* #723: the municipal Socrata scan is a committed artefact. The guard re-derives every
+       count from the hits, requires search_context on every query, and proves a hit from
+       another jurisdiction stays foreign. Static, no network; `--scan` is the live half. */
+    "check-municipal-socrata.mjs",
     "gen-glossary.mjs --check",
     "check-provenance-wording.mjs",
     "check-provenance-table.mjs",
@@ -353,6 +357,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #687: the diff on two fixtures, the hash definition, resolution at a date, and the manifest
      guard's negative cases — no network, no second snapshot seeded. */
   runFast("test scripts/socrata-snapshots", "node", ["--test", "scripts/socrata-snapshots.test.mjs"], ROOT);
+  /* #723: the federation trap — Austin's dataset must classify as foreign to Chicago, and a
+     names-only or non-tabular hit must stay unusable. Offline fixtures only. */
+  runFast("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).
@@ -516,6 +523,8 @@ try {
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
+  // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
+  run("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
   run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
   // #791: the three path-liveness states and the refusal to emit a non-live page price, in the clean checkout too.
@@ -649,6 +658,9 @@ try {
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
     "check-socrata-snapshots.mjs",
+    /* #723: the municipal scan artefact must re-derive, and its unpinned control must show
+       more than one jurisdiction. Offline; the fast pass runs the same guard. */
+    "check-municipal-socrata.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",

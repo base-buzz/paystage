@@ -1,0 +1,1050 @@
+{
+  "schemaVersion": 1,
+  "builtAt": "2026-12-05",
+  "selection": {
+    "method": "the 100 most populous US city/county jurisdictions that operate a Socrata portal; non-Socrata jurisdictions are out of scope",
+    "registry": "https://raw.githubusercontent.com/datenoio/dataportals-registry/main/data/datasets/catalogs.jsonl.zst",
+    "populationYear": 2024,
+    "placesSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv",
+    "countiesSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv",
+    "readAt": "2026-12-05"
+  },
+  "portals": [
+    {
+      "id": "data.cityofnewyork.us",
+      "domain": "data.cityofnewyork.us",
+      "aliases": [],
+      "jurisdiction": "City of New York",
+      "state": "New York",
+      "kind": "city",
+      "population": 8478072,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "datacatalog.cookcountyil.gov",
+      "domain": "datacatalog.cookcountyil.gov",
+      "aliases": [
+        "cookcounty.data.socrata.com",
+        "performance.cookcountyil.gov"
+      ],
+      "jurisdiction": "Cook County",
+      "state": "Illinois",
+      "kind": "county",
+      "population": 5182617,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.lacity.org",
+      "domain": "data.lacity.org",
+      "aliases": [
+        "controllerdata.lacity.org"
+      ],
+      "jurisdiction": "City of Los Angeles",
+      "state": "California",
+      "kind": "city",
+      "population": 3878704,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.sandiegocounty.gov",
+      "domain": "data.sandiegocounty.gov",
+      "aliases": [],
+      "jurisdiction": "San Diego County",
+      "state": "California",
+      "kind": "county",
+      "population": 3298799,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.cityofchicago.org",
+      "domain": "data.cityofchicago.org",
+      "aliases": [
+        "cityofchicago-v2.demo.socrata.com",
+        "chicago.socrata.com"
+      ],
+      "jurisdiction": "City of Chicago",
+      "state": "Illinois",
+      "kind": "city",
+      "population": 2721308,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.kingcounty.gov",
+      "domain": "data.kingcounty.gov",
+      "aliases": [],
+      "jurisdiction": "King County",
+      "state": "Washington",
+      "kind": "county",
+      "population": 2340211,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.sccgov.org",
+      "domain": "data.sccgov.org",
+      "aliases": [],
+      "jurisdiction": "Santa Clara County",
+      "state": "California",
+      "kind": "county",
+      "population": 1926325,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "opendata.nassaucountyny.gov",
+      "domain": "opendata.nassaucountyny.gov",
+      "aliases": [],
+      "jurisdiction": "Nassau County",
+      "state": "New York",
+      "kind": "county",
+      "population": 1392438,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "dallasopendata.com",
+      "domain": "dallasopendata.com",
+      "aliases": [],
+      "jurisdiction": "City of Dallas",
+      "state": "Texas",
+      "kind": "city",
+      "population": 1326087,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.fultoncountyga.gov",
+      "domain": "data.fultoncountyga.gov",
+      "aliases": [
+        "performance.fultoncountyga.gov"
+      ],
+      "jurisdiction": "Fulton County",
+      "state": "Georgia",
+      "kind": "county",
+      "population": 1090354,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.montgomerycountymd.gov",
+      "domain": "data.montgomerycountymd.gov",
+      "aliases": [],
+      "jurisdiction": "Montgomery County",
+      "state": "Maryland",
+      "kind": "county",
+      "population": 1082273,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.fortworthtexas.gov",
+      "domain": "data.fortworthtexas.gov",
+      "aliases": [],
+      "jurisdiction": "City of Fort Worth",
+      "state": "Texas",
+      "kind": "city",
+      "population": 1008106,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.honolulu.gov",
+      "domain": "data.honolulu.gov",
+      "aliases": [],
+      "jurisdiction": "Honolulu County",
+      "state": "Hawaii",
+      "kind": "county",
+      "population": 998747,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.austintexas.gov",
+      "domain": "data.austintexas.gov",
+      "aliases": [
+        "datahub.austintexas.gov"
+      ],
+      "jurisdiction": "City of Austin",
+      "state": "Texas",
+      "kind": "city",
+      "population": 993588,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "impact.stlouisco.com",
+      "domain": "impact.stlouisco.com",
+      "aliases": [],
+      "jurisdiction": "St. Louis County",
+      "state": "Missouri",
+      "kind": "county",
+      "population": 992929,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.princegeorgescountymd.gov",
+      "domain": "data.princegeorgescountymd.gov",
+      "aliases": [
+        "performance.princegeorgescountymd.gov"
+      ],
+      "jurisdiction": "Prince George's County",
+      "state": "Maryland",
+      "kind": "county",
+      "population": 966629,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "open.piercecountywa.gov",
+      "domain": "open.piercecountywa.gov",
+      "aliases": [
+        "internal.open.piercecountywa.gov"
+      ],
+      "jurisdiction": "Pierce County",
+      "state": "Washington",
+      "kind": "county",
+      "population": 941170,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.sfgov.org",
+      "domain": "data.sfgov.org",
+      "aliases": [
+        "data.sf.gov"
+      ],
+      "jurisdiction": "City of San Francisco",
+      "state": "California",
+      "kind": "city",
+      "population": 827526,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.seattle.gov",
+      "domain": "data.seattle.gov",
+      "aliases": [
+        "performance.seattle.gov"
+      ],
+      "jurisdiction": "City of Seattle",
+      "state": "Washington",
+      "kind": "city",
+      "population": 780995,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.smcgov.org",
+      "domain": "data.smcgov.org",
+      "aliases": [],
+      "jurisdiction": "San Mateo County",
+      "state": "California",
+      "kind": "county",
+      "population": 742893,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.nashville.gov",
+      "domain": "data.nashville.gov",
+      "aliases": [],
+      "jurisdiction": "City of Nashville-Davidson metropolitan government",
+      "state": "Tennessee",
+      "kind": "city",
+      "population": 704963,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.memphistn.gov",
+      "domain": "data.memphistn.gov",
+      "aliases": [],
+      "jurisdiction": "City of Memphis",
+      "state": "Tennessee",
+      "kind": "city",
+      "population": 610919,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "opendata.ramseycountymn.gov",
+      "domain": "opendata.ramseycountymn.gov",
+      "aliases": [
+        "opendata.ramseycounty.us"
+      ],
+      "jurisdiction": "Ramsey County",
+      "state": "Minnesota",
+      "kind": "county",
+      "population": 542015,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "atlanta.data.socrata.com",
+      "domain": "atlanta.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Atlanta",
+      "state": "Georgia",
+      "kind": "city",
+      "population": 520070,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.mesaaz.gov",
+      "domain": "data.mesaaz.gov",
+      "aliases": [
+        "citydata.mesaaz.gov"
+      ],
+      "jurisdiction": "City of Mesa",
+      "state": "Arizona",
+      "kind": "city",
+      "population": 517151,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.kcmo.org",
+      "domain": "data.kcmo.org",
+      "aliases": [],
+      "jurisdiction": "City of Kansas City",
+      "state": "Missouri",
+      "kind": "city",
+      "population": 516032,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "washoe.data.socrata.com",
+      "domain": "washoe.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "Washoe County",
+      "state": "Nevada",
+      "kind": "county",
+      "population": 507280,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.coloradosprings.gov",
+      "domain": "data.coloradosprings.gov",
+      "aliases": [],
+      "jurisdiction": "City of Colorado Springs",
+      "state": "Colorado",
+      "kind": "city",
+      "population": 493554,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.miamigov.com",
+      "domain": "data.miamigov.com",
+      "aliases": [],
+      "jurisdiction": "City of Miami",
+      "state": "Florida",
+      "kind": "city",
+      "population": 487014,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.sonomacounty.ca.gov",
+      "domain": "data.sonomacounty.ca.gov",
+      "aliases": [],
+      "jurisdiction": "Sonoma County",
+      "state": "California",
+      "kind": "county",
+      "population": 485375,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.oaklandca.gov",
+      "domain": "data.oaklandca.gov",
+      "aliases": [],
+      "jurisdiction": "City of Oakland",
+      "state": "California",
+      "kind": "city",
+      "population": 443554,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.nola.gov",
+      "domain": "data.nola.gov",
+      "aliases": [],
+      "jurisdiction": "City of New Orleans",
+      "state": "Louisiana",
+      "kind": "city",
+      "population": 362701,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "opendata.cityofhenderson.com",
+      "domain": "opendata.cityofhenderson.com",
+      "aliases": [],
+      "jurisdiction": "City of Henderson",
+      "state": "Nevada",
+      "kind": "city",
+      "population": 350039,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "opendata.howardcountymd.gov",
+      "domain": "opendata.howardcountymd.gov",
+      "aliases": [],
+      "jurisdiction": "Howard County",
+      "state": "Maryland",
+      "kind": "county",
+      "population": 339668,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.cityoforlando.net",
+      "domain": "data.cityoforlando.net",
+      "aliases": [],
+      "jurisdiction": "City of Orlando",
+      "state": "Florida",
+      "kind": "city",
+      "population": 334854,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.stocktonca.gov",
+      "domain": "data.stocktonca.gov",
+      "aliases": [],
+      "jurisdiction": "City of Stockton",
+      "state": "California",
+      "kind": "city",
+      "population": 324975,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.cincinnati-oh.gov",
+      "domain": "data.cincinnati-oh.gov",
+      "aliases": [],
+      "jurisdiction": "City of Cincinnati",
+      "state": "Ohio",
+      "kind": "city",
+      "population": 314915,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "fiscalfocus.pittsburghpa.gov",
+      "domain": "fiscalfocus.pittsburghpa.gov",
+      "aliases": [],
+      "jurisdiction": "City of Pittsburgh",
+      "state": "Pennsylvania",
+      "kind": "city",
+      "population": 307668,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "dashboard.plano.gov",
+      "domain": "dashboard.plano.gov",
+      "aliases": [],
+      "jurisdiction": "City of Plano",
+      "state": "Texas",
+      "kind": "city",
+      "population": 293286,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.buffalony.gov",
+      "domain": "data.buffalony.gov",
+      "aliases": [],
+      "jurisdiction": "City of Buffalo",
+      "state": "New York",
+      "kind": "city",
+      "population": 276617,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "stat.stpete.org",
+      "domain": "stat.stpete.org",
+      "aliases": [],
+      "jurisdiction": "City of St. Petersburg",
+      "state": "Florida",
+      "kind": "city",
+      "population": 267102,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.marincounty.org",
+      "domain": "data.marincounty.org",
+      "aliases": [
+        "data.marincounty.gov"
+      ],
+      "jurisdiction": "Marin County",
+      "state": "California",
+      "kind": "county",
+      "population": 256400,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.richmondgov.com",
+      "domain": "data.richmondgov.com",
+      "aliases": [],
+      "jurisdiction": "City of Richmond",
+      "state": "Virginia",
+      "kind": "city",
+      "population": 233655,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "capecoral.data.socrata.com",
+      "domain": "capecoral.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Cape Coral",
+      "state": "Florida",
+      "kind": "city",
+      "population": 233025,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.norfolk.gov",
+      "domain": "data.norfolk.gov",
+      "aliases": [
+        "norfolk-performance.demo.socrata.com"
+      ],
+      "jurisdiction": "City of Norfolk",
+      "state": "Virginia",
+      "kind": "city",
+      "population": 231105,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.brla.gov",
+      "domain": "data.brla.gov",
+      "aliases": [],
+      "jurisdiction": "City of Baton Rouge",
+      "state": "Louisiana",
+      "kind": "city",
+      "population": 220907,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.modestogov.com",
+      "domain": "data.modestogov.com",
+      "aliases": [],
+      "jurisdiction": "City of Modesto",
+      "state": "California",
+      "kind": "city",
+      "population": 220592,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "opendata.clermontauditor.org",
+      "domain": "opendata.clermontauditor.org",
+      "aliases": [],
+      "jurisdiction": "Clermont County",
+      "state": "Ohio",
+      "kind": "county",
+      "population": 214123,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "moreno-valley.data.socrata.com",
+      "domain": "moreno-valley.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Moreno Valley",
+      "state": "California",
+      "kind": "city",
+      "population": 213919,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "siouxfalls.data.socrata.com",
+      "domain": "siouxfalls.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Sioux Falls",
+      "state": "South Dakota",
+      "kind": "city",
+      "population": 209289,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.littlerock.gov",
+      "domain": "data.littlerock.gov",
+      "aliases": [
+        "lrstat.littlerock.gov"
+      ],
+      "jurisdiction": "City of Little Rock",
+      "state": "Arkansas",
+      "kind": "city",
+      "population": 204774,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.oxnard.org",
+      "domain": "data.oxnard.org",
+      "aliases": [],
+      "jurisdiction": "City of Oxnard",
+      "state": "California",
+      "kind": "city",
+      "population": 200616,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.grandrapidsmi.gov",
+      "domain": "data.grandrapidsmi.gov",
+      "aliases": [],
+      "jurisdiction": "City of Grand Rapids",
+      "state": "Michigan",
+      "kind": "city",
+      "population": 200117,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.providenceri.gov",
+      "domain": "data.providenceri.gov",
+      "aliases": [
+        "performance.providenceri.gov"
+      ],
+      "jurisdiction": "City of Providence",
+      "state": "Rhode Island",
+      "kind": "city",
+      "population": 194706,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "chattadata.org",
+      "domain": "chattadata.org",
+      "aliases": [
+        "data.chattlibrary.org"
+      ],
+      "jurisdiction": "City of Chattanooga",
+      "state": "Tennessee",
+      "kind": "city",
+      "population": 191496,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "performance.cityofrc.us",
+      "domain": "performance.cityofrc.us",
+      "aliases": [],
+      "jurisdiction": "City of Rancho Cucamonga",
+      "state": "California",
+      "kind": "city",
+      "population": 176675,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "opendata.fcgov.com",
+      "domain": "opendata.fcgov.com",
+      "aliases": [],
+      "jurisdiction": "City of Fort Collins",
+      "state": "Colorado",
+      "kind": "city",
+      "population": 170924,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "springfield.data.socrata.com",
+      "domain": "springfield.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Springfield",
+      "state": "Missouri",
+      "kind": "city",
+      "population": 170596,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.roseville.ca.us",
+      "domain": "data.roseville.ca.us",
+      "aliases": [],
+      "jurisdiction": "City of Roseville",
+      "state": "California",
+      "kind": "city",
+      "population": 163304,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "corstat.coronaca.gov",
+      "domain": "corstat.coronaca.gov",
+      "aliases": [],
+      "jurisdiction": "City of Corona",
+      "state": "California",
+      "kind": "city",
+      "population": 161540,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.bellevuewa.gov",
+      "domain": "data.bellevuewa.gov",
+      "aliases": [],
+      "jurisdiction": "City of Bellevue",
+      "state": "Washington",
+      "kind": "city",
+      "population": 154377,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "bridgeportct.data.socrata.com",
+      "domain": "bridgeportct.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Bridgeport",
+      "state": "Connecticut",
+      "kind": "city",
+      "population": 151599,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "opendata.cityofmesquite.com",
+      "domain": "opendata.cityofmesquite.com",
+      "aliases": [],
+      "jurisdiction": "City of Mesquite",
+      "state": "Texas",
+      "kind": "city",
+      "population": 150140,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.cityofgainesville.org",
+      "domain": "data.cityofgainesville.org",
+      "aliases": [
+        "gainesville-govstat.demo.socrata.com"
+      ],
+      "jurisdiction": "City of Gainesville",
+      "state": "Florida",
+      "kind": "city",
+      "population": 148720,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.hartford.gov",
+      "domain": "data.hartford.gov",
+      "aliases": [],
+      "jurisdiction": "City of Hartford",
+      "state": "Connecticut",
+      "kind": "city",
+      "population": 122129,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.cityofberkeley.info",
+      "domain": "data.cityofberkeley.info",
+      "aliases": [],
+      "jurisdiction": "City of Berkeley",
+      "state": "California",
+      "kind": "city",
+      "population": 121749,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.cambridgema.gov",
+      "domain": "data.cambridgema.gov",
+      "aliases": [],
+      "jurisdiction": "City of Cambridge",
+      "state": "Massachusetts",
+      "kind": "city",
+      "population": 121186,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "transparentrichmond.org",
+      "domain": "transparentrichmond.org",
+      "aliases": [],
+      "jurisdiction": "City of Richmond",
+      "state": "California",
+      "kind": "city",
+      "population": 115353,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.tuscaloosa.com",
+      "domain": "data.tuscaloosa.com",
+      "aliases": [],
+      "jurisdiction": "City of Tuscaloosa",
+      "state": "Alabama",
+      "kind": "city",
+      "population": 114288,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.everettwa.gov",
+      "domain": "data.everettwa.gov",
+      "aliases": [],
+      "jurisdiction": "City of Everett",
+      "state": "Washington",
+      "kind": "city",
+      "population": 113011,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "wicomicocountymd.data.socrata.com",
+      "domain": "wicomicocountymd.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "Wicomico County",
+      "state": "Maryland",
+      "kind": "county",
+      "population": 106329,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.albanyny.gov",
+      "domain": "data.albanyny.gov",
+      "aliases": [],
+      "jurisdiction": "City of Albany",
+      "state": "New York",
+      "kind": "city",
+      "population": 101317,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.readingpa.gov",
+      "domain": "data.readingpa.gov",
+      "aliases": [],
+      "jurisdiction": "City of Reading",
+      "state": "Pennsylvania",
+      "kind": "city",
+      "population": 96000,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.tompsc.com",
+      "domain": "data.tompsc.com",
+      "aliases": [],
+      "jurisdiction": "City of Mount Pleasant",
+      "state": "South Carolina",
+      "kind": "city",
+      "population": 95604,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "kirklandwa.data.socrata.com",
+      "domain": "kirklandwa.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Kirkland",
+      "state": "Washington",
+      "kind": "city",
+      "population": 95499,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "indio.data.socrata.com",
+      "domain": "indio.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Indio",
+      "state": "California",
+      "kind": "city",
+      "population": 94275,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.sustainablesm.org",
+      "domain": "data.sustainablesm.org",
+      "aliases": [],
+      "jurisdiction": "City of Santa Monica",
+      "state": "California",
+      "kind": "city",
+      "population": 90729,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "performance.franklintn.gov",
+      "domain": "performance.franklintn.gov",
+      "aliases": [],
+      "jurisdiction": "City of Franklin",
+      "state": "Tennessee",
+      "kind": "city",
+      "population": 89142,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "bloomington.data.socrata.com",
+      "domain": "bloomington.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Bloomington",
+      "state": "Minnesota",
+      "kind": "city",
+      "population": 88344,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.auburnwa.gov",
+      "domain": "data.auburnwa.gov",
+      "aliases": [],
+      "jurisdiction": "City of Auburn",
+      "state": "Washington",
+      "kind": "city",
+      "population": 85513,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.redmond.gov",
+      "domain": "data.redmond.gov",
+      "aliases": [],
+      "jurisdiction": "City of Redmond",
+      "state": "Washington",
+      "kind": "city",
+      "population": 82195,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.somervillema.gov",
+      "domain": "data.somervillema.gov",
+      "aliases": [],
+      "jurisdiction": "City of Somerville",
+      "state": "Massachusetts",
+      "kind": "city",
+      "population": 82149,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.bloomington.in.gov",
+      "domain": "data.bloomington.in.gov",
+      "aliases": [],
+      "jurisdiction": "City of Bloomington",
+      "state": "Indiana",
+      "kind": "city",
+      "population": 79986,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.cityofevanston.org",
+      "domain": "data.cityofevanston.org",
+      "aliases": [],
+      "jurisdiction": "City of Evanston",
+      "state": "Illinois",
+      "kind": "city",
+      "population": 76006,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.framinghamma.gov",
+      "domain": "data.framinghamma.gov",
+      "aliases": [],
+      "jurisdiction": "City of Framingham",
+      "state": "Massachusetts",
+      "kind": "city",
+      "population": 73361,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "alpharetta.data.socrata.com",
+      "domain": "alpharetta.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Alpharetta",
+      "state": "Georgia",
+      "kind": "city",
+      "population": 67275,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "performance.ci.janesville.wi.us",
+      "domain": "performance.ci.janesville.wi.us",
+      "aliases": [],
+      "jurisdiction": "City of Janesville",
+      "state": "Wisconsin",
+      "kind": "city",
+      "population": 66428,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "parkeronline.data.socrata.com",
+      "domain": "parkeronline.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Parker",
+      "state": "Colorado",
+      "kind": "city",
+      "population": 65473,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "datainsights.encinitasca.gov",
+      "domain": "datainsights.encinitasca.gov",
+      "aliases": [],
+      "jurisdiction": "City of Encinitas",
+      "state": "California",
+      "kind": "city",
+      "population": 61137,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "dubuque.data.socrata.com",
+      "domain": "dubuque.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Dubuque",
+      "state": "Iowa",
+      "kind": "city",
+      "population": 58987,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.qac.org",
+      "domain": "data.qac.org",
+      "aliases": [],
+      "jurisdiction": "Queen Anne's County",
+      "state": "Maryland",
+      "kind": "county",
+      "population": 53688,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "hagerstownmd.finance.socrata.com",
+      "domain": "hagerstownmd.finance.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Hagerstown",
+      "state": "Maryland",
+      "kind": "city",
+      "population": 43909,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.macoupincountyil.gov",
+      "domain": "data.macoupincountyil.gov",
+      "aliases": [],
+      "jurisdiction": "Macoupin County",
+      "state": "Illinois",
+      "kind": "county",
+      "population": 43895,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "clatsop.data.socrata.com",
+      "domain": "clatsop.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "Clatsop County",
+      "state": "Oregon",
+      "kind": "county",
+      "population": 41043,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "id": "data.culvercity.org",
+      "domain": "data.culvercity.org",
+      "aliases": [],
+      "jurisdiction": "City of Culver city",
+      "state": "California",
+      "kind": "city",
+      "population": 39883,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.urbanaillinois.us",
+      "domain": "data.urbanaillinois.us",
+      "aliases": [],
+      "jurisdiction": "City of Urbana",
+      "state": "Illinois",
+      "kind": "city",
+      "population": 39831,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "data.weho.org",
+      "domain": "data.weho.org",
+      "aliases": [],
+      "jurisdiction": "City of West Hollywood",
+      "state": "California",
+      "kind": "city",
+      "population": 34371,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "cityoflaramie.data.socrata.com",
+      "domain": "cityoflaramie.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Laramie",
+      "state": "Wyoming",
+      "kind": "city",
+      "population": 32957,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "performance.cityofcamas.us",
+      "domain": "performance.cityofcamas.us",
+      "aliases": [],
+      "jurisdiction": "City of Camas",
+      "state": "Washington",
+      "kind": "city",
+      "population": 27313,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    },
+    {
+      "id": "dedhamma.data.socrata.com",
+      "domain": "dedhamma.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Dedham",
+      "state": "Massachusetts",
+      "kind": "city",
+      "population": 25485,
+      "populationSource": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv"
+    }
+  ]
+}
