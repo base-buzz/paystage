@@ -4,7 +4,7 @@ import Link from "next/link";
 import observatory from "@/lib/market-observatory.generated.json";
 import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, priceLabel, underCentPercent, usdLabel } from "@/lib/provider-resources";
 import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices } from "@/lib/page-path-liveness";
-import { providerPathsSentence } from "@/lib/provider-paths";
+import { PROVIDER_PATHS, challengePriceRows, challengePriceSentence, disagreementRows, hostsWithoutChallenge, providerPathsSentence } from "@/lib/provider-paths";
 import {
   ASSUMPTION_STATUS,
   OKLAHOMA_UNVERIFIED_ELSEWHERE,
@@ -350,6 +350,105 @@ export default function PriceIndexPage() {
           reported 3 stale and 3 dead from a six-row table, but its seventh 404 is a fourth stale path and
           the unreachable path is a fourth dead host. Counts are derived from the committed probes, never
           typed on this page.
+        </p>
+      </section>
+
+      <section className="mt-12" data-challenge-price-section>
+        <h2 className="text-xl font-bold tracking-tight text-ink">The price is the 402, not the page</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-challenge-price-sentence>
+          {challengePriceSentence()}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          Each figure in the <strong>402 price</strong> column below was decoded from the challenge that path
+          actually returned — the response body, or the base64 <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">PAYMENT-REQUIRED</code>{" "}
+          header — with the method the provider page lists, and dated by the same fetch. The page&apos;s dollar
+          figure sits beside it as an <strong>aid only</strong>: where the two disagree the row is flagged, and
+          the page&apos;s number is never promoted into the price.
+        </p>
+        {disagreementRows().length > 0 ? (
+          <p className="mt-3 rounded border border-amber-500/50 bg-amber-500/10 p-3 text-sm leading-relaxed text-ink/80" data-page-challenge-disagreement>
+            <strong>
+              {disagreementRows().length} page figure{disagreementRows().length === 1 ? "" : "s"} disagree with the 402.
+            </strong>{" "}
+            They are flagged in the table below rather than averaged away:{" "}
+            {disagreementRows()
+              .slice(0, 4)
+              .map((row) => `${row.host} (${row.disagreementText})`)
+              .join("; ")}
+            {disagreementRows().length > 4 ? `; and ${disagreementRows().length - 4} more.` : "."}
+          </p>
+        ) : (
+          <p className="mt-3 text-sm leading-relaxed text-ink/70" data-page-challenge-disagreement="none">
+            Every readable 402 agrees with its page figure in this sample.
+          </p>
+        )}
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm" data-challenge-price-table>
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              One row per listed path whose 402 carried an amount, dated {PROVIDER_PATHS.sampledOn}. The 402
+              price is the figure; the page&apos;s number is shown only for comparison.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">host</th>
+                <th className="py-2 pr-4 font-normal">resource</th>
+                <th className="py-2 pr-4 font-normal">402 price</th>
+                <th className="py-2 pr-4 font-normal">page says (aid only)</th>
+                <th className="py-2 pr-4 font-normal">read</th>
+                <th className="py-2 font-normal">page vs 402</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              {challengePriceRows().map((row) => (
+                <tr key={`${row.method} ${row.url}`} className="border-t border-ink/10">
+                  <td className="py-2 pr-4 break-all">{row.host}</td>
+                  <td className="py-2 pr-4 break-all">
+                    <a className="text-deep hover:underline" href={row.url} rel="noopener noreferrer">
+                      {row.method} {row.path}
+                    </a>
+                  </td>
+                  <td className="py-2 pr-4 tabular-nums font-semibold" data-challenge-price>
+                    {row.challengePriceText}
+                  </td>
+                  <td className="py-2 pr-4 tabular-nums text-ink/50" data-page-price-aid>
+                    {row.pagePriceText ?? "—"}
+                  </td>
+                  <td className="py-2 pr-4 tabular-nums">{row.readOn}</td>
+                  <td className="py-2" data-page-challenge-verdict={row.disagree ? "disagrees" : "agrees"}>
+                    {row.disagree ? (
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-700">
+                        {row.disagreementText}
+                      </span>
+                    ) : row.pagePriceText ? (
+                      "agrees"
+                    ) : (
+                      "no page figure"
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-6" data-challenge-unreadable>
+          <h3 className="text-base font-semibold tracking-tight text-ink">Hosts whose challenge could not be decoded</h3>
+          <p className="mt-1 text-xs leading-relaxed text-ink/60">
+            An unreadable host is a finding, not a zero. These hosts are named with the statuses their paths
+            returned and carry no price anywhere on this page.
+          </p>
+          <ul className="mt-2 space-y-1 text-sm text-ink/75">
+            {hostsWithoutChallenge().map((provider) => (
+              <li key={provider.host} className="break-all">
+                <strong>{provider.host}</strong> — {provider.challengeNote ?? provider.challengeState}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50">
+          The commonest case is a page whose challenge lives only in the header:{" "}
+          {PROVIDER_PATHS.population.challengeFromHeader} of {PROVIDER_PATHS.population.pricedPaths} prices here were
+          read from <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">PAYMENT-REQUIRED</code> rather than the
+          body. A capture that read only the body would have called those paths unpriced.
         </p>
       </section>
 

@@ -18,6 +18,9 @@ import generated from "@/lib/provider-paths.generated.json";
 
 export type PathState = "live" | "stale-path" | "dead-host" | "unprobed";
 
+/** #783: why a host has no challenge price, or null when a 402 was read. */
+export type ChallengeState = "priced" | "unreadable" | "no-listed-path" | "unprobed";
+
 export interface ProviderPathRow {
   method: string;
   url: string;
@@ -29,7 +32,16 @@ export interface ProviderPathRow {
   challenge?: { status: number; amountsMicroUsd: number[]; source: string | null };
   state: PathState;
   observedMicroUsd: number | null;
+  /** The figure the page renders: the 402 amount, dated by the same fetch (#783). */
+  challengePriceMicroUsd: number | null;
+  challengePriceUsd: number | null;
+  challengePriceText: string | null;
+  challengeSource: string | null;
+  challengeReadOn: string | null;
   pageVerdict: string;
+  /** True only when the page's figure and the 402 differ; the page renders this beside the price. */
+  disagreement: boolean;
+  disagreementText: string | null;
   storedCheapestUsdMicroUsd: number | null;
 }
 
@@ -49,8 +61,13 @@ export interface ProviderPathRecord {
   storedCheapestVerdict: "matched" | "mismatch" | "no-challenge";
   live: boolean;
   liveEvidence: string;
+  /** Whether this host's price came from a readable 402, or the finding that it did not (#783). */
+  challengeState: ChallengeState;
+  challengeNote: string | null;
+  pricedPathCount: number;
+  disagreementCount: number;
   paths: ProviderPathRow[];
-  counts: { listed: number; probed: number; live: number; stalePath: number; deadHost: number; unprobed: number };
+  counts: { listed: number; probed: number; live: number; stalePath: number; deadHost: number; unprobed: number; priced: number; disagreements: number };
   pageVerdicts: { matched: number; mismatched: number; noPagePrice: number; noChallenge: number; unprobed: number };
 }
 
@@ -68,6 +85,12 @@ export interface ProviderPaths {
     pathStale: number;
     pathDead: number;
     pathUnprobed: number;
+    pricedPaths: number;
+    providersWithChallenge: number;
+    providersWithoutReadableChallenge: number;
+    pageAidDisagreements: number;
+    challengeFromBody: number;
+    challengeFromHeader: number;
     providersWithCountAgreeing: number;
     challenges402: number;
     matchedPage: number;
@@ -104,4 +127,69 @@ export function providerPathsSentence(): string {
 /** Rows whose stored cheapest price differs from the cheapest 402 observed, so a reader can inspect the gap. */
 export function storedPriceMismatches(): ProviderPathRecord[] {
   return PROVIDER_PATHS.providers.filter((provider) => provider.storedCheapestVerdict === "mismatch");
+}
+
+export interface ChallengePriceRow {
+  host: string;
+  method: string;
+  url: string;
+  path: string;
+  /** The figure: decoded from the 402, never from the page. */
+  challengePriceText: string;
+  /** The aid: what the provider's page says beside it. */
+  pagePriceText: string | null;
+  readOn: string;
+  source: string | null;
+  state: PathState;
+  disagree: boolean;
+  disagreementText: string | null;
+}
+
+/**
+ * Every listed path whose price was decoded from its own 402 (#783).
+ *
+ * The returned `challengePriceText` is the only figure the page may present as the price; `pagePriceText`
+ * travels beside it as an aid. A row is included only when the challenge amount is an integer — a path
+ * with no readable challenge is absent here and appears in `hostsWithoutChallenge` with its cause.
+ */
+export function challengePriceRows(): ChallengePriceRow[] {
+  return PROVIDER_PATHS.providers.flatMap((provider) =>
+    provider.paths
+      .filter((path) => path.challengePriceText !== null && path.challengePriceMicroUsd !== null)
+      .map((path) => ({
+        host: provider.host,
+        method: path.method,
+        url: path.url,
+        path: path.path,
+        challengePriceText: path.challengePriceText as string,
+        pagePriceText: path.pagePriceText,
+        readOn: path.challengeReadOn ?? "",
+        source: path.challengeSource,
+        state: path.state,
+        disagree: path.disagreement,
+        disagreementText: path.disagreementText,
+      })),
+  );
+}
+
+/** Paths where the page's figure differs from the 402 — each is flagged, never smoothed. */
+export function disagreementRows(): ChallengePriceRow[] {
+  return challengePriceRows().filter((row) => row.disagree);
+}
+
+/** Hosts with no challenge price, each with the finding that explains it (#783). */
+export function hostsWithoutChallenge(): ProviderPathRecord[] {
+  return PROVIDER_PATHS.providers.filter((provider) => provider.challengeState !== "priced");
+}
+
+/** One sentence naming the challenge-derived population, dated, with its disagreement count. */
+export function challengePriceSentence(): string {
+  const p = PROVIDER_PATHS.population;
+  return (
+    `The price index is now built from the 402 itself: ${p.pricedPaths} listed paths on ${p.providersWithChallenge} hosts carry an amount ` +
+    `decoded from the challenge (${p.challengeFromBody} from the response body, ${p.challengeFromHeader} from the PAYMENT-REQUIRED header), ` +
+    `each dated with the fetch that read it on ${PROVIDER_PATHS.sampledOn}. ${p.pageAidDisagreements} of those paths disagree with the ` +
+    `provider page's figure and are flagged beside the price; ${p.providersWithoutReadableChallenge} hosts answered no readable 402 and ` +
+    `are named with their status rather than priced at zero.`
+  );
 }

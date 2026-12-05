@@ -15,7 +15,9 @@ import {
   auditProviderPaths,
   challengeVerdict,
   classifyPathProbe,
+  deriveChallengeState,
   deriveProviderPaths,
+  formatMicroUsd,
   observedMicroUsd,
   pagePriceOf,
   parseEndpointPage,
@@ -201,5 +203,86 @@ test("the committed R127 capture really read paths, re-derived prices, and decid
     if (provider.pathCount === 0) continue;
     assert.ok(Array.isArray(provider.paths) && provider.paths.length === provider.pathCount);
     assert.equal(provider.live, provider.paths.some((p) => p.state === "live"));
+  }
+});
+
+/** #783 — the rendered figure comes from the 402; the page's figure is an aid, and a mismatch is never smoothed. */
+test("a challenge amount renders as its own dollars, never rounded into the page's figure", () => {
+  assert.equal(formatMicroUsd(5000), "$0.005");
+  assert.equal(formatMicroUsd(1000), "$0.001");
+  assert.equal(formatMicroUsd(1234), "$0.001234");
+  assert.equal(formatMicroUsd(1_000_000), "$1");
+  assert.equal(formatMicroUsd(null), null);
+  assert.equal(formatMicroUsd(-1), null);
+});
+
+test("a page figure that differs from the 402 is flagged and never becomes the price", () => {
+  const index = deriveProviderPaths(
+    fixture([provider({ paths: [path({ pagePriceUsd: 0.001, pagePriceText: "$0.001", challenge: challenge(402, [5000]) })] })]),
+  );
+  const row = index.providers[0].paths[0];
+  assert.equal(row.challengePriceMicroUsd, 5000);
+  assert.equal(row.challengePriceText, "$0.005", "the price is the challenge amount");
+  assert.equal(row.pagePriceText, "$0.001", "the page figure is kept only as the aid");
+  assert.equal(row.disagreement, true);
+  assert.match(row.disagreementText, /page says \$0\.001, 402 says \$0\.005/);
+  assert.equal(index.providers[0].disagreementCount, 1);
+  assert.equal(index.population.pageAidDisagreements, 1);
+});
+
+test("a host whose probes never return a 402 has no challenge price and says why", () => {
+  const unreadable = deriveProviderPaths(
+    fixture([
+      provider({
+        host: "e.test",
+        page: "https://logicnodes.io/observatory/p/e.test",
+        paths: [path({ url: "https://e.test/x", path: "/x", probe: probe(422), challenge: challenge(422) })],
+      }),
+    ]),
+  );
+  assert.equal(unreadable.providers[0].challengeState, "unreadable");
+  assert.match(unreadable.providers[0].challengeNote, /HTTP 422/);
+  assert.equal(unreadable.providers[0].challengePriceMicroUsd, undefined);
+  assert.equal(unreadable.providers[0].paths[0].challengePriceMicroUsd, null);
+  assert.equal(unreadable.providers[0].paths[0].challengePriceText, null);
+  assert.equal(unreadable.population.pageAidDisagreements, 0);
+  assert.equal(unreadable.population.providersWithoutReadableChallenge, 1);
+
+  assert.equal(deriveChallengeState([]).challengeState, "no-listed-path");
+});
+
+test("the guard refuses a disagreement relabelled as agreement or a page figure used as the price", () => {
+  const index = deriveProviderPaths(
+    fixture([provider({ paths: [path({ pagePriceUsd: 0.001, pagePriceText: "$0.001", challenge: challenge(402, [5000]) })] })]),
+  );
+  const asAgreement = structuredClone(index);
+  asAgreement.providers[0].paths[0].pageVerdict = "matched";
+  assert.ok(auditProviderPaths(asAgreement).some((problem) => /pageVerdict|disagreement/.test(problem)));
+
+  const pageAsPrice = structuredClone(index);
+  pageAsPrice.providers[0].paths[0].challengePriceText = "$0.001";
+  pageAsPrice.providers[0].paths[0].challengePriceMicroUsd = 1000;
+  assert.ok(auditProviderPaths(pageAsPrice).some((problem) => /challengePrice/.test(problem)));
+});
+
+test("the committed record prices from a challenge, dates it, and flags every disagreement", () => {
+  const rows = committed.providers.flatMap((provider) => provider.paths);
+  const priced = rows.filter((row) => row.challengePriceMicroUsd !== null);
+  assert.equal(priced.length, committed.population.pricedPaths);
+  assert.ok(priced.length > 0);
+  for (const row of priced) {
+    assert.match(row.challengePriceText, /^\$[0-9]/);
+    assert.equal(row.challengeReadOn, row.probe.readOn, "the price is dated by the fetch that read it");
+    assert.match(committed.sampledOn, /^\d{4}-\d{2}-\d{2}$/);
+  }
+  const disagreements = priced.filter((row) => row.disagreement);
+  assert.equal(disagreements.length, committed.population.pageAidDisagreements);
+  for (const row of disagreements) {
+    assert.notEqual(row.challengePriceText, row.pagePriceText, "a flagged disagreement is not shown as agreement");
+    assert.match(row.disagreementText, /402 says/);
+  }
+  for (const provider of committed.providers) {
+    assert.equal(provider.challengeState === "unreadable" ? provider.paths.every((row) => row.challengePriceMicroUsd === null) : true, true);
+    if (provider.challengeState === "unreadable") assert.match(provider.challengeNote, /no readable 402/);
   }
 });

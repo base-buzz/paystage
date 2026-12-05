@@ -125,6 +125,40 @@ export function observedMicroUsd(challenge) {
 }
 
 /**
+ * Micro-USD → the dollar string a reader sees, from a challenge amount only (#783).
+ *
+ * `$0.005` never becomes `$0.00`, and no rounding may turn one price into another: the smallest unit
+ * is one micro-dollar, and trailing zeros are trimmed without losing a significant digit. Returns
+ * null when there is no integer amount — a missing challenge is "not known", never "$0".
+ */
+export function formatMicroUsd(micro) {
+  if (!Number.isInteger(micro) || micro < 0) return null;
+  return `$${(micro / MICRO_USD_PER_USD).toFixed(6).replace(/0+$/, "").replace(/\.$/, "")}`;
+}
+
+/**
+ * The host-level challenge state (#783): a host is **priced** only when a listed path returned a 402
+ * whose amount we could read. A host whose probes all answered something else is **unreadable** — a
+ * finding named with its statuses, never a zero silently averaged into the market.
+ */
+export function deriveChallengeState(rows) {
+  const probed = rows.filter((row) => row.probe && row.state !== "unprobed");
+  const priced = rows.filter((row) => Number.isInteger(row.observedMicroUsd));
+  if (rows.length === 0) {
+    return { challengeState: "no-listed-path", challengeNote: "the provider page listed no path, so there was nothing to call" };
+  }
+  if (probed.length === 0) {
+    return { challengeState: "unprobed", challengeNote: "no listed path was called, so no 402 was read" };
+  }
+  if (priced.length > 0) return { challengeState: "priced", challengeNote: null };
+  const statuses = probed.map((row) => (Number.isInteger(row.probe?.pathStatus) ? `HTTP ${row.probe.pathStatus}` : "no response"));
+  return {
+    challengeState: "unreadable",
+    challengeNote: `no readable 402 challenge at ${probed.length} probed path${probed.length === 1 ? "" : "s"} (${statuses.join(", ")})`,
+  };
+}
+
+/**
  * Compare the 402 at a listed path with the price the record already carried.
  *
  * `storedPriceMicroUsd` is the observatory's cheapest quote. The verdict is deliberately narrow:
@@ -165,11 +199,25 @@ export function deriveProviderPaths(sample) {
           ? Math.round(path.pagePriceUsd * MICRO_USD_PER_USD)
           : null;
       const compared = path.challenge ? challengeVerdict(path.challenge, pageComparatorMicroUsd) : null;
+      const pageVerdict = compared ? (pageComparatorMicroUsd === null ? "no-page-price" : compared.verdict) : "unprobed";
+      const challengePriceMicroUsd = compared?.observedMicroUsd ?? null;
+      const challengePriceText = formatMicroUsd(challengePriceMicroUsd);
+      const disagreement = pageVerdict === "mismatch";
       return {
         ...path,
         state,
-        observedMicroUsd: compared?.observedMicroUsd ?? null,
-        pageVerdict: compared ? (pageComparatorMicroUsd === null ? "no-page-price" : compared.verdict) : "unprobed",
+        observedMicroUsd: challengePriceMicroUsd,
+        /** #783: the figure the page renders. It is the challenge's amount, or null — never the page's. */
+        challengePriceMicroUsd,
+        challengePriceUsd: challengePriceMicroUsd === null ? null : challengePriceMicroUsd / MICRO_USD_PER_USD,
+        challengePriceText,
+        challengeSource: path.challenge?.source ?? null,
+        /** The same fetch that returned the 402, so the price and its date cannot drift apart. */
+        challengeReadOn: path.probe?.readOn ?? null,
+        pageVerdict,
+        /** The page figure is an aid; `disagreement` is what a reader must see beside it. */
+        disagreement,
+        disagreementText: disagreement ? `page says ${path.pagePriceText ?? "no price"}, 402 says ${challengePriceText}` : null,
         /** The amount the record already carried, kept beside the challenge so the two are readable together. */
         storedCheapestUsdMicroUsd: storedPriceMicroUsd,
       };
@@ -181,6 +229,8 @@ export function deriveProviderPaths(sample) {
       stalePath: rows.filter((row) => row.state === "stale-path").length,
       deadHost: rows.filter((row) => row.state === "dead-host").length,
       unprobed: rows.filter((row) => row.state === "unprobed").length,
+      priced: rows.filter((row) => row.challengePriceMicroUsd !== null).length,
+      disagreements: rows.filter((row) => row.disagreement).length,
     };
     /** Every observed amount from a real 402 at one of this provider's listed paths. */
     const observed = rows.filter((row) => row.observedMicroUsd !== null).map((row) => row.observedMicroUsd);
@@ -198,6 +248,7 @@ export function deriveProviderPaths(sample) {
       noChallenge: rows.filter((row) => row.pageVerdict === "no-challenge" || row.pageVerdict === "no-amount").length,
       unprobed: rows.filter((row) => row.pageVerdict === "unprobed").length,
     };
+    const { challengeState, challengeNote } = deriveChallengeState(rows);
     return {
       host: provider.host,
       name: provider.name ?? null,
@@ -216,6 +267,11 @@ export function deriveProviderPaths(sample) {
       storedCheapestVerdict,
       live: counts.live > 0,
       liveEvidence: counts.live > 0 ? "listed path answered" : "no listed path answered",
+      /** #783: whether this host's price came from a readable 402, or why it did not. */
+      challengeState,
+      challengeNote,
+      pricedPathCount: counts.priced,
+      disagreementCount: counts.disagreements,
       paths: rows,
       counts,
       pageVerdicts,
@@ -239,6 +295,20 @@ export function deriveProviderPaths(sample) {
       pathStale: sum("stalePath"),
       pathDead: sum("deadHost"),
       pathUnprobed: sum("unprobed"),
+      /** #783: the priced population, from the 402 challenge and from nowhere else. */
+      pricedPaths: sum("priced"),
+      providersWithChallenge: providers.filter((provider) => provider.challengeState === "priced").length,
+      providersWithoutReadableChallenge: providers.filter((provider) => provider.challengeState === "unreadable").length,
+      pageAidDisagreements: sum("disagreements"),
+      challengeFromBody: providers.reduce(
+        (total, provider) => total + provider.paths.filter((path) => path.challengePriceMicroUsd !== null && path.challengeSource === "body").length,
+        0,
+      ),
+      challengeFromHeader: providers.reduce(
+        (total, provider) =>
+          total + provider.paths.filter((path) => path.challengePriceMicroUsd !== null && path.challengeSource === "payment-required-header").length,
+        0,
+      ),
       providersWithCountAgreeing: providers.filter((provider) => provider.countAgreesWithList).length,
       challenges402: sumPage("matched") + sumPage("mismatched"),
       matchedPage: sumPage("matched"),
@@ -279,6 +349,12 @@ export function auditProviderPaths(record) {
     pathStale: 0,
     pathDead: 0,
     pathUnprobed: 0,
+    pricedPaths: 0,
+    providersWithChallenge: 0,
+    providersWithoutReadableChallenge: 0,
+    pageAidDisagreements: 0,
+    challengeFromBody: 0,
+    challengeFromHeader: 0,
     providersWithCountAgreeing: 0,
     challenges402: 0,
     matchedPage: 0,
@@ -302,6 +378,10 @@ export function auditProviderPaths(record) {
     if (!Array.isArray(provider.paths) || provider.paths.length === 0) {
       if (provider.storedCheapestVerdict !== "no-challenge") {
         problems.push(`${where}: a provider with no listed path cannot claim "${provider.storedCheapestVerdict}"`);
+      }
+      const emptyState = deriveChallengeState([]);
+      if (provider.challengeState !== emptyState.challengeState) {
+        problems.push(`${where}: challengeState is "${provider.challengeState}", a provider with no listed path derives "${emptyState.challengeState}"`);
       }
       expected.storedCheapestNoChallenge += 1;
       continue;
@@ -346,11 +426,26 @@ export function auditProviderPaths(record) {
         const pageVerdict = comparator === null ? "no-page-price" : compared.verdict;
         if (path.pageVerdict !== pageVerdict) problems.push(`${where}: pageVerdict is "${path.pageVerdict}", the page price derives "${pageVerdict}"`);
         if (path.observedMicroUsd !== compared.observedMicroUsd) problems.push(`${where}: observed amount does not re-derive`);
+        /** #783: the rendered figure is the challenge amount, its date is the same fetch, and a mismatch stays a mismatch. */
+        if (path.challengePriceMicroUsd !== compared.observedMicroUsd) problems.push(`${where}: challengePriceMicroUsd does not re-derive from the 402`);
+        if (path.challengePriceText !== formatMicroUsd(compared.observedMicroUsd)) problems.push(`${where}: challengePriceText is "${path.challengePriceText}", the 402 derives "${formatMicroUsd(compared.observedMicroUsd)}"`);
+        if (path.challengeReadOn !== path.probe.readOn) problems.push(`${where}: challengeReadOn is not the probe's read date`);
+        if (path.disagreement !== (pageVerdict === "mismatch")) problems.push(`${where}: disagreement is "${path.disagreement}", the page verdict derives "${pageVerdict === "mismatch"}"`);
+        if (Number.isInteger(compared.observedMicroUsd) && path.challengeSource === "body") expected.challengeFromBody += 1;
+        if (Number.isInteger(compared.observedMicroUsd) && path.challengeSource === "payment-required-header") expected.challengeFromHeader += 1;
         if (pageVerdict === "matched") expected.matchedPage += 1;
-        if (pageVerdict === "mismatch") expected.mismatchedPage += 1;
+        if (pageVerdict === "mismatch") {
+          expected.mismatchedPage += 1;
+          expected.pageAidDisagreements += 1;
+          if (!path.disagreementText || !/402 says/.test(path.disagreementText)) problems.push(`${where}: a disagreement has no sentence naming the 402`);
+        }
         if (pageVerdict === "no-page-price") expected.noPagePrice += 1;
         if (pageVerdict === "no-challenge" || pageVerdict === "no-amount") expected.noChallenge += 1;
+      } else {
+        if (path.challengePriceMicroUsd !== null || path.challengePriceText !== null) problems.push(`${where}: a path with no challenge carries a challenge price`);
+        if (path.disagreement === true) problems.push(`${where}: a path with no challenge claims a disagreement`);
       }
+      if (Number.isInteger(path.challengePriceMicroUsd)) expected.pricedPaths += 1;
     }
     const probedCounts = provider.paths.filter((path) => path.probe).length;
     const liveCounts = provider.paths.filter((path) => path.state === "live").length;
@@ -359,6 +454,21 @@ export function auditProviderPaths(record) {
     if (provider.counts?.live !== liveCounts) problems.push(`${where}: counts.live does not equal the live paths`);
     if (provider.live !== (liveCounts > 0)) problems.push(`${where}: live is ${provider.live}, but ${liveCounts} listed path(s) answered`);
     if (provider.live !== true && provider.liveEvidence === "listed path answered") problems.push(`${where}: a not-live record claims a path answered`);
+    /** #783: a host's price comes from a readable 402, and one that has none says why. */
+    const derivedChallenge = deriveChallengeState(provider.paths);
+    if (provider.challengeState !== derivedChallenge.challengeState) {
+      problems.push(`${where}: challengeState is "${provider.challengeState}", the paths derive "${derivedChallenge.challengeState}"`);
+    }
+    if (provider.challengeNote !== derivedChallenge.challengeNote) problems.push(`${where}: the challenge note does not re-derive`);
+    if (provider.challengeState === "unreadable" && !provider.challengeNote) problems.push(`${where}: an unreadable challenge is not explained`);
+    if (provider.pricedPathCount !== provider.paths.filter((path) => Number.isInteger(path.challengePriceMicroUsd)).length) {
+      problems.push(`${where}: pricedPathCount does not re-derive`);
+    }
+    if (provider.disagreementCount !== provider.paths.filter((path) => path.disagreement).length) {
+      problems.push(`${where}: disagreementCount does not re-derive`);
+    }
+    if (provider.challengeState === "priced") expected.providersWithChallenge += 1;
+    if (provider.challengeState === "unreadable") expected.providersWithoutReadableChallenge += 1;
 
     const observed = provider.paths.filter((path) => path.observedMicroUsd !== null).map((path) => path.observedMicroUsd);
     const storedObserved = observed.length ? Math.min(...observed) : null;
