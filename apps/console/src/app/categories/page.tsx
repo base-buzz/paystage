@@ -174,9 +174,13 @@ export default function CategoriesPage() {
             </p>
           </div>
           <div className="rounded-lg border border-ink/15 bg-ink/[0.02] p-5">
-            <h2 className="text-lg font-semibold text-ink">Next category to research: {nextCategory.label}</h2>
+            <h2 className="text-lg font-semibold text-ink">R63&apos;s next category: {nextCategory.label}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink/70">{nextCategory.question}</p>
             <p className="mt-2 text-sm leading-relaxed text-ink/70">{nextCategory.decidedBy}</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink/70">
+              R70 and R72 have since answered the price question, and the band above is #706. What remains open is the
+              written redistribution answer, not another price survey.
+            </p>
           </div>
         </section>
 
@@ -277,7 +281,7 @@ export default function CategoriesPage() {
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink/70">
             Each cell is <strong className="font-medium text-ink">price minus cost</strong> at that source state, with the
             percentage of our price beside it. Negative margins are shown, not smoothed: at the document cap the band
-            loses money, because PACER&apos;s cap is $3.00 and the ceiling here is $1.00.
+            loses money, because PACER&apos;s cap is {usd(PACER.documentCapUsd)} and the ceiling here is {usd(PRICE_HIGH_USD)}.
           </p>
           <div className="mt-4 overflow-x-auto rounded-lg border border-ink/15">
             <table className="w-full border-collapse text-left text-sm">
@@ -359,6 +363,11 @@ export default function CategoriesPage() {
             R63&apos;s prose says {totals.statedSources} sources across {totals.statedCategories} categories; its table
             ranks {totals.categories} rows totalling {totals.sourcesCounted}. The gap is recorded rather than closed: no
             eighth row is invented.
+          </p>
+          <p className="mt-2">
+            The courts band above is #706. Its inputs and quotes are committed at{" "}
+            <code>apps/console/src/lib/courts-pricing.json</code>; its research record is{" "}
+            <code>docs/research/r706-courts-per-document.md</code>.
           </p>
         </footer>
       </div>
