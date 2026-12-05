@@ -47,7 +47,7 @@ export interface PricedHostRow {
   origin: "probe" | "observatory" | "observatory-unchecked";
   /** The last status seen, or null only when the host is never-visited. */
   lastStatus: VisitLastStatus | null;
-  /** The listed path a reader can call, or the one R137 called. Never the root. */
+  /** The listed path R137 called for a probed host; null for an observatory row, which publishes none. */
   listedPath: string | null;
   /** `YYYY-MM-DD` of the observatory's last check, a record date, not the price's date. */
   checkedOn: string | null;
