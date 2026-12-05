@@ -103,7 +103,7 @@ export const LISTS = {
       "verified_at": "2026-11-18"
     }
   ],
-  "generatedAt": "2026-12-04",
+  "generatedAt": "2026-12-05",
   "coverage": {
     "numerator": 230,
     "rawTotal": 234,
