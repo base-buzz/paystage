@@ -109,6 +109,15 @@ export function deriveRanking(source) {
     const guardedCount = Math.round(row.guardedShareStated * row.sourcesCounted);
     const guardedShareStatedPercent = Math.round(row.guardedShareStated * 100);
     const guardedRatio = guardedCount / row.sourcesCounted;
+    if (guardedCount > row.sourcesCounted) {
+      throw new Error(`${row.id}: the rounded guarded count (${guardedCount}) exceeds the sample size (${row.sourcesCounted})`);
+    }
+    if (Math.round(guardedRatio * 100) !== guardedShareStatedPercent) {
+      throw new Error(
+        `${row.id}: no integer count reproduces the stated ${guardedShareStatedPercent}% at whole-percent precision ` +
+          `(${guardedCount}/${row.sourcesCounted} rounds to ${Math.round(guardedRatio * 100)}%) — the transcription and the sample disagree`,
+      );
+    }
     return {
       rank: row.rank,
       id: row.id,

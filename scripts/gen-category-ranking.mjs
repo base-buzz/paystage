@@ -15,8 +15,8 @@
  *   node scripts/gen-category-ranking.mjs           # write the generated projection
  *   node scripts/gen-category-ranking.mjs --check   # exit 10 when the committed bytes no longer re-derive
  *
- * `PAYSTAGE_CATEGORY_RANKING_SOURCE` overrides the source path. The tests use it to feed a doctored transcription,
- * which is how a missing buyer or a mismatched ratio is proven to fail rather than render.
+ * `PAYSTAGE_CATEGORY_RANKING_SOURCE` overrides the source path, so a doctored transcription can be run through the
+ * generator without editing the committed fixture.
  *
  * Exit 0 written/in step · 10 out of step · 2 the source is missing or invalid.
  */
