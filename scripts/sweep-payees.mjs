@@ -218,6 +218,16 @@ if (CHECK) {
     fail(1, `payee-sweep: the committed artefact does not re-derive — ${error instanceof Error ? error.message : String(error)}`);
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(artefact?.sweepDate))) fail(1, "payee-sweep: the committed artefact has no sweep date");
+  /**
+   * The population is re-derived from the provider capture, so a sweep that no longer covers the
+   * hosts we publish is stale rather than merely old — the same rule the unvisited probe follows.
+   */
+  if (artefact?.population?.withListedPath !== targets.length) {
+    fail(
+      1,
+      `payee-sweep: the artefact covers ${artefact?.population?.withListedPath} hosts, the provider capture has ${targets.length} — re-run the sweep`,
+    );
+  }
   console.log(
     `payee-sweep: in step — ${derived.distinctPayees} distinct payees across ${derived.hostsWithPayTo} hosts with a payTo, ` +
       `from a ${derived.hostsSwept}-host ${artefact.population.sampled ? "sample" : "sweep"}; ${derived.noAddress} no address; ` +
