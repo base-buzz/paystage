@@ -193,7 +193,19 @@ try {
 }
 
 const rows = [];
-rows.push(...compareCensus(derivedSupply, publishedCensus?.supply, "supply."));
+const supplyRows = compareCensus(derivedSupply, publishedCensus?.supply, "supply.");
+/**
+ * **`measuredAt` is compared by day, not by instant.** The ops supply volume is re-captured several times a day, so an exact-timestamp comparison makes the check red
+ * every time the newest capture lands after the published catalogue was generated — a difference of three minutes read as a wrong figure. What matters is that the
+ * catalogue was measured on the day it claims; the instant is provenance, not a figure.
+ */
+for (const row of supplyRows) {
+  if (row.statistic === "supply.measuredAt" && typeof row.published === "string" && typeof row.derived === "string") {
+    row.agree = row.published.slice(0, 10) === row.derived.slice(0, 10);
+    row.note = "compared by day: the supply volume is re-captured within the same day";
+  }
+}
+rows.push(...supplyRows);
 
 /** The counts `/lists` reads from `catalogue.json` must be the same derivation, not a second copy. */
 rows.push(

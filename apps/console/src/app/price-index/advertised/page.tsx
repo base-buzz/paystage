@@ -61,6 +61,13 @@ export default function AdvertisedPricesPage() {
           {noAddressSentence()}
         </p>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70">{largestPayeeSentence()}</p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70">
+          The addresses are joined to the dated 7-day volume on the{" "}
+          <Link className="underline underline-offset-2" href="/market/payees">
+            payee-level market
+          </Link>
+          , where the top two payees&apos; share of transfers and the zero address&apos;s excluded income are stated separately.
+        </p>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-relaxed text-ink/55">
           {PAYEE_LIMITS.map((limit) => (
             <li key={limit}>{limit}</li>
