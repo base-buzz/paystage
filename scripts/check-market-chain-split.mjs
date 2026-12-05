@@ -30,6 +30,7 @@ const FILES = {
   page: join(ROOT, "apps/console/src/app/market/chain-split/page.tsx"),
   api: join(ROOT, "apps/console/src/app/api/market/chain-split/route.ts"),
   lab: join(ROOT, "apps/console/src/app/lab/page.tsx"),
+  test: join(ROOT, "apps/console/tests/market-chain-split.test.ts"),
 };
 
 const failures = [];
@@ -128,6 +129,12 @@ if (api) {
 
 const lab = read(FILES.lab, "the lab page");
 if (lab && !/\/market\/chain-split/.test(lab)) fail("the lab page does not link the per-chain split");
+
+const test = read(FILES.test, "the split's read-side test");
+if (test) {
+  if (!/NOT_MEASURED/.test(test)) fail("the read-side test does not pin the not-measured label");
+  if (!/incomeUsd\).toBeNull/.test(test)) fail("the read-side test does not pin a null per-chain cell");
+}
 
 if (failures.length > 0) {
   for (const failure of failures) console.error(`check-market-chain-split: ${failure}`);
