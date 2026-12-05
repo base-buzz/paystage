@@ -1,0 +1,560 @@
+{
+  "meta": {
+    "goldenCopy": {
+      "publishDate": "2026-12-05T00:00:00Z"
+    },
+    "pagination": {
+      "currentPage": 1,
+      "perPage": 10,
+      "from": 1,
+      "to": 10,
+      "total": 77761,
+      "lastPage": 7777
+    }
+  },
+  "data": [
+    {
+      "type": "lei-records",
+      "id": "6354003LMZZAKOPXLX69",
+      "attributes": {
+        "lei": "6354003LMZZAKOPXLX69",
+        "entity": {
+          "legalName": {
+            "name": "GITHUB INC",
+            "language": "en-IE"
+          },
+          "jurisdiction": "US-DE"
+        },
+        "registration": {
+          "initialRegistrationDate": "2025-03-06T00:00:00Z",
+          "lastUpdateDate": "2026-02-06T00:00:00Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-03-06T00:00:00Z",
+          "managingLou": "635400DZBUIMTBCXGA12",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000602",
+            "other": null
+          },
+          "validatedAs": "5157550",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/6354003LMZZAKOPXLX69/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/6354003LMZZAKOPXLX69/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/6354003LMZZAKOPXLX69/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "relationship-record": "https://api.gleif.org/api/v1/lei-records/6354003LMZZAKOPXLX69/direct-parent-relationship",
+            "lei-record": "https://api.gleif.org/api/v1/lei-records/6354003LMZZAKOPXLX69/direct-parent"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "relationship-record": "https://api.gleif.org/api/v1/lei-records/6354003LMZZAKOPXLX69/ultimate-parent-relationship",
+            "lei-record": "https://api.gleif.org/api/v1/lei-records/6354003LMZZAKOPXLX69/ultimate-parent"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "335800JUTQ4YBMLJF390",
+      "attributes": {
+        "lei": "335800JUTQ4YBMLJF390",
+        "entity": {
+          "legalName": {
+            "name": "GITHUB INDIA PRIVATE LIMITED",
+            "language": "en"
+          },
+          "jurisdiction": "IN"
+        },
+        "registration": {
+          "initialRegistrationDate": "2020-09-28T12:17:09Z",
+          "lastUpdateDate": "2026-08-03T09:33:27Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-09-29T05:55:06Z",
+          "managingLou": "335800FVH4MOKZS9VH40",
+          "corroborationLevel": "PARTIALLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000394",
+            "other": null
+          },
+          "validatedAs": "U72900DL2019FTC359353",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/335800JUTQ4YBMLJF390/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/335800JUTQ4YBMLJF390/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/335800JUTQ4YBMLJF390/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/335800JUTQ4YBMLJF390/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "relationship-record": "https://api.gleif.org/api/v1/lei-records/335800JUTQ4YBMLJF390/ultimate-parent-relationship",
+            "lei-record": "https://api.gleif.org/api/v1/lei-records/335800JUTQ4YBMLJF390/ultimate-parent"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "549300I1AHR8KMMFIS52",
+      "attributes": {
+        "lei": "549300I1AHR8KMMFIS52",
+        "entity": {
+          "legalName": {
+            "name": "INC Group Inc.",
+            "language": "en"
+          },
+          "jurisdiction": "CA"
+        },
+        "registration": {
+          "initialRegistrationDate": "2016-03-30T01:54:00Z",
+          "lastUpdateDate": "2023-08-08T10:48:41Z",
+          "status": "LAPSED",
+          "nextRenewalDate": "2017-03-24T17:52:00Z",
+          "managingLou": "529900F6BNUR3RJ2WH29",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000072",
+            "other": null
+          },
+          "validatedAs": "954849-1",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/549300I1AHR8KMMFIS52/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/549300I1AHR8KMMFIS52/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/549300I1AHR8KMMFIS52/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/549300I1AHR8KMMFIS52/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/549300I1AHR8KMMFIS52/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "9695009S6CN12J7IOU65",
+      "attributes": {
+        "lei": "9695009S6CN12J7IOU65",
+        "entity": {
+          "legalName": {
+            "name": "INC",
+            "language": "fr"
+          },
+          "jurisdiction": "FR"
+        },
+        "registration": {
+          "initialRegistrationDate": "2018-10-02T19:45:28Z",
+          "lastUpdateDate": "2024-05-22T20:11:08Z",
+          "status": "LAPSED",
+          "nextRenewalDate": "2020-10-05T01:57:09Z",
+          "managingLou": "969500Q2MA9VBQ8BG884",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000189",
+            "other": null
+          },
+          "validatedAs": "451294029",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/9695009S6CN12J7IOU65/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/9695009S6CN12J7IOU65/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/9695009S6CN12J7IOU65/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/9695009S6CN12J7IOU65/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/9695009S6CN12J7IOU65/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "2549000CDYS5YH6XDR52",
+      "attributes": {
+        "lei": "2549000CDYS5YH6XDR52",
+        "entity": {
+          "legalName": {
+            "name": "Gazelle.ia Inc. / Gazelle.ai Inc.",
+            "language": "en"
+          },
+          "jurisdiction": "CA"
+        },
+        "registration": {
+          "initialRegistrationDate": "2021-02-16T17:22:17Z",
+          "lastUpdateDate": "2022-03-11T00:12:01Z",
+          "status": "LAPSED",
+          "nextRenewalDate": "2022-02-16T17:22:17Z",
+          "managingLou": "5493001KJTIIGC8Y1R12",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000072",
+            "other": null
+          },
+          "validatedAs": "1050209-0",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/2549000CDYS5YH6XDR52/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/2549000CDYS5YH6XDR52/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/2549000CDYS5YH6XDR52/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/2549000CDYS5YH6XDR52/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/2549000CDYS5YH6XDR52/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "2549009DDQMA6IJTTB95",
+      "attributes": {
+        "lei": "2549009DDQMA6IJTTB95",
+        "entity": {
+          "legalName": {
+            "name": "Pruvations Inc 401K Inc",
+            "language": "en"
+          },
+          "jurisdiction": "US-NJ"
+        },
+        "registration": {
+          "initialRegistrationDate": "2019-08-29T13:49:57Z",
+          "lastUpdateDate": "2022-05-05T12:27:15Z",
+          "status": "LAPSED",
+          "nextRenewalDate": "2020-08-29T13:49:57Z",
+          "managingLou": "5493001KJTIIGC8Y1R12",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000625",
+            "other": null
+          },
+          "validatedAs": "0450425171",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/2549009DDQMA6IJTTB95/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/2549009DDQMA6IJTTB95/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/2549009DDQMA6IJTTB95/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/2549009DDQMA6IJTTB95/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/2549009DDQMA6IJTTB95/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "549300HG3P8O47ZOXT24",
+      "attributes": {
+        "lei": "549300HG3P8O47ZOXT24",
+        "entity": {
+          "legalName": {
+            "name": "GIIG, Inc. TOOT, Inc.",
+            "language": "en"
+          },
+          "jurisdiction": "US-KS"
+        },
+        "registration": {
+          "initialRegistrationDate": "2013-03-28T00:46:00Z",
+          "lastUpdateDate": "2023-08-04T16:32:06Z",
+          "status": "LAPSED",
+          "nextRenewalDate": "2014-03-28T00:40:00Z",
+          "managingLou": "5493001KJTIIGC8Y1R12",
+          "corroborationLevel": "ENTITY_SUPPLIED_ONLY",
+          "validatedAt": {
+            "id": "RA999999",
+            "other": null
+          },
+          "validatedAs": null,
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/549300HG3P8O47ZOXT24/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/549300HG3P8O47ZOXT24/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/549300HG3P8O47ZOXT24/field-modifications"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "254900KSTD8YZ7J8RQ95",
+      "attributes": {
+        "lei": "254900KSTD8YZ7J8RQ95",
+        "entity": {
+          "legalName": {
+            "name": "ANYWHERE, INC.",
+            "language": "en"
+          },
+          "jurisdiction": "US-WA"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-12-04T17:24:16Z",
+          "lastUpdateDate": "2026-12-04T17:24:16Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-12-04T17:24:16Z",
+          "managingLou": "5493001KJTIIGC8Y1R12",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000641",
+            "other": null
+          },
+          "validatedAs": "603 479 036",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/254900KSTD8YZ7J8RQ95/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/254900KSTD8YZ7J8RQ95/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/254900KSTD8YZ7J8RQ95/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/254900KSTD8YZ7J8RQ95/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/254900KSTD8YZ7J8RQ95/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "25490012RKB77EXLM460",
+      "attributes": {
+        "lei": "25490012RKB77EXLM460",
+        "entity": {
+          "legalName": {
+            "name": "EYENTELLIGENCE, INC.",
+            "language": "en"
+          },
+          "jurisdiction": "US-DE"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-12-04T14:13:38Z",
+          "lastUpdateDate": "2026-12-04T14:13:38Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-12-04T14:13:38Z",
+          "managingLou": "5493001KJTIIGC8Y1R12",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000602",
+            "other": null
+          },
+          "validatedAs": "10542900",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/25490012RKB77EXLM460/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/25490012RKB77EXLM460/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/25490012RKB77EXLM460/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/25490012RKB77EXLM460/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/25490012RKB77EXLM460/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "254900IG9DUWKD9P3D62",
+      "attributes": {
+        "lei": "254900IG9DUWKD9P3D62",
+        "entity": {
+          "legalName": {
+            "name": "AMEGO, INC.",
+            "language": "en"
+          },
+          "jurisdiction": "US-MA"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-12-04T13:41:06Z",
+          "lastUpdateDate": "2026-12-04T13:41:06Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-12-04T13:41:06Z",
+          "managingLou": "5493001KJTIIGC8Y1R12",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000613",
+            "other": null
+          },
+          "validatedAs": "237131690",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/254900IG9DUWKD9P3D62/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/254900IG9DUWKD9P3D62/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/254900IG9DUWKD9P3D62/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/254900IG9DUWKD9P3D62/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/254900IG9DUWKD9P3D62/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    }
+  ]
+}

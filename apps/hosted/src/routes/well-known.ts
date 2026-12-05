@@ -194,6 +194,36 @@ const OUTPUT_SCHEMAS: Record<string, unknown> = {
       notes: { type: "array", items: { type: "string" }, description: "Comparisons and named unknowns — never blanks." },
     },
   },
+  "gleif-entity": {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    title: "GLEIF legal-entity resolution",
+    type: "object",
+    required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
+    properties: {
+      query: { type: "string", description: "The name as sent, echoed." },
+      lei: { type: "string", description: "20-character Legal Entity Identifier exactly as GLEIF publishes it." },
+      legalName: { type: "string", description: "GLEIF's legal name for the record, not the query." },
+      jurisdiction: { type: "string", description: "ISO 3166-1/3166-2 jurisdiction code GLEIF reports for the entity." },
+      registrationStatus: { type: "string", description: "GLEIF registration status, e.g. ISSUED, LAPSED, RETIRED." },
+      ultimateParent: {
+        type: ["object", "null"],
+        description: "GLEIF's reported ultimate parent, or null when none is published. Never inferred.",
+      },
+      ultimateParentStatus: {
+        type: "string",
+        enum: ["resolved", "reporting_exception", "none_reported", "not_published"],
+        description: "Why ultimateParent is null when it is: a GLEIF reporting exception is not 'no parent'.",
+      },
+      registration: { type: "object", description: "GLEIF's dated registration fields, as published." },
+      goldenCopyPublishDate: { type: ["string", "null"], description: "GLEIF's Golden Copy publish date, not this call's date." },
+      source: { type: "object", description: "Licence (CC0 1.0), licence sentence, rate-limit sentence and read dates, with URLs." },
+      fetchedAt: { type: "string", description: "When this host read the record; a cached answer can be up to 24h old." },
+      cached: { type: "boolean" },
+      match: { type: "object", description: "How the record was matched: exact normalised legal name, never a fuzzy score." },
+      limits: { type: "array", items: { type: "string" }, description: "What this answer does not claim." },
+      access: { type: "object", description: "Price paid, network, and the free-tier state when the call was free." },
+    },
+  },
 };
 
 wellKnownRoutes.get("/schema/:name", (c) => {

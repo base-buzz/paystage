@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "goldenCopy": {
+      "publishDate": "2026-12-05T00:00:00Z"
+    },
+    "pagination": {
+      "currentPage": 1,
+      "perPage": 10,
+      "from": null,
+      "to": null,
+      "total": 0,
+      "lastPage": 1
+    }
+  },
+  "data": []
+}

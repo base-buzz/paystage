@@ -62,6 +62,13 @@ import type { SupportedResponse } from "@x402/core/types";
 import { isMbieConfigured, NZBN_PATTERN } from "./mbie/client.js";
 import { supabaseNzEntityStore, type NzEntityStore } from "./mbie/store.js";
 import { createNzEntityRoutes, type NzEntityVariables } from "./routes/nz-entity.js";
+import { createGleifResolver, type GleifFetch } from "./gleif/client.js";
+import {
+  createGleifRoutes,
+  gleifResolveMiddleware,
+  GLEIF_FREE_DAILY_LIMIT,
+  type GleifVariables,
+} from "./routes/gleif.js";
 import { createPassWebServiceRoutes, type PassArtifactSource } from "./routes/pass-web-service.js";
 import { supabasePassRegistrationStore, type PassRegistrationStore } from "./pass-registration-store.js";
 
@@ -118,15 +125,21 @@ export interface AppEnv {
    * unset, "false" or any other value answers 503 `mbie_publish_not_approved` before payment.
    */
   MBIE_PUBLISH_APPROVED?: string;
+  /**
+   * The total upstream budget for one GLEIF name resolution, shared by the name search and the
+   * ultimate-parent read. Default 4000 ms; a request never waits on GLEIF without a deadline.
+   */
+  GLEIF_TIMEOUT_MS?: string;
 }
 
 /** Context variables set by middleware and read further down the stack. */
-type Variables = NzEntityVariables & {
-  paystageFree: boolean;
-  bundleStore: BundleStore | undefined;
-  /** Listing channel for this request (#326); null is unknown, never "direct". */
-  channel: string | null;
-};
+type Variables = NzEntityVariables &
+  GleifVariables & {
+    paystageFree: boolean;
+    bundleStore: BundleStore | undefined;
+    /** Listing channel for this request (#326); null is unknown, never "direct". */
+    channel: string | null;
+  };
 
 export interface CreateAppOptions {
   facilitatorClient?: FacilitatorClient;
@@ -181,6 +194,12 @@ export interface CreateAppOptions {
   passRegistrationStore?: PassRegistrationStore;
   passAuthSecret?: string;
   passArtifacts?: PassArtifactSource;
+  /**
+   * Test seam for the GLEIF name resolver. Tests pass a fixture fetch (and clock) so the suite
+   * never calls api.gleif.org; production uses the platform fetch.
+   */
+  gleifFetch?: GleifFetch;
+  gleifNow?: () => number;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -421,6 +440,18 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // fall back to a live MBIE call on the request path.
   const nzEntityStore =
     opts.nzEntityStore !== undefined ? opts.nzEntityStore : supabaseNzEntityStore(env);
+  /**
+   * One resolver per app: its cache is per-isolate, results (including misses) are cached, and
+   * every upstream call runs inside one deadline. The route is keyless and CC0, so there is no
+   * publish gate — but a broken or slow GLEIF must never turn a payment into an unbounded wait.
+   */
+  const gleifResolver = createGleifResolver({
+    ...(opts.gleifFetch !== undefined ? { fetch: opts.gleifFetch } : {}),
+    ...(opts.gleifNow !== undefined ? { now: opts.gleifNow } : {}),
+    ...(Number.isFinite(Number(env.GLEIF_TIMEOUT_MS)) && Number(env.GLEIF_TIMEOUT_MS) > 0
+      ? { timeoutMs: Number(env.GLEIF_TIMEOUT_MS) }
+      : {}),
+  });
   app.use("*", async (c, next) => {
     c.set(BUNDLE_STORE_VAR, bundleStore);
     await next();
@@ -738,6 +769,13 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     await next();
   });
 
+  /**
+   * The GLEIF name resolver (#731). Registered before the payment middleware and outside it on
+   * purpose: `not_found`, `ambiguous` and `upstream_unavailable` are answers, not purchases.
+   * Only a name that resolves to exactly one legal entity reaches the x402 gate.
+   */
+  app.use("/v1/gleif/entity", gleifResolveMiddleware(gleifResolver));
+
   const protect = opts.protect ?? true;
   if (protect) {
     // Fail fast, never hang. The x402 middleware performs facilitator discovery on
@@ -844,6 +882,17 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       priceAtomic: "50000",
       network: cfg.network,
       freeTierLimit: NZ_ENTITY_FREE_DAILY_LIMIT,
+    }),
+  );
+  // GLEIF's index is CC0 and keyless, so there is no publish gate; the resolver that answers
+  // before payment is the safety gate. The price is exactly $0.05, i.e. 50,000 atomic USDC.
+  app.route(
+    "/",
+    createGleifRoutes({
+      resolver: gleifResolver,
+      priceAtomic: "50000",
+      network: cfg.network,
+      freeTierLimit: GLEIF_FREE_DAILY_LIMIT,
     }),
   );
 

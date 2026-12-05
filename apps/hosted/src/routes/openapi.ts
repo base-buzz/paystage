@@ -426,10 +426,16 @@ const FAUCET_BODY = {
 interface PaidOperationOptions {
   /** Atomic/USD price for `x-payment-info`; defaults to the evaluation price. */
   price?: string;
+  /** `post` (default) or `get`, for the lookup routes whose input is the query string. */
+  method?: "post" | "get";
   /** The intel402 routes take their input in the query string, so their body is optional. */
   bodyRequired?: boolean;
   /** Query parameters, for the routes whose input is not a body. */
   parameters?: unknown[];
+  /** Overrides the generic 400 wording when the input is a query string rather than a body. */
+  badRequest?: string;
+  /** Overrides the generic 503 wording when the upstream is a data source rather than the facilitator. */
+  unavailable?: string;
   ok?: { description: string; schema: unknown };
 }
 
@@ -439,19 +445,25 @@ function paidOperation(
   bodySchema: unknown,
   options: PaidOperationOptions = {},
 ) {
+  const method = options.method ?? "post";
   return {
-    post: {
+    [method]: {
       summary,
       description,
       operationId: summary.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
-      requestBody: {
-        required: options.bodyRequired ?? true,
-        content: { "application/json": { schema: bodySchema } },
-      },
+      ...(method === "post"
+        ? {
+            requestBody: {
+              required: options.bodyRequired ?? true,
+              content: { "application/json": { schema: bodySchema } },
+            },
+          }
+        : {}),
       ...(options.parameters ? { parameters: options.parameters } : {}),
       responses: {
         "400": {
           description:
+            options.badRequest ??
             "The body or the policy was rejected. The cause is named in `field`; `is_retriable` is false because the same body will fail the same way.",
           content: { "application/problem+json": { schema: PROBLEM_SCHEMA } },
         },
@@ -460,7 +472,9 @@ function paidOperation(
           content: { "application/problem+json": { schema: PROBLEM_SCHEMA } },
         },
         "503": {
-          description: "The payment facilitator did not answer in time. Retriable after `retry_after_seconds`.",
+          description:
+            options.unavailable ??
+            "The payment facilitator did not answer in time. Retriable after `retry_after_seconds`.",
           content: { "application/problem+json": { schema: PROBLEM_SCHEMA } },
         },
         "200": {
@@ -648,6 +662,34 @@ const INTEL402_COST_BODY = {
   },
 } as const;
 
+const GLEIF_ENTITY_BODY = {
+  type: "object",
+  required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
+  properties: {
+    query: { type: "string", description: "The name as sent, echoed." },
+    lei: { type: "string", description: "20-character Legal Entity Identifier exactly as GLEIF publishes it." },
+    legalName: { type: "string", description: "GLEIF's legal name for the record, not the query." },
+    jurisdiction: { type: "string", description: "ISO 3166-1/3166-2 jurisdiction code GLEIF reports." },
+    registrationStatus: { type: "string", description: "GLEIF registration status, e.g. ISSUED, LAPSED, RETIRED." },
+    ultimateParent: {
+      type: ["object", "null"],
+      description: "GLEIF's reported ultimate parent, or null when none is published. Never inferred.",
+    },
+    ultimateParentStatus: {
+      type: "string",
+      enum: ["resolved", "reporting_exception", "none_reported", "not_published"],
+    },
+    registration: { type: "object", description: "GLEIF's dated registration fields, as published." },
+    goldenCopyPublishDate: { type: ["string", "null"] },
+    source: { type: "object", description: "Licence (CC0 1.0), licence/rate-limit sentences, URLs and read dates." },
+    fetchedAt: { type: "string", description: "When this host read the record; cached answers can be up to 24h old." },
+    cached: { type: "boolean" },
+    match: { type: "object", description: "Exact normalised legal-name match; never a fuzzy score." },
+    limits: { type: "array", items: { type: "string" } },
+    access: { type: "object", description: "Price paid, network, free-tier state." },
+  },
+} as const;
+
 export const OPENAPI_DOCUMENT = {
   openapi: "3.1.0",
   info: {
@@ -693,13 +735,13 @@ export const OPENAPI_DOCUMENT = {
       get: {
         operationId: "outputSchema",
         summary: "The shape of a paid answer, before you pay for one",
-        description: "`verdict` (the evaluate routes) or `intel402` (the seller, category and cost routes). Each paid challenge names its schema by URL.",
+        description: "`verdict` (the evaluate routes), `intel402` (the seller, category and cost routes) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
         parameters: [
           {
             name: "name",
             in: "path",
             required: true,
-            schema: { type: "string", enum: ["verdict", "intel402"] },
+            schema: { type: "string", enum: ["verdict", "intel402", "gleif-entity"] },
           },
         ],
         responses: {
@@ -754,6 +796,38 @@ export const OPENAPI_DOCUMENT = {
           auths: { type: "array", items: { type: "object" }, description: "Authorisations to evaluate" },
           policy: { type: "object" },
         },
+      },
+    ),
+
+    /* ------------------------------------------------------------------------------------------------------------
+     * GLEIF (#731): a name → LEI, jurisdiction and ultimate-parent lookup. CC0, keyless upstream, cached and
+     * deadline-bounded; a name that does not resolve to exactly one entity is answered before payment, so the
+     * 402 here only ever describes an answer that exists.
+     * --------------------------------------------------------------------------------------------------------- */
+    "/v1/gleif/entity": paidOperation(
+      "Resolve a company name to its legal entity record",
+      "One GLEIF Global LEI Index record for a company legal name: the LEI, the legal name as GLEIF publishes it, " +
+        "the jurisdiction, the registration status, the ultimate parent (or a named reason there is none) and the " +
+        "Golden Copy publish date. Use it when an agent is about to pay a legal entity and needs to know which entity " +
+        "it is dealing with. Do not treat it as proof the entity exists, is solvent, or is the entity you meant. " +
+        "A name that does not resolve to exactly one entity answers 404 not_found or 409 ambiguous with candidates, " +
+        "before payment and at no charge; 503 upstream_unavailable is retriable and invents no LEI.",
+      { type: "object", properties: {} },
+      {
+        method: "get",
+        price: "0.05",
+        badRequest: "`name` is missing or shorter than two characters. `field` names it and `is_retriable` is false.",
+        unavailable: "GLEIF did not answer inside the deadline. Retriable after `retry_after_seconds`; no LEI was invented and nothing was charged.",
+        parameters: [
+          {
+            name: "name",
+            in: "query",
+            required: true,
+            schema: { type: "string" },
+            description: "Company legal name, e.g. Microsoft Corporation. Exact legal-form suffix improves the match.",
+          },
+        ],
+        ok: { description: "The resolved entity with its ultimate parent and CC0 source attribution.", schema: GLEIF_ENTITY_BODY },
       },
     ),
 

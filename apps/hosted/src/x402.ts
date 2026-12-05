@@ -218,6 +218,35 @@ const NZ_ENTITY_OUTPUT_SCHEMA = {
 };
 
 /**
+ * The GLEIF resolver's public shape, published before payment. It carries exactly the fields the
+ * route promises — LEI, legal name, jurisdiction, registration status, ultimate parent — plus the
+ * source object that names the licence, the read date and GLEIF's own fuzzy-match caveat. The
+ * refusal shapes (`not_found`, `ambiguous`, `upstream_unavailable`) are documented in the OpenAPI
+ * operation; none of them is charged.
+ */
+const GLEIF_ENTITY_OUTPUT_SCHEMA = {
+  name: "gleif-entity",
+  type: "object",
+  required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
+  properties: {
+    lei: { type: "string" },
+    legalName: { type: "string" },
+    jurisdiction: { type: "string" },
+    registrationStatus: { type: "string" },
+    ultimateParent: { type: ["object", "null"] },
+    ultimateParentStatus: { type: "string" },
+    registration: { type: "object" },
+    goldenCopyPublishDate: { type: ["string", "null"] },
+    source: { type: "object" },
+    fetchedAt: { type: "string" },
+    cached: { type: "boolean" },
+    match: { type: "object" },
+    limits: { type: "array", items: { type: "string" } },
+    access: { type: "object" },
+  },
+};
+
+/**
  * A GET challenge. `bazaarInfo` above hardcodes `method: "POST"` because every earlier paid route
  * took a JSON body; this one takes `?id=` and must not advertise a body it does not accept.
  */
@@ -240,6 +269,10 @@ function bazaarGetInfo(
 
 const NZ_ENTITY_QUERY = {
   id: { type: "string", description: "13-digit NZBN, e.g. 9429036975273" },
+};
+
+const GLEIF_ENTITY_QUERY = {
+  name: { type: "string", description: "Company legal name, e.g. Microsoft Corporation" },
 };
 
 /**
@@ -368,6 +401,22 @@ export function buildRoutesConfig(cfg: X402Config) {
       description: "One MBIE-derived NZ business entity record",
       mimeType: "application/json",
       extensions: bazaarGetInfo("What is this NZ business?", NZ_ENTITY_QUERY, NZ_ENTITY_OUTPUT_SCHEMA),
+    },
+    /**
+     * The GLEIF name resolver (#731). $0.05 per *resolved* entity, the same price and shape as the
+     * other single-record lookup. `not_found`, `ambiguous` and `upstream_unavailable` are answered
+     * by the pre-payment middleware, so an unpaid request to an unresolvable name gets a named
+     * refusal rather than a 402 for an answer that does not exist.
+     */
+    "GET /v1/gleif/entity": {
+      accepts: [paymentOption(cfg, "$0.05")],
+      description: "Resolve a company name to its LEI, jurisdiction and ultimate parent",
+      mimeType: "application/json",
+      extensions: bazaarGetInfo(
+        "Who is this legal entity?",
+        GLEIF_ENTITY_QUERY,
+        GLEIF_ENTITY_OUTPUT_SCHEMA,
+      ),
     },
     "POST /v1/evaluate_outstanding_auths": {
       accepts: [paymentOption(cfg)],

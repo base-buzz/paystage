@@ -1,0 +1,574 @@
+{
+  "meta": {
+    "goldenCopy": {
+      "publishDate": "2026-12-05T00:00:00Z"
+    },
+    "pagination": {
+      "currentPage": 1,
+      "perPage": 10,
+      "from": 1,
+      "to": 10,
+      "total": 382,
+      "lastPage": 39
+    }
+  },
+  "data": [
+    {
+      "type": "lei-records",
+      "id": "969500WVQ16LAMI5J506",
+      "attributes": {
+        "lei": "969500WVQ16LAMI5J506",
+        "entity": {
+          "legalName": {
+            "name": "APPLE TREE",
+            "language": "fr"
+          },
+          "jurisdiction": "FR"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-11-13T21:01:16Z",
+          "lastUpdateDate": "2026-11-13T23:06:28Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-11-13T10:28:31Z",
+          "managingLou": "969500Q2MA9VBQ8BG884",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000189",
+            "other": null
+          },
+          "validatedAs": "819039744",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/969500WVQ16LAMI5J506/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/969500WVQ16LAMI5J506/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/969500WVQ16LAMI5J506/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/969500WVQ16LAMI5J506/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/969500WVQ16LAMI5J506/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "335800LUOBQQY1UPKZ54",
+      "attributes": {
+        "lei": "335800LUOBQQY1UPKZ54",
+        "entity": {
+          "legalName": {
+            "name": "APPLE IMPRESSION",
+            "language": "en"
+          },
+          "jurisdiction": "IN"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-09-29T11:07:19Z",
+          "lastUpdateDate": "2026-09-29T11:07:19Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-09-28T18:30:00Z",
+          "managingLou": "335800FVH4MOKZS9VH40",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000754",
+            "other": null
+          },
+          "validatedAs": "01ALUPB8144K1ZZ",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/335800LUOBQQY1UPKZ54/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/335800LUOBQQY1UPKZ54/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/335800LUOBQQY1UPKZ54/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/335800LUOBQQY1UPKZ54/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/335800LUOBQQY1UPKZ54/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "6488000AOMRUL4037J06",
+      "attributes": {
+        "lei": "6488000AOMRUL4037J06",
+        "entity": {
+          "legalName": {
+            "name": "APPLE FABRICS",
+            "language": "en"
+          },
+          "jurisdiction": "IN"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-07-28T05:55:19Z",
+          "lastUpdateDate": "2026-07-28T05:55:19Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-07-28T00:00:00Z",
+          "managingLou": "485100001PLJJ09NZT59",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000754",
+            "other": null
+          },
+          "validatedAs": "24ACFFA6449J1Z9",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/6488000AOMRUL4037J06/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/6488000AOMRUL4037J06/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/6488000AOMRUL4037J06/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/6488000AOMRUL4037J06/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/6488000AOMRUL4037J06/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "6488453HW65OH2VUY541",
+      "attributes": {
+        "lei": "6488453HW65OH2VUY541",
+        "entity": {
+          "legalName": {
+            "name": "APPLE DEVELOPERS",
+            "language": "en"
+          },
+          "jurisdiction": "IN"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-06-29T06:37:24Z",
+          "lastUpdateDate": "2026-06-29T08:37:25Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-06-28T22:00:00Z",
+          "managingLou": "485100001PLJJ09NZT59",
+          "corroborationLevel": "PARTIALLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000754",
+            "other": null
+          },
+          "validatedAs": "29AAUFA3337N1ZR",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/6488453HW65OH2VUY541/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/6488453HW65OH2VUY541/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/6488453HW65OH2VUY541/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/6488453HW65OH2VUY541/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/6488453HW65OH2VUY541/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "894500E6VVL42ZCDJD87",
+      "attributes": {
+        "lei": "894500E6VVL42ZCDJD87",
+        "entity": {
+          "legalName": {
+            "name": "APPLE EXPORTS",
+            "language": "en"
+          },
+          "jurisdiction": "IN"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-06-22T13:21:25Z",
+          "lastUpdateDate": "2026-06-22T13:21:26Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-06-22T13:21:26Z",
+          "managingLou": "529900F6BNUR3RJ2WH29",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000754",
+            "other": null
+          },
+          "validatedAs": "37AIXPS0691N1Z4",
+          "otherValidationAuthorities": [
+            {
+              "validatedAt": {
+                "id": "RA001095"
+              },
+              "validatedAs": "AIXPS0691N"
+            }
+          ]
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/894500E6VVL42ZCDJD87/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/894500E6VVL42ZCDJD87/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/894500E6VVL42ZCDJD87/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/894500E6VVL42ZCDJD87/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/894500E6VVL42ZCDJD87/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "335800Z4XIX5FNEE3R18",
+      "attributes": {
+        "lei": "335800Z4XIX5FNEE3R18",
+        "entity": {
+          "legalName": {
+            "name": "APPLE CREATION",
+            "language": "en"
+          },
+          "jurisdiction": "IN"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-05-14T06:34:14Z",
+          "lastUpdateDate": "2026-05-14T06:34:14Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-05-14T06:34:14Z",
+          "managingLou": "335800FVH4MOKZS9VH40",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000754",
+            "other": null
+          },
+          "validatedAs": "24AGJPN9615R1ZL",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/335800Z4XIX5FNEE3R18/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/335800Z4XIX5FNEE3R18/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/335800Z4XIX5FNEE3R18/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/335800Z4XIX5FNEE3R18/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/335800Z4XIX5FNEE3R18/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "969500RDBEVTUKOLE690",
+      "attributes": {
+        "lei": "969500RDBEVTUKOLE690",
+        "entity": {
+          "legalName": {
+            "name": "APPLE 12",
+            "language": "fr"
+          },
+          "jurisdiction": "FR"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-05-06T12:14:16Z",
+          "lastUpdateDate": "2026-05-22T20:13:03Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-05-06T00:21:34Z",
+          "managingLou": "969500Q2MA9VBQ8BG884",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000189",
+            "other": null
+          },
+          "validatedAs": "532672227",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/969500RDBEVTUKOLE690/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/969500RDBEVTUKOLE690/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/969500RDBEVTUKOLE690/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/969500RDBEVTUKOLE690/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/969500RDBEVTUKOLE690/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "64886E905REV38LP9S76",
+      "attributes": {
+        "lei": "64886E905REV38LP9S76",
+        "entity": {
+          "legalName": {
+            "name": "APPLE INN",
+            "language": "en"
+          },
+          "jurisdiction": "IN"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-04-16T06:27:32Z",
+          "lastUpdateDate": "2026-04-16T08:27:34Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-04-15T22:00:00Z",
+          "managingLou": "485100001PLJJ09NZT59",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000754",
+            "other": null
+          },
+          "validatedAs": "08ABYFA5954G1ZT",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/64886E905REV38LP9S76/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/64886E905REV38LP9S76/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/64886E905REV38LP9S76/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/64886E905REV38LP9S76/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/64886E905REV38LP9S76/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "64883QCLZ9F6UR396798",
+      "attributes": {
+        "lei": "64883QCLZ9F6UR396798",
+        "entity": {
+          "legalName": {
+            "name": "APPLE INFRASTRUCTURE",
+            "language": "en"
+          },
+          "jurisdiction": "IN"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-04-01T11:35:38Z",
+          "lastUpdateDate": "2026-04-01T13:36:11Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-03-31T22:00:00Z",
+          "managingLou": "485100001PLJJ09NZT59",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000754",
+            "other": null
+          },
+          "validatedAs": "23ABLFA0630Q1ZE",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/64883QCLZ9F6UR396798/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/64883QCLZ9F6UR396798/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/64883QCLZ9F6UR396798/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/64883QCLZ9F6UR396798/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/64883QCLZ9F6UR396798/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    },
+    {
+      "type": "lei-records",
+      "id": "894500UFNSKEV6422F82",
+      "attributes": {
+        "lei": "894500UFNSKEV6422F82",
+        "entity": {
+          "legalName": {
+            "name": "APPLE ENTERPRISES",
+            "language": "en"
+          },
+          "jurisdiction": "IN"
+        },
+        "registration": {
+          "initialRegistrationDate": "2026-02-27T17:15:53Z",
+          "lastUpdateDate": "2026-02-27T17:15:54Z",
+          "status": "ISSUED",
+          "nextRenewalDate": "2027-02-27T17:15:54Z",
+          "managingLou": "529900F6BNUR3RJ2WH29",
+          "corroborationLevel": "FULLY_CORROBORATED",
+          "validatedAt": {
+            "id": "RA000900",
+            "other": null
+          },
+          "validatedAs": "UDYAM-MH-33-0257235",
+          "otherValidationAuthorities": []
+        }
+      },
+      "relationships": {
+        "managing-lou": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/894500UFNSKEV6422F82/managing-lou"
+          }
+        },
+        "lei-issuer": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/894500UFNSKEV6422F82/lei-issuer"
+          }
+        },
+        "field-modifications": {
+          "links": {
+            "related": "https://api.gleif.org/api/v1/lei-records/894500UFNSKEV6422F82/field-modifications"
+          }
+        },
+        "direct-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/894500UFNSKEV6422F82/direct-parent-reporting-exception"
+          }
+        },
+        "ultimate-parent": {
+          "links": {
+            "reporting-exception": "https://api.gleif.org/api/v1/lei-records/894500UFNSKEV6422F82/ultimate-parent-reporting-exception"
+          }
+        }
+      }
+    }
+  ]
+}

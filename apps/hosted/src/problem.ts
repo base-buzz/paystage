@@ -278,6 +278,78 @@ export const PROBLEMS = {
       fix: "Retry once; if it repeats, the deployment's readiness middleware is misconfigured.",
       ...(instance !== undefined ? { instance } : {}),
     }),
+  /**
+   * The GLEIF name resolver. Each refusal names whether the caller can fix it (`not_found`,
+   * `ambiguous`) or must retry (`upstream_unavailable`). Every one of them is answered before the
+   * payment middleware, so a miss never costs money.
+   */
+  gleifNameRequired: (instance?: string) =>
+    problem({
+      status: 400,
+      code: "gleif_name_required",
+      title: "A company name is required",
+      detail: "This route resolves a company name to an LEI; no `name` query parameter was sent.",
+      retriable: false,
+      field: "name",
+      fix: "Call /v1/gleif/entity?name=<legal name>, e.g. ?name=Microsoft%20Corporation. A legal-form suffix improves the match.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  gleifInvalidName: (detail: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "gleif_invalid_name",
+      title: "That company name cannot be resolved",
+      detail,
+      retriable: false,
+      field: "name",
+      fix: "Send the company's legal name as text, at least two and at most 200 characters after trimming.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  gleifNotFound: (query: string, instance?: string) =>
+    problem({
+      status: 404,
+      code: "not_found",
+      title: "No GLEIF record matched this name",
+      detail: `GLEIF's Global LEI Index returned no record for ${JSON.stringify(query)}. That is a statement about this index on this lookup, not that the entity does not exist.`,
+      retriable: false,
+      field: "name",
+      fix: "Re-send the exact legal name, including its legal-form suffix as the register writes it. Nothing was charged.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  gleifAmbiguous: (query: string, instance?: string) =>
+    problem({
+      status: 409,
+      code: "ambiguous",
+      title: "This name does not resolve to exactly one entity",
+      detail: `GLEIF's search for ${JSON.stringify(query)} matched several or no exact legal names. No entity was chosen; the candidates are in this response.`,
+      retriable: false,
+      field: "name",
+      fix: "Choose one candidate's `legalName` and call again with it in full. This route never picks an entity silently and nothing was charged.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  gleifUpstreamUnavailable: (detail: string, instance?: string) =>
+    problem({
+      status: 503,
+      code: "upstream_unavailable",
+      title: "GLEIF did not answer inside the deadline",
+      detail,
+      retriable: true,
+      retryAfterSeconds: 30,
+      fix: "Retry after the indicated delay. No LEI was invented and nothing was charged; a cached answer may be available on the retry.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  gleifRecordMissing: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "gleif_record_missing",
+      title: "The record was not prepared for this request",
+      detail:
+        "The pre-payment resolver did not attach a record, so the paid handler has nothing to serve. This is a wiring fault, not a failed lookup.",
+      retriable: true,
+      retryAfterSeconds: 5,
+      fix: "Retry once; if it repeats, the deployment's resolver middleware is misconfigured.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
   storageNotConfigured: (instance?: string) =>
     problem({
       status: 503,
