@@ -206,6 +206,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
     "gen-not-live-probe.mjs --check",
     "check-not-live-probe.mjs",
+    /* #796/R138: every never-checked priced host is probed once at its listed path, the three
+       coverage numbers re-derive from the per-host artefact and close to the host count, and the
+       page renders all three rather than one "live" percentage. Static, no network. */
+    "probe-unvisited-hosts.mjs --check",
+    "check-unvisited-probe.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
@@ -692,6 +697,11 @@ try {
        capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
     "gen-not-live-probe.mjs --check",
     "check-not-live-probe.mjs",
+    /* #796/R138: every never-checked priced host is probed once at its listed path, the three
+       coverage numbers re-derive from the per-host artefact and close to the host count, and the
+       page renders all three rather than one "live" percentage. Static, no network. */
+    "probe-unvisited-hosts.mjs --check",
+    "check-unvisited-probe.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may

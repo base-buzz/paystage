@@ -24,6 +24,13 @@ import {
   stalenessCounterSentence,
 } from "@/lib/observatory-freshness";
 import { PricedHostsTable } from "@/components/PricedHostsTable";
+import {
+  UNVISITED_POPULATION,
+  UNVISITED_PROBE,
+  coverageNumbers,
+  reachableToday,
+  unvisitedCoverageSentence,
+} from "@/lib/unvisited-probe";
 
 /** #724: every figure in the unclaimed block is the escheated-property class, not a cheque list. */
 const ESCHEATED = productClass("escheated-property");
@@ -449,6 +456,42 @@ export default function PriceIndexPage() {
           {PROVIDER_PATHS.population.challengeFromHeader} of {PROVIDER_PATHS.population.pricedPaths} prices here were
           read from <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">PAYMENT-REQUIRED</code> rather than the
           body. A capture that read only the body would have called those paths unpriced.
+        </p>
+      </section>
+
+      <section className="mt-12" data-unvisited-coverage>
+        <h2 className="text-xl font-bold tracking-tight text-ink">
+          The unmeasured tail, measured once: three numbers, each with its method and its probe date
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-coverage-sentence>
+          {unvisitedCoverageSentence()} A host is in exactly one bucket, so the three sum to the{" "}
+          {UNVISITED_PROBE.coverage.total.toLocaleString("en-US")} priced hosts that carry a listed path — no host
+          appears twice and none is dropped. The {UNVISITED_POPULATION.probed.toLocaleString("en-US")} hosts that had
+          never been checked were fetched once each at their listed path on {UNVISITED_PROBE.probeDate} (NZDT);
+          {" "}{UNVISITED_PROBE.probeSummary.answered402.toLocaleString("en-US")} answered a 402. A probe that failed
+          keeps its status in the committed artefact and is counted as checked-not-reachable, not silently removed.
+        </p>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+          {coverageNumbers().map((item) => (
+            <div
+              key={item.bucket}
+              data-coverage-bucket={item.bucket}
+              className="rounded border border-ink/10 bg-ink/[0.02] p-4"
+            >
+              <dt className="text-xs uppercase tracking-wide text-ink/50">{item.label}</dt>
+              <dd className="mt-1 text-3xl font-bold tabular-nums text-ink">{number(item.value)}</dd>
+              <dd className="mt-2 text-xs leading-relaxed text-ink/60">{item.method}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-sm leading-relaxed text-ink/70">
+          Reachable today is <strong>{number(reachableToday())}</strong> — priced plus sampled-reachable, a derived
+          sum rather than a fourth bucket. This is not one &quot;alive&quot; percentage: the priced number is a
+          recorded answer, the sampled number is a 402 seen on {UNVISITED_PROBE.probeDate}, and the
+          checked-not-reachable number is every remaining host with its status on file. Of the{" "}
+          {UNVISITED_POPULATION.pricedHosts.toLocaleString("en-US")} priced hosts in the capture,{" "}
+          {UNVISITED_POPULATION.excludedWithoutListedPath.toLocaleString("en-US")} carry no listed path in the provider
+          record, so they are outside this denominator and named here rather than silently dropped.
         </p>
       </section>
 
