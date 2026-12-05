@@ -18,11 +18,19 @@
  * the cap; a 429 is retried after its `Retry-After`, never hammered. This is a maintenance command, not
  * a CI step: CI reads the committed source and never touches the network.
  *
- * Exit 0 wrote the source · 1 a provider detail was malformed · 2 no population / no output.
+ * **#733/R88 — the walk is verified twice.** The list endpoint publishes `total`, so the population is
+ * read through `scripts/lib/verified-pager.mjs`: a short list walk is a `PartialWalkError` naming
+ * `fetched N of M`, and the detail walk asserts its own count against the population it set out to read.
+ * The 2026-12-01 capture recorded 4,948 providers against a reported 5,073 because nothing made that
+ * comparison. `--from-raw` is an offline conversion and skips the list walk, but still asserts that every
+ * population host it set out to convert is in the cache.
+ *
+ * Exit 0 wrote the source · 1 a provider detail was malformed or a walk was short · 2 no population / no output.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertComplete, walkVerifiedPages } from "./lib/verified-pager.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LISTINGS = join(ROOT, "apps/console/src/lib/listings.generated.json");
@@ -55,6 +63,52 @@ if (hosts.length === 0) {
 const population = limit > 0 ? hosts.slice(0, limit) : hosts;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** The list endpoint shares the 120/minute budget with the details, so its pages are paced too. */
+async function listPage(url) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    await sleep(delayMs);
+    const response = await fetch(url, {
+      headers: { "user-agent": "paystage/1.0 (+https://paystage.xyz)" },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers.get("retry-after") ?? "10");
+      await sleep(Math.max(5, retryAfter) * 1000);
+      continue;
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText} for ${url}`);
+    return response.json();
+  }
+  throw new Error(`rate limited after 4 attempts for ${url}`);
+}
+
+/**
+ * #733/R88: read the list's own `total` before trusting the population. A short walk is a named
+ * `PartialWalkError` carrying both numbers — never a quietly smaller population. `--from-raw` is an
+ * offline conversion and skips this network pass; its own count is asserted below.
+ */
+const listWalk = rawPath
+  ? null
+  : await walkVerifiedPages({
+      url: LIST_URL,
+      fetchJson: listPage,
+      pageSize: 100,
+      maxPages: 200,
+      label: "fetch-observatory-endpoints list walk",
+      unit: " providers",
+    });
+if (listWalk) {
+  console.error(`fetch-observatory-endpoints: list walk verified — ${listWalk.rows.length} of ${listWalk.total} providers`);
+}
+/** A listing host the live list no longer carries is still asked for: its 404 is recorded, never dropped. */
+const liveHosts = listWalk ? new Set(listWalk.rows.map((provider) => String(provider?.host ?? "").toLowerCase())) : null;
+const missingFromLive = liveHosts ? population.filter((host) => !liveHosts.has(host.toLowerCase())) : [];
+if (missingFromLive.length > 0) {
+  console.error(
+    `fetch-observatory-endpoints: ${missingFromLive.length} committed listing host(s) are not in the live list; each will be recorded as unresolved`,
+  );
+}
 
 /** The compact record: cheapest-priced endpoints only, plus every distinct price for re-derivation. */
 function compact(host, detail) {
@@ -92,7 +146,11 @@ function fromRaw(path) {
   const providers = [];
   for (const host of population) {
     const detail = records[host];
-    if (!detail) continue;
+    if (!detail) {
+      // A dropped host is a short conversion wearing a full count; record the miss instead of `continue`.
+      providers.push({ host, error: "not in raw cache", pricesMicroUsd: [], endpoints: [] });
+      continue;
+    }
     if (detail.error) {
       providers.push({ host, error: String(detail.error), pricesMicroUsd: [], endpoints: [] });
       continue;
@@ -130,6 +188,10 @@ const body = {
     /** The provider capture the population and prices belong to — the listings snapshot's own date. */
     capturedOn: "2026-12-01",
     detailReadOn: new Date().toISOString().slice(0, 10),
+    /** #733/R88: the list walk the population was checked against, including the shortfall it would have named. */
+    listTotal: listWalk?.total ?? null,
+    listFetched: listWalk?.rows.length ?? null,
+    listingHostsNotInLiveList: missingFromLive.length,
     note:
       "One record per observatory provider, from the observatory's per-provider detail. Each record keeps only the cheapest-priced endpoints (up to 8 ties) and every distinct quoted price, so the minimum is re-derivable from the committed bytes. A provider whose detail 404s or has no priced endpoint is recorded with an error and makes no price claim.",
   },
@@ -152,6 +214,19 @@ if (rawPath) {
   }
   if (cachePath) writeFileSync(cachePath, JSON.stringify(cacheOut));
 }
+
+/**
+ * #733/R88: the population is the total this walk set out to read, and every host is recorded — a
+ * detail that failed is an unresolved row, not a missing one. If the count and the population ever
+ * disagree, this exits with both numbers rather than writing a source that is quietly short.
+ */
+assertComplete({
+  fetched: body.providers.length,
+  total: population.length,
+  label: "fetch-observatory-endpoints detail walk",
+  unit: " providers",
+  source: LIST_URL,
+});
 
 const priced = body.providers.filter((p) => p.endpoints.length > 0).length;
 if (priced === 0) {

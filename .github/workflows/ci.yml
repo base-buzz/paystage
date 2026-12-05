@@ -110,6 +110,9 @@ jobs:
       # #312: what an agent does after the verdict, classified from the stored transcript. The fixtures pin
       # the five outcomes and keep an unexpected verdict out of them.
       - run: node --test scripts/agent-outcome.test.mjs
+      # #733: one verified pager for every API walk that publishes a `total`. An exact fit passes, a short
+      # walk fails naming both counts (fetched 4,948 of 5,073), and a walk past the page cap fails. Offline.
+      - run: node --test scripts/verified-pager.test.mjs
       # #490: the pricing page's incoming-payment counts must be the committed classifier snapshot, and every
       # transfer in it must be classified against the published ours-list. No network: the snapshot is committed.
       - run: node scripts/check-payments-incoming.mjs
