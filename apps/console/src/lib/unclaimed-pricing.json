@@ -1,0 +1,35 @@
+{
+  "$comment": "Inputs behind /unclaimed (#699), and nothing else. Every dollar figure on that page is computed from these values by unclaimed-pricing.ts — none is stored — so a change here moves the page, the test and the guard together. The two assumptions are labelled assumptions because they are: no measurement in this repo confirms either.",
+  "price": {
+    "currency": "USD",
+    "lowCents": 10,
+    "highCents": 25,
+    "unit": "query",
+    "status": "set, not yet charged",
+    "note": "The band is a published price for a surface that answers 402 when it is live. It is not a fee anyone has paid."
+  },
+  "feeCap": {
+    "statute": "Florida Statutes § 717.135(2)(j)",
+    "edition": "The 2026 Florida Statutes",
+    "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0717/Sections/0717.135.html",
+    "readOn": "2026-12-05",
+    "percent": 30,
+    "role": "claimant representative",
+    "quote": "The total fees and costs, or the total discount in the case of a purchase agreement, which may not exceed 30 percent of the claimed amount.",
+    "afterApprovalQuote": "Fees and costs may be owed or paid to, or received by, a claimant representative only after a filed claim has been approved and if the claimant representative used an agreement authorized by this section."
+  },
+  "assumptions": {
+    "recoveryUsd": {
+      "low": 500,
+      "high": 2000,
+      "status": "assumption",
+      "basis": "A working range for the amount one unclaimed-property account recovers. No claims-distribution source has been read for it, so it is an assumption and the page says so."
+    },
+    "hitRate": {
+      "lowPercent": 1,
+      "highPercent": 5,
+      "status": "assumption",
+      "basis": "The share of screened names that turn out to have property. It is assumed, not measured. Backlog row #700 asked for it and found no state's live search drivable; row #704 is the pending offline measurement — 1,000 neutral names matched against a state's owner-level bulk file, reported with a 95% interval and amount bands. Until #704 runs, this band rests on this assumption."
+    }
+  }
+}

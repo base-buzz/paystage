@@ -135,6 +135,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-doc-links.mjs",
     "check-count-claims.mjs",
     "check-claims.mjs",
+    /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
+       type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
+       called measured. Static, no network. */
+    "check-unclaimed-pricing.mjs",
     "gen-glossary.mjs --check",
     "check-provenance-wording.mjs",
     "check-provenance-table.mjs",
@@ -494,6 +498,10 @@ try {
     // Also enforces docs/state/measurements.json (#388): a registry entry past refresh_days, or a number a page
     // renders with no entry, is red here — the registry is committed, so this works in a clean checkout.
     "check-claims.mjs",
+    /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
+       type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
+       called measured. Static, no network. */
+    "check-unclaimed-pricing.mjs",
     "check-client-manifests.mjs",
     "check-agent-tool-parity.mjs --live",
     "gen-lists-manifest.mjs --check",

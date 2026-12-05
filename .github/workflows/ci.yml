@@ -35,6 +35,9 @@ jobs:
       # Every shipped policy example must parse with the product's own validator (#406 A6).
       - run: node scripts/check-examples.mjs
       - run: node scripts/check-claims.mjs
+      # #699: /unclaimed's per-query band, its statute quote and its read date, the two labelled assumptions, and the
+      # wiring that makes the page reachable. Static: no network.
+      - run: node scripts/check-unclaimed-pricing.mjs
       - run: node scripts/check-client-manifests.mjs
       - run: node scripts/check-published-links.mjs
       # Publish lists are hand-written in three places; a package missing from one is never released and
