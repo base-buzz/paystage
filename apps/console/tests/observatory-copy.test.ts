@@ -37,7 +37,14 @@ describe("the observatory copy guard catches the defect (#776)", () => {
   it("allows the same claims once they carry the record date or our own probe", () => {
     expect(findUnsafeSentences("3,545 priced hosts are live at the 2026-11-20 check and 438 are not live.")).toEqual([]);
     expect(findUnsafeSentences("Our own probe on 2026-12-05 re-checked 98 not-live hosts.")).toEqual([]);
+    /** #778/R127: a path probe is our own evidence, so the sentence does not need the frozen record date. */
+    expect(findUnsafeSentences("Liveness here is the listed path answering (79 live, 0 stale path, 2 dead host), never the root returning 200.")).toEqual([]);
     expect(findUnsafeSentences("The price is dated by its capture (2026-11-30), not by the row's checkedAt.")).toEqual([]);
+  });
+
+  it("still fails a live claim that names a path but does not say it answered", () => {
+    const problems = findUnsafeSentences("The priced hosts are live and their paths are listed.");
+    expect(problems.map((problem) => problem.rule).join(" ")).toMatch(/live flag/);
   });
 
   it("does not flag the generic word live", () => {

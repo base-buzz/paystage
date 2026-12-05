@@ -9,7 +9,8 @@
  *
  * The rules are deliberately textual and narrow: `live` is checked only when the sentence also
  * names the thing it is a claim about (host, seller, price, observatory, flag), so "live feed" and
- * "live, paid per call" do not trip it.
+ * "live, paid per call" do not trip it. #778/R127 adds the second acceptable evidence for liveness:
+ * a listed path answering, which is our own probe and does not need the frozen record date.
  */
 
 export const RECORD_DATE = "2026-11-20";
@@ -19,7 +20,12 @@ const CLAIM_SUBJECT = /\b(?:host|hosts|seller|sellers|price|prices|observatory|f
 const PRICE_WORD = /\b(?:price|prices|median|p50|p90|cheapestusd)\b/i;
 const DATE_WORD = /\b(?:date|dated|dates|stamp|stamped|as of)\b/i;
 const NEGATION = /\b(?:not|never|cannot|can't|rather than|instead of)\b/i;
-const DATED = new RegExp(`${RECORD_DATE}|${PROBE_DATE}|probe|re-prob|our own|page-derived|path answered`, "i");
+/**
+ * #778/R127: liveness can also be our own **path** probe, so the sentence says the listed path answered
+ * rather than naming the frozen 2026-11-20 date. The wording is the evidence: "path answering" is a probe
+ * we ran, while a bare "hosts are live" still has none.
+ */
+const DATED = new RegExp(`${RECORD_DATE}|${PROBE_DATE}|probe|re-prob|our own|page-derived|path answer(?:ing|ed)`, "i");
 
 /** Split rendered or source copy into sentence-sized pieces. */
 export function sentencesOf(text: string): string[] {
