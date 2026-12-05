@@ -59,6 +59,22 @@ res.headers.get("x-paystage-verdict"); // "pay" | "review" | "do_not_pay"
 A refusal returns the server's real challenge, not a manufactured error, so the caller can
 log what was actually asked for.
 
+## Requirement-relative, not policy-relative
+
+A policy answers a **weaker** question than the one that matters at signing time. "Is this payee
+on my allow-list, and is this amount under my cap?" can be true of a signature that does not agree
+with the requirement being asked for at all: a different allow-listed payee, a settlement proxy the
+challenge never named, an amount under the cap but not the quoted price. Agreeing with a weaker
+requirement is not agreeing with the requirement.
+
+So `evaluateBeforeCreation` compares the facts a signature commits to — `witness.to`, `spender`,
+`permitted.amount` on the Permit2 path; `to`/`value` on EIP-3009 — against the requirement the
+challenge names, and refuses with the field in the reason (`paystage_requirement_mismatch:
+witness.to …`) rather than a bare "invalid signature". The cryptography may be perfect; the
+authority is still wrong. Three fixtures pin this in `tests/requirement-relative.test.ts`: each
+signature is valid per `viem`'s `verifyTypedData` and agrees with a weaker requirement, and each is
+refused.
+
 ## Why not just `maxValue`
 
 `maxValue` in `x402-fetch` is one number. A spend policy is not one number: it is who may
