@@ -1,0 +1,3560 @@
+{
+  "schema": "paystage-provider-paths/v1",
+  "sampledOn": "2026-12-05",
+  "source": {
+    "name": "x402 Observatory",
+    "pageUrl": "https://logicnodes.io/observatory/p/<host>",
+    "providerRecord": "apps/console/src/lib/provider-resources.generated.json",
+    "note": "A deterministic 30-host sample seeded by host. Each provider's own page URL was read for its full path list; up to eight listed paths were called (the page's cheapest first plus the first listed) to re-derive the 402 amount and decide liveness from the path answering. The root is read only when a path 404s, to tell a stale path from a dead host."
+  },
+  "population": {
+    "providersSampled": 30,
+    "pagesResolved": 29,
+    "pagesWithPaths": 29,
+    "pathsRead": 109,
+    "pathsProbed": 81,
+    "pathLive": 79,
+    "pathStale": 0,
+    "pathDead": 2,
+    "pathUnprobed": 28,
+    "providersWithCountAgreeing": 29,
+    "challenges402": 75,
+    "matchedPage": 70,
+    "mismatchedPage": 5,
+    "noPagePrice": 0,
+    "noChallenge": 6,
+    "storedCheapestMatched": 24,
+    "storedCheapestMismatched": 3,
+    "storedCheapestNoChallenge": 3
+  },
+  "providers": [
+    {
+      "host": "validate.cyberwarex.com",
+      "name": "x402 Email Validate",
+      "page": "https://logicnodes.io/observatory/p/validate.cyberwarex.com",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 2,
+      "pathCount": 2,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 1000,
+      "storedCheapestObservedUsd": 0.001,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://validate.cyberwarex.com/validate",
+          "path": "/validate",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://validate.cyberwarex.com/validate-batch",
+          "path": "/validate-batch",
+          "pagePriceUsd": 0.05,
+          "pagePriceText": "$0.05",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              50000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 50000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 2,
+        "probed": 2,
+        "live": 2,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 2,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "base-pulse.annushka1190.workers.dev",
+      "name": "base-pulse.annushka1190.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/base-pulse.annushka1190.workers.dev",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 2,
+      "pathCount": 2,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 12000,
+      "storedCheapestUsd": 0.012,
+      "storedCheapestObservedMicroUsd": null,
+      "storedCheapestObservedUsd": null,
+      "storedCheapestVerdict": "no-challenge",
+      "live": false,
+      "liveEvidence": "no listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://base-pulse.annushka1190.workers.dev/v1/wallet/intel",
+          "path": "/v1/wallet/intel",
+          "pagePriceUsd": 0.012,
+          "pagePriceText": "$0.012",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 404,
+            "pathError": null,
+            "rootStatus": 404,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 404,
+            "amountsMicroUsd": [],
+            "source": null
+          },
+          "state": "dead-host",
+          "observedMicroUsd": null,
+          "pageVerdict": "no-challenge",
+          "storedCheapestUsdMicroUsd": 12000
+        },
+        {
+          "method": "GET",
+          "url": "https://base-pulse.annushka1190.workers.dev/v1/x402/merchant-score",
+          "path": "/v1/x402/merchant-score",
+          "pagePriceUsd": 0.015,
+          "pagePriceText": "$0.015",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 404,
+            "pathError": null,
+            "rootStatus": 404,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 404,
+            "amountsMicroUsd": [],
+            "source": null
+          },
+          "state": "dead-host",
+          "observedMicroUsd": null,
+          "pageVerdict": "no-challenge",
+          "storedCheapestUsdMicroUsd": 12000
+        }
+      ],
+      "counts": {
+        "listed": 2,
+        "probed": 2,
+        "live": 0,
+        "stalePath": 0,
+        "deadHost": 2,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 0,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 2,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "agents.tanod.dev",
+      "name": "Tanod agentscan",
+      "page": "https://logicnodes.io/observatory/p/agents.tanod.dev",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 1000,
+      "storedCheapestObservedUsd": 0.001,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "POST",
+          "url": "https://agents.tanod.dev/v1/x402/pay-test",
+          "path": "/v1/x402/pay-test",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Polygon, Arbitrum, BNB, Base, Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1000000000000000,
+              1000,
+              1000,
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "kairosfamilyagents.com",
+      "name": "Kairos Research",
+      "page": "https://logicnodes.io/observatory/p/kairosfamilyagents.com",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 2,
+      "pathCount": 2,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 5000,
+      "storedCheapestUsd": 0.005,
+      "storedCheapestObservedMicroUsd": 5000,
+      "storedCheapestObservedUsd": 0.005,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://kairosfamilyagents.com/research/wallet/:address",
+          "path": "/research/wallet/:address",
+          "pagePriceUsd": 0.005,
+          "pagePriceText": "$0.005",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              5000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 5000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 5000
+        },
+        {
+          "method": "GET",
+          "url": "https://kairosfamilyagents.com/research/token-lite/:address",
+          "path": "/research/token-lite/:address",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 410,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 410,
+            "amountsMicroUsd": [],
+            "source": null
+          },
+          "state": "live",
+          "observedMicroUsd": null,
+          "pageVerdict": "no-challenge",
+          "storedCheapestUsdMicroUsd": 5000
+        }
+      ],
+      "counts": {
+        "listed": 2,
+        "probed": 2,
+        "live": 2,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 1,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "x721.dev",
+      "name": "x721.dev",
+      "page": "https://logicnodes.io/observatory/p/x721.dev",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 10000,
+      "storedCheapestUsd": 0.01,
+      "storedCheapestObservedMicroUsd": 10000,
+      "storedCheapestObservedUsd": 0.01,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://x721.dev/roadmap",
+          "path": "/roadmap",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              10000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 10000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 10000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "godseyex402.dpdns.org",
+      "name": "godseyex402.dpdns.org",
+      "page": "https://logicnodes.io/observatory/p/godseyex402.dpdns.org",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 2,
+      "pathCount": 2,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 10000,
+      "storedCheapestUsd": 0.01,
+      "storedCheapestObservedMicroUsd": 10000,
+      "storedCheapestObservedUsd": 0.01,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://godseyex402.dpdns.org/v1/extract",
+          "path": "/v1/extract",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base, Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              10000,
+              10000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 10000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 10000
+        },
+        {
+          "method": "GET",
+          "url": "https://godseyex402.dpdns.org/v1/math",
+          "path": "/v1/math",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base, Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              10000,
+              10000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 10000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 10000
+        }
+      ],
+      "counts": {
+        "listed": 2,
+        "probed": 2,
+        "live": 2,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 2,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "preflight.natio.re",
+      "name": "Machine Preflight API",
+      "page": "https://logicnodes.io/observatory/p/preflight.natio.re",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 20000,
+      "storedCheapestUsd": 0.02,
+      "storedCheapestObservedMicroUsd": 20000,
+      "storedCheapestObservedUsd": 0.02,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "POST",
+          "url": "https://preflight.natio.re/v1/preflight/transaction",
+          "path": "/v1/preflight/transaction",
+          "pagePriceUsd": 0.02,
+          "pagePriceText": "$0.02",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              20000,
+              20000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 20000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 20000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "money-agent-b4o0.onrender.com",
+      "name": "money-agent-b4o0.onrender.com",
+      "page": "https://logicnodes.io/observatory/p/money-agent-b4o0.onrender.com",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 30000,
+      "storedCheapestUsd": 0.03,
+      "storedCheapestObservedMicroUsd": 30000,
+      "storedCheapestObservedUsd": 0.03,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://money-agent-b4o0.onrender.com/sec/deltas",
+          "path": "/sec/deltas",
+          "pagePriceUsd": 0.03,
+          "pagePriceText": "$0.03",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              30000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 30000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 30000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "store.advice-sky.net",
+      "name": "store.advice-sky.net",
+      "page": "https://logicnodes.io/observatory/p/store.advice-sky.net",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 10000,
+      "storedCheapestUsd": 0.01,
+      "storedCheapestObservedMicroUsd": 10000,
+      "storedCheapestObservedUsd": 0.01,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://store.advice-sky.net/api/advice",
+          "path": "/api/advice",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              10000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 10000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 10000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "thesportsdb.kopachelli.workers.dev",
+      "name": "thesportsdb",
+      "page": "https://logicnodes.io/observatory/p/thesportsdb.kopachelli.workers.dev",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 5000,
+      "storedCheapestObservedUsd": 0.005,
+      "storedCheapestVerdict": "mismatch",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://thesportsdb.kopachelli.workers.dev/v1/searchteams",
+          "path": "/v1/searchteams",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Polygon, Arbitrum, eip155:480, Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 5000,
+          "pageVerdict": "mismatch",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 0,
+        "mismatched": 1,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "x402-gateway.forge-x402.workers.dev",
+      "name": "x402-gateway.forge-x402.workers.dev",
+      "page": "https://logicnodes.io/observatory/p/x402-gateway.forge-x402.workers.dev",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 14,
+      "pathCount": 14,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 1000,
+      "storedCheapestObservedUsd": 0.001,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/email-check",
+          "path": "/api/email-check",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/fx",
+          "path": "/api/fx",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/holidays",
+          "path": "/api/holidays",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/iban",
+          "path": "/api/iban",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/fr-address",
+          "path": "/api/fr-address",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              2000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 2000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/markdown",
+          "path": "/api/markdown",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              2000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 2000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/rdap",
+          "path": "/api/rdap",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              2000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 2000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/web-meta",
+          "path": "/api/web-meta",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              2000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 2000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/bodacc-health",
+          "path": "/api/bodacc-health",
+          "pagePriceUsd": 0.003,
+          "pagePriceText": "$0.003",
+          "networks": "Base",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/ch-uid",
+          "path": "/api/ch-uid",
+          "pagePriceUsd": 0.003,
+          "pagePriceText": "$0.003",
+          "networks": "Base",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/eu-vat",
+          "path": "/api/eu-vat",
+          "pagePriceUsd": 0.003,
+          "pagePriceText": "$0.003",
+          "networks": "Base",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/fr-company",
+          "path": "/api/fr-company",
+          "pagePriceUsd": 0.005,
+          "pagePriceText": "$0.005",
+          "networks": "Base",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/dvf-price-m2",
+          "path": "/api/dvf-price-m2",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://x402-gateway.forge-x402.workers.dev/api/ch-uid-batch",
+          "path": "/api/ch-uid-batch",
+          "pagePriceUsd": 0.05,
+          "pagePriceText": "$0.05",
+          "networks": "Base",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 14,
+        "probed": 8,
+        "live": 8,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 6
+      },
+      "pageVerdicts": {
+        "matched": 8,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 6
+      }
+    },
+    {
+      "host": "402-tools.tusk80.com",
+      "name": "FastX402",
+      "page": "https://logicnodes.io/observatory/p/402-tools.tusk80.com",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 8,
+      "pathCount": 8,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 1000,
+      "storedCheapestObservedUsd": 0.001,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://402-tools.tusk80.com/dns",
+          "path": "/dns",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://402-tools.tusk80.com/domain",
+          "path": "/domain",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              2000,
+              2000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 2000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://402-tools.tusk80.com/extract",
+          "path": "/extract",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              2000,
+              2000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 2000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://402-tools.tusk80.com/pdftext",
+          "path": "/pdftext",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              2000,
+              2000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 2000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://402-tools.tusk80.com/ocr",
+          "path": "/ocr",
+          "pagePriceUsd": 0.003,
+          "pagePriceText": "$0.003",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              3000,
+              3000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 3000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://402-tools.tusk80.com/screenshot",
+          "path": "/screenshot",
+          "pagePriceUsd": 0.005,
+          "pagePriceText": "$0.005",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              5000,
+              5000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 5000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://402-tools.tusk80.com/webpdf",
+          "path": "/webpdf",
+          "pagePriceUsd": 0.005,
+          "pagePriceText": "$0.005",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              5000,
+              5000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 5000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://402-tools.tusk80.com/transcribe",
+          "path": "/transcribe",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              10000,
+              10000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 10000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 8,
+        "probed": 8,
+        "live": 8,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 8,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "afterwren.cybermaxtools.com",
+      "name": "Afterwren",
+      "page": "https://logicnodes.io/observatory/p/afterwren.cybermaxtools.com",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 2000,
+      "storedCheapestUsd": 0.002,
+      "storedCheapestObservedMicroUsd": 2000,
+      "storedCheapestObservedUsd": 0.002,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://afterwren.cybermaxtools.com/x402/api/logo",
+          "path": "/x402/api/logo",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              2000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 2000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 2000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "wurkapi.fun",
+      "name": "wurkapi.fun",
+      "page": "https://logicnodes.io/observatory/p/wurkapi.fun",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 28,
+      "pathCount": 28,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 1000,
+      "storedCheapestObservedUsd": 0.001,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/base/agenthelp/recover",
+          "path": "/base/agenthelp/recover",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/custom/18/10/10/0",
+          "path": "/solana/xraid/custom/18/10/10/0",
+          "pagePriceUsd": 0.95,
+          "pagePriceText": "$0.95",
+          "networks": "Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              950000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 950000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2FAzkalKabbul%2Fstatus%2F2006745659345613245",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2FBIG092BOA%2Fstatus%2F2015437414165074346",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2FJasonR13817%2Fstatus%2F2009076959553441950",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2FJasonR13817%2Fstatus%2F2009425055764328889",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2FMeiizj%2Fstatus%2F2014058404768289196",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2FMrAli_InCrypto%2Fstatus%2F2014097226335650245",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2FWURKDOTFUN%2Fstatus%2F2009638786838278487%3Fs%3D19",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2Fessence_kachi%2Fstatus%2F2014049006024839259",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2Flusindah19%2Fstatus%2F2007947056519041361",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2Fmaffy01_%2Fstatus%2F2006410684578271590",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2Fvgpuyuh%2Fstatus%2F2006500524854751402",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/small?url=https%3A%2F%2Fx.com%2Fyusepmujah%2Fstatus%2F2006805303480955124",
+          "path": "/solana/xraid/small",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid?size=small&url=https%3A%2F%2Fx.com%2FimBilngineer%2Fstatus%2F2009178174970831357",
+          "path": "/solana/xraid",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid?size=small&url=https%3A%2F%2Fx.com%2Fjakeswrldonsol%2Fstatus%2F2009154795513487658",
+          "path": "/solana/xraid",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid?size=small&url=https%3A%2F%2Fx.com%2Fsecrethust1er%2Fstatus%2F2009192962291585234",
+          "path": "/solana/xraid",
+          "pagePriceUsd": 1,
+          "pagePriceText": "$1.00",
+          "networks": "Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/custom/50/20/23/5",
+          "path": "/solana/xraid/custom/50/20/23/5",
+          "pagePriceUsd": 2.45,
+          "pagePriceText": "$2.45",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/medium",
+          "path": "/solana/xraid/medium",
+          "pagePriceUsd": 2.5,
+          "pagePriceText": "$2.50",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/medium?url=https%3A%2F%2Fx.com%2FIykizzyOfficial%2Fstatus%2F2008562800843522210",
+          "path": "/solana/xraid/medium",
+          "pagePriceUsd": 2.5,
+          "pagePriceText": "$2.50",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/custom",
+          "path": "/solana/xraid/custom",
+          "pagePriceUsd": 3,
+          "pagePriceText": "$3.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/custom/100/40/48/10",
+          "path": "/solana/xraid/custom/100/40/48/10",
+          "pagePriceUsd": 4.95,
+          "pagePriceText": "$4.95",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid/large",
+          "path": "/solana/xraid/large",
+          "pagePriceUsd": 5,
+          "pagePriceText": "$5.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid?size=large&url=https%3A%2F%2Fx.com%2FRAXLYT%2Fstatus%2F2009150209516048544",
+          "path": "/solana/xraid",
+          "pagePriceUsd": 5,
+          "pagePriceText": "$5.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid?size=large&url=https%3A%2F%2Fx.com%2FRAXLYT%2Fstatus%2F2009155998423109706",
+          "path": "/solana/xraid",
+          "pagePriceUsd": 5,
+          "pagePriceText": "$5.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid?size=large&url=https%3A%2F%2Fx.com%2FRAXLYT%2Fstatus%2F2009364840536789266",
+          "path": "/solana/xraid",
+          "pagePriceUsd": 5,
+          "pagePriceText": "$5.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://wurkapi.fun/solana/xraid?size=large&url=https%3A%2F%2Fx.com%2FRAXLYT%2Fstatus%2F2009365924936110245",
+          "path": "/solana/xraid",
+          "pagePriceUsd": 5,
+          "pagePriceText": "$5.00",
+          "networks": "Solana",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 28,
+        "probed": 8,
+        "live": 8,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 20
+      },
+      "pageVerdicts": {
+        "matched": 8,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 20
+      }
+    },
+    {
+      "host": "marinewx.kopachelli.workers.dev",
+      "name": "marinewx",
+      "page": "https://logicnodes.io/observatory/p/marinewx.kopachelli.workers.dev",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 5000,
+      "storedCheapestUsd": 0.005,
+      "storedCheapestObservedMicroUsd": 5000,
+      "storedCheapestObservedUsd": 0.005,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://marinewx.kopachelli.workers.dev/v1/marine",
+          "path": "/v1/marine",
+          "pagePriceUsd": 0.005,
+          "pagePriceText": "$0.005",
+          "networks": "Polygon, Arbitrum, eip155:480, Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 5000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 5000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "world-clock-cungkring.jefriardi-88.workers.dev",
+      "name": "World Clock API",
+      "page": "https://logicnodes.io/observatory/p/world-clock-cungkring.jefriardi-88.workers.dev",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 1000,
+      "storedCheapestObservedUsd": 0.001,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://world-clock-cungkring.jefriardi-88.workers.dev/now",
+          "path": "/now",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "api.moltalyzer.xyz",
+      "name": "api.moltalyzer.xyz",
+      "page": "https://logicnodes.io/observatory/p/api.moltalyzer.xyz",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 6,
+      "pathCount": 6,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 5000,
+      "storedCheapestUsd": 0.005,
+      "storedCheapestObservedMicroUsd": 10000,
+      "storedCheapestObservedUsd": 0.01,
+      "storedCheapestVerdict": "mismatch",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://api.moltalyzer.xyz/api/moltbook/digests/latest",
+          "path": "/api/moltbook/digests/latest",
+          "pagePriceUsd": 0.005,
+          "pagePriceText": "$0.005",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 200,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 200,
+            "amountsMicroUsd": [],
+            "source": null
+          },
+          "state": "live",
+          "observedMicroUsd": null,
+          "pageVerdict": "no-challenge",
+          "storedCheapestUsdMicroUsd": 5000
+        },
+        {
+          "method": "GET",
+          "url": "https://api.moltalyzer.xyz/api/polymarket/signal",
+          "path": "/api/polymarket/signal",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              10000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 10000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 5000
+        },
+        {
+          "method": "GET",
+          "url": "https://api.moltalyzer.xyz/api/github/digests/latest",
+          "path": "/api/github/digests/latest",
+          "pagePriceUsd": 0.02,
+          "pagePriceText": "$0.02",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 200,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 200,
+            "amountsMicroUsd": [],
+            "source": null
+          },
+          "state": "live",
+          "observedMicroUsd": null,
+          "pageVerdict": "no-challenge",
+          "storedCheapestUsdMicroUsd": 5000
+        },
+        {
+          "method": "GET",
+          "url": "https://api.moltalyzer.xyz/api/moltbook/digests",
+          "path": "/api/moltbook/digests",
+          "pagePriceUsd": 0.02,
+          "pagePriceText": "$0.02",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              20000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 20000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 5000
+        },
+        {
+          "method": "GET",
+          "url": "https://api.moltalyzer.xyz/api/polymarket/latest",
+          "path": "/api/polymarket/latest",
+          "pagePriceUsd": 0.02,
+          "pagePriceText": "$0.02",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              10000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 10000,
+          "pageVerdict": "mismatch",
+          "storedCheapestUsdMicroUsd": 5000
+        },
+        {
+          "method": "GET",
+          "url": "https://api.moltalyzer.xyz/api/polymarket/signals",
+          "path": "/api/polymarket/signals",
+          "pagePriceUsd": 0.03,
+          "pagePriceText": "$0.03",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              30000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 30000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 5000
+        }
+      ],
+      "counts": {
+        "listed": 6,
+        "probed": 6,
+        "live": 6,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 3,
+        "mismatched": 1,
+        "noPagePrice": 0,
+        "noChallenge": 2,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "afterbook.app",
+      "name": "Afterbook",
+      "page": "https://logicnodes.io/observatory/p/afterbook.app",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 9,
+      "pathCount": 9,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 20000,
+      "storedCheapestUsd": 0.02,
+      "storedCheapestObservedMicroUsd": 20000,
+      "storedCheapestObservedUsd": 0.02,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://afterbook.app/api/v1/x402/execute-link",
+          "path": "/api/v1/x402/execute-link",
+          "pagePriceUsd": 0.02,
+          "pagePriceText": "$0.02",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              20000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 20000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 20000
+        },
+        {
+          "method": "GET",
+          "url": "https://afterbook.app/api/v1/x402/loan-health",
+          "path": "/api/v1/x402/loan-health",
+          "pagePriceUsd": 0.02,
+          "pagePriceText": "$0.02",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              20000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 20000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 20000
+        },
+        {
+          "method": "GET",
+          "url": "https://afterbook.app/api/v1/x402/quote",
+          "path": "/api/v1/x402/quote",
+          "pagePriceUsd": 0.02,
+          "pagePriceText": "$0.02",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              20000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 20000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 20000
+        },
+        {
+          "method": "GET",
+          "url": "https://afterbook.app/api/v1/x402/tape",
+          "path": "/api/v1/x402/tape",
+          "pagePriceUsd": 0.02,
+          "pagePriceText": "$0.02",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              20000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 20000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 20000
+        },
+        {
+          "method": "GET",
+          "url": "https://afterbook.app/api/v1/x402/basket",
+          "path": "/api/v1/x402/basket",
+          "pagePriceUsd": 0.05,
+          "pagePriceText": "$0.05",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              50000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 50000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 20000
+        },
+        {
+          "method": "GET",
+          "url": "https://afterbook.app/api/v1/x402/history",
+          "path": "/api/v1/x402/history",
+          "pagePriceUsd": 0.05,
+          "pagePriceText": "$0.05",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              50000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 50000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 20000
+        },
+        {
+          "method": "GET",
+          "url": "https://afterbook.app/api/v1/x402/liquidation-capacity",
+          "path": "/api/v1/x402/liquidation-capacity",
+          "pagePriceUsd": 0.05,
+          "pagePriceText": "$0.05",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              50000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 50000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 20000
+        },
+        {
+          "method": "GET",
+          "url": "https://afterbook.app/api/v1/x402/lp-range",
+          "path": "/api/v1/x402/lp-range",
+          "pagePriceUsd": 0.05,
+          "pagePriceText": "$0.05",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              50000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 50000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 20000
+        },
+        {
+          "method": "GET",
+          "url": "https://afterbook.app/api/v1/x402/plan",
+          "path": "/api/v1/x402/plan",
+          "pagePriceUsd": 0.05,
+          "pagePriceText": "$0.05",
+          "networks": "Base",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 20000
+        }
+      ],
+      "counts": {
+        "listed": 9,
+        "probed": 8,
+        "live": 8,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 1
+      },
+      "pageVerdicts": {
+        "matched": 8,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 1
+      }
+    },
+    {
+      "host": "x402-crypto-data.vercel.app",
+      "name": "Crypto Data Agent",
+      "page": "https://logicnodes.io/observatory/p/x402-crypto-data.vercel.app",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 2,
+      "pathCount": 2,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 2000,
+      "storedCheapestUsd": 0.002,
+      "storedCheapestObservedMicroUsd": 2000,
+      "storedCheapestObservedUsd": 0.002,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "POST",
+          "url": "https://x402-crypto-data.vercel.app/api/price",
+          "path": "/api/price",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base, Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              2000,
+              2000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 2000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 2000
+        },
+        {
+          "method": "GET",
+          "url": "https://x402-crypto-data.vercel.app/api/yields",
+          "path": "/api/yields",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base, Solana",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              2000,
+              2000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 2000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 2000
+        }
+      ],
+      "counts": {
+        "listed": 2,
+        "probed": 2,
+        "live": 2,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 2,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "x402-defiyield.shablony-pro.workers.dev",
+      "name": "defiyield",
+      "page": "https://logicnodes.io/observatory/p/x402-defiyield.shablony-pro.workers.dev",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 3000,
+      "storedCheapestUsd": 0.003,
+      "storedCheapestObservedMicroUsd": 3000,
+      "storedCheapestObservedUsd": 0.003,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://x402-defiyield.shablony-pro.workers.dev/yield",
+          "path": "/yield",
+          "pagePriceUsd": 0.003,
+          "pagePriceText": "$0.003",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              3000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 3000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 3000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "api.electrooracle.com",
+      "name": "Electro Oracle",
+      "page": "https://logicnodes.io/observatory/p/api.electrooracle.com",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 10000,
+      "storedCheapestUsd": 0.01,
+      "storedCheapestObservedMicroUsd": null,
+      "storedCheapestObservedUsd": null,
+      "storedCheapestVerdict": "no-challenge",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "POST",
+          "url": "https://api.electrooracle.com/v1/find-contactor-replacements",
+          "path": "/v1/find-contactor-replacements",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 422,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 422,
+            "amountsMicroUsd": [],
+            "source": null
+          },
+          "state": "live",
+          "observedMicroUsd": null,
+          "pageVerdict": "no-challenge",
+          "storedCheapestUsdMicroUsd": 10000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 0,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 1,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "world-clock-aksi.jefriardi-88.workers.dev",
+      "name": "World Clock API",
+      "page": "https://logicnodes.io/observatory/p/world-clock-aksi.jefriardi-88.workers.dev",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 1000,
+      "storedCheapestObservedUsd": 0.001,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://world-clock-aksi.jefriardi-88.workers.dev/now",
+          "path": "/now",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "dailymotion.kopachelli.workers.dev",
+      "name": "dailymotion",
+      "page": "https://logicnodes.io/observatory/p/dailymotion.kopachelli.workers.dev",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 5000,
+      "storedCheapestObservedUsd": 0.005,
+      "storedCheapestVerdict": "mismatch",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://dailymotion.kopachelli.workers.dev/v1/search",
+          "path": "/v1/search",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Polygon, Arbitrum, eip155:480, Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 5000,
+          "pageVerdict": "mismatch",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 0,
+        "mismatched": 1,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "shield.aotrust.link",
+      "name": "FreelanceShield",
+      "page": "https://logicnodes.io/observatory/p/shield.aotrust.link",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 100000,
+      "storedCheapestUsd": 0.1,
+      "storedCheapestObservedMicroUsd": 100000,
+      "storedCheapestObservedUsd": 0.1,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "POST",
+          "url": "https://shield.aotrust.link/shield",
+          "path": "/shield",
+          "pagePriceUsd": 0.1,
+          "pagePriceText": "$0.10",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              100000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 100000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 100000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "audit.liquidlogicx.com",
+      "name": "x402 Spend Cap/Allowance Check",
+      "page": "https://logicnodes.io/observatory/p/audit.liquidlogicx.com",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 1,
+      "pathCount": 1,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 1000,
+      "storedCheapestObservedUsd": 0.001,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://audit.liquidlogicx.com/api/allowance",
+          "path": "/api/allowance",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 1,
+        "probed": 1,
+        "live": 1,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 1,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "mcp.barker.money",
+      "name": "Barker",
+      "page": "https://logicnodes.io/observatory/p/mcp.barker.money",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 3,
+      "pathCount": 3,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 1000,
+      "storedCheapestObservedUsd": 0.001,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://mcp.barker.money/barker_defi_vaults",
+          "path": "/barker_defi_vaults",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Ethereum, Polygon, eip155:196, Arbitrum, Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1000,
+              1000,
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://mcp.barker.money/barker_market_overview",
+          "path": "/barker_market_overview",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Ethereum, Polygon, eip155:196, Arbitrum, Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1000,
+              1000,
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://mcp.barker.money/barker_market_trend",
+          "path": "/barker_market_trend",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Ethereum, Polygon, eip155:196, Arbitrum, Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1000,
+              1000,
+              1000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 3,
+        "probed": 3,
+        "live": 3,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 3,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "app-00c89dcdfe54831bf106.x402-hosting.com",
+      "name": "ReefScout Base Payee Pre-flight",
+      "page": "https://logicnodes.io/observatory/p/app-00c89dcdfe54831bf106.x402-hosting.com",
+      "pageStatus": 404,
+      "pageError": "HTTP 404",
+      "endpointCount": 6,
+      "pathCount": 0,
+      "countAgreesWithList": false,
+      "storedCheapestUsdMicroUsd": 10000,
+      "storedCheapestUsd": 0.01,
+      "storedCheapestObservedMicroUsd": null,
+      "storedCheapestObservedUsd": null,
+      "storedCheapestVerdict": "no-challenge",
+      "live": false,
+      "liveEvidence": "no listed path answered",
+      "paths": [],
+      "counts": {
+        "listed": 0,
+        "probed": 0,
+        "live": 0,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 0,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "agentpay.help",
+      "name": "AgentPay Summarize",
+      "page": "https://logicnodes.io/observatory/p/agentpay.help",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 5,
+      "pathCount": 5,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 3000,
+      "storedCheapestUsd": 0.003,
+      "storedCheapestObservedMicroUsd": 3000,
+      "storedCheapestObservedUsd": 0.003,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "POST",
+          "url": "https://agentpay.help/v1/eth-gas",
+          "path": "/v1/eth-gas",
+          "pagePriceUsd": 0.003,
+          "pagePriceText": "$0.003",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              3000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 3000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 3000
+        },
+        {
+          "method": "POST",
+          "url": "https://agentpay.help/v1/ens-resolve",
+          "path": "/v1/ens-resolve",
+          "pagePriceUsd": 0.005,
+          "pagePriceText": "$0.005",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              5000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 5000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 3000
+        },
+        {
+          "method": "POST",
+          "url": "https://agentpay.help/v1/geocode",
+          "path": "/v1/geocode",
+          "pagePriceUsd": 0.005,
+          "pagePriceText": "$0.005",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              5000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 5000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 3000
+        },
+        {
+          "method": "POST",
+          "url": "https://agentpay.help/v1/summarize",
+          "path": "/v1/summarize",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              10000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 10000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 3000
+        },
+        {
+          "method": "POST",
+          "url": "https://agentpay.help/v1/code-review",
+          "path": "/v1/code-review",
+          "pagePriceUsd": 0.05,
+          "pagePriceText": "$0.05",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              50000
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 50000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 3000
+        }
+      ],
+      "counts": {
+        "listed": 5,
+        "probed": 5,
+        "live": 5,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 5,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "librarymcp.vercel.app",
+      "name": "librarymcp.vercel.app",
+      "page": "https://logicnodes.io/observatory/p/librarymcp.vercel.app",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 2,
+      "pathCount": 2,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 10000,
+      "storedCheapestUsd": 0.01,
+      "storedCheapestObservedMicroUsd": 10000,
+      "storedCheapestObservedUsd": 0.01,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "POST",
+          "url": "https://librarymcp.vercel.app/api/find",
+          "path": "/api/find",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              10000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 10000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 10000
+        },
+        {
+          "method": "POST",
+          "url": "https://librarymcp.vercel.app/api/inspect",
+          "path": "/api/inspect",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              10000
+            ],
+            "source": "payment-required-header"
+          },
+          "state": "live",
+          "observedMicroUsd": 10000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 10000
+        }
+      ],
+      "counts": {
+        "listed": 2,
+        "probed": 2,
+        "live": 2,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 0
+      },
+      "pageVerdicts": {
+        "matched": 2,
+        "mismatched": 0,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 0
+      }
+    },
+    {
+      "host": "mnemos-agent.onrender.com",
+      "name": "MNEMOS by ScriptMasterLabs",
+      "page": "https://logicnodes.io/observatory/p/mnemos-agent.onrender.com",
+      "pageStatus": 200,
+      "pageError": null,
+      "endpointCount": 9,
+      "pathCount": 9,
+      "countAgreesWithList": true,
+      "storedCheapestUsdMicroUsd": 1000,
+      "storedCheapestUsd": 0.001,
+      "storedCheapestObservedMicroUsd": 1000,
+      "storedCheapestObservedUsd": 0.001,
+      "storedCheapestVerdict": "matched",
+      "live": true,
+      "liveEvidence": "listed path answered",
+      "paths": [
+        {
+          "method": "GET",
+          "url": "https://mnemos-agent.onrender.com/decisions",
+          "path": "/decisions",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1348,
+              57938
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://mnemos-agent.onrender.com/v1/gas/recommend",
+          "path": "/v1/gas/recommend",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1348,
+              57938
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://mnemos-agent.onrender.com/v1/ticker/AAPL/smile",
+          "path": "/v1/ticker/AAPL/smile",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1348,
+              57938
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://mnemos-agent.onrender.com/v1/ticker/BTC/smile",
+          "path": "/v1/ticker/BTC/smile",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1348,
+              57938
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://mnemos-agent.onrender.com/v1/ticker/SPY/smile",
+          "path": "/v1/ticker/SPY/smile",
+          "pagePriceUsd": 0.001,
+          "pagePriceText": "$0.001",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1348,
+              57938
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://mnemos-agent.onrender.com/v1/arb/scan",
+          "path": "/v1/arb/scan",
+          "pagePriceUsd": 0.002,
+          "pagePriceText": "$0.002",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1348,
+              57938
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "mismatch",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://mnemos-agent.onrender.com/options",
+          "path": "/options",
+          "pagePriceUsd": 0.003,
+          "pagePriceText": "$0.003",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              1000,
+              1000,
+              1000,
+              1348,
+              57938
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 1000,
+          "pageVerdict": "mismatch",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "POST",
+          "url": "https://mnemos-agent.onrender.com/v1/compliance/screen",
+          "path": "/v1/compliance/screen",
+          "pagePriceUsd": 0.005,
+          "pagePriceText": "$0.005",
+          "networks": "Base",
+          "probe": {
+            "pathStatus": 402,
+            "pathError": null,
+            "rootStatus": null,
+            "rootError": null,
+            "readOn": "2026-12-05"
+          },
+          "challenge": {
+            "status": 402,
+            "amountsMicroUsd": [
+              5000,
+              5000,
+              5000,
+              6738,
+              289688
+            ],
+            "source": "body"
+          },
+          "state": "live",
+          "observedMicroUsd": 5000,
+          "pageVerdict": "matched",
+          "storedCheapestUsdMicroUsd": 1000
+        },
+        {
+          "method": "GET",
+          "url": "https://mnemos-agent.onrender.com/v1/options/scan",
+          "path": "/v1/options/scan",
+          "pagePriceUsd": 0.01,
+          "pagePriceText": "$0.01",
+          "networks": "Base",
+          "state": "unprobed",
+          "observedMicroUsd": null,
+          "pageVerdict": "unprobed",
+          "storedCheapestUsdMicroUsd": 1000
+        }
+      ],
+      "counts": {
+        "listed": 9,
+        "probed": 8,
+        "live": 8,
+        "stalePath": 0,
+        "deadHost": 0,
+        "unprobed": 1
+      },
+      "pageVerdicts": {
+        "matched": 6,
+        "mismatched": 2,
+        "noPagePrice": 0,
+        "noChallenge": 0,
+        "unprobed": 1
+      }
+    }
+  ],
+  "at": "2026-12-05",
+  "sourceTotal": 30,
+  "fetched": 30,
+  "complete": true
+}

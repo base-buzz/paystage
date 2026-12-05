@@ -4,6 +4,7 @@ import Link from "next/link";
 import observatory from "@/lib/market-observatory.generated.json";
 import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, priceLabel, underCentPercent, usdLabel } from "@/lib/provider-resources";
 import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices } from "@/lib/page-path-liveness";
+import { providerPathsSentence } from "@/lib/provider-paths";
 import {
   ASSUMPTION_STATUS,
   OKLAHOMA_UNVERIFIED_ELSEWHERE,
@@ -301,6 +302,9 @@ export default function PriceIndexPage() {
           pages) is classified into three states: <strong>live</strong> (the path answered),{" "}
           <strong>stale path</strong> (the host answered, the path 404s) and <strong>dead host</strong> (nothing
           answered). {coverageSentence()} Only the rows whose path answered are prices; the other two are never averaged in.
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-provider-paths>
+          {providerPathsSentence()}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           {namedPublisher() ? (

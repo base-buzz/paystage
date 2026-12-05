@@ -36,6 +36,7 @@ const FILES = {
   page: join(ROOT, "apps/console/src/app/price-index/page.tsx"),
   table: join(ROOT, "apps/console/src/components/PricedHostsTable.tsx"),
   pricedHosts: join(ROOT, "apps/console/src/lib/priced-hosts.ts"),
+  providerPathsPage: join(ROOT, "apps/console/src/lib/provider-paths.ts"),
 };
 
 const problems = [];
@@ -62,6 +63,7 @@ const source = read(FILES.freshness, "the freshness module");
 const page = read(FILES.page, "the price-index page");
 const table = read(FILES.table, "the priced-host table");
 const pricedHosts = read(FILES.pricedHosts, "the priced-host module");
+const providerPathsLib = read(FILES.providerPathsPage, "the provider-path module");
 
 const DAY_MS = 86_400_000;
 const dateOnly = (value) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null);
@@ -128,6 +130,18 @@ if (/data-frozen-price-column/.test(page)) fail("the page still marks a frozen p
 if (/figureDateLabel|priceColumnFrozenSentence|rowDateLabel/.test(page)) fail("the page still uses the row-`checkedAt` price label");
 if (/row checkedAt/.test(page + table)) fail("a price figure is still labelled `row checkedAt`");
 if (/uptime72h/.test(page + table)) fail("a published sentence names uptime72h");
+
+/**
+ * #778/R127: liveness can now come from our own path probe instead of the frozen 2026-11-20 check. When the
+ * page publishes it, the sentence must be read from the typed record (so its date cannot drift), and it must
+ * name the listed path as the evidence — "the root answered" is not a liveness probe.
+ */
+if (/data-provider-paths/.test(page)) {
+  if (!/providerPathsSentence\(\)/.test(page)) fail("the path-liveness sentence is not read from the typed module");
+  if (!/provider-paths\.generated\.json/.test(providerPathsLib)) fail("the path-liveness module does not import its dated capture");
+  if (!/sampledOn/.test(providerPathsLib)) fail("the path-liveness sentence does not carry the capture date");
+  if (!/never the root returning 200/.test(providerPathsLib)) fail("the path-liveness sentence does not say the listed path, not the root, is the evidence");
+}
 
 /** 5. The table must show the price date and the record check date as two different columns. */
 if (!/price captured/.test(table)) fail("the priced-host table has no `price captured` column");

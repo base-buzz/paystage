@@ -191,6 +191,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
     "gen-page-path-liveness.mjs --check",
     "check-page-path-liveness.mjs",
+    /* #778/R127: each sampled provider record carries its full path list from its page URL, the 402 at a
+       listed path re-derives a price beside the stored cheapestUsd, and liveness is the path answering —
+       never the root. Static, no network. */
+    "gen-provider-paths.mjs --check",
+    "check-provider-paths.mjs",
     /* #794: the price page lists every priced host. The population re-derives from the listings
        capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
     "gen-not-live-probe.mjs --check",
@@ -375,6 +380,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("check-snapshot-proofs", "node", ["scripts/check-snapshot-proofs.mjs"], ROOT);
   /* #791: the three classifications and the guard's refusal — stored status pairs only, no network. */
   runFast("test scripts/page-path-liveness", "node", ["--test", "scripts/page-path-liveness.test.mjs"], ROOT);
+  /* #778/R127: the page parser, the 402 comparison and the path-based liveness — stored HTML and status
+     pairs only, no network. */
+  runFast("test scripts/provider-paths", "node", ["--test", "scripts/provider-paths.test.mjs"], ROOT);
   /* #666: the judicial-auction normaliser is pinned to saved PVP responses; no test may hit the portal. */
   runFast("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], ROOT);
   /* #678: the seed classifier is the thing that decides what gets filed. Its fixtures pin the two failure
@@ -652,6 +660,9 @@ try {
     /* #791: the page-price classification and its refusal, in the clean checkout. */
     "gen-page-path-liveness.mjs --check",
     "check-page-path-liveness.mjs",
+    /* #778/R127: the path list, the re-derived 402 and the path-based liveness, in the clean checkout. */
+    "gen-provider-paths.mjs --check",
+    "check-provider-paths.mjs",
     /* #794: the price page lists every priced host. The population re-derives from the listings
        capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
     "gen-not-live-probe.mjs --check",

@@ -1,0 +1,380 @@
+/**
+ * The provider record's path list, read from its own page URL (#778 / R127).
+ *
+ * The observatory list publishes `endpoints: 4` and a `cheapestUsd`, which is everything a count can
+ * say and nothing a buyer can call. Every provider row already carries a `page` URL
+ * (`https://logicnodes.io/observatory/p/<host>`), and that page lists the paid endpoints themselves —
+ * method, absolute URL and the page's dollar price (R127: 30 of 30 pages listed 3–103 paths).
+ *
+ * This module turns the page bytes into the record the price index needed:
+ *
+ *   - the **path list** from the page, with the old `endpointCount` kept beside it as a cross-check;
+ *   - the **402 price at a listed path**, re-derived from the challenge rather than trusted from the
+ *     page or from the observatory's count;
+ *   - **liveness from the path answering**, never from the host root answering 200. A 404 splits into
+ *     `stale-path` (root answers) and `dead-host` (root 404s or nothing answers), the same three states
+ *     `page-path-liveness.mjs` uses.
+ *
+ * The network lives in `scripts/capture-provider-paths.mjs`; this module is pure and offline so the
+ * guard and its tests can re-derive every number from committed bytes.
+ */
+
+/** Micro-USD per USD (the observatory quotes `priceMicroUsd`; USDC carries six decimals). */
+export const MICRO_USD_PER_USD = 1_000_000;
+
+/** The exact three states. A path that answered is live; the root is only consulted to split a 404. */
+export const PATH_STATES = ["live", "stale-path", "dead-host"];
+
+const integerStatus = (value) => (Number.isInteger(value) ? value : null);
+
+/** HTML entities that appear in a page href (`&amp;` is the only one seen; decode the common set). */
+function decodeEntities(text) {
+  return String(text)
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+const textOf = (html) => decodeEntities(String(html ?? "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+
+/** `$0.05` → 0.05; `$1,234.50` → 1234.5; anything else → null. Never a guessed zero. */
+export function pagePriceOf(text) {
+  const match = /\$\s*([0-9][0-9,]*(?:\.[0-9]+)?)/.exec(String(text ?? ""));
+  if (!match) return null;
+  const value = Number(match[1].replace(/,/g, ""));
+  return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Parse the `Paid endpoints` table out of an observatory page.
+ *
+ * Returns `{ found, paths }` where each path is `{ method, url, path, pagePriceUsd, pagePriceText,
+ * networks }`. A page with the heading but no rows is `found: true` with an empty list — that is a
+ * page-level fault, not a reason to invent a path. Only absolute `https:` URLs are kept; a relative
+ * link is not a callable resource.
+ */
+export function parseEndpointPage(html) {
+  const section = /<h2[^>]*>\s*Paid endpoints\s*<\/h2>([\s\S]*?)(?=<h2[\s>]|<\/main>|$)/i.exec(String(html ?? ""));
+  if (!section) return { found: false, paths: [] };
+  const rows = [...section[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((match) => match[1]);
+  const paths = [];
+  const seen = new Set();
+  for (const row of rows) {
+    if (/<th[\s>]/i.test(row)) continue;
+    const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((match) => match[1]);
+    if (cells.length < 3) continue;
+    const hrefMatch = /href="([^"]+)"/i.exec(row);
+    if (!hrefMatch) continue;
+    const url = decodeEntities(hrefMatch[1]);
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      continue;
+    }
+    if (parsed.protocol !== "https:") continue;
+    const method = (textOf(cells[0]).toUpperCase() || "GET").split(" ")[0];
+    if (!/^[A-Z]+$/.test(method)) continue;
+    const pagePriceText = textOf(cells[2]).match(/\$[0-9][0-9,]*(?:\.[0-9]+)?/)?.[0] ?? null;
+    const key = `${method} ${url}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    paths.push({
+      method,
+      url: parsed.toString(),
+      path: parsed.pathname,
+      pagePriceUsd: pagePriceOf(pagePriceText),
+      pagePriceText,
+      networks: cells[3] ? textOf(cells[3]) : null,
+    });
+  }
+  return { found: true, paths };
+}
+
+/** Classify a path probe. `pathStatus` is the listed path's status; `rootStatus` is read only on a 404. */
+export function classifyPathProbe(probe) {
+  if (!probe || typeof probe !== "object") throw new Error("provider-paths: a path has no probe");
+  const pathStatus = integerStatus(probe.pathStatus);
+  const rootStatus = integerStatus(probe.rootStatus);
+  if (pathStatus === 404) {
+    if (rootStatus !== null && rootStatus !== 404) return "stale-path";
+    return "dead-host";
+  }
+  /** Any response other than 404 — 402 is the expected one — is the path answering. */
+  if (pathStatus !== null) return "live";
+  return "dead-host";
+}
+
+/** A challenge's amounts, in micro-USD, from a parsed body. */
+export function amountsFromChallenge(body) {
+  if (!body || typeof body !== "object") return [];
+  const accepts = Array.isArray(body.accepts) ? body.accepts : [];
+  const amounts = accepts
+    .map((accept) => Number(accept?.amount ?? accept?.maxAmountRequired ?? NaN))
+    .filter((value) => Number.isInteger(value) && value >= 0);
+  if (amounts.length === 0 && Number.isInteger(Number(body.maxAmountRequired))) amounts.push(Number(body.maxAmountRequired));
+  return amounts;
+}
+
+/** The challenge's smallest quoted amount, or null when the body carries none. */
+export function observedMicroUsd(challenge) {
+  const amounts = Array.isArray(challenge?.amountsMicroUsd) ? challenge.amountsMicroUsd : [];
+  return amounts.length ? Math.min(...amounts) : null;
+}
+
+/**
+ * Compare the 402 at a listed path with the price the record already carried.
+ *
+ * `storedPriceMicroUsd` is the observatory's cheapest quote. The verdict is deliberately narrow:
+ * `matched` only when an accept at this path quotes that exact amount; `mismatch` when a 402 answers
+ * with another amount; `no-challenge`/`error` when there was nothing to compare.
+ */
+export function challengeVerdict(challenge, storedPriceMicroUsd) {
+  if (!challenge || !Number.isInteger(challenge.status)) return { verdict: "error", observedMicroUsd: null };
+  if (challenge.status !== 402) return { verdict: "no-challenge", observedMicroUsd: null };
+  const observed = observedMicroUsd(challenge);
+  if (!Number.isInteger(observed)) return { verdict: "no-amount", observedMicroUsd: null };
+  return { verdict: observed === storedPriceMicroUsd ? "matched" : "mismatch", observedMicroUsd: observed };
+}
+
+/**
+ * Derive the published record from a captured sample.
+ *
+ * Every provider keeps its full path list; every probed path keeps its status, its state and its
+ * challenge. The population counts add up, and a provider row's `live` is true only when one of its
+ * listed paths answered — a root status is never enough.
+ */
+export function deriveProviderPaths(sample) {
+  if (!sample || !Array.isArray(sample.providers)) throw new Error("provider-paths: the sample has no providers");
+  const providers = sample.providers.map((provider) => {
+    const paths = Array.isArray(provider.paths) ? provider.paths : [];
+    const storedPriceMicroUsd = Number.isInteger(provider.stored?.cheapestUsdMicroUsd)
+      ? provider.stored.cheapestUsdMicroUsd
+      : null;
+    const rows = paths.map((path) => {
+      const state = path.probe ? classifyPathProbe(path.probe) : "unprobed";
+      /**
+       * Per path, the page's dollar figure and the challenge's units are the two sources that can be
+       * compared: R128 found they agree when both are read correctly. A path with no page price has no
+       * page-side comparator, and says so rather than inheriting the provider's cheapest.
+       */
+      const pageComparatorMicroUsd =
+        typeof path.pagePriceUsd === "number" && Number.isFinite(path.pagePriceUsd)
+          ? Math.round(path.pagePriceUsd * MICRO_USD_PER_USD)
+          : null;
+      const compared = path.challenge ? challengeVerdict(path.challenge, pageComparatorMicroUsd) : null;
+      return {
+        ...path,
+        state,
+        observedMicroUsd: compared?.observedMicroUsd ?? null,
+        pageVerdict: compared ? (pageComparatorMicroUsd === null ? "no-page-price" : compared.verdict) : "unprobed",
+        /** The amount the record already carried, kept beside the challenge so the two are readable together. */
+        storedCheapestUsdMicroUsd: storedPriceMicroUsd,
+      };
+    });
+    const counts = {
+      listed: rows.length,
+      probed: rows.filter((row) => row.state !== "unprobed").length,
+      live: rows.filter((row) => row.state === "live").length,
+      stalePath: rows.filter((row) => row.state === "stale-path").length,
+      deadHost: rows.filter((row) => row.state === "dead-host").length,
+      unprobed: rows.filter((row) => row.state === "unprobed").length,
+    };
+    /** Every observed amount from a real 402 at one of this provider's listed paths. */
+    const observed = rows.filter((row) => row.observedMicroUsd !== null).map((row) => row.observedMicroUsd);
+    const storedCheapestObservedMicroUsd = observed.length ? Math.min(...observed) : null;
+    const storedCheapestVerdict =
+      observed.length === 0
+        ? "no-challenge"
+        : storedCheapestObservedMicroUsd === storedPriceMicroUsd
+          ? "matched"
+          : "mismatch";
+    const pageVerdicts = {
+      matched: rows.filter((row) => row.pageVerdict === "matched").length,
+      mismatched: rows.filter((row) => row.pageVerdict === "mismatch").length,
+      noPagePrice: rows.filter((row) => row.pageVerdict === "no-page-price").length,
+      noChallenge: rows.filter((row) => row.pageVerdict === "no-challenge" || row.pageVerdict === "no-amount").length,
+      unprobed: rows.filter((row) => row.pageVerdict === "unprobed").length,
+    };
+    return {
+      host: provider.host,
+      name: provider.name ?? null,
+      page: provider.page ?? null,
+      pageStatus: integerStatus(provider.pageStatus),
+      pageError: provider.pageError ?? null,
+      endpointCount: Number.isInteger(provider.stored?.endpointCount) ? provider.stored.endpointCount : null,
+      pathCount: rows.length,
+      countAgreesWithList:
+        Number.isInteger(provider.stored?.endpointCount) && provider.stored.endpointCount === rows.length,
+      storedCheapestUsdMicroUsd: storedPriceMicroUsd,
+      storedCheapestUsd: storedPriceMicroUsd === null ? null : storedPriceMicroUsd / MICRO_USD_PER_USD,
+      storedCheapestObservedMicroUsd,
+      storedCheapestObservedUsd:
+        storedCheapestObservedMicroUsd === null ? null : storedCheapestObservedMicroUsd / MICRO_USD_PER_USD,
+      storedCheapestVerdict,
+      live: counts.live > 0,
+      liveEvidence: counts.live > 0 ? "listed path answered" : "no listed path answered",
+      paths: rows,
+      counts,
+      pageVerdicts,
+    };
+  });
+
+  const sum = (key) => providers.reduce((total, provider) => total + provider.counts[key], 0);
+  const sumPage = (key) => providers.reduce((total, provider) => total + provider.pageVerdicts[key], 0);
+  const sumStored = (verdict) => providers.filter((provider) => provider.storedCheapestVerdict === verdict).length;
+  return {
+    schema: "paystage-provider-paths/v1",
+    sampledOn: sample.sampledOn ?? null,
+    source: sample.source ?? null,
+    population: {
+      providersSampled: providers.length,
+      pagesResolved: providers.filter((provider) => provider.pageStatus === 200).length,
+      pagesWithPaths: providers.filter((provider) => provider.pathCount > 0).length,
+      pathsRead: sum("listed"),
+      pathsProbed: sum("probed"),
+      pathLive: sum("live"),
+      pathStale: sum("stalePath"),
+      pathDead: sum("deadHost"),
+      pathUnprobed: sum("unprobed"),
+      providersWithCountAgreeing: providers.filter((provider) => provider.countAgreesWithList).length,
+      challenges402: sumPage("matched") + sumPage("mismatched"),
+      matchedPage: sumPage("matched"),
+      mismatchedPage: sumPage("mismatched"),
+      noPagePrice: sumPage("noPagePrice"),
+      noChallenge: sumPage("noChallenge"),
+      storedCheapestMatched: sumStored("matched"),
+      storedCheapestMismatched: sumStored("mismatch"),
+      storedCheapestNoChallenge: sumStored("no-challenge"),
+    },
+    providers,
+  };
+}
+
+/**
+ * The guard's pure half: every reason the record would be unsupportable. Kept exported so a fixture
+ * can prove each refusal without another party's host.
+ */
+export function auditProviderPaths(record) {
+  const problems = [];
+  if (!record || typeof record !== "object") return ["the record is not an object"];
+  if (record.schema !== "paystage-provider-paths/v1") problems.push(`schema is "${record.schema}", expected paystage-provider-paths/v1`);
+  const providers = Array.isArray(record.providers) ? record.providers : [];
+  if (providers.length === 0) problems.push("the record has no providers");
+  if (typeof record.sampledOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(record.sampledOn)) problems.push("the record has no sampledOn date");
+  if (!record.source || record.source.name !== "x402 Observatory") problems.push("the source is not the x402 Observatory");
+  if (typeof record.source?.pageUrl !== "string" || !/logicnodes\.io\/observatory\/p\//.test(record.source.pageUrl)) {
+    problems.push("the source does not name the page URL the path lists were read from");
+  }
+
+  const hosts = new Set();
+  const expected = {
+    pagesResolved: 0,
+    pagesWithPaths: 0,
+    pathsRead: 0,
+    pathsProbed: 0,
+    pathLive: 0,
+    pathStale: 0,
+    pathDead: 0,
+    pathUnprobed: 0,
+    providersWithCountAgreeing: 0,
+    challenges402: 0,
+    matchedPage: 0,
+    mismatchedPage: 0,
+    noPagePrice: 0,
+    noChallenge: 0,
+    storedCheapestMatched: 0,
+    storedCheapestMismatched: 0,
+    storedCheapestNoChallenge: 0,
+  };
+  for (const provider of providers) {
+    const where = provider.host ?? "no host";
+    if (typeof provider.host !== "string" || provider.host.trim() === "") problems.push("a provider has no host");
+    if (hosts.has(provider.host)) problems.push(`${where}: duplicate host`);
+    hosts.add(provider.host);
+    if (typeof provider.page !== "string" || !/^https:\/\/logicnodes\.io\/observatory\/p\//.test(provider.page)) {
+      problems.push(`${where}: no observatory page URL`);
+    }
+    if (provider.pageStatus === 200) expected.pagesResolved += 1;
+    /** A page that did not answer, or answered with no table, is recorded as a failure — not invented paths. */
+    if (!Array.isArray(provider.paths) || provider.paths.length === 0) {
+      if (provider.storedCheapestVerdict !== "no-challenge") {
+        problems.push(`${where}: a provider with no listed path cannot claim "${provider.storedCheapestVerdict}"`);
+      }
+      expected.storedCheapestNoChallenge += 1;
+      continue;
+    }
+    expected.pagesWithPaths += 1;
+    if (provider.pathCount !== provider.paths.length) problems.push(`${where}: pathCount does not equal the paths array`);
+    /** The count is kept beside the list, not replaced by it: a reader can compare the two. */
+    if (!Number.isInteger(provider.endpointCount)) problems.push(`${where}: the old endpoints count is not kept beside the path list`);
+    expected.pathsRead += provider.paths.length;
+    for (const path of provider.paths) {
+      if (typeof path.url !== "string" || !/^https:\/\//.test(path.url)) problems.push(`${where}: a path is not an https URL`);
+      let host = null;
+      try {
+        host = new URL(path.url).host.toLowerCase();
+      } catch {
+        problems.push(`${where}: a path URL does not parse`);
+      }
+      if (host !== null && host !== String(provider.host).toLowerCase()) problems.push(`${where}: path ${path.url} belongs to ${host}`);
+      if (typeof path.path !== "string" || path.path === "") problems.push(`${where}: a path has no pathname`);
+      if (typeof path.method !== "string" || !/^[A-Z]+$/.test(path.method)) problems.push(`${where}: a path has no HTTP method`);
+      if (!path.probe) {
+        expected.pathUnprobed += 1;
+        if (path.state !== "unprobed") problems.push(`${where}: an unprobed path is labelled "${path.state}"`);
+        continue;
+      }
+      expected.pathsProbed += 1;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(path.probe.readOn))) problems.push(`${where}: a probe has no read date`);
+      const state = classifyPathProbe(path.probe);
+      if (path.state !== state) problems.push(`${where}: state is "${path.state}", the probe derives "${state}"`);
+      if (state === "live") expected.pathLive += 1;
+      if (state === "stale-path") expected.pathStale += 1;
+      if (state === "dead-host") expected.pathDead += 1;
+      if (state === "live" && (!Number.isInteger(path.probe.pathStatus) || path.probe.pathStatus === 404)) {
+        problems.push(`${where}: a live path has no answering status`);
+      }
+      if (path.challenge) {
+        const comparator =
+          typeof path.pagePriceUsd === "number" && Number.isFinite(path.pagePriceUsd)
+            ? Math.round(path.pagePriceUsd * MICRO_USD_PER_USD)
+            : null;
+        const compared = challengeVerdict(path.challenge, comparator);
+        const pageVerdict = comparator === null ? "no-page-price" : compared.verdict;
+        if (path.pageVerdict !== pageVerdict) problems.push(`${where}: pageVerdict is "${path.pageVerdict}", the page price derives "${pageVerdict}"`);
+        if (path.observedMicroUsd !== compared.observedMicroUsd) problems.push(`${where}: observed amount does not re-derive`);
+        if (pageVerdict === "matched") expected.matchedPage += 1;
+        if (pageVerdict === "mismatch") expected.mismatchedPage += 1;
+        if (pageVerdict === "no-page-price") expected.noPagePrice += 1;
+        if (pageVerdict === "no-challenge" || pageVerdict === "no-amount") expected.noChallenge += 1;
+      }
+    }
+    const probedCounts = provider.paths.filter((path) => path.probe).length;
+    const liveCounts = provider.paths.filter((path) => path.state === "live").length;
+    if (provider.counts?.listed !== provider.paths.length) problems.push(`${where}: counts.listed does not equal the paths array`);
+    if (provider.counts?.probed !== probedCounts) problems.push(`${where}: counts.probed does not equal the probed paths`);
+    if (provider.counts?.live !== liveCounts) problems.push(`${where}: counts.live does not equal the live paths`);
+    if (provider.live !== (liveCounts > 0)) problems.push(`${where}: live is ${provider.live}, but ${liveCounts} listed path(s) answered`);
+    if (provider.live !== true && provider.liveEvidence === "listed path answered") problems.push(`${where}: a not-live record claims a path answered`);
+
+    const observed = provider.paths.filter((path) => path.observedMicroUsd !== null).map((path) => path.observedMicroUsd);
+    const storedObserved = observed.length ? Math.min(...observed) : null;
+    const storedVerdict =
+      observed.length === 0 ? "no-challenge" : storedObserved === provider.storedCheapestUsdMicroUsd ? "matched" : "mismatch";
+    if (provider.storedCheapestObservedMicroUsd !== storedObserved) problems.push(`${where}: storedCheapestObservedMicroUsd does not re-derive`);
+    if (provider.storedCheapestVerdict !== storedVerdict) problems.push(`${where}: storedCheapestVerdict is "${provider.storedCheapestVerdict}", derives "${storedVerdict}"`);
+    if (storedVerdict === "matched") expected.storedCheapestMatched += 1;
+    if (storedVerdict === "mismatch") expected.storedCheapestMismatched += 1;
+    if (storedVerdict === "no-challenge") expected.storedCheapestNoChallenge += 1;
+    if (provider.countAgreesWithList === true) expected.providersWithCountAgreeing += 1;
+  }
+  expected.challenges402 = expected.matchedPage + expected.mismatchedPage;
+  expected.providersSampled = providers.length;
+  for (const [key, value] of Object.entries(expected)) {
+    if (record.population?.[key] !== value) problems.push(`population.${key} is ${record.population?.[key]}, the rows derive ${value}`);
+  }
+  return problems;
+}
