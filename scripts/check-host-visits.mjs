@@ -80,6 +80,9 @@ if (JSON.stringify(committedBody) !== JSON.stringify(expected)) {
 if (committed.complete !== (committed.fetched === committed.sourceTotal)) {
   fail("the record's complete flag does not equal fetched === sourceTotal");
 }
+if (committed.complete === false && !(typeof committed.reason === "string" && committed.reason.trim().length >= 12)) {
+  fail("a short capture is stored without a written reason");
+}
 if (committed.sourceTotal !== capture.targets.length) fail(`sourceTotal is ${committed.sourceTotal}, the capture has ${capture.targets.length} targets`);
 const called = capture.targets.filter((target) => target.probe !== null).length;
 if (committed.fetched !== called) fail(`fetched is ${committed.fetched}, the capture called ${called} hosts`);

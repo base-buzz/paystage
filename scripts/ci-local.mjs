@@ -395,6 +395,7 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #778/R127: the page parser, the 402 comparison and the path-based liveness — stored HTML and status
      pairs only, no network. */
   runFast("test scripts/provider-paths", "node", ["--test", "scripts/provider-paths.test.mjs"], ROOT);
+  runFast("test scripts/host-visits", "node", ["--test", "scripts/host-visits.test.mjs"], ROOT);
   /* #666: the judicial-auction normaliser is pinned to saved PVP responses; no test may hit the portal. */
   runFast("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], ROOT);
   /* #678: the seed classifier is the thing that decides what gets filed. Its fixtures pin the two failure
@@ -597,6 +598,8 @@ try {
   run("test scripts/verified-pager", "node", ["--test", "scripts/verified-pager.test.mjs"], worktree);
   // #791: the three path-liveness states and the refusal to emit a non-live page price, in the clean checkout too.
   run("test scripts/page-path-liveness", "node", ["--test", "scripts/page-path-liveness.test.mjs"], worktree);
+  // #795/R137: the three visit states, the last status and the refusal to fold never-visited, in the clean checkout too.
+  run("test scripts/host-visits", "node", ["--test", "scripts/host-visits.test.mjs"], worktree);
   // #788/R131: the fetch record's three failure classes, its retries and its attempt count, in the clean checkout too.
   run("test scripts/fetch-recording", "node", ["--test", "scripts/fetch-recording.test.mjs"], worktree);
   // #790/R132: both protocol versions, the stale-path finding and the parse-failure class, in the clean checkout too.

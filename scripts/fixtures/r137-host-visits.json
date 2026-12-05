@@ -1810,7 +1810,7 @@
       "probe": {
         "status": null,
         "bytes": 0,
-        "elapsedMs": 840,
+        "elapsedMs": 877,
         "attempt": 2,
         "attempts": 2,
         "outcome": "fetch_failure",
@@ -2881,7 +2881,7 @@
       "probe": {
         "status": null,
         "bytes": 0,
-        "elapsedMs": 777,
+        "elapsedMs": 816,
         "attempt": 2,
         "attempts": 2,
         "outcome": "fetch_failure",
@@ -17328,9 +17328,9 @@
       "listedPath": null,
       "page": {
         "url": "https://logicnodes.io/observatory/p/mathpix.x402.paywithlocus.com",
-        "status": 429,
-        "outcome": "fetch_failure",
-        "error": "HTTP 429 after 2 attempt(s)",
+        "status": 404,
+        "outcome": "not_found",
+        "error": "HTTP 404 not found",
         "readOn": "2026-12-05"
       },
       "probe": null
@@ -17340,9 +17340,9 @@
       "listedPath": null,
       "page": {
         "url": "https://logicnodes.io/observatory/p/mcp-factory.bowling-anthony.workers.dev",
-        "status": 429,
-        "outcome": "fetch_failure",
-        "error": "HTTP 429 after 2 attempt(s)",
+        "status": 404,
+        "outcome": "not_found",
+        "error": "HTTP 404 not found",
         "readOn": "2026-12-05"
       },
       "probe": null
@@ -17524,9 +17524,9 @@
       "listedPath": null,
       "page": {
         "url": "https://logicnodes.io/observatory/p/mealpulse.vercel.app",
-        "status": 429,
-        "outcome": "fetch_failure",
-        "error": "HTTP 429 after 2 attempt(s)",
+        "status": 404,
+        "outcome": "not_found",
+        "error": "HTTP 404 not found",
         "readOn": "2026-12-05"
       },
       "probe": null
@@ -17536,9 +17536,9 @@
       "listedPath": null,
       "page": {
         "url": "https://logicnodes.io/observatory/p/mem.borisinc.com",
-        "status": 429,
-        "outcome": "fetch_failure",
-        "error": "HTTP 429 after 2 attempt(s)",
+        "status": 404,
+        "outcome": "not_found",
+        "error": "HTTP 404 not found",
         "readOn": "2026-12-05"
       },
       "probe": null
@@ -23950,9 +23950,9 @@
       "listedPath": null,
       "page": {
         "url": "https://logicnodes.io/observatory/p/sentiment.hergertsynthora.com",
-        "status": 429,
-        "outcome": "fetch_failure",
-        "error": "HTTP 429 after 2 attempt(s)",
+        "status": 404,
+        "outcome": "not_found",
+        "error": "HTTP 404 not found",
         "readOn": "2026-12-05"
       },
       "probe": null
@@ -27647,7 +27647,7 @@
       "probe": {
         "status": null,
         "bytes": 0,
-        "elapsedMs": 16760,
+        "elapsedMs": 16755,
         "attempt": 2,
         "attempts": 2,
         "outcome": "timeout",
@@ -29509,7 +29509,7 @@
       "probe": {
         "status": null,
         "bytes": 0,
-        "elapsedMs": 16759,
+        "elapsedMs": 16755,
         "attempt": 2,
         "attempts": 2,
         "outcome": "timeout",
@@ -29566,7 +29566,7 @@
       "probe": {
         "status": null,
         "bytes": 0,
-        "elapsedMs": 1192,
+        "elapsedMs": 1405,
         "attempt": 2,
         "attempts": 2,
         "outcome": "fetch_failure",
@@ -33627,7 +33627,7 @@
       "probe": {
         "status": null,
         "bytes": 0,
-        "elapsedMs": 768,
+        "elapsedMs": 770,
         "attempt": 2,
         "attempts": 2,
         "outcome": "fetch_failure",
@@ -33982,7 +33982,7 @@
       "probe": {
         "status": null,
         "bytes": 0,
-        "elapsedMs": 1312,
+        "elapsedMs": 1511,
         "attempt": 2,
         "attempts": 2,
         "outcome": "fetch_failure",

@@ -222,7 +222,15 @@ let work = targets;
 if (previous) {
   const failed = new Set(
     (previous.targets ?? [])
-      .filter((target) => target.probe && target.probe.status === null)
+      /**
+       * Retry a request that produced no HTTP answer, and a page read that was rate-limited: a 429 is
+       * the instrument asking us to slow down, not a finding that the page has no paths.
+       */
+      .filter(
+        (target) =>
+          (target.probe && target.probe.status === null) ||
+          (!target.listedPath && target.page && target.page.status === 429),
+      )
       .map((target) => target.host),
   );
   work = targets.filter((target) => failed.has(target.host));
