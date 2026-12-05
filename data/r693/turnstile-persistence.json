@@ -1,0 +1,16 @@
+{
+  "testedAt": "2026-12-05T02:58Z",
+  "browser": "Chrome/158.0.8127.88, real Chromium in the browser container, public page loaded normally",
+  "setup": "one challenge passed; then 5 identical searches and 1 distinct search in the same tab, 2 s apart",
+  "searches": [
+    {"label":"repeat-1","sameSearch":true,"modalSeen":true,"clicked":true,"status":200,"ms":3547,"extraStatuses":[200]},
+    {"label":"repeat-2","sameSearch":true,"modalSeen":true,"clicked":true,"status":200,"ms":3835,"extraStatuses":[200]},
+    {"label":"repeat-3","sameSearch":true,"modalSeen":true,"clicked":true,"status":200,"ms":4247,"extraStatuses":[200]},
+    {"label":"repeat-4","sameSearch":true,"modalSeen":true,"clicked":true,"status":200,"ms":3827,"extraStatuses":[200]},
+    {"label":"repeat-5","sameSearch":true,"modalSeen":true,"clicked":true,"status":200,"ms":4265,"extraStatuses":[200]},
+    {"label":"distinct","sameSearch":false,"modalSeen":true,"clicked":true,"status":200,"ms":3119,"extraStatuses":[200]}
+  ],
+  "verdict": "the challenge reappeared and needed an interaction on 6 of 6 searches; it is per request, not carried by the session",
+  "rateLimited": false,
+  "search": "LAMBRIGHT / A C / NOWATA (repeat), KOENIG / LEROY / OKLAHOMA CITY (distinct)"
+}
