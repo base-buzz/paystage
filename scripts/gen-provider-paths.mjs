@@ -67,7 +67,7 @@ if (CHECK) {
   console.log(
     `provider-paths: in step — ${derived.population.providersSampled} pages, ${derived.population.pathsRead} paths read, ` +
       `${derived.population.challenges402} 402s, ${derived.population.storedCheapestMatched} stored prices matched, ` +
-      `${derived.population.pathLive} live paths`,
+      `${derived.population.pathAnswered} paths answered`,
   );
 } else {
   writeProvenArtefact({ path: OUT, payload: derived, ...proof });

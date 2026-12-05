@@ -33,7 +33,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -55,7 +57,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -65,7 +69,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "base-pulse.annushka1190.workers.dev",
@@ -91,7 +97,9 @@
             "pathError": null,
             "rootStatus": 404,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "not_found",
+            "rootOutcome": "not_found"
           },
           "challenge": {
             "status": 404,
@@ -111,7 +119,9 @@
             "pathError": null,
             "rootStatus": 404,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "not_found",
+            "rootOutcome": "not_found"
           },
           "challenge": {
             "status": 404,
@@ -119,7 +129,9 @@
             "source": null
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "agents.tanod.dev",
@@ -145,7 +157,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -161,7 +175,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "kairosfamilyagents.com",
@@ -187,7 +203,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -209,7 +227,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 410,
@@ -217,7 +237,9 @@
             "source": null
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "x721.dev",
@@ -243,7 +265,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -253,7 +277,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "godseyex402.dpdns.org",
@@ -279,7 +305,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -302,7 +330,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -313,7 +343,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "preflight.natio.re",
@@ -339,7 +371,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -350,7 +384,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "money-agent-b4o0.onrender.com",
@@ -376,7 +412,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -386,7 +424,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "store.advice-sky.net",
@@ -412,7 +452,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -422,7 +464,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "thesportsdb.kopachelli.workers.dev",
@@ -448,7 +492,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -461,7 +507,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "x402-gateway.forge-x402.workers.dev",
@@ -487,7 +535,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -509,7 +559,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -531,7 +583,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -553,7 +607,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -575,7 +631,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -597,7 +655,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -619,7 +679,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -641,7 +703,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -699,7 +763,9 @@
           "pagePriceText": "$0.05",
           "networks": "Base"
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "402-tools.tusk80.com",
@@ -725,7 +791,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -748,7 +816,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -771,7 +841,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -794,7 +866,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -817,7 +891,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -840,7 +916,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -863,7 +941,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -886,7 +966,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -897,7 +979,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "afterwren.cybermaxtools.com",
@@ -923,7 +1007,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -933,7 +1019,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "wurkapi.fun",
@@ -959,7 +1047,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -981,7 +1071,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1003,7 +1095,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1025,7 +1119,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1047,7 +1143,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1149,7 +1247,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1171,7 +1271,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1193,7 +1295,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1283,7 +1387,9 @@
           "pagePriceText": "$5.00",
           "networks": "Solana"
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "marinewx.kopachelli.workers.dev",
@@ -1309,7 +1415,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1322,7 +1430,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "world-clock-cungkring.jefriardi-88.workers.dev",
@@ -1348,7 +1458,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1358,7 +1470,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "api.moltalyzer.xyz",
@@ -1384,7 +1498,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 200,
@@ -1404,7 +1520,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1426,7 +1544,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 200,
@@ -1446,7 +1566,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1468,7 +1590,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1490,7 +1614,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1500,7 +1626,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "afterbook.app",
@@ -1526,7 +1654,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1548,7 +1678,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1570,7 +1702,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1592,7 +1726,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1614,7 +1750,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1636,7 +1774,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1658,7 +1798,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1680,7 +1822,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1698,7 +1842,9 @@
           "pagePriceText": "$0.05",
           "networks": "Base"
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "x402-crypto-data.vercel.app",
@@ -1724,7 +1870,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1747,7 +1895,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1758,7 +1908,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "x402-defiyield.shablony-pro.workers.dev",
@@ -1784,7 +1936,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1794,7 +1948,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "api.electrooracle.com",
@@ -1820,7 +1976,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 422,
@@ -1828,7 +1986,9 @@
             "source": null
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "world-clock-aksi.jefriardi-88.workers.dev",
@@ -1854,7 +2014,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1864,7 +2026,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "dailymotion.kopachelli.workers.dev",
@@ -1890,7 +2054,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1903,7 +2069,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "shield.aotrust.link",
@@ -1929,7 +2097,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1939,7 +2109,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "audit.liquidlogicx.com",
@@ -1965,7 +2137,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -1975,7 +2149,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "mcp.barker.money",
@@ -2001,7 +2177,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2028,7 +2206,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2055,7 +2235,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2070,7 +2252,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "app-00c89dcdfe54831bf106.x402-hosting.com",
@@ -2083,7 +2267,9 @@
         "cheapestUsdMicroUsd": 10000,
         "cheapestPath": "/v1/base/approvals"
       },
-      "paths": []
+      "paths": [],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "not_found"
     },
     {
       "host": "agentpay.help",
@@ -2109,7 +2295,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2131,7 +2319,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2153,7 +2343,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2175,7 +2367,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2197,7 +2391,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2207,7 +2403,9 @@
             "source": "body"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "librarymcp.vercel.app",
@@ -2233,7 +2431,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2255,7 +2455,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2265,7 +2467,9 @@
             "source": "payment-required-header"
           }
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     },
     {
       "host": "mnemos-agent.onrender.com",
@@ -2291,7 +2495,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2317,7 +2523,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2343,7 +2551,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2369,7 +2579,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2395,7 +2607,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2421,7 +2635,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2447,7 +2663,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2473,7 +2691,9 @@
             "pathError": null,
             "rootStatus": null,
             "rootError": null,
-            "readOn": "2026-12-05"
+            "readOn": "2026-12-05",
+            "pathOutcome": "ok",
+            "rootOutcome": null
           },
           "challenge": {
             "status": 402,
@@ -2495,7 +2715,9 @@
           "pagePriceText": "$0.01",
           "networks": "Base"
         }
-      ]
+      ],
+      "pageReadOn": "2026-12-05",
+      "pageOutcome": "ok"
     }
   ]
 }

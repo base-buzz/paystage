@@ -156,9 +156,12 @@ if (lib) {
 const capture = read(FILES.capture, "the provider-path capture");
 if (capture) {
   const probeBody = /async function probePath\(path\)\s*\{([\s\S]*?)\n\}/.exec(capture)?.[1] ?? "";
-  const pathFetches = (probeBody.match(/fetchText\(path\.url/g) ?? []).length;
+  /** #788: the one fetch per path goes through the shared recorder; #777 reuses it for page and path. */
+  const pathFetches = (probeBody.match(/fetchRecordedUrl\(path\.url/g) ?? []).length;
   if (pathFetches !== 1) fail(`the capture calls a listed path ${pathFetches} time(s) — the row asks for one fetch per path`);
-  if (!/response\.json\(\)/.test(capture)) fail("the capture does not read the challenge from the 402 body");
+  if (!/JSON\.parse\(result\.body\)/.test(capture) && !/response\.json\(\)/.test(capture)) {
+    fail("the capture does not read the challenge from the 402 body");
+  }
   if (!/payment-required/.test(capture)) fail("the capture does not decode the PAYMENT-REQUIRED header");
   if (!/readOn/.test(probeBody)) fail("the capture does not date the probe it reads the price from");
 }

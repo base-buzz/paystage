@@ -75,7 +75,7 @@ export function ProvenancePanel({ projection }: { projection: SoakProjection }) 
         lines above sit under every panel.
       </p>
       <p className="mesh-provenance-note">
-        No live host read at runtime: the console cannot see the host journal, so it renders the committed snapshot{" "}
+        No host journal is read at runtime: the console cannot see it, so it renders the committed snapshot{" "}
         <a href={projection.snapshotHref}>{projection.snapshotFile}</a>. Regenerate it with the ops extractor; the checker
         fails if a row has no tx hash, if the window disagrees with the filename date, or if these aggregates stop summing
         to the rows.

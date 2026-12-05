@@ -9,7 +9,8 @@
  *   - a dead host answers nothing — the directory is listing a seller that no longer exists.
  *
  * The page renders both counts and names the publisher behind the stale-path cluster rather than
- * averaging the two classes away.
+ * averaging the two classes away. #777: the published label for a row whose path answered is
+ * `answered`, never the internal `live` state id.
  */
 import generated from "@/lib/page-path-liveness.generated.json";
 
@@ -87,7 +88,7 @@ export interface PagePathLiveness {
   };
   sampledOn: string;
   population: { sampled: number; live: number; stalePath: number; deadHost: number };
-  /** Live rows only. Every stale-path and dead-host row is in `withheld`, never here. */
+  /** Rows whose path answered only. Every stale-path and dead-host row is in `withheld`, never here. */
   prices: PagePriceRow[];
   withheld: { stalePath: WithheldPagePrice[]; deadHost: WithheldPagePrice[] };
   operators: PublisherFinding[];

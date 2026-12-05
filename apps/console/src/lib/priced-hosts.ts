@@ -21,7 +21,8 @@
 import generated from "@/lib/not-live-probe.generated.json";
 import listings from "@/lib/listings.generated.json";
 
-export type PricedHostFlag = "live" | "not live" | "unchecked";
+/** #777: what the last check measured — never a bare `live` verdict, and `unchecked` when unknown. */
+export type PricedHostAnswer = "answered" | "not-answered" | "unchecked";
 
 export interface PricedHostRow {
   host: string;
@@ -33,7 +34,8 @@ export interface PricedHostRow {
   live: boolean | null;
   /** `YYYY-MM-DD` of the last check — a record date, not the price's date. */
   checkedOn: string | null;
-  flag: PricedHostFlag;
+  /** #777: answer recorded at that check, or `unchecked` when no check date exists. */
+  answer: PricedHostAnswer;
 }
 
 export interface PricedHostPopulation {
@@ -75,10 +77,10 @@ const isDate = (value: unknown): value is string => typeof value === "string" &&
  * fixture's whole point is that the flag is a predictor, not a truth, so a row that cannot state when
  * it was checked may not read as live.
  */
-export function hostFlag(row: { live: boolean | null | undefined; checkedOn: string | null | undefined }): PricedHostFlag {
+export function hostAnswer(row: { live: boolean | null | undefined; checkedOn: string | null | undefined }): PricedHostAnswer {
   if (!isDate(row.checkedOn)) return "unchecked";
-  if (row.live === true) return "live";
-  if (row.live === false) return "not live";
+  if (row.live === true) return "answered";
+  if (row.live === false) return "not-answered";
   return "unchecked";
 }
 
@@ -119,7 +121,7 @@ export function pricedHosts(
       priceDate,
       live,
       checkedOn,
-      flag: hostFlag({ live, checkedOn }),
+      answer: hostAnswer({ live, checkedOn }),
     });
   }
   rows.sort((a, b) => a.priceUsd - b.priceUsd || a.host.localeCompare(b.host));
@@ -147,10 +149,11 @@ export function coverageSentence(population: PricedHostPopulation = PRICED_HOST_
   const recorded = population.checkedOn ?? "an unrecorded date";
   const captured = PRICED_HOSTS.source.listings.capturedOn ?? "an unrecorded date";
   return (
-    `${priced} priced hosts; ${live} live and ${notLive} not live at the observatory's last check on ${recorded} ` +
-    `— a record date, not a probe of ours — and ${unchecked} with no check date that read unchecked. ` +
-    `Of ${probe.probes} not-live-but-priced hosts re-probed by us on ${probe.sampledOn}, ${probe.answeringPriced} still ` +
-    `answered a 402 (${share}) — so filtering this table to live would hide most of the market. ` +
+    `${priced} priced hosts; at the observatory's last check on ${recorded}, ${live} answered and ${notLive} did not ` +
+    `— a record date, not a probe of ours — and ${unchecked} with no check date read unchecked. ` +
+    `Of ${probe.probes} hosts that did not answer that check, our own re-probe on ${probe.sampledOn} found ` +
+    `${probe.answeringPriced} still answered a 402 (${share}) — so filtering this table to the answering rows ` +
+    `would hide most of the market. ` +
     `The price each row publishes was observed in the ${captured} capture; every check date inside it is a row's own.`
   );
 }
@@ -169,9 +172,9 @@ export function livenessVocabularySentence(
 ): string {
   const recorded = population.checkedOn ?? "an unrecorded date";
   return (
-    "The three states above — live, stale path and dead host — are what a path probe assigns. The flag in this table " +
-    `is the observatory's live flag, set at its last per-host check on ${recorded} (a record date, not a probe of ` +
-    "ours): it records whether the host answered that check, not whether a listed path still exists, so a not live row " +
-    `is not a dead-host verdict. Our own re-probe on ${probe.sampledOn} is what keeps the two apart.`
+    "The three states above — answered, stale path and dead host — are what a path probe assigns. The answer column " +
+    `in this table is the observatory's own last check, set on ${recorded} (a record date, not a probe of ` +
+    "ours): it records whether the host answered that check, not whether a listed path still exists, so a row recorded " +
+    `as not answered is not a dead-host verdict. Our own re-probe on ${probe.sampledOn} is what keeps the two apart.`
   );
 }

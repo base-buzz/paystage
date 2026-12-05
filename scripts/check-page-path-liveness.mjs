@@ -92,7 +92,7 @@ for (const row of rows) {
 /** 2. No emitted price may be non-live or unprobed. */
 for (const problem of unprobedPagePrices(committed)) fail(problem);
 for (const price of committed?.prices ?? []) {
-  if (price.state !== "live" || price.stateLabel !== "live") fail(`${price.host}: emitted price is state "${price.state}"`);
+  if (price.state !== "live" || price.stateLabel !== "answered") fail(`${price.host}: emitted price is state "${price.state}" / label "${price.stateLabel}"`);
   if (price.probe?.pathStatus === null || price.probe?.pathStatus === 404) fail(`${price.host}: emitted price has no answering path`);
 }
 for (const withheld of [...(committed?.withheld?.stalePath ?? []), ...(committed?.withheld?.deadHost ?? [])]) {

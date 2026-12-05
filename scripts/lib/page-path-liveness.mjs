@@ -25,7 +25,8 @@
 export const PAGE_PRICE_STATES = ["live", "stale-path", "dead-host"];
 
 export const PAGE_PRICE_STATE_LABELS = {
-  live: "live",
+  /** #777: the published label is the measurement, not the internal state id. */
+  live: "answered",
   "stale-path": "stale path",
   "dead-host": "dead host",
 };

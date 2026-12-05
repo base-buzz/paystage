@@ -176,9 +176,10 @@ export function challengeVerdict(challenge, storedPriceMicroUsd) {
 /**
  * Derive the published record from a captured sample.
  *
- * Every provider keeps its full path list; every probed path keeps its status, its state and its
- * challenge. The population counts add up, and a provider row's `live` is true only when one of its
- * listed paths answered — a root status is never enough.
+ * Every provider keeps its full path list **and a path a reader can call**, read from its own page URL
+ * on the capture date. Every probed path keeps its status, its state and its challenge. The population
+ * counts add up, and a provider row's answer is `answered` only when one of its listed paths answered
+ * — a root status is never enough, and a record with no read date is `unchecked`.
  */
 export function deriveProviderPaths(sample) {
   if (!sample || !Array.isArray(sample.providers)) throw new Error("provider-paths: the sample has no providers");
@@ -225,7 +226,7 @@ export function deriveProviderPaths(sample) {
     const counts = {
       listed: rows.length,
       probed: rows.filter((row) => row.state !== "unprobed").length,
-      live: rows.filter((row) => row.state === "live").length,
+      answered: rows.filter((row) => row.state === "live").length,
       stalePath: rows.filter((row) => row.state === "stale-path").length,
       deadHost: rows.filter((row) => row.state === "dead-host").length,
       unprobed: rows.filter((row) => row.state === "unprobed").length,
@@ -249,10 +250,34 @@ export function deriveProviderPaths(sample) {
       unprobed: rows.filter((row) => row.pageVerdict === "unprobed").length,
     };
     const { challengeState, challengeNote } = deriveChallengeState(rows);
+    /**
+     * #777: the record must carry a resource path read from the page URL, with the read date. The first
+     * listed path is that path; the date is the page fetch's own date when the capture recorded one,
+     * otherwise the capture's date. A missing date means `unchecked`, never `answered`.
+     */
+    const pageReadOn =
+      typeof provider.pageReadOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(provider.pageReadOn)
+        ? provider.pageReadOn
+        : typeof sample.sampledOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sample.sampledOn)
+          ? sample.sampledOn
+          : null;
+    const answeredRows = rows.filter((row) => row.state === "live");
+    const answerState = pageReadOn === null ? "unchecked" : rows.length === 0 ? "unchecked" : answeredRows.length > 0 ? "answered" : "not-answered";
+    const answeredOn =
+      answerState === "answered" ? answeredRows.map((row) => row.probe?.readOn).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(String(date))).sort().pop() ?? pageReadOn : null;
+    const firstPath = rows[0] ?? null;
     return {
       host: provider.host,
       name: provider.name ?? null,
       page: provider.page ?? null,
+      /** The resource path this record carries, read from the page URL above. */
+      path: firstPath?.path ?? null,
+      pathUrl: firstPath?.url ?? null,
+      /** When the page URL was read for the path list. */
+      pathReadOn: pageReadOn,
+      /** What the recorded probe measured, never a bare `live` verdict (#777). */
+      answerState,
+      answeredOn,
       pageStatus: integerStatus(provider.pageStatus),
       pageError: provider.pageError ?? null,
       endpointCount: Number.isInteger(provider.stored?.endpointCount) ? provider.stored.endpointCount : null,
@@ -265,8 +290,6 @@ export function deriveProviderPaths(sample) {
       storedCheapestObservedUsd:
         storedCheapestObservedMicroUsd === null ? null : storedCheapestObservedMicroUsd / MICRO_USD_PER_USD,
       storedCheapestVerdict,
-      live: counts.live > 0,
-      liveEvidence: counts.live > 0 ? "listed path answered" : "no listed path answered",
       /** #783: whether this host's price came from a readable 402, or why it did not. */
       challengeState,
       challengeNote,
@@ -282,7 +305,7 @@ export function deriveProviderPaths(sample) {
   const sumPage = (key) => providers.reduce((total, provider) => total + provider.pageVerdicts[key], 0);
   const sumStored = (verdict) => providers.filter((provider) => provider.storedCheapestVerdict === verdict).length;
   return {
-    schema: "paystage-provider-paths/v1",
+    schema: "paystage-provider-paths/v2",
     sampledOn: sample.sampledOn ?? null,
     source: sample.source ?? null,
     population: {
@@ -291,7 +314,7 @@ export function deriveProviderPaths(sample) {
       pagesWithPaths: providers.filter((provider) => provider.pathCount > 0).length,
       pathsRead: sum("listed"),
       pathsProbed: sum("probed"),
-      pathLive: sum("live"),
+      pathAnswered: sum("answered"),
       pathStale: sum("stalePath"),
       pathDead: sum("deadHost"),
       pathUnprobed: sum("unprobed"),
@@ -330,7 +353,7 @@ export function deriveProviderPaths(sample) {
 export function auditProviderPaths(record) {
   const problems = [];
   if (!record || typeof record !== "object") return ["the record is not an object"];
-  if (record.schema !== "paystage-provider-paths/v1") problems.push(`schema is "${record.schema}", expected paystage-provider-paths/v1`);
+  if (record.schema !== "paystage-provider-paths/v2") problems.push(`schema is "${record.schema}", expected paystage-provider-paths/v2`);
   const providers = Array.isArray(record.providers) ? record.providers : [];
   if (providers.length === 0) problems.push("the record has no providers");
   if (typeof record.sampledOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(record.sampledOn)) problems.push("the record has no sampledOn date");
@@ -345,7 +368,7 @@ export function auditProviderPaths(record) {
     pagesWithPaths: 0,
     pathsRead: 0,
     pathsProbed: 0,
-    pathLive: 0,
+    pathAnswered: 0,
     pathStale: 0,
     pathDead: 0,
     pathUnprobed: 0,
@@ -372,6 +395,23 @@ export function auditProviderPaths(record) {
     hosts.add(provider.host);
     if (typeof provider.page !== "string" || !/^https:\/\/logicnodes\.io\/observatory\/p\//.test(provider.page)) {
       problems.push(`${where}: no observatory page URL`);
+    }
+    /** #777: a resource path read from that page URL, with the date it was read. */
+    if (typeof provider.pathReadOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(provider.pathReadOn)) {
+      problems.push(`${where}: no date for the page URL read`);
+    }
+    if (provider.paths?.length > 0) {
+      if (typeof provider.path !== "string" || provider.path === "") problems.push(`${where}: no resource path carried from the page URL`);
+      if (typeof provider.pathUrl !== "string" || !/^https:\/\//.test(provider.pathUrl)) problems.push(`${where}: no resource URL carried from the page URL`);
+      const expectedAnswer = provider.paths.some((path) => path.state === "live") ? "answered" : "not-answered";
+      if (provider.answerState !== expectedAnswer) problems.push(`${where}: answerState is "${provider.answerState}", the probes derive "${expectedAnswer}"`);
+      if (expectedAnswer === "answered" && !/^\d{4}-\d{2}-\d{2}$/.test(String(provider.answeredOn))) {
+        problems.push(`${where}: an answered record has no answeredOn date`);
+      }
+    } else {
+      /** A page that failed is a named fetch failure, never a silent empty list and never a path. */
+      if (!provider.pageError) problems.push(`${where}: no listed path and no recorded page failure`);
+      if (provider.answerState !== "unchecked") problems.push(`${where}: a record with no listed path is "${provider.answerState}", not unchecked`);
     }
     if (provider.pageStatus === 200) expected.pagesResolved += 1;
     /** A page that did not answer, or answered with no table, is recorded as a failure — not invented paths. */
@@ -411,7 +451,7 @@ export function auditProviderPaths(record) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(path.probe.readOn))) problems.push(`${where}: a probe has no read date`);
       const state = classifyPathProbe(path.probe);
       if (path.state !== state) problems.push(`${where}: state is "${path.state}", the probe derives "${state}"`);
-      if (state === "live") expected.pathLive += 1;
+      if (state === "live") expected.pathAnswered += 1;
       if (state === "stale-path") expected.pathStale += 1;
       if (state === "dead-host") expected.pathDead += 1;
       if (state === "live" && (!Number.isInteger(path.probe.pathStatus) || path.probe.pathStatus === 404)) {
@@ -451,9 +491,9 @@ export function auditProviderPaths(record) {
     const liveCounts = provider.paths.filter((path) => path.state === "live").length;
     if (provider.counts?.listed !== provider.paths.length) problems.push(`${where}: counts.listed does not equal the paths array`);
     if (provider.counts?.probed !== probedCounts) problems.push(`${where}: counts.probed does not equal the probed paths`);
-    if (provider.counts?.live !== liveCounts) problems.push(`${where}: counts.live does not equal the live paths`);
-    if (provider.live !== (liveCounts > 0)) problems.push(`${where}: live is ${provider.live}, but ${liveCounts} listed path(s) answered`);
-    if (provider.live !== true && provider.liveEvidence === "listed path answered") problems.push(`${where}: a not-live record claims a path answered`);
+    if (provider.counts?.answered !== liveCounts) problems.push(`${where}: counts.answered does not equal the answering paths`);
+    const answerDerived = provider.paths.length === 0 ? "unchecked" : liveCounts > 0 ? "answered" : "not-answered";
+    if (provider.answerState !== answerDerived) problems.push(`${where}: answerState is ${provider.answerState}, but ${liveCounts} listed path(s) answered`);
     /** #783: a host's price comes from a readable 402, and one that has none says why. */
     const derivedChallenge = deriveChallengeState(provider.paths);
     if (provider.challengeState !== derivedChallenge.challengeState) {
