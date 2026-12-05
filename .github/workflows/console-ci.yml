@@ -75,6 +75,8 @@ jobs:
         run: |
           node scripts/check-board-site.mjs
           node --test scripts/check-board-site.test.mjs
+          node scripts/check-wallet-noun.mjs
+          node --test scripts/check-wallet-noun.test.mjs
 
       - name: Test
         run: npm test

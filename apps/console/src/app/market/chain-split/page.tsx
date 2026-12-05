@@ -314,6 +314,13 @@ export default function ChainSplitPage() {
             <strong>{formatCount(PAYER_CONCENTRATION.sample.transfers)} transfers</strong> from{" "}
             <strong>{formatCount(PAYER_CONCENTRATION.sample.distinctPayers)} distinct payer wallets</strong>.
           </p>
+          <p className="chain-split-note" data-payer-r81>
+            <strong>Why the noun is wallet:</strong> R81 traced ax1&apos;s top ten payer wallets on-chain on
+            2026-12-03. Every one sent only to ax1&apos;s address, and none of the top four had received any USDC
+            in the previous 24 hours — pre-funded single-purpose wallets. An agent fleet and an operator&apos;s
+            shards both look exactly like that to a <span className="chain-split-code">Transfer</span> log, so this
+            page counts wallets and never buyers. A count of buyers needs a seller&apos;s client log, not a chain.
+          </p>
           <div className="chain-split-table-wrap">
             <table className="chain-split-table">
               <thead>

@@ -151,11 +151,14 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         </span>
       </div>
       <p className="board-note">
-        <strong>Network coverage.</strong> Settlements, buyers and income in this table are{" "}
+        <strong>Network coverage.</strong> Settlements, wallets and income in this table are{" "}
         <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}. The{" "}
         <strong>Networks</strong> column is what each seller advertises, not the chain the transfers landed on; the{" "}
         <strong>Our index 7d</strong> column is <strong>{indexPathCoverage().label}</strong>. No figure in this table is
-        a Base-only market measure.
+        a Base-only market measure. <strong>Wallets 7d</strong> is a count of distinct payer addresses, not buyers:
+        R81 traced ax1&apos;s top payers on-chain: every one sent only to ax1, and none of the top four had
+        received any USDC in the 24 hours before that read — pre-funded single-purpose wallets, which is why the
+        column says wallets.
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
@@ -168,8 +171,8 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               <th scope="col" title="The observatory's USDC transfers to payout addresses, all networks — multi-chain, with no per-chain split.">
                 Settlements 7d
               </th>
-              <th scope="col" title="Distinct payers in the observatory's all-networks 7-day window.">
-                Buyers 7d
+              <th scope="col" title="Distinct payer wallets in the observatory's all-networks 7-day window; a wallet is not a buyer.">
+                Wallets 7d
               </th>
               <th scope="col" title="The observatory's all-networks income count, not a Base-only measure." data-network-coverage="board.income" data-coverage-kind="multi-chain">
                 Income 7d

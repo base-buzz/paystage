@@ -99,7 +99,7 @@ export default async function SellersPage() {
                     <>
                       <span className="bs-seller-num">
                         {row.settlements} settlement{row.settlements === 1 ? "" : "s"} · {formatUsd(row.usd)} ·{" "}
-                        {row.buyers} buyer{row.buyers === 1 ? "" : "s"}
+                        {row.buyers} wallet{row.buyers === 1 ? "" : "s"}
                       </span>
                       <span className="bs-seller-links">
                         <a

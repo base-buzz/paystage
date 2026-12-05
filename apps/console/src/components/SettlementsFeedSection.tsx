@@ -28,7 +28,7 @@ function FeedCardItem({ card }: { card: FeedCard }) {
       {card.buyer ? (
         <span className="board-feed-buyer">{shortAddress(card.buyer)}</span>
       ) : (
-        <span className="board-feed-buyer">{card.buyerCount} buyers</span>
+        <span className="board-feed-buyer">{card.buyerCount} wallets</span>
       )}
       <span className="board-feed-verb">paid</span>
       <span className="board-feed-amount">{formatFeedUsd(card.amountUsdc)}</span>

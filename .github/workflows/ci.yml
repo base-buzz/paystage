@@ -29,6 +29,11 @@ jobs:
       # priced page, and sitemap/robots/llms/security.txt agreement. No network.
       - run: node scripts/check-intel402-site.mjs
       - run: node scripts/check-provenance-wording.mjs
+      # #730: R81 traced ax1's top payers as pre-funded single-purpose wallets, so a payer count is a wallet count.
+      # A published market claim may not call it buyers, agents, users or customers; exceptions are exact phrases
+      # with a reason in scripts/lib/wallet-noun-allowlist.json.
+      - run: node scripts/check-wallet-noun.mjs
+      - run: node --test scripts/check-wallet-noun.test.mjs
       # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
       # numbers are worse than none, so a content change without regeneration fails here.
       - run: node scripts/check-provenance-table.mjs

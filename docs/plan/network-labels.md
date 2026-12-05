@@ -43,7 +43,7 @@ say, and the page says so rather than assuming Base.
 | figure | coverage | where it comes from |
 |---|---|---|
 | Sellers settled · 7d | **multi-chain: all networks** | observatory count |
-| Per-seller Settlements 7d / Buyers 7d / Income 7d | **multi-chain: all networks** | observatory count; the row's `Networks` column is what the seller **advertises**, not the chain the transfers landed on |
+| Per-seller Settlements 7d / Wallets 7d / Income 7d | **multi-chain: all networks** | observatory count; the row's `Networks` column is what the seller **advertises**, not the chain the transfers landed on |
 | Our index 7d | **Base only (`eip155:8453`)** | our own events index is Base mainnet |
 | Reported / Organic | **multi-chain: all networks** | shared component |
 | x402 share | **Base only** | shared component, #683 |
@@ -131,7 +131,7 @@ the one Base-only figure in the block; #683 measured it on Base USDC logs."
 only scope word with "multi-chain (all networks) — the observatory publishes no per-chain split".
 
 **`MarketSections.tsx`** — header "Base mainnet · USDC" → "our index: Base mainnet · USDC";
-table sub-line states per-seller settlements/buyers/income are multi-chain all networks while the
+table sub-line states per-seller settlements/wallets/income are multi-chain all networks while the
 row's networks column is advertised networks; Our index column labelled Base only; `MARKET_NOTE`
 as above.
 

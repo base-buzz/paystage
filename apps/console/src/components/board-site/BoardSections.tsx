@@ -89,7 +89,7 @@ export function KingCard({ board }: { board: BoardView }) {
         <span>{king.priceBand}</span>
         <span>
           {king.settlementsInHour} {king.settlementsInHour === 1 ? "settlement" : "settlements"} ·{" "}
-          {formatUsd(king.usdInHour)} · {king.buyersInHour} {king.buyersInHour === 1 ? "buyer" : "buyers"}
+          {formatUsd(king.usdInHour)} · {king.buyersInHour} {king.buyersInHour === 1 ? "wallet" : "wallets"}
         </span>
       </p>
       <div className="board-reign">
@@ -142,7 +142,7 @@ export function SprintCard({ board }: { board: BoardView }) {
               <span className="board-sprint-rank">{row.rank}</span>
               <span className="board-sprint-seller">{row.host}</span>
               <span className="board-sprint-num">
-                {row.settlements} · {formatUsd(row.usd)} · {row.buyers} {row.buyers === 1 ? "buyer" : "buyers"}
+                {row.settlements} · {formatUsd(row.usd)} · {row.buyers} {row.buyers === 1 ? "wallet" : "wallets"}
               </span>
             </li>
           ))}
@@ -190,7 +190,7 @@ export function BoardTable({ board }: { board: BoardView }) {
                 <th scope="col">What it sells</th>
                 <th scope="col">Price band</th>
                 <th scope="col">Settlements 24h</th>
-                <th scope="col">Buyers 24h</th>
+                <th scope="col">Wallets 24h</th>
                 <th scope="col" title="Resources advertised. Shown, never ranked on: the order is settlements in the last 24 hours.">
                   Listings
                 </th>

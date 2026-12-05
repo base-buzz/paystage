@@ -14,7 +14,7 @@
     "licence (open licence text, 0-3)"
    ],
    "total": "0-12",
-   "note": "the same four axes and thresholds the seed queue and goldmines scan already publish"
+   "note": "the same four axes and thresholds the seed queue and goldmines scan already publish; a buyer here is a person or a client, not a wallet — R81 (2026-12-03) found ax1's payers were single-purpose, pre-funded wallets, so a count of wallets is not a count of buyers and this manifest publishes neither"
   },
   "history": {
    "bands": [
@@ -92,7 +92,7 @@
   "topTen": {
    "rule": "highest rankScore among rows whose probe was ok, whose resale is not unknown, whose effort is estimated, which are not personal data, and whose publisher is national or international rather than a single local authority; one row per publisher. History depth is scored in the rank and written up for each of the ten, including when the source states none",
    "scope": "publisherScope() reads the catalogue's organisation field; a local authority is sub-national and a national agency or international body is not",
-   "why": "the four axes price how wrappable a source is, not how many buyers it has; the scope rule keeps a one-council dataset from displacing a national register, and it is mechanical so two runs agree",
+   "why": "the four axes price how wrappable a source is, not how many buyers it has; a buyer here means a person or a client, never a payer wallet, and no row carries a wallet count (R81, 2026-12-03 on-chain trace); the scope rule keeps a one-council dataset from displacing a national register, and it is mechanical so two runs agree",
    "superseded": "a row whose own title or description says superseded/deprecated/withdrawn is excluded from the top ten: a withdrawn dataset cannot be a product",
    "residualRisk": "a national dataset published by a local authority is labelled sub-national and cannot enter the top ten"
   }

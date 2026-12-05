@@ -1,0 +1,29 @@
+{
+  "$comment": "Every entry is an exact published phrase that a reader could mistake for a wallet count, plus the reason it is not one. There are no patterns and no wildcards: the guard matches the phrase literally in the named file, and rejects an entry with no reason, no evidence or no matching phrase. A new exception is a reviewed line of copy, not a regex that guesses.",
+  "allow": [
+    {
+      "file": "docs/state/alpha-manifest.json",
+      "phrase": "not how many buyers it has",
+      "reason": "the alpha manifest scores how wrappable a dataset is for a buyer; a buyer there is a person or a client, and the note says the score does not count them. No wallet count is published.",
+      "evidence": "R81 (2026-12-03 on-chain trace) \u2014 chain payers are wallets, so this manifest publishes no buyer or wallet count"
+    },
+    {
+      "file": "apps/console/src/app/lab/page.tsx",
+      "phrase": "${agents.length} agents",
+      "reason": "these are MCP agent implementations probed by the agent-plan experiment, not payer wallets; the count is software tested, never wallets that paid.",
+      "evidence": "docs/research/r686-breadth-probe.md and the committed agent-plan-probe artefact"
+    },
+    {
+      "file": "apps/console/src/app/lab/page.tsx",
+      "phrase": ">agent<",
+      "reason": "a table column naming each probed MCP agent; it is not a count and not a payer wallet.",
+      "evidence": "apps/console/src/app/lab/page.tsx agent-plan table"
+    },
+    {
+      "file": "apps/console/src/app/lab/page.tsx",
+      "phrase": "sample sizes, buyers and routes",
+      "reason": "this is R63's category ranking: the buyer is the identified client persona for a public-record category, not a count of payer wallets.",
+      "evidence": "apps/console/src/lib/category-ranking.ts NO_IDENTIFIED_BUYER and scripts/fixtures/category-ranking.source.json"
+    }
+  ]
+}

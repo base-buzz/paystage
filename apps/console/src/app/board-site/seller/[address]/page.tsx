@@ -164,7 +164,7 @@ export default async function SellerPage({ params }: PageProps) {
                     {!read.ok
                       ? "not measurable this request — the index could not be read"
                       : ranked
-                        ? `#${ranked.rank} in the last 24 hours (${ranked.settlements} settlements, ${ranked.buyers} buyers)`
+                        ? `#${ranked.rank} in the last 24 hours (${ranked.settlements} settlements, ${ranked.buyers} wallets)`
                         : `${STATUS.noSettlement} in the last 24 hours, so no board row — a row must link to a settlement`}
                   </dd>
                 </div>
@@ -183,7 +183,7 @@ export default async function SellerPage({ params }: PageProps) {
                 ) : (
                   <>
                     {settlements.length} total · {last24h.length} in the last 24h · {formatUsd(usd)} · {buyers.size}{" "}
-                    distinct payers
+                    distinct payer wallets
                     {settlements[0]
                       ? ` · last ${formatUtc(settlements[0].at)} (${formatAgo(now, settlements[0].at)})`
                       : ""}
