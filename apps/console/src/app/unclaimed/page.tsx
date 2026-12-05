@@ -215,8 +215,8 @@ export default function UnclaimedPricingPage() {
 
       <p className="text-ink/60">
         The arithmetic is deliberately conservative in one direction: it prices the answer to a finder and assumes they pay
-        the full statutory cap for it. A finder who charges less than {FEE_CAP.percent}% — most do — has a lower expected
-        value per query, and the band is still inside it at the {HIT_RATE.lowPercent}% end.
+        the full statutory cap for it. A finder who charges less than {FEE_CAP.percent}% has a lower expected value per
+        query, and the band is still inside it at the {HIT_RATE.lowPercent}% end.
       </p>
 
       <h2>The hit rate is an assumption, not a measurement</h2>
@@ -224,7 +224,7 @@ export default function UnclaimedPricingPage() {
       <p>
         The {HIT_RATE.lowPercent}–{HIT_RATE.highPercent}% figure is the least certain number on this page, and it is{" "}
         <strong>an assumption</strong>. Nothing in this repository measures it. Backlog row #700, which asked for it,
-        established that no state&rsquo;s live search can be driven to an answer; row #704 is the pending offline
+        probed eight states&rsquo; live searches and drove none of them to an answer; row #704 is the pending offline
         measurement — match 1,000 names from a documented neutral population against a state&rsquo;s owner-level bulk file,
         by last name plus given-name initial, and report the hit rate with a 95% interval and a distribution by amount band.
         Until #704 runs, the band rests on an assumption, and this page says so rather than dressing it as a finding.
@@ -236,8 +236,8 @@ export default function UnclaimedPricingPage() {
         the file&rdquo; is not &ldquo;this is the owner&rdquo;. #704 produces the rate; publishing it before precision is
         measured would repeat the mistake this paragraph exists to avoid. If the measured rate lands below{" "}
         {HIT_RATE.lowPercent}%, the band comes down with it; if it lands above {HIT_RATE.highPercent}%, the band does not
-        rise on one state&rsquo;s file. The rates pay a finder only after a claim is approved, so a hit on a name that cannot
-        be matched to the right person is worth nothing to them.
+        rise on one state&rsquo;s file. A finder is paid only after a claim is approved, so a hit on a name that cannot be
+        matched to the right person is worth nothing to them.
       </p>
 
       <h2>Per query, never per hit</h2>
@@ -279,9 +279,9 @@ export default function UnclaimedPricingPage() {
           subsection (2)(j) is the fee-and-cost ceiling quoted above.
         </li>
         <li>
-          <strong>Not checked:</strong> other states&rsquo; caps. Florida is the largest unclaimed-property state by volume
-          and the one whose statute was read; a 10% state and a 30% state would imply different prices, and no comparable
-          page exists here for any other state. That is a gap on the record, not a claim that Florida is typical.
+          <strong>Not checked:</strong> other states&rsquo; caps. Florida is the state whose statute was read for this page; a
+          10% state and a 30% state would imply different prices, and no comparable page exists here for any other state. That
+          is a gap on the record, not a claim that Florida is typical.
         </li>
       </ul>
 
