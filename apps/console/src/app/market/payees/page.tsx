@@ -67,16 +67,30 @@ export default function PayeeMarketPage() {
           </p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
-          <p className="text-xs uppercase tracking-wide text-ink/40">measured transfers</p>
+          <p className="text-xs uppercase tracking-wide text-ink/40">reported transfers · relative index</p>
           <p className="mt-1 text-3xl font-bold text-ink">{formatCount(market.totals.transfers)}</p>
           <p className="mt-1 text-xs text-ink/55">de-duplicated per payee, 7-day observatory window</p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
-          <p className="text-xs uppercase tracking-wide text-ink/40">measured income · per payee</p>
+          <p className="text-xs uppercase tracking-wide text-ink/40">reported income · relative index</p>
           <p className="mt-1 text-3xl font-bold text-ink">{formatUsd(market.totals.incomeUsd)}</p>
           <p className="mt-1 text-xs text-ink/55">after the no-address block leaves the total</p>
         </div>
       </section>
+
+      {/*
+        R169 (2026-12-06): the observatory's `transfers7d`/`income7dUsd` cannot be reproduced from the chain — an
+        on-chain sample of the top payees runs about 5.8x lower. The ranking survives because it is one consistent
+        measure applied to everyone; the absolute figure does not. So the totals above are labelled as an index and
+        this sentence is the claim they used to make, withdrawn.
+      */}
+      <p className="mt-3 max-w-3xl text-xs leading-relaxed text-ink/55" data-volume-index-note>
+        <strong>These totals are a relative index, not settled value.</strong> They are the observatory&apos;s
+        <code className="mx-1">transfers7d</code> and <code className="mx-1">income7dUsd</code> fields; an on-chain
+        sample of the top payees runs about <strong>5.8× lower</strong> than they imply, because the field cannot be
+        reproduced from the USDC transfers it describes (R169, 2026-12-06). The ranking below is still a fair comparison —
+        one measure applied to every payee — but a dollar figure here is not money that settled.
+      </p>
 
       {/*
         * #813 / R148: the income column is the payee's total repeated on each hostname. This note is
