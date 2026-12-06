@@ -64,6 +64,7 @@ export function reDerivePayeeIncome(sweep, volume) {
   const byHost = new Map(volume.rows.filter((row) => row && typeof row.host === "string").map((row) => [row.host.trim().toLowerCase(), row]));
   const incomes = new Map();
   const hosts = new Map();
+  const hostIncomes = [];
   let rawIncome = 0;
   let joined = 0;
   for (const row of sweep.rows) {
@@ -76,6 +77,7 @@ export function reDerivePayeeIncome(sweep, volume) {
     incomes.get(address).add(Number(observed.income7dUsd ?? 0));
     if (!hosts.has(address)) hosts.set(address, new Set());
     hosts.get(address).add(String(row.host).trim().toLowerCase());
+    hostIncomes.push({ host: String(row.host).trim().toLowerCase(), address, incomeUsd: Number(observed.income7dUsd ?? 0) });
     rawIncome += Number(observed.income7dUsd ?? 0);
     joined += 1;
   }
@@ -86,7 +88,13 @@ export function reDerivePayeeIncome(sweep, volume) {
     distinctIncomes: values.size,
     values: [...values],
   }));
-  return { rows, rawIncome: round2(rawIncome), joined };
+  // The ordering a reader gets by ranking hosts on the same income column: one entry per hostname.
+  const hostOrder = [...hostIncomes].sort((a, b) => b.incomeUsd - a.incomeUsd || a.host.localeCompare(b.host));
+  const firstHostRank = new Map();
+  hostOrder.forEach((entry, index) => {
+    if (!firstHostRank.has(entry.address)) firstHostRank.set(entry.address, index + 1);
+  });
+  return { rows, rawIncome: round2(rawIncome), joined, hostOrder, firstHostRank };
 }
 
 /**
@@ -187,7 +195,16 @@ export function checkIncomePerPayee() {
     seen.add(row.address);
     if (row.rank !== index + 1 || row.address !== byIncome[index].address) fail(`income rank ${index + 1} is not the payee income order`);
     if (row.rankChange !== row.hostOrderRank - row.rank) fail(`rank change on ${row.address} does not re-derive (host rank − payee rank)`);
+    if (row.hostOrderRank !== derived.firstHostRank.get(row.address)) {
+      fail(`host-order rank ${row.hostOrderRank} on ${row.address} does not re-derive from the hosts`);
+    }
   });
+  // The repeating sentence's claim: the same ten sellers hold the first N host slots, N − 10 of them repeats.
+  const hostSlots = top[top.length - 1].hostOrderRank;
+  const prefixOwners = derived.hostOrder.slice(0, hostSlots).filter((entry) => seen.has(entry.address)).length;
+  if (prefixOwners !== hostSlots) {
+    fail(`the host-level top ${hostSlots} slots are not all the top-ten payees' hosts — the rank-change copy would be wrong`);
+  }
 
   // 4. Every surface that prints an earnings figure carries the repeat warning, and none divides income by calls.
   const surfaces = earningsSurfaces();
