@@ -14,9 +14,31 @@
  *   - the **top-two share** and the **largest payee's share** are printed as separate facts, because
  *     one dominant address is the market's shape and a top-two percentage can hide it;
  *   - the page states the **host count per payee**, so a 2-hostname seller and a 124-hostname seller
- *     are not confused with 126 sellers.
+ *     are not confused with 126 sellers;
+ *   - **every earnings figure is the payee's own total** (#813 / R148). `income7dUsd` is the seller's
+ *     7-day income repeated on each of its hosts, not a per-host figure, so the page says so wherever an
+ *     income number appears and never lets a reader add the hosts together.
  */
 import generated from "@/lib/market-payees.generated.json";
+
+/** One row of the published income ranking (#813). */
+export interface PayeeIncomeRankRow {
+  rank: number;
+  address: string;
+  hosts: number;
+  transfers: number;
+  incomeUsd: number;
+  shareOfIncome: number;
+  /** Where the payee's highest-income host sat in a host-level income ordering. */
+  hostOrderRank: number;
+  /** `hostOrderRank − rank`; a positive number is how many repeated host entries it moved past. */
+  rankChange: number;
+}
+
+export interface PayeeIncomeRanking {
+  rule: string;
+  top: PayeeIncomeRankRow[];
+}
 
 export interface PayeeMarketRow {
   address: string;
@@ -90,6 +112,7 @@ export interface PayeeMarketRecord {
     };
   };
   payees: PayeeMarketRow[];
+  incomeRanking: PayeeIncomeRanking;
 }
 
 export const PAYEE_MARKET = generated as unknown as PayeeMarketRecord;
@@ -114,6 +137,24 @@ export function shortAddress(address: string): string {
   if (address.length <= 16) return address;
   return `${address.slice(0, 8)}…${address.slice(-4)}`;
 }
+
+/**
+ * The sentence that stops a reader adding a payee's hosts together (#813 / R148).
+ *
+ * `hosts` is the payee's own host count, which the table prints in the next cell. The wording is the
+ * row's: *income is the payee's total, repeated on each of its N hosts — it is not N times that figure*.
+ */
+export function incomeRepeatSentence(hosts: number): string {
+  const noun = hosts === 1 ? "host" : "hosts";
+  return `income is the payee's total, repeated on each of its ${hosts} ${noun} — it is not ${hosts} times that figure`;
+}
+
+/**
+ * The same warning where the host count varies down a column. It names summing as the wrong move,
+ * because that is the mistake a reader makes when the same figure appears on several hosts.
+ */
+export const INCOME_REPEAT_WARNING =
+  "Income is the payee's total, repeated on each of its hosts — it is not one figure per host and it is not the figure times the host count. Summing a payee's hosts would count the same income again, so no total here adds a payee's hosts together.";
 
 /** The seller count and the sample it was measured on. A count without its denominator is a claim. */
 export function payeeTotalSentence(record: PayeeMarketRecord = PAYEE_MARKET): string {
@@ -189,13 +230,55 @@ export function marketTotalsSentence(record: PayeeMarketRecord = PAYEE_MARKET): 
   return (
     `The counted market is ${formatCount(record.totals.transfers)} de-duplicated transfers and ` +
     `${formatUsd(record.totals.incomeUsd)} of income across ${formatCount(record.totals.payees)} payees. ` +
-    `Identical (transfers7d, income7dUsd, payers7d) observations on one payee's hostnames are one observation (R143), ` +
-    `not extra volume; the host count still records every hostname.`
+    `Income is the payee's total, repeated on each of its hosts — it is not one figure per host, and it is never ` +
+    `multiplied by the host count (R148). Identical (transfers7d, income7dUsd, payers7d) observations on one payee's ` +
+    `hostnames are one observation (R143), not extra volume; the host count still records every hostname.`
+  );
+}
+
+/**
+ * The income ranking, re-ranked per payee (#813). The finding is the rank change: a host-level income
+ * list repeats a seller once per hostname, so the same ten sellers occupy more than ten slots and every
+ * payee below a repeat inherits the gap.
+ */
+export function incomeRankingSentence(record: PayeeMarketRecord = PAYEE_MARKET): string {
+  const top = record.incomeRanking.top;
+  if (top.length === 0) return "No payee carried income, so nothing is ranked.";
+  const last = top[top.length - 1];
+  const hostSlots = last.hostOrderRank;
+  const repeated = Math.max(0, hostSlots - top.length);
+  const moved = top.filter((row) => row.rankChange > 0);
+  const movedList = moved
+    .map((row) => `${shortAddress(row.address)} (host ${formatCount(row.hostOrderRank)} → payee ${formatCount(row.rank)})`)
+    .join(", ");
+  const hostLevel =
+    repeated > 0
+      ? `In a host-level income list the same ${formatCount(top.length)} sellers occupy the first ${formatCount(hostSlots)} slots — ` +
+        `${formatCount(repeated)} of those slots repeat a seller already named.`
+      : `In a host-level income list the same ${formatCount(top.length)} sellers occupy the first ${formatCount(hostSlots)} slots, with no repeat among them.`;
+  const moves =
+    moved.length > 0
+      ? `That is why ${formatCount(moved.length)} of the ten rank higher here than their own best host did: ${movedList}.`
+      : "So no rank changes between the host-level list and this one.";
+  return `Ranked by each payee's own income. ${hostLevel} ${moves}`;
+}
+
+/** The market's order, before the re-rank: the income ranking compared with the transfer order. */
+export function incomeVersusTransfersSentence(record: PayeeMarketRecord = PAYEE_MARKET): string {
+  const top = record.incomeRanking.top;
+  const busiest = [...record.payees].sort((a, b) => b.transfers - a.transfers || a.address.localeCompare(b.address))[0];
+  if (!busiest || top.length === 0) return "No payee could be compared across orderings.";
+  const ranked = top.find((row) => row.address === busiest.address);
+  const place = ranked ? `rank ${formatCount(ranked.rank)} by income` : "outside the top ten by income";
+  return (
+    `Income and transfers do not agree on the order: ${shortAddress(busiest.address)} leads the transfer ordering ` +
+    `(${formatCount(busiest.transfers)} de-duplicated transfers) and sits ${place}, on ${formatUsd(busiest.incomeUsd)}.`
   );
 }
 
 export const PAYEE_MARKET_LIMITS = [
   "A payee is an address, not a host. The host count is published beside each payee because the directory lists routes, not sellers.",
+  "Income is the payee's total, repeated on each of its hosts — it is not one figure per host, and summing a payee's hosts would count the same income more than once (R148). Every earnings figure here is per payee.",
   "The zero address means no address. Its hosts, transfers and income are reported in the no-address block and are in no total; it is never a seller and never a top earner.",
   "One host contributes its volume once, to its primary payTo. A host advertising several accepts is one attribution, not several.",
   "Volume is a 7-day observatory measurement, not x402 calls, and it is not the income total of the whole directory: only hosts with a readable primary payee are counted.",

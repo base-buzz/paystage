@@ -12,6 +12,7 @@ import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { COMMITTED_OBSERVATORY_COVERAGE, indexPathCoverage, sellerCoverage } from "@/lib/network-coverage";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
@@ -159,6 +160,9 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         R81 traced ax1&apos;s top payers on-chain: every one sent only to ax1, and none of the top four had
         received any USDC in the 24 hours before that read — pre-funded single-purpose wallets, which is why the
         column says wallets.
+      </p>
+      <p className="board-note" data-income-repeat-sentence>
+        <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />

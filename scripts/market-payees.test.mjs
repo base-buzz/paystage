@@ -175,5 +175,97 @@ test("the committed artefact re-derives from the #803 sweep and the volume captu
   assert.equal(published.noAddress.zeroAddress.hosts, 3);
   assert.ok(published.noAddress.zeroAddress.incomeUsd > 1_000_000_000, "the excluded zero-address income is recorded");
   assert.ok(published.concentration.topTwo.share > 0.75, "the top two hold more than three quarters of transfers");
+  assert.equal(published.schema, "paystage-market-payees/v2");
+  assert.equal(published.incomeRanking.top.length, 10);
+  assert.ok(published.incomeRanking.top.some((row) => row.rankChange > 0), "the committed ranking has a rank change to report");
   assert.doesNotThrow(() => assertPayeeMarket(published));
+});
+
+test("#813 income is the payee's total repeated per host — a multi-host payee contributes once", () => {
+  // Payee A owns three hostnames and reports the SAME $90 on each; payee B reports $10 on one host.
+  const sweep = {
+    rows: [
+      sweepRow({ host: "a-one.example", payTo: ADDRESS_A }),
+      sweepRow({ host: "a-two.example", payTo: ADDRESS_A }),
+      sweepRow({ host: "a-three.example", payTo: ADDRESS_A }),
+      sweepRow({ host: "b-one.example", payTo: ADDRESS_B, payees: [ADDRESS_B], payToAll: [ADDRESS_B] }),
+    ],
+  };
+  const volume = {
+    schema: "paystage-market-payees-volume/v1",
+    rows: [
+      volumeRow("a-one.example", 10, 90),
+      volumeRow("a-two.example", 20, 90),
+      volumeRow("a-three.example", 30, 90),
+      volumeRow("b-one.example", 5, 10),
+    ],
+  };
+  const market = derivePayeeMarket(sweep, volume);
+  const a = market.payees.find((row) => row.address === ADDRESS_A);
+  assert.equal(a.hosts, 3, "every hostname is still listed");
+  assert.equal(a.incomeUsd, 90, "the same income on three hosts is one figure, not 3 × $90");
+  assert.equal(market.totals.incomeUsd, 100, "a multi-host payee contributes once to the total");
+  assert.notEqual(market.totals.incomeUsd, 280, "summing the hosts would be the double count");
+
+  // Two DIFFERENT incomes behind one payee are two products of one seller, and they sum (R148's moonbeam/bitrefill).
+  const split = derivePayeeMarket(
+    {
+      rows: [sweepRow({ host: "split-one.example", payTo: ADDRESS_A }), sweepRow({ host: "split-two.example", payTo: ADDRESS_A })],
+    },
+    {
+      schema: "paystage-market-payees-volume/v1",
+      rows: [volumeRow("split-one.example", 100, 153_898), volumeRow("split-two.example", 50, 149_430)],
+    },
+  );
+  assert.equal(split.payees[0].incomeUsd, 303_328, "two distinct incomes are two products of one seller and sum");
+  assert.equal(split.incomeRanking.top[0].address, ADDRESS_A);
+  assert.doesNotThrow(() => assertPayeeMarket(split));
+
+  // The guard refuses a total that was multiplied by the host count.
+  const multiplied = structuredClone(market);
+  multiplied.payees.find((row) => row.address === ADDRESS_A).incomeUsd = 270;
+  multiplied.totals.incomeUsd = 280;
+  assert.throws(() => assertPayeeMarket(multiplied), /rows sum to|does not re-derive/);
+});
+
+test("#813 the income ranking is per payee and its rank change re-derives", () => {
+  // One payee owns two of the three hostnames; ranking hosts by income would repeat it.
+  const sweep = {
+    rows: [
+      sweepRow({ host: "b-one.example", payTo: ADDRESS_B, payees: [ADDRESS_B], payToAll: [ADDRESS_B] }),
+      sweepRow({ host: "a-one.example", payTo: ADDRESS_A }),
+      sweepRow({ host: "a-two.example", payTo: ADDRESS_A }),
+      sweepRow({ host: "c-one.example", payTo: ADDRESS_C, payees: [ADDRESS_C], payToAll: [ADDRESS_C] }),
+    ],
+  };
+  const volume = {
+    schema: "paystage-market-payees-volume/v1",
+    rows: [
+      volumeRow("b-one.example", 4, 500),
+      volumeRow("a-one.example", 3, 300),
+      volumeRow("a-two.example", 2, 300),
+      volumeRow("c-one.example", 1, 100),
+    ],
+  };
+  const market = derivePayeeMarket(sweep, volume);
+  const top = market.incomeRanking.top;
+  assert.deepEqual(
+    top.map((row) => row.address),
+    [ADDRESS_B, ADDRESS_A, ADDRESS_C],
+    "one row per payee, never one per host",
+  );
+  // Host income order is B(500), A(300), A(300), C(100): A's best host is rank 2, so it moves to payee rank 2.
+  // C's best host is rank 4 and its payee rank is 3: the repeated A host above it is the rank change.
+  assert.equal(top[2].hostOrderRank, 4);
+  assert.equal(top[2].rankChange, 1);
+  assert.equal(top[2].rank, 3);
+  assert.ok(top.some((row) => row.rankChange > 0), "a repeated host produces a rank change");
+
+  const reordered = structuredClone(market);
+  reordered.incomeRanking.top[0].address = ADDRESS_C;
+  assert.throws(() => assertPayeeMarket(reordered), /does not follow the payee income order|re-derive/);
+
+  const duplicated = structuredClone(market);
+  duplicated.incomeRanking.top[1].address = ADDRESS_B;
+  assert.throws(() => assertPayeeMarket(duplicated), /does not follow the payee income order|re-derive/);
 });

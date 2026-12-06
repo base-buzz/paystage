@@ -27,6 +27,7 @@ import {
   type ChainSplitWeek,
   type MeasuredChainCell,
 } from "@/lib/market-chain-split";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 
 /**
  * `/market/chain-split` — the weekly per-chain split of the top 50 sellers by income (#691).
@@ -460,7 +461,8 @@ export default function ChainSplitPage() {
               {week.measured.window.toIso.slice(0, 16).replace("T", " ")}Z). The sample size is the{" "}
               <strong>transfer count</strong> in each cell (sample total: {week.measured.sample.transfers.toLocaleString("en-US")}{" "}
               transfers); it is not a week and it is not x402 revenue. Values are
-              address inflow into the seller&apos;s advertised stablecoin payout address.
+              address inflow into the seller&apos;s advertised stablecoin payout address.{" "}
+              <span data-income-repeat-sentence>{INCOME_REPEAT_WARNING}</span>
             </p>
             <div className="chain-split-table-wrap">
               <table className="chain-split-table">
@@ -580,7 +582,7 @@ export default function ChainSplitPage() {
             <strong>{formatUsdWhole(sellerAfterIncome)}</strong>, a difference of{" "}
             <strong>{formatUsdWhole(sellerBeforeIncome - sellerAfterIncome)}</strong> that was the same address counted
             twice. A host with no committed payout address stays its own row, because we cannot claim it shares one.
-            The per-payer table above uses the same address unit.
+            The per-payer table above uses the same address unit. <strong data-income-repeat-sentence>{INCOME_REPEAT_WARNING}</strong>
           </p>
           <div className="chain-split-table-wrap">
             <table className="chain-split-table">

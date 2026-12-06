@@ -1,5 +1,5 @@
 {
-  "schema": "paystage-market-payees/v1",
+  "schema": "paystage-market-payees/v2",
   "sources": {
     "payeeSweep": {
       "file": "apps/console/src/lib/payee-sweep.generated.json",
@@ -18,7 +18,7 @@
       "sha256": "032358caf8a72aeacb2ac33038ffd683a9118b3ab6d91e6b127ae0e3afc01d7e"
     }
   },
-  "method": "Payee identity comes from the #803 payee sweep (one primary payTo per host, read from the unpaid challenge). Volume comes from the dated observatory capture in market-payees.volume.json, joined on host. A host contributes its volume once, to its primary payTo; identical (transfers7d, income7dUsd, payers7d) observations within one payee collapse to one (R143), while the host count keeps every hostname. The zero address is no address: its hosts, transfers and income are reported in the no-address block and are in no payee total. No network read and no re-sweep: this is derived from the two committed inputs.",
+  "method": "Payee identity comes from the #803 payee sweep (one primary payTo per host, read from the unpaid challenge). Volume comes from the dated observatory capture in market-payees.volume.json, joined on host. A host contributes its volume once, to its primary payTo; identical (transfers7d, income7dUsd, payers7d) observations within one payee collapse to one (R143), while the host count keeps every hostname. Income is the payee's total, repeated on each of its hosts (R148): an identical income value on several hosts is one figure, and only distinct values are added, so a payee is never counted N times for N hosts. The zero address is no address: its hosts, transfers and income are reported in the no-address block and are in no payee total. No network read and no re-sweep: this is derived from the two committed inputs.",
   "join": {
     "sweptHosts": 4723,
     "hostsWithVolume": 4683,
@@ -94,6 +94,111 @@
       "transfers": 43549,
       "incomeUsd": 1248845810.77
     }
+  },
+  "incomeRanking": {
+    "rule": "Ranked by each payee's own income, never by a per-host figure. Within a payee, identical income values are one figure and only distinct values are added, so a multi-host payee contributes once. hostOrderRank is where the payee's highest-income host sat when hosts are ranked by the same income column; rankChange is hostOrderRank minus the payee's income rank, and a positive number is how many repeated host entries the payee moved past.",
+    "top": [
+      {
+        "rank": 1,
+        "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+        "hosts": 1,
+        "transfers": 1462,
+        "incomeUsd": 162611.07,
+        "shareOfIncome": 0.6598,
+        "hostOrderRank": 1,
+        "rankChange": 0
+      },
+      {
+        "rank": 2,
+        "address": "0x8180a3cb090815d50de7d786fa98f4a908e70cd0",
+        "hosts": 1,
+        "transfers": 40,
+        "incomeUsd": 21468.6,
+        "shareOfIncome": 0.0871,
+        "hostOrderRank": 2,
+        "rankChange": 0
+      },
+      {
+        "rank": 3,
+        "address": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+        "hosts": 2,
+        "transfers": 1074146,
+        "incomeUsd": 19780.23,
+        "shareOfIncome": 0.0803,
+        "hostOrderRank": 3,
+        "rankChange": 0
+      },
+      {
+        "rank": 4,
+        "address": "0xd85096faec1ac03075667b4c1a1661f5623bf111",
+        "hosts": 2,
+        "transfers": 54,
+        "incomeUsd": 16111.35,
+        "shareOfIncome": 0.0654,
+        "hostOrderRank": 5,
+        "rankChange": 1
+      },
+      {
+        "rank": 5,
+        "address": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+        "hosts": 1,
+        "transfers": 278663,
+        "incomeUsd": 5289.82,
+        "shareOfIncome": 0.0215,
+        "hostOrderRank": 7,
+        "rankChange": 2
+      },
+      {
+        "rank": 6,
+        "address": "0x29a57013bbf3fdbe2ccd6d3612fd45fd7ef27984",
+        "hosts": 1,
+        "transfers": 16697,
+        "incomeUsd": 5181.18,
+        "shareOfIncome": 0.021,
+        "hostOrderRank": 8,
+        "rankChange": 2
+      },
+      {
+        "rank": 7,
+        "address": "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
+        "hosts": 1,
+        "transfers": 56088,
+        "incomeUsd": 2318.15,
+        "shareOfIncome": 0.0094,
+        "hostOrderRank": 9,
+        "rankChange": 2
+      },
+      {
+        "rank": 8,
+        "address": "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37",
+        "hosts": 1,
+        "transfers": 386,
+        "incomeUsd": 2299.9,
+        "shareOfIncome": 0.0093,
+        "hostOrderRank": 10,
+        "rankChange": 2
+      },
+      {
+        "rank": 9,
+        "address": "0x8e525bfce1ef40aa8075ef64e45421b5855c8909",
+        "hosts": 2,
+        "transfers": 32,
+        "incomeUsd": 1044.12,
+        "shareOfIncome": 0.0042,
+        "hostOrderRank": 11,
+        "rankChange": 2
+      },
+      {
+        "rank": 10,
+        "address": "0x921d9d535de02618bab75b309e46207c735c17bc",
+        "hosts": 1,
+        "transfers": 4,
+        "incomeUsd": 858.48,
+        "shareOfIncome": 0.0035,
+        "hostOrderRank": 13,
+        "rankChange": 3
+      }
+    ]
   },
   "payees": [
     {"address":"0x7284d41b5b852f2bd4c99bdf95043d84452d299c","hosts":2,"transfers":1074146,"incomeUsd":19780.23},

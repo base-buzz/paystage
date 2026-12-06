@@ -3,7 +3,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import PayeeMarketPage from "@/app/market/payees/page";
-import { PAYEE_MARKET, formatShare } from "@/lib/market-payees";
+import {
+  INCOME_REPEAT_WARNING,
+  PAYEE_MARKET,
+  formatShare,
+  formatUsd,
+  incomeRankingSentence,
+  incomeRepeatSentence,
+  shortAddress,
+} from "@/lib/market-payees";
 import { PAYEE_SWEEP } from "@/lib/payee-sweep";
 import volume from "@/lib/market-payees.volume.json";
 
@@ -124,5 +132,108 @@ describe("#809 the page states the per-payee market", () => {
   it("says the market was derived, not re-swept", () => {
     expect(html).toContain("nothing was re-swept");
     expect(html).toContain("derived from the");
+  });
+});
+
+/**
+ * #813 / R148 — every earnings figure is the payee's, and the per-host repeat is stated.
+ *
+ * The page may not print a per-host income figure, and a reader must be told that summing a payee's
+ * hosts is wrong. The income ranking is re-derived here from the raw sweep rows and the volume capture,
+ * so the ordering and the rank changes are not taken from the artefact's own summary.
+ */
+describe("#813 income is published per payee", () => {
+  /** Independent re-derivation: one income per distinct value a payee reports (R148). */
+  function reDeriveIncome() {
+    const perPayee = new Map<string, { hosts: Set<string>; values: Set<number> }>();
+    for (const row of PAYEE_SWEEP.rows as SweepRow[]) {
+      const observed = volumeByHost.get(row.host.toLowerCase());
+      if (!observed) continue;
+      if ((row.payToAll ?? []).some((value) => ZERO.test(String(value).toLowerCase()))) continue;
+      const address = String(row.payTo ?? "").trim().toLowerCase();
+      if (!address || ZERO.test(address)) continue;
+      if (!perPayee.has(address)) perPayee.set(address, { hosts: new Set(), values: new Set() });
+      const entry = perPayee.get(address);
+      if (entry === undefined) throw new Error(`no entry for ${address}`);
+      entry.hosts.add(row.host);
+      entry.values.add(Number(observed.income7dUsd ?? 0));
+    }
+    return new Map(
+      [...perPayee.entries()].map(([address, entry]) => [
+        address,
+        {
+          hosts: entry.hosts.size,
+          incomeUsd: Math.round([...entry.values].reduce((sum, value) => sum + value, 0) * 100) / 100,
+          distinctIncomes: entry.values.size,
+        },
+      ]),
+    );
+  }
+
+  const derivedIncome = reDeriveIncome();
+  const incomeOrder = [...PAYEE_MARKET.payees].sort((a, b) => b.incomeUsd - a.incomeUsd || a.address.localeCompare(b.address));
+  const top = PAYEE_MARKET.incomeRanking.top;
+
+  it("re-derives every payee's income from the raw inputs, counting a repeated figure once", () => {
+    expect(derivedIncome.size).toBe(PAYEE_MARKET.payees.length);
+    for (const row of PAYEE_MARKET.payees) {
+      const expected = derivedIncome.get(row.address);
+      expect(expected).toBeDefined();
+      expect(row.hosts).toBe(expected?.hosts);
+      expect(row.incomeUsd).toBeCloseTo(expected?.incomeUsd ?? -1, 2);
+    }
+    const rowSum = Math.round(PAYEE_MARKET.payees.reduce((sum, row) => sum + row.incomeUsd, 0) * 100) / 100;
+    expect(rowSum).toBe(PAYEE_MARKET.totals.incomeUsd);
+    const multiHost = PAYEE_MARKET.payees.filter((row) => row.hosts > 1);
+    expect(multiHost.length).toBeGreaterThan(0);
+    // A payee whose hosts all report one figure publishes that figure once, never hosts × it.
+    const repeated = multiHost.filter((row) => derivedIncome.get(row.address)?.distinctIncomes === 1);
+    expect(repeated.length).toBeGreaterThan(0);
+    for (const row of repeated) {
+      expect(row.incomeUsd).toBeLessThan(row.hosts * row.incomeUsd + 0.01);
+      expect(row.incomeUsd).toBeCloseTo(derivedIncome.get(row.address)?.incomeUsd ?? -1, 2);
+    }
+  });
+
+  it("ranks the top ten by payee income, one row per payee, with the rank change re-derived", () => {
+    expect(top).toHaveLength(10);
+    expect(new Set(top.map((row) => row.address)).size).toBe(10);
+    top.forEach((row, index) => {
+      expect(row.rank).toBe(index + 1);
+      expect(row.address).toBe(incomeOrder[index].address);
+      expect(row.incomeUsd).toBe(incomeOrder[index].incomeUsd);
+      expect(row.rankChange).toBe(row.hostOrderRank - row.rank);
+      expect(row.hostOrderRank).toBeGreaterThanOrEqual(row.rank);
+    });
+    expect(top.some((row) => row.rankChange > 0)).toBe(true);
+    expect(top[0].shareOfIncome).toBeGreaterThan(0.5);
+  });
+
+  it("prints the top ten by income with the repeat warning beside every income figure", () => {
+    const html = renderToStaticMarkup(createElement(PayeeMarketPage));
+    // React escapes apostrophes in static markup; the copy is what matters, not the entity.
+    const text = html.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    expect(text).toContain("The top ten payees by income");
+    expect(text).toContain("Income is per payee, and the host count is not a multiplier");
+    expect(text).toContain(INCOME_REPEAT_WARNING);
+    expect(text).toContain(incomeRepeatSentence(top[0].hosts));
+    expect(text).toContain(incomeRepeatSentence(2));
+    expect(text).toContain("Summing a payee's hosts would count the same income again");
+    expect(text).toContain("never how many times to multiply it");
+    for (const row of top) {
+      expect(text).toContain(shortAddress(row.address));
+      expect(text).toContain(formatUsd(row.incomeUsd));
+      expect(text).toContain(formatShare(row.shareOfIncome));
+      expect(text).toContain(incomeRepeatSentence(row.hosts));
+    }
+    expect(text).toContain("host-order rank");
+    expect(text).toContain(incomeRankingSentence());
+  });
+
+  it("publishes no per-host income-per-call figure", () => {
+    const html = renderToStaticMarkup(createElement(PayeeMarketPage));
+    expect(html).not.toMatch(/income[^<]{0,40}per (call|transfer|request)/i);
+    expect(html).not.toMatch(/per[- ]call income/i);
+    expect(html).not.toContain("/ 1,462");
   });
 });

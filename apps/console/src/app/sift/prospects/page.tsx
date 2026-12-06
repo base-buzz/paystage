@@ -10,6 +10,7 @@ import {
   readScores,
   type ProspectRow,
 } from "@/lib/sift-prospects";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 
 /**
  * `sift402.com/prospects` — the first Sift page (#668).
@@ -106,6 +107,9 @@ export default async function ProspectsPage() {
         </div>
       ) : (
         <div style={{ overflowX: "auto" }}>
+          <p className="lp-note" data-income-repeat-sentence style={{ marginBottom: 10 }}>
+            <strong>Observatory income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
+          </p>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <caption className="visually-hidden">Prospects from the checked-seller catalogue with market demand and operator score</caption>
             <thead>

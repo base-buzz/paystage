@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
 import { population, populationSentence, rankingUnitSentence } from "@/lib/population";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
@@ -305,6 +306,10 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           </span>
         ))}
         . {income.rule}
+      </p>
+
+      <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-income-repeat-sentence>
+        <strong>Income is per payee.</strong> {INCOME_REPEAT_WARNING}
       </p>
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-network-coverage="observatory.income" data-coverage-kind="multi-chain">

@@ -19,13 +19,23 @@
  *      `(transfers7d, income7dUsd, payers7d)` is repeated on many hostnames belonging to one payee. Summing
  *      the host rows would call one seller twice. Within a payee, identical observations collapse to one;
  *      the host count still records every hostname, because that is the listing count.
+ *   4. **Income is the payee's total, repeated on each of its hosts (#813 / R148).** 15 of 16 multi-host
+ *      payee groups report exactly the same `income7dUsd` on every hostname: the column is the seller's own
+ *      7-day income printed once per host, not a per-host figure. So a payee's income is **one figure per
+ *      distinct value it reports** — an identical value on a second host is the same money, while two
+ *      different values are two separately-accounted products of one seller (R148's moonbeam/bitrefill
+ *      pair, which sum). Its transfers still collapse per distinct observation, because a host that moved
+ *      money moved it once. A reader who adds the hosts together would count the same income N times.
  */
 
 /** The zero EVM address in any case — the "I take payments nowhere" that is not a seller. */
 export const ZERO_ADDRESS = /^0x0{40}$/;
 
-/** The schema of the published market artefact. */
-export const MARKET_PAYEES_SCHEMA = "paystage-market-payees/v1";
+/** The schema of the published market artefact. v2 adds the per-payee income ranking (#813). */
+export const MARKET_PAYEES_SCHEMA = "paystage-market-payees/v2";
+
+/** How many payees the published income ranking carries. Ten is the row's ask; the rows hold the rest. */
+export const INCOME_RANKING_SIZE = 10;
 
 /** The schema of the committed volume input. */
 export const MARKET_VOLUME_SCHEMA = "paystage-market-payees-volume/v1";
@@ -70,6 +80,7 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
   }
 
   const perPayee = new Map();
+  const hostIncomes = [];
   const zeroHostnames = [];
   const noAddressCauses = Object.create(null);
   let hostsWithVolume = 0;
@@ -120,21 +131,23 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
 
     if (advertised.length > 1) multiPayeeHosts += 1;
     joinedHosts += 1;
-    if (!perPayee.has(primary)) perPayee.set(primary, { hosts: new Set(), observations: new Map() });
+    if (!perPayee.has(primary)) perPayee.set(primary, { hosts: new Set(), observations: new Map(), incomes: new Map() });
     const entry = perPayee.get(primary);
     entry.hosts.add(host);
-    entry.observations.set(observationKey(volume), {
-      transfers: finite(volume.transfers7d),
-      incomeUsd: finite(volume.income7dUsd),
-    });
+    entry.observations.set(observationKey(volume), finite(volume.transfers7d));
+    // R148: income is the payee's total repeated per host. An identical value is one figure; a different
+    // value is a separately-accounted product of the same seller.
+    const income = finite(volume.income7dUsd);
+    entry.incomes.set(income, income);
+    hostIncomes.push({ host, address: primary, incomeUsd: income });
   }
 
   const payees = [...perPayee.entries()]
     .map(([address, entry]) => ({
       address,
       hosts: entry.hosts.size,
-      transfers: [...entry.observations.values()].reduce((sum, value) => sum + value.transfers, 0),
-      incomeUsd: round2([...entry.observations.values()].reduce((sum, value) => sum + value.incomeUsd, 0)),
+      transfers: [...entry.observations.values()].reduce((sum, value) => sum + value, 0),
+      incomeUsd: round2([...entry.incomes.values()].reduce((sum, value) => sum + value, 0)),
     }))
     .sort((a, b) => b.transfers - a.transfers || a.address.localeCompare(b.address));
 
@@ -142,10 +155,37 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
   const totalIncome = round2(payees.reduce((sum, row) => sum + row.incomeUsd, 0));
   const totalHosts = payees.reduce((sum, row) => sum + row.hosts, 0);
   if (totalTransfers === 0) throw new Error("market-payees: the joined market has no transfers, so no share can be stated");
+  if (totalIncome === 0) throw new Error("market-payees: the joined market has no income, so no income share can be stated");
 
   const largest = payees[0] ?? null;
   const second = payees[1] ?? null;
   const share = (value) => round4(value / totalTransfers);
+
+  /**
+   * The ordering a reader gets if they rank **hosts** by the income column — i.e. the ordering that
+   * repeats one payee once per hostname (#813). It is recorded only as a rank so the page can show where
+   * a payee moved; no per-host income figure is published from it.
+   */
+  const hostOrder = [...hostIncomes].sort((a, b) => b.incomeUsd - a.incomeUsd || a.host.localeCompare(b.host));
+  const firstHostRank = new Map();
+  hostOrder.forEach((row, index) => {
+    if (!firstHostRank.has(row.address)) firstHostRank.set(row.address, index + 1);
+  });
+
+  const incomeOrder = [...payees].sort((a, b) => b.incomeUsd - a.incomeUsd || a.address.localeCompare(b.address));
+  const incomeTop = incomeOrder.slice(0, INCOME_RANKING_SIZE).map((row, index) => {
+    const hostOrderRank = firstHostRank.get(row.address) ?? index + 1;
+    return {
+      rank: index + 1,
+      address: row.address,
+      hosts: row.hosts,
+      transfers: row.transfers,
+      incomeUsd: row.incomeUsd,
+      shareOfIncome: round4(row.incomeUsd / totalIncome),
+      hostOrderRank,
+      rankChange: hostOrderRank - (index + 1),
+    };
+  });
 
   return {
     schema: MARKET_PAYEES_SCHEMA,
@@ -169,9 +209,11 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
       "Payee identity comes from the #803 payee sweep (one primary payTo per host, read from the unpaid challenge). " +
       "Volume comes from the dated observatory capture in market-payees.volume.json, joined on host. A host contributes " +
       "its volume once, to its primary payTo; identical (transfers7d, income7dUsd, payers7d) observations within one " +
-      "payee collapse to one (R143), while the host count keeps every hostname. The zero address is no address: its " +
-      "hosts, transfers and income are reported in the no-address block and are in no payee total. No network read and " +
-      "no re-sweep: this is derived from the two committed inputs.",
+      "payee collapse to one (R143), while the host count keeps every hostname. Income is the payee's total, repeated on " +
+      "each of its hosts (R148): an identical income value on several hosts is one figure, and only distinct values are " +
+      "added, so a payee is never counted N times for N hosts. The zero address is no address: its hosts, transfers and " +
+      "income are reported in the no-address block and are in no payee total. No network read and no re-sweep: this is " +
+      "derived from the two committed inputs.",
     join: {
       sweptHosts: payeeSweep.rows.length,
       hostsWithVolume,
@@ -231,17 +273,33 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
       },
     },
     payees,
+    /**
+     * The market re-ranked by payee income (#813). The row's finding is the rank change: a host-level
+     * income list repeats one payee once per hostname, so a payee sits lower there than its own income
+     * rank, and every payee below a repeated seller inherits the gap.
+     */
+    incomeRanking: {
+      rule:
+        "Ranked by each payee's own income, never by a per-host figure. Within a payee, identical income values are " +
+        "one figure and only distinct values are added, so a multi-host payee contributes once. hostOrderRank is where " +
+        "the payee's highest-income host sat when hosts are ranked by the same income column; rankChange is " +
+        "hostOrderRank minus the payee's income rank, and a positive number is how many repeated host entries the payee " +
+        "moved past.",
+      top: incomeTop,
+    },
   };
 }
 
 /**
  * Refuse a market artefact whose published figures do not re-derive from its own payee rows.
  *
- * The four refusals are the row's promises:
+ * The five refusals are the row's promises:
  *   1. the zero address is nowhere in the payee list, and is present in the no-address block;
  *   2. there is one row per distinct payee, and the totals are the sum of those rows;
  *   3. the top-two and largest shares re-derive from the rows;
- *   4. the no-address block closes to the joined hosts, and its income is not in the payee total.
+ *   4. the no-address block closes to the joined hosts, and its income is not in the payee total;
+ *   5. the income ranking re-derives from the rows (#813): its order is the income order, its share is
+ *      income / the income total, and its rank change is hostOrderRank − rank.
  */
 export function assertPayeeMarket(record) {
   if (record === null || typeof record !== "object") throw new Error("market-payees: the artefact is not an object");
@@ -312,11 +370,41 @@ export function assertPayeeMarket(record) {
     throw new Error("market-payees: a share above 100% is impossible");
   }
 
+  const ranking = record.incomeRanking ?? {};
+  const top = Array.isArray(ranking.top) ? ranking.top : null;
+  if (top === null || top.length === 0) throw new Error("market-payees: the artefact has no income ranking");
+  if (top.length > INCOME_RANKING_SIZE) throw new Error("market-payees: the income ranking is longer than ten rows");
+  const byIncome = [...rows].sort((a, b) => b.incomeUsd - a.incomeUsd || a.address.localeCompare(b.address));
+  const incomeShare = (value) => round4(value / totals.incomeUsd);
+  top.forEach((row, index) => {
+    const expected = byIncome[index];
+    if (row.rank !== index + 1) throw new Error(`market-payees: income rank ${String(row.rank)} is not position ${index + 1}`);
+    if (row.address !== expected.address) throw new Error("market-payees: the income ranking does not follow the payee income order");
+    if (row.incomeUsd !== expected.incomeUsd || row.hosts !== expected.hosts || row.transfers !== expected.transfers) {
+      throw new Error(`market-payees: income rank ${row.rank} does not re-derive from the payee rows`);
+    }
+    if (row.shareOfIncome !== incomeShare(expected.incomeUsd)) {
+      throw new Error(`market-payees: income rank ${row.rank} has a share that does not re-derive from the income total`);
+    }
+    if (!Number.isInteger(row.hostOrderRank) || row.hostOrderRank < 1) {
+      throw new Error(`market-payees: income rank ${row.rank} has no host-order rank`);
+    }
+    if (row.hostOrderRank < row.rank) throw new Error("market-payees: a payee cannot rank below its own best host");
+    if (row.rankChange !== row.hostOrderRank - row.rank) {
+      throw new Error(`market-payees: income rank ${row.rank} has a rank change that does not re-derive`);
+    }
+  });
+  if (top.reduce((sum, row) => sum + row.shareOfIncome, 0) > 1.0001) {
+    throw new Error("market-payees: the top payees hold more than 100% of income");
+  }
+
   return {
     payees: rows.length,
     transfers: totals.transfers,
     incomeUsd: totals.incomeUsd,
     topTwoShare: concentration.topTwo?.share ?? 0,
     largestShare: concentration.largest.share,
+    topIncomeShare: top[0].shareOfIncome,
+    incomeTop: top.length,
   };
 }

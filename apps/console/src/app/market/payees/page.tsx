@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import {
+  INCOME_REPEAT_WARNING,
   PAYEE_MARKET,
   PAYEE_MARKET_LIMITS,
   formatCount,
   formatShare,
   formatUsd,
+  incomeRankingSentence,
+  incomeRepeatSentence,
+  incomeVersusTransfersSentence,
   largestPayeeSentence,
   marketTotalsSentence,
   noAddressSentence,
@@ -21,7 +25,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "The x402 market, counted per payee",
   description:
-    "The 7-day market joined onto the payTo address from the unpaid challenge: distinct payees, the top-two concentration, and the zero address reported as no address with its income excluded from every total.",
+    "The 7-day market joined onto the payTo address from the unpaid challenge: distinct payees, the top-two concentration, income ranked per payee with the per-host repeat stated, and the zero address reported as no address with its income excluded from every total.",
   robots: { index: true, follow: true },
 };
 
@@ -36,6 +40,8 @@ export const metadata: Metadata = {
 export default function PayeeMarketPage() {
   const market = PAYEE_MARKET;
   const top = market.payees.slice(0, 20);
+  const incomeTop = market.incomeRanking.top;
+  const repeatExample = incomeTop.find((row) => row.hosts > 1) ?? market.payees.find((row) => row.hosts > 1) ?? null;
   const zero = market.noAddress.zeroAddress;
 
   return (
@@ -66,10 +72,28 @@ export default function PayeeMarketPage() {
           <p className="mt-1 text-xs text-ink/55">de-duplicated per payee, 7-day observatory window</p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
-          <p className="text-xs uppercase tracking-wide text-ink/40">measured income</p>
+          <p className="text-xs uppercase tracking-wide text-ink/40">measured income · per payee</p>
           <p className="mt-1 text-3xl font-bold text-ink">{formatUsd(market.totals.incomeUsd)}</p>
           <p className="mt-1 text-xs text-ink/55">after the no-address block leaves the total</p>
         </div>
+      </section>
+
+      {/*
+        * #813 / R148: the income column is the payee's total repeated on each hostname. This note is
+        * printed once over every earnings figure on the page, and each income cell repeats the count.
+        */}
+      <section className="mt-6 rounded border border-ink/15 bg-ink/[0.03] p-5" data-income-repeat-warning>
+        <h2 className="text-sm font-bold text-ink">Income is per payee, and the host count is not a multiplier</h2>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-income-repeat-sentence>
+          {INCOME_REPEAT_WARNING} The hosts column is how many times each payee&apos;s total is repeated — never how
+          many times to multiply it.
+        </p>
+        {repeatExample ? (
+          <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-income-repeat-example>
+            For example, {shortAddress(repeatExample.address)} reports {formatUsd(repeatExample.incomeUsd)}:{" "}
+            {incomeRepeatSentence(repeatExample.hosts)}.
+          </p>
+        ) : null}
       </section>
 
       <section className="mt-10 rounded border border-ink/15 bg-ink/[0.03] p-5" data-payee-market-concentration>
@@ -94,14 +118,69 @@ export default function PayeeMarketPage() {
         </p>
       </section>
 
+      <section className="mt-10" data-payee-income-ranking>
+        <h2 className="text-xl font-bold tracking-tight text-ink">The top ten payees by income</h2>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-income-ranking-sentence>
+          {incomeRankingSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-income-versus-transfers>
+          {incomeVersusTransfersSentence()}
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <caption className="pb-3 text-left text-xs text-ink/50">
+              Ranked by each payee&apos;s own income, never by a per-host figure. <strong>Host-order rank</strong> is
+              where the payee&apos;s highest-income host sat when hosts are ranked by the same income column; a payee
+              ranks higher here by the number of repeated host entries above it. The income cell repeats the
+              per-payee warning with that payee&apos;s own host count.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">#</th>
+                <th className="py-2 pr-4 font-normal">payee</th>
+                <th className="py-2 pr-4 font-normal" title="hostnames advertising this address as their primary payTo — the N in the repeat warning">
+                  hosts
+                </th>
+                <th className="py-2 pr-4 font-normal">transfers</th>
+                <th className="py-2 pr-4 font-normal">income · per payee</th>
+                <th className="py-2 pr-4 font-normal">share of income</th>
+                <th className="py-2 font-normal">host-order rank</th>
+              </tr>
+            </thead>
+            <tbody>
+              {incomeTop.map((row) => (
+                <tr key={row.address} className="border-t border-ink/10" data-income-rank={row.rank}>
+                  <td className="py-2 pr-4 text-ink/40">{row.rank}.</td>
+                  <td className="py-2 pr-4 font-mono text-xs" title={row.address}>
+                    {shortAddress(row.address)}
+                  </td>
+                  <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
+                  <td className="py-2 pr-4">{formatCount(row.transfers)}</td>
+                  <td className="py-2 pr-4" title={incomeRepeatSentence(row.hosts)}>
+                    {formatUsd(row.incomeUsd)}
+                  </td>
+                  <td className="py-2 pr-4">{formatShare(row.shareOfIncome)}</td>
+                  <td className="py-2">
+                    {formatCount(row.hostOrderRank)}
+                    {row.rankChange > 0 ? <span className="ml-2 text-ink/50">+{row.rankChange}</span> : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <section className="mt-10">
         <h2 className="text-xl font-bold tracking-tight text-ink">The top 20 payees by transfers</h2>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70">{marketTotalsSentence()}</p>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-3 text-left text-xs text-ink/50">
-              {formatCount(market.totals.payees)} payees in the artefact; the 20 largest by de-duplicated transfers are shown.
-              Full addresses are in the committed <span className="font-mono">market-payees.generated.json</span>.
+              {formatCount(market.totals.payees)} payees in the artefact; the 20 largest by de-duplicated transfers are
+              shown. The income column is each payee&apos;s own total, repeated on its hosts — it is not a per-host
+              figure, and it is not added across hosts. Full addresses are in the committed{" "}
+              <span className="font-mono">market-payees.generated.json</span>.
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
@@ -124,7 +203,9 @@ export default function PayeeMarketPage() {
                   <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
                   <td className="py-2 pr-4">{formatCount(row.transfers)}</td>
                   <td className="py-2 pr-4">{formatShare(row.transfers / market.totals.transfers)}</td>
-                  <td className="py-2">{formatUsd(row.incomeUsd)}</td>
+                  <td className="py-2" title={incomeRepeatSentence(row.hosts)}>
+                    {formatUsd(row.incomeUsd)}
+                  </td>
                 </tr>
               ))}
             </tbody>
