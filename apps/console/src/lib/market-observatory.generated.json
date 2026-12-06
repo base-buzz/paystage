@@ -1,37 +1,37 @@
 {
   "schema": 1,
-  "at": "2026-12-05",
+  "at": "2026-12-06",
   "window": "7 days",
   "source": "https://logicnodes.io/v1/observatory/providers",
-  "providers": 5092,
-  "withTransfer": 3880,
-  "withTransferShare": 0.7619795758051846,
-  "top10Share": 0.6116178497587871,
+  "providers": 5113,
+  "withTransfer": 3934,
+  "withTransferShare": 0.7694113045178955,
+  "top10Share": 0.6037491726439417,
   "median": {
     "value": null,
     "reason": "the series records totals and a concentration share, not a percentile"
   },
   "income": {
-    "countedUsd": 574781,
-    "naiveUsd": 1064791265,
-    "excludedUsd": 1064216484,
+    "countedUsd": 586811,
+    "naiveUsd": 1230960325,
+    "excludedUsd": 1230373514,
     "unattributedUsd": 0,
     "roundingUsd": 0,
     "residualReason": null,
     "excluded": [
       {
         "host": "api.cleave.fi",
-        "income7dUsd": 1064216484
+        "income7dUsd": 1230373514
       }
     ],
-    "outlierCutUsd": 851520,
+    "outlierCutUsd": 844330,
     "rule": "A provider reporting more than 100× the median of the top 20 providers is an outlier: it stays displayed but is excluded from the 7-day income sum.",
     "definitions": {
       "transfers": "USDC transfers to payout addresses, all networks, not x402 calls",
       "income": "per payout address; shared addresses excluded from the count"
     }
   },
-  "generatedAt": "2026-12-05T15:23:52.892Z",
+  "generatedAt": "2026-12-06T00:38:24.306Z",
   "history": [
     {
       "at": "2026-11-30",
@@ -157,9 +157,29 @@
         "p50Usd": 0.005,
         "p90Usd": 0.05
       }
+    },
+    {
+      "at": "2026-12-06",
+      "window": "7 days",
+      "providers": 5113,
+      "withTransfer": 3934,
+      "incomeCountedUsd": 586811,
+      "incomeNaiveUsd": 1230960325,
+      "excluded": [
+        {
+          "host": "api.cleave.fi",
+          "incomeUsd": 1230373514
+        }
+      ],
+      "unreproducible": null,
+      "prices": {
+        "pricedSellers": 4945,
+        "p50Usd": 0.005,
+        "p90Usd": 0.05
+      }
     }
   ],
-  "sourceTotal": 5092,
-  "fetched": 5092,
+  "sourceTotal": 5113,
+  "fetched": 5113,
   "complete": true
 }

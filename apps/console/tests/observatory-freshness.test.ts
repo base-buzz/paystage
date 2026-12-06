@@ -119,13 +119,13 @@ describe("the copy dates the price by its capture, not by checkedAt (#776)", () 
     expect(sentence).toContain("never the price's date");
   });
 
-  it("dates the series' median and p90 by each capture, spanning 2026-12-01 to 2026-12-05", () => {
+  it("dates the series' median and p90 by each capture, spanning 2026-12-01 to 2026-12-06", () => {
     const series = seriesPriceFreshness();
-    expect(series.latestPriceDate).toBe("2026-12-05");
+    expect(series.latestPriceDate).toBe("2026-12-06");
     expect(series.firstPriceDate).toBe("2026-12-01");
     expect(series.capturesWithPrices).toBeGreaterThan(1);
     const sentence = seriesPriceDateSentence();
-    expect(sentence).toContain("2026-12-01 to 2026-12-05");
+    expect(sentence).toContain("2026-12-01 to 2026-12-06");
     expect(sentence).toContain("dated by the capture it was read in");
     expect(sentence).toContain("cannot date these figures");
     expect(sentence).not.toContain("stamped with the source row's own checkedAt");
