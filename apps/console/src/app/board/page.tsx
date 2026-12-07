@@ -7,6 +7,7 @@ import { readBoard, unavailableReason } from "@/lib/board";
 import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
+import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { SiweStub } from "@/components/SiweStub";
 import {
   ATTRIBUTION_RULE,
@@ -487,6 +488,9 @@ export default async function BoardPage() {
         <strong>{board.summary.attributed24h}</strong> matched a probed seller. The strip below is a separate, read-only
         RPC read of the last hour.
       </p>
+
+      {/* #632: the same 5 s cursor poll the 402board landing uses, so this board moves when reality moves too. */}
+      <BoardLivePipeline />
 
       <div className="board-hero">
         <KingCard board={board} />
