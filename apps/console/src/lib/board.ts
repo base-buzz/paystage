@@ -11,6 +11,7 @@ import {
   type SettlementRow,
 } from "@/lib/board-model";
 import { marketSellers } from "@/lib/listings";
+import { SEASON } from "@/lib/season";
 import { countRows, selectRowsStrict } from "@/lib/supabase";
 
 /**
@@ -120,7 +121,12 @@ async function readBoardUncached(now: number): Promise<BoardRead> {
   const { settlements, dropped } = normalizeSettlements(result.rows);
   const { sellers } = sellersFromDirectory();
   const truncated = result.rows.length >= SETTLEMENTS_LIMIT;
-  const board = deriveBoard(settlements, sellers, now, truncated);
+  /**
+   * The season (#633) is derived from the committed `season.json` and the same board rows — one computation per
+   * read, refreshed by the page's normal poll. It is passed here rather than defaulted inside the model so the pure
+   * model stays free of the settings file.
+   */
+  const board = deriveBoard(settlements, sellers, now, truncated, SEASON);
   /**
    * The market tab (#598). Same settlement rows, a different population: the committed listings snapshot, ranked by the
    * observatory's 7-day settlement count, with our own settlements joined by lower-cased payee where we know one.

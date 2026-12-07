@@ -8,11 +8,13 @@ import {
   formatAgo,
   formatCountdown,
   formatDuration,
+  formatLongCountdown,
   formatUsd,
   formatUtc,
   shortAddress,
   type BoardView,
   type BoardRow,
+  type SeasonView,
   type TickerLine,
 } from "@/lib/board-model";
 import { sellerPath } from "@/lib/board-site";
@@ -149,6 +151,114 @@ export function SprintCard({ board }: { board: BoardView }) {
         </ol>
       )}
     </section>
+  );
+}
+
+/**
+ * The season (#633): a stored start date, one countdown, the board's own top ten, and the featured slot.
+ *
+ * The countdown is **rendered, not animated**: `remainingMs` is one value derived on the server from `board.now`,
+ * and it changes when the page's normal poll re-runs the server component. There is no client interval and no
+ * per-second state — a clock that ticks in the browser would be a second, unmeasured source of "now".
+ *
+ * The top ten is `board.season.topTen`, which is `topN(board.rows, 10)` — the same rows the table below renders, in
+ * the same order. The season does not rank anything itself.
+ */
+export function SeasonCard({ board }: { board: BoardView }) {
+  const season = board.season;
+  if (!season) return null;
+
+  const clockLabel = season.status === "live" ? "ends in" : season.status === "upcoming" ? "starts in" : "closed";
+  const clockValue =
+    season.status === "ended" ? formatUtc(season.endsAt) : formatLongCountdown(season.remainingMs);
+
+  return (
+    <section className="board-card board-season" aria-labelledby="season-heading" data-season-id={season.id} data-season-status={season.status}>
+      <div className="board-card-head">
+        <h2 id="season-heading">
+          <span aria-hidden="true">🏁</span> {season.name}
+        </h2>
+        <span className="board-card-sub">
+          {season.status === "live" ? "seven-day seller race" : season.status === "upcoming" ? "opens soon" : "season closed"}
+        </span>
+      </div>
+
+      <div className="board-reign board-season-clock" role="timer" aria-live="off">
+        <span className="board-reign-label">{clockLabel}</span>
+        <span className="board-season-clock-value">{clockValue}</span>
+        {season.status === "live" ? <span className="board-reign-since">started {formatUtc(season.startsAt)}</span> : null}
+      </div>
+
+      <FeaturedSlot season={season} />
+
+      <p className="board-season-prize">
+        Prize: {season.prize}. <strong>No cash and no payout</strong> — the race is for the slot, not a pool.
+      </p>
+
+      <div className="board-season-standings">
+        <div className="board-section-head">
+          <h3>Top ten</h3>
+          <span className="board-section-sub">the board&apos;s own ranking — same query, same rows, same order</span>
+        </div>
+        {season.topTen.length === 0 ? (
+          <p className="board-note">
+            No attributed settlement in this window, so the season has no ten to rank. That is the board&apos;s
+            measurement, not a missing season.
+          </p>
+        ) : (
+          <ol className="board-season-list">
+            {season.topTen.map((row) => (
+              <li key={row.host} className={row.rank === 1 ? "board-season-row board-season-row-leader" : "board-season-row"}>
+                <span className="board-season-rank">{row.rank}</span>
+                <a className="board-season-seller" href={`https://${row.host}`} rel="nofollow noopener">
+                  {row.host}
+                </a>
+                <span className="board-season-num">
+                  {row.settlements} {row.settlements === 1 ? "settlement" : "settlements"} · {formatUsd(row.usd)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+        {season.topTen.length > 0 && season.topTen.length < 10 ? (
+          <p className="board-note">
+            Only {season.topTen.length} seller{season.topTen.length === 1 ? "" : "s"} had an attributed settlement in
+            this window, so the list is shorter than ten. It is not padded.
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function FeaturedSlot({ season }: { season: SeasonView }) {
+  if (season.featured) {
+    const { host, confirmed } = season.featured;
+    const note = confirmed
+      ? season.status === "ended"
+        ? `${season.name} winner — featured slot`
+        : "current featured slot holder"
+      : `provisional ${season.name} winner — the slot is confirmed at the close`;
+    return (
+      <div className={confirmed ? "board-featured" : "board-featured board-featured-pending"}>
+        <span className="board-featured-label">Featured slot</span>
+        <a className="board-featured-host" href={`https://${host}`} rel="nofollow noopener">
+          {host}
+        </a>
+        <span className="board-featured-note">{note}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="board-featured board-featured-open">
+      <span className="board-featured-label">Featured slot</span>
+      <span className="board-featured-note">
+        {season.status === "ended"
+          ? "The season closed with no ranked seller, so there is no winner to feature. The slot stays empty rather than naming one."
+          : `Held by the ${season.name} winner at the close. It is not for sale and it carries no cash.`}
+      </span>
+    </div>
   );
 }
 

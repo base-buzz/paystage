@@ -8,6 +8,7 @@ import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
+import { SeasonCard } from "@/components/board-site/BoardSections";
 import { SiweStub } from "@/components/SiweStub";
 import {
   ATTRIBUTION_RULE,
@@ -496,6 +497,9 @@ export default async function BoardPage() {
         <KingCard board={board} />
         <SprintCard board={board} />
       </div>
+
+      {/* #633: the season is derived once from `board.now`; the 15 s board refresh re-renders it. */}
+      <SeasonCard board={board} />
 
       <SettlementsFeedLive chunkBlocks={CHUNK_BLOCKS} watchlistCount={WATCHLIST.addresses.length} />
       <BoardTable board={board} />

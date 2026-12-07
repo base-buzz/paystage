@@ -163,6 +163,67 @@ export interface SprintRow {
   usd: number;
 }
 
+/* ---------- Season 1 (#633): a 7-day race whose prize is the featured slot, not cash ---------- */
+
+/** The committed settings in `season.json`. The start instant and the length are the only inputs to a season. */
+export interface SeasonConfig {
+  id: string;
+  name: string;
+  /** ISO-8601 instant. The countdown is computed from this and `lengthDays`, never from a hard-coded date. */
+  startsOn: string;
+  lengthDays: number;
+  /** Public wording for the prize. It is a slot and a listing priority; there is no cash and no payout. */
+  prize: string;
+  /** The committed featured-slot holder, or `null` until the close writes one. */
+  featured: FeaturedSlot | null;
+}
+
+export interface FeaturedSlot {
+  /** The season the holder won. A slot committed for a previous season does not confirm the new one. */
+  seasonId: string;
+  host: string;
+  /** The UTC day the operator committed the slot — a fact about the write, not about the race. */
+  setOn: string;
+}
+
+export type SeasonStatus = "upcoming" | "live" | "ended";
+
+/** One line of the season top ten: the board row's own figures, never recomputed or re-ordered. */
+export interface SeasonStanding {
+  rank: number;
+  host: string;
+  settlements: number;
+  usd: number;
+  lastTx: string;
+}
+
+export interface SeasonView {
+  id: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  startsAt: number;
+  endsAt: number;
+  status: SeasonStatus;
+  prize: string;
+  totalMs: number;
+  elapsedMs: number;
+  /** Time until the start (upcoming) or the close (live); `0` once ended. */
+  remainingMs: number;
+  /** The board's own top ten, sliced — the same rows and order, not a second ranking. */
+  topTen: SeasonStanding[];
+  leader: SeasonStanding | null;
+  /** The #1 at the close. `null` while the season is upcoming or live. */
+  winner: SeasonStanding | null;
+  /**
+   * The featured slot. Committed data wins; when the season has ended without a committed winner the
+   * board's #1 is shown as provisional (`confirmed: false`) rather than pretending the write happened.
+   */
+  featured: (FeaturedSlot & { confirmed: boolean }) | null;
+  /** True when the season ended and the close still needs the committed `featured` write. */
+  featuredPending: boolean;
+}
+
 export interface TickerLine {
   tx: string;
   href: string;
@@ -212,6 +273,8 @@ export interface BoardView {
   rows: BoardRow[];
   king: KingView | null;
   sprint: { count: number; rows: SprintRow[]; resetsInMs: number };
+  /** `null` only for callers that pass no season config (tests and the share card). Both boards pass one. */
+  season: SeasonView | null;
   ticker: TickerLine[];
   coverage: {
     probedSellers: number;
@@ -389,7 +452,91 @@ function leaderAt(
   return { host: counts[0].seller.host, count: counts[0].settlements, usd: counts[0].usd };
 }
 
-export function deriveBoard(settlements: Settlement[], sellers: Seller[], now: number, truncated = false): BoardView {
+/**
+ * The first `n` items of an already-ordered list — **a slice, never a sort**.
+ *
+ * The season's top ten must be the board's own ranking, so this helper deliberately takes the order it is given and
+ * does nothing but cut it. A non-finite or non-positive `n` yields an empty list instead of a surprising slice (`-1`
+ * would otherwise drop the last row and `NaN` would drop none).
+ */
+export function topN<T>(items: readonly T[], n: number): T[] {
+  if (!Number.isFinite(n) || n <= 0) return [];
+  return items.slice(0, Math.floor(n));
+}
+
+/**
+ * The season (#633), computed from the committed config and the board rows the page already rendered.
+ *
+ * **One computation, no timer.** `remainingMs` is a function of `now`, which the board read supplies; the countdown
+ * re-renders only when the board's normal 15-second refresh re-runs the server component. Nothing here schedules an
+ * animation or a client interval.
+ *
+ * **The ranking is the board's ranking.** `topTen` is `topN(rows, 10)` of `deriveBoard`'s rows, in their order — the
+ * same query, the same attribution rule, the same rank field. The season adds a window and a prize; it does not add a
+ * second leaderboard.
+ *
+ * **The close is honest about the write.** A `featured` slot committed for this season confirms the winner. When the
+ * end has passed and nothing is committed, the current #1 is shown as provisional and `featuredPending` says the
+ * operator write is still owed — the page never claims a slot was set when the data says it was not.
+ */
+export function deriveSeason(config: SeasonConfig, rows: readonly BoardRow[], now: number): SeasonView {
+  const startsAt = Date.parse(config.startsOn);
+  if (!Number.isFinite(startsAt)) throw new Error(`season start is not a readable instant: ${config.startsOn}`);
+  const totalMs = config.lengthDays * DAY_MS;
+  const endsAt = startsAt + totalMs;
+  const status: SeasonStatus = now < startsAt ? "upcoming" : now >= endsAt ? "ended" : "live";
+
+  const elapsedMs = status === "upcoming" ? 0 : status === "ended" ? totalMs : now - startsAt;
+  const remainingMs = status === "upcoming" ? startsAt - now : status === "live" ? endsAt - now : 0;
+
+  const topTen: SeasonStanding[] = topN(rows, 10).map((row) => ({
+    rank: row.rank,
+    host: row.host,
+    settlements: row.settlements,
+    usd: row.usd,
+    lastTx: row.lastTx,
+  }));
+  const leader = topTen[0] ?? null;
+  const winner = status === "ended" ? leader : null;
+
+  const committed = config.featured;
+  let featured: SeasonView["featured"] = null;
+  if (committed && committed.seasonId === config.id) {
+    featured = { ...committed, confirmed: true };
+  } else if (committed && status !== "ended") {
+    // The previous season's winner keeps the slot until this season closes.
+    featured = { ...committed, confirmed: true };
+  } else if (status === "ended" && winner) {
+    featured = { seasonId: config.id, host: winner.host, setOn: "", confirmed: false };
+  }
+
+  return {
+    id: config.id,
+    name: config.name,
+    startsOn: config.startsOn,
+    endsOn: new Date(endsAt).toISOString(),
+    startsAt,
+    endsAt,
+    status,
+    prize: config.prize,
+    totalMs,
+    elapsedMs,
+    remainingMs,
+    topTen,
+    leader,
+    winner,
+    featured,
+    featuredPending: status === "ended" && winner !== null && !(featured?.confirmed ?? false),
+  };
+}
+
+export function deriveBoard(
+  settlements: Settlement[],
+  sellers: Seller[],
+  now: number,
+  truncated = false,
+  seasonConfig: SeasonConfig | null = null,
+): BoardView {
   const dayStart = now - DAY_MS;
   const hourStart = now - HOUR_MS;
   const sprintStart = startOfUtcDay(now);
@@ -569,6 +716,7 @@ export function deriveBoard(settlements: Settlement[], sellers: Seller[], now: n
       rows: sprintRows,
       resetsInMs: Math.max(0, nextSprint - now),
     },
+    season: seasonConfig ? deriveSeason(seasonConfig, rows, now) : null,
     ticker,
     coverage: {
       probedSellers: sellers.length,
@@ -894,6 +1042,23 @@ export function formatDuration(ms: number): string {
 export function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   return `${PAD(Math.floor(total / 3600))}:${PAD(Math.floor((total % 3600) / 60))}:${PAD(total % 60)}`;
+}
+
+/**
+ * `1d 05h 43m 12s` — the season countdown.
+ *
+ * The daily sprint fits in `HH:MM:SS`; a seven-day season does not, and `168:00:00` makes a reader do arithmetic.
+ * The seconds are kept because the value is re-derived on the board's normal 15-second refresh and a countdown that
+ * only moves once an hour reads as broken.
+ */
+export function formatLongCountdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const days = Math.floor(total / 86_400);
+  const hours = Math.floor((total % 86_400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  if (days > 0) return `${days}d ${PAD(hours)}h ${PAD(minutes)}m ${PAD(seconds)}s`;
+  return `${PAD(hours)}h ${PAD(minutes)}m ${PAD(seconds)}s`;
 }
 
 /** `$0.1620` — four decimals, because settlement amounts on x402 live at the sub-cent end. */

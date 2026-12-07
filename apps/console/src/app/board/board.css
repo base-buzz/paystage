@@ -1098,3 +1098,121 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Season 1 (#633): one countdown, the board's top ten, the featured slot ---------- */
+
+.board-season {
+  margin: 16px 0;
+}
+
+.board-season-clock {
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.board-season-clock-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: clamp(20px, 3vw, 30px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lp-amber, #f5b544);
+  letter-spacing: 0.02em;
+}
+
+.board-featured {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #232733);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--lp-amber, #f5b544) 8%, transparent);
+}
+
+.board-featured-pending {
+  border-style: dashed;
+}
+
+.board-featured-label {
+  color: var(--lp-faint, #7c8496);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.board-featured-host {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.board-featured-note {
+  color: var(--lp-dim, #9aa0b0);
+  font-size: 13px;
+}
+
+.board-season-prize {
+  margin: 8px 0 14px;
+  color: var(--lp-dim, #9aa0b0);
+  font-size: 13px;
+}
+
+.board-season-standings .board-section-head {
+  margin-bottom: 8px;
+}
+
+.board-season-standings h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.board-season-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-season-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-season-row-leader {
+  background: color-mix(in srgb, var(--lp-amber, #f5b544) 10%, transparent);
+  font-weight: 600;
+}
+
+.board-season-rank {
+  color: var(--lp-faint, #7c8496);
+  font-size: 12px;
+}
+
+.board-season-seller {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-season-num {
+  color: var(--lp-dim, #9aa0b0);
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .board-season-row {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .board-season-num {
+    grid-column: 2;
+  }
+}
