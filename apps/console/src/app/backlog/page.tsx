@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "../landing.css";
 import { readBacklogRows } from "@/lib/backlog-rows";
+import { IDEAS } from "@/lib/business-ideas";
 import { BacklogTable, type BacklogRow } from "@/components/backlog-table";
 
 /**
@@ -77,6 +79,25 @@ export default async function BacklogPage() {
           the condition that closes it, and what gates it; the working notes stay in the queue.
         </p>
       </div>
+
+      <section aria-labelledby="business-ideas">
+        <h2 id="business-ideas">Business-idea pages</h2>
+        <p>
+          {IDEAS.length} business ideas in this backlog have their own page: progress, TAM with its basis and
+          date, competitors with their stated source, and the data&apos;s size, licence and provenance.
+        </p>
+        <ul>
+          {IDEAS.map((idea) => (
+            <li key={idea.slug}>
+              <Link href={`/backlog/${idea.slug}`}>{idea.title}</Link>
+            </li>
+          ))}
+        </ul>
+        <p className="lp-note">
+          Every source behind those pages, with what it is and when it was read, is on the{" "}
+          <Link href="/backlog/sources">sources table</Link>.
+        </p>
+      </section>
 
       <BacklogTable rows={rows} />
     </main>

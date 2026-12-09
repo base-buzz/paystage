@@ -1,0 +1,314 @@
+{
+  "$comment": "Per-idea pages (#927). Every field here is copied from a committed artefact in this repo or from the design at /work/ops/docs/plan/per-idea-pages.md (2026-12-06); nothing is inferred. A field the record does not establish is null with a one-line reason, and the page renders `not measured` rather than a number. Competitors carry the URL where their claim is stated; a competitor with no source is not rendered.",
+  "schema": "paystage.business-ideas/1",
+  "readOn": "2026-12-09",
+  "design": {
+    "path": "/work/ops/docs/plan/per-idea-pages.md",
+    "dated": "2026-12-06",
+    "bytes": 5548
+  },
+  "ideas": [
+    {
+      "slug": "courts-dockets",
+      "title": "Courts and dockets, per document",
+      "summary": "Public court records, priced per document against the incumbents that resell them. The design's worked example: the incumbent names PACER as its source, and the free tier is large enough to serve most of the market.",
+      "progress": {
+        "status": "The 25–100 cents per-document band, the Docket Alarm benchmark and the PACER source cost are rendered by /categories in this repo (#706). The redistribution question is open: the fee schedule's only reuse sentence disqualifies the free/exemption path and grants no resale right.",
+        "basis": "apps/console/src/lib/courts-pricing.json (licence.status = unverified) and docs/research/r706-courts-per-document.md §5.",
+        "asOf": "2026-12-09"
+      },
+      "tam": {
+        "value": null,
+        "unit": "USD per year",
+        "basis": "TAM not measured. The design's rule is that TAM for a public dataset is not a market size until a buyer is named; no buyer or market size is measured in this repo.",
+        "date": "2026-12-06"
+      },
+      "competitors": [
+        {
+          "name": "Docket Alarm",
+          "note": "Pay-as-you-go $4.00 per document; Flat-Fee $99 per user per month with PACER fees billed separately.",
+          "statedSource": "PACER",
+          "source": "https://docketalarm.com/pricing",
+          "sourceId": "docketalarm-pricing",
+          "checkedAt": "2026-12-05"
+        },
+        {
+          "name": "CourtListener / Free Law Project",
+          "note": "Individual memberships $10–$100 per month with API caps (5 requests/minute, 50/hour, 125/day at tier 1). A commercial agreement is mentioned, but no commercial price is published.",
+          "statedSource": null,
+          "source": "https://free.law/membership/",
+          "sourceId": "courtlistener-membership",
+          "checkedAt": "2026-12-05"
+        }
+      ],
+      "competitorsNote": null,
+      "data": {
+        "size": null,
+        "sizeReason": "PACER is priced per page and per document, not as a bulk file; no page-count distribution or total docket size is measured in this repo (R706 §4).",
+        "licence": null,
+        "licenceReason": "The fee schedule says the data is “not intended for redistribution on the internet or for commercial purposes” and grants no resale right for a paid account (uscourts.gov, read 2026-12-05).",
+        "provenance": "PACER (pacer.uscourts.gov), the US Judiciary's public court-records system. The fee schedule that states the price and the reuse sentence is published by uscourts.gov.",
+        "provenanceSourceIds": ["pacer-pricing", "pacer-fee-schedule"],
+        "format": "HTML pages and PDF documents, charged by the page generated",
+        "updateCadence": null,
+        "updateCadenceReason": "No update cadence is published in the repo; dockets change as filings arrive, which is not a measured schedule."
+      }
+    },
+    {
+      "slug": "unclaimed-property",
+      "title": "Unclaimed-property name screening, per query",
+      "summary": "A per-query screen of state-held unclaimed-property registers at 10–25 cents. The file is public; the measured question is whether a name returns a record, not whether a market exists.",
+      "progress": {
+        "status": "The 10–25 cents per-query band and its arithmetic are rendered by /unclaimed in this repo (#699). The 1–5 percent hit-rate input is still a labelled assumption: R704 measured name-match recall at 63.8 percent and R789 measured precision at 16.0 percent, which tests the band without replacing it.",
+        "basis": "apps/console/src/lib/unclaimed-pricing.json, /unclaimed, docs/research/r704-oklahoma-bulk-hit-rate.md and docs/research/r789-oklahoma-precision.md.",
+        "asOf": "2026-12-09"
+      },
+      "tam": {
+        "value": null,
+        "unit": "USD per year",
+        "basis": "TAM not measured. The design's rule is that the honest first number for a public dataset is how many owners are in the file, not how many dollars; that count (595,677 distinct owners in Wisconsin) is under Data. No buyer or market size is measured in this repo.",
+        "date": "2026-12-06"
+      },
+      "competitors": [],
+      "competitorsNote": "No named competitor is recorded in the repo. The design names the buyer (finders, compliance officers) without naming a seller, and the source itself is a free public file.",
+      "data": {
+        "size": "774,221 property rows and 595,677 distinct owners in Wisconsin's HeirFinderCD.xlsx (66,193,276 bytes, read 2026-12-03); 2,000,784 rows in Oklahoma's RegularFinderFile_20261029.csv (472,620,888 bytes, read 2026-12-05).",
+        "sizeReason": null,
+        "licence": null,
+        "licenceReason": "No state file's licence terms have been read in this repo; a public download is not a redistribution licence.",
+        "provenance": "State-held unclaimed-property registers: Wisconsin's HeirFinderCD.xlsx and Oklahoma's RegularFinderFile_20261029.csv, published by the states' unclaimed-property programs (Oklahoma via yourmoney.ok.gov).",
+        "provenanceSourceIds": ["wi-heirfinder", "ok-regularfinder"],
+        "format": "XLSX (Wisconsin, 14 sheets); CSV (Oklahoma)",
+        "updateCadence": null,
+        "updateCadenceReason": "No update schedule is recorded; Oklahoma's file name carries only the 2026-10-29 export date."
+      }
+    },
+    {
+      "slug": "italian-judicial-auctions",
+      "title": "Italian judicial auctions, normalised",
+      "summary": "One Italian court's property-auction lots, read from the official PVP portal and normalised to one record per lot. The pilot measures reachability and provenance; whether the data may be resold is unconfirmed.",
+      "progress": {
+        "status": "The Milano pilot code is in this repo: 459 upcoming lots are normalised, each with a dated PVP page and a court PDF (#666). Nothing is offered for sale — reuse terms are unconfirmed and the personal-data gate is unanswered.",
+        "basis": "docs/research/it-auctions-milano.md and data/it-auctions/milano-lots.json.",
+        "asOf": "2026-12-09"
+      },
+      "tam": {
+        "value": null,
+        "unit": "USD per year",
+        "basis": "TAM not measured. No buyer, price or market size is recorded; the pilot measures reachability and provenance only.",
+        "date": "2026-12-06"
+      },
+      "competitors": [
+        {
+          "name": "astegiudiziarie.it",
+          "note": "A commercial aggregator. Its terms (Art. 5–6) claim a proprietary database and forbid extraction or reuse. It does not state where its data comes from, and the pilot records it as not usable rather than as a supplier.",
+          "statedSource": null,
+          "source": "https://www.astegiudiziarie.it/condizioni-generali",
+          "sourceId": "aste-giudiziarie-terms",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "competitorsNote": null,
+      "data": {
+        "size": "9,262 records published for Tribunale di Milano at snapshot time; 459 lots in the upcoming window normalised; 148 carry cadastral identity (2026-12-03).",
+        "sizeReason": null,
+        "licence": null,
+        "licenceReason": "No reuse licence, attribution line or terms-of-use statement was found on the five PVP pages checked 2026-12-03; only a privacy notice is published.",
+        "provenance": "Portale delle Vendite Pubbliche (PVP), Ministero della Giustizia — the official Italian judicial-auctions portal, read through its public JSON microservices rather than an aggregator.",
+        "provenanceSourceIds": ["pvp-portal"],
+        "format": "JSON API with PDF attachments",
+        "updateCadence": null,
+        "updateCadenceReason": "No update cadence is published; the pilot is a dated snapshot, and re-running it is what picks up new lots."
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "pacer-pricing",
+      "name": "PACER pricing — how fees work",
+      "jurisdiction": "US federal",
+      "category": "source cost",
+      "url": "https://pacer.uscourts.gov/pacer-pricing-how-fees-work",
+      "origin": "US Judiciary, PACER",
+      "licence": null,
+      "useRestriction": "A fee schedule, not a reuse licence.",
+      "format": "HTML pricing page",
+      "approxRows": null,
+      "approxBytes": null,
+      "updateCadence": null,
+      "provenanceNote": "Quotes used here: $0.10 per page; $3 maximum per document; $30 quarterly waiver.",
+      "reach": "portal",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "id": "pacer-fee-schedule",
+      "name": "Electronic Public Access Fee Schedule",
+      "jurisdiction": "US federal",
+      "category": "licence / fee schedule",
+      "url": "https://www.uscourts.gov/services-forms/fees/electronic-public-access-fee-schedule",
+      "origin": "United States Courts",
+      "licence": null,
+      "useRestriction": "“not intended for redistribution on the internet or for commercial purposes”; the free/exemption path also requires agreeing not to sell the data.",
+      "format": "HTML fee schedule",
+      "approxRows": null,
+      "approxBytes": null,
+      "updateCadence": null,
+      "provenanceNote": "The only reuse sentence in the schedule disqualifies the free/exemption path; it does not grant a paid account the right to resell.",
+      "reach": "portal",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "id": "docketalarm-pricing",
+      "name": "Docket Alarm pricing",
+      "jurisdiction": "United States",
+      "category": "competitor pricing",
+      "url": "https://docketalarm.com/pricing",
+      "origin": "Docket Alarm",
+      "licence": null,
+      "useRestriction": "Vendor pricing page; no reuse statement read.",
+      "format": "HTML pricing page",
+      "approxRows": null,
+      "approxBytes": null,
+      "updateCadence": null,
+      "provenanceNote": "$4 per document accessed; $99 per user per month flat-fee with PACER fees billed separately; the page names PACER as its source.",
+      "reach": "portal",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "id": "courtlistener-membership",
+      "name": "CourtListener / Free Law Project membership",
+      "jurisdiction": "United States",
+      "category": "competitor pricing",
+      "url": "https://free.law/membership/",
+      "origin": "Free Law Project",
+      "licence": null,
+      "useRestriction": "Vendor membership page; no reuse statement read.",
+      "format": "HTML pricing page",
+      "approxRows": null,
+      "approxBytes": null,
+      "updateCadence": null,
+      "provenanceNote": "Individual memberships start at $10/month, with tiers at $25, $50 and $100/month.",
+      "reach": "portal",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "id": "courtlistener-api",
+      "name": "CourtListener REST API documentation",
+      "jurisdiction": "United States",
+      "category": "competitor API terms",
+      "url": "https://www.courtlistener.com/help/api/rest/",
+      "origin": "Free Law Project",
+      "licence": null,
+      "useRestriction": "Authenticated defaults: 5 requests/minute, 50/hour, 125/day. “Commercial agreements are also available.” No commercial price is published.",
+      "format": "HTML documentation",
+      "approxRows": null,
+      "approxBytes": null,
+      "updateCadence": null,
+      "provenanceNote": "The API page states the request caps and the existence of a commercial agreement, but no commercial price.",
+      "reach": "portal",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "id": "florida-statute-717-135",
+      "name": "Florida Statutes § 717.135(2)(j)",
+      "jurisdiction": "Florida, US",
+      "category": "statute / fee cap",
+      "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0717/Sections/0717.135.html",
+      "origin": "The 2026 Florida Statutes",
+      "licence": null,
+      "useRestriction": "Total fees and costs, or the total discount in a purchase agreement, may not exceed 30 percent of the claimed amount.",
+      "format": "HTML statute",
+      "approxRows": null,
+      "approxBytes": null,
+      "updateCadence": null,
+      "provenanceNote": "Quoted on /unclaimed: the cap on what a claimant representative may charge.",
+      "reach": "portal",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "id": "wi-heirfinder",
+      "name": "Wisconsin HeirFinderCD.xlsx",
+      "jurisdiction": "Wisconsin, US",
+      "category": "unclaimed property",
+      "url": null,
+      "origin": "Wisconsin unclaimed-property register, downloaded 2026-12-03 (66,193,276 bytes, 14 sheets). The download URL is not recorded in this repo, so it is not reproduced here.",
+      "licence": null,
+      "useRestriction": "No licence or reuse terms read.",
+      "format": "XLSX, 14 sheets",
+      "approxRows": 774221,
+      "approxBytes": 66193276,
+      "updateCadence": null,
+      "provenanceNote": "774,221 property rows; 595,677 distinct owners; median $270.89; total $665,854,089 (R69, read 2026-12-03).",
+      "reach": "portal",
+      "checkedAt": "2026-12-03"
+    },
+    {
+      "id": "ok-regularfinder",
+      "name": "Oklahoma RegularFinderFile_20261029.csv",
+      "jurisdiction": "Oklahoma, US",
+      "category": "unclaimed property",
+      "url": "https://yourmoney.ok.gov/upd-property-records/RegularFinderFile_20261029.csv",
+      "origin": "Oklahoma Unclaimed Property Data Portal (yourmoney.ok.gov)",
+      "licence": null,
+      "useRestriction": "No licence or reuse terms read.",
+      "format": "CSV",
+      "approxRows": 2000784,
+      "approxBytes": 472620888,
+      "updateCadence": null,
+      "provenanceNote": "The bulk file R704 screened 1,000 neutral names against (read 2026-12-05).",
+      "reach": "direct",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "id": "census-state-population",
+      "name": "State Population Totals and Components of Change: 2020–2024 (NST-EST2024-ALLDATA.csv)",
+      "jurisdiction": "United States",
+      "category": "population denominator",
+      "url": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/state/totals/NST-EST2024-ALLDATA.csv",
+      "origin": "United States Census Bureau",
+      "licence": null,
+      "useRestriction": "No licence statement read in this repo.",
+      "format": "CSV",
+      "approxRows": null,
+      "approxBytes": null,
+      "updateCadence": null,
+      "provenanceNote": "Population denominator used by /unclaimed's per-state fan-out (sha256 b8b50bd3…9022a7, read 2026-12-05).",
+      "reach": "direct",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "id": "pvp-portal",
+      "name": "Portale delle Vendite Pubbliche (PVP)",
+      "jurisdiction": "Italy",
+      "category": "judicial auctions",
+      "url": "https://pvp.giustizia.it/pvp/",
+      "origin": "Ministero della Giustizia",
+      "licence": null,
+      "useRestriction": "No reuse licence published; the only statement found is a privacy notice. Reuse is unconfirmed.",
+      "format": "JSON API with PDF attachments",
+      "approxRows": 9262,
+      "approxBytes": null,
+      "updateCadence": null,
+      "provenanceNote": "Data read from the portal's public /ric-ms and /ve-ms JSON microservices, not from an aggregator.",
+      "reach": "direct",
+      "checkedAt": "2026-12-03"
+    },
+    {
+      "id": "aste-giudiziarie-terms",
+      "name": "astegiudiziarie.it — condizioni generali",
+      "jurisdiction": "Italy",
+      "category": "competitor terms",
+      "url": "https://www.astegiudiziarie.it/condizioni-generali",
+      "origin": "astegiudiziarie.it",
+      "licence": "proprietary database",
+      "useRestriction": "Art. 6 forbids extraction and reuse of the database (documents and watermarked photos).",
+      "format": "HTML terms",
+      "approxRows": null,
+      "approxBytes": null,
+      "updateCadence": null,
+      "provenanceNote": "The terms claim a proprietary database and do not state where the data comes from.",
+      "reach": "guarded",
+      "checkedAt": "2026-12-03"
+    }
+  ]
+}
