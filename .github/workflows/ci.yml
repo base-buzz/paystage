@@ -88,6 +88,10 @@ jobs:
       - run: node scripts/check-registry-probe.mjs
       - run: node scripts/check-changelog.mjs
       - run: node scripts/check-route-styles.mjs
+      # #922: glass is for actions, never for data. Red when it lands in a data route, a server component,
+      # or the402pump.fun — the one property that stays plain. The fixtures prove each failure separately.
+      - run: node bin/check-glass.mjs
+      - run: node --test bin/check-glass.test.mjs
       # The six story routes and the machine-readable index share one source; a stale index, a fifth frame or an
       # image that does not exist is a failed claim, so it fails here.
       - run: node scripts/check-mocks-index.mjs
