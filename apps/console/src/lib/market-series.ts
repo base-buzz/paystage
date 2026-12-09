@@ -208,6 +208,18 @@ function emptyDelta(reason: string): SeriesDelta {
 }
 
 /**
+ * Why a day that **has** a row still has no readable value for one metric.
+ *
+ * A generic "no readable value" is true but not useful: for coverage the usual cause is that the same-date catalogue
+ * row is absent, so there is no payee denominator. The callback lets `buildMarketSeries` say that in words without
+ * teaching `buildSeries` about coverage or any other metric.
+ */
+export interface BuildSeriesOptions<T extends DatedRow> {
+  /** Reader-facing reason for a present row whose metric value is null. Return null to keep the default sentence. */
+  missingValueReason?: (point: SeriesPoint<T>) => string | null;
+}
+
+/**
  * Build one metric's calendar series from a set of dated rows.
  *
  * This is the function every figure on the page goes through. It fills the calendar between the first and last row,
@@ -218,6 +230,7 @@ export function buildSeries<T extends DatedRow>(
   rows: T[],
   valueOf: (row: T) => number | null,
   range?: { first: string; last: string },
+  options?: BuildSeriesOptions<T>,
 ): Series<T> {
   const byDateRows = rowsByDate(rows);
   const dates = [...byDateRows.keys()].sort();
@@ -277,7 +290,8 @@ export function buildSeries<T extends DatedRow>(
         value: null,
         previous: null,
         comparable: false,
-        reason: `${previousDate} has no readable value`,
+        reason:
+          options?.missingValueReason?.(previousPoint) ?? `${previousDate} has no readable value`,
         to: latest.runDate,
         from: previousDate,
       };
@@ -580,6 +594,25 @@ export function buildMarketSeries(input: MarketSeriesInput): MarketSeries {
         return runDate === null ? null : coverageOf(row, supplyByDate.get(runDate) ?? null);
       },
       range,
+      {
+        // Coverage's denominator is the same-date catalogue row. Saying which side is absent is the difference between
+        // a reader seeing a data gap and a reader seeing a blank the page cannot explain.
+        missingValueReason: (point) => {
+          if (point.row === null) return null;
+          const supplyRow = supplyByDate.get(point.runDate) ?? null;
+          if (supplyRow === null) {
+            return `no market_supply row for ${point.runDate}, so coverage has no payee denominator`;
+          }
+          const listed = numeric(supplyRow.payees);
+          if (listed === null) return `${point.runDate} has no readable market_supply.payees`;
+          if (listed <= 0) {
+            return `${point.runDate} has a zero payee count in market_supply, so coverage has no denominator`;
+          }
+          const paid = numeric(point.row.distinct_payees_paid);
+          if (paid === null) return `${point.runDate} has no readable distinct_payees_paid`;
+          return `${point.runDate} has no readable coverage value`;
+        },
+      },
     ),
     concentration: buildSeries(input.supply, (row) => concentrationOf(row), range),
   };

@@ -42,7 +42,12 @@ function DeltaCell({ series, metric, label }: { series: MarketSeries; metric: Ma
   const delta = series.metrics[metric].delta;
   const comparable = delta.comparable && delta.value !== null;
   return (
-    <div style={{ minWidth: 132 }}>
+    <div
+      data-metric={metric}
+      data-comparable={comparable ? "true" : "false"}
+      data-delta-value={comparable ? formatMetricDelta(metric, delta.value) : NO_COMPARABLE_DAY}
+      style={{ minWidth: 132 }}
+    >
       <div style={LABEL_STYLE}>{label}</div>
       <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35, opacity: comparable ? 1 : 0.62 }}>
         {comparable ? formatMetricDelta(metric, delta.value) : NO_COMPARABLE_DAY}

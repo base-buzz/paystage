@@ -88,6 +88,26 @@ function consecutive(days: number, end = "2026-11-21"): { supply: MarketSupplyRo
 }
 
 /**
+ * Seven consecutive days where each of the four plotted quantities moves.
+ *
+ * Accepts and concentration move because the catalogue counts more accepts while the top-10 total stays at 50;
+ * payee transfers and coverage move because the demand row counts more transfers and distinct paid payees. The
+ * fixture exists to prove the panel renders **four** deltas, so every cell must have a real number to show.
+ */
+function differingSeven(end = "2026-12-05"): { supply: MarketSupplyRow[]; demand: MarketDemandRow[] } {
+  const endAt = Date.parse(`${end}T00:00:00Z`);
+  const dates = Array.from({ length: 7 }, (_, i) =>
+    new Date(endAt - (6 - i) * 86_400_000).toISOString().slice(0, 10),
+  );
+  return {
+    supply: dates.map((date, index) => supply(date, { accepts: 100 + index * 10 })),
+    demand: dates.map((date, index) =>
+      demand(date, { payee_transfers: 20 + index * 3, distinct_payees_paid: 4 + index }),
+    ),
+  };
+}
+
+/**
  * The committed capture fixtures, shaped the way the collector shapes a `market_supply` row.
  *
  * These are the same gzipped snapshots `scripts/derive-census.mjs` reads in CI, so this test is fed the real
@@ -584,17 +604,34 @@ describe("what the panels actually render", () => {
     expect(markup).toContain(`${points} point(s)`);
   });
 
-  it("renders two polyline segments when a ready series has an older gap", () => {
+  it("renders a break at a missing day and joins no delta across it", () => {
     const rows = consecutive(10, "2026-11-21");
     const gapDate = "2026-11-13";
+    const latestDate = rows.supply.at(-1)!.run_date!;
+    const previousDate = "2026-11-20";
     const series = buildMarketSeries({
       supply: rows.supply.filter((row) => row.run_date !== gapDate),
       demand: rows.demand.filter((row) => row.run_date !== gapDate),
     });
-    const markup = renderToStaticMarkup(createElement(MarketMovementPanel, { series, reason: null }));
     expect(series.ready).toBe(true);
+
+    const markup = renderToStaticMarkup(createElement(MarketMovementPanel, { series, reason: null }));
+    // The gap is a rendered break: two polylines, and a caption that names the hole rather than plotting a zero.
     expect((markup.match(/<polyline/g) ?? []).length).toBe(2);
-    expect(markup).toContain(gapDate);
+    expect(markup).toContain(`line breaks on ${gapDate}`);
+    expect(markup).toContain("not a zero");
+    expect(series.metrics.coverage.byDate[gapDate]!.value).toBeNull();
+
+    // No delta spans the hole: every metric compares the latest day with the calendar day immediately before it,
+    // not with the day before the gap.
+    for (const metric of ["accepts", "payeeTransfers", "coverage", "concentration"] as const) {
+      const delta = series.metrics[metric].delta;
+      expect(delta.comparable).toBe(true);
+      expect(delta.to).toBe(latestDate);
+      expect(delta.from).toBe(previousDate);
+    }
+    expect(markup).not.toContain(`vs ${gapDate}`);
+    expect((markup.match(new RegExp(`vs ${previousDate}`, "g")) ?? []).length).toBe(4);
   });
 
   it("renders the top-10 table and the concentration denominator", () => {
@@ -607,6 +644,57 @@ describe("what the panels actually render", () => {
     expect(markup).toContain(">accepts<");
     expect(markup).toContain(">resources<");
     expect(markup).toContain(">hosts<");
+  });
+});
+
+describe("four day-over-day deltas plus coverage (#322)", () => {
+  it("renders four delta cells with values when seven consecutive days support all four quantities", () => {
+    const series = buildMarketSeries(differingSeven());
+    expect(series.ready).toBe(true);
+
+    const markup = renderToStaticMarkup(createElement(MarketMovementPanel, { series, reason: null }));
+    const cells = [...markup.matchAll(/data-metric="([^"]+)" data-comparable="([^"]+)" data-delta-value="([^"]*)"/g)]
+      .map((match) => ({ metric: match[1]!, comparable: match[2]!, value: match[3]! }));
+
+    // Exactly the four day-over-day cells, each with a computed value — not three, and not a "no comparable day" cell.
+    expect(cells.map((cell) => cell.metric)).toEqual([
+      "accepts",
+      "payeeTransfers",
+      "coverage",
+      "concentration",
+    ]);
+    expect(cells.every((cell) => cell.comparable === "true")).toBe(true);
+    expect(cells.map((cell) => cell.value)).toEqual([
+      "↑ +10",
+      "↑ +3",
+      "↑ +2.50pp",
+      "↓ -2.08pp",
+    ]);
+    // The coverage cell is the fourth delta and it names the pair it compared.
+    expect(markup).toContain("Coverage");
+    expect(markup).toContain("vs 2026-12-04 · was 22.50%");
+  });
+
+  it("states the missing same-date catalogue row when coverage cannot compare", () => {
+    // The live shape: demand runs to 2026-11-27, but the catalogue has no 2026-11-23 row, so the latest readable
+    // coverage is 2026-11-24 and its previous calendar day has no denominator. This is a data gap, not a delta bug.
+    const demandRows = ["2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"]
+      .map((date) => demand(date));
+    const supplyRows = ["2026-11-21", "2026-11-22", "2026-11-24"].map((date) => supply(date));
+    const series = buildMarketSeries({ supply: supplyRows, demand: demandRows });
+
+    expect(series.metrics.coverage.delta.comparable).toBe(false);
+    expect(series.metrics.coverage.delta.from).toBe("2026-11-23");
+    expect(series.metrics.coverage.delta.reason).toBe(
+      "no market_supply row for 2026-11-23, so coverage has no payee denominator",
+    );
+
+    const markup = renderToStaticMarkup(createElement(MarketMovementPanel, { series, reason: null }));
+    // The coverage cell is present and explains itself instead of rendering a blank.
+    expect(markup).toContain(
+      'data-metric="coverage" data-comparable="false" data-delta-value="no comparable day"',
+    );
+    expect(markup).toContain("no market_supply row for 2026-11-23, so coverage has no payee denominator");
   });
 });
 
