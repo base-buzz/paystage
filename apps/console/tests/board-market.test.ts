@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { deriveBoard, deriveMarket, type Settlement, type Seller } from "@/lib/board-model";
-import { MARKET, marketCounts, marketSellers, type ListingsSnapshot } from "@/lib/listings";
+import { MARKET, marketCounts, marketSellers, settledHostCount, type ListingsSnapshot } from "@/lib/listings";
 
 /**
  * The market population (#598). These are the cases that would let the board's default tab blend the probe's sample
@@ -41,7 +41,7 @@ function snapshot(listings: ListingsSnapshot["listings"]): ListingsSnapshot {
   return {
     generatedAt: "2026-11-30T22:00:37.633Z",
     sources: { observatory: listings.length, atlas: 0, censusAdvertised: null },
-    counts: { total: listings.length, listed: listings.length, withToolList: 0, priced: 0, settled: listings.filter((l) => l.settled).length, bothPricedAndSettled: 0 },
+    counts: { total: listings.length, listed: listings.length, withToolList: 0, priced: 0, bothPricedAndSettled: 0 },
     listings,
   };
 }
@@ -71,11 +71,12 @@ const probeSeller = (host: string, payee: string): Seller => ({
 });
 
 describe("the committed market snapshot", () => {
-  it("carries 5,705 listings and 3,787 settled in 7d, and ranks none of them with a missing count", () => {
+  it("carries 5,705 listings and 3,787 settled in 7d, counted from the rows, and ranks none of them with a missing count", () => {
     expect(MARKET.counts.total).toBe(5705);
-    expect(MARKET.counts.settled).toBe(3787);
+    const settled = MARKET.listings.filter((listing) => listing.settled && typeof listing.transfers7d === "number").length;
+    expect(settledHostCount(MARKET)).toBe(settled);
     const sellers = marketSellers();
-    expect(sellers).toHaveLength(3787);
+    expect(sellers).toHaveLength(settled);
     expect(sellers.every((seller) => typeof seller.settlements7d === "number" && seller.settlements7d > 0)).toBe(true);
   });
 

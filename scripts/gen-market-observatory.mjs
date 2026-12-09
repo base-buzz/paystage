@@ -134,6 +134,30 @@ if (row.snapshotSha256 && !String(providers.sha256).startsWith(String(row.snapsh
     `market-observatory: the provider capture (${String(providers.sha256).slice(0, 8)}) is not the line's snapshot (${String(row.snapshotSha256).slice(0, 8)})`,
   );
 }
+/**
+ * **#746: count the settled population from the committed rows.**
+ *
+ * `withTransfer` is the number of providers with at least one transfer inside the observatory's 7-day window. The
+ * committed capture carries every provider row, so the figure is counted here rather than copied from the line's
+ * aggregate. A row without a finite `transfers7d` is not counted as zero — it is the same "missing is unknown" rule
+ * the page states.
+ */
+const providerRows = Array.isArray(providers.rows) ? providers.rows : [];
+const derivedPopulation = {
+  providers: providerRows.length,
+  withTransfer: providerRows.filter(
+    (provider) => typeof provider?.transfers7d === "number" && Number.isFinite(provider.transfers7d) && provider.transfers7d > 0,
+  ).length,
+};
+if (derivedPopulation.providers !== row.providers || derivedPopulation.withTransfer !== row.withTransfer) {
+  fail(
+    10,
+    `market-observatory: the committed capture counts ${derivedPopulation.providers.toLocaleString("en-US")} providers / ` +
+      `${derivedPopulation.withTransfer.toLocaleString("en-US")} with a transfer, but the line records ` +
+      `${Number(row.providers).toLocaleString("en-US")} / ${Number(row.withTransfer).toLocaleString("en-US")} — ` +
+      `the capture and the line are not the same measurement`,
+  );
+}
 const validity = deriveIncomeValidity({ providers: providers.rows, declarations, sweepRows: sweep.rows });
 if (Math.abs(validity.countedUsd - row.income7dCounted) > 1) {
   fail(
@@ -182,7 +206,7 @@ for (const line of sourceRows) {
   }
 }
 
-const snapshot = { ...deriveObservatory(row, validity), history };
+const snapshot = { ...deriveObservatory(row, validity, derivedPopulation), history };
 /**
  * #745: the proof describes the observatory capture behind the latest line. `snapshotRows` is the
  * capture's own row count when it recorded one; `providers` is what was summed. A short read is

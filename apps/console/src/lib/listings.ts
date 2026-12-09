@@ -2,9 +2,15 @@
  * The market population (#598).
  *
  * The board used to rank only the hosts our probe had called — 27–30 of them — and called that "the board". The market
- * is larger: `listings.generated.json` is a committed copy of the listings ingest (`bin/ingest-listings.mjs`), 5,705
- * hosts, 3,787 of which have a settlement in its 7-day window. This module loads that copy and exposes it as
+ * is larger: `listings.generated.json` is a committed copy of the listings ingest (`bin/ingest-listings.mjs`) holding
+ * the merged listing count and a `settled` flag per row. This module loads that copy and exposes it as
  * `marketSellers()`; it never reads `/work/ops` at request time, because a deploy must not depend on the ops tree.
+ *
+ * **The settled figure is counted from the rows (#746), not read from `counts.settled`.** The aggregate is a copied
+ * number with no derivation in this tree; the rows carry the `settled` flag and the observatory's `transfers7d`, so
+ * `settledHostCount()` counts hosts with a settlement inside the 7-day window. The count is dated by the capture it
+ * was read from (`MARKET_SOURCE.capturedOn`) beside every rendering, because the listings capture and the
+ * observatory's own capture are different days.
  *
  * Two rules it enforces, and the page repeats in prose:
  *
@@ -51,7 +57,11 @@ export interface MarketListing {
 export interface ListingsSnapshot {
   generatedAt: string;
   sources: { observatory: number; atlas: number; censusAdvertised: number | null };
-  counts: { total: number; listed: number; withToolList: number; priced: number; settled: number; bothPricedAndSettled: number };
+  /**
+   * The upstream aggregates. `settled` is deliberately absent (#746): it is a copied figure, so the board must
+   * not read it. Use `settledHostCount(snapshot)` for the settled population.
+   */
+  counts: { total: number; listed: number; withToolList: number; priced: number; bothPricedAndSettled: number };
   listings: MarketListing[];
 }
 
@@ -139,10 +149,38 @@ export function marketCounts(snapshot: ListingsSnapshot = MARKET): {
   return { total: snapshot.listings.length, settledFlag, settledWithCount: marketSellers(snapshot).length, withoutTransferFields };
 }
 
-/** The page's tab label. One place, so the label and the count cannot drift. */
-export function marketTabLabel(snapshot: ListingsSnapshot = MARKET): string {
-  return `Market · ${snapshot.counts.settled.toLocaleString("en-US")} settled in 7d`;
+/**
+ * The settled population, counted at build time from the committed rows (#746).
+ *
+ * A host is settled when the capture's 7-day flag is set **and** the observatory published a transfer count for it.
+ * The second test is the same one `marketSellers()` uses: a flag without a count is not a ranking fact, and a missing
+ * count is never folded in as zero. On the committed capture the two tests select the same rows, so this is a
+ * derivation of the published figure, not a different number.
+ */
+export function settledHostCount(snapshot: ListingsSnapshot = MARKET): number {
+  return snapshot.listings.filter((listing) => listing.settled && asNumber(listing.transfers7d) !== null).length;
 }
+
+/** The page's tab label, with the date of the capture the settled count was derived from. */
+export function marketTabLabel(
+  snapshot: ListingsSnapshot = MARKET,
+  capturedOn: string = MARKET_SOURCE.capturedOn,
+): string {
+  return `Market · ${settledHostCount(snapshot).toLocaleString("en-US")} settled in 7d · listings captured ${capturedOn}`;
+}
+
+/**
+ * The derived board figures and the basis each one is counted from (#746). One place, so a sentence cannot pair a
+ * figure with another capture's date.
+ */
+export const MARKET_DERIVED = {
+  mergedListings: MARKET.listings.length,
+  observatoryListings: MARKET.sources.observatory,
+  settledHosts: settledHostCount(MARKET),
+  basis:
+    "counted from the committed listings rows (settled flag + observatory transfers7d), not from counts.settled",
+  capturedOn: MARKET_SOURCE.capturedOn,
+} as const;
 
 export const MARKET_NOTE =
   "These are market sellers, not the hosts we probed. A settlement here is a USDC transfer to the seller's payout address in the x402 Observatory's 7-day window — the observatory's count, multi-chain (all networks) with no per-chain split, not our Base-mainnet index and not an HTTP call. The networks column is what a seller advertises, not the chain the transfers landed on.";

@@ -5,11 +5,10 @@ import {
   type MarketRow,
   type MarketView,
 } from "@/lib/board-model";
-import { MARKET_NOTE, marketCounts } from "@/lib/listings";
+import { MARKET_DERIVED, MARKET_NOTE } from "@/lib/listings";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
-import { marketSources } from "@/lib/listings";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
@@ -301,22 +300,27 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
  * sentence (#597): our own index counts Base mainnet, and the testnet count is stated rather than silently excluded.
  */
 export function MarketMethodNote({ market, testnetSettled }: { market: MarketView; testnetSettled?: number | null }) {
-  const counts = marketCounts();
+  const { mergedListings, observatoryListings, settledHosts, capturedOn } = MARKET_DERIVED;
   const showTestnet = typeof testnetSettled === "number" && testnetSettled > 0;
   return (
     <>
       <p className="board-summary">
-        This tab ranks <strong>market sellers</strong>, not the hosts we probed:{" "}
-        {counts.total.toLocaleString("en-US")} sellers are listed, of which{" "}
-        <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> come from the{" "}
-        {market.source.source} — the rest are merged from other listings — and{" "}
+        This tab ranks <strong>market sellers</strong>, not the hosts we probed. The merged listing count is{" "}
+        <strong>{mergedListings.toLocaleString("en-US")} sellers, captured {capturedOn}</strong>, of which{" "}
+        <strong>{observatoryListings.toLocaleString("en-US")}</strong> come from the {market.source.source} in that
+        same {capturedOn} capture — the rest are merged from other listings. Of those{" "}
+        {mergedListings.toLocaleString("en-US")} listings,{" "}
+        <strong>{settledHosts.toLocaleString("en-US")}, captured {capturedOn}</strong>, have a settlement
+        inside the 7-day window — a figure counted at build time from that capture&apos;s rows rather than read from
+        the ingest&apos;s aggregate. The observatory&apos;s own
+        later capture on <strong>{SNAPSHOT.at}</strong> counts{" "}
         <strong>{SNAPSHOT.withTransfer.toLocaleString("en-US")}</strong> of the{" "}
-        {SNAPSHOT.providers.toLocaleString("en-US")} sellers in the observatory&apos;s own capture on{" "}
-        <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days — the capture&apos;s figure, not our listings
-        snapshot&apos;s, which is a day behind by construction (#747). The count is a USDC transfer to the seller&apos;s payout address,{" "}
-        <strong>multi-chain (all networks)</strong> — the observatory&apos;s measurement, captured{" "}
-        {market.source.capturedOn}, not ours, and it publishes no per-chain split. The figures on this tab are{" "}
-        <strong>not</strong> a Base-only market measure.
+        {SNAPSHOT.providers.toLocaleString("en-US")} providers with a transfer in its 7-day window — a{" "}
+        <strong>different capture on a different day</strong> over a different population, so it is not the
+        same-day settled figure and the two must not be read as one number. A settlement here is a USDC transfer to
+        the seller&apos;s payout address, <strong>multi-chain (all networks)</strong> — the observatory&apos;s
+        measurement, not ours, and it publishes no per-chain split. The figures on this tab are <strong>not</strong>{" "}
+        a Base-only market measure.
       </p>
       <p className="board-summary board-scope">
         Our own index is still <strong>Base mainnet</strong> (<code>eip155:8453</code>) and is joined by payee where we

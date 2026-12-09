@@ -125,7 +125,7 @@ export function rowProblems(row) {
  * go red merely because time passed. Every derived number is recorded as a ratio *and* the page formats it;
  * the test asserts the formatted value, not a second transcription of it.
  */
-export function deriveObservatory(row, validity = null) {
+export function deriveObservatory(row, validity = null, population = null) {
   /**
    * **Two rules decide what is summed (#810).** The recorded row already has the R13 outlier cut applied, and the
    * validity block adds the rule the cleave case actually needed: a resource that declares itself an example,
@@ -161,9 +161,14 @@ export function deriveObservatory(row, validity = null) {
     at: row.at,
     window: row.window ?? null,
     source: row.source,
-    providers: row.providers,
-    withTransfer: row.withTransfer,
-    withTransferShare: row.withTransfer / row.providers,
+    /**
+     * #746: the population and its settled count are **counted from the committed provider rows** when they are
+     * supplied, not copied from the line's aggregate. The line records the same numbers, so this changes how the
+     * figure is obtained, not what it says.
+     */
+    providers: population?.providers ?? row.providers,
+    withTransfer: population?.withTransfer ?? row.withTransfer,
+    withTransferShare: (population?.withTransfer ?? row.withTransfer) / (population?.providers ?? row.providers),
     top10Share: row.concentration.top10Share,
     median: {
       value: null,
