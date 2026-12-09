@@ -119,7 +119,7 @@ export default async function SellerPage({ params }: PageProps) {
             </>
           ) : (
             <>
-              This address is not in our checked-seller probe, so no listing can be attributed to it.{" "}
+              This address is not in our checked-seller liveness and price monitor, so no listing can be attributed to it.{" "}
               {!read.ok
                 ? "The settlement index could not be read this request, so no count is shown."
                 : settlements.length > 0

@@ -1,7 +1,11 @@
 /**
- * The checked-seller probe on `/lists` (#372).
+ * The checked-seller liveness and price monitor on `/lists` (#372, #921).
  *
- * This is the same discipline as the Bazaar demand panel (#375) and the list manifest (#363): every date, count and
+ * **The top-100 run is a liveness and price monitor, not a demand measurement.** A probe of the top of the catalogue
+ * sends a request; it does not observe the calls anyone else made. Its own traffic is our-probe traffic, and calling it
+ * demand would make the instrument read its own heartbeat. Demand is a payment, and this monitor makes none.
+ *
+ * This is the same discipline as the Bazaar call panel (#375) and the list manifest (#363): every date, count and
  * method sentence is rendered from the generated record, never typed in JSX. The record is produced by
  * `scripts/gen-checked-sellers.mjs` from the ops research file `docs/research/checked-sellers.md`, and `--check` fails
  * when the committed copy drifts.
@@ -167,14 +171,17 @@ export function checkedSellerView(snapshot: CheckedSellersSnapshot): CheckedSell
 /**
  * The method in one paragraph, assembled from the record's own figures.
  *
- * The last sentence is the honest limit and is not optional: the probe covers the top of the catalogue, where 34 hosts
+ * The last sentence is the honest limit and is not optional: the monitor covers the top of the catalogue, where 34 hosts
  * carry all 100 entries, while a separate liveness probe found roughly a quarter of listed MCP servers never answer. A
  * reader who takes this list as a quality ranking has been misled by omission if that sentence is missing.
+ *
+ * The name is part of the honesty (#921): this run is a **liveness and price monitor**, and the paragraph says that its
+ * traffic is our own probe, not demand. A reader who confuses the two would read our heartbeat as the market's.
  */
 export function checkedSellersMethod(snapshot: CheckedSellersSnapshot): string {
   const { aggregate } = snapshot;
   const { sample, probes, result } = aggregate;
-  return `On ${snapshot.verifiedOn} (${snapshot.timeZone}) a read-only run sampled the Bazaar discovery index — ${formatCount(sample.pages)} pages × ${formatCount(sample.perPage)} entries = ${formatCount(sample.entries)} of the catalogue's ${formatCount(sample.catalogueEntries)} — ranked that sample by ${aggregate.rankingField} and took the top ${formatCount(aggregate.topEntries)} (${formatCount(aggregate.callsMax)} calls down to ${formatCount(aggregate.callsMin)}). Each endpoint got one GET; the ${formatCount(probes.postRetries)} that returned an error status were retried once with POST (${formatCount(probes.totalRequests)} requests in all, inside the ${formatCount(probes.requestCap)} cap). A row counts as a correct challenge only when the reply is a 402 whose payment-required header parses and names a payTo with a numeric amount; a price comparison matched when that amount equalled the price Bazaar advertised. This checks the top of the catalogue, not the market: ${formatCount(result.hostsCarryingTopEntries)} hosts carry all ${formatCount(result.topEntries)} entries, and a separate MCP liveness probe found about ${formatCount(result.mcpNonResponsivePercent)}% of listed MCP servers never answer at all, so it differentiates at the top and says nothing about the tail. **What separates the hosts that carry those entries: nothing we can measure.** A follow-up on 2026-11-23 compared the top quartile against the rest on price, schema, method count and latency and found no separation (price p=0.13; latency +16.5 ms against a 167 ms same-host control spread, p=0.87), so the concentration is real and its cause is not in the metadata.`;
+  return `On ${snapshot.verifiedOn} (${snapshot.timeZone}) a read-only **liveness and price monitor** sampled the Bazaar discovery index — ${formatCount(sample.pages)} pages × ${formatCount(sample.perPage)} entries = ${formatCount(sample.entries)} of the catalogue's ${formatCount(sample.catalogueEntries)} — ranked that sample by ${aggregate.rankingField} and took the top ${formatCount(aggregate.topEntries)} (${formatCount(aggregate.callsMax)} calls down to ${formatCount(aggregate.callsMin)}). Each endpoint got one GET; the ${formatCount(probes.postRetries)} that returned an error status were retried once with POST (${formatCount(probes.totalRequests)} requests in all, inside the ${formatCount(probes.requestCap)} cap). A row counts as a correct challenge only when the reply is a 402 whose payment-required header parses and names a payTo with a numeric amount; a price comparison matched when that amount equalled the price Bazaar advertised. **This monitor's traffic is our own probe, not demand: a request we send creates a call rather than observing one.** It checks the top of the catalogue, not the market: ${formatCount(result.hostsCarryingTopEntries)} hosts carry all ${formatCount(result.topEntries)} entries, and a separate MCP liveness probe found about ${formatCount(result.mcpNonResponsivePercent)}% of listed MCP servers never answer at all, so it differentiates at the top and says nothing about the tail. **What separates the hosts that carry those entries: nothing we can measure.** A follow-up on 2026-11-23 compared the top quartile against the rest on price, schema, method count and latency and found no separation (price p=0.13; latency +16.5 ms against a 167 ms same-host control spread, p=0.87), so the concentration is real and its cause is not in the metadata.`;
 }
 
 /**
@@ -243,13 +250,13 @@ export function checkedSellersPriceShapes(snapshot: CheckedSellersSnapshot): str
 
 /** What the named rows cover, so the table is not read as the whole top 100. */
 export function checkedSellersCoverage(snapshot: CheckedSellersSnapshot): string {
-  return `The ${formatCount(snapshot.rowsNamed)} hosts named below are the largest the record carries; together they cover ${formatCount(snapshot.entriesCoveredByName)} of the ${formatCount(snapshot.aggregate.topEntries)} probed entries. The other hosts are counted in the concentration figure above but are not named in the record, so they are not shown as rows here.`;
+  return `The ${formatCount(snapshot.rowsNamed)} hosts named below are the largest the record carries; together they cover ${formatCount(snapshot.entriesCoveredByName)} of the ${formatCount(snapshot.aggregate.topEntries)} monitored entries. The other hosts are counted in the concentration figure above but are not named in the record, so they are not shown as rows here.`;
 }
 
 /** Why the price and screening cells are empty — stated in terms of the record's own counts. */
 export function checkedSellersGap(snapshot: CheckedSellersSnapshot): string {
   const { result } = snapshot.aggregate;
-  return `Price match and screening were recorded only as run-level results. The research measured ${formatCount(result.priceMatched)} of ${formatCount(result.priceCompared)} price comparisons as matching where both amounts were known, and states that no row was added to the verified-payee registry (#133) — but it does not carry a per-host price comparison or the payTo each endpoint returned. Those cells therefore say "not recorded" rather than repeating a run-level aggregate as evidence for one host. Adding a host to the registry needs the challenge read with its payee recorded; that is a different act from this probe, and this table does not stride that row.`;
+  return `Price match and screening were recorded only as run-level results. The research measured ${formatCount(result.priceMatched)} of ${formatCount(result.priceCompared)} price comparisons as matching where both amounts were known, and states that no row was added to the verified-payee registry (#133) — but it does not carry a per-host price comparison or the payTo each endpoint returned. Those cells therefore say "not recorded" rather than repeating a run-level aggregate as evidence for one host. Adding a host to the registry needs the challenge read with its payee recorded; that is a different act from this monitor, and this table does not stride that row.`;
 }
 
 /** A withheld row is named by count, never silently removed: the gap is a fact about the record. */

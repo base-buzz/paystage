@@ -93,6 +93,18 @@ describe("the page names its verification date and method", () => {
     expect(html).toContain("not a ranking of quality and not an endorsement");
   });
 
+  it("names the top-100 run a liveness and price monitor whose traffic is not demand (#921)", () => {
+    const paragraph = checkedSellersMethod(CHECKED_SELLERS);
+    expect(paragraph).toContain("liveness and price monitor");
+    expect(paragraph).toContain("This monitor's traffic is our own probe, not demand");
+    expect(paragraph).toContain("creates a call rather than observing one");
+    const html = render(CHECKED_SELLERS);
+    expect(html).toContain("monitored for liveness and price");
+    expect(html).toContain("Its traffic is our own probe, not demand");
+    /** A published page must not state the monitor's own traffic as demand. */
+    expect(html).not.toMatch(/probe traffic (?:is|measures|shows) demand/i);
+  });
+
   it("publishes the POST-only split and its GET statuses from the record, not typed counts (#466)", () => {
     const html = render(CHECKED_SELLERS);
     const split = CHECKED_SELLERS.methodSplit!;
@@ -230,7 +242,7 @@ describe("the committed record carries a date and a method on every row", () => 
     expect(CHECKED_SELLERS.entriesCoveredByName).toBeLessThanOrEqual(CHECKED_SELLERS.aggregate.topEntries);
     const covered = CHECKED_SELLERS.entriesCoveredByName.toLocaleString("en-US");
     const top = CHECKED_SELLERS.aggregate.topEntries.toLocaleString("en-US");
-    expect(render(CHECKED_SELLERS)).toContain(`together they cover ${covered} of the ${top} probed entries`);
+    expect(render(CHECKED_SELLERS)).toContain(`together they cover ${covered} of the ${top} monitored entries`);
   });
 
   it("is the dated probe run, not the build date", () => {

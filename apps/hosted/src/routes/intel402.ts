@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 
 import { consumeIntel402FreeCall, secondsUntilFreeTierReset } from "../free-tier.js";
 import { decodeSettlement } from "../settlement.js";
@@ -183,8 +183,13 @@ function categoryAnswer(category: CategoryStats) {
  * Three things a free answer must do to stay sellable later, all of them here: it is **labelled** (`x-intel402-mode: free` on the response *and*
  * `free_preview` in the body), it is **metered** (a 429 that names the cap and the reset), and it is **logged** (the same telemetry path a paid call
  * takes, so turning the flag off does not also lose the record of what demand looked like).
+ *
+ * **Logging is the #921 fix.** This middleware used to label and meter without writing an `events` row, while the paid `/seller` handler wrote one
+ * with `demand_host`. That made the free path — the one most callers use — the one path whose demand was invisible. The row is written here only when
+ * the route produced a preview: a 429 cap refusal, a 400 or a 404 is not demand and never reaches the writer.
  */
-export function intel402FreeMiddleware(options: { enabled: boolean }): MiddlewareHandler {
+export function intel402FreeMiddleware(options: { enabled: boolean; network?: string }): MiddlewareHandler {
+  const network = options.network ?? "eip155:8453";
   return async (c, next) => {
     if (!options.enabled) return next();
 
@@ -207,11 +212,20 @@ export function intel402FreeMiddleware(options: { enabled: boolean }): Middlewar
       );
     }
 
+    /**
+     * The shared `/seller` handler would otherwise write the same demand row (#662). Mark the request so it skips its
+     * write and this middleware owns it: one call, one row, whichever mode served it.
+     */
+    c.set("intel402Free", true);
+
     await next();
 
     c.header("x-intel402-mode", "free");
     c.header("x-intel402-cap", String(call.limit));
     c.header("x-intel402-remaining", String(call.remaining));
+
+    /** Before the body is patched, because a non-JSON answer still came from a request that named a host. */
+    recordFreePreviewDemand(c, network);
 
     /**
      * The body says it too. A free answer that is byte-identical to a paid one makes the paid one unsellable the day the flag flips back, and a header
@@ -237,6 +251,58 @@ export function intel402FreeMiddleware(options: { enabled: boolean }): Middlewar
       /* a body that is not JSON is left exactly as the handler wrote it */
     }
   };
+
+}
+
+/**
+ * Write the free path's demand row the way the paid `/seller` handler does (#662, #921).
+ *
+ * **Same derivation, not a second one:** the host is normalised with `normaliseHost` and resolved with `findSeller`, exactly the two calls the paid
+ * handler makes, so the row carries the snapshot's spelling of the host rather than whatever the caller typed. Only a 2xx answer is recorded — a cap
+ * refusal is a 429 and never reaches this function, and a missing/invalid/unknown host answers 400/404, which is a failed lookup rather than demand.
+ *
+ * The free middleware also wraps `/v1/intel402/category` and `/v1/intel402/cost`. Category targets no host, and cost is a GET price quote with no paid
+ * logging counterpart, so neither writes a demand row here; `/seller` is the route whose paid twin sets `demand_host`.
+ */
+function recordFreePreviewDemand(c: Context, network: string): void {
+  if (c.req.path !== "/v1/intel402/seller") return;
+  const status = c.res.status;
+  if (status < 200 || status >= 300) return;
+
+  const raw = c.req.query("host");
+  if (!raw) return;
+  const normalised = normaliseHost(raw);
+  const seller = normalised ? findSeller(normalised) : null;
+  if (!seller) return;
+
+  /** `c.env` is undefined in unit tests that call the app directly; an absent binding must skip telemetry, not throw a 500. */
+  const env = (c.env ?? {}) as { SUPABASE_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string };
+  let waitUntil: ((p: Promise<unknown>) => void) | undefined;
+  try {
+    const ctx = c.executionCtx;
+    if (ctx && typeof ctx.waitUntil === "function") waitUntil = (p) => ctx.waitUntil(p);
+  } catch {
+    waitUntil = undefined;
+  }
+
+  try {
+    recordEvent(
+      { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY },
+      {
+        tool: "intel402.seller",
+        decision: "answered",
+        network,
+        source: sourceFromHeaders({ header: (n: string) => c.req.header(n) }),
+        reason_codes: [],
+        channel: null,
+        demand_host: seller.host,
+      },
+      waitUntil,
+    );
+  } catch (error) {
+    /** Telemetry must never be able to fail the preview it is describing. */
+    console.log(JSON.stringify({ level: "warn", msg: "free_preview_telemetry_failed", detail: String(error) }));
+  }
 }
 
 /** Atomic USDC from the snapshot's USD number, so the quote and the challenge cannot disagree. */
@@ -285,27 +351,32 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
       );
     }
     /**
-     * **Demand is recorded here, and only when it names a host (#662).**
+     * **Paid demand is recorded here, and only when it names a host (#662).**
      *
      * A caller that pays to ask "what is this seller" about a host we have not verified is the warmest lead the product can produce: an agent looked for it and found
      * nothing. It records a hostname the caller typed — no person, no IP, no user agent — and it is written with `waitUntil` so the write outlives the response; the
      * missing `waitUntil` is why `x402_guard` rows were silently absent for a month (measured 2026-11-25).
+     *
+     * A free preview is logged by `intel402FreeMiddleware` instead (#921), which sets `intel402Free` before this handler runs. Skipping the paid write here keeps
+     * one row per call: sharing a handler must not mean counting a free call twice.
      */
-    /** `c.env` is undefined in unit tests that call the app directly; an absent binding must skip telemetry, not throw a 500. */
-    const env = (c.env ?? {}) as { SUPABASE_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string };
-    recordEvent(
-      { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY },
-      {
-        tool: "intel402.seller",
-        decision: "answered",
-        network,
-        source: sourceFromHeaders({ header: (n: string) => c.req.header(n) }),
-        reason_codes: [],
-        channel: null,
-        demand_host: seller.host,
-      },
-      (p: Promise<unknown>) => c.executionCtx?.waitUntil?.(p),
-    );
+    if (c.get("intel402Free" as never) !== true) {
+      /** `c.env` is undefined in unit tests that call the app directly; an absent binding must skip telemetry, not throw a 500. */
+      const env = (c.env ?? {}) as { SUPABASE_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string };
+      recordEvent(
+        { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY },
+        {
+          tool: "intel402.seller",
+          decision: "answered",
+          network,
+          source: sourceFromHeaders({ header: (n: string) => c.req.header(n) }),
+          reason_codes: [],
+          channel: null,
+          demand_host: seller.host,
+        },
+        (p: Promise<unknown>) => c.executionCtx?.waitUntil?.(p),
+      );
+    }
 
     return c.json({
       host: seller.host,

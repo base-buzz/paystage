@@ -5,7 +5,7 @@
  * page that printed "N POST-only resources" for this population would be inventing a number, and a page that printed
  * "0" would be claiming a measurement it never made. This module writes the truthful version from the derived record:
  * the field names are read from the rows, the coverage flag is derived, and the only POST-only figure it quotes is the
- * checked-seller probe's own sample, with that sample's denominator and its status split.
+ * checked-seller liveness and price monitor's own sample, with that sample's denominator and its status split.
  *
  * If a future snapshot starts recording a method, `supply.methods.recorded` flips and this function publishes the
  * derived per-population count instead. Nothing here needs editing for that to happen — which is the point.
@@ -57,7 +57,7 @@ export function supplyMethodSentence(supply: SupplyRowSchema, probe: ProbeMethod
   const probePopulation =
     probe === null
       ? "No method sample is on record, so no POST-only count is published here."
-      : `The only method measurement in this census is the checked-seller probe (2026-11-27): of 100 sampled resources, ${count(probe.answered)} answered a challenge — ${count(probe.get)} on GET and ${count(probe.post)} on POST only — and ${count(100 - probe.answered)} answered none.${statusSentence(probe)} That is the top of the catalogue by 30-day calls, not the ${count(supply.accepts)} accepts counted here.`;
+      : `The only method measurement in this census is the checked-seller liveness and price monitor (2026-11-27): of 100 sampled resources, ${count(probe.answered)} answered a challenge — ${count(probe.get)} on GET and ${count(probe.post)} on POST only — and ${count(100 - probe.answered)} answered none.${statusSentence(probe)} That is the top of the catalogue by 30-day calls, not the ${count(supply.accepts)} accepts counted here.`;
 
   if (!supply.methods.recorded) {
     return `These are advertised accepts, not GET-reachable endpoints: every one of the ${count(supply.accepts)} rows records only ${fieldList} — no request method — so this census cannot say how many of the ${population} are POST-only, and it does not infer a proxy. ${probePopulation}`;

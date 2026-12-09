@@ -67,7 +67,7 @@ export default async function BoardMethodPage() {
           <li>
             <strong>The payee and the price are matched to a probed seller.</strong> We attribute the transfer to the
             seller whose <code>payTo</code> equals the transfer&apos;s recipient — where that <code>payTo</code> came
-            from our checked-seller probe — and only when the amount equals one of the prices that seller quoted for a
+            from our checked-seller liveness and price monitor — and only when the amount equals one of the prices that seller quoted for a
             probed route. A transfer to a probed seller&apos;s address at an amount that seller never quoted still
             counts as a settlement but is shown as unattributed: we cannot tell what was bought, and guessing would
             invent a sale.

@@ -31,7 +31,7 @@ scripts calling `writeFileSync` is below; the ones that write a *snapshot-like* 
 - `scripts/gen-category-ranking.mjs` — derived ranking
 - `scripts/gen-chain-split-measured.mjs` — derived chain split
 - `scripts/gen-checked-sellers-segment.mjs` — ops probe copy
-- `scripts/gen-checked-sellers.mjs` — ops probe copy
+- `scripts/gen-checked-sellers.mjs` — ops liveness-and-price monitor copy
 - `scripts/gen-discovery-shares.mjs` — derived from the 56 MB atlas
 - `scripts/gen-hit-rate-provenance.mjs` — derived provenance table
 - `scripts/gen-integrations.mjs` — registry render

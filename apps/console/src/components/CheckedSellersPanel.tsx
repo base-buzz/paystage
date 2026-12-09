@@ -20,7 +20,10 @@ import {
 } from "@/lib/checked-sellers";
 
 /**
- * The checked-seller table (#372).
+ * The checked-seller liveness and price monitor table (#372, #921).
+ *
+ * The run is named a **liveness and price monitor** and says that its own traffic is not demand: a probe creates a call
+ * rather than observing one. That sentence is the difference between a measurement and the instrument's heartbeat.
  *
  * Rows come from the generated record; the method paragraph and every count are built from that record, not typed here.
  * `checkedSellerView` withholds any row the record cannot date or method, and the count of withheld rows is shown rather
@@ -45,11 +48,12 @@ export function CheckedSellersPanel({ snapshot = CHECKED_SELLERS }: { snapshot?:
 
   return (
     <section aria-labelledby="checked-sellers-heading">
-      <h2 id="checked-sellers-heading">Checked sellers — the top of the catalogue, probed</h2>
+      <h2 id="checked-sellers-heading">Checked sellers — the top of the catalogue, monitored for liveness and price</h2>
       <p>
-        A read-only probe of the highest-call endpoints in Bazaar&apos;s discovery index: did the endpoint answer a
-        correct 402, did it charge the price it advertised, and was its payee on our lists? <strong>This is not a
-        ranking of quality and not an endorsement.</strong> It is not the verified-payee registry above, and no row here
+        A read-only liveness and price monitor of the highest-call endpoints in Bazaar&apos;s discovery index: did the
+        endpoint answer a correct 402, did it charge the price it advertised, and was its payee on our lists?{" "}
+        <strong>Its traffic is our own probe, not demand: a request we send creates a call rather than observing one.</strong>{" "}
+        <strong>This is not a ranking of quality and not an endorsement.</strong> It is not the verified-payee registry above, and no row here
         was added to it. A correct challenge says the endpoint quoted a price and a payee; it says nothing about whether
         the service is honest, useful, or still answering tomorrow. Where the record does not carry a per-host answer,
         the cell says so rather than filling it from a run total.
@@ -133,9 +137,9 @@ export function CheckedSellersPanel({ snapshot = CHECKED_SELLERS }: { snapshot?:
         <strong>Why two columns say &quot;not recorded&quot;.</strong> {checkedSellersGap(snapshot)}
       </p>
       <p className="lp-list-caption">
-        The verified date is the date of the probe run, not the date this page was built. Absence from this table means
-        unchecked, not cleared: a host that is not named here was outside the sampled top 100, and it is not accused of
-        anything. The rows are generated from the research record by <code>scripts/gen-checked-sellers.mjs</code>; the
+        The verified date is the date of the monitor run, not the date this page was built. Absence from this table
+        means unchecked, not cleared: a host that is not named here was outside the monitored top 100, and it is not
+        accused of anything. The rows are generated from the research record by <code>scripts/gen-checked-sellers.mjs</code>; the
         build fails when the committed copy drifts.
       </p>
     </section>

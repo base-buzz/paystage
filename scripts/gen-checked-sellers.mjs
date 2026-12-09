@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * Copy the checked-seller verification rows the `/lists` page renders (#372).
+ * Copy the checked-seller liveness and price monitor rows the `/lists` page renders (#372, #921).
  *
- * The verification record is produced by `ops/bin/checked-sellers-probe.mjs` (#392): one GET per ranked endpoint,
+ * This is a **liveness and price monitor**, not a demand measurement: its own requests create calls rather than observe
+ * them, so its traffic is `our-probe` and never demand. The record is produced by `ops/bin/checked-sellers-probe.mjs`
+ * (#392): one GET per ranked endpoint,
  * judged by `isCorrectChallenge`, written as JSON. The probe's JSON is the primary source; this script renders the
  * page fields from it and never regexes a rendered sentence back out of markdown.
  *

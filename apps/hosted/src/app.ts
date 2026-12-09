@@ -863,7 +863,10 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
      */
     app.use(
       "/v1/intel402/*",
-      intel402FreeMiddleware({ enabled: env.INTEL402_FREE_MODE === "1" || env.INTEL402_FREE_MODE === "true" }),
+      intel402FreeMiddleware({
+        enabled: env.INTEL402_FREE_MODE === "1" || env.INTEL402_FREE_MODE === "true",
+        network: cfg.network,
+      }),
     );
 
     app.use("*", (c, next) =>

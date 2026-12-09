@@ -1,21 +1,52 @@
 /**
  * The free preview (#intel402-free, operator 2026-12-03).
  *
- * The three properties the switch promises are the three asserted here, because each is a thing that quietly goes wrong: a free answer that is not
- * labelled, a cap that does not fire, and an off-switch that does not restore the 402. Everything else about the route — bodies, receipts, telemetry —
- * is unchanged by design, so it is not re-tested here.
+ * The properties the switch promises are asserted here, because each is a thing that quietly goes wrong: a free answer that is not labelled, a cap
+ * that does not fire, an off-switch that does not restore the 402, and — since #921 — a free preview that leaves no demand row while its paid twin does.
+ * Everything else about the route (bodies, receipts, the paid telemetry path) is unchanged by design.
  */
 import { describe, expect, it } from "vitest";
 import { Hono } from "hono";
 
-import { intel402FreeMiddleware } from "../src/routes/intel402.js";
+import { createIntel402Routes, intel402FreeMiddleware } from "../src/routes/intel402.js";
 import { INTEL402_FREE_DAILY_LIMIT } from "../src/free-tier.js";
 
-function app(enabled: boolean) {
+function app(enabled: boolean, network = "eip155:8453") {
   const a = new Hono();
-  a.use("/v1/intel402/*", intel402FreeMiddleware({ enabled }));
+  a.use("/v1/intel402/*", intel402FreeMiddleware({ enabled, network }));
   a.post("/v1/intel402/seller", (c) => c.json({ host: c.req.query("host"), answer: "record" }));
   return a;
+}
+
+/** The real seller handler behind the middleware, so the demand row is counted where production counts it. */
+function realApp(enabled: boolean, network = "eip155:8453") {
+  const a = new Hono();
+  a.use("/v1/intel402/*", intel402FreeMiddleware({ enabled, network }));
+  a.route("/", createIntel402Routes({ network }));
+  return a;
+}
+
+const TELEMETRY_ENV = {
+  SUPABASE_URL: "https://example.supabase.co",
+  SUPABASE_SERVICE_ROLE_KEY: "service-key",
+};
+
+/** Capture the row `recordEvent` POSTs, without reaching Supabase. */
+async function captureEvents(run: () => Promise<void>): Promise<Array<Record<string, unknown>>> {
+  const posts: Array<Record<string, unknown>> = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    posts.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+    return new Response("{}", { status: 201 });
+  }) as typeof fetch;
+  try {
+    await run();
+    /** `recordEvent` is fire-and-forget; the write is scheduled before the response leaves, but let its microtask settle. */
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  return posts;
 }
 
 describe("intel402 free preview", () => {
@@ -54,6 +85,55 @@ describe("intel402 free preview", () => {
     expect(body.limit_per_day).toBe(INTEL402_FREE_DAILY_LIMIT);
     expect(body.resets_in_seconds).toBeGreaterThan(0);
     expect(over.headers.get("retry-after")).toBeTruthy();
+  });
+
+  it("records one demand event with a non-null demand_host for a free preview (#921)", async () => {
+    const posts = await captureEvents(async () => {
+      const res = await realApp(true).request(
+        "/v1/intel402/seller?host=api.exa.ai",
+        { method: "POST" },
+        TELEMETRY_ENV as never,
+      );
+      expect(res.status).toBe(200);
+    });
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.demand_host).toBe("api.exa.ai");
+    expect(posts[0]!.tool).toBe("intel402.seller");
+    expect(posts[0]!.decision).toBe("answered");
+    expect(posts[0]!.network).toBe("eip155:8453");
+    expect(posts[0]!.source).toBe("unknown-agent");
+    /** The row names the host and the call, never the caller: no IP, user agent or email. */
+    for (const never of ["ip", "user_agent", "email"]) expect(posts[0]![never]).toBeUndefined();
+  });
+
+  it("writes exactly one demand event on the paid path, not a free duplicate (#921)", async () => {
+    const posts = await captureEvents(async () => {
+      const res = await realApp(false).request(
+        "/v1/intel402/seller?host=api.exa.ai",
+        { method: "POST" },
+        TELEMETRY_ENV as never,
+      );
+      expect(res.status).toBe(200);
+    });
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.demand_host).toBe("api.exa.ai");
+    expect(posts[0]!.tool).toBe("intel402.seller");
+  });
+
+  it("writes no demand event for a capped 429 (#921)", async () => {
+    const headers = { "cf-connecting-ip": "203.0.113.88" };
+    const a = app(true);
+    /** Spend the allowance on previews that name a real snapshot host; no env, so these writes are skipped. */
+    for (let i = 0; i < INTEL402_FREE_DAILY_LIMIT; i += 1) {
+      const res = await a.request(`/v1/intel402/seller?host=api.exa.ai&i=${i}`, { method: "POST", headers });
+      expect(res.status).toBe(200);
+    }
+
+    const posts = await captureEvents(async () => {
+      const over = await a.request("/v1/intel402/seller?host=api.exa.ai", { method: "POST", headers }, TELEMETRY_ENV as never);
+      expect(over.status).toBe(429);
+    });
+    expect(posts).toHaveLength(0);
   });
 
   it("is a pass-through when the switch is off", async () => {

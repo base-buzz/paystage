@@ -25,7 +25,8 @@ is exactly why drift is the failure worth catching: the healthy majority makes t
 Concentration makes that failure larger than one endpoint. The top 8 hosts hold **92.3% of the 30-day
 calls** across the top 100 listings (2026-11-23), and 33 hosts carry all 100 entries. Those calls are
 observed calls, not settled payments, but the direction is clear: a wrong payee or a mispriced ask on a
-handful of hosts reaches most of the demand.
+handful of hosts reaches most of the observed calls. That is directory traffic, not our probe: the checked-seller
+run we also publish is a liveness and price monitor, and its own requests are not demand.
 
 The gate is a public good because it is third-party infrastructure: no listings, no wallet, no custody,
 no position in the payment it judges. The evaluator is MIT and readable, the first 1,000 hosted calls a day
@@ -43,6 +44,7 @@ trust the seller to check the seller, and an honest seller benefits when the che
 | Live payees differing from the catalogue | 2 of 56 | 2026-11-22 | same file, “The catalogue is not a substitute for the live challenge” |
 | Price multiple on the drifted payee | 4.5× (11,000 → 50,000 atomic) | 2026-11-22 | same file, same table |
 | Top-100 entries returning a correct 402 | 97 of 100 | 2026-11-23 | `/work/ops/docs/research/checked-sellers.md`, Result table |
+| Top-100 probe is not a demand measurement | — | 2026-12-06 | `/work/ops/docs/research/r156-probing-does-not-observe-demand.md`: a probe creates a call rather than observing one, so its traffic is `our-probe`, never demand |
 | Top 8 hosts' share of top-100 30-day calls | 92.3% | 2026-11-23 | `/work/ops/docs/research/top-hosts.md`, “What actually separates”; arithmetic from its 33-host table (3,017,055 / 3,269,089) |
 | Hosts carrying the top 100 entries | 33 | 2026-11-23 | same file, Method and denominator |
 | 30-day calls are calls, not settlements or revenue | — | 2026-11-23 | same file, “What this data cannot support”; checked-sellers.md repeats it |
@@ -56,6 +58,7 @@ trust the seller to check the seller, and an honest seller benefits when the che
   not say no other product checks a payee.
 - No personal names and no request to contact anyone.
 - No revenue, user, or demand claim. `l30DaysTotalCalls` is calls; the 4.5× is an advertised/challenged
-  amount, not a settled payment.
+  amount, not a settled payment. The checked-seller run is a liveness and price monitor: its own traffic is
+  not demand, because a probe creates a call rather than observing one.
 - No claim that the 56-host or top-100 samples describe the whole catalogue. Both are samples with
   their denominators stated.
