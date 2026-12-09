@@ -291,7 +291,7 @@ export function deriveProvenance(source, oklahomaGenerated) {
       why: source.pilot.why,
     },
     unverifiedElsewhere: {
-      wisconsin: "measured in Wisconsin; unverified elsewhere",
+      wisconsin: `measured in Wisconsin on ${wi.dateRead}; unverified elsewhere`,
       oklahoma: "measured in Oklahoma; unverified elsewhere",
       basis: `R82 scanned all ${count(source.secondState.portalsScanned)} state portals in the NAUPA directory and found ${count(source.secondState.ownerLevelFiles)} owner-level data file: ${source.wisconsin.state}'s. A rate from one state is not a national rate, and no page here presents it as one.`,
     },

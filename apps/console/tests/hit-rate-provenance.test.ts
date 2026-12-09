@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactElement } from "react";
 import PriceIndexPage from "../src/app/price-index/page";
+import UnclaimedPricingPage from "../src/app/unclaimed/page";
 import {
   ASSUMPTION_STATUS,
   OKLAHOMA_UNVERIFIED_ELSEWHERE,
@@ -11,12 +13,15 @@ import {
   provenanceGaps,
 } from "../src/lib/hit-rate-provenance";
 
-const pageText = () =>
-  renderToStaticMarkup(PriceIndexPage())
+const textOf = (page: () => ReactElement) =>
+  renderToStaticMarkup(page())
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x27;|&apos;/gi, "'")
     .replace(/&(?:#x?[0-9a-f]+|[a-z]+);/gi, " ")
     .replace(/\s+/g, " ");
+
+const pageText = () => textOf(PriceIndexPage);
+const unclaimedText = () => textOf(UnclaimedPricingPage);
 
 describe("the unclaimed hit rate's provenance (#721, #722)", () => {
   it("every published figure has a state, a file, a date and a basis", () => {
@@ -52,7 +57,7 @@ describe("the unclaimed hit rate's provenance (#721, #722)", () => {
 
   it("says the rate is measured in one state and unverified elsewhere, and never merges the two", () => {
     const text = pageText();
-    expect(text).toContain("measured in Wisconsin; unverified elsewhere");
+    expect(text).toContain("measured in Wisconsin on 2026-12-03; unverified elsewhere");
     expect(text).toContain("measured in Oklahoma; unverified elsewhere");
     expect(text).toContain("never combined");
     expect(text).toContain(TWO_MEASUREMENTS.slice(0, 40));
@@ -61,6 +66,21 @@ describe("the unclaimed hit rate's provenance (#721, #722)", () => {
     expect(text).toContain(ASSUMPTION_STATUS.slice(0, 40));
     expect(text).toContain("Wisconsin");
     expect(text).toContain("pilot");
+  });
+
+  it("carries the Wisconsin state and measurement date on every page that quotes its figures", () => {
+    for (const [surface, text] of [
+      ["/price-index", pageText()],
+      ["/unclaimed", unclaimedText()],
+    ] as const) {
+      expect(text, `${surface} quotes the figure without the provenance sentence`).toContain(UNVERIFIED_ELSEWHERE);
+      expect(UNVERIFIED_ELSEWHERE, `${surface} has no measurement date`).toMatch(
+        /^measured in Wisconsin on \d{4}-\d{2}-\d{2}; unverified elsewhere$/,
+      );
+    }
+    const unclaimed = unclaimedText();
+    expect(unclaimed).toContain("$270.89");
+    expect(unclaimed).toContain("$1,595.00");
   });
 
   it("derives each rate from its own counts and refuses a zero denominator", () => {
