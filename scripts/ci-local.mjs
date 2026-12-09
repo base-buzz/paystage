@@ -418,6 +418,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #745: one writer — a short capture throws, allowPartial+reason stores complete:false, and a
      re-derived artefact round-trips byte-identically. */
   runFast("test scripts/provenance", "node", ["--test", "scripts/provenance.test.mjs"], ROOT);
+  /* #744: the holder prospect list is sorted, entirely under $10B, and every record has a
+     contact route; the first ten are pinned so a sort change cannot silently reorder the pitch. */
+  runFast("test scripts/holder-prospects", "node", ["--test", "scripts/holder-prospects.test.mjs"], ROOT);
   /* #745: every known snapshot carries its proof or is ledgered as unreproducible, and a new
      `*.source.json` cannot appear unproven. */
   runFast("check-snapshot-proofs", "node", ["scripts/check-snapshot-proofs.mjs"], ROOT);
