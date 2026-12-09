@@ -11,7 +11,7 @@ import {
   Ticker,
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
-import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
+import { MarketRankings } from "@/components/board-site/MarketRankings";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
@@ -169,7 +169,7 @@ export default async function BoardSiteHome({
       {tab === "market" ? (
         <>
           <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
-          <SellerCountCatalogue />
+          <MarketRankings />
           <LastHourStrip market={market} />
           <RaceStrip market={market} />
           <MarketTable market={market} order={order} />

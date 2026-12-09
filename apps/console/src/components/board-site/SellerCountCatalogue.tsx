@@ -1,9 +1,9 @@
 import {
   HOST_VS_PAYEE_CLARIFICATION,
   PAYEE_CAPTURE_DATE,
-  PAYEE_CATALOGUE_CAPTION,
   PAYEE_MAP,
   formatCount,
+  payeeListingCaption,
   sellerCountDiscrepancySentence,
   sellerCountSentence,
   shortPayee,
@@ -11,17 +11,18 @@ import {
 } from "@/lib/payee-map";
 
 /**
- * The market's seller count, published as distinct payees (#906).
+ * The listings ranking, with the market's seller count published as distinct payees (#906).
  *
  * The count and its sample/date come from `payee-map.ts`; the catalogue names the largest payees by
- * distinct host count as **one row per payee**, so a payee with 69 hosts is not read as 69 sellers.
+ * distinct host count as **one row per payee**, so a payee with 69 hosts is not read as 69 sellers. The
+ * heading names the dimension (#907): this ranks host listings, not sellers.
  */
 export function SellerCountCatalogue() {
   const rows = topPayeeCatalogue();
   return (
-    <section className="board-section" aria-labelledby="seller-count-heading" data-seller-count>
+    <section className="board-section board-ranking" aria-labelledby="listings-ranking-heading" data-seller-count data-ranking="listings">
       <div className="board-section-head">
-        <h2 id="seller-count-heading">The market&apos;s seller count</h2>
+        <h2 id="listings-ranking-heading">Ranked by listings</h2>
         <span className="board-section-sub">
           distinct payees · capture {PAYEE_CAPTURE_DATE} · {formatCount(PAYEE_MAP.sampleItems)} items
         </span>
@@ -39,7 +40,9 @@ export function SellerCountCatalogue() {
 
       <div className="board-table-wrap">
         <table className="board-table" data-payee-catalogue>
-          <caption className="pb-3 text-left text-xs text-ink/50">{PAYEE_CATALOGUE_CAPTION}</caption>
+          <caption className="board-caption" data-ranking-caption>
+            {payeeListingCaption()}
+          </caption>
           <thead>
             <tr>
               <th scope="col">#</th>

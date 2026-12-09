@@ -118,7 +118,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
   return (
     <section className="board-section" aria-labelledby="market-heading">
       <div className="board-section-head">
-        <h2 id="market-heading">Market host listings</h2>
+        <h2 id="market-heading">The full host-listing table — ranked by transfers (7-day)</h2>
         {market.summary.operatorSummary ? (
           <span className="board-section-sub" style={{ display: "block" }}>
             <strong>{market.summary.operatorSummary.hostnames.toLocaleString("en-US")} hostnames</strong> ·{" "}
@@ -139,7 +139,8 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             </>
           ) : (
             <>
-              ranked by settlements in {market.source.windowDays} days · {market.summary.marketSellers.toLocaleString("en-US")} settled host listings
+              ranked by settlements in {market.source.windowDays} days · capture {market.source.capturedOn} ·{" "}
+              {market.summary.marketSellers.toLocaleString("en-US")} settled host listings
               {market.summary.excludedFromRanking ? (
                 <>
                   {" "}

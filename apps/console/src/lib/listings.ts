@@ -141,7 +141,8 @@ export function marketCounts(snapshot: ListingsSnapshot = MARKET): {
 
 /** The page's tab label. One place, so the label and the count cannot drift. */
 export function marketTabLabel(snapshot: ListingsSnapshot = MARKET): string {
-  return `Market · ${snapshot.counts.settled.toLocaleString("en-US")} settled in 7d`;
+  // The tab names its population and its dimension (#907): a bare count read as "sellers".
+  return `Market · ${snapshot.counts.settled.toLocaleString("en-US")} host listings with a transfer in 7d`;
 }
 
 export const MARKET_NOTE =

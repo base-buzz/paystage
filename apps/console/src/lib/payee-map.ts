@@ -104,6 +104,15 @@ export const PAYEE_CATALOGUE_CAPTION =
   "One catalogue per payee, not one row per host: each row is a single payee with the number of distinct hosts " +
   "that advertise it in the capture, so a payee holding 69 hosts appears once, with 69 — not 69 times.";
 
+/** The caption under the listings ranking: population, sample, capture date and what the count is not. */
+export function payeeListingCaption(record: PayeeMapRecord = PAYEE_MAP, date: string = PAYEE_CAPTURE_DATE): string {
+  return (
+    `Population: ${formatCount(record.distinctPayees)} distinct payees with at least one item in the ${date} capture ` +
+    `of ${formatCount(record.sampleItems)} items across ${formatCount(record.distinctHosts)} distinct hosts. ` +
+    `The count beside each payee is host listings, never a seller count. ${PAYEE_CATALOGUE_CAPTION}`
+  );
+}
+
 /** The top payees by distinct host count, one entry per payee, biggest catalogue first. */
 export function topPayeeCatalogue(record: PayeeMapRecord = PAYEE_MAP, limit = TOP_PAYEE_COUNT): PayeeCatalogueRow[] {
   return [...record.topByHosts]
