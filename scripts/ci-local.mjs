@@ -168,6 +168,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #579/#581: /lab publishes the observatory row's four supply/demand figures. A snapshot that drifts from the
        committed source row, or a row whose counted total collapses back to the naive sum, is red here. */
     "gen-market-observatory.mjs --check",
+    /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
+       publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
+       income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
+    "check-income-validity.mjs",
     /* #691: the weekly per-chain split is append-only and every aggregate re-derives from its seller rows;
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
@@ -389,6 +393,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
+  /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
+     provenance line is rendered beside the number, and a host above the p99 ceiling is flagged. */
+  runFast("test scripts/income-validity", "node", ["--test", "scripts/income-validity.test.mjs"], ROOT);
   /* #726: the capture's refusal — a diverging fixture must name the field and leave the (temp) series untouched. */
   runFast("test scripts/gen-market-series", "node", ["--test", "scripts/gen-market-series.test.mjs"], ROOT);
   /* #733: one verified pager — an exact walk passes, a short walk fails naming both counts, and a walk past
@@ -693,6 +700,10 @@ try {
     /* #579/#581: /lab publishes the observatory row's four supply/demand figures. A snapshot that drifts from the
        committed source row, or a row whose counted total collapses back to the naive sum, is red here. */
     "gen-market-observatory.mjs --check",
+    /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
+       publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
+       income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
+    "check-income-validity.mjs",
     /* #691: the weekly per-chain split is append-only and every aggregate re-derives from its seller rows;
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",

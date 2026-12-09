@@ -72,9 +72,33 @@ export type MarketObservatorySnapshot = {
     excludedUsd: number;
     unattributedUsd: number;
     residualReason: string | null;
-    excluded: { host: string; income7dUsd: number }[];
+    excluded: { host: string; income7dUsd: number; reasons?: string[] }[];
     outlierCutUsd: number | null;
     rule: string;
+    /** The outlier rule is kept as a second cut, named separately from the validity rule (#810). */
+    outlierRule?: string;
+    /** The sentence beside the published total: what it includes and how many entries left it (#810). */
+    provenance: string | null;
+    /** The per-host validity audit, computed from the committed provider capture (#810). */
+    validity?: {
+      quantile: number;
+      excludedCount: number;
+      declarationCount: number;
+      zeroPayToCount: number;
+      excludedUsd: number;
+      capturedDeclarations: number;
+      coverage: string;
+      excluded: { host: string; income7dUsd: number; transfers7d: number; reasons: string[] }[];
+      ceiling: { quantile: number; valueUsd: number; population: number; rule: string };
+      flaggedCount: number;
+      flagged: {
+        host: string;
+        transfers7d: number;
+        income7dUsd: number;
+        perTransferUsd: number;
+        multipleOfCeiling: number;
+      }[];
+    } | null;
   };
 };
 
@@ -302,11 +326,58 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         {income.excluded.map((provider) => (
           <span key={provider.host}>
             <code style={{ fontSize: 12 }}>{provider.host}</code> at <strong>{usd(provider.income7dUsd)}</strong>
+            {provider.reasons && provider.reasons.length > 0 ? (
+              <span style={{ fontSize: 11.5, opacity: 0.75 }}> ({provider.reasons.map((reason) => reason.replace(/_/g, " ")).join(", ")})</span>
+            ) : null}
             {income.excluded.length > 1 ? "; " : ""}
           </span>
         ))}
         . {income.rule}
+        {income.outlierRule ? <> {income.outlierRule}</> : null}
       </p>
+
+      {/*
+        #810: a total with no provenance is a number a reader cannot check. This line states the population the
+        income total includes, how many example/template/zero-payTo entries it excluded, and how the exclusion was
+        counted — rendered from the committed artefact, never typed here.
+      */}
+      {income.provenance ? (
+        <p
+          style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85, fontVariantNumeric: "tabular-nums" }}
+          data-income-provenance
+        >
+          <strong>Income provenance.</strong> {income.provenance}
+        </p>
+      ) : null}
+
+      {/*
+        #810: the ceiling flags hosts, it does not hide them. The blocked host list below is the same data the
+        artefact carries, so a reader can see which names the screening rule selected and by how much.
+      */}
+      {income.validity ? (
+        <details style={{ marginTop: 6, fontSize: 12, lineHeight: 1.6, opacity: 0.85 }} data-income-per-transfer-ceiling>
+          <summary>
+            <strong>Income-per-transfer ceiling:</strong> ${income.validity.ceiling.valueUsd.toFixed(2)} — the{" "}
+            {Math.round(income.validity.ceiling.quantile * 100)}th percentile over{" "}
+            {income.validity.ceiling.population.toLocaleString("en-US")} payable hosts.{" "}
+            <strong>{income.validity.flaggedCount}</strong> host{income.validity.flaggedCount === 1 ? "" : "s"} above it are flagged and kept
+            visible.
+          </summary>
+          <p style={{ margin: "4px 0 0" }}>{income.validity.ceiling.rule}</p>
+          {income.validity.flagged.length > 0 ? (
+            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+              {income.validity.flagged.slice(0, 10).map((host) => (
+                <li key={host.host} data-income-flagged={host.host}>
+                  <code style={{ fontSize: 11 }}>{host.host}</code> — ${host.income7dUsd.toFixed(2)} over{" "}
+                  {host.transfers7d.toLocaleString("en-US")} transfer{host.transfers7d === 1 ? "" : "s"} = $
+                  {host.perTransferUsd.toFixed(2)}/transfer ({host.multipleOfCeiling}× the ceiling)
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p style={{ margin: "4px 0 0", opacity: 0.8 }}>{income.validity.coverage}</p>
+        </details>
+      ) : null}
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-income-repeat-sentence>
         <strong>Income is per payee.</strong> {INCOME_REPEAT_WARNING}

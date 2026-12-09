@@ -21,17 +21,366 @@
     "excluded": [
       {
         "host": "api.cleave.fi",
-        "income7dUsd": 1230373514
+        "income7dUsd": 1230373513.98,
+        "reasons": [
+          "declares_example",
+          "declares_unpayable",
+          "zero_payTo"
+        ]
+      },
+      {
+        "host": "library.proofivy.com",
+        "income7dUsd": 0.05,
+        "reasons": [
+          "zero_payTo"
+        ]
+      },
+      {
+        "host": "witan.markets",
+        "income7dUsd": 0,
+        "reasons": [
+          "zero_payTo"
+        ]
       }
     ],
     "outlierCutUsd": 844330,
-    "rule": "A provider reporting more than 100× the median of the top 20 providers is an outlier: it stays displayed but is excluded from the 7-day income sum.",
+    "rule": "A resource whose 402 challenge declares itself an example, template, demo or unpayable, or whose payTo is the zero address, is not a seller: it is excluded from every income and transfer total and named here with its amount. The outlier rule remains as a second cut.",
+    "outlierRule": "A provider reporting more than 100× the median of the top 20 providers is an outlier: it stays displayed but is excluded from the 7-day income sum.",
+    "provenance": "Income from payable 402 challenges only; 3 example/template or zero-payTo entries excluded ($1,230,373,514.03), 1 declaring itself an example, template, demo or unpayable; 39 hosts above the $5.01 99th-percentile income-per-transfer ceiling are flagged.",
+    "validity": {
+      "rule": "A resource whose 402 challenge declares itself an example, template, demo or unpayable, or whose payTo is the zero address, is not a seller: it is excluded from every income and transfer total and named here with its amount. The outlier rule remains as a second cut.",
+      "quantile": 0.99,
+      "capturedDeclarations": 3,
+      "coverage": "The declaration half ran over 3 captured challenge bodies (1 of them declaring an example, template, demo or unpayable term); a host whose body was not captured is still covered by the zero-address half only.",
+      "excludedCount": 3,
+      "declarationCount": 1,
+      "zeroPayToCount": 3,
+      "excludedUsd": 1230373514.03,
+      "countedUsd": 586811,
+      "naiveUsd": 1230960325.03,
+      "excluded": [
+        {
+          "host": "api.cleave.fi",
+          "income7dUsd": 1230373513.98,
+          "transfers7d": 41557,
+          "reasons": [
+            "declares_example",
+            "declares_unpayable",
+            "zero_payTo"
+          ]
+        },
+        {
+          "host": "library.proofivy.com",
+          "income7dUsd": 0.05,
+          "transfers7d": 5,
+          "reasons": [
+            "zero_payTo"
+          ]
+        },
+        {
+          "host": "witan.markets",
+          "income7dUsd": 0,
+          "transfers7d": 0,
+          "reasons": [
+            "zero_payTo"
+          ]
+        }
+      ],
+      "ceiling": {
+        "quantile": 0.99,
+        "valueUsd": 5.01,
+        "population": 3929,
+        "rule": "The ceiling is the 99th percentile of income per transfer across payable hosts with at least one transfer and positive income, nearest-rank (a value a host actually reports, never an interpolation). A host above it is flagged and kept visible: the percentile is a screening threshold, not a verdict, and a legitimate high-price call can sit above it."
+      },
+      "flaggedCount": 39,
+      "flagged": [
+        {
+          "host": "api.gondola-ai.com",
+          "transfers7d": 31,
+          "income7dUsd": 19151.58,
+          "perTransferUsd": 617.79,
+          "multipleOfCeiling": 123.31
+        },
+        {
+          "host": "api.surplusintelligence.ai",
+          "transfers7d": 333,
+          "income7dUsd": 133000.07,
+          "perTransferUsd": 399.4,
+          "multipleOfCeiling": 79.72
+        },
+        {
+          "host": "thuli-drop.vercel.app",
+          "transfers7d": 1,
+          "income7dUsd": 306.6,
+          "perTransferUsd": 306.6,
+          "multipleOfCeiling": 61.2
+        },
+        {
+          "host": "api.slamai.dev",
+          "transfers7d": 64,
+          "income7dUsd": 18130.29,
+          "perTransferUsd": 283.29,
+          "multipleOfCeiling": 56.54
+        },
+        {
+          "host": "slamlink-ai-main-50fbb45.d2.zuplo.dev",
+          "transfers7d": 64,
+          "income7dUsd": 18130.29,
+          "perTransferUsd": 283.29,
+          "multipleOfCeiling": 56.54
+        },
+        {
+          "host": "x402-next-mainnet-wheat.vercel.app",
+          "transfers7d": 6,
+          "income7dUsd": 1655,
+          "perTransferUsd": 275.83,
+          "multipleOfCeiling": 55.06
+        },
+        {
+          "host": "api.nctr.live",
+          "transfers7d": 4,
+          "income7dUsd": 858.48,
+          "perTransferUsd": 214.62,
+          "multipleOfCeiling": 42.84
+        },
+        {
+          "host": "api.bitrefill.com",
+          "transfers7d": 1339,
+          "income7dUsd": 149430.24,
+          "perTransferUsd": 111.6,
+          "multipleOfCeiling": 22.27
+        },
+        {
+          "host": "signals.incomefather.com",
+          "transfers7d": 3,
+          "income7dUsd": 260.22,
+          "perTransferUsd": 86.74,
+          "multipleOfCeiling": 17.31
+        },
+        {
+          "host": "x402-kalshi.onrender.com",
+          "transfers7d": 3,
+          "income7dUsd": 260.22,
+          "perTransferUsd": 86.74,
+          "multipleOfCeiling": 17.31
+        },
+        {
+          "host": "en.coinotag.com",
+          "transfers7d": 2,
+          "income7dUsd": 147.82,
+          "perTransferUsd": 73.91,
+          "multipleOfCeiling": 14.75
+        },
+        {
+          "host": "pepouze.app",
+          "transfers7d": 3,
+          "income7dUsd": 198.79,
+          "perTransferUsd": 66.26,
+          "multipleOfCeiling": 13.23
+        },
+        {
+          "host": "fathom-api.mioku-fathom.workers.dev",
+          "transfers7d": 27,
+          "income7dUsd": 1014.65,
+          "perTransferUsd": 37.58,
+          "multipleOfCeiling": 7.5
+        },
+        {
+          "host": "miorail.xyz",
+          "transfers7d": 27,
+          "income7dUsd": 1014.65,
+          "perTransferUsd": 37.58,
+          "multipleOfCeiling": 7.5
+        },
+        {
+          "host": "gateway.grapevine.fyi",
+          "transfers7d": 6,
+          "income7dUsd": 164.71,
+          "perTransferUsd": 27.45,
+          "multipleOfCeiling": 5.48
+        },
+        {
+          "host": "x402-bestbuy-ca-production.loudtzu.workers.dev",
+          "transfers7d": 7,
+          "income7dUsd": 179.83,
+          "perTransferUsd": 25.69,
+          "multipleOfCeiling": 5.13
+        },
+        {
+          "host": "x402-canada-corporations-production.loudtzu.workers.dev",
+          "transfers7d": 7,
+          "income7dUsd": 179.83,
+          "perTransferUsd": 25.69,
+          "multipleOfCeiling": 5.13
+        },
+        {
+          "host": "x402-career-jobs-production.loudtzu.workers.dev",
+          "transfers7d": 7,
+          "income7dUsd": 179.83,
+          "perTransferUsd": 25.69,
+          "multipleOfCeiling": 5.13
+        },
+        {
+          "host": "x402-seller-check-production.loudtzu.workers.dev",
+          "transfers7d": 7,
+          "income7dUsd": 179.83,
+          "perTransferUsd": 25.69,
+          "multipleOfCeiling": 5.13
+        },
+        {
+          "host": "x402-shopify-products-production.loudtzu.workers.dev",
+          "transfers7d": 7,
+          "income7dUsd": 179.83,
+          "perTransferUsd": 25.69,
+          "multipleOfCeiling": 5.13
+        },
+        {
+          "host": "x402-uk-hygiene-production.loudtzu.workers.dev",
+          "transfers7d": 7,
+          "income7dUsd": 179.83,
+          "perTransferUsd": 25.69,
+          "multipleOfCeiling": 5.13
+        },
+        {
+          "host": "x402-wallet-sanctions-production.loudtzu.workers.dev",
+          "transfers7d": 7,
+          "income7dUsd": 179.83,
+          "perTransferUsd": 25.69,
+          "multipleOfCeiling": 5.13
+        },
+        {
+          "host": "dorothy-x402.onrender.com",
+          "transfers7d": 2,
+          "income7dUsd": 40,
+          "perTransferUsd": 20,
+          "multipleOfCeiling": 3.99
+        },
+        {
+          "host": "chat-api.memchat.io",
+          "transfers7d": 30,
+          "income7dUsd": 574.01,
+          "perTransferUsd": 19.13,
+          "multipleOfCeiling": 3.82
+        },
+        {
+          "host": "agentdata-api.com",
+          "transfers7d": 24,
+          "income7dUsd": 420.31,
+          "perTransferUsd": 17.51,
+          "multipleOfCeiling": 3.5
+        },
+        {
+          "host": "datoka-agent.bhazarstudio.workers.dev",
+          "transfers7d": 8,
+          "income7dUsd": 134.62,
+          "perTransferUsd": 16.83,
+          "multipleOfCeiling": 3.36
+        },
+        {
+          "host": "x402-api.aubr.ai",
+          "transfers7d": 1,
+          "income7dUsd": 16.82,
+          "perTransferUsd": 16.82,
+          "multipleOfCeiling": 3.36
+        },
+        {
+          "host": "novacraft-x402-api-981337528602.us-central1.run.app",
+          "transfers7d": 1,
+          "income7dUsd": 15,
+          "perTransferUsd": 15,
+          "multipleOfCeiling": 2.99
+        },
+        {
+          "host": "api.beforeape.com",
+          "transfers7d": 7,
+          "income7dUsd": 103.5,
+          "perTransferUsd": 14.79,
+          "multipleOfCeiling": 2.95
+        },
+        {
+          "host": "21millionpixels.art",
+          "transfers7d": 3,
+          "income7dUsd": 44.04,
+          "perTransferUsd": 14.68,
+          "multipleOfCeiling": 2.93
+        },
+        {
+          "host": "audit-tools.ai",
+          "transfers7d": 4,
+          "income7dUsd": 49.06,
+          "perTransferUsd": 12.27,
+          "multipleOfCeiling": 2.45
+        },
+        {
+          "host": "demanddiscovery.ai",
+          "transfers7d": 4,
+          "income7dUsd": 49.06,
+          "perTransferUsd": 12.27,
+          "multipleOfCeiling": 2.45
+        },
+        {
+          "host": "botsrated.com",
+          "transfers7d": 5,
+          "income7dUsd": 50.04,
+          "perTransferUsd": 10.01,
+          "multipleOfCeiling": 2
+        },
+        {
+          "host": "degenscan-intel.onrender.com",
+          "transfers7d": 36,
+          "income7dUsd": 328.73,
+          "perTransferUsd": 9.13,
+          "multipleOfCeiling": 1.82
+        },
+        {
+          "host": "intel.degenscan.io",
+          "transfers7d": 36,
+          "income7dUsd": 328.73,
+          "perTransferUsd": 9.13,
+          "multipleOfCeiling": 1.82
+        },
+        {
+          "host": "gamemaxxing.baes.so",
+          "transfers7d": 12,
+          "income7dUsd": 80.14,
+          "perTransferUsd": 6.68,
+          "multipleOfCeiling": 1.33
+        },
+        {
+          "host": "api.opencheap.si",
+          "transfers7d": 33,
+          "income7dUsd": 186.4,
+          "perTransferUsd": 5.65,
+          "multipleOfCeiling": 1.13
+        },
+        {
+          "host": "laso.finance",
+          "transfers7d": 399,
+          "income7dUsd": 2235.88,
+          "perTransferUsd": 5.6,
+          "multipleOfCeiling": 1.12
+        },
+        {
+          "host": "finanz-seo-x402.vercel.app",
+          "transfers7d": 22,
+          "income7dUsd": 119.33,
+          "perTransferUsd": 5.42,
+          "multipleOfCeiling": 1.08
+        }
+      ],
+      "withoutRatioCount": 1181,
+      "withoutRatioReasons": {
+        "no_transfer": 1178,
+        "no_positive_income": 3
+      },
+      "provenance": "Income from payable 402 challenges only; 3 example/template or zero-payTo entries excluded ($1,230,373,514.03), 1 declaring itself an example, template, demo or unpayable; 39 hosts above the $5.01 99th-percentile income-per-transfer ceiling are flagged."
+    },
     "definitions": {
       "transfers": "USDC transfers to payout addresses, all networks, not x402 calls",
       "income": "per payout address; shared addresses excluded from the count"
     }
   },
-  "generatedAt": "2026-12-06T04:37:45.426Z",
+  "generatedAt": "2026-12-09T06:42:36.994Z",
   "history": [
     {
       "at": "2026-11-30",

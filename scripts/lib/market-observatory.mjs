@@ -10,6 +10,9 @@
  * 1. **The outlier rule applies to the aggregate.** The naive 7-day sum includes a host reporting ~$860.8M,
  *    which is more than 100× the median of the top 20. That host is named and still displayed, but it is
  *    excluded from the counted sum. Publishing the naive total is the failure #579 exists to prevent.
+ *    **#810 adds the validity rule beside it:** a resource whose challenge declares itself an example, template
+ *    or unpayable, or publishes the zero address, is not a seller at all. `scripts/lib/income-validity.mjs`
+ *    computes that from the committed per-host capture and names every excluded host.
  * 2. **The median is not in the data.** The series records totals and a concentration share, not a
  *    percentile, so the median is published as `null` with an explicit reason — never inferred, never
  *    borrowed from a research note.
@@ -122,13 +125,28 @@ export function rowProblems(row) {
  * go red merely because time passed. Every derived number is recorded as a ratio *and* the page formats it;
  * the test asserts the formatted value, not a second transcription of it.
  */
-export function deriveObservatory(row) {
-  const excluded = row.excludedProviders.map((provider) => ({
-    host: provider.host,
-    income7dUsd: provider.income7dUsd,
-  }));
-  const excludedUsd = excluded.reduce((sum, provider) => sum + provider.income7dUsd, 0);
-  const residual = row.income7dNaive - row.income7dCounted - excludedUsd;
+export function deriveObservatory(row, validity = null) {
+  /**
+   * **Two rules decide what is summed (#810).** The recorded row already has the R13 outlier cut applied, and the
+   * validity block adds the rule the cleave case actually needed: a resource that declares itself an example,
+   * template, demo or unpayable, or publishes the zero address, is not a seller. When the per-host capture is
+   * present the validity block is the source of the published totals; without it the recorded row's own figure is
+   * used, so historical rows still derive.
+   */
+  const excluded = validity
+    ? validity.excluded.map((provider) => ({
+        host: provider.host,
+        income7dUsd: provider.income7dUsd,
+        reasons: provider.reasons,
+      }))
+    : row.excludedProviders.map((provider) => ({
+        host: provider.host,
+        income7dUsd: provider.income7dUsd,
+      }));
+  const countedUsd = validity ? Math.round(validity.countedUsd) : row.income7dCounted;
+  const naiveUsd = validity ? Math.round(validity.naiveUsd) : row.income7dNaive;
+  const excludedUsd = naiveUsd - countedUsd;
+  const residual = naiveUsd - countedUsd - excludedUsd;
   /**
    * **A one-dollar rounding residual is not a disagreement (2026-12-04).** The capture is published in whole dollars and `income7dCounted` is a sum of
    * per-provider values each rounded on its own, so the identity can miss by a dollar on a $944M naive total. Zeroed inside that tolerance and recorded
@@ -152,16 +170,19 @@ export function deriveObservatory(row) {
       reason: MEDIAN_UNKNOWN_REASON,
     },
     income: {
-      countedUsd: row.income7dCounted,
-      naiveUsd: row.income7dNaive,
+      countedUsd,
+      naiveUsd,
       excludedUsd,
       unattributedUsd: unattributed,
-      roundingUsd,
       roundingUsd,
       residualReason: residual === 0 ? null : RESIDUAL_REASON,
       excluded,
       outlierCutUsd: row.outlierCutUsd ?? null,
-      rule: OUTLIER_RULE,
+      rule: validity ? validity.rule : OUTLIER_RULE,
+      outlierRule: OUTLIER_RULE,
+      /** The sentence rendered beside the published income: what it includes and how many entries left it. */
+      provenance: validity ? validity.provenance : null,
+      validity,
       definitions: row.definitions ?? null,
     },
     generatedAt: new Date().toISOString(),

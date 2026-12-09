@@ -90,6 +90,7 @@ export default function PriceIndexPage() {
   const earliest = captures[0] ?? null;
   const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
   const pricesSentence = priceDateSentence();
+  const incomeProvenance = (observatory as { income?: { provenance?: string | null } }).income?.provenance ?? null;
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -177,6 +178,16 @@ export default function PriceIndexPage() {
           where a single operator does not distort the total — the excluded host is shown as excluded, never silently dropped. It is not a count of calls and not a
           count of people.
         </p>
+        {/*
+          #810: the series publishes attributed income, so the population it includes belongs beside it. The
+          sentence is derived from the committed artefact, and names the exclusion count rather than leaving a
+          reader to assume the total is every host.
+        */}
+        {incomeProvenance ? (
+          <p className="mt-2 text-xs leading-relaxed text-ink/60" data-income-provenance>
+            <strong>Income provenance.</strong> {incomeProvenance}
+          </p>
+        ) : null}
       </section>
 
       <section className="mt-12">
