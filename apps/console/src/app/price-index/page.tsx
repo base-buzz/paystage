@@ -24,6 +24,7 @@ import {
   stalenessCounterSentence,
 } from "@/lib/observatory-freshness";
 import { PricedHostsTable } from "@/components/PricedHostsTable";
+import { TailPopulationsPanel } from "@/components/TailPopulationsPanel";
 import {
   UNVISITED_POPULATION,
   UNVISITED_PROBE,
@@ -255,6 +256,8 @@ export default function PriceIndexPage() {
           from CI because the endpoints belong to other people.
         </p>
       </section>
+
+      <TailPopulationsPanel />
 
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">The unclaimed hit rate, and the file and date behind every figure</h2>

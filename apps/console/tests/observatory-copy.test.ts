@@ -84,7 +84,16 @@ describe("the shipped copy passes its own guard (#776)", () => {
   it("renders neither uptime72h nor the bare live verdict anywhere on the price index", () => {
     const markup = renderToStaticMarkup(createElement(PriceIndexPage));
     expect(markup.toLowerCase()).not.toContain("uptime72h");
-    /** #777: a table cell that reads `live` is a published verdict even when it is not a sentence. */
-    expect(sentencesOf(markup).some((sentence) => /(?<![./\w-])live(?![\w-]|\.\w)/i.test(sentence))).toBe(false);
+    /**
+     * #777: a table cell that reads `live` is a published verdict even when it is not a sentence.
+     * #919 names one population "not live", so that label is allowed — but only as the label, never
+     * attached to a host, seller, price, path or observatory. The subject check is what tells a
+     * population name apart from a verdict.
+     */
+    const liveSentences = sentencesOf(markup).filter((sentence) => /(?<![./\w-])live(?![\w-]|\.\w)/i.test(sentence));
+    for (const sentence of liveSentences) {
+      expect(sentence.toLowerCase()).toMatch(/^not live\b/);
+      expect(sentence).not.toMatch(/\b(?:host|hosts|seller|sellers|price|prices|observatory|flag|checkedat|path|paths|page|pages)\b/i);
+    }
   });
 });
