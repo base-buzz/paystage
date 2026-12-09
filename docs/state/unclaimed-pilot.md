@@ -7,7 +7,7 @@ Artifact: [`unclaimed-pilot.json`](./unclaimed-pilot.json) · script: `scripts/u
 
 > GO if at least 8 of the 12 states return a result for one name end to end, the median answered-name cost is at most 30 seconds and at most 8 first-party requests, and no answered state required a CAPTCHA or bot-control solve. Otherwise NO-GO.
 
-Stated at **2026-12-09T09:30:00Z**.
+Stated at **2026-12-09T09:30:00Z**. Source: [`unclaimed-pilot.threshold.md`](./unclaimed-pilot.threshold.md), committed before the first live request.
 
 ## The twelve states
 

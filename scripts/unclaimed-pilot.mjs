@@ -916,7 +916,7 @@ function toMarkdown(payload) {
   lines.push("");
   lines.push(`> ${payload.threshold.text}`);
   lines.push("");
-  lines.push(`Stated at **${payload.threshold.statedAt}**.`);
+  lines.push(`Stated at **${payload.threshold.statedAt}**. Source: [\`unclaimed-pilot.threshold.md\`](./unclaimed-pilot.threshold.md), committed before the first live request.`);
   lines.push("");
   lines.push(`## The twelve states`);
   lines.push("");
