@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-25",
+  "measuredAt": "2026-12-09",
   "method": "npm pack <package> from packages/; npm install --ignore-scripts --no-audit --no-fund <tarball> in an empty temp project; npm ls --all --parseable, dropping the temp project's own root line. The count includes the package itself and every resolved copy, hoisted or nested.",
   "packages": {
     "@paystage/ai-sdk": {
@@ -12,10 +12,11 @@
       ]
     },
     "@paystage/auth-watch": {
-      "budget": 5,
+      "budget": 6,
       "resolvedPackages": [
         "node_modules/@modelcontextprotocol/core",
         "node_modules/@modelcontextprotocol/server",
+        "node_modules/@opentelemetry/api",
         "node_modules/@paystage/auth-watch",
         "node_modules/@paystage/policy",
         "node_modules/zod"
@@ -28,19 +29,18 @@
       ]
     },
     "@paystage/mcp": {
-      "budget": 11,
+      "budget": 10,
       "reason": "10: the published @paystage/preflight 0.5.4 no longer nests @paystage/policy 0.3.0, so there is no nested copy left. zod is still here from @modelcontextprotocol/server, and stays until the SDK drops it — the policy and preflight packages in this tree declare no runtime dependency (#181).",
       "resolvedPackages": [
         "node_modules/@modelcontextprotocol/core",
         "node_modules/@modelcontextprotocol/server",
+        "node_modules/@opentelemetry/api",
         "node_modules/@paystage/auth-watch",
-        "node_modules/@paystage/auth-watch/node_modules/@paystage/policy",
         "node_modules/@paystage/mcp",
         "node_modules/@paystage/policy",
         "node_modules/@paystage/preflight",
         "node_modules/@paystage/trade-preflight",
         "node_modules/@paystage/velocity",
-        "node_modules/@paystage/velocity/node_modules/@paystage/policy",
         "node_modules/zod"
       ]
     },
@@ -72,19 +72,21 @@
       ]
     },
     "@paystage/trade-preflight": {
-      "budget": 4,
+      "budget": 5,
       "resolvedPackages": [
         "node_modules/@modelcontextprotocol/core",
         "node_modules/@modelcontextprotocol/server",
+        "node_modules/@opentelemetry/api",
         "node_modules/@paystage/trade-preflight",
         "node_modules/zod"
       ]
     },
     "@paystage/velocity": {
-      "budget": 5,
+      "budget": 6,
       "resolvedPackages": [
         "node_modules/@modelcontextprotocol/core",
         "node_modules/@modelcontextprotocol/server",
+        "node_modules/@opentelemetry/api",
         "node_modules/@paystage/policy",
         "node_modules/@paystage/velocity",
         "node_modules/zod"
