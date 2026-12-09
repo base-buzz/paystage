@@ -19,6 +19,7 @@
  */
 import type { MarketRow, MarketView, Settlement } from "@/lib/board-model";
 import { MARKET_SOURCE } from "@/lib/listings";
+import ARENA_CAPTURE from "@/lib/arena-capture.generated.json";
 import { emptySplit, splitTotal, type Provenance, type Split } from "@/lib/arena-provenance";
 
 /** The game's canonical origin. Nothing in the arena links to another property's home. */
@@ -230,6 +231,51 @@ export function deriveLedger(
   };
 }
 
+/**
+ * #670: the signed change, from two dated captures rather than from a guess.
+ *
+ * `arena-capture.generated.json` holds the observatory's 7-day transfer count for each host on
+ * `from` and `to`. A row prints `+x%` only where both captures carry a count; where they do not,
+ * the row prints a dash and says why on hover. The previous lane's placeholder was honest but
+ * inert — the loss colour never reached a number. This is the smallest thing that makes it mean
+ * something: one real percentage, signed, in the palette the spec already requires.
+ */
+export const ARENA_CAPTURE_DATES = { from: ARENA_CAPTURE.from, to: ARENA_CAPTURE.to } as const;
+
+export const ARENA_CAPTURE_DEFINITION =
+  `Change in the observatory's 7-day USDC-transfer count per host, ${ARENA_CAPTURE.from} → ${ARENA_CAPTURE.to}. ` +
+  "A host needs a count on both dates; a change from zero has no percentage and is omitted, never invented.";
+
+export interface DeltaEntry {
+  /** The observatory's count on the later capture. Shown as the card's number when present. */
+  transfers7d: number;
+  previousTransfers7d: number;
+  deltaPct: number;
+}
+
+/** The two-capture entry for one host, or null when either side is missing. */
+export function captureFor(host: string | null): DeltaEntry | null {
+  if (!host) return null;
+  const entry = (ARENA_CAPTURE.byHost as Record<string, DeltaEntry | undefined>)[host.toLowerCase()];
+  return entry ?? null;
+}
+
+/** `+16.6%` · `−26.3%` · `0.0%` — the sign is explicit, and the minus is U+2212 so it reads as a value. */
+export function formatDelta(pct: number): string {
+  if (!Number.isFinite(pct)) return "—";
+  const rounded = Math.round(pct * 10) / 10;
+  if (rounded > 0) return `+${rounded.toFixed(1)}%`;
+  if (rounded < 0) return `−${Math.abs(rounded).toFixed(1)}%`;
+  return "0.0%";
+}
+
+/** The class that carries the colour: green for up, the loss token for down, muted for flat. */
+export function deltaClass(pct: number): string {
+  if (pct > 0) return "arena-delta-up";
+  if (pct < 0) return "arena-delta-down";
+  return "arena-delta-flat";
+}
+
 export interface ArenaCard {
   rank: number;
   host: string;
@@ -237,10 +283,17 @@ export interface ArenaCard {
   payers7d: number | null;
   heat: "hot" | "warm" | null;
   split: Split;
+  /** Signed change between the two dated observatory captures, or null when there are not two. */
+  deltaPct: number | null;
 }
 
-/** Six cards — the coin-card shape, with a `no token` chip where a ticker would be. */
-export const ARENA_CARDS = 6;
+/**
+ * Twelve cards — the coin-card shape, with a `no token` chip where a ticker would be.
+ *
+ * #670 measured six rows in the space where the reference fits twelve; the first-screen condition
+ * is ≥10, so the list is long enough to fill the panel instead of stopping halfway down it.
+ */
+export const ARENA_CARDS = 12;
 
 export function deriveCards(market: MarketView | null, settlements: Settlement[] | null, now: number): ArenaCard[] {
   if (!market) return [];
@@ -260,20 +313,27 @@ export function deriveCards(market: MarketView | null, settlements: Settlement[]
     else split.unknown += 1;
     splitByHost.set(host, split);
   }
-  return market.rows.slice(0, ARENA_CARDS).map((row) => ({
-    rank: row.rank,
-    host: row.host,
-    settlements7d: row.settlements7d,
-    payers7d: row.payers7d,
-    heat: row.heat ?? null,
-    split: splitByHost.get(row.host.toLowerCase()) ?? emptySplit(),
-  }));
+  return market.rows.slice(0, ARENA_CARDS).map((row) => {
+    const capture = captureFor(row.host);
+    return {
+      rank: row.rank,
+      host: row.host,
+      // The later capture when we have one, so the number and its change come from the same pair of dates.
+      settlements7d: capture ? capture.transfers7d : row.settlements7d,
+      payers7d: row.payers7d,
+      heat: row.heat ?? null,
+      split: splitByHost.get(row.host.toLowerCase()) ?? emptySplit(),
+      deltaPct: capture ? capture.deltaPct : null,
+    };
+  });
 }
 
 export interface Standing {
   rank: number;
   host: string;
   split: Split;
+  /** Signed change from the same observatory pair; a market fact beside a game rank, labelled as such. */
+  deltaPct: number | null;
 }
 
 /**
@@ -304,7 +364,12 @@ export function deriveStandings(settlements: Settlement[] | null, market: Market
   return [...byHost.entries()]
     .sort((a, b) => splitTotal(b[1]) - splitTotal(a[1]))
     .slice(0, 8)
-    .map(([host, split], i) => ({ rank: i + 1, host, split }));
+    .map(([host, split], i) => ({
+      rank: i + 1,
+      host,
+      split,
+      deltaPct: captureFor(host)?.deltaPct ?? null,
+    }));
 }
 
 export interface ChainRow {

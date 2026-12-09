@@ -2,6 +2,8 @@ import type { ArenaCard, ArenaLedger, ChainRow, Standing } from "@/lib/arena";
 import { COIN_PROVENANCE, coinFor, NO_COIN_REASON, type SellerCoin } from "@/lib/seller-coins";
 import {
   ARENA_CARDS,
+  ARENA_CAPTURE_DATES,
+  ARENA_CAPTURE_DEFINITION,
   ARENA_HOST,
   ARENA_NAME,
   ARENA_PURPOSE,
@@ -21,6 +23,8 @@ import {
   SEASON_RULE,
   SETTLEMENT_DEFINITION,
   STANDINGS_SOURCE,
+  deltaClass,
+  formatDelta,
   splitLabel,
   usd,
   utcClock,
@@ -143,14 +147,15 @@ export function CoinsPanel({
         </div>
       </div>
       <p className="arena-panel-note">
-        Endpoints, not tokens — one card per x402 seller. Each count is <b>{CARD_COUNT_UNIT}</b>.{" "}
+        Endpoints, not tokens — one card per x402 seller. Counts are <b>{CARD_COUNT_UNIT}</b>; the change
+        is the observatory&apos;s same 7-day count, <b>{ARENA_CAPTURE_DATES.from} → {ARENA_CAPTURE_DATES.to}</b>.{" "}
         <a href={OBSERVATORY_SOURCE_URL} target="_blank" rel="noopener noreferrer">
           Source: x402 Observatory
-        </a>{" "}
-        — {CARD_COUNT_PROVENANCE} {CARD_SPLIT_PROVENANCE}
+        </a>
+        . {CARD_COUNT_PROVENANCE} {CARD_SPLIT_PROVENANCE}
       </p>
       {unavailable ? (
-        <p className="arena-panel-alert">No seller read. Six slots, and every figure says unknown.</p>
+        <p className="arena-panel-alert">No seller read. Twelve slots, and every figure says unknown.</p>
       ) : null}
       <ol className="arena-card-list">
         {slots.map((card, i) => (
@@ -168,8 +173,18 @@ export function CoinsPanel({
               <SellerCoinField host={card ? card.host : null} />
             </div>
             <div className="arena-card-numbers">
-              <span className="arena-card-value arena-flash">
-                {card ? (card.settlements7d ?? "unknown") : "unknown"}
+              <span className="arena-card-figure">
+                <span className="arena-card-value arena-flash">
+                  {card ? (card.settlements7d ?? "unknown") : "unknown"}
+                </span>
+                {card?.deltaPct !== null && card?.deltaPct !== undefined ? (
+                  <span
+                    className={`arena-card-delta ${deltaClass(card.deltaPct)}`}
+                    title={`${ARENA_CAPTURE_DEFINITION} ${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}: ${formatDelta(card.deltaPct)}`}
+                  >
+                    {formatDelta(card.deltaPct)}
+                  </span>
+                ) : null}
               </span>
               <span className="arena-card-sub">{CARD_COUNT_UNIT} · observatory</span>
               <span className="arena-card-sub">
@@ -330,19 +345,30 @@ export function StandingsPanel({
           </li>
         ) : (
           /*
-           * #670: the row's anatomy, with the three slots the reference has — and the two it cannot fill yet are labelled.
+           * #670: the row's anatomy, with the three slots the reference has.
            *
-           * A pump.fun row carries price, a percentage change and a sparkline. We have counts, not a price series and not a previous
-           * window, so the slots exist and say `no series` / `awaiting a second snapshot` rather than a number nobody could derive. The
-           * delta and sparkline become real the moment a second daily snapshot exists; the layout does not have to change again then.
+           * The delta is real when the host appears in both dated observatory captures; when it does not, the slot says
+           * `—` and the title says why. The sparkline stays a labelled placeholder: a series is not a thing we have yet.
+           * The rank and points stay game facts; the delta is a market fact and its title names the dates.
            */
           standings.map((row) => (
             <li className="arena-standing" key={row.host}>
               <span className="arena-rank">{row.rank}</span>
               <span className="arena-standing-host">{row.host}</span>
               <span className="arena-standing-split">{splitLabel(row.split)}</span>
-              <span className="arena-standing-delta" title="A change needs a second snapshot; none is committed yet">
-                —
+              <span
+                className={
+                  row.deltaPct === null
+                    ? "arena-standing-delta"
+                    : `arena-standing-delta ${deltaClass(row.deltaPct)}`
+                }
+                title={
+                  row.deltaPct === null
+                    ? "No count for this host in both observatory captures; a change needs two, so the slot stays empty."
+                    : `${ARENA_CAPTURE_DEFINITION} ${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}: ${formatDelta(row.deltaPct)}`
+                }
+              >
+                {row.deltaPct === null ? "—" : formatDelta(row.deltaPct)}
               </span>
               <span className="arena-standing-spark" aria-hidden="true" title="A sparkline needs a series; ours starts today" />
               <span className="arena-standing-points">pts unknown</span>
