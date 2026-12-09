@@ -7,6 +7,7 @@ import {
 } from "@/lib/board-model";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
+import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
@@ -25,6 +26,19 @@ function count(value: number | null): string {
   if (value === null) return "unknown";
   return value.toLocaleString("en-US");
 }
+
+/**
+ * **#926: the R152 coverage sweep, quoted rather than recomputed.**
+ *
+ * The sweep ran once on 2026-12-06 and counted the whole set — the operator's `docs/research/r152-the-full-sweep-and-the-prefix-bias.md`,
+ * with the row counts in `docs/state/host-sweep-2026-12-06.json` (`sourceTotal`, `fetched`, `complete`). Those counts live in
+ * `@/lib/r152-coverage.json` with that provenance, not in this file, because a count typed into board copy is the
+ * failure `scripts/check-board-numbers.mjs` exists to catch (#board-traceable).
+ *
+ * The `5,113` is also the observatory `providers` figure in the capture this tab dates 2026-12-06, so the two dates agree.
+ * The prefix samples R145/R150 estimated 1,450 and 1,130 sellers from the first 300 and 1,404 rows; the full set says
+ * 2,361, because the list is ordered by operator size. That is why the block says "not a sample".
+ */
 
 /**
  * The market tab's default table (#598). Every figure comes from the committed listings snapshot; the last column is
@@ -380,6 +394,20 @@ export function MarketCoverage({ market }: { market: MarketView }) {
           </dd>
         </div>
       </dl>
+      {/*
+        #926: the four R152 counts, in one labelled block with the sweep's own date. "Not a sample" is the point
+        of the row: the earlier seller estimates came from prefixes of a list ordered by operator size, and every
+        one of them undercounted.
+      */}
+      <p className="board-note" data-r152-coverage>
+        <strong>
+          {R152_COVERAGE.sweep} coverage sweep — {R152_COVERAGE.date}.
+        </strong>{" "}
+        {count(R152_COVERAGE.counts.listed)} listed, {count(R152_COVERAGE.counts.reachable)} reachable,{" "}
+        {count(R152_COVERAGE.counts.charging)} charging, {count(R152_COVERAGE.counts.sellers)} sellers —{" "}
+        {R152_COVERAGE.label}. Every figure is a count from the same dated sweep of the whole listed set, not a
+        prefix or an extrapolation.
+      </p>
       {summary.truncated ? (
         <p className="board-note">
           The settlement read returned its row limit, so the join describes the most recent rows only.
