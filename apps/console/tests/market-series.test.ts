@@ -1,3 +1,7 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -81,6 +85,86 @@ function consecutive(days: number, end = "2026-11-21"): { supply: MarketSupplyRo
     new Date(endAt - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10),
   );
   return { supply: dates.map((date) => supply(date)), demand: dates.map((date) => demand(date)) };
+}
+
+/**
+ * The committed capture fixtures, shaped the way the collector shapes a `market_supply` row.
+ *
+ * These are the same gzipped snapshots `scripts/derive-census.mjs` reads in CI, so this test is fed the real
+ * catalogue rows rather than a hand-written series: `accepts` is the row count, `payees` is the distinct payee
+ * count, and `top_payees` is the same top-10 ordering the collector writes.
+ */
+const SUPPLY_FIXTURE_DIR = fileURLToPath(new URL("../../../scripts/fixtures/supply/", import.meta.url));
+
+type CaptureRow = MarketSupplyRow & { run_date: string; accepts: number; payees: number };
+
+let captureCache: CaptureRow[] | null = null;
+
+function captureRows(): CaptureRow[] {
+  if (captureCache !== null) return captureCache;
+  const files = readdirSync(SUPPLY_FIXTURE_DIR)
+    .filter((name) => /^\d{4}-\d{2}-\d{2}\.json\.gz$/.test(name))
+    .sort();
+  captureCache = files.map((file) => {
+    const runDate = file.slice(0, 10);
+    const snapshot = JSON.parse(
+      gunzipSync(readFileSync(join(SUPPLY_FIXTURE_DIR, file))).toString("utf8"),
+    ) as { items?: Array<Record<string, unknown>> };
+    const items = Array.isArray(snapshot.items) ? snapshot.items : [];
+    if (items.length === 0) throw new Error(`${file} carries no items[] rows`);
+
+    const byPayee = new Map<string, { accepts: number; resources: Set<string>; hosts: Set<string> }>();
+    for (const item of items) {
+      const payee = String(item.payee ?? "").toLowerCase();
+      if (payee === "") continue;
+      const entry = byPayee.get(payee) ?? { accepts: 0, resources: new Set<string>(), hosts: new Set<string>() };
+      entry.accepts += 1;
+      const resource = String(item.resource ?? "");
+      if (resource !== "") {
+        entry.resources.add(resource);
+        try {
+          entry.hosts.add(new URL(resource).host);
+        } catch {
+          // A malformed resource is still an accept; it just has no host.
+        }
+      }
+      byPayee.set(payee, entry);
+    }
+
+    const top_payees = [...byPayee.entries()]
+      .sort((a, b) => b[1].accepts - a[1].accepts || a[0].localeCompare(b[0]))
+      .slice(0, 10)
+      .map(([payee, entry]) => ({
+        payee,
+        accepts: entry.accepts,
+        resources: entry.resources.size,
+        hosts: entry.hosts.size,
+      }));
+
+    return {
+      run_date: runDate,
+      accepts: items.length,
+      payees: byPayee.size,
+      top_payees,
+      payee_set: [...byPayee.keys()].sort(),
+    };
+  });
+  return captureCache;
+}
+
+/** Runs of dates that are consecutive calendar days, ascending. */
+function consecutiveRuns(dates: string[]): string[][] {
+  const runs: string[][] = [];
+  for (const date of [...new Set(dates)].sort()) {
+    const current = runs.at(-1);
+    const previous = current?.at(-1);
+    if (current !== undefined && previous !== undefined && Date.parse(date) - Date.parse(previous) === 86_400_000) {
+      current.push(date);
+    } else {
+      runs.push([date]);
+    }
+  }
+  return runs;
 }
 
 describe("the calendar and gap detection", () => {
@@ -523,5 +607,73 @@ describe("what the panels actually render", () => {
     expect(markup).toContain(">accepts<");
     expect(markup).toContain(">resources<");
     expect(markup).toContain(">hosts<");
+  });
+});
+
+/**
+ * #321's three clauses, fed the committed capture fixtures rather than a hand-written series.
+ *
+ * The synthetic tests above pin the arithmetic; these pin the *evidence*: seven consecutive daily captures exist,
+ * the top-10 panel renders one of them, and removing a day from that run leaves a hole in the calendar and a break
+ * in the line. A regression that fills a missing day — with a zero, a carried-forward value, or an interpolation —
+ * fails here.
+ */
+describe("the seven consecutive daily captures (#321)", () => {
+  const rows = captureRows();
+  const byDate = new Map(rows.map((row) => [row.run_date, row]));
+  const run = consecutiveRuns(rows.map((row) => row.run_date))
+    .filter((dates) => dates.length >= 7)
+    .at(-1);
+  const seven = run === undefined ? [] : run.slice(-7);
+
+  it("has seven consecutive calendar days to draw, not six", () => {
+    expect(seven).toHaveLength(7);
+    for (let index = 1; index < seven.length; index += 1) {
+      expect(Date.parse(seven[index]!) - Date.parse(seven[index - 1]!)).toBe(86_400_000);
+    }
+  });
+
+  it("keeps a missing capture day as a gap, never an interpolated point", () => {
+    expect(seven).toHaveLength(7);
+    const holeDate = seven.at(-2)!;
+    const holed = seven
+      .filter((date) => date !== holeDate)
+      .map((date) => byDate.get(date)!);
+
+    const series = buildSeries(holed, (row) => Number(row.accepts));
+
+    // The calendar keeps the missing day; it is not dropped from the axis.
+    expect(series.points.map((point) => point.runDate)).toEqual(seven);
+    const gap = series.byDate[holeDate]!;
+    expect(gap.missing).toBe(true);
+    expect(gap.value).toBeNull();
+    expect(formatMetricValue("accepts", gap.value)).toBe("—");
+
+    // The line breaks into two runs; the six present days are never joined across the hole.
+    const segments = seriesSegments(series.points);
+    expect(segments).toHaveLength(2);
+    expect(segments.flatMap((segment) => segment.map((entry) => entry.point.runDate))).toEqual(
+      seven.filter((date) => date !== holeDate),
+    );
+
+    // The day-over-day delta refuses to subtract across the hole and call the result "yesterday".
+    expect(series.delta.comparable).toBe(false);
+    expect(series.delta.value).toBeNull();
+    expect(series.delta.reason).toContain(holeDate);
+    expect(series.consecutiveDays).toBe(1);
+  });
+
+  it("renders ten payees from the latest capture row", () => {
+    expect(seven).toHaveLength(7);
+    const latest = byDate.get(seven.at(-1)!)!;
+    expect(topPayees(latest)).toHaveLength(10);
+
+    const markup = renderToStaticMarkup(
+      createElement(MarketSupplyPanel, { rows: [latest], reason: null }),
+    );
+    // One header row plus the ten payee rows.
+    expect((markup.match(/<tr/g) ?? []).length).toBe(11);
+    expect(markup).toContain("The top 10 payees account for");
+    expect(markup).toContain(Number(latest.accepts).toLocaleString("en-US"));
   });
 });
