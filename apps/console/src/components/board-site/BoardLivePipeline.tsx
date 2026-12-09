@@ -209,7 +209,7 @@ export function BoardLivePipeline({ initial, onArrival }: { initial?: Payload | 
             <dd>{count(totals.addresses)}</dd>
           </div>
           <div>
-            <dt>buyers</dt>
+            <dt>wallets</dt>
             <dd>{count(totals.buyers)}</dd>
           </div>
           <div>
