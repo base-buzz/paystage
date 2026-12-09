@@ -406,6 +406,71 @@ const ROLLUP_SCHEMA = {
   },
 } as const;
 
+const COUNTERPARTY_SCHEMA = {
+  type: "object",
+  required: ["pay_to", "name", "name_known", "source", "reason"],
+  properties: {
+    pay_to: { type: ["string", "null"], description: "The payee address, lower-cased. Not a business name." },
+    name: { type: ["string", "null"], description: "The registered business name, or null when it is not known. Never inferred." },
+    name_known: { type: "boolean", description: "False means the statement could not name this counterparty; read `reason`, not `name`." },
+    source: { type: ["string", "null"], description: "Where a known name came from." },
+    reason: { type: ["string", "null"], description: "Why the name is unknown: no_verified_payee_record, multiple_service_names_share_payee, payer_not_recorded, or no_business_mapping_for_payer." },
+  },
+} as const;
+
+const STATEMENT_PARTY_SCHEMA = {
+  type: "object",
+  required: ["party", "party_id", "party_name", "name_known", "calls", "total_cents", "first_ts", "last_ts"],
+  properties: {
+    party: { type: "string", enum: ["buyer", "seller"] },
+    party_id: { type: "string", description: "The address, lower-cased, or the explicit not-recorded bucket." },
+    party_name: { type: ["string", "null"], description: "A business name when the registry knows one; null otherwise." },
+    name_known: { type: "boolean" },
+    name_source: { type: ["string", "null"] },
+    name_unknown_reason: { type: ["string", "null"] },
+    calls: { type: "integer" },
+    total_cents: { type: "integer", description: "This party's row total in whole cents." },
+    first_ts: { type: "string", format: "date-time" },
+    last_ts: { type: "string", format: "date-time" },
+    first_transaction_id: { type: ["string", "null"] },
+    last_transaction_id: { type: ["string", "null"] },
+  },
+} as const;
+
+const STATEMENT_SCHEMA = {
+  type: "object",
+  required: ["schema", "period", "total_cents", "call_count", "rounding", "buyers", "sellers"],
+  properties: {
+    schema: { type: "string", enum: ["paystage.period-statement.v1"] },
+    period: { type: "string", description: "The calendar month, YYYY-MM, UTC." },
+    period_start: { type: "string", format: "date-time" },
+    period_end: { type: "string", format: "date-time" },
+    currency: { type: "string", enum: ["USDC"] },
+    network: { type: "string", enum: ["eip155:8453"] },
+    total_cents: { type: "integer", description: "The month's settled total in whole cents. Integer, never a float." },
+    call_count: { type: "integer", description: "Settled calls in the month, including rows with no amount." },
+    first_settlement: { type: ["object", "null"], properties: { ts: { type: "string" }, transaction_id: { type: ["string", "null"] } } },
+    last_settlement: { type: ["object", "null"], properties: { ts: { type: "string" }, transaction_id: { type: ["string", "null"] } } },
+    rounding: {
+      type: "object",
+      required: ["account", "residual_cents", "rows_cents_sum", "total_cents", "basis"],
+      properties: {
+        account: { type: "string", description: "The named account the residual posts to: rounding:period." },
+        residual_cents: { type: "integer", description: "rows_cents_sum minus total_cents. Signed; not hidden in a party total." },
+        rows_cents_sum: { type: "integer" },
+        total_cents: { type: "integer" },
+        basis: { type: "string", description: "Why the residual exists." },
+      },
+    },
+    counterparty: { oneOf: [COUNTERPARTY_SCHEMA, { type: "null" }], description: "The single seller counterparty when the month has exactly one seller." },
+    counterparties: { type: "array", items: COUNTERPARTY_SCHEMA },
+    buyers: { type: "array", items: STATEMENT_PARTY_SCHEMA },
+    sellers: { type: "array", items: STATEMENT_PARTY_SCHEMA },
+    unpriced_settlements: { type: "integer", description: "Settled rows with no usable amount: counted as calls, never priced as zero." },
+    as_of: { type: "string", format: "date-time" },
+  },
+} as const;
+
 const GUARD_VERDICT_BODY = {
   type: "object",
   required: ["verdict"],
@@ -1202,6 +1267,54 @@ export const OPENAPI_DOCUMENT = {
           "200": json("The unit's totals and descendants. Check for the `*_unavailable_reason` fields before reading a zero as measured.", ROLLUP_SCHEMA),
           "400": problem("`unit` is missing or is not a valid org unit path."),
           "503": problem("No roll-up store is configured, or the read failed. Never answered with zeros, because that would look like a total."),
+        },
+      },
+    },
+    "/statement": {
+      get: {
+        summary: "One month of settled payments in integer cents",
+        description:
+          "Use this to read a calendar month of settled payments: the cents total, the call count, the first and last " +
+          "settlement, and per-buyer and per-seller breakdowns. `format=csv&party=buyer|seller` returns a downloadable " +
+          "CSV rendered from the same body, with a footer naming the rounding residual and its account. Do NOT read a " +
+          "party row total as the month total without the residual: sub-cent amounts are rounded per row and once at " +
+          "the aggregate, so `rows_cents_sum = total_cents + residual_cents` and the residual posts to `rounding:period`. " +
+          "A counterparty is a business name from the verified payee registry or an explicit `name_known: false` with a " +
+          "reason — never a name derived from an address.",
+        operationId: "get_statement",
+        parameters: [
+          {
+            name: "period",
+            in: "query",
+            required: true,
+            description: "The calendar month to total, YYYY-MM, in UTC.",
+            schema: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" },
+          },
+          {
+            name: "format",
+            in: "query",
+            required: false,
+            description: "Omit or `json` for the statement body; `csv` for a party download.",
+            schema: { type: "string", enum: ["json", "csv"] },
+          },
+          {
+            name: "party",
+            in: "query",
+            required: false,
+            description: "Required when `format=csv`: which party's rows to download.",
+            schema: { type: "string", enum: ["buyer", "seller"] },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "The period statement, or a CSV when `format=csv`. The CSV footer carries the residual and its account.",
+            content: {
+              "application/json": { schema: STATEMENT_SCHEMA },
+              "text/csv": { schema: { type: "string" } },
+            },
+          },
+          "400": problem("`period` is missing or is not YYYY-MM, or `format`/`party` is not a supported combination."),
+          "503": problem("The settlement store is not configured or did not answer. No zero statement is substituted for a failed read."),
         },
       },
     },

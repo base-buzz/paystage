@@ -15,7 +15,9 @@ import { createRunsRoutes } from "./routes/runs.js";
 import { createWalletsRoutes } from "./routes/wallets.js";
 import { createMandateRoutes, type MandateSource } from "./routes/mandate.js";
 import { createRollupRoutes } from "./routes/rollup.js";
+import { createStatementRoutes } from "./routes/statement.js";
 import { supabaseRollupStore, type RollupStore } from "./rollup-store.js";
+import { supabaseStatementStore, type StatementStore } from "./statement-store.js";
 import {
   createMandateMintRoutes,
   type MandateMintOptions,
@@ -181,6 +183,11 @@ export interface CreateAppOptions {
    * bindings are set; with none the route answers 503 rather than an invented zero total.
    */
   rollupStore?: RollupStore;
+  /**
+   * Test/deployment seam for the period statement (#725). Defaults to the Supabase store when both
+   * bindings are set; with none the route answers 503 rather than an invented zero statement.
+   */
+  statementStore?: StatementStore;
   /**
    * Test/deployment seam for the MBIE-derived record store. Defaults to the Supabase store when
    * both bindings are set; `null` means "not configured" and the route answers 503 before payment.
@@ -435,6 +442,9 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // The roll-up (#471) reads the same table but a different column set; it gets its own seam so a test
   // can exercise subtree aggregation without a database.
   const rollupStore = opts.rollupStore ?? supabaseRollupStore(env);
+  // The statement (#725) reads the same events table as the accrual and the roll-up. It gets its own
+  // seam so a test can serve a fixture month without a database.
+  const statementStore = opts.statementStore ?? supabaseStatementStore(env);
   // `undefined` means "not injected"; `null` is an explicit test/deployment value meaning "there is
   // no store". The distinction matters because the data route must answer 503 before payment, not
   // fall back to a live MBIE call on the request path.
@@ -673,6 +683,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // A roll-up is a read (#471): public, read-only, and mounted before the payment gate. No permission
   // model lives here; who may see a tree is a separate session's design.
   app.route("/", createRollupRoutes({ store: rollupStore }));
+  // A statement is a read (#725): public, read-only, and mounted before the payment gate.
+  app.route("/", createStatementRoutes({ store: statementStore }));
   // The mint (#455) is the write half of the same record: not a paid evaluation, and gated by a
   // service token rather than by x402, so it is mounted outside the payment middleware too.
   const mandateVerificationKeys =

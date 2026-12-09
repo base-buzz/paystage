@@ -97,6 +97,11 @@ export {
 } from "./known-drainers.js";
 export type { KnownDrainerCitation, KnownDrainerSource } from "./known-drainers.js";
 export { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
+// The verified host → payee registry, generated from `registry/services.json`. Exported because a
+// surface that names a business counterparty must reuse a recorded mapping rather than invent a name
+// (#725, the period statement).
+export { VERIFIED_PAYEES, verifiedPayeeFor } from "./verified-payees.js";
+export type { VerifiedPayee } from "./verified-payees.js";
 export {
   buildEvidenceBundle,
   canonicalize as canonicalizeEvidence,

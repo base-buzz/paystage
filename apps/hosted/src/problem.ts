@@ -477,6 +477,62 @@ export const PROBLEMS = {
       fix: "Retry after the indicated delay. Do not read this as an empty division.",
       ...(instance !== undefined ? { instance } : {}),
     }),
+  statementPeriodRequired: (instance?: string) =>
+    problem({
+      status: 400,
+      code: "statement_period_required",
+      title: "The statement needs a period",
+      detail: "No `period` query parameter was supplied, so there is no month to total.",
+      retriable: false,
+      field: "period",
+      fix: "Call /statement?period=YYYY-MM (e.g. /statement?period=2026-11).",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  statementInvalidPeriod: (reason: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "statement_invalid_period",
+      title: "That is not a calendar month",
+      detail: reason,
+      retriable: false,
+      field: "period",
+      fix: "Use YYYY-MM with a two-digit month 01-12, e.g. 2026-11. The month is UTC.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  statementFormatInvalid: (reason: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "statement_invalid_format",
+      title: "That is not a supported statement format",
+      detail: reason,
+      retriable: false,
+      field: "format",
+      fix: "Omit `format` for JSON, or send format=csv with party=buyer or party=seller.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  statementPartyInvalid: (reason: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "statement_invalid_party",
+      title: "A CSV statement needs a party",
+      detail: reason,
+      retriable: false,
+      field: "party",
+      fix: "Send format=csv&party=buyer or format=csv&party=seller. A CSV is per party because the rows are per party.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  statementSourceUnavailable: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "statement_source_unavailable",
+      title: "The statement source did not answer",
+      detail:
+        "The settlement store rejected the read or the period could not be totalled. No statement is returned, because zeroes are not a safe substitute for 'could not read'.",
+      retriable: true,
+      retryAfterSeconds: 5,
+      fix: "Retry after the indicated delay. Do not read this as a month with no settlements.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
   mandateSourceUnavailable: (instance?: string) =>
     problem({
       status: 503,

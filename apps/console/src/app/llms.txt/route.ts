@@ -135,6 +135,11 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 - \`GET /v1/public/rollup?unit=…\` — a unit's totals including every descendant. Mandate counts and the
   descendant list are real; spend and refusals carry an explicit \`*_unavailable_reason\` when the event rows
   cannot be attributed, so a zero is never read as a measured total.
+- \`GET /statement?period=YYYY-MM\` — one month of settled payments in integer cents: the total, the call count,
+  the first and last settlement, per-buyer and per-seller rows, and a downloadable CSV per party
+  (\`?format=csv&party=buyer|seller\`). Sub-cent amounts leave a rounding residual; it posts to the named account
+  \`rounding:period\` and the CSV footer carries it, so rows reconcile to the total. A counterparty is a business name
+  from the verified payee registry or an explicit \`name_known: false\` — never a name guessed from an address.
 - \`/v1/public/example-receipt.json\` and \`/v1/public/example-key.json\` — one real signed receipt plus the public key that
   signed it, so the verdict format can be checked offline before a live bundle is trusted.
 - \`GET /runs/:id\` — one evidence bundle (events.jsonl, proof, receipt, summary.md), plus
