@@ -12,7 +12,7 @@
  * `challenge-reader` (x402 v1 and v2, the header and the body, five named classes).
  *
  *   node scripts/sweep-payees.mjs                    # sweep the whole population and write the artefact
- *   node scripts/sweep-payees.mjs --hosts 300        # a stated, labelled sample (the artefact records it)
+ *   node scripts/sweep-payees.mjs --hosts 300        # a stated, labelled offset-stride sample (never the first N)
  *   node scripts/sweep-payees.mjs --check            # offline: re-derive every count, refuse a mislabelled artefact
  *   node scripts/sweep-payees.mjs --dry-run          # sweep, print the numbers, write nothing
  *
@@ -28,6 +28,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 import { classifyChallenge, readChallenge } from "./lib/challenge-reader.mjs";
+import { sampleRows } from "./lib/api-sample.mjs";
 import { assertPayeeArtefact, derivePayeeSummary, noAddressCauseOf, normalisePayee } from "./lib/payee-sweep.mjs";
 import { writeProvenArtefact } from "./lib/provenance.mjs";
 
@@ -73,6 +74,10 @@ const pathOf = (url) => {
 /**
  * The population: every provider record that carries a URL, one row per host. Two records for the
  * same host are collapsed by host so the sweep cannot count one seller twice.
+ *
+ * Ordering: sorted by host ascending. That order is independent of price and of a host's measured
+ * behaviour, so it is a stable axis to stride over; it is not a ranking, and `--hosts n` no longer
+ * takes the alphabetical head (see the sample below).
  */
 function deriveTargets(providers) {
   const rows = Array.isArray(providers.providers) ? providers.providers : [];
@@ -196,10 +201,11 @@ function buildArtefact(rows, startedAt, finishedAt, sampleSize) {
       withListedPath: targets.length,
       swept: rows.length,
       sampled,
+      sampleMode: sampled ? "stride" : null,
       sampleSize: sampleSize ?? rows.length,
       remaining: targets.length - rows.length,
       note: sampled
-        ? `a stated sample of ${rows.length} of ${targets.length} hosts; the remaining ${targets.length - rows.length} are unswept, and this artefact says so`
+        ? `a stated offset-stride sample of ${rows.length} of ${targets.length} hosts; every ceil(${targets.length}/${rows.length})-th host from the host-sorted population, so no alphabetical head is read as the population; the remaining ${targets.length - rows.length} are unswept, and this artefact says so`
         : "every host with a listed path was swept once",
     },
     sweepWindow: { startedAt, finishedAt },
@@ -236,8 +242,15 @@ if (CHECK) {
   process.exit(0);
 }
 
-let selected = targets;
-if (SAMPLE_HOSTS > 0 && SAMPLE_HOSTS < targets.length) selected = targets.slice(0, SAMPLE_HOSTS);
+/**
+ * #918: a bounded run is an **offset stride over the full population**, never a prefix. `targets` is
+ * host-sorted, so the old prefix slice measured the alphabetical head only. The
+ * stride takes every ceil(len/n)-th host from offset 0, passing the whole population to the sampler.
+ */
+const selected = sampleRows(targets, {
+  n: SAMPLE_HOSTS > 0 && SAMPLE_HOSTS < targets.length ? SAMPLE_HOSTS : targets.length,
+  mode: "stride",
+});
 const startedAt = new Date().toISOString();
 console.error(
   `payee-sweep: probing ${selected.length}/${targets.length} hosts, ${CONCURRENCY}-parallel, ${TIMEOUT_MS} ms, ${ATTEMPTS} attempt(s)` +
@@ -275,7 +288,7 @@ writeProvenArtefact({
   fetched: rows.length,
   allowPartial: payload.population.sampled,
   reason: payload.population.sampled
-    ? `stated sample: ${rows.length} of ${targets.length} hosts swept; the remaining ${targets.length - rows.length} are unswept and published as a labelled sample, not a full count`
+    ? `stated offset-stride sample: ${rows.length} of ${targets.length} hosts swept; the remaining ${targets.length - rows.length} are unswept and published as a labelled sample, not a full count`
     : undefined,
   label: "payee-sweep",
 });

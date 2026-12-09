@@ -14,7 +14,7 @@
  * **never** quietly called at its root. "Never visited" must survive as a state.
  *
  *   node scripts/capture-host-visits.mjs               # probe every unvisited priced host
- *   node scripts/capture-host-visits.mjs --limit 40     # a bounded run, for a check
+ *   node scripts/capture-host-visits.mjs --limit 40     # a bounded run: an offset stride, never the first 40
  *   node scripts/capture-host-visits.mjs --dry          # probe and print the summary, write nothing
  *
  * 1,208 probes is a lot of traffic: concurrency is capped at 8, every request has an 8-second deadline,
@@ -27,6 +27,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { amountsFromChallenge, parseEndpointPage } from "./lib/provider-paths.mjs";
+import { sampleRows } from "./lib/api-sample.mjs";
 import { classifyProbeFailure, isPricedRow } from "./lib/host-visits.mjs";
 import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 
@@ -86,13 +87,20 @@ for (const provider of providerRecord.providers ?? []) {
   });
 }
 
-/** The priced hosts with no visit record: the population R137 found never checked. */
-const targets = (listings.listings ?? [])
+/**
+ * The priced hosts with no visit record: the population R137 found never checked.
+ *
+ * #918: `--limit` is an **offset stride over the full unvisited population**, never a prefix. The
+ * population is sorted by host first so the order is stable and independent of any measurement, then
+ * every ceil(len/limit)-th host is kept from offset 0. The old `slice(0, limit)` probed the
+ * alphabetical head of the host space and called it a bounded run.
+ */
+const unvisited = (listings.listings ?? [])
   .filter(isPricedRow)
   .filter((row) => typeof row.checkedAt !== "string" || row.checkedAt === "")
   .map((row) => ({ host: String(row.host) }))
-  .sort((a, b) => a.host.localeCompare(b.host))
-  .slice(0, limit);
+  .sort((a, b) => a.host.localeCompare(b.host));
+const targets = sampleRows(unvisited, { n: Number.isFinite(limit) ? limit : unvisited.length, mode: "stride" });
 
 if (targets.length === 0) {
   console.error("capture-host-visits: no priced host is unvisited — nothing to probe");
@@ -278,6 +286,13 @@ const captured = {
   schema: "paystage-host-visits-capture/v1",
   id: "r137",
   sampledOn: readOn,
+  sampling: {
+    mode: "stride",
+    population: unvisited.length,
+    selected: targets.length,
+    sampled: targets.length < unvisited.length,
+    note: "a bounded --limit run takes every ceil(population/limit)-th host from the host-sorted unvisited population, starting at offset 0 (#918); it never takes the first N",
+  },
   source: {
     name: "R137 — the three visit states behind one live flag",
     listings: {

@@ -32,6 +32,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 import { classifyChallenge, readChallenge } from "./lib/challenge-reader.mjs";
+import { sampleRows } from "./lib/api-sample.mjs";
 import { writeProvenArtefact } from "./lib/provenance.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -261,7 +262,8 @@ function deriveArtefact(probes) {
     timeZone: "Pacific/Auckland",
     method:
       "One fetch per never-checked priced host at the first path its provider record lists; #788 fetchRecorded records status/bytes/attempts and #790 challenge-reader reads v1/v2. " +
-      "A host that answered no 402 is checked-not-reachable with its status, never dropped.",
+      "A host that answered no 402 is checked-not-reachable with its status, never dropped. " +
+      "A bounded --hosts run is an offset stride over the host-sorted never-checked population (#918), never a prefix.",
     source: {
       listings: {
         capturedOn: listings.generatedAt ? listings.generatedAt.slice(0, 10) : null,
@@ -283,6 +285,8 @@ function deriveArtefact(probes) {
       alreadyCheckedNotLive: population.notLive.length,
       neverChecked: population.never.length,
       probed: probed.length,
+      sampled: probed.length < population.never.length,
+      sampleMode: probed.length < population.never.length ? "stride" : null,
       hostCount,
     },
     coverage: {
@@ -344,10 +348,19 @@ if (CHECK) {
   process.exit(0);
 }
 
-// A stated sample is allowed only when it is labelled: PROBE_HOSTS=N probes the first N (by host)
-// and the artefact records the smaller probed count against the full population.
-let targets = [...population.never].sort((a, b) => a.row.host.localeCompare(b.row.host));
-if (PROBE_HOSTS > 0 && PROBE_HOSTS < targets.length) targets = targets.slice(0, PROBE_HOSTS);
+/**
+ * #918: a bounded run is an **offset stride over the full never-checked population**, never a
+ * prefix. Sorting by host first makes the population order stable and independent of the measurement
+ * (host name is not a behaviour), then the stride takes every ceil(len/n)-th host from offset 0. The
+ * old prefix slice probed the alphabetical head only.
+ */
+const targets = sampleRows(
+  [...population.never].sort((a, b) => a.row.host.localeCompare(b.row.host)),
+  {
+    n: PROBE_HOSTS > 0 && PROBE_HOSTS < population.never.length ? PROBE_HOSTS : population.never.length,
+    mode: "stride",
+  },
+);
 const startedAt = new Date().toISOString();
 console.error(
   `unvisited-probe: probing ${targets.length}/${population.never.length} never-checked priced hosts at their listed path, ${CONCURRENCY}-parallel, ${TIMEOUT_MS} ms, ${ATTEMPTS} attempt(s)`,

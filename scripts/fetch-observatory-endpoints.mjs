@@ -11,7 +11,7 @@
  * carries enough to re-derive the minimum rather than trusting the fetcher's choice.
  *
  *   node scripts/fetch-observatory-endpoints.mjs                 # fetch, paced, resumable via --cache
- *   node scripts/fetch-observatory-endpoints.mjs --limit 50      # small run for a test or a spot check
+ *   node scripts/fetch-observatory-endpoints.mjs --limit 50      # a spot check: offset stride, never the first 50
  *   node scripts/fetch-observatory-endpoints.mjs --from-raw /tmp/obs-details.json   # convert an existing raw cache
  *
  * The endpoint limit is 120 requests/minute. The default delay is 520 ms → ≈115/min, deliberately under
@@ -33,6 +33,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertComplete, walkVerifiedPages } from "./lib/verified-pager.mjs";
 import { assertFetched, fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
+import { sampleRows } from "./lib/api-sample.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LISTINGS = join(ROOT, "apps/console/src/lib/listings.generated.json");
@@ -55,14 +56,24 @@ if (!Number.isFinite(delayMs) || delayMs < 100) {
   process.exit(2);
 }
 
-/** Population: the observatory-provenance hosts in the committed listings snapshot, not the ops tree. */
+/**
+ * Population: the observatory-provenance hosts in the committed listings snapshot, not the ops tree.
+ *
+ * `--limit` is a **spot check, not a prefix** (#918): the hosts are sorted by host and the sampler
+ * strides every ceil(len/limit)-th row from offset 0. Listings order is a ranking (transfers, calls,
+ * price), so the old prefix slice read the top of that ranking and called it a spot check.
+ * The population passed to the sampler is the whole host list; nothing is sliced upstream.
+ */
 const listings = JSON.parse(readFileSync(LISTINGS, "utf8")).listings ?? [];
 const hosts = listings.filter((l) => Array.isArray(l.provenance) && l.provenance.includes("observatory")).map((l) => l.host);
 if (hosts.length === 0) {
   console.error(`fetch-observatory-endpoints: no observatory hosts in ${LISTINGS}`);
   process.exit(2);
 }
-const population = limit > 0 ? hosts.slice(0, limit) : hosts;
+const population =
+  limit > 0
+    ? sampleRows([...hosts].sort((a, b) => a.localeCompare(b)), { n: limit, mode: "stride" })
+    : hosts;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
