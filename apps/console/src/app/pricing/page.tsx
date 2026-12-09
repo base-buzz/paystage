@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import "../landing.css";
+import { HolderPricingSection } from "@/components/HolderPricingSection";
 import { SPEND } from "@/lib/loadgen-spend";
 import { INCOMING, assertClassified, formatSentence } from "@/lib/payments-incoming";
 
@@ -123,6 +124,9 @@ export default function PricingPage() {
           </p>
         </div>
       </div>
+
+      {/* #741: the holder product's two halves, with their incumbent benchmarks and the USPS cost floor. */}
+      <HolderPricingSection />
 
       <section className="mt-10 rounded-lg border border-ink/10 bg-ink/[0.02] p-5" aria-labelledby="paid-us">
         <h2 id="paid-us" className="text-lg font-semibold text-ink">
