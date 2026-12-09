@@ -58,7 +58,10 @@ export const PROVENANCE_ROWS: ProvenanceRow[] = PROVENANCE.rows;
 /** Wisconsin is the pilot's first state, because it is the one state that publishes an owner-level file (R82). */
 export const PILOT = generated.pilot;
 
-/** #722's required sentence, quoted verbatim from R82 and printed beside the Wisconsin figures. */
+/**
+ * #722's required sentence, printed beside the Wisconsin figures. It carries the state and the date the file was read,
+ * so no surface can quote the figure with the state but without when it was measured.
+ */
 export const UNVERIFIED_ELSEWHERE: string = generated.unverifiedElsewhere.wisconsin;
 
 /** The same discipline for the Oklahoma figures: measured there, not projected to any other state. */

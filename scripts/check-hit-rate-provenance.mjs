@@ -17,7 +17,7 @@
  *   3. **every row carries its own state, file and date**, a rate carries a non-zero denominator, and no two rows share
  *      an id;
  *   4. **the pages** — the price page reads the module and renders `state`, `file` and `dateRead` beside the value, both
- *      the price page and `/unclaimed` print "measured in Wisconsin; unverified elsewhere" (or the Oklahoma sentence),
+ *      the price page and `/unclaimed` print "measured in Wisconsin on 2026-12-03; unverified elsewhere" (or the Oklahoma sentence),
  *      and neither types a measured percentage into its own copy;
  *   5. **the render test** — the test file that asserts each rate is inside a row with its state, file and date exists
  *      and checks those fields by name.
@@ -157,8 +157,8 @@ for (const [path, text] of [
     problems.push(`${path}: types a measured rate as prose — the percentage must be rendered from its counts`);
   }
 }
-if (published.unverifiedElsewhere?.wisconsin !== "measured in Wisconsin; unverified elsewhere") {
-  problems.push(`${PATHS.generated}: the verbatim Wisconsin sentence is not 'measured in Wisconsin; unverified elsewhere'`);
+if (!/^measured in Wisconsin on \d{4}-\d{2}-\d{2}; unverified elsewhere$/.test(published.unverifiedElsewhere?.wisconsin ?? "")) {
+  problems.push(`${PATHS.generated}: the Wisconsin sentence must name the state, its measurement date and 'unverified elsewhere'`);
 }
 if (published.unverifiedElsewhere?.oklahoma !== "measured in Oklahoma; unverified elsewhere") {
   problems.push(`${PATHS.generated}: the verbatim Oklahoma sentence is missing`);
