@@ -29,6 +29,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderProvenArtefact, writeProvenArtefact } from "./lib/provenance.mjs";
 import { deriveObservatory, latestRowLine, populationStep, PROVIDER_TOLERANCE, rowProblems } from "./lib/market-observatory.mjs";
+import { deriveIncomeValidity } from "./lib/income-validity.mjs";
 import {
   REDERIVE_TOLERANCE,
   REDERIVE_TOLERANCE_REASON,
@@ -40,6 +41,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OPS = "/work/ops/docs/state/market-series.jsonl";
 const SOURCE = join(ROOT, "apps/console/src/lib/market-observatory.source.json");
 const OUT = join(ROOT, "apps/console/src/lib/market-observatory.generated.json");
+/** The committed per-host capture and the bodies the validity rule reads (#810). No network, no ops volume. */
+const PROVIDERS = join(ROOT, "apps/console/src/lib/market-observatory.providers.json");
+const DECLARATIONS = join(ROOT, "apps/console/src/lib/challenge-declarations.capture.json");
+const SWEEP = join(ROOT, "apps/console/src/lib/payee-sweep.generated.json");
 const CHECK = process.argv.includes("--check");
 
 const fail = (code, message) => {
@@ -104,6 +109,40 @@ if (problems.length > 0) {
 }
 
 /**
+ * **#810: the validity rule is computed here, over the committed capture, and the recorded line must agree.**
+ *
+ * The row's own aggregate is the audit: if the declaration/zero-address rule and the recorded counted figure
+ * disagree by more than the stated dollar, the capture and the line are not the same measurement and the run is
+ * red. The provider capture is pinned to the line by date and sha256, so a stale copy cannot quietly publish.
+ */
+let providers;
+let declarations;
+let sweep;
+try {
+  providers = JSON.parse(readFileSync(PROVIDERS, "utf8"));
+  declarations = JSON.parse(readFileSync(DECLARATIONS, "utf8"));
+  sweep = JSON.parse(readFileSync(SWEEP, "utf8"));
+} catch (error) {
+  fail(10, `market-observatory: cannot read the #810 validity inputs: ${error instanceof Error ? error.message : String(error)}`);
+}
+if (providers.at !== row.at) {
+  fail(10, `market-observatory: the provider capture is ${providers.at} but the line is ${row.at}; capture the matching snapshot before publishing`);
+}
+if (row.snapshotSha256 && !String(providers.sha256).startsWith(String(row.snapshotSha256))) {
+  fail(
+    10,
+    `market-observatory: the provider capture (${String(providers.sha256).slice(0, 8)}) is not the line's snapshot (${String(row.snapshotSha256).slice(0, 8)})`,
+  );
+}
+const validity = deriveIncomeValidity({ providers: providers.rows, declarations, sweepRows: sweep.rows });
+if (Math.abs(validity.countedUsd - row.income7dCounted) > 1) {
+  fail(
+    10,
+    `market-observatory: the validity rule sums $${validity.countedUsd.toLocaleString("en-US")} from the capture, but the line records $${Number(row.income7dCounted).toLocaleString("en-US")} counted — the two are not the same measurement`,
+  );
+}
+
+/**
  * **Re-verify every historical line against the input it names (#726).**
  *
  * When the snapshot is available (the ops volume mounted, or a fixture beside the source) a line that does not
@@ -143,7 +182,7 @@ for (const line of sourceRows) {
   }
 }
 
-const snapshot = { ...deriveObservatory(row), history };
+const snapshot = { ...deriveObservatory(row, validity), history };
 /**
  * #745: the proof describes the observatory capture behind the latest line. `snapshotRows` is the
  * capture's own row count when it recorded one; `providers` is what was summed. A short read is
@@ -221,12 +260,16 @@ if (CHECK) {
   }
 
   console.log(
-    `market-observatory: in step — ${snapshot.providers.toLocaleString("en-US")} providers, ${snapshot.withTransfer.toLocaleString("en-US")} with a transfer, $${snapshot.income.countedUsd.toLocaleString("en-US")} counted, $${snapshot.income.unattributedUsd} unattributed; ${verified} line(s) re-derived, ${unverifiable} unverifiable here, ${sourceRows.filter((line) => line.unreproducible).length} labelled unreproducible`,
+    `market-observatory: in step — ${snapshot.providers.toLocaleString("en-US")} providers, ${snapshot.withTransfer.toLocaleString("en-US")} with a transfer, $${snapshot.income.countedUsd.toLocaleString("en-US")} counted, $${snapshot.income.unattributedUsd} unattributed; ` +
+      `${validity.excludedCount} unpayable/zero-payTo ${validity.excludedCount === 1 ? "entry" : "entries"} excluded, ${validity.flaggedCount} host(s) above the $${validity.ceiling.valueUsd} income-per-transfer ceiling; ` +
+      `${verified} line(s) re-derived, ${unverifiable} unverifiable here, ${sourceRows.filter((line) => line.unreproducible).length} labelled unreproducible`,
   );
   process.exit(0);
 }
 
 writeProvenArtefact({ path: OUT, payload: snapshot, ...proof });
 console.log(
-  `market-observatory: ${snapshot.at} · ${snapshot.providers.toLocaleString("en-US")} providers · $${snapshot.income.countedUsd.toLocaleString("en-US")} counted of $${snapshot.income.naiveUsd.toLocaleString("en-US")} naive (excluded ${snapshot.income.excluded.map((e) => e.host).join(", ") || "none"}) → apps/console/src/lib/market-observatory.generated.json`,
+  `market-observatory: ${snapshot.at} · ${snapshot.providers.toLocaleString("en-US")} providers · $${snapshot.income.countedUsd.toLocaleString("en-US")} counted of $${snapshot.income.naiveUsd.toLocaleString("en-US")} naive ` +
+    `(${validity.excludedCount} unpayable/zero-payTo entries excluded: ${snapshot.income.excluded.map((e) => e.host).join(", ") || "none"}; ` +
+    `${validity.flaggedCount} host(s) flagged above $${validity.ceiling.valueUsd}/transfer) → apps/console/src/lib/market-observatory.generated.json`,
 );
