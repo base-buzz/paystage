@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "note": "Small hand-shaped samples for the offline reproducibility test. They are fixtures, not the live lists.",
+  "sources": [
+    {
+      "id": "ofac-sdn",
+      "file": "ofac-sdn.csv",
+      "sourceDate": "2026-12-08",
+      "url": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    },
+    {
+      "id": "eu-consolidated",
+      "file": "eu-consolidated.csv",
+      "sourceDate": "2026-12-07",
+      "url": "https://webgate.ec.europa.eu/fsd/fsf/public/files/csvFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw"
+    },
+    {
+      "id": "uk-sanctions-list",
+      "file": "uk-sanctions-list.csv",
+      "sourceDate": "2026-12-07",
+      "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv"
+    }
+  ]
+}

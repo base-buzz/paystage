@@ -1,0 +1,6 @@
+﻿fileGenerationDate;Entity_LogicalId;Entity_EU_ReferenceNumber;Entity_UnitedNationId;Entity_DesignationDate;Entity_DesignationDetails;Entity_Remark;Entity_SubjectType;Entity_SubjectType_ClassificationCode;Entity_Regulation_Type;Entity_Regulation_OrganisationType;Entity_Regulation_PublicationDate;Entity_Regulation_EntryIntoForceDate;Entity_Regulation_NumberTitle;Entity_Regulation_Programme;Entity_Regulation_PublicationUrl;NameAlias_LastName;NameAlias_FirstName;NameAlias_MiddleName;NameAlias_WholeName
+07/12/2026;EU.1;;;2003-07-08;;;P;person;regulation;commission;2003-07-08;2003-07-07;1210/2003;IRQ;http://example.invalid;Petrov;Ivan;;Ivan Petrov
+07/12/2026;EU.1;;;2003-07-08;;;P;person;regulation;commission;2003-07-08;2003-07-07;1210/2003;IRQ;http://example.invalid;Petrov;Vanya;;Vanya Petrov
+07/12/2026;EU.1;;;2003-07-08;;;P;person;regulation;commission;2003-07-08;2003-07-07;1210/2003;IRQ;http://example.invalid;;;;
+07/12/2026;EU.2;;;2014-01-01;;;E;enterprise;regulation;council;2014-01-01;2014-01-02;269/2014;UKR;http://example.invalid;Delta Works;;;Delta Works
+07/12/2026;EU.2;;;2014-01-01;;;E;enterprise;regulation;council;2014-01-01;2014-01-02;269/2014;UKR;http://example.invalid;Delta Works Group;;;Delta Works Group

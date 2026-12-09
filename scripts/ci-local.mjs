@@ -460,6 +460,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #724: the three classes, the manifest's cheque name, and the misuse rule's deliberate
      mismatch — offline; the same test runs in the clean checkout. */
   runFast("test scripts/product-names", "node", ["--test", "scripts/product-names.test.mjs"], ROOT);
+  /* #805: the sanctions index rebuilds byte-identically from the same fixtures, the manifest carries a hash and a
+     date per source, and every record names the list version it came from. Fixtures only, no network. */
+  runFast("test scripts/build-sanctions-index", "node", ["--test", "scripts/build-sanctions-index.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).
@@ -629,6 +632,8 @@ try {
   run("test scripts/etl-contract", "node", ["--test", "scripts/etl-contract.test.mjs"], worktree);
   // #724: the three product names and the misuse rule's negative case, in the clean checkout too.
   run("test scripts/product-names", "node", ["--test", "scripts/product-names.test.mjs"], worktree);
+  // #805: the sanctions index's byte-identical rebuild, manifest hashes and list versions, in the clean checkout too.
+  run("test scripts/build-sanctions-index", "node", ["--test", "scripts/build-sanctions-index.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
   run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
   // #726: the append guard's refusal on a diverging fixture, in the clean checkout too.
