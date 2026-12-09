@@ -15,6 +15,8 @@ import {
   ARENA_LEAGUES,
   CROWN_CONSIDERATION,
   JOIN_NOTICE,
+  OPENING_ACTION_POINTS,
+  OPENING_RULE,
   achievementBadges,
   achievementsFor,
   allTimeLadder,
@@ -432,9 +434,8 @@ describe("the current season", () => {
 });
 
 /**
- * #715: the row asks for a rank that survives a reload and a season reset. The join itself is not shipped (the social
- * section says so), so this proves the model for a player who *does* have credited beacon points: the same handle and
- * the same rank after re-deriving, and after the current season closes and a new one opens empty.
+ * #715/#718: a credited player's rank persists across a reload and a season reset. The public join in
+ * `arena-join.test.ts` proves the write path; this keeps the pure-model guard for a player who already has rows.
  */
 describe("a credited player's rank persists across a reload and a season reset", () => {
   const RANK_ROWS = [
@@ -471,11 +472,16 @@ describe("a credited player's rank persists across a reload and a season reset",
   });
 });
 
-describe("the join is stated, not implied", () => {
-  it("says plainly that joining is not open yet", () => {
-    expect(JOIN_NOTICE).toContain("Joining is not open yet");
-    expect(JOIN_NOTICE).toContain("signed daily beacon");
-    expect(JOIN_NOTICE).toContain("cannot enter one yet");
+describe("the join is open and states its points rule", () => {
+  it("says what earns points, how many, and that the handle and rank persist", () => {
+    expect(OPENING_ACTION_POINTS).toBe(10);
+    expect(OPENING_RULE).toContain("10 points");
+    expect(OPENING_RULE).toContain("once per handle per season");
+    expect(OPENING_RULE).toContain("reload");
+    expect(OPENING_RULE).toContain("season reset");
+    expect(JOIN_NOTICE).toContain("Joining is open");
+    expect(JOIN_NOTICE).toContain("no account");
+    expect(JOIN_NOTICE).not.toMatch(/not open yet/i);
   });
 });
 
@@ -524,11 +530,13 @@ describe("the social section renders", () => {
     expect(html).toContain("An achievement is earned once and stays earned");
   });
 
-  it("prints the join notice above the tabs", () => {
+  it("prints the join control and the points rule above the tabs", () => {
     const html = render("solo");
     expect(html).toContain(JOIN_NOTICE);
-    expect(html.indexOf("data-arena-join-notice")).toBeGreaterThan(-1);
-    expect(html.indexOf("data-arena-join-notice")).toBeLessThan(html.indexOf('role="tablist"'));
+    expect(html).toContain(OPENING_RULE);
+    expect(html.indexOf("data-arena-join")).toBeGreaterThan(-1);
+    expect(html.indexOf("data-arena-opening-rule")).toBeGreaterThan(-1);
+    expect(html.indexOf("data-arena-join")).toBeLessThan(html.indexOf('role="tablist"'));
   });
 
   it("renders the repeatable class ladders and drops the finite class", () => {

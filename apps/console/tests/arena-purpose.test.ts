@@ -34,7 +34,9 @@ describe("the ten-second answer", () => {
     expect(ARENA_PURPOSE).toContain("USDC transfers");
     expect(ARENA_PURPOSE).toContain("Base mainnet");
     expect(ARENA_PURPOSE).toContain("not by HTTP calls");
-    expect(ARENA_PURPOSE).toMatch(/joining .* not open yet/i);
+    expect(ARENA_PURPOSE).toContain("join with a handle");
+    expect(ARENA_PURPOSE).toContain("all-time rank");
+    expect(ARENA_PURPOSE).not.toMatch(/not open yet/i);
   });
 
   it("renders as the page's first paragraph", () => {
