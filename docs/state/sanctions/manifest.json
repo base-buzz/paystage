@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "generator": "scripts/build-sanctions-index.mjs",
+  "mode": "live",
+  "sources": {
+    "ofac-sdn": {
+      "id": "ofac-sdn",
+      "label": "OFAC SDN",
+      "url": "https://www.treasury.gov/ofac/downloads/sdn.csv",
+      "status": "ok",
+      "sha256": "0cc3a63a9bd13771188cbc638ee47f2df73166ec23ae8090143a0b65f33b8c5a",
+      "date": "2026-12-08",
+      "sourceDate": "2026-12-08",
+      "listVersion": "ofac-sdn@2026-12-08+0cc3a63a9bd1",
+      "records": 19600,
+      "bytes": 5854182
+    },
+    "eu-consolidated": {
+      "id": "eu-consolidated",
+      "label": "EU Consolidated List",
+      "url": "https://webgate.ec.europa.eu/fsd/fsf/public/files/csvFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw",
+      "status": "ok",
+      "sha256": "aff5a5c3644080bf6a2c1f9dcb6d6189bed48cd1734dd0a6b6fc78d90743c7c6",
+      "date": "2026-12-07",
+      "sourceDate": "2026-12-07",
+      "listVersion": "eu-consolidated@2026-12-07+aff5a5c36440",
+      "records": 6447,
+      "bytes": 26365033
+    },
+    "uk-sanctions-list": {
+      "id": "uk-sanctions-list",
+      "label": "UK Sanctions List",
+      "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv",
+      "status": "ok",
+      "sha256": "89da32b14504d045a983583a8b01b8cbe131065e9c6d3dacb6d68b91e0c88353",
+      "date": "2026-12-07",
+      "sourceDate": "2026-12-07",
+      "listVersion": "uk-sanctions-list@2026-12-07+89da32b14504",
+      "records": 6475,
+      "bytes": 50578591
+    }
+  },
+  "supersessions": [
+    {
+      "source": "uk-hmt-consolidated-list",
+      "url": "https://assets.publishing.service.gov.uk/media/ConsolidatedListOfTargets.csv",
+      "status": 404,
+      "reason": "OFSI's Consolidated List of Targets closed on 2026-01-28; gov.uk says the UK Sanctions List is the only source for UK sanctions designations from that date",
+      "replacement": "uk-sanctions-list",
+      "discoveredFrom": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "observed": "2026-12-09"
+    }
+  ],
+  "gaps": [],
+  "totals": {
+    "sources": 3,
+    "ok": 3,
+    "gaps": 0,
+    "records": 32522
+  },
+  "index": {
+    "path": "index.json",
+    "sha256": "ae8eb4881e86c14b81938b38ff098d3697d0de54b269a588b34b6d31d6fde19b",
+    "records": 32522
+  }
+}
