@@ -310,7 +310,9 @@ body {
   grid-template-columns: 16px 24px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  padding: 8px;
+  /* #670: dense enough that ten rows clear the first screen at 1440×1000; the reference fits twelve here. */
+  min-height: 56px;
+  padding: 4px 8px;
   background: var(--arena-row);
   border: 1px solid var(--arena-border);
   border-radius: var(--arena-radius-card);
@@ -373,6 +375,34 @@ body {
   align-items: flex-end;
   gap: 1px;
   text-align: right;
+}
+
+/* #670: the number and its change on one baseline, so the sign is read with the value. */
+.arena-card-figure {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.arena-card-delta {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The sign is the colour: up is the accent, down is the loss token, flat is muted. */
+.arena-delta-up {
+  color: var(--arena-accent);
+}
+
+.arena-delta-down {
+  color: var(--arena-loss);
+}
+
+.arena-delta-flat {
+  color: var(--arena-text-muted);
 }
 
 .arena-card-value {
@@ -589,8 +619,8 @@ body {
 }
 
 /**
- * The two slots the current data cannot fill. They are visible on purpose: a row that silently omits the reference's columns
- * reads as a design choice, and the honest version is a placeholder that says `—` and explains itself on hover.
+ * The delta slot. It is dim only when it is the `—` placeholder; a real signed change is a number the reader is
+ * meant to see, so it carries its own colour and full opacity (#670).
  */
 .arena-standing .arena-standing-delta {
   grid-area: delta;
@@ -598,6 +628,13 @@ body {
   font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   opacity: 0.45;
+}
+
+.arena-standing .arena-standing-delta.arena-delta-up,
+.arena-standing .arena-standing-delta.arena-delta-down,
+.arena-standing .arena-standing-delta.arena-delta-flat {
+  opacity: 1;
+  font-weight: 600;
 }
 
 .arena-standing .arena-standing-spark {
