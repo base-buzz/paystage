@@ -1019,3 +1019,82 @@
     flex-basis: 100%;
   }
 }
+
+/* #632: the live pipeline, shared with 402board.com. A card animates once, on arrival, and then stops being special. */
+.board-pipeline-cards {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-pipeline-card {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--border, #232733);
+  border-radius: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-pipeline-card-fresh {
+  animation: board-card-arrive 620ms ease-out 1;
+}
+
+@keyframes board-card-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+    background: color-mix(in srgb, var(--board-accent, #8a4b2a) 16%, transparent);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-pipeline-card-fresh { animation: none; }
+}
+
+.board-pipeline-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #232733);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-pipeline-counts div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.board-pipeline-counts dt {
+  color: var(--lp-faint, #7c8496);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.board-pipeline-counts dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.board-pipeline-buyer,
+.board-pipeline-count {
+  color: var(--lp-faint, #7c8496);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}

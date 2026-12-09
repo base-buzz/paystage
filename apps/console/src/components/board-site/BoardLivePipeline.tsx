@@ -13,25 +13,56 @@ import { useEffect, useRef, useState } from "react";
  */
 interface Card {
   at?: string;
+  tx?: string;
   txHash?: string;
   seller?: string;
+  sellerName?: string;
   host?: string;
+  payTo?: string;
+  buyer?: string;
+  buyerCount?: number;
+  amountUsdc?: number;
   usdc?: number;
   kind?: string;
   count?: number;
+}
+
+/** The five totals the committed snapshot already derives — the pipeline strip shows these, and no sixth. */
+interface Totals {
+  transfers: number;
+  cards: number;
+  usdc: number;
+  addresses: number;
+  buyers: number;
 }
 
 interface Payload {
   cursor: string;
   generatedAt: string;
   cards: Card[];
-  totals: { transfers: number; cards: number; usdc: number };
+  totals: Totals;
   mode: string;
 }
+
+type LiveCard = Card & { key: string; fresh: boolean };
 
 const POLL_MS = 5_000;
 /** One flash per arrival, then ordinary. 620 ms is long enough to see and short enough not to strobe. */
 const FLASH_MS = 620;
+const CARD_LIMIT = 8;
+
+/** An address is unreadable in full and a hash is longer; six and four characters are enough to tell two apart. */
+export function shortAddress(address: string): string {
+  return address.length <= 12 ? address : `${address.slice(0, 6)}…${address.slice(-4)}`;
+}
+
+function formatUsdc(value: number): string {
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function count(value: number): string {
+  return value.toLocaleString("en-US");
+}
 
 /** How old the snapshot is, in words, so the strip never implies fresher data than it has. Exported for the test. */
 export function ageLabelFor(generatedAt: string): string {
@@ -44,16 +75,43 @@ export function ageLabelFor(generatedAt: string): string {
   return hours < 48 ? `captured ${hours}h ago` : `captured ${Math.round(hours / 24)}d ago`;
 }
 
+/** Do two snapshot totals describe the same five numbers? Used to decide whether a poll changed anything worth rendering. */
+export function sameTotals(a: Totals | null, b: Totals | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.transfers === b.transfers && a.cards === b.cards && a.usdc === b.usdc && a.addresses === b.addresses && a.buyers === b.buyers;
+}
+
+/**
+ * Does this poll carry new data? **This is the "no element loops without a data change" rule, in one function.**
+ *
+ * A five-second timer must not re-render the same cards, re-animate the same flash or repaint the same totals. When the cursor returns no cards, the snapshot
+ * and its five totals are identical, and therefore the answer is `false` — the component returns before touching state. A new card, a new snapshot or a new
+ * total is a real change and returns `true`.
+ */
+export function pollChanged(
+  prev: { loaded: boolean; generatedAt: string | null; totals: Totals | null },
+  body: Pick<Payload, "cards" | "generatedAt" | "totals">,
+): boolean {
+  if (!prev.loaded) return true;
+  if (body.cards.length > 0) return true;
+  return body.generatedAt !== prev.generatedAt || !sameTotals(prev.totals, body.totals);
+}
+
 export function BoardLivePipeline({ initial }: { initial?: Payload | null }) {
-  const [cards, setCards] = useState<Array<Card & { key: string; fresh: boolean }>>([]);
-  const [totals, setTotals] = useState<Payload["totals"] | null>(initial?.totals ?? null);
+  const [cards, setCards] = useState<LiveCard[]>([]);
+  const [totals, setTotals] = useState<Totals | null>(initial?.totals ?? null);
   const [generatedAt, setGeneratedAt] = useState<string | null>(initial?.generatedAt ?? null);
-  const [state, setState] = useState<"idle" | "live" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "live" | "failed">(initial ? "live" : "idle");
   const cursor = useRef<string | null>(initial?.cursor ?? null);
+  const loaded = useRef<boolean>(initial !== null && initial !== undefined);
+  const generatedRef = useRef<string | null>(initial?.generatedAt ?? null);
+  const totalsRef = useRef<Totals | null>(initial?.totals ?? null);
 
   useEffect(() => {
     let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    let pollTimer: ReturnType<typeof setTimeout> | null = null;
+    const flashTimers = new Set<ReturnType<typeof setTimeout>>();
 
     const poll = async () => {
       try {
@@ -63,32 +121,50 @@ export function BoardLivePipeline({ initial }: { initial?: Payload | null }) {
         const body = (await res.json()) as Payload;
         if (stopped) return;
 
+        /** The cursor advances on every successful poll, but state only moves when the payload carries something new. */
         cursor.current = body.cursor;
-        setGeneratedAt(body.generatedAt);
-        setTotals(body.totals);
-        setState("live");
+        if (
+          pollChanged(
+            { loaded: loaded.current, generatedAt: generatedRef.current, totals: totalsRef.current },
+            body,
+          )
+        ) {
+          loaded.current = true;
+          generatedRef.current = body.generatedAt;
+          totalsRef.current = body.totals;
+          setGeneratedAt(body.generatedAt);
+          setTotals(body.totals);
+        }
+        /** A recovered poll is a real status change; an already-live poll is not. React bails on the same string. */
+        setState((prev) => (prev === "live" ? prev : "live"));
 
         if (body.cards.length > 0) {
-          const arriving = body.cards.slice(0, 8).map((card, index) => ({
+          const arriving = body.cards.slice(0, CARD_LIMIT).map((card, index) => ({
             ...card,
-            key: `${card.txHash ?? "card"}:${card.at ?? ""}:${index}:${body.cursor}`,
+            key: `${card.txHash ?? card.tx ?? "card"}:${card.at ?? ""}:${index}:${body.cursor}`,
             fresh: true,
           }));
-          setCards((prev) => [...arriving, ...prev].slice(0, 8));
+          setCards((prev) => [...arriving, ...prev].slice(0, CARD_LIMIT));
           /** The flash is removed after one beat: an animation that never ends is a decoration, not a signal. */
-          setTimeout(() => setCards((prev) => prev.map((card) => (card.fresh ? { ...card, fresh: false } : card))), FLASH_MS);
+          const flash = setTimeout(() => {
+            flashTimers.delete(flash);
+            setCards((prev) => prev.map((card) => (card.fresh ? { ...card, fresh: false } : card)));
+          }, FLASH_MS);
+          flashTimers.add(flash);
         }
       } catch {
         if (!stopped) setState("failed");
       } finally {
-        if (!stopped) timer = setTimeout(poll, POLL_MS);
+        if (!stopped) pollTimer = setTimeout(poll, POLL_MS);
       }
     };
 
     void poll();
     return () => {
       stopped = true;
-      if (timer) clearTimeout(timer);
+      if (pollTimer) clearTimeout(pollTimer);
+      for (const timer of flashTimers) clearTimeout(timer);
+      flashTimers.clear();
     };
   }, []);
 
@@ -99,9 +175,33 @@ export function BoardLivePipeline({ initial }: { initial?: Payload | null }) {
         <span className="board-section-sub">
           {state === "live" ? "polling every 5 s" : state === "failed" ? "the poll failed; showing the last cards" : "connecting"}
           {generatedAt ? ` · ${ageLabelFor(generatedAt)}` : ""}
-          {totals ? ` · ${totals.cards.toLocaleString("en-US")} cards in the window` : ""}
         </span>
       </div>
+
+      {totals ? (
+        <dl className="board-pipeline-counts" aria-label="Snapshot totals in the pipeline window">
+          <div>
+            <dt>transfers</dt>
+            <dd>{count(totals.transfers)}</dd>
+          </div>
+          <div>
+            <dt>cards</dt>
+            <dd>{count(totals.cards)}</dd>
+          </div>
+          <div>
+            <dt>payees</dt>
+            <dd>{count(totals.addresses)}</dd>
+          </div>
+          <div>
+            <dt>buyers</dt>
+            <dd>{count(totals.buyers)}</dd>
+          </div>
+          <div>
+            <dt>USDC</dt>
+            <dd>{formatUsdc(totals.usdc)}</dd>
+          </div>
+        </dl>
+      ) : null}
 
       {cards.length === 0 ? (
         <p className="board-section-note">
@@ -111,17 +211,22 @@ export function BoardLivePipeline({ initial }: { initial?: Payload | null }) {
         </p>
       ) : (
         <ul className="board-pipeline-cards">
-          {cards.map((card) => (
-            <li key={card.key} className={card.fresh ? "board-pipeline-card board-pipeline-card-fresh" : "board-pipeline-card"}>
-              <span className="board-pipeline-amount">
-                {typeof card.usdc === "number" ? `$${card.usdc.toFixed(2)}` : "amount unknown"}
-              </span>
-              <span className="board-pipeline-seller">{card.seller ?? card.host ?? "unattributed"}</span>
-              <span className="board-pipeline-time">
-                {card.at ? new Date(card.at).toISOString().slice(11, 19) + " UTC" : "time unknown"}
-              </span>
-            </li>
-          ))}
+          {cards.map((card) => {
+            const amount = card.amountUsdc ?? card.usdc;
+            return (
+              <li key={card.key} className={card.fresh ? "board-pipeline-card board-pipeline-card-fresh" : "board-pipeline-card"}>
+                <span className="board-pipeline-amount">{typeof amount === "number" ? formatUsdc(amount) : "amount unknown"}</span>
+                <span className="board-pipeline-seller">
+                  {card.sellerName ?? card.seller ?? card.host ?? "unattributed"}
+                  {card.buyer ? <span className="board-pipeline-buyer"> from {shortAddress(card.buyer)}</span> : null}
+                  {typeof card.count === "number" && card.count > 1 ? <span className="board-pipeline-count"> · {card.count} payments</span> : null}
+                </span>
+                <span className="board-pipeline-time">
+                  {card.at ? new Date(card.at).toISOString().slice(11, 19) + " UTC" : "time unknown"}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

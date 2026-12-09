@@ -134,6 +134,13 @@ export default async function BoardSiteHome({
         </Link>
       </nav>
 
+      {/*
+        #632: the live pipeline is above both tabs, because the board should move when reality moves on the default view
+        too — not only for a visitor who clicks the probed-sample tab. It polls the `since` cursor every 5 s and renders
+        nothing when the cursor returns nothing.
+      */}
+      <BoardLivePipeline />
+
       <SettlementsFeedLive chunkBlocks={CHUNK_BLOCKS} watchlistCount={WATCHLIST.addresses.length} methodHref="/method" />
 
       {tab === "market" ? (
@@ -159,10 +166,7 @@ export default async function BoardSiteHome({
             <SprintCard board={board} />
           </div>
 
-          {/* #632: the pipeline above the table — the last hour leads the 24-hour ranking. */}
-      <BoardLivePipeline />
-
-      <BoardTable board={board} />
+          <BoardTable board={board} />
           <Ticker board={board} />
           <Coverage board={board} />
         </>
