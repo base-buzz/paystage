@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { ArenaPurpose } from "@/components/arena/ArenaPanels";
 import {
+  ARENA_CAPTURE_DATES,
   ARENA_PURPOSE,
   CARD_COUNT_PROVENANCE,
   CARD_COUNT_UNIT,
@@ -61,11 +62,12 @@ describe("every settlement figure carries its unit and provenance", () => {
   it("names the card count as transfers over 7 days, from the Observatory snapshot", () => {
     expect(CARD_COUNT_UNIT).toBe("transfers · 7d");
     expect(CARD_COUNT_UNIT).not.toMatch(/calls/i);
-    expect(CARD_COUNT_PROVENANCE).toContain("2026-12-01");
+    // #670: the displayed count is the later capture, so the provenance date is the later one.
+    expect(CARD_COUNT_PROVENANCE).toContain(ARENA_CAPTURE_DATES.to);
     expect(CARD_COUNT_PROVENANCE).toContain("USDC transfers");
     expect(CARD_COUNT_PROVENANCE).toContain("not HTTP calls");
     expect(CARD_SPLIT_PROVENANCE).toContain("events-index");
-    expect(CARD_SPLIT_PROVENANCE).toContain("same 7 days");
+    expect(CARD_SPLIT_PROVENANCE).toContain("not the capture's window");
   });
 
   it("no longer prints a bare 'settlements · 7d'", () => {

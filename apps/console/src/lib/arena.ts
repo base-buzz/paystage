@@ -61,13 +61,19 @@ export const BOARD_QUERY_SOURCE_URL =
 export const ARENA_SOURCE_URL =
   "https://github.com/base-buzz/paystage/blob/main/apps/console/src/lib/arena.ts";
 
-/** The card count's provenance, derived from the committed capture so the date cannot drift from the snapshot. */
+/**
+ * The card count's provenance, tied to the later of the two captures the card now prints.
+ *
+ * #670 changed the displayed count from the 2026-12-01 listings snapshot to the 2026-12-06 observatory
+ * capture, so that the number and its signed change share the same pair of dates. The provenance string
+ * says so; keeping the old date here would label a newer number with an older snapshot.
+ */
 export const CARD_COUNT_PROVENANCE =
-  `Snapshot of ${MARKET_SOURCE.capturedOn}: ${MARKET_SOURCE.definition}.`;
+  `Snapshot of ${ARENA_CAPTURE.to}: ${MARKET_SOURCE.definition}.`;
 
-/** The external / self-funded split beside a card count has a different source: our events index, same 7 days. */
+/** The external / self-funded split beside a card count has a different source: our events index, not the capture. */
 export const CARD_SPLIT_PROVENANCE =
-  "The external / self-funded split is ours: events-index settlements joined to the seller's payee over the same 7 days.";
+  "The external / self-funded split is ours: events-index settlements joined to the seller's payee over our own current 7 days, not the capture's window.";
 
 /** What the ledger's count and dollar figures are read from, in the reader's words. */
 export const LEDGER_SOURCE =
