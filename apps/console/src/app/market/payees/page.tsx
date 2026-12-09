@@ -22,6 +22,7 @@ import {
   zeroAddressSentence,
 } from "@/lib/market-payees";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, payeeMarketCoverage, payeeMarketRepeatRows } from "@/lib/market-repeat-payers";
+import { TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_RANGE, TRANSFERS_INDEX_UNIT } from "@/lib/transfers-index";
 
 export const dynamic = "force-static";
 
@@ -72,9 +73,11 @@ export default function PayeeMarketPage() {
           </p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
-          <p className="text-xs uppercase tracking-wide text-ink/40">reported transfers · relative index</p>
+          <p className="text-xs uppercase tracking-wide text-ink/40">{TRANSFERS_INDEX_LABEL}</p>
           <p className="mt-1 text-3xl font-bold text-ink">{formatCount(market.totals.transfers)}</p>
-          <p className="mt-1 text-xs text-ink/55">de-duplicated per payee, 7-day observatory window</p>
+          <p className="mt-1 text-xs text-ink/55">
+            de-duplicated per payee, 7-day observatory window · {TRANSFERS_INDEX_RANGE}; {TRANSFERS_INDEX_UNIT}
+          </p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
           <p className="text-xs uppercase tracking-wide text-ink/40">reported income · relative index</p>

@@ -104,7 +104,9 @@ describe("the prospects rows are the committed catalogue", () => {
 
     const withSettlements = PROSPECTS.find((row) => (row.listing?.transfers7d ?? null) !== null);
     expect(withSettlements).toBeDefined();
-    expect(html).toContain(`${withSettlements!.listing!.transfers7d!.toLocaleString("en-US")} transfers`);
+    expect(html).toContain(
+      `${withSettlements!.listing!.transfers7d!.toLocaleString("en-US")} reported transfers · relative index`,
+    );
 
     // A host the catalogue measured but x402scan did not attribute is `unknown`, not a zero.
     const withoutDemand = PROSPECTS.find((row) => row.demand === null);

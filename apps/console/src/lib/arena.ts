@@ -19,6 +19,7 @@
  */
 import type { MarketRow, MarketView, Settlement } from "@/lib/board-model";
 import { MARKET_SOURCE } from "@/lib/listings";
+import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import ARENA_CAPTURE from "@/lib/arena-capture.generated.json";
 import { emptySplit, splitTotal, type Provenance, type Split } from "@/lib/arena-provenance";
 
@@ -47,8 +48,8 @@ export const SEASON_RULE =
 export const ARENA_PURPOSE =
   "the402pump is a live, points-only ranking of x402 API sellers by the USDC transfers they receive on Base mainnet — not by HTTP calls. You can browse every seller and settlement now, or join with a handle to earn opening points and keep the same handle and all-time rank across a reload and a season reset.";
 
-/** The unit beside every card count. The number is transfers, not calls, and not our events index. */
-export const CARD_COUNT_UNIT = "transfers · 7d";
+/** The unit beside every card count: the observatory's reported 7-day count, published as a relative index — not calls, not our events index, not settled value (R169). */
+export const CARD_COUNT_UNIT = `${TRANSFERS_INDEX_LABEL} · 7d`;
 
 /** Where the Observatory API is, so a card count can be checked at its source. */
 export const OBSERVATORY_SOURCE_URL = "https://logicnodes.io/v1/observatory/providers";

@@ -62,8 +62,9 @@ describe("the ten-second answer", () => {
 
 describe("every settlement figure carries its unit and provenance", () => {
   it("names the card count as transfers over 7 days, from the Observatory snapshot", () => {
-    expect(CARD_COUNT_UNIT).toBe("transfers · 7d");
+    expect(CARD_COUNT_UNIT).toBe("reported transfers · relative index · 7d");
     expect(CARD_COUNT_UNIT).not.toMatch(/calls/i);
+    expect(CARD_COUNT_UNIT).toMatch(/relative index/i);
     // #670: the displayed count is the later capture, so the provenance date is the later one.
     expect(CARD_COUNT_PROVENANCE).toContain(ARENA_CAPTURE_DATES.to);
     expect(CARD_COUNT_PROVENANCE).toContain("USDC transfers");

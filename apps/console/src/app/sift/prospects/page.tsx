@@ -11,6 +11,7 @@ import {
   type ProspectRow,
 } from "@/lib/sift-prospects";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { transfersIndexCount } from "@/lib/transfers-index";
 
 /**
  * `sift402.com/prospects` — the first Sift page (#668).
@@ -59,7 +60,7 @@ function demand(row: ProspectRow): string {
 
 function settlements(row: ProspectRow): string {
   if (!row.listing) return "not in the market snapshot";
-  return `${number(row.listing.transfers7d)} transfers · ${number(row.listing.payers7d)} payers · ${row.listing.income7dUsd === null ? "income unknown" : `$${row.listing.income7dUsd.toFixed(2)}`}`;
+  return `${transfersIndexCount(row.listing.transfers7d)} · ${number(row.listing.payers7d)} payers · ${row.listing.income7dUsd === null ? "income unknown" : `$${row.listing.income7dUsd.toFixed(2)}`}`;
 }
 
 function scoreCell(row: ProspectRow): string {
@@ -174,8 +175,11 @@ export default async function ProspectsPage() {
       )}
 
       <p className="lp-note">
-        A listing is a claim: the host answered an x402 challenge when the probe asked. A settlement is evidence: the observatory counted USDC
-        transfers to the payout address over its 7-day window. Neither is a verdict on whether the seller delivers.
+        A listing is a claim: the host answered an x402 challenge when the probe asked. A settlement is evidence: the
+        observatory counted USDC transfers to the payout address over its 7-day window, published here as a{" "}
+        <strong>relative index</strong> — the field is a reported count, not settled value, and an on-chain sample of the
+        top payees runs about 5.8× lower than it implies (R169, 2026-12-06). Neither is a verdict on whether the seller
+        delivers.
       </p>
     </main>
   );

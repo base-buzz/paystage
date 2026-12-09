@@ -15,6 +15,7 @@ import {
   UNVERIFIED_ELSEWHERE_BASIS,
 } from "@/lib/hit-rate-provenance";
 import { productClass } from "@/lib/product-names";
+import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import { coverageSentence as pricedCoverageSentence, pricedHosts, visitStateSentence } from "@/lib/priced-hosts";
 import {
   LISTINGS_FRESHNESS,
@@ -189,6 +190,9 @@ export default function PriceIndexPage() {
           where a single operator does not distort the total — the excluded host is shown as excluded, never silently dropped. It is not a count of calls and not a
           count of people.
         </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink/50" data-transfers-index-note>
+          {TRANSFERS_INDEX_NOTE}
+        </p>
         {/*
           #810: the series publishes attributed income, so the population it includes belongs beside it. The
           sentence is derived from the committed artefact, and names the exclusion count rather than leaving a
@@ -227,7 +231,8 @@ export default function PriceIndexPage() {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-2 text-left text-xs text-ink/50">
-              The twelve host listings with the most recorded 7-day transfers, from the same record. Every price links to the
+              The twelve host listings with the most recorded 7-day transfers, from the same record — a{" "}
+              <strong>relative index</strong>, not settled value (R169). Every price links to the
               resource path it quotes, and each was quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}.
             </caption>
             <thead>

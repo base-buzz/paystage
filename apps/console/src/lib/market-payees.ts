@@ -20,6 +20,7 @@
  *     income number appears and never lets a reader add the hosts together.
  */
 import generated from "@/lib/market-payees.generated.json";
+import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 
 /** One row of the published income ranking (#813). */
 export interface PayeeIncomeRankRow {
@@ -229,8 +230,8 @@ export function noAddressSentence(record: PayeeMarketRecord = PAYEE_MARKET): str
 export function marketTotalsSentence(record: PayeeMarketRecord = PAYEE_MARKET): string {
   return (
     `The market is a reported ${formatCount(record.totals.transfers)} de-duplicated transfers and ` +
-    `${formatUsd(record.totals.incomeUsd)} of income across ${formatCount(record.totals.payees)} payees — a relative ` +
-    `index, not settled value: an on-chain sample of the top payees runs about 5.8× lower than the field implies (R169). ` +
+    `${formatUsd(record.totals.incomeUsd)} of income across ${formatCount(record.totals.payees)} payees — ${TRANSFERS_INDEX_LABEL}, ` +
+    `not settled value: an on-chain sample of the top payees runs about 5.8× lower than the field implies (R169). ` +
     `Income is the payee's total, repeated on each of its hosts — it is not one figure per host, and it is never ` +
     `multiplied by the host count (R148). Identical (transfers7d, income7dUsd, payers7d) observations on one payee's ` +
     `hostnames are one observation (R143), not extra volume; the host count still records every hostname.`
