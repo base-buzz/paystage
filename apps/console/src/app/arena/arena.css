@@ -889,11 +889,66 @@ body {
   color: var(--arena-text-3);
 }
 
-/* #715: the join notice is a statement, not a call to action — it needs its own line, not a button. */
-.arena-social-join {
+/* #715/#718: the join block is a statement plus one handle field, using the page's existing tokens. */
+.arena-join {
   padding: 8px 12px;
   border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-social-join {
   color: var(--arena-text-2);
+}
+
+.arena-join-rule {
+  margin-top: 4px;
+  color: var(--arena-text-2);
+}
+
+.arena-join-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.arena-join-label {
+  font-size: 12px;
+  color: var(--arena-text-3);
+}
+
+.arena-join-input {
+  min-width: 140px;
+  padding: 6px 8px;
+  background: var(--arena-panel);
+  border: 1px solid var(--arena-border);
+  border-radius: 4px;
+  color: var(--arena-text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.arena-join-button {
+  padding: 6px 12px;
+  background: var(--arena-accent, #66FF99);
+  border: 1px solid var(--arena-border);
+  border-radius: 4px;
+  color: #06110a;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.arena-join-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.arena-join-status {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--arena-text-3);
 }
 
 .arena-social-tabs {

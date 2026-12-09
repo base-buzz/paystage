@@ -10,7 +10,8 @@
 --   * `arena_beacons_player_day_key` enforces one activity beacon per player per UTC day.
 -- A single INSERT either credits the points or returns 409; no read-then-write check can race.
 --
--- Stored fields: player (a player-chosen handle), day (UTC date), points, nonce, created_at.
+-- Stored fields: player (a player-chosen handle), day (UTC date), points, nonce, created_at, and — for the public
+-- opening entry added in #718 — the server's issued_at and signature. The daily beacon leaves the last two null.
 -- NOT stored: IP address, user agent, wallet address, email, request id. The handle is not any of those, and the
 -- beacon verifier refuses values shaped like a wallet, an email or an IP literal.
 
@@ -20,6 +21,8 @@ create table if not exists public.arena_beacons (
   day         date        not null,
   points      integer     not null check (points >= 0 and points <= 10000),
   nonce       text        not null,
+  issued_at   timestamptz,
+  signature   text,
   created_at  timestamptz not null default now(),
   constraint arena_beacons_player_nonce_key unique (player, nonce),
   constraint arena_beacons_player_day_key   unique (player, day)

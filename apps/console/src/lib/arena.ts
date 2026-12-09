@@ -44,7 +44,7 @@ export const SEASON_RULE =
  * `tests/arena-purpose.test.ts`, so this fixture string and the page cannot drift.
  */
 export const ARENA_PURPOSE =
-  "the402pump is a live, points-only ranking of x402 API sellers by the USDC transfers they receive on Base mainnet — not by HTTP calls. You can browse every seller and settlement now; joining to hold your own rank is not open yet.";
+  "the402pump is a live, points-only ranking of x402 API sellers by the USDC transfers they receive on Base mainnet — not by HTTP calls. You can browse every seller and settlement now, or join with a handle to earn opening points and keep the same handle and all-time rank across a reload and a season reset.";
 
 /** The unit beside every card count. The number is transfers, not calls, and not our events index. */
 export const CARD_COUNT_UNIT = "transfers · 7d";

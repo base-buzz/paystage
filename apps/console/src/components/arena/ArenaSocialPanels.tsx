@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 
+import { ArenaJoin } from "./ArenaJoin";
+
 import {
   ACHIEVEMENT_RULE,
   ARENA_BOUNTIES,
   ARENA_CLASSES,
   CROWN_CONSIDERATION,
   CROWN_RULE,
-  JOIN_NOTICE,
   LEAGUE_RULE,
   SOCIAL_RULE,
   achievementBadges,
@@ -343,10 +344,8 @@ export function ArenaSocial({
       {/* #677: the crown sits above the tabs, so the holder and the date are visible on every board. */}
       <CrownPanel crown={crown} unavailable={unavailable} />
 
-      {/* #715: the join is stated, not implied. There is no public write path, so the page says so. */}
-      <p className="arena-social-note arena-social-join" role="note" data-arena-join-notice>
-        {JOIN_NOTICE}
-      </p>
+      {/* #718: the join is a real control, and the rule is printed above the form rather than only in the route. */}
+      <ArenaJoin />
 
       <div className="arena-social-tabs" role="tablist" aria-label="Social ladders">
         {TABS.map((entry) => (

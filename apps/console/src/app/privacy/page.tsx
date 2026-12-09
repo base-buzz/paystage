@@ -156,8 +156,9 @@ export default function PrivacyPage() {
 
       <h2>the402pump activity beacon</h2>
       <p>
-        Playing the402pump sends one signed activity beacon per day, not one request per call. The row it writes
-        (<code>arena_beacons</code>) holds exactly five fields:
+        Playing the402pump sends one signed activity beacon per day, not one request per call. A public opening entry
+        is signed by the server and written to the same row shape. The row it writes (<code>arena_beacons</code>)
+        holds exactly these fields:
       </p>
       <ul>
         <li>
@@ -166,7 +167,9 @@ export default function PrivacyPage() {
         </li>
         <li><strong>day</strong> — the UTC day the points belong to</li>
         <li><strong>points</strong> — the activity points claimed for that day</li>
-        <li><strong>nonce</strong> — a random value that makes a replayed beacon a rejected duplicate</li>
+        <li><strong>nonce</strong> — a value that makes a replayed entry a rejected duplicate</li>
+        <li><strong>issued_at</strong> — the server timestamp on an opening entry</li>
+        <li><strong>signature</strong> — the server&apos;s HMAC over the opening entry, so its points cannot be forged</li>
         <li><strong>created_at</strong> — when the row was written</li>
       </ul>
       <p>

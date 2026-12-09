@@ -802,9 +802,15 @@ export const SOCIAL_RULE =
   "Points are a score, not money. A bounty pays points, and this layer names no address and moves nothing.";
 
 /**
- * #715: the join state, stated rather than implied. There is no public write path: `POST /api/arena/beacon` needs a
- * signed packet and no shipped service signs one, and `arena-roster.ts` is a committed registry with no route.
- * The page says this plainly instead of showing a form that cannot complete.
+ * #718: the join is open, and the rule is a sentence a stranger reads before typing a handle.
+ *
+ * The public entry is a server-signed opening action, not a client-signed daily beacon. It credits the stated points
+ * once per handle per season, and the handle plus all-time rank are read back from the persisted rows on every load.
+ * Keeping the rule here (rather than only in the route) is what lets the page render the same string the test asserts.
  */
-export const JOIN_NOTICE =
-  "Joining is not open yet. There is no form on this page that creates a player: points are credited only by a signed daily beacon, and the service that signs one is not shipped. You can read the ladders; you cannot enter one yet.";
+export const OPENING_ACTION_POINTS = 10;
+
+export const OPENING_RULE =
+  "An opening entry earns 10 points once per handle per season, and the same handle and all-time rank persist across a reload and a season reset.";
+
+export const JOIN_NOTICE = "Joining is open. Type a handle — no account or email is required.";

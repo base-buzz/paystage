@@ -25,6 +25,15 @@ export type InsertBeaconResult =
   | { ok: true }
   | { ok: false; reason: "replayed" | "not_configured" | "unavailable" };
 
+/**
+ * #718: a server-signed opening entry carries two extra fields the client-signed beacon never has. They are optional
+ * so the existing daily-beacon path is unchanged, and the SQL columns are nullable for the same reason.
+ */
+export interface StoredBeacon extends BeaconPayload {
+  issuedAt?: string;
+  signature?: string;
+}
+
 interface SupabaseConfig {
   url: string;
   key: string;
@@ -44,7 +53,7 @@ function config(): SupabaseConfig | null {
  * A 409 is the replay signal — both `(player, nonce)` and `(player, day)` raise the same conflict class, and either
  * one means this packet must not credit points twice.
  */
-export async function insertBeacon(payload: BeaconPayload): Promise<InsertBeaconResult> {
+export async function insertBeacon(payload: StoredBeacon): Promise<InsertBeaconResult> {
   const cfg = config();
   if (!cfg) return { ok: false, reason: "not_configured" };
 
@@ -62,6 +71,8 @@ export async function insertBeacon(payload: BeaconPayload): Promise<InsertBeacon
         day: payload.day,
         points: payload.points,
         nonce: payload.nonce,
+        ...(payload.issuedAt ? { issued_at: payload.issuedAt } : {}),
+        ...(payload.signature ? { signature: payload.signature } : {}),
       }),
       cache: "no-store",
     });
