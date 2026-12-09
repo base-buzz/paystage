@@ -730,3 +730,83 @@ html {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+/* #635: the Arena's block heartbeat. The number is the whole surface; no loop, no pulse timer, no fake increment. */
+.board-heartbeat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--board-border, #2e3137);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-heartbeat-label {
+  color: var(--board-muted, #8b919c);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.board-heartbeat-number {
+  color: var(--lp-text, #eceef4);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.board-heartbeat-heads,
+.board-heartbeat-time {
+  color: var(--board-muted, #8b919c);
+  font-size: 12px;
+}
+
+.board-heartbeat-note {
+  margin: 0;
+}
+
+[data-heartbeat-status="failed"] .board-heartbeat-number {
+  color: var(--lp-amber, #f5b544);
+}
+
+[data-heartbeat-transport="poll"] .board-heartbeat-number {
+  color: var(--lp-mint, #6ee7b7);
+}
+
+/* #635: the quiet replay. Same card vocabulary as the pipeline, plus the mandatory date label; no arrival flash. */
+.board-replay-note {
+  margin: 0 0 10px;
+  max-width: 78ch;
+  color: var(--board-muted, #8b919c);
+  font-size: 13px;
+}
+
+.board-replay-card {
+  grid-template-columns: auto 90px minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+
+.board-replay-label {
+  padding: 1px 6px;
+  border: 1px solid var(--lp-amber, #f5b544);
+  border-radius: 4px;
+  color: var(--lp-amber, #f5b544);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.board-replay-tx {
+  color: var(--board-muted, #8b919c);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-replay-tx:hover {
+  color: var(--lp-text, #eceef4);
+}

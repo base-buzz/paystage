@@ -16,6 +16,8 @@ import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
+import { BoardArena } from "@/components/board-site/BoardArena";
+import { latestSettlementAt, selectReplay } from "@/lib/board-arena";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
 import { marketCounts, marketTabLabel } from "@/lib/listings";
 
@@ -66,7 +68,7 @@ export default async function BoardSiteHome({
    */
   const read = await readBoard();
   const params = await searchParams;
-  const tab = params.tab === "probe" ? "probe" : "market";
+  const tab = params.tab === "probe" ? "probe" : params.tab === "arena" ? "arena" : "market";
   /** The second order (#609): networks accepted. A query parameter, so the default ranking stays the one a link shows by default. */
   const order = params.sort === "networks" ? "networks" : "settlements";
 
@@ -133,14 +135,24 @@ export default async function BoardSiteHome({
         >
           {probeTabLabel(board.coverage.probedSellers)}
         </Link>
+        {/*
+          #635: the Arena is a second ledger, never a second ranking. It renders only on its own tab, so the Market tab
+          keeps exactly the markup and numbers it had before this row.
+        */}
+        <Link className={tab === "arena" ? "board-tab board-tab-active" : "board-tab"} href="/?tab=arena">
+          Arena
+        </Link>
       </nav>
 
       {/*
-        #632: the live pipeline is above both tabs, because the board should move when reality moves on the default view
+        #632: the live pipeline is above both board tabs, because the board should move when reality moves on the default view
         too — not only for a visitor who clicks the probed-sample tab. It polls the `since` cursor every 5 s and renders
         nothing when the cursor returns nothing.
+
+        #635: the Arena tab renders its own copy inside `BoardArena`, because the quiet-replay rule needs the arrival
+        time from that same component. The Market tab is untouched: it still gets exactly one <BoardLivePipeline />.
       */}
-      <BoardLivePipeline />
+      {tab === "arena" ? null : <BoardLivePipeline />}
 
       {/*
         #633: Season 1 is a property-level race, so it sits above both tabs rather than inside the probe tab —
@@ -149,7 +161,9 @@ export default async function BoardSiteHome({
       */}
       <SeasonCard board={board} />
 
-      <SettlementsFeedLive chunkBlocks={CHUNK_BLOCKS} watchlistCount={WATCHLIST.addresses.length} methodHref="/method" />
+      {tab === "arena" ? null : (
+        <SettlementsFeedLive chunkBlocks={CHUNK_BLOCKS} watchlistCount={WATCHLIST.addresses.length} methodHref="/method" />
+      )}
 
       {tab === "market" ? (
         <>
@@ -159,6 +173,8 @@ export default async function BoardSiteHome({
           <MarketTable market={market} order={order} />
           <MarketCoverage market={market} />
         </>
+      ) : tab === "arena" ? (
+        <BoardArena lastSettlementAt={latestSettlementAt(read.settlements)} replay={selectReplay(read.settlements, board.now)} />
       ) : (
         <>
           <p className="board-summary board-scope">

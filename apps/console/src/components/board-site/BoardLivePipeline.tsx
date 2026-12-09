@@ -98,7 +98,7 @@ export function pollChanged(
   return body.generatedAt !== prev.generatedAt || !sameTotals(prev.totals, body.totals);
 }
 
-export function BoardLivePipeline({ initial }: { initial?: Payload | null }) {
+export function BoardLivePipeline({ initial, onArrival }: { initial?: Payload | null; onArrival?: (at: number) => void }) {
   const [cards, setCards] = useState<LiveCard[]>([]);
   const [totals, setTotals] = useState<Totals | null>(initial?.totals ?? null);
   const [generatedAt, setGeneratedAt] = useState<string | null>(initial?.generatedAt ?? null);
@@ -107,6 +107,13 @@ export function BoardLivePipeline({ initial }: { initial?: Payload | null }) {
   const loaded = useRef<boolean>(initial !== null && initial !== undefined);
   const generatedRef = useRef<string | null>(initial?.generatedAt ?? null);
   const totalsRef = useRef<Totals | null>(initial?.totals ?? null);
+  /**
+   * #635: the Arena needs to know *when a card actually arrived* to run its ten-minute quiet rule. This is a callback
+   * about the existing arrival path, not a second animation path — the flash below is still the only one, and a caller
+   * that omits this prop (the Market tab) sees exactly the component it saw before.
+   */
+  const onArrivalRef = useRef(onArrival);
+  onArrivalRef.current = onArrival;
 
   useEffect(() => {
     let stopped = false;
@@ -145,6 +152,15 @@ export function BoardLivePipeline({ initial }: { initial?: Payload | null }) {
             fresh: true,
           }));
           setCards((prev) => [...arriving, ...prev].slice(0, CARD_LIMIT));
+          /**
+           * The Arena's quiet clock runs on the **settlement's own time**, not the poll's: a snapshot card captured three
+           * days ago must not reset a ten-minute rule just because the page fetched it now. When a card carries no
+           * readable time, the poll time is the honest fallback.
+           */
+          const cardTimes = arriving
+            .map((card) => (card.at ? Date.parse(card.at) : Number.NaN))
+            .filter((at) => Number.isFinite(at));
+          onArrivalRef.current?.(cardTimes.length > 0 ? Math.max(...cardTimes) : Date.now());
           /** The flash is removed after one beat: an animation that never ends is a decoration, not a signal. */
           const flash = setTimeout(() => {
             flashTimers.delete(flash);
