@@ -149,7 +149,7 @@ export const LISTS = {
     "enforcedNumerator": 230,
     "collectedOnly": 0,
     "catalogueSnapshot": "2026-12-05.json",
-    "catalogueMeasuredAt": "2026-12-05T23:15:42.203Z",
+    "catalogueMeasuredAt": "2026-12-05T23:18:44.027Z",
     "catalogueSource": "https://facilitator.payai.network/discovery/resources",
     "catalogueRows": 29085,
     "catalogueTotalAdvertised": 20248
