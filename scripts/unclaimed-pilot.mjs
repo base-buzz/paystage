@@ -856,6 +856,12 @@ export function summarise(states, cdpReady) {
   const answeredRequests = answeredStates.map((s) => s.requestsPerAnswer).filter(Number.isFinite);
   const medianSeconds = median(answeredSeconds);
   const medianRequests = median(answeredRequests);
+  // The one answer may be the owner-level file control, which is not a search cost. Keep the
+  // search-only number separate and undefined when no search portal answered.
+  const searchStates = states.filter((s) => s.strategy === "search-page");
+  const searchAnsweredStates = searchStates.filter((s) => s.answered);
+  const searchMedianSeconds = median(searchAnsweredStates.map((s) => s.secondsPerAnswer));
+  const searchMedianRequests = median(searchAnsweredStates.map((s) => s.requestsPerAnswer));
 
   const modeCounts = {};
   for (const s of states) {
@@ -884,6 +890,10 @@ export function summarise(states, cdpReady) {
     failureModes: modeCounts,
     medianSecondsPerAnsweredName: medianSeconds,
     medianRequestsPerAnsweredName: medianRequests,
+    searchStatesAttempted: searchStates.length,
+    searchStatesAnswered: searchAnsweredStates.length,
+    searchMedianSecondsPerAnsweredName: searchMedianSeconds,
+    searchMedianRequestsPerAnsweredName: searchMedianRequests,
     checks,
     verdict: go ? "go" : "no-go",
     cdpAvailable: cdpReady,
@@ -910,14 +920,14 @@ function toMarkdown(payload) {
   lines.push("");
   lines.push(`## The twelve states`);
   lines.push("");
-  lines.push(`| state | URL | HTTP | seconds | requests | answered | failure mode |`);
-  lines.push(`|---|---|---:|---:|---:|---|---|`);
+  lines.push(`| state | URL | HTTP | seconds | requests | answered | failure mode | failure rate |`);
+  lines.push(`|---|---|---:|---:|---:|---|---|---:|`);
   for (const st of payload.states) {
     const secs = st.answered ? fmt(st.secondsPerAnswer) : st.attempts.map((a) => fmt(a.seconds)).join(" / ");
     const reqs = st.answered ? String(st.requestsPerAnswer) : st.attempts.map((a) => a.requests).join(" / ");
     const status = st.httpStatus.length ? st.httpStatus.join(" / ") : "—";
     lines.push(
-      `| ${st.id} — ${st.state} | ${st.url} | ${status} | ${secs} | ${reqs} | ${st.answered ? (st.result?.match === false ? "yes (no hit)" : "yes") : "no"} | ${st.failureMode ?? "—"} |`,
+      `| ${st.id} — ${st.state} | ${st.url} | ${status} | ${secs} | ${reqs} | ${st.answered ? (st.result?.match === false ? "yes (no hit)" : "yes") : "no"} | ${st.failureMode ?? "—"} | ${st.failures}/${st.attemptsCount} |`,
     );
   }
   lines.push("");
@@ -925,12 +935,21 @@ function toMarkdown(payload) {
   lines.push("");
   lines.push(`- **Attempted:** ${s.attempted} of 12 states.`);
   lines.push(`- **Answered:** ${s.answered} of 12 (${fmt((s.answeredRate || 0) * 100, 1)}%).`);
-  lines.push(`- **Seconds per answered name:** median **${fmt(s.medianSecondsPerAnsweredName)}s** across answered states.`);
-  lines.push(`- **Requests per answered name:** median **${fmt(s.medianRequestsPerAnsweredName)}** first-party requests across answered states.`);
+  lines.push(`- **Answered search portals:** ${s.searchStatesAnswered} of ${s.searchStatesAttempted}.`);
+  lines.push(
+    `- **Seconds per answered name (search portals):** ${s.searchMedianSecondsPerAnsweredName == null ? "**undefined** — no search portal answered" : `median **${fmt(s.searchMedianSecondsPerAnsweredName)}s**`}.`,
+  );
+  lines.push(
+    `- **Requests per answered name (search portals):** ${s.searchMedianRequestsPerAnsweredName == null ? "**undefined** — no search portal answered" : `median **${fmt(s.searchMedianRequestsPerAnsweredName)}**`}.`,
+  );
+  lines.push(`- **Seconds per answered name (all answers, including the file control):** median **${fmt(s.medianSecondsPerAnsweredName)}s**.`);
+  lines.push(`- **Requests per answered name (all answers, including the file control):** median **${fmt(s.medianRequestsPerAnsweredName)}**.`);
   lines.push(`- **Failure rate overall:** ${fmt((s.failureRateOverall || 0) * 100, 1)}% (${s.failed}/${s.attempted}).`);
   lines.push(`- **Failure modes:** ${Object.entries(s.failureModes).map(([k, v]) => `\`${k}\` ${v}`).join(" · ") || "none"}.`);
   lines.push("");
   lines.push(`Per-state failure rate = failed attempts / attempts in the documented ladder. A CAPTCHA is never retried, so its denominator is the plain-fetch attempt plus the one browser attempt that observed the challenge.`);
+  lines.push("");
+  lines.push(`**Read the seconds column carefully.** The only answered name was **Wisconsin's owner-level workbook**, a 66 MB whole-file download. Its ${fmt(s.medianSecondsPerAnsweredName)}s is a file read, not a per-name search cost, so it is a control and is not evidence that a search portal can answer in that time. The search-portal median is undefined because the other eleven states produced no answer. The five JavaScript shells were not left at \`js-required\`: each was escalated once to a real Chromium, which is how the **CAPTCHA** blocker was observed rather than assumed.`);
   lines.push("");
   lines.push(`## Verdict`);
   lines.push("");
@@ -1009,6 +1028,7 @@ export function validate(payload) {
 async function main() {
   const args = process.argv.slice(2);
   const checkMode = args.includes("--check");
+  const renderOnly = args.includes("--render");
   const refresh = args.includes("--refresh");
   const onlyArg = args.indexOf("--only");
   const only = onlyArg >= 0 ? new Set(String(args[onlyArg + 1] || "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean)) : null;
@@ -1025,8 +1045,24 @@ async function main() {
     return;
   }
 
+  if (renderOnly) {
+    // Recompute the summary and the markdown from the measured attempts without touching the web.
+    const payload = JSON.parse(readFileSync(OUT_JSON, "utf8"));
+    payload.summary = summarise(payload.states, payload.summary?.cdpAvailable ?? false);
+    const failures = validate(payload);
+    if (failures.length) {
+      console.error("unclaimed-pilot: render would write an inconsistent artifact");
+      for (const f of failures) console.error(`  - ${f}`);
+      process.exit(1);
+    }
+    writeFileSync(OUT_JSON, JSON.stringify(payload, null, 2) + "\n");
+    writeFileSync(OUT_MD, toMarkdown(payload) + "\n");
+    console.log(`rendered ${OUT_JSON} and ${OUT_MD} (no network)`);
+    return;
+  }
+
   if (!refresh) {
-    console.log("usage: node scripts/unclaimed-pilot.mjs --refresh [--only WI,TX] | --check");
+    console.log("usage: node scripts/unclaimed-pilot.mjs --refresh [--only WI,TX] | --render | --check");
     process.exit(2);
   }
 
