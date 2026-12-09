@@ -207,6 +207,9 @@ export function deriveIncomeValidity({
 
   const excludedUsd = excluded.reduce((sum, row) => sum + row.income7dUsd, 0);
   const countedUsd = payable.reduce((sum, row) => sum + row.income7dUsd, 0);
+  /** The same exclusion, expressed on the transfer side, so a reader can see it is not only the dollar total that moved. */
+  const transfersNaive = [...excluded, ...payable].reduce((sum, row) => sum + row.transfers7d, 0);
+  const excludedTransfers = excluded.reduce((sum, row) => sum + row.transfers7d, 0);
   if (naiveUsd <= 0) throw new Error("income-validity: the capture has no income");
 
   /**
@@ -277,6 +280,9 @@ export function deriveIncomeValidity({
     excludedUsd: round2(excludedUsd),
     countedUsd: round2(countedUsd),
     naiveUsd: round2(naiveUsd),
+    excludedTransfers,
+    countedTransfers: transfersNaive - excludedTransfers,
+    naiveTransfers: transfersNaive,
     excluded: excludedNamed,
     ceiling: {
       quantile,

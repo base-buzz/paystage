@@ -58,6 +58,9 @@
       "excludedUsd": 1230373514.03,
       "countedUsd": 586811,
       "naiveUsd": 1230960325.03,
+      "excludedTransfers": 41562,
+      "countedTransfers": 4069425,
+      "naiveTransfers": 4110987,
       "excluded": [
         {
           "host": "api.cleave.fi",
@@ -380,7 +383,7 @@
       "income": "per payout address; shared addresses excluded from the count"
     }
   },
-  "generatedAt": "2026-12-09T06:42:36.994Z",
+  "generatedAt": "2026-12-09T06:43:29.132Z",
   "history": [
     {
       "at": "2026-11-30",
