@@ -1,0 +1,568 @@
+{
+  "schemaVersion": 1,
+  "row": 694,
+  "topic": "twelve-state unclaimed-property query fan-out pilot",
+  "readAt": "2026-12-09",
+  "generatedAt": "2026-12-09T09:40:32.633Z",
+  "name": {
+    "first": "JOHN",
+    "last": "SMITH",
+    "label": "SMITH, JOHN"
+  },
+  "threshold": {
+    "statedAt": "2026-12-09T09:30:00Z",
+    "minAnsweredStates": 8,
+    "maxMedianSeconds": 30,
+    "maxMedianRequests": 8,
+    "text": "GO if at least 8 of the 12 states return a result for one name end to end, the median answered-name cost is at most 30 seconds and at most 8 first-party requests, and no answered state required a CAPTCHA or bot-control solve. Otherwise NO-GO."
+  },
+  "method": "One fixed probe name per state. Plain HTTP first; a JavaScript shell is escalated once to a real Chromium over CDP to record the actual blocker. No CAPTCHA is clicked, solved, token-minted or bypassed; no bot-control check is spoofed. Requests are first-party requests made by the attempt; third-party analytics/fonts are excluded from the request count and bot-control requests are counted separately.",
+  "states": [
+    {
+      "id": "WI",
+      "state": "Wisconsin",
+      "url": "https://www.revenue.wi.gov/Documents/HeirFinderCD.xlsx",
+      "searchUrl": "https://www.revenue.wi.gov/Pages/UnclaimedProperty/Home.aspx",
+      "strategy": "owner-level-file",
+      "note": "positive control: the state's published HeirFinderCD.xlsx, one plain GET",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 200,
+          "seconds": 233.4,
+          "requests": 1,
+          "bytes": 66193276,
+          "answered": true,
+          "failureMode": null,
+          "note": "owner-level workbook parsed: 36 zip entries, 774235 sheet rows, 760214 shared strings",
+          "result": {
+            "match": true,
+            "rowsMatched": 54,
+            "example": "SMITH | JOHN | F | 2207 WELLS ST | MILWAUKEE | WI"
+          }
+        }
+      ],
+      "attemptsCount": 1,
+      "failures": 0,
+      "failureRate": 0,
+      "answered": true,
+      "failureMode": null,
+      "httpStatus": [
+        200
+      ],
+      "secondsPerAnswer": 233.4,
+      "requestsPerAnswer": 1,
+      "result": {
+        "match": true,
+        "rowsMatched": 54,
+        "example": "SMITH | JOHN | F | 2207 WELLS ST | MILWAUKEE | WI"
+      }
+    },
+    {
+      "id": "TX",
+      "state": "Texas",
+      "url": "https://www.claimittexas.gov/app/claim-search",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "Tyler/Angular SPA; search API is POST SWS/properties behind Cloudflare Turnstile",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 200,
+          "seconds": 0.67,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "js-required",
+          "note": "JavaScript shell: no search field or result in the served HTML"
+        },
+        {
+          "attempt": 2,
+          "method": "chromium-cdp",
+          "status": 200,
+          "seconds": 7.19,
+          "requests": 19,
+          "botControlRequests": 4,
+          "answered": false,
+          "failureMode": "captcha",
+          "note": "bot-control challenge after search (challenge text in page)",
+          "result": null
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "captcha",
+      "httpStatus": [
+        200
+      ],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    },
+    {
+      "id": "MO",
+      "state": "Missouri",
+      "url": "https://treasurer.mo.gov/UnclaimedProperty/en/Property/SearchIndex",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "server-rendered search form, gated by a reCAPTCHA checkbox",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 200,
+          "seconds": 0.77,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "captcha",
+          "note": "CAPTCHA/bot-control marker on the page: recaptcha, check the recaptcha"
+        },
+        {
+          "attempt": 2,
+          "method": "plain-get",
+          "status": 200,
+          "seconds": 0.2,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "captcha",
+          "note": "CAPTCHA/bot-control marker on the page: recaptcha, check the recaptcha"
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "captcha",
+      "httpStatus": [
+        200
+      ],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    },
+    {
+      "id": "CA",
+      "state": "California",
+      "url": "https://www.sco.ca.gov/upd_msg.html",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "HTTP 403 to a plain fetch (guard, per #686)",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 403,
+          "seconds": 0.2,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "403",
+          "note": "HTTP 403 is a guard; not retried as a bypass"
+        },
+        {
+          "attempt": 2,
+          "method": "plain-get",
+          "status": 403,
+          "seconds": 0.06,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "403",
+          "note": "HTTP 403 is a guard; not retried as a bypass"
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "403",
+      "httpStatus": [
+        403
+      ],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    },
+    {
+      "id": "NY",
+      "state": "New York",
+      "url": "https://www.osc.state.ny.us/unclaimed-funds",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "HTTP 403 to a plain fetch (guard, per #686)",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 403,
+          "seconds": 1.84,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "403",
+          "note": "HTTP 403 is a guard; not retried as a bypass"
+        },
+        {
+          "attempt": 2,
+          "method": "plain-get",
+          "status": 403,
+          "seconds": 0.78,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "403",
+          "note": "HTTP 403 is a guard; not retried as a bypass"
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "403",
+      "httpStatus": [
+        403
+      ],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    },
+    {
+      "id": "KS",
+      "state": "Kansas",
+      "url": "https://www.missingmoney.com/Main/State.aspx?State=KS",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "the state routes search to MissingMoney.com, which answers 403 behind Cloudflare",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 403,
+          "seconds": 0.71,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "403",
+          "note": "HTTP 403 is a guard; not retried as a bypass"
+        },
+        {
+          "attempt": 2,
+          "method": "plain-get",
+          "status": 403,
+          "seconds": 0.28,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "403",
+          "note": "HTTP 403 is a guard; not retried as a bypass"
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "403",
+      "httpStatus": [
+        403
+      ],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    },
+    {
+      "id": "FL",
+      "state": "Florida",
+      "url": "https://portal.claimyourcashfl.gov/ClaimSearch",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "custom ClaimSearch page with Google reCAPTCHA",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 200,
+          "seconds": 1.03,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "captcha",
+          "note": "CAPTCHA/bot-control marker on the page: recaptcha"
+        },
+        {
+          "attempt": 2,
+          "method": "plain-get",
+          "status": 200,
+          "seconds": 0.21,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "captcha",
+          "note": "CAPTCHA/bot-control marker on the page: recaptcha"
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "captcha",
+      "httpStatus": [
+        200
+      ],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    },
+    {
+      "id": "OR",
+      "state": "Oregon",
+      "url": "https://unclaimed.oregon.gov/app/claim-search",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "Tyler/Angular SPA with Cloudflare Turnstile",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 200,
+          "seconds": 0.59,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "js-required",
+          "note": "JavaScript shell: no search field or result in the served HTML"
+        },
+        {
+          "attempt": 2,
+          "method": "chromium-cdp",
+          "status": 200,
+          "seconds": 9,
+          "requests": 19,
+          "botControlRequests": 4,
+          "answered": false,
+          "failureMode": "captcha",
+          "note": "bot-control challenge after search (challenge text in page)",
+          "result": null
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "captcha",
+      "httpStatus": [
+        200
+      ],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    },
+    {
+      "id": "AL",
+      "state": "Alabama",
+      "url": "https://unclaimed.alabama.gov/app/claim-search",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "Tyler/Angular SPA with Cloudflare Turnstile",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 200,
+          "seconds": 0.57,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "js-required",
+          "note": "JavaScript shell: no search field or result in the served HTML"
+        },
+        {
+          "attempt": 2,
+          "method": "chromium-cdp",
+          "status": 200,
+          "seconds": 5.92,
+          "requests": 16,
+          "botControlRequests": 7,
+          "answered": false,
+          "failureMode": "captcha",
+          "note": "bot-control challenge after search (challenge text in page)",
+          "result": null
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "captcha",
+      "httpStatus": [
+        200
+      ],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    },
+    {
+      "id": "OH",
+      "state": "Ohio",
+      "url": "https://unclaimedfunds.ohio.gov/app/claim-search",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "Tyler/Angular SPA with Cloudflare Turnstile",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 200,
+          "seconds": 0.76,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "js-required",
+          "note": "JavaScript shell: no search field or result in the served HTML"
+        },
+        {
+          "attempt": 2,
+          "method": "chromium-cdp",
+          "status": 200,
+          "seconds": 7.88,
+          "requests": 19,
+          "botControlRequests": 4,
+          "answered": false,
+          "failureMode": "captcha",
+          "note": "bot-control challenge after search (challenge text in page)",
+          "result": null
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "captcha",
+      "httpStatus": [
+        200
+      ],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    },
+    {
+      "id": "PA",
+      "state": "Pennsylvania",
+      "url": "https://www.searchandclaimpa.gov/app/claim-search",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "Tyler/Angular SPA with Cloudflare Turnstile",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": 200,
+          "seconds": 0.52,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "js-required",
+          "note": "JavaScript shell: no search field or result in the served HTML"
+        },
+        {
+          "attempt": 2,
+          "method": "chromium-cdp",
+          "status": 200,
+          "seconds": 8.16,
+          "requests": 20,
+          "botControlRequests": 4,
+          "answered": false,
+          "failureMode": "captcha",
+          "note": "bot-control challenge after search (challenge text in page)",
+          "result": null
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "captcha",
+      "httpStatus": [
+        200
+      ],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    },
+    {
+      "id": "HI",
+      "state": "Hawaii",
+      "url": "https://unclaimedproperty.ehawaii.gov/lilo/property-search.html",
+      "searchUrl": null,
+      "strategy": "search-page",
+      "note": "no HTTP response from this container (TLS/connection failure)",
+      "attempts": [
+        {
+          "attempt": 1,
+          "method": "plain-get",
+          "status": null,
+          "seconds": 4.44,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "timeout",
+          "note": "fetch failed"
+        },
+        {
+          "attempt": 2,
+          "method": "plain-get",
+          "status": null,
+          "seconds": 3.68,
+          "requests": 1,
+          "answered": false,
+          "failureMode": "timeout",
+          "note": "fetch failed"
+        }
+      ],
+      "attemptsCount": 2,
+      "failures": 2,
+      "failureRate": 1,
+      "answered": false,
+      "failureMode": "timeout",
+      "httpStatus": [],
+      "secondsPerAnswer": null,
+      "requestsPerAnswer": null,
+      "result": null
+    }
+  ],
+  "summary": {
+    "attempted": 12,
+    "answered": 1,
+    "answeredRate": 0.083,
+    "failed": 11,
+    "failureRateOverall": 0.917,
+    "failureModes": {
+      "403": 3,
+      "captcha": 7,
+      "timeout": 1
+    },
+    "medianSecondsPerAnsweredName": 233.4,
+    "medianRequestsPerAnsweredName": 1,
+    "searchStatesAttempted": 11,
+    "searchStatesAnswered": 0,
+    "searchMedianSecondsPerAnsweredName": null,
+    "searchMedianRequestsPerAnsweredName": null,
+    "checks": [
+      {
+        "key": "answered-states",
+        "required": ">= 8",
+        "actual": 1,
+        "pass": false
+      },
+      {
+        "key": "median-seconds",
+        "required": "<= 30s",
+        "actual": 233.4,
+        "pass": false
+      },
+      {
+        "key": "median-requests",
+        "required": "<= 8",
+        "actual": 1,
+        "pass": true
+      },
+      {
+        "key": "no-captcha-solve",
+        "required": "no answered state required a CAPTCHA/bot-control solve",
+        "actual": "none",
+        "pass": true
+      }
+    ],
+    "verdict": "no-go",
+    "cdpAvailable": true
+  }
+}
