@@ -147,7 +147,7 @@ describe("the ranking filter", () => {
     const html = renderToStaticMarkup(createElement(MarketTable, { market: view }));
     expect(html).not.toContain("facilitator-wallet.example");
     expect(html).toContain("ordinary.example");
-    expect(html).toContain("1 seller kept out of the ranking as a facilitator settlement address");
+    expect(html).toContain("1 host listing kept out of the ranking as a facilitator settlement address");
     expect(html).toContain("Reported ·");
     expect(html).toContain("Organic ·");
   });

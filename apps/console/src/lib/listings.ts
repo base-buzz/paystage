@@ -145,4 +145,4 @@ export function marketTabLabel(snapshot: ListingsSnapshot = MARKET): string {
 }
 
 export const MARKET_NOTE =
-  "These are market sellers, not the hosts we probed. A settlement here is a USDC transfer to the seller's payout address in the x402 Observatory's 7-day window — the observatory's count, multi-chain (all networks) with no per-chain split, not our Base-mainnet index and not an HTTP call. The networks column is what a seller advertises, not the chain the transfers landed on.";
+  "These are market host listings, not the hosts we probed and not a seller count. A settlement here is a USDC transfer to the payee's payout address in the x402 Observatory's 7-day window — the observatory's count, multi-chain (all networks) with no per-chain split, not our Base-mainnet index and not an HTTP call. The networks column is what a host advertises, not the chain the transfers landed on.";

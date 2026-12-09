@@ -168,7 +168,7 @@ describe("the last hour is answerable in three seconds (#605)", () => {
       },
     };
     const html = renderToStaticMarkup(LastHourStrip({ market: market as never }));
-    expect(html).toContain("1 seller settled in the last hour");
+    expect(html).toContain("1 host settled in the last hour");
     expect(html).toContain("seller.example");
     expect(html).toContain("11:42 UTC");
   });

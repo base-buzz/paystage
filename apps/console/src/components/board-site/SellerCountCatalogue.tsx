@@ -1,0 +1,78 @@
+import {
+  HOST_VS_PAYEE_CLARIFICATION,
+  PAYEE_CAPTURE_DATE,
+  PAYEE_CATALOGUE_CAPTION,
+  PAYEE_MAP,
+  formatCount,
+  sellerCountDiscrepancySentence,
+  sellerCountSentence,
+  shortPayee,
+  topPayeeCatalogue,
+} from "@/lib/payee-map";
+
+/**
+ * The market's seller count, published as distinct payees (#906).
+ *
+ * The count and its sample/date come from `payee-map.ts`; the catalogue names the largest payees by
+ * distinct host count as **one row per payee**, so a payee with 69 hosts is not read as 69 sellers.
+ */
+export function SellerCountCatalogue() {
+  const rows = topPayeeCatalogue();
+  return (
+    <section className="board-section" aria-labelledby="seller-count-heading" data-seller-count>
+      <div className="board-section-head">
+        <h2 id="seller-count-heading">The market&apos;s seller count</h2>
+        <span className="board-section-sub">
+          distinct payees · capture {PAYEE_CAPTURE_DATE} · {formatCount(PAYEE_MAP.sampleItems)} items
+        </span>
+      </div>
+
+      <p className="board-summary" data-seller-count-sentence>
+        {sellerCountSentence()}
+      </p>
+      <p className="board-note" data-seller-count-discrepancy>
+        {sellerCountDiscrepancySentence()}
+      </p>
+      <p className="board-note" data-host-vs-payee-clarification>
+        {HOST_VS_PAYEE_CLARIFICATION}
+      </p>
+
+      <div className="board-table-wrap">
+        <table className="board-table" data-payee-catalogue>
+          <caption className="pb-3 text-left text-xs text-ink/50">{PAYEE_CATALOGUE_CAPTION}</caption>
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Payee</th>
+              <th
+                scope="col"
+                title="How many distinct hosts in the capture advertise this payee. The payee is one catalogue; this is its size."
+              >
+                Distinct hosts
+              </th>
+              <th scope="col" title="Items in the capture that name this payee. Accepts are not sellers and are shown only as context.">
+                Items
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={row.payee}>
+                <td className="board-rank">{index + 1}</td>
+                <td>
+                  <span className="board-seller" title={row.payee}>
+                    {shortPayee(row.payee)}
+                  </span>
+                </td>
+                <td>
+                  <strong>{formatCount(row.hosts)}</strong>
+                </td>
+                <td className="board-dim">{formatCount(row.accepts)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

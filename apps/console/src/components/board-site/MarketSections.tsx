@@ -48,7 +48,7 @@ export function LastHourStrip({ market }: { market: MarketView }) {
       <div className="board-last-hour board-last-hour-quiet">
         <strong>Nothing settled in the last hour</strong>
         <span>
-          — in the settlements we can attribute, checked {new Date(market.now).toISOString().replace("T", " ").slice(0, 16)} UTC. Sellers we cannot attribute
+          — in the settlements we can attribute, checked {new Date(market.now).toISOString().replace("T", " ").slice(0, 16)} UTC. Hosts we cannot attribute
           are not counted here, and that is a gap in our join, not a quiet market.
         </span>
       </div>
@@ -57,7 +57,7 @@ export function LastHourStrip({ market }: { market: MarketView }) {
   return (
     <div className="board-last-hour">
       <strong>
-        {settledLastHour} seller{settledLastHour === 1 ? "" : "s"} settled in the last hour
+        {settledLastHour} host{settledLastHour === 1 ? "" : "s"} settled in the last hour
       </strong>
       <span>
         {hot.map((seller) => (
@@ -84,7 +84,7 @@ export function RaceStrip({ market }: { market: MarketView }) {
       <div className="board-race board-race-quiet">
         <strong>No leader</strong>
         <span>
-          — nobody we can attribute has settled in the last hour, checked {new Date(market.now).toISOString().replace("T", " ").slice(0, 16)} UTC. A seller whose payee
+          — nobody we can attribute has settled in the last hour, checked {new Date(market.now).toISOString().replace("T", " ").slice(0, 16)} UTC. A host whose payee
           we never recorded cannot take the lead here, which is a gap in our join rather than a quiet market.
         </span>
       </div>
@@ -118,7 +118,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
   return (
     <section className="board-section" aria-labelledby="market-heading">
       <div className="board-section-head">
-        <h2 id="market-heading">Market sellers</h2>
+        <h2 id="market-heading">Market host listings</h2>
         {market.summary.operatorSummary ? (
           <span className="board-section-sub" style={{ display: "block" }}>
             <strong>{market.summary.operatorSummary.hostnames.toLocaleString("en-US")} hostnames</strong> ·{" "}
@@ -135,15 +135,15 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         <span className="board-section-sub" data-network-coverage="board.settlements" data-coverage-kind="multi-chain">
           {order === "networks" ? (
             <>
-              sorted by networks accepted — an association, not advice · {market.summary.marketSellers.toLocaleString("en-US")} settled sellers
+              sorted by networks accepted — an association, not advice · {market.summary.marketSellers.toLocaleString("en-US")} settled host listings
             </>
           ) : (
             <>
-              ranked by settlements in {market.source.windowDays} days · {market.summary.marketSellers.toLocaleString("en-US")} settled sellers
+              ranked by settlements in {market.source.windowDays} days · {market.summary.marketSellers.toLocaleString("en-US")} settled host listings
               {market.summary.excludedFromRanking ? (
                 <>
                   {" "}
-                  · {market.summary.excludedFromRanking} seller{market.summary.excludedFromRanking === 1 ? "" : "s"} kept out of the ranking as a facilitator
+                  · {market.summary.excludedFromRanking} host listing{market.summary.excludedFromRanking === 1 ? "" : "s"} kept out of the ranking as a facilitator
                   settlement address
                 </>
               ) : null}
@@ -154,7 +154,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       <p className="board-note">
         <strong>Network coverage.</strong> Settlements, wallets and income in this table are{" "}
         <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}. The{" "}
-        <strong>Networks</strong> column is what each seller advertises, not the chain the transfers landed on; the{" "}
+        <strong>Networks</strong> column is what each host advertises, not the chain the transfers landed on; the{" "}
         <strong>Our index 7d</strong> column is <strong>{indexPathCoverage().label}</strong>. No figure in this table is
         a Base-only market measure. <strong>Wallets 7d</strong> is a count of distinct payer addresses, not buyers:
         R81 traced ax1&apos;s top payers on-chain: every one sent only to ax1, and none of the top four had
@@ -171,7 +171,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">Seller</th>
+              <th scope="col">Host listing</th>
               <th scope="col" title="The observatory's USDC transfers to payout addresses, all networks — multi-chain, with no per-chain split.">
                 Settlements 7d
               </th>
@@ -181,7 +181,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               <th scope="col" title="The observatory's all-networks income count, not a Base-only measure." data-network-coverage="board.income" data-coverage-kind="multi-chain">
                 Income 7d
               </th>
-              <th scope="col" title="The networks the observatory reports for this seller. Base mainnet is highlighted.">
+              <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
                 Networks
               </th>
               <th
@@ -226,8 +226,8 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
             className="board-badge"
             title={
               row.heat === "hot"
-                ? "the last hour ran at more than 3x this seller's average hour, from settlements we can attribute"
-                : "the last hour ran above this seller's average hour"
+                ? "the last hour ran at more than 3x this host's average hour, from settlements we can attribute"
+                : "the last hour ran above this host's average hour"
             }
           >
             {row.heat}
@@ -305,15 +305,16 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
   const showTestnet = typeof testnetSettled === "number" && testnetSettled > 0;
   return (
     <>
-      <p className="board-summary">
-        This tab ranks <strong>market sellers</strong>, not the hosts we probed:{" "}
-        {counts.total.toLocaleString("en-US")} sellers are listed, of which{" "}
+      <p className="board-summary" data-market-scope>
+        This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
+        {counts.total.toLocaleString("en-US")} host listings are listed, of which{" "}
         <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> come from the{" "}
         {market.source.source} — the rest are merged from other listings — and{" "}
         <strong>{SNAPSHOT.withTransfer.toLocaleString("en-US")}</strong> of the{" "}
-        {SNAPSHOT.providers.toLocaleString("en-US")} sellers in the observatory&apos;s own capture on{" "}
+        {SNAPSHOT.providers.toLocaleString("en-US")} hosts in the observatory&apos;s own capture on{" "}
         <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days — the capture&apos;s figure, not our listings
-        snapshot&apos;s, which is a day behind by construction (#747). The count is a USDC transfer to the seller&apos;s payout address,{" "}
+        snapshot&apos;s, which is a day behind by construction (#747). A host listing is not a seller: the seller count is published
+        above as distinct payees, with its sample and date. The count is a USDC transfer to the payee&apos;s payout address,{" "}
         <strong>multi-chain (all networks)</strong> — the observatory&apos;s measurement, captured{" "}
         {market.source.capturedOn}, not ours, and it publishes no per-chain split. The figures on this tab are{" "}
         <strong>not</strong> a Base-only market measure.
@@ -345,17 +346,18 @@ export function MarketCoverage({ market }: { market: MarketView }) {
       </div>
       <dl className="board-facts">
         <div>
-          <dt>Market sellers</dt>
+          <dt>Market host listings</dt>
           <dd>
-            {summary.marketSellers.toLocaleString("en-US")} sellers have a settlement in the observatory&apos;s 7-day
-            window. All of them rank; the table above shows the top 25.
+            {summary.marketSellers.toLocaleString("en-US")} host listings have a settlement in the observatory&apos;s
+            7-day window. All of them rank; the table above shows the top 25. These are hosts, not sellers — the
+            distinct-payee seller count and its sample are published above.
           </dd>
         </div>
         <div>
           <dt>Joinable to our index</dt>
           <dd>
-            {summary.withKnownPayee.toLocaleString("en-US")} of {summary.ranked.toLocaleString("en-US")} sellers have a
-            payee our probe recorded, so our settlements can be attributed to them. The other{" "}
+            {summary.withKnownPayee.toLocaleString("en-US")} of {summary.ranked.toLocaleString("en-US")} host listings
+            have a payee our probe recorded, so our settlements can be attributed to them. The other{" "}
             {summary.withoutPayee.toLocaleString("en-US")} show <strong>unknown</strong> in the “Our index 7d” column —
             we do not print a zero for a join we never made.
           </dd>

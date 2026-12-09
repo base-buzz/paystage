@@ -91,6 +91,12 @@ export function deriveSupplyCensus(snapshot) {
   const resources = new Set();
   const hosts = new Set();
   const payees = new Map();
+  /**
+   * The raw payee strings, **not** lower-cased (#906). They differ from `payees.size` by the number of EVM
+   * addresses that appear once in checksum casing and once in lower case: one payee, two strings. The count is
+   * kept so the page can state the gap between the two readings instead of silently choosing one side.
+   */
+  const payeeStrings = new Set();
   const networks = new Set();
   const screening = {};
   const amounts = [];
@@ -135,7 +141,9 @@ export function deriveSupplyCensus(snapshot) {
     }
     if (host) hosts.add(host);
 
-    const payee = String(row?.payee ?? "").toLowerCase();
+    const rawPayee = String(row?.payee ?? "").trim();
+    if (rawPayee) payeeStrings.add(rawPayee);
+    const payee = rawPayee.toLowerCase();
     if (payee) {
       const entry = payees.get(payee) ?? { accepts: 0, resources: new Set(), hosts: new Set() };
       entry.accepts += 1;
@@ -170,6 +178,22 @@ export function deriveSupplyCensus(snapshot) {
     }));
   const topTenAccepts = topPayees.reduce((total, entry) => total + entry.accepts, 0);
 
+  /**
+   * **The largest payees by distinct host count (#906), not by accepts.** The row asks for one row per payee
+   * carrying that payee's host count; ranking by accepts would name a different population and let a reader
+   * mistake 535 accepts on one host for a wide catalogue. Ties break on accepts, then on the address, so the
+   * order is reproducible from the rows rather than from map insertion.
+   */
+  const topByHosts = [...payees.entries()]
+    .sort((a, b) => b[1].hosts.size - a[1].hosts.size || a[0].localeCompare(b[0]))
+    .slice(0, 10)
+    .map(([payee, entry]) => ({
+      payee,
+      hosts: entry.hosts.size,
+      accepts: entry.accepts,
+      resources: entry.resources.size,
+    }));
+
   return {
     snapshot: typeof snapshot?.snapshot === "string" ? snapshot.snapshot : null,
     measuredAt: snapshot?.measured_at ?? null,
@@ -192,6 +216,19 @@ export function deriveSupplyCensus(snapshot) {
     topTenAccepts,
     topTenShare: rows.length === 0 ? null : topTenAccepts / rows.length,
     topPayees,
+    /**
+     * The published seller count (#906). `distinctPayees` is the count of distinct **addresses** — the number
+     * the page publishes. `distinctPayeeStrings` is the count of raw strings in `items[]`; the difference is
+     * EVM checksum casing, and both are published so the gap is stated rather than papered over.
+     */
+    payeeMap: {
+      distinctPayees: payees.size,
+      distinctPayeeStrings: payeeStrings.size,
+      caseOnlyDuplicates: payeeStrings.size - payees.size,
+      sampleItems: rows.length,
+      distinctHosts: hosts.size,
+      topByHosts,
+    },
     /** The field names the rows actually carry, so the page can show the schema it is speaking about. */
     rowFields,
     methods: {

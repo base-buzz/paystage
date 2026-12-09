@@ -86,6 +86,75 @@
         "hosts": 2
       }
     ],
+    "payeeMap": {
+      "distinctPayees": 1573,
+      "distinctPayeeStrings": 1579,
+      "caseOnlyDuplicates": 6,
+      "sampleItems": 29085,
+      "distinctHosts": 2101,
+      "topByHosts": [
+        {
+          "payee": "0x52ab53912d37759b2ad364f22dd06b16714b6c06",
+          "hosts": 69,
+          "accepts": 69,
+          "resources": 69
+        },
+        {
+          "payee": "0xb2070a4a874e7141e551890a3642bf7b24a1a148",
+          "hosts": 66,
+          "accepts": 304,
+          "resources": 304
+        },
+        {
+          "payee": "0xec5275d5b03bc390fca63d902d0b2d0db2eb5573",
+          "hosts": 66,
+          "accepts": 535,
+          "resources": 535
+        },
+        {
+          "payee": "0xca0a6c6aa7a8f0d5893636cf166ea2b44fb6500c",
+          "hosts": 64,
+          "accepts": 521,
+          "resources": 521
+        },
+        {
+          "payee": "0x7b97303d62517ea9e26d1e1b199eac42a487f430",
+          "hosts": 31,
+          "accepts": 112,
+          "resources": 112
+        },
+        {
+          "payee": "0xfbf7413bcb3a604936775c96fdbe0b0c9c9e37f5",
+          "hosts": 30,
+          "accepts": 34,
+          "resources": 34
+        },
+        {
+          "payee": "0x858be21474eca228a41cc9aa335e9aa7ccf70fca",
+          "hosts": 20,
+          "accepts": 20,
+          "resources": 20
+        },
+        {
+          "payee": "0x20990fb239296a0a2d923c200cb1c21187e2da23",
+          "hosts": 17,
+          "accepts": 19,
+          "resources": 19
+        },
+        {
+          "payee": "0xe8797a6bb4693674d78e933e85cb159a0219d03b",
+          "hosts": 14,
+          "accepts": 18,
+          "resources": 18
+        },
+        {
+          "payee": "0x4f4c15d9bd7c796a9f9b769b78323ea3e0054104",
+          "hosts": 12,
+          "accepts": 39,
+          "resources": 39
+        }
+      ]
+    },
     "rowFields": [
       "amount",
       "asset",
