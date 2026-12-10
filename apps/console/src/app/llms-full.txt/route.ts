@@ -1,4 +1,6 @@
 import { PAYSTAGE_MANIFEST } from "@/lib/agent-manifest";
+import backlogMirror from "@/lib/backlog.generated.json";
+import { deriveLoopCounts, loopCountsLine } from "@/lib/loop-counts";
 // The policy shown below is the file `scripts/check-examples.mjs` parses, not a shortened copy: the
 // previous inline sketch omitted required fields and failed our own parsePolicy with five errors.
 import policyExample from "../../../../../examples/policies/strict.json";
@@ -12,6 +14,7 @@ export const dynamic = "force-static";
  */
 export function GET() {
   const m = PAYSTAGE_MANIFEST;
+  const counts = deriveLoopCounts(backlogMirror);
 
   const tools = m.tools
     .map(
@@ -33,6 +36,12 @@ ${tool.decisions.length > 0 ? `- decisions: ${tool.decisions.map((d) => "`" + d 
 PayStage is a **read-only seatbelt outside the wallet**. It evaluates a proposed
 payment against a policy you write and returns a decision. It holds no keys,
 signs nothing, and never moves funds. It is not financial advice.
+
+## Backlog status
+
+${loopCountsLine(counts)}.
+
+\`closed\` is rows marked done in that mirror on that date — an exact count of the snapshot, not a live total.
 
 ## Verdicts
 
