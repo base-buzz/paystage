@@ -17,7 +17,8 @@
     "brand:pack-manifest": "node scripts/gen-brand-pack-manifest.mjs",
     "brand:pngs": "node scripts/gen-brand-png-module.mjs",
     "brand:verify": "node scripts/check-brand-assets.mjs",
-    "interop": "node scripts/interop-check.mjs"
+    "interop": "node scripts/interop-check.mjs",
+    "smoke:paid": "node scripts/smoke-paid.mjs"
   },
   "devDependencies": {
     "sharp": "^0.35.5",
