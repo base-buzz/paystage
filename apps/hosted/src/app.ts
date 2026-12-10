@@ -9,6 +9,7 @@ import { PROBLEMS } from "./problem.js";
 import { publicChainRoutes } from "./routes/public-chain.js";
 import { wellKnownRoutes } from "./routes/well-known.js";
 import { wellKnownMcpRoutes } from "./routes/well-known-mcp.js";
+import { wellKnownManifestRoutes } from "./routes/well-known-manifest.js";
 import { guardVerdictRoutes } from "./routes/guard-verdict.js";
 import { openapiRoutes } from "./routes/openapi.js";
 import { createRunsRoutes } from "./routes/runs.js";
@@ -668,6 +669,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   app.route("/", publicChainRoutes);
   app.route("/", wellKnownRoutes);
   app.route("/", wellKnownMcpRoutes);
+  app.route("/", wellKnownManifestRoutes);
   app.route("/", guardVerdictRoutes);
   app.route("/", openapiRoutes);
   // Public and read-only: checking a past decision is not a new payment.
