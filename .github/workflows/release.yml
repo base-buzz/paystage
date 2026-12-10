@@ -55,7 +55,7 @@ jobs:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
           # #987: the npm cache was explicitly off on a publishing job, so `Install dependencies` re-downloaded
-          # the whole workspace every run (21s on the 2026-12-10T17:51Z run). Keyed on the root lockfile, which is
+          # the whole workspace every run (23s on the 2026-12-10T17:51Z run). Keyed on the root lockfile, which is
           # the tree `npm ci` installs; a stale cache entry is rejected by npm ci against that same lockfile.
           cache: npm
           cache-dependency-path: package-lock.json
