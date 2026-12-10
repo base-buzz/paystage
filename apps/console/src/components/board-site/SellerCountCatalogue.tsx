@@ -2,10 +2,13 @@ import {
   HOST_VS_PAYEE_CLARIFICATION,
   PAYEE_CAPTURE_DATE,
   PAYEE_MAP,
+  assertSellerDisclosure,
   formatCount,
   payeeListingCaption,
   sellerCountDiscrepancySentence,
+  sellerCountDisclosure,
   sellerCountSentence,
+  sellerExclusionSentence,
   shortPayee,
   topPayeeCatalogue,
 } from "@/lib/payee-map";
@@ -19,6 +22,8 @@ import {
  */
 export function SellerCountCatalogue() {
   const rows = topPayeeCatalogue();
+  const disclosure = sellerCountDisclosure();
+  assertSellerDisclosure(disclosure);
   return (
     <section className="board-section board-ranking" aria-labelledby="listings-ranking-heading" data-seller-count data-ranking="listings">
       <div className="board-section-head">
@@ -33,6 +38,13 @@ export function SellerCountCatalogue() {
       </p>
       <p className="board-note" data-seller-count-discrepancy>
         {sellerCountDiscrepancySentence()}
+      </p>
+      <p className="board-note" data-seller-exclusions>
+        {sellerExclusionSentence(disclosure)}{" "}
+        <a className="underline underline-offset-2" href="/api/market/sellers">
+          The same count, population and exclusion list as JSON
+        </a>
+        .
       </p>
       <p className="board-note" data-host-vs-payee-clarification>
         {HOST_VS_PAYEE_CLARIFICATION}
