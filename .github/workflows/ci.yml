@@ -70,6 +70,10 @@ jobs:
       # and the generated page must match the JSON (the guard runs the generator's --check itself).
       - run: node scripts/check-integrations-grading.mjs
       - run: node scripts/sync-tool-docs.mjs --check
+      # #953: the mcp.so / mcp.directory audit's expected version and tool count must still match
+      # the package. A bump without re-reading the listings turns this red instead of leaving
+      # "match" rows quietly describing a package that no longer exists. Static: no network.
+      - run: node scripts/check-listing-audit.mjs
       - run: node scripts/check-privacy.mjs
       - run: node scripts/check-contrast.mjs
       - run: node starter/check.mjs
