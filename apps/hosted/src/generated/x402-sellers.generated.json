@@ -1,0 +1,625 @@
+{
+  "schema": "paystage-x402-sellers/v1",
+  "generatedAt": "2026-12-01",
+  "cap": {
+    "usd": 5.01,
+    "basis": "per-transfer 99th-percentile screening ceiling",
+    "quantile": 0.99,
+    "rule": "The ceiling is the 99th percentile of income per transfer across payable hosts with at least one transfer and positive income, nearest-rank (a value a host actually reports, never an interpolation). A host above it is flagged and kept visible: the percentile is a screening threshold, not a verdict, and a legitimate high-price call can sit above it.",
+    "source": "apps/console/src/lib/market-observatory.generated.json",
+    "sourceAt": "2026-12-06"
+  },
+  "sources": {
+    "prices": {
+      "file": "apps/console/src/lib/provider-resources.generated.json",
+      "schema": "paystage-provider-resources/v1",
+      "capturedOn": "2026-12-01",
+      "detailReadOn": "2026-12-04"
+    },
+    "payPairs": {
+      "file": "apps/console/src/lib/market-chain-split-addresses.json",
+      "schema": "paystage-market-chain-split-addresses/v1",
+      "generatedAt": "2026-12-05T02:16:01.989Z"
+    },
+    "cap": {
+      "file": "apps/console/src/lib/market-observatory.generated.json",
+      "path": "income.validity.ceiling.valueUsd",
+      "at": "2026-12-06"
+    }
+  },
+  "selection": "Sellers present in both committed artefacts: a quoted price from provider-resources.generated.json and a chain/asset pay pair from market-chain-split-addresses.json. No seller is rendered with an inferred field; one missing either input is excluded by name.",
+  "coverage": {
+    "pricedProviders": 4723,
+    "payPairSellers": 25,
+    "sellers": 25,
+    "excluded": []
+  },
+  "count": 25,
+  "sellers": [
+    {
+      "name": "BeforeApe Risk Data",
+      "host": "api.beforeape.com",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "chain": "eip155:4663",
+      "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "payTo": "0x231596DE9c72b95B5e2DC3Ccd6CaB81414a970cf",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:4663",
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:4663",
+          "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+          "payTo": "0x231596DE9c72b95B5e2DC3Ccd6CaB81414a970cf"
+        },
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x231596DE9c72b95B5e2DC3Ccd6CaB81414a970cf"
+        }
+      ]
+    },
+    {
+      "name": "Bitrefill",
+      "host": "api.bitrefill.com",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:137",
+        "eip155:42161",
+        "eip155:8453",
+        "lnbtc:000000000019d6689c085ae165831e93",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+        },
+        {
+          "chain": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+        },
+        {
+          "chain": "eip155:137",
+          "asset": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+          "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn"
+        },
+        {
+          "chain": "lnbtc:000000000019d6689c085ae165831e93",
+          "asset": "BTC",
+          "payTo": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80"
+        }
+      ]
+    },
+    {
+      "name": "SiteCheck Crypto & Finance",
+      "host": "api.chainmarket-api.workers.dev",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:10",
+        "eip155:137",
+        "eip155:42161",
+        "eip155:42220",
+        "eip155:480",
+        "eip155:5042",
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "stellar:pubnet",
+        "xrpl:0"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA"
+        }
+      ]
+    },
+    {
+      "name": "api.messari.io",
+      "host": "api.messari.io",
+      "priceUsd": 0.15,
+      "priceText": "$0.15",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x75Ddd3c42eAce13c59EA0CD1141B886A1c70D2A5",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:196",
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x75Ddd3c42eAce13c59EA0CD1141B886A1c70D2A5"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "jPt2dffmPi7WEtV8J6UFHJQaatEJVyuSFmz5b4DHFG8"
+        },
+        {
+          "chain": "eip155:196",
+          "asset": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+          "payTo": "0xda60f4d061fc9acf3b107123f0bf44c293b328d0"
+        }
+      ]
+    },
+    {
+      "name": "SiteCheck",
+      "host": "api.sitecheck-api.workers.dev",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:10",
+        "eip155:137",
+        "eip155:42161",
+        "eip155:42220",
+        "eip155:480",
+        "eip155:5042",
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "stellar:pubnet",
+        "xrpl:0"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA"
+        }
+      ]
+    },
+    {
+      "name": "api.surplusintelligence.ai",
+      "host": "api.surplusintelligence.ai",
+      "priceUsd": 0.003302,
+      "priceText": "$0.003302",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x0F99fc0CBD7A114b2DA171FDa5A0167858f7afC2",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x0F99fc0CBD7A114b2DA171FDa5A0167858f7afC2"
+        }
+      ]
+    },
+    {
+      "name": "LI.FI via vAPI",
+      "host": "api.vapinetwork.ai",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984"
+        }
+      ]
+    },
+    {
+      "name": "apiv2.laevitas.ch",
+      "host": "apiv2.laevitas.ch",
+      "priceUsd": 0.1,
+      "priceText": "$0.1",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xdB5C2dF47e4A6Df74edeb6DE3159ae38b8Cc10fd",
+      "capUsd": 5.01,
+      "networks": [
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xdB5C2dF47e4A6Df74edeb6DE3159ae38b8Cc10fd"
+        }
+      ]
+    },
+    {
+      "name": "Ausca Agent Inbox",
+      "host": "ausca.com",
+      "priceUsd": 0.05,
+      "priceText": "$0.05",
+      "chain": "eip155:8453",
+      "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "payTo": "0x26572ff23c6c52bfb1a69cb0c9114a8be443b422",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "payTo": "0x26572ff23c6c52bfb1a69cb0c9114a8be443b422"
+        }
+      ]
+    },
+    {
+      "name": "AX1 Console",
+      "host": "ax1-new.vercel.app",
+      "priceUsd": 0.02,
+      "priceText": "$0.02",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C"
+        }
+      ]
+    },
+    {
+      "name": "BlockRun.AI",
+      "host": "blockrun.ai",
+      "priceUsd": 0.001019,
+      "priceText": "$0.001019",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf"
+        }
+      ]
+    },
+    {
+      "name": "OpenGradient",
+      "host": "chat-api.memchat.io",
+      "priceUsd": 0.98,
+      "priceText": "$0.98",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x9deEBB5D1b22e4a6e027977CeAd13893A7E4cC1a",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x9deEBB5D1b22e4a6e027977CeAd13893A7E4cC1a"
+        }
+      ]
+    },
+    {
+      "name": "CheapTokens AI Inference",
+      "host": "cheaptokens.ai",
+      "priceUsd": 1,
+      "priceText": "$1",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x213c8d7434E2ae7AA1C392767c5120778D413215",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x213c8d7434E2ae7AA1C392767c5120778D413215"
+        }
+      ]
+    },
+    {
+      "name": "console.ax1.vc",
+      "host": "console.ax1.vc",
+      "priceUsd": 0.02,
+      "priceText": "$0.02",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C"
+        }
+      ]
+    },
+    {
+      "name": "Degenscan Intel",
+      "host": "degenscan-intel.onrender.com",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x21f4A2DA07bccE60878cAb223358D11aD8F11a94",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x21f4A2DA07bccE60878cAb223358D11aD8F11a94"
+        }
+      ]
+    },
+    {
+      "name": "Finanz & SEO Tools API",
+      "host": "finanz-seo-x402.vercel.app",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xA0C780B988c6Df213B39346eeB6878970DC0fdf1",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453",
+        "eip155:84532"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xA0C780B988c6Df213B39346eeB6878970DC0fdf1"
+        }
+      ]
+    },
+    {
+      "name": "Laso Finance",
+      "host": "laso.finance",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "3MZVk97x9SeRxbYpc3jhzRfU2fyA3emYutnqfn9kNfYX"
+        }
+      ]
+    },
+    {
+      "name": "Trading Signals Toolkit",
+      "host": "signals.incomefather.com",
+      "priceUsd": 0.005,
+      "priceText": "$0.005",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x6d7be981c103eD360874a7703ad3CD6a98929aFB",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x6d7be981c103eD360874a7703ad3CD6a98929aFB"
+        }
+      ]
+    },
+    {
+      "name": "StableEnrich",
+      "host": "stableenrich.dev",
+      "priceUsd": 0.002,
+      "priceText": "$0.002",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x325bdF6F7efAB24a2210c48c1b64cAb2eAe1d430",
+      "capUsd": 5.01,
+      "networks": [
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x325bdF6F7efAB24a2210c48c1b64cAb2eAe1d430"
+        }
+      ]
+    },
+    {
+      "name": "OneShot",
+      "host": "win.oneshotagent.com",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A"
+        }
+      ]
+    },
+    {
+      "name": "X Pay",
+      "host": "www.api-xpay.com",
+      "priceUsd": 0.005,
+      "priceText": "$0.005",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8"
+        }
+      ]
+    },
+    {
+      "name": "x402 Seller Conformance Roster",
+      "host": "www.blockchainiq.co",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:137",
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "HJF8qQWbgwHM3yzVSnsGDupTaZ2mfpjwwyzUfgqwvZUu"
+        },
+        {
+          "chain": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e"
+        }
+      ]
+    },
+    {
+      "name": "Kognai Kreativ",
+      "host": "www.kognai.ai",
+      "priceUsd": 0.18,
+      "priceText": "$0.18",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x260E18591371A6E7A3da0AC5f9d47Ff06508B61F",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x260E18591371A6E7A3da0AC5f9d47Ff06508B61F"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "AVkn9dntXgtphvkEVBdPCvdDqhYKNYE6KgbVBgqbw8Tv"
+        }
+      ]
+    },
+    {
+      "name": "Trading Signals Toolkit",
+      "host": "x402-kalshi.onrender.com",
+      "priceUsd": 0.03,
+      "priceText": "$0.03",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x6d7be981c103eD360874a7703ad3CD6a98929aFB",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x6d7be981c103eD360874a7703ad3CD6a98929aFB"
+        }
+      ]
+    },
+    {
+      "name": "Clash of Coins Game Shop",
+      "host": "x402.clashofcoins.com",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d"
+        }
+      ]
+    }
+  ]
+}

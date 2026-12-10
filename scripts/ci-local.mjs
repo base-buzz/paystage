@@ -269,6 +269,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
+    /* #956: /.well-known/x402 now carries a seller list. The generated document must stay in step with
+       the two committed artefacts it derives from, and every seller must render with price/chain/asset/cap.
+       Static, no network. */
+    "gen-x402-sellers.mjs --check",
+    "check-x402-sellers.mjs",
     /* #684: every seller label must carry its own evidence URL, an error page is not evidence, and the
        committed JSON must reconcile with its own counts. Offline; fixtures in the guard. */
     "check-harvest-models.mjs",
@@ -663,6 +668,10 @@ try {
     // Also enforces docs/state/measurements.json (#388): a registry entry past refresh_days, or a number a page
     // renders with no entry, is red here — the registry is committed, so this works in a clean checkout.
     "check-claims.mjs",
+    /* #956: the generated seller list behind /.well-known/x402 must re-derive from its committed
+       artefacts, and the document must not render an empty list or a seller with no price/chain/asset. */
+    "gen-x402-sellers.mjs --check",
+    "check-x402-sellers.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
