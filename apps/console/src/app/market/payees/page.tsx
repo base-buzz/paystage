@@ -21,6 +21,7 @@ import {
   topTwoSentence,
   zeroAddressSentence,
 } from "@/lib/market-payees";
+import { MARKET_PAYEES } from "@/lib/payee-figures";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, payeeMarketCoverage, payeeMarketRepeatRows } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_RANGE, TRANSFERS_INDEX_UNIT } from "@/lib/transfers-index";
 
@@ -67,9 +68,18 @@ export default function PayeeMarketPage() {
       <section className="mt-8 grid gap-4 sm:grid-cols-3" data-payee-market-totals>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
           <p className="text-xs uppercase tracking-wide text-ink/40">distinct payees with volume</p>
-          <p className="mt-1 text-3xl font-bold text-ink">{formatCount(market.totals.payees)}</p>
+          <p
+            className="mt-1 text-3xl font-bold text-ink"
+            data-market-payee-total={MARKET_PAYEES.count}
+            data-market-payee-total-date={MARKET_PAYEES.date}
+          >
+            {formatCount(MARKET_PAYEES.count)}
+          </p>
           <p className="mt-1 text-xs text-ink/55">
             on {formatCount(market.join.joinedHosts)} of {formatCount(market.join.sweptHosts)} swept hosts
+          </p>
+          <p className="mt-1 text-xs text-ink/55" data-market-payee-dates>
+            swept {MARKET_PAYEES.date} · volume capture {MARKET_PAYEES.joinedDate ?? "unstated"}
           </p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "../landing.css";
 import { DemandSourcesPanel } from "@/components/DemandSourcesPanel";
 import { MarketDemandPanel } from "@/components/MarketDemandPanel";
@@ -28,6 +29,12 @@ import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
 import { groupByChannel } from "@/lib/channel-counts";
+import {
+  CATALOGUE_PAYEES,
+  MARKET_PAYEES,
+  MARKET_PAYEE_HOSTS,
+  formatPayeeCount,
+} from "@/lib/payee-figures";
 import { buildDemandView, type MarketDemandRow, type MarketSupplyRow } from "@/lib/market-demand";
 import { buildMarketSeries } from "@/lib/market-series";
 import { selectRowsStrict } from "@/lib/supabase";
@@ -406,7 +413,6 @@ export default async function LabPage() {
    * `scripts/derive-census.mjs`; the database still supplies the 30-day series and the payee panel below.
    */
   const supplyCensus = CENSUS.supply;
-  const dateOfCensus = CENSUS.snapshot.replace(/\.json$/, "");
   const usdc = (value: number | null) =>
     value === null ? "\u2014" : value.toLocaleString("en-US", { maximumFractionDigits: 6 });
 
@@ -495,24 +501,43 @@ export default async function LabPage() {
           What sellers advertise
         </h2>
 
-        <p style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6 }}>
+        <p style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6 }} data-lab-supply-sentence>
           <strong>{supplyCensus.resources.toLocaleString("en-US")}</strong> resources across{" "}
           <strong>{supplyCensus.accepts.toLocaleString("en-US")}</strong> accepts, from{" "}
-          <strong>{supplyCensus.payees.toLocaleString("en-US")}</strong> distinct payees on{" "}
-          {supplyCensus.hosts.toLocaleString("en-US")} hosts · median ask{" "}
+          <strong
+            data-lab-payee-catalogue={CATALOGUE_PAYEES.count}
+            data-lab-payee-catalogue-date={CATALOGUE_PAYEES.date}
+          >
+            {formatPayeeCount(CATALOGUE_PAYEES)}
+          </strong>{" "}
+          distinct payees on {supplyCensus.hosts.toLocaleString("en-US")} hosts · median ask{" "}
           <strong>{usdc(supplyCensus.medianAskUsdc)} USDC</strong>, p90 {usdc(supplyCensus.p90AskUsdc)}. Read{" "}
-          {dateOfCensus}.{" "}
+          {CATALOGUE_PAYEES.date}.{" "}
           {/*
-            #483: the denominator is ours, and it is smaller than a public one. x402scan paginates 6,200 settlement
-            recipients while this row counts payees that list a resource — a resource-side sample cannot see a recipient
-            who never advertises one. Saying 1,394 next to 6,200 without this sentence is the credibility failure we
-            spend the rest of this page catching.
+            #947: /lab and /market/payees count different populations — the catalogue's resource-side payees and the
+            sweep's host-side payees with 7-day volume. Both are printed here, each with its own date and label, so a
+            reader can see they are two measurements rather than one number that changed. The market figure reads
+            `market-payees.generated.json` through the same module the market page uses, so the two surfaces cannot
+            disagree about it.
           */}
           <em>
             This count is resource-side: a payee appears here only if it lists something in the catalogue, so a recipient
-            that settles on chain without advertising is invisible to it — x402scan&apos;s 6,200 settlement recipients and this
-            figure measure different populations. Their top-ten average ask sits beside our median: two methods, same
-            order of magnitude.
+            that settles on chain without advertising is invisible to it. The{" "}
+            <Link className="underline underline-offset-2" href="/market/payees">
+              market page
+            </Link>{" "}
+            counts a different population —{" "}
+            <strong
+              data-lab-payee-market={MARKET_PAYEES.count}
+              data-lab-payee-market-date={MARKET_PAYEES.date}
+            >
+              {formatPayeeCount(MARKET_PAYEES)}
+            </strong>{" "}
+            distinct payees with 7-day volume across {MARKET_PAYEE_HOSTS.joined.toLocaleString("en-US")} of{" "}
+            {MARKET_PAYEE_HOSTS.swept.toLocaleString("en-US")} swept hosts, from the payTo in the unpaid challenge swept{" "}
+            {MARKET_PAYEES.date} and joined to the volume capture of {MARKET_PAYEES.joinedDate ?? "an unstated date"}. The
+            two figures measure different sides of the market and are not two readings of one count; the catalogue figure
+            is the one this panel describes.
           </em>{" "}
           A catalogue entry is a seller&apos;s claim, not a probe of that seller — we have not paid these endpoints.
         </p>
