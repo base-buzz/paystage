@@ -16,7 +16,7 @@
  * denominator; none is transcribed, and no row exists without its state, file and date.
  *
  *   node scripts/gen-hit-rate-provenance.mjs           # write the projection
- *   node scripts/gen-hit-rate-provenance.mjs --check   # exit 10 when the committed bytes no longer re-derive
+ *   node scripts/gen-hit-rate-provenance.mjs --check   # exit 10 when the ids or values no longer re-derive
  *
  * Exit 0 written/in step · 10 out of step · 2 the source or the Oklahoma artefact is missing/invalid.
  */
@@ -24,7 +24,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { deriveProvenance, sourceProblems } from "./lib/hit-rate-provenance.mjs";
+import { artefactDriftProblems, deriveProvenance, sourceProblems } from "./lib/hit-rate-provenance.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = join(ROOT, "scripts/fixtures/hit-rate-provenance.source.json");
@@ -76,11 +76,29 @@ if (CHECK) {
   if (!existsSync(OUT)) {
     fail(10, `gen-hit-rate-provenance: ${OUT.replace(`${ROOT}/`, "")} is missing — run \`node scripts/gen-hit-rate-provenance.mjs\``);
   }
-  if (readFileSync(OUT, "utf8") !== bytes) {
-    fail(
-      10,
-      `gen-hit-rate-provenance: ${OUT.replace(`${ROOT}/`, "")} no longer re-derives from ${sourcePath.replace(`${ROOT}/`, "")} — a rate was typed, a figure drifted, or a citation changed. Run \`node scripts/gen-hit-rate-provenance.mjs\` and commit the result.`,
-    );
+  /**
+   * Compare by id set and value, never by bytes. The writer still emits this exact byte shape, but a formatter that
+   * reindents the file or reorders keys must not turn the check red. The rows' ids are the identity, and a changed
+   * value under the same id is caught by the per-id comparison, which the id set alone cannot see.
+   */
+  const committed = readFileSync(OUT, "utf8");
+  if (committed !== bytes) {
+    let published;
+    try {
+      published = JSON.parse(committed);
+    } catch (error) {
+      fail(
+        10,
+        `gen-hit-rate-provenance: ${OUT.replace(`${ROOT}/`, "")} is not JSON — ${error instanceof Error ? error.message : String(error)}. Run \`node scripts/gen-hit-rate-provenance.mjs\` and commit the result.`,
+      );
+    }
+    const drift = artefactDriftProblems(published, derived);
+    if (drift.length > 0) {
+      fail(
+        10,
+        `gen-hit-rate-provenance: ${OUT.replace(`${ROOT}/`, "")} no longer re-derives from ${sourcePath.replace(`${ROOT}/`, "")}:\n- ${drift.join("\n- ")}\nRun \`node scripts/gen-hit-rate-provenance.mjs\` and commit the result.`,
+      );
+    }
   }
   console.log(
     `gen-hit-rate-provenance: ${derived.rows.length} figures · ${derived.pilot.state} is the pilot's first state · every row carries state, file and date`,
