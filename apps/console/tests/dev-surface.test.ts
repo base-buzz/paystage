@@ -76,6 +76,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/market/chain-split",
   /** #669: the public served record — a dated snapshot row with its snapshot_id, alongside /history. */
   "/api/history",
+  /** #960: the seller-facing endpoint registry — a public write path and its public schema. */
+  "/api/endpoints",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

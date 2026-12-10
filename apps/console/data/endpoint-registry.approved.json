@@ -1,0 +1,4 @@
+{
+  "note": "Approved endpoint submissions. This is the only file the public crawlable registry reads: /.well-known/paystage-endpoints.json serves entries from here whose status is exactly \"approved\", and drops everything else. A human promotes an entry from endpoint-registry.pending.json by hand and adds approvedAt (ISO-8601 UTC). There is no auto-approval anywhere in the code path.",
+  "entries": []
+}

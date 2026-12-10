@@ -1,0 +1,4 @@
+{
+  "note": "Endpoint submissions accepted in dev only, always with status \"pending\". Nothing in this file is served publicly. A human moves an accepted entry into endpoint-registry.approved.json with an approvedAt timestamp; only that file is published at /.well-known/paystage-endpoints.json. Production writes nothing here — the POST route answers 501 until a writable store is wired.",
+  "entries": []
+}
