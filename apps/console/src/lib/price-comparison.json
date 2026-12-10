@@ -177,6 +177,7 @@
   "notRead": [
     {
       "name": "CourtListener commercial API",
+      "serviceId": "court-documents",
       "url": "https://www.courtlistener.com/help/api/rest/",
       "quote": "Commercial agreements are also available.",
       "readOn": "2026-12-05",
@@ -184,6 +185,7 @@
     },
     {
       "name": "OpenCorporates enterprise / bulk data",
+      "serviceId": "gleif-legal-entity",
       "url": "https://opencorporates.com/pricing/",
       "quote": "Talk to a specialist",
       "readOn": "2026-12-10",

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 
 import { SETTLEMENT_COST, settlementCostSourceLine } from "@/lib/settlement-cost";
 import {
@@ -181,6 +182,15 @@ export function HumanServicesPricingSection() {
           <ServiceCard key={row.id} row={row} />
         ))}
       </div>
+
+      <p className="mt-4 text-sm leading-relaxed text-ink/70">
+        Each of these rows also appears on the{" "}
+        <Link className="underline decoration-ink/20 underline-offset-2" href="/catalogue">
+          per-call service catalogue
+        </Link>
+        , which marks its gap status — covered, vendor exists but publishes no price, no public vendor, or not resellable —
+        and prints no number where there is no sourced price.
+      </p>
 
       <p className="mt-4 rounded-md border border-ink/10 bg-white/60 p-3 text-xs leading-relaxed text-ink/60">
         <strong className="text-ink/80">The settlement fee in every net margin.</strong> The net column subtracts{" "}

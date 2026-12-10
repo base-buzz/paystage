@@ -356,7 +356,9 @@ export default function ComparePricesPage() {
 
       <p className="lp-compare-note">
         The wallet capability matrix is a different comparison and lives at <Link href="/compare">/compare</Link>. The
-        per-call services&apos; margins are on <Link href="/pricing">/pricing</Link>.
+        per-call services&apos; margins are on <Link href="/pricing">/pricing</Link>. The gap status behind each service —
+        covered, vendor exists but publishes no price, no public vendor, not resellable — is marked on the{" "}
+        <Link href="/catalogue">service catalogue</Link>.
       </p>
     </main>
   );
