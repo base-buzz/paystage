@@ -11,6 +11,17 @@ A near-zero share is the expected and publishable finding, not a failure: 805 kn
 is a small map, so every share is a **floor** on the true x402 share, never a ceiling and
 never "the market is this small".
 
+## Provenance beside the number (#974)
+
+The figure renders as one block: **Window** `from → to UTC` · **Method** `USDC on Base ·
+eth_getLogs · 805 known payees` · **Read** `generatedAt` UTC, then the count and value
+numbers, then the floor statement. All four are read from
+`x402-share.generated.json` through `shareProvenance()`; none is typed into the page, and a
+missing window, source, read date or floor flag throws instead of rendering the number bare.
+`apps/console/tests/x402-share.test.ts` renders the block and drops each property from a
+fixture in turn, expecting the render to fail; `scripts/check-x402-share.mjs` also fails if
+the provenance line or the floor label leaves the component's source.
+
 ## Window and block range
 
 Base produces ~0.2 s blocks (measured 2026-12-03: 3,000 blocks = 600 s; 6,000 = 1,200 s).
