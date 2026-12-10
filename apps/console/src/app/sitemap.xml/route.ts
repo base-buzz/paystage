@@ -21,6 +21,11 @@ const PAYSTAGE_URLS = `<url>
     <priority>0.7</priority>
   </url>
 <url>
+    <loc>https://paystage.xyz/mcp</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+<url>
     <loc>https://paystage.xyz/history</loc>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

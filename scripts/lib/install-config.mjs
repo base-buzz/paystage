@@ -21,6 +21,48 @@ export function readMcpPackage(dir = MCP_DIR) {
 }
 
 /**
+ * The tool registry, read from the package's own source.
+ *
+ * `TOOL_NAMES` is the list the server actually registers, so it is the only
+ * honest source for the count and the names a discovery page shows. Parsing the
+ * source is the same approach `check-agent-tool-parity.mjs` already takes; the
+ * alternative — a second list typed into the page — is the drift this row exists
+ * to prevent. A registry we cannot read is an error, not an empty list.
+ */
+export function readToolNames(dir = MCP_DIR) {
+  const source = readFileSync(join(dir, "src", "tools.ts"), "utf8");
+  const block = /export const TOOL_NAMES = \[([\s\S]*?)\] as const;/.exec(source)?.[1] ?? "";
+  const tools = [...block.matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]);
+  if (tools.length === 0) {
+    throw new Error(`cannot read TOOL_NAMES from ${join(dir, "src", "tools.ts")}`);
+  }
+  return tools;
+}
+
+/**
+ * What `paystage.xyz/mcp` renders, derived from the package and the registry.
+ *
+ * `api.paystage.xyz/mcp` is the JSON-RPC transport endpoint; this page is the human
+ * description of the same package. Both are derived here so the page cannot describe
+ * a version the package does not publish or a tool the server does not register.
+ */
+export function deriveMcpPage(install, tools, pkg) {
+  return {
+    package: install.package,
+    version: install.version,
+    transport: install.transport,
+    installCommand: install.npx,
+    bin: install.bin,
+    nodeEngine: pkg.engines?.node ?? null,
+    toolCount: tools.length,
+    tools,
+  };
+}
+
+/** The generated artefact the Next page imports. One file, one render path. */
+export const MCP_PAGE_ARTEFACT = "apps/console/src/lib/mcp-page.generated.json";
+
+/**
  * Build the canonical object from the package manifest. `bin` is the bin the config
  * actually executes; it must be one of the package's declared bins (asserted later).
  */

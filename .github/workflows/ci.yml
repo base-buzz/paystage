@@ -57,6 +57,10 @@ jobs:
       # we control. A version bump, a changed bin or a dropped -p without regenerating fails here.
       - run: node scripts/gen-install-config.mjs --check
       - run: node scripts/check-install-config.mjs
+      # #959: the apex /mcp page describes the published package — name, version, transport, install command
+      # and the tool count with the names — from one generated artefact. A bump that leaves it stale fails here.
+      - run: node scripts/gen-mcp-page.mjs --check
+      - run: node scripts/check-mcp-page.mjs
       - run: node scripts/check-published-links.mjs
       # Publish lists are hand-written in three places; a package missing from one is never released and
       # never asserted. Compare all three against packages/ so the failure lands on the commit that adds it.

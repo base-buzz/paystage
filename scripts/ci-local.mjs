@@ -135,6 +135,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        five surfaces. Cheap and offline, so the fast pass catches a docs edit that outruns the package. */
     "gen-install-config.mjs --check",
     "check-install-config.mjs",
+    /* #959: `paystage.xyz/mcp` renders the package name, version, transport, install command and the tool
+       count + names from one generated artefact. Cheap and offline, so a version bump that leaves the public
+       page describing the last release is red here rather than on the page. */
+    "gen-mcp-page.mjs --check",
+    "check-mcp-page.mjs",
     "check-copy.mjs",
     "check-doc-links.mjs",
     "check-count-claims.mjs",
@@ -687,6 +692,10 @@ try {
        rendered block must still name the published version, args and bins. Static, no network. */
     "gen-install-config.mjs --check",
     "check-install-config.mjs",
+    /* #959: the apex `/mcp` page is generated from the same package manifest and the server's own TOOL_NAMES.
+       A stale artefact, a typed version, a typed tool name, or a count rendered without the names is red. */
+    "gen-mcp-page.mjs --check",
+    "check-mcp-page.mjs",
     "check-agent-tool-parity.mjs --live",
     "gen-lists-manifest.mjs --check",
     // #528: the origin table on /state-of-x402 is derived from the classifier rows, so a stale generated copy is red.
