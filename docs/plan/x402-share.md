@@ -129,3 +129,24 @@ value share does fall inside window A's interval. Both windows are published wit
 discrepancy; no hour was chosen for looking steadier, and no window was lengthened after seeing
 the result. A one-hour count share is volatile at this scale — 515 versus 111 known transfers —
 and the page says so.
+
+## Fraction first, percentage beside it (#975)
+
+The published figure is a **labelled fraction**, not a percentage. Both sides are printed with
+thousands separators and neither is reduced:
+
+- **By count** — `515 of 294,168` · *x402-known payTo transfers out of all USDC transfers on
+  Base*, over the window, then `(0.175%, 95% CI 0.161%–0.191%)`.
+- **By value** — `$130.63 of $3,645,345,307.28` · *USDC value to a x402-known payTo out of all
+  USDC value moved on Base*, then `(0.00000358%, 95% CI 0.000000213%–0.0000106%)`.
+
+The percentage survives only inside the parenthetical after the fraction, because at 0.175% a bare
+`%` reads as zero and hides what was counted against what. `shareFraction(window, kind)` derives the
+two sides from the committed JSON (`known` and `known + other`) and throws when the sides do not add
+up, so a fraction cannot be rounded into a different pair; `FRACTION_LABELS` carries the two names.
+`apps/console/tests/x402-share.test.ts` renders the block and fails when a `%` appears without an
+adjacent `N of M`, when either label is missing, when the rendered fraction disagrees with the
+artefact, or when a percentage escapes the fraction blocks. The second-window reproduction line is
+printed the same way (`111 of 255,009`), and `scripts/check-x402-share.mjs` fails if the component
+formats a percentage itself instead of taking it from `shareFraction`. No number changed: the
+artefact, the counts, the sums, the shares and the intervals are the ones in the table above.

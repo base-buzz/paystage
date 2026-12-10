@@ -4,17 +4,17 @@ import { CoverageLabel } from "@/components/CoverageLabel";
 import { COMMITTED_X402_COVERAGE } from "@/lib/network-coverage";
 import {
   formatCount,
-  formatSharePercent,
-  formatUsd,
   formatUtcWindow,
   readX402Share,
+  shareFraction,
   shareProvenance,
+  type ShareFraction,
   type X402ShareMeasurement,
   type X402ShareWindow,
 } from "@/lib/x402-share";
 
 /**
- * **The x402 share, beside the market number (#683), with its provenance (#974).**
+ * **The x402 share, beside the market number (#683), with its provenance (#974) and as a fraction (#975).**
  *
  * The reported/organic figure answers "how much did x402 sellers report". This answers the other
  * half a reader needs: **how much of the USDC moving on Base is x402 at all**. It is deliberately
@@ -22,9 +22,12 @@ import {
  * it is counted as "other" — so the coverage line is part of the figure, not a footnote.
  *
  * The number never renders alone: `shareProvenance` reads the window, the source clause and the
- * read date out of the committed artefact, and throws when one is missing rather than printing a
- * bare percentage. Every number comes from the committed JSON (`bin/x402-share.mjs`); nothing is
- * fetched or recomputed at request time, and a second adjacent hour is printed with its verdict.
+ * read date out of the committed artefact, and throws when one is missing. **The figure itself is a
+ * labelled fraction, not a percentage** — `515 of 294,168` with both sides named — because at
+ * 0.175% a bare `%` reads as zero and hides both what was counted and what it was counted against.
+ * The percentage survives only inside the parenthetical that follows the fraction, with its
+ * interval. Every number comes from the committed JSON (`bin/x402-share.mjs`); nothing is fetched
+ * or recomputed at request time.
  */
 const COMMITTED_SHARE: X402ShareMeasurement = readX402Share(SHARE_JSON);
 
@@ -35,14 +38,46 @@ const LABEL_STYLE: CSSProperties = {
   letterSpacing: "0.08em",
 };
 
+const FRACTION_STYLE: CSSProperties = {
+  fontSize: 24,
+  fontWeight: 620,
+  lineHeight: 1.2,
+  fontVariantNumeric: "tabular-nums",
+};
+
 function windowById(share: X402ShareMeasurement, id: string, fallback: number): X402ShareWindow {
   const window = share.windows.find((candidate) => candidate.id === id) ?? share.windows[fallback];
   if (!window) throw new Error(`x402 share: window ${id} is missing from the committed measurement`);
   return window;
 }
 
-function intervalText(interval: [number, number]): string {
-  return `${formatSharePercent(interval[0])}–${formatSharePercent(interval[1])}`;
+/**
+ * **One published fraction: the number first, its two names, then the percentage in a parenthetical.**
+ *
+ * The denominator is the whole window — every USDC transfer seen, not a list length — and the
+ * numerator is the side that went to a known x402 `payTo`. `data-x402-share-fraction` is the hook the
+ * guard reads: it fails when a `%` renders in a block without an adjacent `N of M`, when either label
+ * is missing, or when the rendered numerator/denominator disagree with the artefact.
+ */
+function FractionFigure({
+  fraction,
+  window: windowText,
+  confidence,
+}: {
+  fraction: ShareFraction;
+  window: string;
+  confidence: number;
+}) {
+  return (
+    <div data-x402-share-fraction={fraction.kind}>
+      <div style={LABEL_STYLE}>{fraction.kind === "count" ? "By count" : "By value"}</div>
+      <div style={FRACTION_STYLE}>{fraction.text}</div>
+      <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.75 }}>
+        <strong>{fraction.numeratorLabel}</strong> out of <strong>{fraction.denominatorLabel}</strong>,{" "}
+        {windowText} (<strong>{fraction.percent}</strong>, {confidence}% CI {fraction.interval})
+      </p>
+    </div>
+  );
 }
 
 /**
@@ -54,8 +89,11 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
   const windowB = windowById(share, "B", 1);
   const provenance = shareProvenance(share, windowA);
   const { coverage, reproduction } = share;
-  const countInterval = intervalText(windowA.countInterval);
-  const valueInterval = intervalText(windowA.valueInterval);
+  const confidence = Math.round(reproduction.intervalConfidence * 100);
+  const countFraction = shareFraction(windowA, "count");
+  const valueFraction = shareFraction(windowA, "value");
+  const countFractionB = shareFraction(windowB, "count");
+  const valueFractionB = shareFraction(windowB, "value");
   const reproducedBoth = reproduction.count.reproduced && reproduction.value.reproduced;
   const countRatio = windowB.shareByCount > 0 ? windowA.shareByCount / windowB.shareByCount : null;
 
@@ -83,26 +121,17 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
         <strong>{provenance.readDate}</strong>
       </p>
 
+      {/* (#974) The floor label sits above the number, so the fraction is read as a lower bound. */}
+      <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.85 }} data-x402-share-floor>
+        <strong>{provenance.floor}.</strong> {coverage.statement}
+      </p>
+
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 16, marginTop: 10 }}>
-        <div>
-          <div style={LABEL_STYLE}>By count</div>
-          <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{formatSharePercent(windowA.shareByCount)}</div>
-          <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.75 }}>
-            {formatCount(windowA.known.count)} of {formatCount(windowA.transfers)} USDC transfers went to a known
-            x402 payTo. {Math.round(reproduction.intervalConfidence * 100)}% interval {countInterval}.
-          </p>
-        </div>
-        <div>
-          <div style={LABEL_STYLE}>By value</div>
-          <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{formatSharePercent(windowA.shareByValue)}</div>
-          <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.75 }}>
-            {formatUsd(windowA.known.usd)} of {formatUsd(windowA.total.usd)} in USDC moved to a known x402 payTo.{" "}
-            {Math.round(reproduction.intervalConfidence * 100)}% interval {valueInterval}.
-          </p>
-        </div>
+        <FractionFigure fraction={countFraction} window={provenance.window} confidence={confidence} />
+        <FractionFigure fraction={valueFraction} window={provenance.window} confidence={confidence} />
         <div>
           <div style={LABEL_STYLE}>Population seen</div>
-          <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{formatCount(windowA.distinctRecipients)}</div>
+          <div style={FRACTION_STYLE}>{formatCount(windowA.distinctRecipients)}</div>
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.75 }}>
             distinct recipient addresses in the window, of which {formatCount(windowA.known.distinctRecipients)} are known
             x402 payTo addresses. Value is USDC at {share.asset.usdPeg}.
@@ -110,17 +139,13 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
         </div>
       </div>
 
-      <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.85 }} data-x402-share-floor>
-        <strong>{provenance.floor}.</strong> {coverage.statement}
-      </p>
-
-      <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.85 }} data-x402-share-reproduction>
+      <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.85 }} data-x402-share-reproduction>
         <strong>Second window, adjacent hour:</strong> {formatUtcWindow(windowB.from, windowB.to)} measured{" "}
-        <strong>{formatSharePercent(windowB.shareByCount)}</strong> by count and{" "}
-        <strong>{formatSharePercent(windowB.shareByValue)}</strong> by value over the same length.{" "}
+        <strong>{countFractionB.text}</strong> ({countFractionB.percent}) by count and{" "}
+        <strong>{valueFractionB.text}</strong> ({valueFractionB.percent}) by value over the same length.{" "}
         {reproducedBoth
-          ? `Both point estimates fall inside the first window's ${Math.round(reproduction.intervalConfidence * 100)}% intervals, so the share reproduces.`
-          : `The value share${reproduction.value.reproduced ? " falls" : " does not fall"} inside the first window's ${Math.round(reproduction.intervalConfidence * 100)}% interval; the count share${reproduction.count.reproduced ? " falls" : " does not"} (${formatSharePercent(windowB.shareByCount)} against ${formatSharePercent(windowA.shareByCount)}${countRatio ? `, about ${countRatio.toFixed(1)}x lower in the second hour` : ""}). Both windows are published rather than choosing the steadier-looking one.`}
+          ? `Both point estimates fall inside the first window's ${confidence}% intervals, so the share reproduces.`
+          : `The value share${reproduction.value.reproduced ? " falls" : " does not fall"} inside the first window's ${confidence}% interval; the count share${reproduction.count.reproduced ? " falls" : " does not"} (${countFractionB.text} against ${countFraction.text}${countRatio ? `, about ${countRatio.toFixed(1)}x lower in the second hour` : ""}). Both windows are published rather than choosing the steadier-looking one.`}
       </p>
 
       <p style={{ margin: "6px 0 0", fontSize: 11.5, lineHeight: 1.6, opacity: 0.7 }}>

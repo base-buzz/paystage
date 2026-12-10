@@ -10,6 +10,7 @@ import {
   X402_SHARE_SCHEMA,
   bootstrapShareInterval,
   createShareAccumulator,
+  FRACTION_LABELS,
   formatCount,
   formatReadDate,
   formatSharePercent,
@@ -18,8 +19,10 @@ import {
   knownAddressSet,
   readX402Share,
   reproductionCheck,
+  shareFraction,
   shareProvenance,
   wilsonInterval,
+  type ShareFractionKind,
   type ShareMeasurement,
   type X402ShareMeasurement,
 } from "@/lib/x402-share";
@@ -328,5 +331,237 @@ describe("published block (#974)", () => {
     share.method = "a paid indexer";
     expect(() => shareProvenance(share, share.windows[0])).toThrow(/eth_getLogs/i);
     expect(() => renderToStaticMarkup(createElement(X402ShareFigure, { share }))).toThrow(/eth_getLogs/i);
+  });
+});
+
+/**
+ * #975 — **the figure is a labelled fraction, not a bare percentage.**
+ *
+ * `0.175%` on its own reads as "the market is empty" and hides both numbers it came from. The block
+ * now prints `515 of 294,168` — x402-known payTo transfers out of all USDC transfers on Base — with
+ * the percentage demoted to a parenthetical beside it. The guard below is the reason the copy cannot
+ * drift back: it reads the **rendered markup**, and fails when a `%` appears without an adjacent
+ * `N of M`, when either side is unnamed, or when the rendered fraction disagrees with the committed
+ * JSON (recomputed here from `known` and `other`, never copied from the page).
+ */
+function plainText(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** The markup of the element carrying `marker`, found by scanning balanced tags rather than by regex nesting. */
+function elementMarkup(markup: string, marker: string): string {
+  const at = markup.indexOf(marker);
+  if (at < 0) throw new Error(`the rendered block carries no ${marker}`);
+  const open = markup.lastIndexOf("<", at);
+  const tag = /^<([a-z]+)/i.exec(markup.slice(open))?.[1]?.toLowerCase();
+  if (!tag) throw new Error(`the ${marker} marker is not on an element`);
+  let depth = 0;
+  const re = new RegExp(`<${tag}\\b|</${tag}>`, "gi");
+  re.lastIndex = open;
+  for (let match = re.exec(markup); match; match = re.exec(markup)) {
+    depth += match[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) return markup.slice(open, match.index + match[0].length);
+  }
+  throw new Error(`the element carrying ${marker} is not closed`);
+}
+
+interface RenderedFraction {
+  start: number;
+  end: number;
+  text: string;
+}
+
+/** Every `N of M` in a text, with its span — the fraction a percentage must sit beside. */
+function renderedFractions(text: string): RenderedFraction[] {
+  const re = /(?:\$)?\d[\d,]*(?:\.\d+)?\s+of\s+(?:\$)?\d[\d,]*(?:\.\d+)?/g;
+  return Array.from(text.matchAll(re), (match) => ({
+    start: match.index ?? 0,
+    end: (match.index ?? 0) + match[0].length,
+    text: match[0].replace(/\s+/g, " "),
+  }));
+}
+
+/**
+ * A confidence level is not a share — it may not stand in for one, but it may stand alone. The two
+ * shapes are `95% CI` / `95% interval` beside a figure, and `Wilson 95%.` in the method detail.
+ */
+function isConfidenceLevel(text: string, at: number): boolean {
+  if (/^\d{2}%\s*(?:CI|intervals?)/.test(text.slice(at))) return true;
+  return /Wilson\s+$/.test(text.slice(Math.max(0, at - 12), at)) && /^95%/.test(text.slice(at));
+}
+
+/** The guard: fail if a `%` renders without a fraction within an adjacent clause, or the fraction is unlabelled. */
+function assertPercentBesideFraction(text: string, where: string): void {
+  const fractions = renderedFractions(text);
+  for (const percent of text.matchAll(/\d+(?:\.\d+)?%/g)) {
+    const at = percent.index ?? 0;
+    if (isConfidenceLevel(text, at)) continue;
+    const before = fractions.filter((fraction) => fraction.end <= at).pop();
+    const gap = before ? at - before.end : Number.POSITIVE_INFINITY;
+    if (gap > 200) {
+      throw new Error(
+        `${where}: "${percent[0]}" renders with no adjacent "N of M" fraction${before ? ` (nearest ends ${gap} characters earlier)` : ""}`,
+      );
+    }
+  }
+}
+
+/**
+ * The whole invariant, on rendered markup: both fractions present, both sides named, every rendered
+ * fraction equal to the artefact's own numbers, and no percentage escaping a fraction.
+ */
+function assertFractionFirst(markup: string, share: X402ShareMeasurement): void {
+  const window = share.windows[0];
+  const outer = elementMarkup(markup, 'data-x402-share="true"');
+  const blocks: Record<string, string> = {};
+  for (const kind of ["count", "value"] as const satisfies readonly ShareFractionKind[]) {
+    const block = elementMarkup(outer, `data-x402-share-fraction="${kind}"`);
+    blocks[kind] = block;
+    const text = plainText(block);
+    const expected = shareFraction(window, kind);
+    const rendered = renderedFractions(text);
+    if (rendered.length === 0) {
+      throw new Error(`the ${kind} block prints no "N of M" fraction — a percentage cannot stand alone`);
+    }
+    if (rendered[0].text !== expected.text) {
+      throw new Error(`the rendered ${kind} fraction "${rendered[0].text}" does not equal the artefact's "${expected.text}"`);
+    }
+    for (const side of ["numerator", "denominator"] as const) {
+      const label = kind === "count" ? FRACTION_LABELS.count[side] : FRACTION_LABELS.value[side];
+      if (!text.includes(label)) throw new Error(`the ${kind} fraction does not name its ${side} ("${label}")`);
+    }
+    assertPercentBesideFraction(text, `the ${kind} block`);
+  }
+  /**
+   * Outside the two figure blocks, every percentage must still sit beside a fraction (the second
+   * window is printed as `111 of 255,009 (0.044%)`), or be a confidence level.
+   */
+  const rest = plainText(outer.replace(blocks.count, " ").replace(blocks.value, " "));
+  assertPercentBesideFraction(rest, "the published block outside the two figures");
+}
+
+describe("published block as a fraction (#975)", () => {
+  const committed = () => readX402Share(structuredClone(SHARE_JSON));
+
+  it("renders `515 of 294,168` and `$130.63 of $3,645,345,307.28`, both sides named", () => {
+    const share = committed();
+    const html = renderToStaticMarkup(createElement(X402ShareFigure));
+    expect(() => assertFractionFirst(html, share)).not.toThrow();
+    expect(plainText(elementMarkup(html, 'data-x402-share-fraction="count"'))).toContain("515 of 294,168");
+    expect(plainText(elementMarkup(html, 'data-x402-share-fraction="value"'))).toContain(
+      "$130.63 of $3,645,345,307.28",
+    );
+  });
+
+  it("recomputes the fraction from the artefact's counts and sums, with thousands separators", () => {
+    const share = committed();
+    const window = share.windows[0];
+    const count = shareFraction(window, "count");
+    expect(count.numeratorText).toBe(formatCount(window.known.count));
+    expect(count.denominatorText).toBe(formatCount(window.known.count + window.other.count));
+    expect(count.text).toBe("515 of 294,168");
+    const value = shareFraction(window, "value");
+    expect(value.numeratorText).toBe(formatUsd(window.known.usd));
+    expect(value.denominatorText).toBe(formatUsd(window.known.usd + window.other.usd));
+    expect(value.text).toBe("$130.63 of $3,645,345,307.28");
+    /** The figure is not reduced to a smaller pair: `1 in 570` would hide the denominator. */
+    expect(count.text).not.toMatch(/\bin\b/);
+  });
+
+  it("keeps the provenance line and the floor label above the fraction", () => {
+    const html = renderToStaticMarkup(createElement(X402ShareFigure));
+    const text = plainText(html);
+    const fractionAt = text.indexOf("515 of 294,168");
+    expect(fractionAt).toBeGreaterThan(0);
+    expect(text.indexOf(`Window ${formatUtcWindow(committed().windows[0].from, committed().windows[0].to)}`)).toBeLessThan(fractionAt);
+    expect(text.toLowerCase().indexOf("floor")).toBeLessThan(fractionAt);
+    expect(text).toContain(FLOOR_LABEL);
+  });
+
+  it("refuses a fraction that cannot be expressed exactly from the artefact", () => {
+    const share = committed();
+    share.windows[0].known.count = 514; // 514 + 293,653 other ≠ 294,168 transfers
+    expect(() => shareFraction(share.windows[0], "count")).toThrow(/does not add up/);
+  });
+
+  /** Negative proof 1: a bare percentage renders — and the guard turns red. */
+  it("fails when a fixture renders a bare percentage with no fraction", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        "div",
+        { "data-x402-share": "true" },
+        createElement("div", { "data-x402-share-fraction": "count" }, "By count 0.175% (95% CI 0.161%–0.191%)"),
+        createElement("div", { "data-x402-share-fraction": "value" }, "By value 0.00000358%"),
+      ),
+    );
+    expect(() => assertFractionFirst(html, committed())).toThrow(/prints no "N of M" fraction/);
+  });
+
+  /** Negative proof 2: a fraction with no names for its two sides. */
+  it("fails when the numerator and denominator labels are missing", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        "div",
+        { "data-x402-share": "true" },
+        createElement("div", { "data-x402-share-fraction": "count" }, "515 of 294,168 (0.175%)"),
+        createElement(
+          "div",
+          { "data-x402-share-fraction": "value" },
+          "$130.63 of $3,645,345,307.28 (0.00000358%)",
+        ),
+      ),
+    );
+    expect(() => assertFractionFirst(html, committed())).toThrow(/does not name its numerator/);
+  });
+
+  /** Negative proof 3: a rendered fraction that disagrees with the committed JSON. */
+  it("fails when the rendered fraction does not equal the artefact's numbers", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        "div",
+        { "data-x402-share": "true" },
+        createElement(
+          "div",
+          { "data-x402-share-fraction": "count" },
+          `1 of 570 (0.175%) ${FRACTION_LABELS.count.numerator} out of ${FRACTION_LABELS.count.denominator}`,
+        ),
+        createElement(
+          "div",
+          { "data-x402-share-fraction": "value" },
+          `$130.63 of $3,645,345,307.28 (0.00000358%) ${FRACTION_LABELS.value.numerator} out of ${FRACTION_LABELS.value.denominator}`,
+        ),
+      ),
+    );
+    expect(() => assertFractionFirst(html, committed())).toThrow(/does not equal the artefact/);
+  });
+
+  /** Negative proof 4: the percentage escapes the fraction, even though the fraction is present elsewhere. */
+  it("fails when a percentage renders outside the fraction blocks", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        "div",
+        { "data-x402-share": "true" },
+        createElement("p", null, "0.175% of Base USDC was x402"),
+        createElement(
+          "div",
+          { "data-x402-share-fraction": "count" },
+          `515 of 294,168 (0.175%) ${FRACTION_LABELS.count.numerator} out of ${FRACTION_LABELS.count.denominator}`,
+        ),
+        createElement(
+          "div",
+          { "data-x402-share-fraction": "value" },
+          `$130.63 of $3,645,345,307.28 (0.00000358%) ${FRACTION_LABELS.value.numerator} out of ${FRACTION_LABELS.value.denominator}`,
+        ),
+      ),
+    );
+    expect(() => assertFractionFirst(html, committed())).toThrow(/no adjacent "N of M" fraction/);
   });
 });

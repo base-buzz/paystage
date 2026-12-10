@@ -271,6 +271,99 @@ export function formatCount(value: number): string {
   return value.toLocaleString("en-US");
 }
 
+/** A quoted interval as `lo–hi`, both ends already formatted as percentages. */
+export function formatShareInterval(interval: [number, number]): string {
+  return `${formatSharePercent(interval[0])}–${formatSharePercent(interval[1])}`;
+}
+
+export type ShareFractionKind = "count" | "value";
+
+/**
+ * **The two names a published fraction must carry (#975).**
+ *
+ * A bare `0.175%` reads either as "the market is empty" or as "this is the market". The fraction it
+ * came from — `515 of 294,168` — does not, but only if both sides are named: what the numerator
+ * counts, and what population the denominator is. Both strings are constants here so the page cannot
+ * drop one and still render, and the test asserts they appear beside the number.
+ */
+export const FRACTION_LABELS: Record<ShareFractionKind, { numerator: string; denominator: string }> = {
+  count: {
+    numerator: "x402-known payTo transfers",
+    denominator: "all USDC transfers on Base",
+  },
+  value: {
+    numerator: "USDC value to a x402-known payTo",
+    denominator: "all USDC value moved on Base",
+  },
+};
+
+/** The published fraction, in the shape both the page and its guard read. */
+export interface ShareFraction {
+  kind: ShareFractionKind;
+  /** The numerator exactly as printed, thousands separators included (`515`, `$130.63`). */
+  numeratorText: string;
+  /** The denominator exactly as printed (`294,168`, `$3,645,345,307.28`). */
+  denominatorText: string;
+  /** `515 of 294,168` — never reduced to a smaller pair such as `1 in 570`. */
+  text: string;
+  /** The point estimate; it may render **only** beside `text`, never instead of it. */
+  percent: string;
+  /** The 95% interval, `0.161%–0.191%`. */
+  interval: string;
+  numeratorLabel: string;
+  denominatorLabel: string;
+}
+
+/**
+ * **The fraction the page prints first, derived from the committed window (#975).**
+ *
+ * Both sides come from the artefact's own counts and sums: the numerator is `known.count` /
+ * `known.usd`, the denominator is the whole window (`known + other`), never a re-derived ratio. The
+ * function throws instead of printing when the sides do not add up or a side is not a finite
+ * integer, so a fraction that cannot be expressed exactly from the artefact stops the render rather
+ * than being rounded into a different pair.
+ */
+export function shareFraction(window: X402ShareWindow, kind: ShareFractionKind): ShareFraction {
+  const labels = FRACTION_LABELS[kind];
+  if (!labels) throw new Error(`x402 share: "${kind}" is not a published fraction`);
+  const share = kind === "count" ? window.shareByCount : window.shareByValue;
+  const interval = kind === "count" ? window.countInterval : window.valueInterval;
+
+  let numeratorText: string;
+  let denominatorText: string;
+  if (kind === "count") {
+    const numerator = window.known.count;
+    const denominator = window.total.count;
+    if (!Number.isInteger(numerator) || !Number.isInteger(denominator) || denominator <= 0) {
+      throw new Error("x402 share: the count fraction is not a pair of whole numbers");
+    }
+    if (numerator + window.other.count !== denominator || denominator !== window.transfers) {
+      throw new Error("x402 share: the count fraction does not add up to the window's transfers");
+    }
+    numeratorText = formatCount(numerator);
+    denominatorText = formatCount(denominator);
+  } else {
+    const numerator = window.known.usd;
+    const denominator = window.total.usd;
+    if (!(Number.isFinite(numerator) && Number.isFinite(denominator) && denominator > 0)) {
+      throw new Error("x402 share: the value fraction is not a pair of finite sums");
+    }
+    numeratorText = formatUsd(numerator);
+    denominatorText = formatUsd(denominator);
+  }
+
+  return {
+    kind,
+    numeratorText,
+    denominatorText,
+    text: `${numeratorText} of ${denominatorText}`,
+    percent: formatSharePercent(share),
+    interval: formatShareInterval(interval),
+    numeratorLabel: labels.numerator,
+    denominatorLabel: labels.denominator,
+  };
+}
+
 export interface X402ShareWindow {
   id: string;
   /** Inclusive wall-clock boundary, ISO-8601 UTC. */
