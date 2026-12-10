@@ -1,0 +1,193 @@
+{
+  "$comment": "Backlog #966 — the per-call price comparison behind /compare/prices. Every third-party figure is a price the vendor or registry publishes, with the URL it was read from, the exact words that state it, and the date it was read (rule 28). Our own figure carries the repo file it comes from instead of a URL, plus the sentence in that file that establishes the price. `unitId` is the guard: a vendor whose unit differs from its product's unit is a data error that stops the build, and incomparable prices are rendered in their own unit group, never in a per-call column. A price whose source could not be read is stored in `notRead`, never as a number.",
+  "researchId": "R966",
+  "readOn": "2026-12-10",
+  "unitRule": "One comparison column holds one unit. A per-document row compares per-document prices only; a per-month or per-user-per-month price appears in its own group with its own unit, and its dollar figure is never averaged into a per-call column.",
+  "selection": {
+    "basis": "Closest means the same object and the same unit. The object for a court row is one court document, for an entity row one legal-entity record, for a screening row one screened name. The unit is one of those objects bought once. Among the vendors that matched object and unit, the two with the most explicit public per-unit price sentence were used. Where fewer than two qualified, the second cell says not read and names why, rather than borrowing a monthly price or a measured one that has no quoted sentence.",
+    "readOn": "2026-12-10"
+  },
+  "products": [
+    {
+      "id": "court-documents",
+      "name": "Court-document retrieval",
+      "object": "one court document",
+      "unit": "per document",
+      "unitId": "document",
+      "our": {
+        "unitId": "document",
+        "lowUsd": 0.25,
+        "highUsd": 1.0,
+        "priceText": "25¢–$1.00 per document",
+        "sourcePath": "apps/console/src/lib/courts-pricing.json",
+        "quote": "A published band for a surface that is not live. No record has been sold at it.",
+        "readOn": "2026-12-05",
+        "status": "set, not yet charged"
+      },
+      "vendors": [
+        {
+          "id": "docket-alarm",
+          "name": "Docket Alarm",
+          "unitId": "document",
+          "priceUsd": 4.0,
+          "priceText": "$4.00 per document",
+          "url": "https://docketalarm.com/pricing",
+          "quote": "On top of that, you are charged only for what you use: $4 per document accessed, $3 per day for each case alert, and $3 per docket update.",
+          "readOn": "2026-12-05",
+          "note": "Pay-As-You-Go, the only Docket Alarm plan priced per document. Their flat-fee plan is per user per month and appears in that group below, not here."
+        },
+        {
+          "id": "pacer-document",
+          "name": "PACER",
+          "unitId": "document",
+          "priceUsd": 3.0,
+          "priceText": "$3.00 per document (cap)",
+          "url": "https://pacer.uscourts.gov/pacer-pricing-how-fees-work",
+          "quote": "You won't be charged more than $3 per document.",
+          "readOn": "2026-12-05",
+          "note": "The per-document cap, not the per-page rate. PACER charges $0.10 per page up to this cap; the per-page rate is its own unit and is shown in the per-page group below."
+        }
+      ],
+      "missingVendorReason": ""
+    },
+    {
+      "id": "legal-entity-lookup",
+      "name": "Legal-entity registry lookup",
+      "object": "one legal-entity record",
+      "unit": "per resolved entity",
+      "unitId": "entity",
+      "our": {
+        "unitId": "entity",
+        "lowUsd": 0.05,
+        "highUsd": 0.05,
+        "priceText": "$0.05 per resolved entity",
+        "sourcePath": "apps/hosted/src/routes/gleif.ts",
+        "quote": "USDC has 6 decimals; the advertised price is $0.05 per resolved entity.",
+        "readOn": "2026-12-10",
+        "status": "committed price; no settled sale is recorded on this page"
+      },
+      "vendors": [
+        {
+          "id": "gleif",
+          "name": "GLEIF Global LEI Index",
+          "unitId": "entity",
+          "priceUsd": 0.0,
+          "priceText": "$0.00 per entity — no charge and no key",
+          "url": "https://www.gleif.org/en/about/open-data",
+          "quote": "The data on GLEIF’s website is provided under a Creative Commons (CC0) license.",
+          "readOn": "2026-12-03",
+          "note": "The API is reached without a key or login, so there is no per-call charge to quote; $0.00 is the absence of a fee, not a discount."
+        },
+        {
+          "id": "companies-house",
+          "name": "Companies House (UK)",
+          "unitId": "entity",
+          "priceUsd": 0.0,
+          "priceText": "$0.00 per request — free of charge, API key required",
+          "url": "https://www.api.gov.uk/ch/companies-house/",
+          "quote": "The Companies House API provides access to all of the public data we hold on companies free of charge.",
+          "readOn": "2026-12-10",
+          "note": "A UK company record, not a global LEI. The object is one legal-entity record and the unit is one request, which is why it is comparable here; its jurisdiction is narrower than GLEIF's and the row says so."
+        }
+      ],
+      "missingVendorReason": ""
+    },
+    {
+      "id": "unclaimed-screening",
+      "name": "Unclaimed-property name screening",
+      "object": "one screened name",
+      "unit": "per query — one name screened",
+      "unitId": "query",
+      "our": {
+        "unitId": "query",
+        "lowUsd": 0.1,
+        "highUsd": 0.25,
+        "priceText": "10¢–25¢ per query",
+        "sourcePath": "apps/console/src/lib/unclaimed-pricing.json",
+        "quote": "The band is a published price for a surface that answers 402 when it is live. It is not a fee anyone has paid.",
+        "readOn": "2026-12-05",
+        "status": "set, not yet charged"
+      },
+      "vendors": [
+        {
+          "id": "wisconsin-dor",
+          "name": "Wisconsin DOR, Available Assets for Locators",
+          "unitId": "query",
+          "priceUsd": 0.0,
+          "priceText": "$0.00 per query — the file is published for download",
+          "url": "https://www.revenue.wi.gov/Pages/FAQS/ucp-heir-finders.aspx",
+          "quote": "An electronic copy of available assets for locators can be found on our Unclaimed Property homepage under Other Information and Resources.",
+          "readOn": "2026-12-10",
+          "note": "The register is published to locators with no price and no login. $0.00 is the absence of a fee, not a discount."
+        }
+      ],
+      "missingVendorReason": "not read — no second public per-call price with a quotable sentence was found. The x402 person-lookup vendors in our own directory advertise $0.001–$0.005 per request but publish no vendor sentence stating it, so no number is placed here. Apify-hosted unclaimed-property scrapers price per 1,000 results (per result), and consumer search sites are free but sell no per-call product."
+    }
+  ],
+  "incomparable": [
+    {
+      "id": "pacer-page",
+      "name": "PACER",
+      "unit": "per page",
+      "unitId": "page",
+      "priceText": "$0.10 per page",
+      "url": "https://pacer.uscourts.gov/pacer-pricing-how-fees-work",
+      "quote": "$0.10 per page:",
+      "readOn": "2026-12-05",
+      "comparedAgainst": "Court-document retrieval",
+      "reason": "A page is not a document. PACER charges by the page generated and caps a document at $3.00, so the per-document row uses the cap; this per-page rate stays in its own group and is never averaged into a document price."
+    },
+    {
+      "id": "courtlistener-membership",
+      "name": "CourtListener / Free Law Project membership",
+      "unit": "per month",
+      "unitId": "month",
+      "priceText": "$10 per month",
+      "url": "https://free.law/membership/",
+      "quote": "Individual Memberships: Starting at just $10/month, individuals can access powerful research tools, receive member updates, and help sustain our mission.",
+      "readOn": "2026-12-05",
+      "comparedAgainst": "Court-document retrieval",
+      "reason": "Priced per month with a request cap, not per document. Dividing the fee by an assumed number of documents would invent a per-document price the source never stated."
+    },
+    {
+      "id": "opencorporates-essentials",
+      "name": "OpenCorporates API Essentials",
+      "unit": "per month",
+      "unitId": "month",
+      "priceText": "£225 per month (up to 500 API calls/month)",
+      "url": "https://opencorporates.com/pricing/",
+      "quote": "£ 2,250/year £225 per month",
+      "readOn": "2026-12-10",
+      "comparedAgainst": "Legal-entity registry lookup",
+      "reason": "Priced per month with a call cap, not per call. A per-call figure would require dividing by an assumed call volume, which the source does not state."
+    },
+    {
+      "id": "docket-alarm-flat-fee",
+      "name": "Docket Alarm Flat-Fee",
+      "unit": "per user per month",
+      "unitId": "user-month",
+      "priceText": "$99 per user / month",
+      "url": "https://docketalarm.com/pricing",
+      "quote": "$99 per user / month",
+      "readOn": "2026-12-10",
+      "comparedAgainst": "Court-document retrieval",
+      "reason": "Priced per user per month with unlimited document access, not per document. A per-document number would be an assumed usage, not the vendor's price."
+    }
+  ],
+  "notRead": [
+    {
+      "name": "CourtListener commercial API",
+      "url": "https://www.courtlistener.com/help/api/rest/",
+      "quote": "Commercial agreements are also available.",
+      "readOn": "2026-12-05",
+      "reason": "not read — the API page says a commercial agreement exists and publishes no price for it, so it cannot appear as a number in any group."
+    },
+    {
+      "name": "OpenCorporates enterprise / bulk data",
+      "url": "https://opencorporates.com/pricing/",
+      "quote": "Talk to a specialist",
+      "readOn": "2026-12-10",
+      "reason": "not read — bespoke pricing with no published figure, so there is no number to place in the per-month group or anywhere else."
+    }
+  ]
+}
