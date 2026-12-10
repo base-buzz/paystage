@@ -16,6 +16,16 @@ Published on npm as **`@paystage/mcp`** — see the [npm page](https://www.npmjs
   tool filtered out. It sits behind the free tier (1,000 calls/day per Worker instance); past the cap
   it returns a 429 body naming the cap and the paid path instead of a bare payment challenge.
 
+## Tool pricing in the manifest
+
+Every tool's `_meta["paystage.pricing"]` in `tools/list` classifies it: `free: true`, or a per-call
+**USDC on Base** price with the pass cap and the hosted HTTP route the price belongs to. The local
+stdio call never makes a payment. The record is generated from committed artefacts by
+`scripts/gen-mcp-pricing.mjs` — the OpenAPI document's `x-payment-info` for the price, and the
+committed demo Vouch pass archive for the cap (a demo value, dated, not a live store record).
+`tests/manifest-pricing.test.ts` fails when a tool is unclassified, a price lacks its unit or cap, a
+free tool carries a price, or a figure drifts from those artefacts.
+
 ## What a valid receipt means
 
 `paystage-verify` returning exit 0 means **the key it verified against signed this receipt

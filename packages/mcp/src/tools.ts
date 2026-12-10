@@ -1,5 +1,6 @@
 
 import { McpServer, type ServerCapabilities } from "@modelcontextprotocol/server";
+import { assertPricingComplete, pricingMetaFor } from "./pricing.js";
 import { z } from "zod";
 import { parsePolicy } from "@paystage/policy";
 import type { Policy } from "@paystage/policy";
@@ -229,7 +230,29 @@ export function registerAllTools(
       }
     }
   }
-  const target: ToolRegistrar = only === null ? server : filteredRegistrar(server, only);
+  const base: ToolRegistrar = only === null ? server : filteredRegistrar(server, only);
+
+  /**
+   * Every registered tool carries its pricing classification in `_meta` (#983). The wrapper is here
+   * rather than in ten configs so a tool added later cannot be published without one: `pricingMetaFor`
+   * throws on an unclassified name, and `assertPricingComplete` refuses an incomplete record before
+   * the manifest is served. The input schema is untouched — this is additive metadata.
+   */
+  assertPricingComplete(TOOL_NAMES);
+  const target: ToolRegistrar = {
+    registerTool: ((name: string, config: unknown, handler: unknown) => {
+      const existing = (config as { _meta?: Record<string, unknown> })._meta;
+      const withPricing = {
+        ...(config as Record<string, unknown>),
+        _meta: { ...(existing ?? {}), "paystage.pricing": pricingMetaFor(name) },
+      };
+      return (base["registerTool"] as unknown as (
+        toolName: string,
+        toolConfig: unknown,
+        toolHandler: unknown,
+      ) => unknown)(name, withPricing, handler);
+    }) as ToolRegistrar["registerTool"],
+  };
   target.registerTool(
     "evaluate_mcp_payment",
     {

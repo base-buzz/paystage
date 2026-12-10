@@ -1,0 +1,327 @@
+{
+  "evaluate_mcp_payment": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "payment_required": {},
+      "policy_path": {
+        "type": "string"
+      },
+      "policy": {},
+      "agent_id": {
+        "description": "Which agent is asking. Required to reach per-agent budgets in policy.agents.",
+        "type": "string"
+      },
+      "payment_identifier": {
+        "description": "The x402 payment-identifier for this challenge, if the seller or client supplies one. Passing the same value on a retry turns the second verdict into `review` instead of a second `pay`, because a retried preflight is not a second approval.",
+        "type": "string",
+        "maxLength": 128
+      }
+    },
+    "required": [
+      "payment_required"
+    ]
+  },
+  "list_outstanding_auths": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "wallet": {
+        "type": "string"
+      },
+      "network": {
+        "type": "string"
+      },
+      "tokens": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "spenders": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "policy_path": {
+        "type": "string"
+      },
+      "policy": {},
+      "eip3009_nonces": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "rpc_url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "wallet"
+    ]
+  },
+  "evaluate_outstanding_auths": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "wallet": {
+        "type": "string"
+      },
+      "network": {
+        "type": "string"
+      },
+      "tokens": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "spenders": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "policy_path": {
+        "type": "string"
+      },
+      "policy": {},
+      "eip3009_nonces": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "rpc_url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "wallet"
+    ]
+  },
+  "evaluate_hip3_trade": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "proposal": {
+        "type": "object",
+        "properties": {
+          "dex": {
+            "type": "string"
+          },
+          "asset": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "size": {
+            "type": "string"
+          },
+          "leverage": {
+            "type": "number"
+          },
+          "order_type": {
+            "type": "string",
+            "enum": [
+              "limit",
+              "market"
+            ]
+          },
+          "limit_px": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dex",
+          "asset",
+          "side",
+          "size"
+        ]
+      },
+      "policy": {},
+      "policy_path": {
+        "type": "string"
+      },
+      "snapshot": {}
+    },
+    "required": [
+      "proposal"
+    ]
+  },
+  "evaluate_velocity": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "history": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "timestamp_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "amount_atomic": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "string"
+            },
+            "decimals": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "asset": {
+              "type": "string"
+            },
+            "payee": {
+              "type": "string",
+              "pattern": "^0x[a-fA-F0-9]{40}$"
+            }
+          },
+          "required": [
+            "timestamp_ms"
+          ]
+        }
+      },
+      "proposed": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "timestamp_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "amount_atomic": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "asset": {
+            "type": "string"
+          },
+          "payee": {
+            "type": "string",
+            "pattern": "^0x[a-fA-F0-9]{40}$"
+          }
+        },
+        "required": [
+          "timestamp_ms"
+        ]
+      },
+      "policy": {},
+      "policy_path": {
+        "type": "string"
+      },
+      "now_ms": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "required": [
+      "proposed"
+    ]
+  },
+  "verify_receipt": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "receipt": {
+        "description": "The receipt object as issued (omit when passing chain)"
+      },
+      "chain": {
+        "description": "A hash-chained list of receipts; reports the first gap by index and the ids either side",
+        "minItems": 1,
+        "type": "array",
+        "items": {}
+      },
+      "key_url": {
+        "description": "Override the published key location",
+        "type": "string",
+        "format": "uri"
+      }
+    }
+  },
+  "decode_payment_required": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "header": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The raw base64 value of the payment-required header"
+      }
+    },
+    "required": [
+      "header"
+    ]
+  },
+  "validate_policy": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "policy": {}
+    },
+    "required": [
+      "policy"
+    ]
+  },
+  "request_testnet_funds": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "address": {
+        "type": "string",
+        "pattern": "^0x[0-9a-fA-F]{40}$"
+      },
+      "faucetUrl": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "required": [
+      "address"
+    ]
+  },
+  "evaluate_batch": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "payments": {
+        "minItems": 1,
+        "maxItems": 50,
+        "type": "array",
+        "items": {}
+      },
+      "policy": {}
+    },
+    "required": [
+      "payments",
+      "policy"
+    ]
+  }
+}

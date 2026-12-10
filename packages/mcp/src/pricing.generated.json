@@ -1,0 +1,74 @@
+{
+  "schema": "paystage-mcp-tool-pricing/v1",
+  "currency": "USDC",
+  "chain": "Base",
+  "priceUnit": "per call",
+  "capWindow": "24h",
+  "capProvenance": "Cap source: the committed demo Vouch pass apps/vouchguard/public/demo/vouch-demo.pkpass (last changed 2026-12-03), which renders mandate scope.per_payment = $2.00 (ceiling for one payment, inclusive) and scope.window_amount = $20.00 per 24h. This is a demo value, not a live store record.",
+  "sources": {
+    "prices": {
+      "file": "apps/hosted/src/routes/openapi.ts",
+      "committedOn": "2026-12-10",
+      "field": "OPENAPI_DOCUMENT.paths[*].post['x-payment-info'].price.amount",
+      "note": "A tool is priced only when a paid hosted operation ends in its name. The local MCP call is free; `scope` names the paid route."
+    },
+    "cap": {
+      "file": "apps/vouchguard/public/demo/vouch-demo.pkpass",
+      "committedOn": "2026-12-03",
+      "serial": "vch_DemoPass2026Vouch0000",
+      "passJsonSha1": "f71da9973f06686b6ba79a815df72f813ea7c253",
+      "perPaymentUsd": "2.00",
+      "dailyUsd": "20.00",
+      "window": "the archive labels the window ceiling DAILY CAP; 24h is the day it names",
+      "meaning": "docs/specs/mandate.md — a pass is a rendering of a signed mandate; packages/mandate/src/types.ts defines per_payment and window_amount; packages/pass/src/face.ts copies both onto the face."
+    }
+  },
+  "tools": {
+    "evaluate_mcp_payment": {
+      "priceUsd": 0.002,
+      "priceUsdText": "0.002",
+      "priceUnit": "per call",
+      "currency": "USDC",
+      "chain": "Base",
+      "capUsd": 20,
+      "capWindow": "24h",
+      "perPaymentCapUsd": 2,
+      "scope": "hosted HTTP route POST /v1/evaluate_mcp_payment over x402 (network eip155:8453); the MCP tool call itself makes no payment"
+    },
+    "list_outstanding_auths": {
+      "free": true
+    },
+    "evaluate_outstanding_auths": {
+      "priceUsd": 0.002,
+      "priceUsdText": "0.002",
+      "priceUnit": "per call",
+      "currency": "USDC",
+      "chain": "Base",
+      "capUsd": 20,
+      "capWindow": "24h",
+      "perPaymentCapUsd": 2,
+      "scope": "hosted HTTP route POST /v1/evaluate_outstanding_auths over x402 (network eip155:8453); the MCP tool call itself makes no payment"
+    },
+    "evaluate_hip3_trade": {
+      "free": true
+    },
+    "evaluate_velocity": {
+      "free": true
+    },
+    "verify_receipt": {
+      "free": true
+    },
+    "decode_payment_required": {
+      "free": true
+    },
+    "validate_policy": {
+      "free": true
+    },
+    "evaluate_batch": {
+      "free": true
+    },
+    "request_testnet_funds": {
+      "free": true
+    }
+  }
+}
