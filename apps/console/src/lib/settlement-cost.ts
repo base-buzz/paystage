@@ -98,7 +98,7 @@ export function settlementCostSourceLine(): string {
   return (
     `Settlement cost: ${usdExact(SETTLEMENT_COST.usdPerPayment)} per payment on ${SETTLEMENT_COST.chain} ` +
     `(breakeven ${usdExact(SETTLEMENT_COST.breakevenUsd)}) — PayAI facilitator, ${SETTLEMENT_COST.sourceUrl}, ` +
-    `read ${SETTLEMENT_COST.readOn}: “${SETTLEMENT_COST.quote}” The Base rate is the provider's live JSON ` +
+    `read ${SETTLEMENT_COST.readOn}: “${SETTLEMENT_COST.quote}” The Base rate is the provider's published JSON ` +
     `(${SETTLEMENT_COST.rateSourceUrl}) for eip155:8453, read at the same time; the provider refreshes it daily, ` +
     `so this is a dated observation. Other chains are not measured here.`
   );

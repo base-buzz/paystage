@@ -58,7 +58,7 @@ describe("the card reports the board's standing", () => {
     const text = cardText("alpha.test", readWith(3), SELLERS);
     expect(text.headline).toBe("#1 today");
     expect(text.settlements).toBe("3");
-    expect(text.price).toBe("$0.0010");
+    expect(text.price).toBe("$0.0010 · settles for $0.00124 on Base (breakeven $0.0012)");
     expect(text.date).toBe("2026-12-01 UTC");
     expect(text.detail).toContain("3 attributed settlements in the last 24 hours");
     expect(text.mark).toBe(CARD_MARK);
