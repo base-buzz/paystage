@@ -3463,3 +3463,53 @@ html[data-theme="light"] .lp-aurora span,
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* #968 — the per-call catalogue's gap column. A status is a label, not a decoration:
+   covered reads green, an unquoted vendor or a blocked resale reads amber, no vendor reads red. */
+.lp-gap-badge {
+  display: inline-block;
+  border-radius: 9999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.lp-gap-covered {
+  background: #ecfdf3;
+  color: #05603a;
+  border: 1px solid #abefc6;
+}
+.lp-gap-unquoted,
+.lp-gap-blocked {
+  background: #fffaeb;
+  color: #93370d;
+  border: 1px solid #fedf89;
+}
+.lp-gap-missing {
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+.lp-catalogue-basis {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: rgb(15 23 42 / 0.62);
+}
+.lp-catalogue-vendors,
+.lp-catalogue-sources {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.lp-catalogue-unquoted {
+  color: #93370d;
+}
+.lp-catalogue-reason {
+  display: block;
+  margin-top: 0.25rem;
+  color: #93370d;
+}

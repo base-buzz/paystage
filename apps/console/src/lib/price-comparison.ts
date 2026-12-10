@@ -73,6 +73,8 @@ export interface IncomparablePrice {
 
 export interface NotReadPrice {
   name: string;
+  /** Which #965 service this named vendor belongs to; absent means unattached. */
+  serviceId?: string;
   url: string;
   quote: string;
   readOn: string;
