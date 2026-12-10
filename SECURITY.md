@@ -15,6 +15,29 @@ A **preflight bypass counts as a security bug**: if an unsafe payment is evaluat
 
 Security fixes are issued for the **latest minor** of each `@paystage/*` package. Older minors are not supported; upgrade to the latest release before reporting.
 
+## Payment replay protection (hosted paid path)
+
+The hosted x402 gate records the first successful outcome of a paid request and serves it back when the same `PAYMENT-SIGNATURE` is presented again, so a retry cannot become a second charge. Five statements are true of that check, and each is tied below to the test that proves it:
+
+1. **The key is `sha256(PAYMENT-SIGNATURE)`, never the header itself.** The store is keyed by the SHA-256 of the signature bytes. The raw header is never logged; log lines carry only the first 12 hex characters of the hash. A different signature is a new payment and settles normally.
+2. **The window is a `24h` TTL.** A recorded outcome is served for 24 hours from the settlement; an older record is discarded on read and the request goes through the gate again. `24h` is longer than any x402 exact-EVM authorisation window, so an expired signature never reaches this check.
+3. **The scope is per-isolate memory, and that is a limit.** A repeat is covered on the same app instance that took the first request. It is **not covered across a restart or on another instance**: each isolate has its own in-memory `Map`, so the same signature presented after a restart or to a different instance settles again. A durable, shared store is a follow-up, not a current property.
+4. **A repeat returns the first answer byte-identical**, with `x-paystage-replay: 1` in the response headers and no second `verify`/`settle` call. The body is stored as bytes, not re-serialised. The same signature on a *different* request is refused with `409` rather than served another request's body or charged again.
+5. **The check fails closed.** If the store cannot be read, or cannot be written after a settlement, a request carrying a signature is refused with `503 replay_store_unavailable` before any settlement, rather than falling through to a possible second charge.
+
+### Claim → proof
+
+| Claim | Test file | Test name |
+| --- | --- | --- |
+| key: hash of `PAYMENT-SIGNATURE`, never the header | `apps/hosted/tests/payment-replay.test.ts` | `logs only a SHA-256 prefix, never the raw PAYMENT-SIGNATURE` |
+| window: `24h` TTL | `apps/hosted/tests/payment-replay.test.ts` | `the replay window is 24h: an expired outcome is not served` |
+| scope: the same instance is covered | `apps/hosted/tests/payment-replay.test.ts` | `two identical signatures settle exactly once, and the repeat is byte-identical and marked` |
+| scope: a restart or another instance is not covered | `apps/hosted/tests/payment-replay.test.ts` | `per-isolate memory: a second instance settles again because the record is not shared` |
+| repeat: byte-identical body and `x-paystage-replay: 1` | `apps/hosted/tests/payment-replay.test.ts` | `two identical signatures settle exactly once, and the repeat is byte-identical and marked` |
+| fail-closed: `503` before settlement | `apps/hosted/tests/payment-replay.test.ts` | `fails closed when the replay store cannot be read: 503 and no settlement` |
+
+`apps/console/tests/security-replay-page.test.ts` reads this section and the named test file, so a statement disappearing from this page, or a cited test being renamed away, fails the build.
+
 ## What this package accesses and why
 
 | Access | Where | Why | How to restrict |
