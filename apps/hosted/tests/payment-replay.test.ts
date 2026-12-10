@@ -3,9 +3,11 @@ import { createHash } from "node:crypto";
 
 import { createApp } from "../src/app.js";
 import {
+  DEFAULT_REPLAY_TTL_MS,
   REPLAY_HEADER,
   createMemoryReplayStore,
   sha256Hex,
+  type PaymentReplayRecord,
   type PaymentReplayStore,
 } from "../src/payment-replay.js";
 
@@ -369,5 +371,53 @@ describe("paid-path replay check (#978)", () => {
     expect(new Uint8Array(await second.arrayBuffer())).toEqual(firstBytes);
     expect(second.headers.get(REPLAY_HEADER)).toBe("1");
     expect(facilitator.settleCalls()).toBe(1);
+  });
+
+  /**
+   * The security page states a 24h window (#979), so the store has to prove it rather than leave the
+   * number in a constant a reader can only trust. The boundary is exact: `now - storedAt == TTL` is
+   * still inside the window; one millisecond later is outside it and the next request settles again.
+   */
+  it("the replay window is 24h: an expired outcome is not served", () => {
+    expect(DEFAULT_REPLAY_TTL_MS).toBe(24 * 60 * 60 * 1000);
+    let now = 1_000_000;
+    const store = createMemoryReplayStore(DEFAULT_REPLAY_TTL_MS, () => now);
+    const record: PaymentReplayRecord = {
+      status: 200,
+      headers: [["content-type", "application/json"]],
+      body: new TextEncoder().encode('{"ok":true}'),
+      storedAt: now,
+      resource: `POST ${PATH}`,
+    };
+    store.set("sha256-of-signature", record);
+
+    now += DEFAULT_REPLAY_TTL_MS;
+    expect(store.get("sha256-of-signature")).toBe(record);
+
+    now += 1;
+    expect(store.get("sha256-of-signature")).toBeUndefined();
+  });
+
+  /**
+   * The scope sentence on the security page is a limit, not a footnote: the store is a `Map` inside
+   * one app instance. A second instance (the shape of another isolate, or the same isolate after a
+   * restart) has no record of the first one's settlement and therefore settles the same signature
+   * again. That is the documented behaviour; a durable shared store is the follow-up.
+   */
+  it("per-isolate memory: a second instance settles again because the record is not shared", async () => {
+    const facilitator = mockFacilitator();
+    const firstApp = createApp(baseEnv, { facilitatorClient: facilitator.client });
+    const secondApp = createApp(baseEnv, { facilitatorClient: facilitator.client });
+    const header = await signedHeaderFor(firstApp, PATH);
+
+    const first = await pay(firstApp, header);
+    expect(first.status).toBe(200);
+    expect(facilitator.settleCalls()).toBe(1);
+
+    const second = await pay(secondApp, header);
+    expect(second.status).toBe(200);
+    expect(second.headers.get(REPLAY_HEADER)).toBeNull();
+    // Not covered across instances: the second app did not see the first app's record.
+    expect(facilitator.settleCalls()).toBe(2);
   });
 });
