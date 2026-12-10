@@ -134,6 +134,8 @@ jobs:
       # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
       - run: node scripts/check-board-hosts.mjs
       - run: node --test scripts/check-board-site.test.mjs
+      # #986: the published-vs-build comparison in assert-artifact must see added and removed dist files, not only changed ones.
+      - run: node --test scripts/artifact-dist.test.mjs
       - run: node scripts/check-provenance.mjs
       - run: node scripts/check-new-deps.mjs --base origin/main
       - run: node scripts/check-i18n-discovery.mjs

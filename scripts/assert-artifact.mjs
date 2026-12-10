@@ -204,21 +204,34 @@ try {
       problems.push("the published tarball has no dist/ — nothing a consumer can run");
     } else {
       /**
-       * Only files the package actually ships are compared.
+       * Compare the sets, not just the intersection (#986).
        *
-       * `dist/` contains `.map` files that `files` in package.json excludes, so a direct set comparison reported 17
-       * differences on a package whose shipped code was identical — a false alarm of exactly the kind that gets a guard
-       * switched off. Structural presence is already covered by the exports check above; this compares content where
-       * both sides ship the same path.
+       * The build's `dist/` also contains `.map` files that `files` in package.json excludes, so a naive set comparison
+       * reported 17 differences on a package whose shipped code was identical — a false alarm of exactly the kind that gets
+       * a guard switched off. Applying the package's own `files` filter first is what makes the two sides comparable: the
+       * tarball is what npm packed from this tree, so the expected shipped set is the local tree minus what `files` excludes.
+       *
+       * The intersection-only version this replaces could not see a module that exists in this build but not in the tarball
+       * (a feature npm had not shipped yet), nor one still on npm but deleted here. Both are "published ≠ repo" and both let
+       * a stale release look green.
        */
-      const shippedPaths = [...shippedDist.keys()];
-      const differing = shippedPaths.filter((file) => localDist.has(file) && shippedDist.get(file) !== localDist.get(file));
-      if (differing.length > 0) {
+      const { missing, extra, differing, compared } = compareDistTrees({
+        shippedDist,
+        localDist,
+        files: local.files ?? [],
+      });
+      if (missing.length + extra.length + differing.length > 0) {
+        const names = (list, label) =>
+          list.length === 0 ? [] : [`${label}: ${list.slice(0, 3).join(", ")}${list.length > 3 ? `, +${list.length - 3} more` : ""}`];
         problems.push(
-          `version ${version} is already published but its dist/ differs from this commit (${differing.slice(0, 3).join(", ")}${differing.length > 3 ? `, +${differing.length - 3} more` : ""}) — bump the version; npm will refuse a republish and the release will look successful`,
+          `version ${version} is already published but its dist/ differs from this build (${[
+            ...names(differing, "changed"),
+            ...names(missing, "only in this build"),
+            ...names(extra, "only on npm"),
+          ].join("; ")}) — bump the version; npm will refuse a republish and the release will look successful`,
         );
       } else {
-        passed.push(`published dist/ matches this commit (${shippedPaths.length} file(s) compared)`);
+        passed.push(`published dist/ matches this build (${compared} file(s) compared)`);
       }
     }
   }

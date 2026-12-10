@@ -470,6 +470,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #805: the sanctions index rebuilds byte-identically from the same fixtures, the manifest carries a hash and a
      date per source, and every record names the list version it came from. Fixtures only, no network. */
   runFast("test scripts/build-sanctions-index", "node", ["--test", "scripts/build-sanctions-index.test.mjs"], ROOT);
+  /* #986: the artifact assertion's comparison must see a new or deleted dist file, not just a changed one, and must
+     respect the package's own `files` filter (`.map` is excluded by the manifest, not by a hardcoded rule). Fixtures only. */
+  runFast("test scripts/artifact-dist", "node", ["--test", "scripts/artifact-dist.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).
