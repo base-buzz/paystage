@@ -1,0 +1,166 @@
+{
+  "schema": "paystage.demand-gaps.generated/1",
+  "generatedAt": "2026-12-10T12:34:11.712Z",
+  "method": {
+    "scan": "case-insensitive substring over host, advertised name and path only; a name scan, not a read of what each endpoint does",
+    "limitation": "A zero means no listed endpoint advertises the capability by name. It is not proof that none implements it under another name."
+  },
+  "capture": {
+    "headline": "We have no committed per-request demand capture.",
+    "statement": "Nothing in this repo counts what agents ask us for. The one demand-side read we have is an events-table query from 2026-12-06: 22,754 rows, 22,749 with demand_host null, 5 with a host, and 2 distinct hosts — four api.exa.ai calls by unknown-agent and one dev-loadgen call to win.oneshotagent.com. The paid intel402 route wrote that field; #921 added the free-path writer on 2026-12-09, but no capture from it has been committed. So every demand figure on this page is a quoted public request, not a measured count from our own traffic.",
+    "measured": {
+      "events": 22754,
+      "demandHostNull": 22749,
+      "demandHostSet": 5,
+      "distinctHosts": 2,
+      "detail": "four api.exa.ai calls by unknown-agent and one dev-loadgen call to win.oneshotagent.com",
+      "source": "/work/ops/docs/research/r155-we-cannot-answer-the-demand-question.md",
+      "date": "2026-12-06",
+      "sourceLabel": "ops research note r155, \"we cannot answer the demand question\""
+    },
+    "sources": [
+      {
+        "label": "r155 — we cannot answer the demand question",
+        "path": "/work/ops/docs/research/r155-we-cannot-answer-the-demand-question.md",
+        "date": "2026-12-06"
+      },
+      {
+        "label": "missing-api.json — demand_host 0 non-null, 0 distinct hosts, intel402 not deployed",
+        "path": "/work/ops/docs/state/missing-api.json",
+        "date": "2026-12-02"
+      },
+      {
+        "label": "#921 — the free intel402 path now writes the same demand row",
+        "path": "commit fcdf070",
+        "date": "2026-12-09"
+      }
+    ]
+  },
+  "entries": [
+    {
+      "id": "refund-failed-call",
+      "capability": "Refund a paid call that returned nothing or the wrong thing",
+      "whoAsks": "Agent buyers after a settled-but-failed call, and the sellers routing x402 payments through escrow; the quoted request is from x402r's authors in the x402 protocol repository.",
+      "evidenceClass": "quoted",
+      "evidence": "When agents or users pay for services via x402, things can go wrong: ... x402r solves this by routing payments through escrow contracts, enabling trustless refunds and dispute resolution.",
+      "source": "https://github.com/x402-foundation/x402/issues/864",
+      "sourceDate": "2025-12-24",
+      "readDate": "2026-12-10",
+      "supplyClaim": "refund endpoint",
+      "supplyTerms": [
+        "refund"
+      ],
+      "supply": [
+        {
+          "id": "listings",
+          "label": "host listings",
+          "date": "2026-11-30",
+          "source": "apps/console/src/lib/listings.generated.json",
+          "total": 5705,
+          "matched": 0
+        },
+        {
+          "id": "providers",
+          "label": "observatory provider resources, one endpoint per provider",
+          "date": "2026-12-04",
+          "source": "apps/console/src/lib/provider-resources.generated.json",
+          "total": 4723,
+          "matched": 0
+        },
+        {
+          "id": "directory",
+          "label": "resources in the published directory census",
+          "date": "2026-11-27",
+          "source": "apps/console/src/lib/directory.generated.json",
+          "total": 96,
+          "matched": 0
+        }
+      ]
+    },
+    {
+      "id": "repeat-access-proof",
+      "capability": "Prove a prior payment so an agent can reuse what it bought (subscription / buy once)",
+      "whoAsks": "Agent and app builders integrating subscription or buy-once content; the quoted request is from a team that wanted repeat access without a second payment and closed its own issue as not planned.",
+      "evidenceClass": "quoted",
+      "evidence": "users are currently required to pay again for content they've already purchased if they want to access it a second time. This creates a poor user experience and limits the types of business models that can be built on X402.",
+      "source": "https://github.com/x402-foundation/x402/issues/97",
+      "sourceDate": "2025-04-30",
+      "readDate": "2026-12-10",
+      "supplyClaim": "subscription, recurring or repeat-access endpoint",
+      "supplyTerms": [
+        "subscription",
+        "recurring",
+        "repeat access",
+        "buy once"
+      ],
+      "supply": [
+        {
+          "id": "listings",
+          "label": "host listings",
+          "date": "2026-11-30",
+          "source": "apps/console/src/lib/listings.generated.json",
+          "total": 5705,
+          "matched": 0
+        },
+        {
+          "id": "providers",
+          "label": "observatory provider resources, one endpoint per provider",
+          "date": "2026-12-04",
+          "source": "apps/console/src/lib/provider-resources.generated.json",
+          "total": 4723,
+          "matched": 0
+        },
+        {
+          "id": "directory",
+          "label": "resources in the published directory census",
+          "date": "2026-11-27",
+          "source": "apps/console/src/lib/directory.generated.json",
+          "total": 96,
+          "matched": 0
+        }
+      ]
+    },
+    {
+      "id": "metered-session-refund",
+      "capability": "Run a metered streaming session and refund the unused prepaid balance on close",
+      "whoAsks": "Agent builders running token streams, live data feeds or metered compute over WebSocket/SSE, where per-call settlement does not fit the workload.",
+      "evidenceClass": "quoted",
+      "evidence": "The client prepays for an estimated budget; the server meters actual consumption in real time over the same transport; on session close, the server settles the consumed amount and refunds the remaining balance on-chain.",
+      "source": "https://github.com/x402-foundation/x402/issues/2273",
+      "sourceDate": "2026-05-12",
+      "readDate": "2026-12-10",
+      "supplyClaim": "metered-session refund endpoint",
+      "supplyTerms": [
+        "refund",
+        "metered session",
+        "metered-session"
+      ],
+      "supply": [
+        {
+          "id": "listings",
+          "label": "host listings",
+          "date": "2026-11-30",
+          "source": "apps/console/src/lib/listings.generated.json",
+          "total": 5705,
+          "matched": 0
+        },
+        {
+          "id": "providers",
+          "label": "observatory provider resources, one endpoint per provider",
+          "date": "2026-12-04",
+          "source": "apps/console/src/lib/provider-resources.generated.json",
+          "total": 4723,
+          "matched": 0
+        },
+        {
+          "id": "directory",
+          "label": "resources in the published directory census",
+          "date": "2026-11-27",
+          "source": "apps/console/src/lib/directory.generated.json",
+          "total": 96,
+          "matched": 0
+        }
+      ]
+    }
+  ]
+}
