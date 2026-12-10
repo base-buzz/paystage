@@ -74,6 +74,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/provider-resources",
   /** #691: the committed weekly per-chain split, served beside the public /market/chain-split page. */
   "/api/market/chain-split",
+  /** #976: the market seller count with its population, capture date and exclusion list — public data. */
+  "/api/market/sellers",
   /** #669: the public served record — a dated snapshot row with its snapshot_id, alongside /history. */
   "/api/history",
 ] as const;

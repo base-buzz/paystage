@@ -59,14 +59,24 @@ function captureRows(): CaptureRow[] {
 }
 
 /**
- * The exclusion list as the page renders it: each rule's count+label found in the copy, in the order the
- * disclosure lists them. A rule the copy dropped simply does not appear, which is what makes the comparison
- * against the JSON fail instead of quietly passing.
+ * The exclusion list as the page renders it, parsed out of the copy itself: the count is the literal
+ * numeral a reader sees and the rule is matched by its printed label. A rule the copy dropped or
+ * re-counted therefore differs from the disclosure, which is what makes the JSON comparison fail
+ * instead of passing on two copies of the same object.
  */
 function copyExclusions(disclosure = sellerCountDisclosure()): SellerExclusion[] {
-  return disclosure.exclusions.filter((exclusion) =>
-    RENDERED.includes(`${formatCount(exclusion.count)} ${exclusion.label}`),
-  );
+  const clause = RENDERED.match(/Excluded from the count: (.*?)\. (?:The \d|Testnet)/);
+  if (!clause) return [];
+  const byLabel = new Map(disclosure.exclusions.map((exclusion) => [exclusion.label, exclusion]));
+  return clause[1]
+    .split("; ")
+    .map((part) => {
+      const match = part.match(/^([\d,]+) (.+)$/);
+      const base = match ? byLabel.get(match[2]) : undefined;
+      if (!match || !base) return null;
+      return { ...base, count: Number(match[1].replace(/,/g, "")) } satisfies SellerExclusion;
+    })
+    .filter((exclusion): exclusion is SellerExclusion => exclusion !== null);
 }
 
 describe("#976 the seller count states its population, capture date and exclusions", () => {
