@@ -191,6 +191,12 @@ const runFast = (label, command, commandArgs, cwd) => {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #980: the loop changelog re-derives from the store snapshot joined to the backlog mirror — one entry per
+       closed row with a sha, ascending id order, every field derived rather than typed. Both inputs live in
+       /work/ops, which a CI runner does not mount, so the check prints a skip and exits 0 when the snapshot is
+       absent instead of reddening a build for a file it was never given. Where /work/ops is mounted (this desk),
+       a stale artefact is exit 1. */
+    "gen-loop-changelog.mjs --check",
     /* #791: a page-derived price is emitted only when the path it belongs to answered. The three
        states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
     "gen-page-path-liveness.mjs --check",

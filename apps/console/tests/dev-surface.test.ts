@@ -78,6 +78,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/history",
   /** #960: the seller-facing endpoint registry — a public write path and its public schema. */
   "/api/endpoints",
+  /** #980: the loop changelog — public machine-readable closures, generated and committed, no operator data. */
+  "/api/loop",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {
