@@ -1,7 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { readBoard } from "@/lib/board";
-import { ATTRIBUTION_RULE, BASESCAN_TX, STATUS, formatUsd, sellersFromDirectory, priceBand, type BoardRow } from "@/lib/board-model";
+import {
+  ATTRIBUTION_RULE,
+  BASESCAN_TX,
+  PROBE_SNAPSHOT_DATE,
+  STATUS,
+  formatUsd,
+  probePopulationLabel,
+  sellersFromDirectory,
+  priceBand,
+  type BoardRow,
+} from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
 
 export const dynamic = "force-dynamic";
@@ -49,9 +59,10 @@ export default async function SellersPage() {
   return (
     <main className="board bs-page">
       <header className="bs-page-head">
-        <h1>Every seller in the probe</h1>
+        <h1>Every host listing in the probe</h1>
         <p>
-          {sellers.length} hosts have a Base mainnet payee and answered our payment challenge.{" "}
+          {probePopulationLabel(sellers.length)} answered our payment challenge, from the snapshot verified{" "}
+          {PROBE_SNAPSHOT_DATE}.{" "}
           {read.ok ? (
             <>
               {ranked} have an attributed settlement in the last 24 hours and appear on the board; the rest are listed
