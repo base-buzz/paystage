@@ -1,0 +1,111 @@
+{
+  "$comment": "The three per-call services on /pricing (#965). Every third-party dollar here is quoted with the URL it was read from and the date it was read (rule 28); every margin is derived by human-services.ts from these values and the settlement cost in settlement-cost.ts, never stored. A row whose resale basis is not established is stored as not-resellable with a reason and must not render a margin.",
+  "researchId": "R965",
+  "readOn": "2026-12-10",
+  "unitNote": "The backlog called these 'human services'. Two are register lookups a machine performs and one is document retrieval; the measure that matters for pricing is per call, and each row states its own unit.",
+  "services": [
+    {
+      "id": "gleif-legal-entity",
+      "name": "Legal-entity registry lookup",
+      "provider": "GLEIF Global LEI Index",
+      "unit": "per resolved entity",
+      "thirdParty": [
+        {
+          "name": "GLEIF API",
+          "priceUsd": 0,
+          "priceText": "$0.00 — no charge and no key",
+          "url": "https://www.gleif.org/en/about/open-data",
+          "quote": "The data on GLEIF’s website is provided under a Creative Commons (CC0) license.",
+          "readOn": "2026-12-03",
+          "note": "This sentence is both the price basis and the licence. The API is reached without a key or login, so there is no per-call charge to quote; the $0.00 is the absence of a fee, not a discount."
+        }
+      ],
+      "our": {
+        "priceLowUsd": 0.05,
+        "priceHighUsd": 0.05,
+        "priceText": "$0.05 per resolved entity",
+        "source": "apps/hosted/src/routes/gleif.ts",
+        "quote": "USDC has 6 decimals; the advertised price is $0.05 per resolved entity.",
+        "readOn": "2026-12-10",
+        "status": "committed price; no settled sale is recorded on this page"
+      },
+      "resale": {
+        "status": "resellable",
+        "basis": "CC0 1.0 — the source dedicates the data to the public domain, which permits commercial reuse and resale.",
+        "url": "https://www.gleif.org/en/about/open-data",
+        "quote": "The data on GLEIF’s website is provided under a Creative Commons (CC0) license.",
+        "readOn": "2026-12-03"
+      }
+    },
+    {
+      "id": "unclaimed-property",
+      "name": "Unclaimed-property name screening",
+      "provider": "Wisconsin DOR unclaimed-property register",
+      "unit": "per query — one name screened",
+      "thirdParty": [
+        {
+          "name": "Wisconsin DOR, Available Assets for Locators",
+          "priceUsd": 0,
+          "priceText": "$0.00 — the file is published for download",
+          "url": "https://www.revenue.wi.gov/Pages/FAQS/ucp-heir-finders.aspx",
+          "quote": "An electronic copy of available assets for locators can be found on our Unclaimed Property homepage under Other Information and Resources.",
+          "readOn": "2026-12-10",
+          "note": "The homepage links the file as '2025 Available Assets for Locators' with no price and no login. The $0.00 is the absence of a fee, not a discount."
+        }
+      ],
+      "our": {
+        "priceLowUsd": 0.1,
+        "priceHighUsd": 0.25,
+        "priceText": "10¢–25¢ per query",
+        "source": "apps/console/src/lib/unclaimed-pricing.json",
+        "quote": "The band is a published price for a surface that answers 402 when it is live. It is not a fee anyone has paid.",
+        "readOn": "2026-12-05",
+        "status": "set, not yet charged"
+      },
+      "resale": {
+        "status": "resellable",
+        "basis": "The state distributes the register to locators — the commercial finder role this product serves — and publishes no separate reuse licence. This is a distribution channel, not a copyright licence; the caveat travels with the row.",
+        "url": "https://www.revenue.wi.gov/Pages/FAQS/ucp-heir-finders.aspx",
+        "quote": "An electronic copy of available assets for locators can be found on our Unclaimed Property homepage under Other Information and Resources.",
+        "readOn": "2026-12-10"
+      }
+    },
+    {
+      "id": "court-documents",
+      "name": "Court-document retrieval",
+      "provider": "PACER and Docket Alarm",
+      "unit": "per document",
+      "thirdParty": [
+        {
+          "name": "PACER",
+          "priceUsd": 3,
+          "priceText": "$0.10 per page, capped at $3.00 per document",
+          "url": "https://pacer.uscourts.gov/pacer-pricing-how-fees-work",
+          "quote": "You won't be charged more than $3 per document.",
+          "readOn": "2026-12-05",
+          "note": "The per-document cap is quoted; the per-page rate is in courts-pricing.json with its own quote."
+        },
+        {
+          "name": "Docket Alarm",
+          "priceUsd": 4,
+          "priceText": "$4.00 per document on Pay-As-You-Go",
+          "url": "https://docketalarm.com/pricing",
+          "quote": "On top of that, you are charged only for what you use: $4 per document accessed, $3 per day for each case alert, and $3 per docket update.",
+          "readOn": "2026-12-05",
+          "note": "Their retail per-document price, not a resale licence."
+        }
+      ],
+      "our": null,
+      "resale": {
+        "status": "not-resellable",
+        "reason": "PACER's fee schedule says the data is not intended for redistribution or commercial use, and Docket Alarm's terms forbid reselling or redistributing the service. Neither publishes a resale right, so no margin is computed.",
+        "url": "https://www.uscourts.gov/services-forms/fees/electronic-public-access-fee-schedule",
+        "quote": "it is not intended for redistribution on the internet or for commercial purposes",
+        "readOn": "2026-12-05",
+        "secondUrl": "https://www.docketalarm.com/TermsOfService",
+        "secondQuote": "Copying, renting, leasing, selling, lending, transferring, sublicensing, reselling, redistributing, modifying, altering, or creating derivative works from any part of the Services or our Intellectual Property.",
+        "secondReadOn": "2026-12-10"
+      }
+    }
+  ]
+}
