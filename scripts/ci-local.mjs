@@ -131,6 +131,10 @@ const runFast = (label, command, commandArgs, cwd) => {
   for (const cheap of [
     "check-env-vars.mjs",
     "check-version-parity.mjs",
+    /* #955: the install config a reader copies is generated from packages/mcp/package.json and rendered on
+       five surfaces. Cheap and offline, so the fast pass catches a docs edit that outruns the package. */
+    "gen-install-config.mjs --check",
+    "check-install-config.mjs",
     "check-copy.mjs",
     "check-doc-links.mjs",
     "check-count-claims.mjs",
@@ -687,6 +691,11 @@ try {
        populous twelve, and the 47-state total stays an extrapolation. Static, no network; `--fetch` is the live half. */
     "check-unclaimed-fanout.mjs",
     "check-client-manifests.mjs",
+    /* #955: one canonical install config, generated from packages/mcp/package.json and rendered on README,
+       the npm README, llms-install.md and both hosted /llms routes. The generated copy must be current and the
+       rendered block must still name the published version, args and bins. Static, no network. */
+    "gen-install-config.mjs --check",
+    "check-install-config.mjs",
     "check-agent-tool-parity.mjs --live",
     "gen-lists-manifest.mjs --check",
     // #528: the origin table on /state-of-x402 is derived from the classifier rows, so a stale generated copy is red.
