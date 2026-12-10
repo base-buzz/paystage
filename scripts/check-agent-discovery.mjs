@@ -214,15 +214,21 @@ export function evaluateDiscoverySources(read) {
       }
 
       if (surface.kind === "worker") {
-        const exported = route.match(/export const (\w+)/)?.[1];
-        if (!exported) {
+        /**
+         * **Any exported name may be the router.** The first version took the first `export const` in the file, so a route module
+         * that exports a constant before its router (`well-known-mcp.ts` exports MCP_PACKAGE_NAME first) was reported as "not
+         * mounted" while it was mounted — a checker reading the wrong symbol (2026-12-10, red on `51a3d0c`).
+         */
+        const exported = [...route.matchAll(/export const (\w+)/g)].map((m) => m[1]);
+        if (exported.length === 0) {
           record(surface, file, false, `${declaration.route} exports no router to mount`);
           continue;
         }
         // The import alone is not a mount: the router has to be attached to the app.
-        const mounted = new RegExp(`app\\.route\\(\\s*["']/["']\\s*,\\s*${exported}`).test(appSource);
-        if (!mounted) {
-          record(surface, file, false, `${exported} is not mounted in apps/hosted/src/app.ts`);
+        const mountedBy = exported.find((name) =>
+          new RegExp(`app\\.route\\(\\s*["']/["']\\s*,\\s*${name}`).test(appSource));
+        if (!mountedBy) {
+          record(surface, file, false, `none of ${exported.join(", ")} is mounted in apps/hosted/src/app.ts`);
           continue;
         }
         if (!route.includes(`"${file.path}"`)) {
