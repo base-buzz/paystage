@@ -1,3 +1,5 @@
+import { realpathSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { McpServer } from "@modelcontextprotocol/server";
 import { loadPolicy, parsePolicy } from "@paystage/policy";
@@ -70,6 +72,49 @@ export function createServer(): McpServer {
   return server;
 }
 
+/**
+ * Resolve the policy the caller asked for, refusing any path that leaves the working directory.
+ *
+ * A `policy_path` is caller input, and untrusted input on a file read is a traversal primitive: `../../etc/passwd` reached
+ * `loadPolicy()` and the parser's own error text returned a preview of the file's contents (CWE-22, reported 2026-12-10
+ * against 0.2.3 and 0.6.1). The fix is two independent halves — **contain the path**, and **never return a parser message to
+ * the caller** — because either one alone leaves the other open.
+ */
+export function containedPolicyPath(requested: string): string {
+  const root = realpathSync(process.cwd());
+  const outside = (candidate: string) => candidate !== root && !candidate.startsWith(root + sep);
+  const resolved = resolve(root, requested);
+  // Contain the *resolved* path first: a path that does not exist still must not leave the tree, or the ENOENT case becomes the
+  // bypass (the first version of this check returned early there, which the test caught).
+  if (outside(resolved)) {
+    throw new Error("policy_path must name a file inside the working directory; the path resolves outside it");
+  }
+  let real: string;
+  try {
+    real = realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+  // Then the *real* path, so a symlink inside the tree cannot point out of it.
+  if (outside(real)) {
+    throw new Error("policy_path must name a file inside the working directory; the path resolves outside it");
+  }
+  return real;
+}
+
+/** Read and parse the policy file, replacing any parser message with one that carries no file content. */
+export async function readPolicyContained(path: string): Promise<Policy> {
+  try {
+    return await loadPolicy(path);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "EACCES" || code === "EISDIR") {
+      throw new Error("policy_path could not be read");
+    }
+    throw new Error("policy_path is not a valid policy file");
+  }
+}
+
 async function resolvePolicy(input: {
   policy?: unknown;
   policy_path?: string;
@@ -77,9 +122,9 @@ async function resolvePolicy(input: {
   if (input.policy !== undefined) {
     return parsePolicy(input.policy);
   }
-  const path =
+  const requested =
     input.policy_path ?? process.env.PAYSTAGE_POLICY_PATH ?? "./policy.json";
-  return await loadPolicy(path);
+  return await readPolicyContained(containedPolicyPath(requested));
 }
 
 export async function startServer(): Promise<void> {

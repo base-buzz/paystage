@@ -1,3 +1,18 @@
+## 0.6.2 — 2026-12-10
+
+**Security: `policy_path` no longer leaves the working directory, and policy errors no longer echo file content.**
+
+Reported 2026-12-10 against 0.2.3 and 0.6.1 (CWE-22, CVSS 5.3): `evaluate_mcp_payment` passed a caller-supplied `policy_path`
+straight to `loadPolicy()`, and the tool's catch-all returned the parser's message verbatim — which in Node includes a preview of
+the file's leading content. Two independent halves, both fixed:
+
+- **contain the path**: the resolved path must stay inside the working directory, checked before and after `realpath` so neither a
+  non-existent path nor a symlink escapes;
+- **never return a parser message**: read/parse failures become `policy_path could not be read` / `policy_path is not a valid
+  policy file`, with no file content and no parser preview.
+
+Tests: `tests/policy-path.test.ts` (4 cases, one of which caught an ENOENT bypass in the first version of the check).
+
 # Changelog
 
 ## 2026-11-20 — @paystage/preflight 0.5.3
