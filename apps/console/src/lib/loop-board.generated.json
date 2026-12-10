@@ -1,0 +1,25 @@
+{
+  "schema": "paystage-loop-board/v1",
+  "generatedFrom": {
+    "closure": {
+      "path": "loop-snapshot.json",
+      "at": "2026-12-10T15:21:26.334Z"
+    },
+    "witnessFloor": {
+      "path": "closures-baseline.json",
+      "recordedAt": "2026-12-09T12:13:50.592Z"
+    }
+  },
+  "closure": {
+    "closed": 627,
+    "total": 743,
+    "measuredAt": "2026-12-10T15:21:26.334Z"
+  },
+  "witnessFloor": {
+    "struck": 599,
+    "unwitnessed": 39,
+    "witnessed": 560,
+    "measuredAt": "2026-12-09T12:13:50.592Z",
+    "basis": "128 -> 39 on evidence: four witness batches of 30 took the count from 159 to 39; #336 stays struck and is named a reopen candidate (no 51-row cleanup commit exists), and the remaining 39 each carry a stated reason"
+  }
+}

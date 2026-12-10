@@ -197,6 +197,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        absent instead of reddening a build for a file it was never given. Where /work/ops is mounted (this desk),
        a stale artefact is exit 1. */
     "gen-loop-changelog.mjs --check",
+    /* #981: the board's closure count and witness floor re-derive from two store artefacts with two different
+       measurement dates. The check fails if the committed block is stale, if a figure loses its date, or if the
+       two dates collapse into one. Both sources are under /work/ops, so a runner without the mount skips with a
+       printed reason and exits 0; the desk re-derives and fails a stale artefact with exit 1. */
+    "gen-loop-board.mjs --check",
     /* #791: a page-derived price is emitted only when the path it belongs to answered. The three
        states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
     "gen-page-path-liveness.mjs --check",
