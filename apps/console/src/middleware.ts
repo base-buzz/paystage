@@ -122,7 +122,7 @@ export async function middleware(request: NextRequest) {
    */
   if (host === ADMIN_HOST) {
     const path = request.nextUrl.pathname;
-    if (path === "/") return NextResponse.redirect(new URL("/sift", request.url), 302);
+    if (path === "/") return NextResponse.redirect(new URL("/sift/prospects", request.url), 302);
     const allowed =
       ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) ||
       isDevSurfacePath(path);
