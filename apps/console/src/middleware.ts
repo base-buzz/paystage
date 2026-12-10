@@ -98,6 +98,18 @@ export async function middleware(request: NextRequest) {
    * the build can be checked on localhost, but they do not get past the gate either.
    */
   /**
+   * The admin host, first — before the dev-surface gate and before any rewrite. It is first because it is a *host* rule: on this name the
+   * only things that exist are the dashboard and its door, so `/backlog` must 404 rather than reach the dev gate and answer 401 (which
+   * would be an invitation to a page this host does not serve). `/` is the dashboard.
+   */
+  if (host === ADMIN_HOST) {
+    const path = request.nextUrl.pathname;
+    if (path === "/") return NextResponse.redirect(new URL("/sift/prospects", request.url), 302);
+    const allowed = ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+    if (!allowed) return new NextResponse(null, { status: 404 });
+  }
+
+  /**
    * The dev pages are private (#682), on every host. This is the same session and the same
    * operator allowlist as Sift: one SIWE cookie, one `SIFT_OPERATOR_ADDRESSES`, one fail-closed
    * check. The branch sits before every rewrite and before any page or data route runs, so an
@@ -115,17 +127,6 @@ export async function middleware(request: NextRequest) {
         headers: unauthorized.headers,
       });
     }
-  }
-
-  /**
-   * The admin host: `/` is the dashboard, the gate applies to everything it serves, and anything that is not Sift or sign-in is a
-   * 404. This runs before the rewrites so no public page can be reached through the admin name.
-   */
-  if (host === ADMIN_HOST) {
-    const path = request.nextUrl.pathname;
-    if (path === "/") return NextResponse.redirect(new URL("/sift/prospects", request.url), 302);
-    const allowed = ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
-    if (!allowed) return new NextResponse(null, { status: 404 });
   }
 
   if (isSiftPath(request.nextUrl.pathname) || (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))) {
