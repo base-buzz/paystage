@@ -1,4 +1,6 @@
 import { PAYSTAGE_MANIFEST } from "@/lib/agent-manifest";
+import backlogMirror from "@/lib/backlog.generated.json";
+import { deriveLoopCounts, loopCountsLine } from "@/lib/loop-counts";
 
 export const dynamic = "force-static";
 
@@ -10,6 +12,7 @@ export const dynamic = "force-static";
  */
 export function GET() {
   const m = PAYSTAGE_MANIFEST;
+  const counts = deriveLoopCounts(backlogMirror);
   const toolLines = m.tools
     .map((tool) => `- \`${tool.name}\` — ${tool.summary} (${tool.package})`)
     .join("\n");
@@ -20,6 +23,12 @@ export function GET() {
 
 Not financial advice. The HIP-3/trade tool is a local policy gate: it evaluates an
 order against your policy and never places one.
+
+## Backlog status
+
+${loopCountsLine(counts)}.
+
+\`closed\` is rows marked done in that mirror on that date — an exact count of the snapshot, not a live total.
 
 ## Tools (available now)
 
