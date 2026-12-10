@@ -16,6 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          # #987: this job installs with the root lockfile, so the cache is keyed on it. It was off, so every run
+          # re-downloaded the whole workspace tree (the install step took 23s on the 2026-12-10T18:08Z run).
+          cache: npm
+          cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci
       - run: npm run build
@@ -23,7 +27,28 @@ jobs:
       - run: npm run test
       # Copy drift, with the network check on: a README is what a stranger evaluates us on,
       # and a dead listing link or a stale version is invisible to every other test.
-      - run: node scripts/check-copy.mjs --network
+      #
+      # #987: the three doc/link checkers are independent, and the network one dominates (16s on the 2026-12-10T18:09Z run
+      # vs 1s for the registry scan), so they run concurrently instead of one after another. `check-doc-links` was in
+      # `ci-local` but never in CI; it joins the group here at ~0s. Each checker still fails the step on a non-zero exit —
+      # the step prints all three logs and names the failing codes, so a parallel run cannot hide a failure behind a sibling.
+      - name: Doc and link checks (parallel)
+        run: |
+          set -uo pipefail
+          node scripts/check-copy.mjs --network >/tmp/check-copy.log 2>&1 & copy_pid=$!
+          node scripts/check-doc-links.mjs >/tmp/check-doc-links.log 2>&1 & doc_pid=$!
+          node scripts/check-published-links.mjs >/tmp/check-published-links.log 2>&1 & published_pid=$!
+          copy_code=0; wait "$copy_pid" || copy_code=$?
+          doc_code=0; wait "$doc_pid" || doc_code=$?
+          published_code=0; wait "$published_pid" || published_code=$?
+          for log in /tmp/check-copy.log /tmp/check-doc-links.log /tmp/check-published-links.log; do
+            echo "--- $log"
+            cat "$log"
+          done
+          if [ "$copy_code" -ne 0 ] || [ "$doc_code" -ne 0 ] || [ "$published_code" -ne 0 ]; then
+            echo "::error::doc/link checks failed (check-copy=$copy_code check-doc-links=$doc_code check-published-links=$published_code)"
+            exit 1
+          fi
       # #558: intel402.xyz is static files in apps/intel402 with no build step. This asserts the
       # required pages, every internal link, the three prices, the not-yet-live sentence on every
       # priced page, and sitemap/robots/llms/security.txt agreement. No network.
@@ -57,7 +82,7 @@ jobs:
       # we control. A version bump, a changed bin or a dropped -p without regenerating fails here.
       - run: node scripts/gen-install-config.mjs --check
       - run: node scripts/check-install-config.mjs
-      - run: node scripts/check-published-links.mjs
+      # #987: check-published-links moved into the parallel doc/link step above.
       # Publish lists are hand-written in three places; a package missing from one is never released and
       # never asserted. Compare all three against packages/ so the failure lands on the commit that adds it.
       - run: node scripts/check-publish-list.mjs
