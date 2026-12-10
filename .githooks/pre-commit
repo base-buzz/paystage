@@ -37,6 +37,24 @@ if git diff --cached --name-only | grep -qE '^(SECURITY\.md|apps/hosted/README\.
   fi
 fi
 
+# A staged diff that deletes a lot of tracked files is almost never a change anyone meant: on 2026-12-10 a tree with 142 deleted
+# files sat staged (530,069 lines) one `git commit` away from wiping half the repo, and nothing between it and the commit but the
+# person not typing one. The threshold is deliberately well above a legitimate refactor (the largest honest commit this month
+# deleted 9 files) and well below a wipe, so the false-positive cost is one `--no-verify` and a sentence, and the false-negative
+# cost is the repo.
+deleted=$(git diff --cached --name-only --diff-filter=D | wc -l | tr -d ' ')
+deleted_limit=${PAYSTAGE_DELETE_LIMIT:-25}
+if [ "$deleted" -gt "$deleted_limit" ]; then
+  if [ -n "${PAYSTAGE_ALLOW_MASS_DELETE:-}" ]; then
+    echo "pre-commit: $deleted files deleted, allowed by PAYSTAGE_ALLOW_MASS_DELETE=${PAYSTAGE_ALLOW_MASS_DELETE}"
+  else
+    echo "pre-commit: this commit deletes $deleted tracked files (limit $deleted_limit)."
+    echo "    That is a mass deletion, not an edit. If it is intended: PAYSTAGE_ALLOW_MASS_DELETE='<why>' git commit …"
+    git diff --cached --name-only --diff-filter=D | head -5 | sed 's/^/    - /'
+    fail=1
+  fi
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "pre-commit: nothing committed."
   exit 1
