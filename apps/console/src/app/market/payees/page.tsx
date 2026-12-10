@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
+
 import {
   INCOME_REPEAT_WARNING,
   PAYEE_MARKET,
@@ -19,6 +21,7 @@ import {
   topTwoSentence,
   zeroAddressSentence,
 } from "@/lib/market-payees";
+import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, payeeMarketCoverage, payeeMarketRepeatRows } from "@/lib/market-repeat-payers";
 
 export const dynamic = "force-static";
 
@@ -43,6 +46,8 @@ export default function PayeeMarketPage() {
   const incomeTop = market.incomeRanking.top;
   const repeatExample = incomeTop.find((row) => row.hosts > 1) ?? market.payees.find((row) => row.hosts > 1) ?? null;
   const zero = market.noAddress.zeroAddress;
+  const repeatRows = payeeMarketRepeatRows(market);
+  const repeatCoverage = payeeMarketCoverage(market);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-16">
@@ -226,6 +231,18 @@ export default function PayeeMarketPage() {
           </table>
         </div>
       </section>
+
+      {/*
+        #970: repeat vs one-off per seller, from the only committed rows that carry payer identity.
+        The panel refuses to render a figure without its source; sellers the committed captures cannot
+        classify render the explicit "not measurable" sentence with the missing field named.
+      */}
+      <RepeatPayerPanel
+        rows={repeatRows}
+        scope="this market"
+        gapLabel={`other payees in this market are ${NOT_MEASURABLE_FROM_COMMITTED_CAPTURES}`}
+        gapCount={repeatCoverage.unmeasured}
+      />
 
       <section className="mt-10 rounded border border-ink/15 bg-ink/[0.03] p-5">
         <h2 className="text-sm font-bold text-ink">What this measurement can and cannot say</h2>

@@ -28,6 +28,8 @@ import {
   type MeasuredChainCell,
 } from "@/lib/market-chain-split";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
+import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
 
 /**
  * `/market/chain-split` — the weekly per-chain split of the top 50 sellers by income (#691).
@@ -100,6 +102,7 @@ export default function ChainSplitPage() {
   const figures = deriveMarketFigures(week);
   const payerAddresses = dedupeByPayoutAddress(PAYER_CONCENTRATION.apps);
   const payerMeasured = payerAddresses.filter((row) => row.status === "measured");
+  const repeatRows = repeatRowsFromSample(PAYER_CONCENTRATION.apps);
   const payerDuplicate = payerAddresses.reduce(
     (acc, row) => ({
       rows: acc.rows + row.before.rows,
@@ -405,6 +408,14 @@ export default function ChainSplitPage() {
             inside a revenue claim.
           </p>
         </section>
+
+        {/* #970: repeat vs one-off, from the same committed payer rows the table above divides. */}
+        <RepeatPayerPanel
+          rows={repeatRows}
+          scope="the six-hour on-chain sample"
+          gapLabel={`every seller outside the six-hour sample is ${NOT_MEASURABLE_FROM_COMMITTED_CAPTURES}`}
+          gapCount={null}
+        />
 
         <section className="chain-split-panel">
           <h2>The chain table is a split of what the capture can count — not of the whole market</h2>
