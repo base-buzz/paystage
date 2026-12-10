@@ -263,6 +263,12 @@ export function formatSharePercent(share: number): string {
   return `${trimPercent(percent.toFixed(decimals))}%`;
 }
 
+/**
+ * Plain dollars, deliberately unlabelled: this value is one side of a published fraction
+ * ("$130.63 of $3,645,345,307.28", #975), and a "USDC on Base · " prefix inside a fraction reads as
+ * two different units. The chain+asset label lives once, above the block, in the provenance line
+ * (#974) — see `shareProvenance()`. That is also what #975's guard enforces.
+ */
 export function formatUsd(value: number): string {
   return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
