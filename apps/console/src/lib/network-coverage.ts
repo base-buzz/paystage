@@ -26,6 +26,7 @@
  */
 import OBSERVATORY from "@/lib/market-observatory.generated.json";
 import SHARE from "@/lib/x402-share.generated.json";
+import { PAYTO_REVENUE_THIRD_ADDRESS } from "@/lib/sponsor-concentration";
 
 export type CoverageKind = "base-only" | "multi-chain" | "unstated";
 
@@ -216,7 +217,8 @@ export function splitSentence(): string {
     `The total's per-chain split is not derivable from this capture: ${reason}. ` +
     `A separate 24-hour probe of the top-20 sellers' payTo addresses (${probe.window.replace(/–/, "–")}) measured ` +
     `$${Math.round(probe.totalUsd).toLocaleString("en-US")} — ${parts.join(", ")}; ${probe.notProbed} was not probed. ` +
-    `The probe covers the top 20 only, and address inflow is not x402 revenue.`
+    `The probe covers the top 20 only, and address inflow is not x402 revenue. ` +
+    PAYTO_REVENUE_THIRD_ADDRESS
   );
 }
 

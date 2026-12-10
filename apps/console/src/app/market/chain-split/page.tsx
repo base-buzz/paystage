@@ -31,6 +31,7 @@ import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
+import { PAYTO_REVENUE_THIRD_ADDRESS } from "@/lib/sponsor-concentration";
 
 /**
  * `/market/chain-split` — the weekly per-chain split of the top 50 sellers by income (#691).
@@ -238,6 +239,9 @@ export default function ChainSplitPage() {
               count printed in the table below.
             </p>
           ) : null}
+          <p className="chain-split-note" data-payto-revenue-third-address>
+            {PAYTO_REVENUE_THIRD_ADDRESS}
+          </p>
           <dl className="chain-split-facts">
             <div>
               <dt>Week</dt>
