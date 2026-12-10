@@ -80,13 +80,13 @@ export async function POST(req: Request) {
     });
     // Single-use nonce: clear immediately after successful verify.
     res.cookies.set(SIWE_NONCE_COOKIE, "", {
-      ...cookieOptions({ maxAge: 0 }),
+      ...cookieOptions({ maxAge: 0, host: new URL(req.url).host }),
       maxAge: 0,
     });
     res.cookies.set(
       SIWE_SESSION_COOKIE,
       sessionToken,
-      cookieOptions({ maxAge: SESSION_TTL }),
+      cookieOptions({ maxAge: SESSION_TTL, host: new URL(req.url).host }),
     );
     return res;
   } catch (err) {

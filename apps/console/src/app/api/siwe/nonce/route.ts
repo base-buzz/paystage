@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       chainId: 8453,
       ttlSeconds: NONCE_TTL,
     });
-    res.cookies.set(SIWE_NONCE_COOKIE, token, cookieOptions({ maxAge: NONCE_TTL }));
+    res.cookies.set(SIWE_NONCE_COOKIE, token, cookieOptions({ maxAge: NONCE_TTL, host: new URL(req.url).host }));
     return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "nonce_failed";

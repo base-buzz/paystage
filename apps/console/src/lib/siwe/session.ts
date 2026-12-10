@@ -6,7 +6,19 @@
 export const SIWE_NONCE_COOKIE = "paystage_siwe_nonce";
 export const SIWE_SESSION_COOKIE = "paystage_siwe_session";
 export const NONCE_TTL = 300;
-export const SESSION_TTL = 3600;
+/**
+ * A week, not an hour. The admin surface is opened by one operator with a wallet; an hour-long session meant re-signing in every time
+ * he looked at it, which is how a clever gate becomes a gate nobody uses. The cookie is host-scoped unless it is a `paystage.xyz`
+ * host, where `cookieDomainFor()` widens it so one sign-in covers the apex and `admin.` together.
+ */
+export const SESSION_TTL = 7 * 24 * 3600;
+
+/** The cookie domain for a host: `.paystage.xyz` so the apex and its admin subdomain share one session, else host-only. */
+export function cookieDomainFor(host: string | null | undefined): string | undefined {
+  const h = String(host ?? "").toLowerCase().split(":")[0];
+  if (h === "paystage.xyz" || h.endsWith(".paystage.xyz")) return ".paystage.xyz";
+  return undefined;
+}
 
 export interface OpenResult {
   payload: string;
@@ -19,6 +31,8 @@ export interface CookieOptions {
   secure: boolean;
   sameSite: "lax";
   path: "/";
+  /** Set only on `paystage.xyz` hosts, so the apex and `admin.` share one session instead of two. */
+  domain?: string;
 }
 
 function getSubtle(): SubtleCrypto {
@@ -113,7 +127,7 @@ export async function open(token: string): Promise<OpenResult | null> {
   return { payload, exp };
 }
 
-export function cookieOptions({ maxAge }: { maxAge: number }): CookieOptions {
+export function cookieOptions({ maxAge, host }: { maxAge: number; host?: string | null }): CookieOptions {
   const isProd = process.env.NODE_ENV === "production";
   const onCf = Boolean(
     process.env.CF_PAGES ||
@@ -127,6 +141,7 @@ export function cookieOptions({ maxAge }: { maxAge: number }): CookieOptions {
     secure: isProd || onCf,
     sameSite: "lax",
     path: "/",
+    ...(cookieDomainFor(host) ? { domain: cookieDomainFor(host) } : {}),
   };
 }
 

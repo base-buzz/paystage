@@ -62,6 +62,20 @@ const ARENA_PREFIX = "/arena";
  * before those rewrites, so the gate has to recognise both spellings: the clean host URLs and the app paths.
  */
 const SIFT_HOSTS = new Set(["sift402.com", "www.sift402.com"]);
+
+/**
+ * The admin host is Sift and the sign-in surface, nothing else.
+ *
+ * `admin.paystage.xyz` is a custom domain on the same Worker, so without a rule it would mirror the whole public site on a second
+ * name. Two behaviours, both deliberate: `/` goes to `/sift` (an operator opening the admin name wants the dashboard, not the market),
+ * and every other path that is not Sift or the SIWE endpoints answers an empty 404, so the admin name cannot be used as a mirror.
+ */
+const ADMIN_HOST = "admin.paystage.xyz";
+/**
+ * Admin serves the operator surfaces, not the market: Sift, the SIWE endpoints, and every dev surface — which are already gated by
+ * the same session and allowlist, so "the backlog on the admin name" needs no second gate, only this rule saying it is allowed there.
+ */
+const ADMIN_ALLOWED_PREFIXES = ["/sift", "/api/siwe"];
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
 
 function acceptsMarkdown(request: NextRequest): boolean {
@@ -96,6 +110,19 @@ export async function middleware(request: NextRequest) {
         headers: unauthorized.headers,
       });
     }
+  }
+
+  /**
+   * The admin host: `/` is the dashboard, the gate applies to everything it serves, and anything that is not Sift or sign-in is a
+   * 404. This runs before the rewrites so no public page can be reached through the admin name.
+   */
+  if (host === ADMIN_HOST) {
+    const path = request.nextUrl.pathname;
+    if (path === "/") return NextResponse.redirect(new URL("/sift", request.url), 302);
+    const allowed =
+      ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) ||
+      isDevSurfacePath(path);
+    if (!allowed) return new NextResponse(null, { status: 404 });
   }
 
   if (isSiftPath(request.nextUrl.pathname) || (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))) {
