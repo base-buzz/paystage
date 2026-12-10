@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import SELLER_DOCUMENT_JSON from "../generated/x402-sellers.generated.json";
+import { X402_BASE, buildX402Discovery } from "../x402-discovery.js";
 
 /**
  * `/.well-known/x402` — the compatibility discovery document.
@@ -11,59 +11,24 @@ import SELLER_DOCUMENT_JSON from "../generated/x402-sellers.generated.json";
  * `resources` is the whole point: a directory that finds one endpoint lists one endpoint. Ours are
  * listed here, and each still has to answer a real 402 to be indexed as payable — this file
  * advertises, it does not vouch.
+ *
+ * #957: the document is assembled by `x402-discovery.ts`, the same builder the apex route calls. The
+ * apex used to keep a hand-written three-resource copy; one builder is what makes "two hosts, one
+ * document" true rather than documented.
  */
 export const wellKnownRoutes = new Hono();
 
-const BASE = "https://api.paystage.xyz";
-
-const RESOURCES = [
-  `${BASE}/v1/evaluate_mcp_payment`,
-  `${BASE}/v1/evaluate_outstanding_auths`,
-  `${BASE}/mcp`,
-  // intel402 (#594): three separately priced intelligence routes. Documented here so an indexer
-  // finds all of them from one file; each still has to answer a real 402 to be payable.
-  `${BASE}/v1/intel402/seller`,
-  `${BASE}/v1/intel402/category`,
-  `${BASE}/v1/intel402/cost`,
-];
-
-/**
- * #956: the seller list is generated from two committed artefacts, never typed here.
- *
- * `scripts/gen-x402-sellers.mjs` joins `provider-resources.generated.json` (name, host, quoted price,
- * networks) with `market-chain-split-addresses.json` (chain, asset, payTo) and reads the published
- * per-transfer ceiling from `market-observatory.generated.json`. `scripts/check-x402-sellers.mjs`
- * re-derives it and fails on drift; the generated document keeps its own `schema` key out of the
- * top-level x402 document so existing consumers keep reading the same shape.
- */
-const { schema: SELLERS_SCHEMA, ...SELLERS } = SELLER_DOCUMENT_JSON as unknown as {
-  schema: string;
-  generatedAt: string;
-  cap: { usd: number };
-  count: number;
-  sellers: Array<{ name: string; host: string; priceUsd: number; chain: string; asset: string; capUsd: number }>;
-  [key: string]: unknown;
-};
+const BASE = X402_BASE;
 
 wellKnownRoutes.get("/.well-known/x402", (c) => {
   // The ownership proof is the receiving address, so an indexer can tie the resource list to an
   // on-chain identity rather than to whoever typed the URL.
   const payTo = (c.env as { PAYSTAGE_PAY_TO?: string } | undefined)?.PAYSTAGE_PAY_TO ?? null;
 
-  return c.json(
-    {
-      version: 1,
-      resources: RESOURCES,
-      ...(payTo ? { ownershipProofs: [payTo] } : {}),
-      instructions:
-        "Each resource answers an x402 v2 challenge in the Payment-Required header. " +
-        `${BASE}/mcp is Streamable HTTP and exposes nine read-only tools.`,
-      sellersSchema: SELLERS_SCHEMA,
-      ...SELLERS,
-    },
-    200,
-    { "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" },
-  );
+  return c.json(buildX402Discovery({ payTo }), 200, {
+    "cache-control": "public, max-age=3600",
+    "access-control-allow-origin": "*",
+  });
 });
 
 /**

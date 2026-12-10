@@ -1,4 +1,4 @@
-# The four discovery files, and the two hosts that must serve them (#951)
+# The four discovery files, and the two hosts that must serve them (#951, #957)
 
 There is no single file in the tree that enumerates "the discovery files"; the names appear one per
 route header. This page records the set #951 asserts, where each name comes from, and the two hosts
@@ -11,7 +11,7 @@ the fixture that proves it can fail is
 | File | The source that names it |
 | --- | --- |
 | `/.well-known/paystage.json` | `apps/console/src/lib/agent-manifest.ts:2` — "Single source of truth for the machine-readable surface". The console serves it through a middleware rewrite; the API host serves a derived copy whose tool list is `TOOL_NAMES`. |
-| `/.well-known/x402` | `apps/hosted/src/routes/well-known.ts:4` — "the compatibility discovery document"; its `resources` list is why it exists. |
+| `/.well-known/x402` | `apps/hosted/src/x402-discovery.ts` — the compatibility discovery document; `buildX402Discovery` assembles it from `apps/hosted/src/generated/x402-sellers.generated.json`, and both hosts call that one builder (#957). |
 | `/.well-known/mcp.json` | `apps/hosted/src/routes/well-known-mcp.ts:2` — "the server card an MCP-native crawler looks for first". |
 | `/.well-known/agent-registration.json` | `apps/hosted/src/routes/well-known.ts:51` — "the three files an agent looks for"; published for standards-completeness, not as a discovery channel (#611). |
 
@@ -43,3 +43,24 @@ asserts `200`, `application/json` and the same shape; it is red until the change
 
 The manifest copies are additionally asserted to name exactly the tools the server registers
 (`TOOL_NAMES`), so two manifests cannot advertise different tool sets.
+
+## One x402 document, two hosts (#957)
+
+The shape assertion above was green while `paystage.xyz/.well-known/x402` still answered a
+hand-written three-resource copy and `api.paystage.xyz` answered six resources plus the derived seller
+list. Shape is not parity, so there is a ninth line:
+
+- **source mode** — `paystage.xyz + api.paystage.xyz /.well-known/x402 one source` follows the imports:
+  both `apps/hosted/src/routes/well-known.ts` and `apps/console/src/app/x402/discovery/route.ts` must
+  call `buildX402Discovery` from `apps/hosted/src/x402-discovery.ts`, and that builder must import
+  `apps/hosted/src/generated/x402-sellers.generated.json`. An apex route that carries its own
+  `https://api.paystage.xyz/...` list is red;
+- **live mode** — `paystage.xyz + api.paystage.xyz /.well-known/x402 one document` compares the two
+  bodies already fetched by the eight assertions: `version`, `resources`, `instructions`,
+  `sellersSchema`, `generatedAt`, `count`, `cap` and `sellers` must match. `ownershipProofs` is
+  host-local (the API host adds its `PAYSTAGE_PAY_TO` binding) and is the only allowed difference.
+
+Tests: `apps/console/tests/apex-x402-parity.test.ts` asserts equal `generatedAt`, equal `count`, the
+same seller hosts and the whole seller array against the committed document, and equality with the
+hosted builder apart from `ownershipProofs`; `apps/hosted/tests/well-known-x402.test.ts` asserts the
+API route is the shared builder's output.

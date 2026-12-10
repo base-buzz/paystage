@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
+import { buildX402Discovery } from "../src/x402-discovery.js";
 
 const BASE_ENV = { PAYSTAGE_PAYTO: "0x000000000000000000000000000000000000dEaD" };
 
@@ -76,5 +77,12 @@ describe("GET /.well-known/x402", () => {
       expect(seller.asset.length).toBeGreaterThan(0);
       expect(seller.capUsd).toBe(body.cap?.usd);
     }
+  });
+
+  it("is assembled by the shared builder the apex also calls (#957)", async () => {
+    // If the route went back to an inline copy, this fails before the apex can drift from it: both
+    // hosts are the same function plus one optional ownership proof.
+    const body = await document();
+    expect(body).toEqual(buildX402Discovery());
   });
 });
