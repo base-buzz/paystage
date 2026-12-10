@@ -13,6 +13,7 @@
  *  - rows are ordered by observed price, cheapest first, and that order is not a ranking of quality.
  */
 import generated from "@/lib/directory.generated.json";
+import { formatPrice as formatLabelledPrice } from "@/lib/price-label";
 
 export interface X402scanDemand {
   recipient: string;
@@ -138,9 +139,15 @@ export function categoryLabel(snapshot: DirectorySnapshot, id: string): string {
 
 const PRESENT = new Intl.NumberFormat("en-US");
 
-/** Dollars, four decimals — the census prices span $0.001–$0.20 and rounding to cents would erase the low end. */
-export function formatPrice(value: number): string {
-  return `$${value.toFixed(4)}`;
+/**
+ * The directory price: the row's chain, then the dollar figure (#944).
+ *
+ * The snapshot records the chain but not the asset, so the asset label says what the figure is —
+ * a **USD quote** parsed from the seller's challenge — rather than inventing `USDC`. The value and
+ * its four decimals are unchanged; only the order and the labels are.
+ */
+export function formatPrice(value: number, chain: string): string {
+  return formatLabelledPrice({ amountUsd: value, digits: 4, asset: "USD quote", chain });
 }
 
 export function formatBytes(value: number): string {
@@ -153,7 +160,12 @@ export function formatPayments(value: number): string {
 
 /** The value the explorer publishes is micro-USDC; render it as USD without implying we measured it. */
 export function formatUsd(value: number): string {
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return formatLabelledPrice({
+    amountUsd: value,
+    digits: 2,
+    group: true,
+    aggregate: "x402scan-reported value (network not recorded)",
+  });
 }
 
 /** The demand cell: explorer figures with their source and date, or the honest unknown. Never zero. */

@@ -15,6 +15,8 @@
  * this lane does not pretend to have one.
  */
 
+import { formatPrice } from "@/lib/price-label";
+
 /** The sentence every hosted listing must show. Not optional; see the file header. */
 export const HOSTED_BY_LABEL = "hosted by 402board";
 
@@ -87,11 +89,11 @@ export function parsePriceMicros(raw: string): number | null {
   return micros;
 }
 
-/** `$0.01` / `$1` / `$0.000001` — trailing zeros dropped, never rounded. */
+/** `USDC on Base · $0.01` — trailing zeros dropped, never rounded; the hosted handler settles in USDC on Base (#944). */
 export function formatPriceMicros(micros: number): string {
   const whole = Math.floor(micros / 1_000_000);
   const fraction = String(micros % 1_000_000).padStart(6, "0").replace(/0+$/, "");
-  return `$${whole}${fraction ? `.${fraction}` : ""}`;
+  return formatPrice({ amountText: `${whole}${fraction ? `.${fraction}` : ""}`, asset: "USDC", chain: "Base" });
 }
 
 export function shortAddress(address: string): string {

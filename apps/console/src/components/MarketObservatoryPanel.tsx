@@ -3,6 +3,7 @@ import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
 import { population, populationSentence, rankingUnitSentence } from "@/lib/population";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { CoverageLabel } from "@/components/CoverageLabel";
+import { formatPrice } from "@/lib/price-label";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   COMMITTED_X402_COVERAGE,
@@ -112,7 +113,11 @@ const LABEL_STYLE: CSSProperties = {
   letterSpacing: "0.08em",
 };
 
-const usd = (value: number) => `$${value.toLocaleString("en-US")}`;
+/**
+ * USDC income to seller payout addresses across every captured network (#944). The scope is the
+ * observatory's own measure, so the label names it before the dollar figure.
+ */
+const usd = (value: number) => formatPrice({ amountUsd: value, digits: 0, group: true, asset: "USDC", chain: "all networks" });
 const share = (value: number) => `${(value * 100).toFixed(1)}%`;
 
 /**
@@ -357,7 +362,8 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
       {income.validity ? (
         <details style={{ marginTop: 6, fontSize: 12, lineHeight: 1.6, opacity: 0.85 }} data-income-per-transfer-ceiling>
           <summary>
-            <strong>Income-per-transfer ceiling:</strong> ${income.validity.ceiling.valueUsd.toFixed(2)} — the{" "}
+            <strong>Income-per-transfer ceiling:</strong>{" "}
+            {formatPrice({ amountUsd: income.validity.ceiling.valueUsd, digits: 2, asset: "USDC", chain: "all networks" })} — the{" "}
             {Math.round(income.validity.ceiling.quantile * 100)}th percentile over{" "}
             {income.validity.ceiling.population.toLocaleString("en-US")} payable hosts.{" "}
             <strong>{income.validity.flaggedCount}</strong> host{income.validity.flaggedCount === 1 ? "" : "s"} above it are flagged and kept
@@ -368,9 +374,10 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
             <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
               {income.validity.flagged.slice(0, 10).map((host) => (
                 <li key={host.host} data-income-flagged={host.host}>
-                  <code style={{ fontSize: 11 }}>{host.host}</code> — ${host.income7dUsd.toFixed(2)} over{" "}
+                  <code style={{ fontSize: 11 }}>{host.host}</code> —{" "}
+                  {formatPrice({ amountUsd: host.income7dUsd, digits: 2, asset: "USDC", chain: "all networks" })} over{" "}
                   {host.transfers7d.toLocaleString("en-US")} transfer{host.transfers7d === 1 ? "" : "s"} = $
-                  {host.perTransferUsd.toFixed(2)}/transfer ({host.multipleOfCeiling}× the ceiling)
+                  {formatPrice({ amountUsd: host.perTransferUsd, digits: 2, asset: "USDC", chain: "all networks" })}/transfer ({host.multipleOfCeiling}× the ceiling)
                 </li>
               ))}
             </ul>

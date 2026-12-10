@@ -19,10 +19,10 @@
 import {
   DIRECTORY,
   categoryLabel,
-  formatPrice,
   resourcePath,
   type DirectorySnapshot,
 } from "@/lib/directory";
+import { formatPrice } from "@/lib/price-label";
 import { summariseOperators } from "./market-operators";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
@@ -98,6 +98,8 @@ export interface Seller {
   prices: number[];
   priceMin: number;
   priceMax: number;
+  /** The chains the probed routes advertised, as recorded in the directory. Empty when not recorded. */
+  chains?: string[];
   routes: number;
   /** The path of the cheapest probed resource, used as "what it sells". */
   route: string;
@@ -336,6 +338,7 @@ export function sellersFromDirectory(snapshot: DirectorySnapshot = DIRECTORY): {
       prices: priceList,
       priceMin: priceList[0] ?? 0,
       priceMax: priceList[priceList.length - 1] ?? 0,
+      chains: [...new Set(rows.flatMap((row) => row.chains?.length ? row.chains : [row.chain]))],
       routes: rows.length,
       route: resourcePath(rows[0]?.resource ?? ""),
       verifiedOn,
@@ -425,10 +428,23 @@ function groupBySettlements(
   }));
 }
 
+/**
+ * The seller's price band, chain first (#944). A multi-chain seller states the chain scope rather
+ * than picking one network; a seller with no recorded chain is an explicit aggregate, never a guess.
+ */
 export function priceBand(seller: Seller): string {
   if (seller.prices.length === 0) return "not quoted";
-  if (seller.priceMin === seller.priceMax) return formatPrice(seller.priceMin);
-  return `${formatPrice(seller.priceMin)}–${formatPrice(seller.priceMax)}`;
+  const chains = seller.chains ?? [];
+  const labels =
+    chains.length === 1
+      ? { asset: "USD quote", chain: chains[0] }
+      : chains.length > 1
+        ? { asset: "USD quote", chain: `${chains.length} chains` }
+        : { aggregate: "quoted price, chain not recorded" };
+  if (seller.priceMin === seller.priceMax) return formatPrice({ ...labels, amountUsd: seller.priceMin, digits: 4 });
+  const low = formatPrice({ ...labels, amountUsd: seller.priceMin, digits: 4 });
+  const high = formatPrice({ ...labels, amountUsd: seller.priceMax, digits: 4 });
+  return `${low}–${high.replace(/^.* · \$/, "$")}`;
 }
 
 function heatFor(hourly: number): BoardRow["heat"] {
@@ -1061,9 +1077,9 @@ export function formatLongCountdown(ms: number): string {
   return `${PAD(hours)}h ${PAD(minutes)}m ${PAD(seconds)}s`;
 }
 
-/** `$0.1620` — four decimals, because settlement amounts on x402 live at the sub-cent end. */
+/** `USDC on Base · $0.1620` — four decimals, because settlement amounts on x402 live at the sub-cent end. */
 export function formatUsd(value: number): string {
-  return `$${value.toFixed(4)}`;
+  return formatPrice({ amountUsd: value, digits: 4, asset: "USDC", chain: "Base" });
 }
 
 /** `0xc64a…43bc`. */

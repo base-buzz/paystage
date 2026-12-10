@@ -73,7 +73,7 @@ export default function PayeeMarketPage() {
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
           <p className="text-xs uppercase tracking-wide text-ink/40">reported income · relative index</p>
-          <p className="mt-1 text-3xl font-bold text-ink">{formatUsd(market.totals.incomeUsd)}</p>
+          <p className="mt-1 text-3xl font-bold text-ink" data-price={formatUsd(market.totals.incomeUsd)}>{formatUsd(market.totals.incomeUsd)}</p>
           <p className="mt-1 text-xs text-ink/55">after the no-address block leaves the total</p>
         </div>
       </section>
@@ -170,7 +170,7 @@ export default function PayeeMarketPage() {
                   </td>
                   <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
                   <td className="py-2 pr-4">{formatCount(row.transfers)}</td>
-                  <td className="py-2 pr-4" title={incomeRepeatSentence(row.hosts)}>
+                  <td className="py-2 pr-4" title={incomeRepeatSentence(row.hosts)} data-price={formatUsd(row.incomeUsd)}>
                     {formatUsd(row.incomeUsd)}
                   </td>
                   <td className="py-2 pr-4">{formatShare(row.shareOfIncome)}</td>
@@ -217,7 +217,7 @@ export default function PayeeMarketPage() {
                   <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
                   <td className="py-2 pr-4">{formatCount(row.transfers)}</td>
                   <td className="py-2 pr-4">{formatShare(row.transfers / market.totals.transfers)}</td>
-                  <td className="py-2" title={incomeRepeatSentence(row.hosts)}>
+                  <td className="py-2" title={incomeRepeatSentence(row.hosts)} data-price={formatUsd(row.incomeUsd)}>
                     {formatUsd(row.incomeUsd)}
                   </td>
                 </tr>

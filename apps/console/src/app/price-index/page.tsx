@@ -3,8 +3,19 @@ import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
 import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, priceLabel, underCentPercent, usdLabel } from "@/lib/provider-resources";
-import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices } from "@/lib/page-path-liveness";
-import { PROVIDER_PATHS, challengePriceRows, challengePriceSentence, disagreementRows, hostsWithoutChallenge, providerPathsSentence } from "@/lib/provider-paths";
+import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices, withheldPriceLabel } from "@/lib/page-path-liveness";
+import {
+  PROVIDER_PATHS,
+  challengePriceLabel,
+  challengePriceRows,
+  challengePriceSentence,
+  disagreementLabel,
+  disagreementRows,
+  hostsWithoutChallenge,
+  pagePriceLabel,
+  providerPathsSentence,
+} from "@/lib/provider-paths";
+import { formatPrice } from "@/lib/price-label";
 import {
   ASSUMPTION_STATUS,
   OKLAHOMA_UNVERIFIED_ELSEWHERE,
@@ -77,8 +88,14 @@ interface Capture {
 
 const captures: Capture[] = (observatory as { history?: Capture[] }).history ?? [];
 
+/**
+ * Income in whole dollars, chain-first (#944). The measure is USDC transfers to payout addresses
+ * across every network the observatory captures, so the label names that scope instead of a chain.
+ */
 const money = (value: number | null | undefined) =>
-  value === null || value === undefined ? "—" : `$${value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  value === null || value === undefined
+    ? "—"
+    : formatPrice({ amountUsd: value, digits: 0, group: true, asset: "USDC", chain: "all networks" });
 
 const number = (value: number | null | undefined) => (value === null || value === undefined ? "—" : value.toLocaleString("en-US"));
 
@@ -138,28 +155,42 @@ export default function PriceIndexPage() {
                   <td className="py-2 pr-4">{capture.at}</td>
                   <td className="py-2 pr-4 tabular-nums">{number(capture.providers)}</td>
                   <td className="py-2 pr-4 tabular-nums">{number(capture.withTransfer)}</td>
-                  <td className="py-2 pr-4 tabular-nums">{money(capture.incomeCountedUsd)}</td>
-                  <td className="py-2 pr-4 tabular-nums">
+                  <td className="py-2 pr-4 tabular-nums" data-price={money(capture.incomeCountedUsd)}>{money(capture.incomeCountedUsd)}</td>
+                  <td
+                    className="py-2 pr-4 tabular-nums"
+                    data-price={
+                      capture.prices?.p50Usd === null || capture.prices?.p50Usd === undefined
+                        ? undefined
+                        : formatPrice({ amountText: String(capture.prices.p50Usd), aggregate: "cheapest advertised call, all networks" })
+                    }
+                  >
                     {capture.prices?.p50Usd === null || capture.prices?.p50Usd === undefined ? (
                       "not captured"
                     ) : (
                       <>
-                        {`$${capture.prices.p50Usd}`}
+                        {formatPrice({ amountText: String(capture.prices.p50Usd), aggregate: "cheapest advertised call, all networks" })}
                         <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
                       </>
                     )}
                   </td>
-                  <td className="py-2 pr-4 tabular-nums">
+                  <td
+                    className="py-2 pr-4 tabular-nums"
+                    data-price={
+                      capture.prices?.p90Usd === null || capture.prices?.p90Usd === undefined
+                        ? undefined
+                        : formatPrice({ amountText: String(capture.prices.p90Usd), aggregate: "cheapest advertised call, all networks" })
+                    }
+                  >
                     {capture.prices?.p90Usd === null || capture.prices?.p90Usd === undefined ? (
                       "not captured"
                     ) : (
                       <>
-                        {`$${capture.prices.p90Usd}`}
+                        {formatPrice({ amountText: String(capture.prices.p90Usd), aggregate: "cheapest advertised call, all networks" })}
                         <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
                       </>
                     )}
                   </td>
-                  <td className="py-2 tabular-nums opacity-70">{money(capture.incomeNaiveUsd)}</td>
+                  <td className="py-2 tabular-nums opacity-70" data-price={money(capture.incomeNaiveUsd)}>{money(capture.incomeNaiveUsd)}</td>
                 </tr>
               ))}
             </tbody>
@@ -232,7 +263,9 @@ export default function PriceIndexPage() {
               {linkedProviders().map((provider) => (
                 <tr key={provider.host} className="border-t border-ink/10">
                   <td className="py-2 pr-4">{provider.host}</td>
-                  <td className="py-2 pr-4 tabular-nums">{priceLabel(provider)}</td>
+                  <td className="py-2 pr-4 tabular-nums" data-price={priceLabel(provider)}>
+                    {priceLabel(provider)}
+                  </td>
                   <td className="py-2 pr-4 break-all">
                     <a className="text-deep hover:underline" href={provider.url} rel="noopener noreferrer">
                       {provider.path}
@@ -332,8 +365,21 @@ export default function PriceIndexPage() {
             <>
               The stale-path cluster belongs to one publisher, <strong>{namedPublisher()?.publisher}</strong> (
               {namedPublisher()?.stalePathCount} listed paths that 404 while the host answers). The same publisher&apos;s
-              pages also say <strong>${namedPublisher()?.pageChallengeDisagreement?.pageUsd}</strong> against a{" "}
-              <strong>${namedPublisher()?.pageChallengeDisagreement?.challengeUsd}</strong> challenge (R130) — the
+              pages also say{" "}
+              <strong>
+                {formatPrice({
+                  amountText: String(namedPublisher()?.pageChallengeDisagreement?.pageUsd ?? ""),
+                  aggregate: "publisher page price, chain not recorded",
+                })}
+              </strong>{" "}
+              against a{" "}
+              <strong>
+                {formatPrice({
+                  amountText: String(namedPublisher()?.pageChallengeDisagreement?.challengeUsd ?? ""),
+                  aggregate: "publisher 402 price, chain not recorded",
+                })}
+              </strong>{" "}
+              challenge (R130) — the
               challenge is the authority, and the disagreement is named rather than averaged into one “wrong” rate.
             </>
           ) : (
@@ -358,7 +404,9 @@ export default function PriceIndexPage() {
               {withheldPagePrices().map((row) => (
                 <tr key={row.url} className="border-t border-ink/10">
                   <td className="py-2 pr-4 break-all">{row.host}</td>
-                  <td className="py-2 pr-4 tabular-nums">{row.priceText}</td>
+                  <td className="py-2 pr-4 tabular-nums" data-price={withheldPriceLabel(row)}>
+                    {withheldPriceLabel(row)}
+                  </td>
                   <td className="py-2 pr-4">{row.stateLabel}</td>
                   <td className="py-2">{row.reason}</td>
                 </tr>
@@ -394,7 +442,7 @@ export default function PriceIndexPage() {
             They are flagged in the table below rather than averaged away:{" "}
             {disagreementRows()
               .slice(0, 4)
-              .map((row) => `${row.host} (${row.disagreementText})`)
+              .map((row) => `${row.host} (${disagreementLabel(row)})`)
               .join("; ")}
             {disagreementRows().length > 4 ? `; and ${disagreementRows().length - 4} more.` : "."}
           </p>
@@ -428,17 +476,25 @@ export default function PriceIndexPage() {
                       {row.method} {row.path}
                     </a>
                   </td>
-                  <td className="py-2 pr-4 tabular-nums font-semibold" data-challenge-price>
-                    {row.challengePriceText}
+                  <td
+                    className="py-2 pr-4 tabular-nums font-semibold"
+                    data-challenge-price
+                    data-price={challengePriceLabel(row)}
+                  >
+                    {challengePriceLabel(row)}
                   </td>
-                  <td className="py-2 pr-4 tabular-nums text-ink/50" data-page-price-aid>
-                    {row.pagePriceText ?? "—"}
+                  <td
+                    className="py-2 pr-4 tabular-nums text-ink/50"
+                    data-page-price-aid
+                    data-price={pagePriceLabel(row) ?? undefined}
+                  >
+                    {pagePriceLabel(row) ?? "—"}
                   </td>
                   <td className="py-2 pr-4 tabular-nums">{row.readOn}</td>
                   <td className="py-2" data-page-challenge-verdict={row.disagree ? "disagrees" : "agrees"}>
                     {row.disagree ? (
                       <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-700">
-                        {row.disagreementText}
+                        {disagreementLabel(row)}
                       </span>
                     ) : row.pagePriceText ? (
                       "agrees"

@@ -55,7 +55,9 @@ describe("market observatory block", () => {
   });
 
   it("states the residual and the identity rather than printing a sum that does not add up", () => {
-    const money = (n: number) => `$${n.toLocaleString("en-US")}`;
+    // #944: the component labels every dollar figure with its chain scope before the number.
+    const money = (n: number) =>
+      `USDC on all networks · $${n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
     expect(html).toContain(
       `${money(snapshot.income.countedUsd)} counted + ${money(snapshot.income.excludedUsd)} excluded + ${money(snapshot.income.unattributedUsd)} unattributed = ${money(snapshot.income.naiveUsd)} naive`,
     );

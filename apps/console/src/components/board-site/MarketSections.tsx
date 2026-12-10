@@ -14,11 +14,12 @@ import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { COMMITTED_OBSERVATORY_COVERAGE, indexPathCoverage, sellerCoverage } from "@/lib/network-coverage";
+import { formatPrice } from "@/lib/price-label";
 
-/** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
+/** `USDC on all networks · $24,831.12` — income as the observatory publishes it, with its own scope and source beside it. */
 function money(value: number | null): string {
   if (value === null) return "unknown";
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return formatPrice({ amountUsd: value, digits: 2, group: true, asset: "USDC", chain: "all networks" });
 }
 
 function count(value: number | null): string {

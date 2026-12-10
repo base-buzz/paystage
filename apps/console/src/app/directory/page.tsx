@@ -121,8 +121,8 @@ export default function DirectoryPage() {
                 <span className="lp-note">{resourcePath(row.resource)}</span>
               </td>
               <td>{categoryLabel(DIRECTORY, row.category)}</td>
-              <td>
-                {formatPrice(row.priceUsd)} <span className="lp-note">/ {row.priceUnit}</span>
+              <td data-price={formatPrice(row.priceUsd, row.chain)}>
+                {formatPrice(row.priceUsd, row.chain)} <span className="lp-note">/ {row.priceUnit}</span>
               </td>
               <td>{row.method}</td>
               <td>{row.chain}</td>
