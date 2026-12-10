@@ -76,10 +76,11 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * the same session and allowlist, so "the backlog on the admin name" needs no second gate, only this rule saying it is allowed there.
  */
 /**
- * `/console` is in the list because it is the sign-in page the 401 tells the operator to open: without it, the admin host answers 401 with
- * "sign in at /console" and then 404s that exact path (2026-12-10). Its nested pages are still dev surfaces and still gated.
+ * **The admin host serves the dashboard and its own door, and nothing from the public site.** `/console` and the dev surfaces are part of
+ * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
+ * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/sift", "/api/siwe", "/console"];
+const ADMIN_ALLOWED_PREFIXES = ["/sift", "/api/siwe", "/signin"];
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
 
 function acceptsMarkdown(request: NextRequest): boolean {
@@ -123,9 +124,7 @@ export async function middleware(request: NextRequest) {
   if (host === ADMIN_HOST) {
     const path = request.nextUrl.pathname;
     if (path === "/") return NextResponse.redirect(new URL("/sift/prospects", request.url), 302);
-    const allowed =
-      ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) ||
-      isDevSurfacePath(path);
+    const allowed = ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
     if (!allowed) return new NextResponse(null, { status: 404 });
   }
 
@@ -133,6 +132,10 @@ export async function middleware(request: NextRequest) {
     const auth = await authorizeSiftRequest(request);
     if (!auth.ok) {
       const unauthorized = siftUnauthorized(auth);
+      if (host === ADMIN_HOST) {
+        // This host's door is `/signin`; pointing at the console would be a link to the site the host deliberately does not serve.
+        unauthorized.body = unauthorized.body.replace("/console", "/signin");
+      }
       return new NextResponse(unauthorized.body, {
         status: unauthorized.status,
         headers: unauthorized.headers,
