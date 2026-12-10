@@ -13,6 +13,10 @@
  * #951 adds the other half: the four `.well-known` discovery files must be **served on the MCP host and on the paid
  * (x402) endpoint host**, and this one check asserts each file on each host — eight assertions.
  *
+ * #957 adds the parity guard: a ninth line proves both hosts assemble the x402 document from one builder and one
+ * generated seller list. The shape assertion alone passed while the apex served a stale three-resource copy; the
+ * source guard now fails on a hand-typed apex route, and `--live` compares the two bodies field by field.
+ *
  * ## Which four, and why (no file in the tree enumerates them as a set)
  *
  * `grep -rn "discovery file"` finds no list: the tree names the files separately, in the route headers that serve them.
@@ -43,8 +47,8 @@
  * failure is not a network outage). `--live` fetches the two hosts and asserts HTTP 200, `application/json`, and the
  * same body shape — that is the runtime half, and it is red until the change is deployed.
  *
- *   node scripts/check-agent-discovery.mjs            # source declarations, 8 assertions + the older checks
- *   node scripts/check-agent-discovery.mjs --live     # the same 8 against the live hosts
+ *   node scripts/check-agent-discovery.mjs            # source declarations, 8 assertions + parity + the older checks
+ *   node scripts/check-agent-discovery.mjs --live     # the same 8 against the live hosts, plus body parity
  *
  * Exit 0 all assertions pass · 1 a file is missing, unserved or the wrong shape · 2 cannot read the tree.
  */
@@ -96,11 +100,27 @@ export const SURFACES = [
   { id: "paid", host: "paystage.xyz", base: "https://paystage.xyz", kind: "console" },
 ];
 
+/**
+ * #957: the one source of the x402 document.
+ *
+ * Both routes call `buildX402Discovery`; that module imports the generated seller list. The parity check
+ * below asserts this in source mode, so an apex route that goes back to a hand-typed `resources` array is
+ * red before it is deployed — which is exactly the state this row found.
+ */
+const X402_SHARED_BUILDER = "apps/hosted/src/x402-discovery.ts";
+const X402_GENERATED_DOCUMENT = "apps/hosted/src/generated/x402-sellers.generated.json";
+const X402_HOSTED_ROUTE = "apps/hosted/src/routes/well-known.ts";
+const X402_APEX_ROUTE = "apps/console/src/app/x402/discovery/route.ts";
+
 /** Where each file is declared on each surface. Missing entries are the assertion's failure, not a silent skip. */
 const DECLARATIONS = {
   worker: {
     "/.well-known/paystage.json": { route: "apps/hosted/src/routes/well-known-manifest.ts", markers: ["TOOL_NAMES", "tools"] },
-    "/.well-known/x402": { route: "apps/hosted/src/routes/well-known.ts", markers: ["resources"] },
+    "/.well-known/x402": {
+      route: X402_HOSTED_ROUTE,
+      markers: ["buildX402Discovery", "resources", "sellersSchema"],
+      follow: [X402_SHARED_BUILDER],
+    },
     "/.well-known/mcp.json": { route: "apps/hosted/src/routes/well-known-mcp.ts", markers: ["transports"] },
     "/.well-known/agent-registration.json": { route: "apps/hosted/src/routes/well-known.ts", markers: ["schema"] },
   },
@@ -112,8 +132,9 @@ const DECLARATIONS = {
     },
     "/.well-known/x402": {
       rewriteTo: "/x402/discovery",
-      route: "apps/console/src/app/x402/discovery/route.ts",
-      markers: ["resources"],
+      route: X402_APEX_ROUTE,
+      markers: ["buildX402Discovery", "resources", "sellersSchema"],
+      follow: [X402_SHARED_BUILDER],
     },
     "/.well-known/mcp.json": { static: "apps/console/public/.well-known/mcp.json" },
     "/.well-known/agent-registration.json": {
@@ -207,6 +228,22 @@ export function evaluateDiscoverySources(read) {
       const imported = route.match(/from "@\/(lib\/[\w./-]+)"/)?.[1];
       if (imported) text += read(`apps/console/src/${imported}.ts`) ?? "";
 
+      // #957: follow the shared modules a declaration builds from. A missing followed file is the
+      // assertion's failure too, not a silently empty string that happens to satisfy no marker.
+      let followedMissing = null;
+      for (const followed of declaration.follow ?? []) {
+        const followedText = read(followed);
+        if (followedText === null) {
+          followedMissing = followed;
+          break;
+        }
+        text += followedText;
+      }
+      if (followedMissing !== null) {
+        record(surface, file, false, `${followedMissing} is missing`);
+        continue;
+      }
+
       const missing = declaration.markers.filter((marker) => !text.includes(marker));
       if (missing.length) {
         record(surface, file, false, `${declaration.route} has no ${missing.join(", ")}`);
@@ -236,6 +273,81 @@ export function evaluateDiscoverySources(read) {
   }
 
   return { assertions, problems };
+}
+
+/**
+ * #957: source-mode proof that both hosts assemble the x402 document from one place.
+ *
+ * A shape assertion cannot tell a shared document from two copies that happen to have `version` and
+ * `resources`. This one follows the imports: both routes must call `buildX402Discovery`, and the
+ * builder must import the generated seller document. It also refuses an apex route that carries its
+ * own `https://api.paystage.xyz/...` resource list — the exact regression this row found.
+ */
+export function evaluateX402SourceParity(read) {
+  const problems = [];
+  const builder = read(X402_SHARED_BUILDER);
+  const hosted = read(X402_HOSTED_ROUTE);
+  const apex = read(X402_APEX_ROUTE);
+
+  if (builder === null) {
+    problems.push(`${X402_SHARED_BUILDER} is missing — there is no shared builder`);
+  } else {
+    if (!builder.includes("generated/x402-sellers.generated.json")) {
+      problems.push(`${X402_SHARED_BUILDER} does not import ${X402_GENERATED_DOCUMENT}`);
+    }
+    if (!builder.includes("buildX402Discovery")) {
+      problems.push(`${X402_SHARED_BUILDER} exports no buildX402Discovery`);
+    }
+  }
+
+  if (hosted === null) {
+    problems.push(`${X402_HOSTED_ROUTE} is missing`);
+  } else if (!hosted.includes("buildX402Discovery")) {
+    problems.push(`${X402_HOSTED_ROUTE} does not call buildX402Discovery — the API host is not using the shared document`);
+  }
+
+  if (apex === null) {
+    problems.push(`${X402_APEX_ROUTE} is missing — the apex has no x402 route`);
+  } else {
+    if (!apex.includes("buildX402Discovery")) {
+      problems.push(`${X402_APEX_ROUTE} does not call buildX402Discovery — the apex is serving a second copy`);
+    }
+    if (!apex.includes("hosted/src/x402-discovery")) {
+      problems.push(`${X402_APEX_ROUTE} does not import ${X402_SHARED_BUILDER}`);
+    }
+    if (/https:\/\/api\.paystage\.xyz\/v1\//.test(apex)) {
+      problems.push(`${X402_APEX_ROUTE} carries its own resource list — the shared builder is the only source`);
+    }
+  }
+
+  return {
+    ok: problems.length === 0,
+    detail:
+      problems.length === 0
+        ? `both hosts call ${X402_SHARED_BUILDER}, which imports ${X402_GENERATED_DOCUMENT}`
+        : problems.join("; "),
+    problems,
+  };
+}
+
+/** The fields that make two x402 documents the same document. `ownershipProofs` is host-local. */
+const X402_PARITY_FIELDS = ["version", "resources", "instructions", "sellersSchema", "generatedAt", "count", "cap", "sellers"];
+
+/** Compare the API host's document with the apex's; returns one sentence per field that differs. */
+export function x402DocumentMismatches(api, apex) {
+  if (!api || !apex) return ["one host did not return a readable document"];
+  const mismatches = [];
+  for (const field of X402_PARITY_FIELDS) {
+    if (JSON.stringify(api[field]) !== JSON.stringify(apex[field])) {
+      const describe = (value) => {
+        if (Array.isArray(value)) return `${value.length} item(s)`;
+        if (value && typeof value === "object") return "an object";
+        return JSON.stringify(value);
+      };
+      mismatches.push(`${field}: api ${describe(api[field])} vs apex ${describe(apex[field])}`);
+    }
+  }
+  return mismatches;
 }
 
 /** The runtime half: 8 fetches, each asserting status, content type and body shape. */
@@ -292,6 +404,30 @@ export async function evaluateDiscoveryLive(fetchImpl = fetch) {
       bodies.set(name, json);
       assertions.push({ name, ok: true, detail: `HTTP 200 application/json — ${file.describe}` });
     }
+  }
+
+  /**
+   * #957: the same document on both hosts, not a `version` + `resources` shape that both happen to satisfy.
+   *
+   * This is the live half of the row: until it is deployed, the apex still answers its old three-resource
+   * copy and this assertion is red. It reuses the eight bodies above; no extra request is made.
+   */
+  const x402Name = (surface) => `${surface.host} /.well-known/x402`;
+  const [apiSurface, apexSurface] = SURFACES;
+  const apiX402 = bodies.get(x402Name(apiSurface));
+  const apexX402 = bodies.get(x402Name(apexSurface));
+  const x402Mismatches = x402DocumentMismatches(apiX402, apexX402);
+  const x402ParityName = `${apexSurface.host} + ${apiSurface.host} /.well-known/x402 one document`;
+  assertions.push({
+    name: x402ParityName,
+    ok: x402Mismatches.length === 0,
+    detail:
+      x402Mismatches.length === 0
+        ? "same resources, generatedAt, count and seller[] (ownershipProofs is host-local)"
+        : x402Mismatches.join("; "),
+  });
+  if (x402Mismatches.length > 0) {
+    problems.push(`${x402ParityName}: ${x402Mismatches.join("; ")}`);
   }
 
   /**
@@ -371,6 +507,15 @@ async function main() {
   const discovery = evaluateDiscoverySources(read);
   assertions.push(...discovery.assertions);
   problems.push(...discovery.problems);
+
+  // #957: the eighth shape assertion is not enough to prove one document; this one follows the imports.
+  const parity = evaluateX402SourceParity(read);
+  assertions.push({
+    name: `${SURFACES[1].host} + ${SURFACES[0].host} /.well-known/x402 one source`,
+    ok: parity.ok,
+    detail: parity.detail,
+  });
+  problems.push(...parity.problems.map((problem) => `x402 one source: ${problem}`));
 
   if (LIVE) {
     const live = await evaluateDiscoveryLive();
