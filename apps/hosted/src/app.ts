@@ -48,6 +48,10 @@ import {
 } from "./x402.js";
 import { legacyPaymentHeaderMiddleware } from "./legacy-headers.js";
 import {
+  paymentReplayMiddleware,
+  type PaymentReplayStore,
+} from "./payment-replay.js";
+import {
   USDC_BY_NETWORK,
   createSelfFacilitator,
   signerFromPrivateKey,
@@ -207,6 +211,11 @@ export interface CreateAppOptions {
    */
   gleifFetch?: GleifFetch;
   gleifNow?: () => number;
+  /**
+   * Test/deployment seam for the paid-path replay store (#978). Defaults to a per-app in-memory
+   * store; a durable shared store is the follow-up, and this is the swap point.
+   */
+  paymentReplayStore?: PaymentReplayStore;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -246,6 +255,8 @@ const CORS_EXPOSE_HEADERS = [
   "payment-response",
   "X-Paystage-Request-Id",
   "x-paystage-request-id",
+  "X-Paystage-Replay",
+  "x-paystage-replay",
 ];
 
 // Map request path -> telemetry tool name. Returns null to skip telemetry.
@@ -847,6 +858,15 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       enabled: env.FREE_TIER_ENABLED !== "false",
       dailyLimit: Number(env.FREE_TIER_DAILY_LIMIT ?? 1000),
     }));
+
+    /**
+     * **The replay check (#978).** Registered after the free tier (a call with a payment signature is a
+     * paid call and takes the normal gate) and **before** the quota, receipt and payment middleware, so
+     * it wraps the whole paid outcome: on a repeat it returns the recorded answer before the quota is
+     * spent and before the facilitator is asked to settle again. The response it records is the final
+     * one, receipt included, because the layers below have all run by the time it reads `c.res`.
+     */
+    app.use("*", paymentReplayMiddleware({ store: opts.paymentReplayStore }));
 
     // Before the payment middleware, because the quota must answer before any money moves. A limit that
     // fires after settlement would take the payment and refuse the work.
