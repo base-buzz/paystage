@@ -13,7 +13,10 @@
  *  4. the measurement script is the only place with `eth_getLogs`, the pure lib and the test call no
  *     network, and the page renders the committed figure beside the market number;
  *  5. the figure is not a literal in the component — it is read from the generated JSON through the
- *     typed reader.
+ *     typed reader;
+ *  6. (#975) the figure renders as a labelled fraction, not a bare percentage: both sides come from
+ *     `shareFraction()`, the percentage only ever comes from that same object, and the rendered guard
+ *     carries a fixture for each way that can break.
  *
  * Runs in `scripts/ci-local.mjs`'s fast pass.
  */
@@ -126,14 +129,27 @@ if (lib) {
   if (/\bfetch\s*\(/.test(lib)) fail("the pure module calls fetch — it must stay testable with committed bytes");
   if (!/FLOOR_LABEL/.test(lib) || !/floor/i.test(lib)) fail("the pure module has no floor label");
   if (!/wilsonInterval/.test(lib) || !/bootstrapShareInterval/.test(lib)) fail("the pure module has no count/value intervals");
+  /* #975: the fraction and its two names are defined here, so the page cannot invent or drop them. */
+  if (!/export function shareFraction/.test(lib)) fail("the pure module has no shareFraction() — the page would format its own numbers");
+  if (!/FRACTION_LABELS/.test(lib) || !/all USDC transfers on Base/.test(lib)) fail("the pure module does not name the denominator (all USDC transfers on Base)");
+  if (!/x402-known payTo transfers/.test(lib)) fail("the pure module does not name the numerator (x402-known payTo transfers)");
+  if (!/does not add up/.test(lib)) fail("shareFraction does not refuse a fraction whose sides disagree with the window");
 }
 if (component) {
   if (!/data-x402-share/.test(component)) fail("the component does not carry a data-x402-share marker");
   if (!/provenance\.floor/.test(component)) fail("the component does not render the floor label");
   if (!/readX402Share/.test(component)) fail("the component does not read the committed JSON through the typed reader");
-  if (!/formatSharePercent\(windowA\.shareByCount\)/.test(component) || !/formatSharePercent\(windowA\.shareByValue\)/.test(component)) {
-    fail("the component does not print both the count share and the value share");
+  /* #975: the figure is a labelled fraction first; the percentage may only render beside it. */
+  if (!/shareFraction\(windowA, "count"\)/.test(component) || !/shareFraction\(windowA, "value"\)/.test(component)) {
+    fail("the component does not print the count and value fractions");
   }
+  if (!/data-x402-share-fraction=\{fraction\.kind\}/.test(component)) fail("the component does not mark each fraction block");
+  if (!/\{fraction\.text\}/.test(component)) fail("the component does not render the fraction's `N of M` text");
+  if (!/\{fraction\.numeratorLabel\}/.test(component) || !/\{fraction\.denominatorLabel\}/.test(component)) {
+    fail("the component renders the fraction without naming both sides");
+  }
+  if (!/\{fraction\.percent\}/.test(component)) fail("the component does not render the percentage beside the fraction");
+  if (/formatSharePercent\(/.test(component)) fail("the component formats a percentage itself — every percentage must come from shareFraction, beside its fraction");
   if (!/data-x402-share-reproduction/.test(component) || !/windowB/.test(component)) fail("the component does not state the second window");
   /* #974: the number renders with its window, its source clause and the read date beside it. */
   if (!/data-x402-share-provenance/.test(component)) fail("the component does not carry a provenance marker beside the number");
@@ -161,6 +177,11 @@ if (test) {
   if (!/data-x402-share-provenance/.test(test)) fail("the rendered test does not assert the provenance line");
   if (!/floor/i.test(test)) fail("the rendered test does not assert the floor label");
   if (!/read date/i.test(test)) fail("the rendered test does not assert the read date is required");
+  /* #975: the guard reads rendered markup, and each failure mode has a fixture that turns it red. */
+  if (!/assertFractionFirst/.test(test)) fail("the test does not assert the rendered block is a labelled fraction");
+  if (!/prints no "N of M" fraction/.test(test)) fail("the test has no bare-percentage fixture turning the guard red");
+  if (!/does not name its numerator/.test(test)) fail("the test has no missing-label fixture turning the guard red");
+  if (!/does not equal the artefact/.test(test)) fail("the test has no wrong-fraction fixture turning the guard red");
 }
 if (generator) {
   const getLogs = (generator.match(/"eth_getLogs"/g) ?? []).length;
@@ -175,4 +196,6 @@ if (failures.length > 0) {
   for (const failure of failures) console.error(`  - ${failure}`);
   process.exit(1);
 }
-console.log(`check-x402-share: ok (${json?.windows?.length ?? 0} windows, ${json?.coverage?.knownPayees ?? 0} known payees, floor stated)`);
+console.log(
+  `check-x402-share: ok (${json?.windows?.length ?? 0} windows, ${json?.coverage?.knownPayees ?? 0} known payees, floor stated, fraction labelled)`,
+);
