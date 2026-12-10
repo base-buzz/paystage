@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { endpointProvenance } from "@/lib/derived-provenance";
 import { CHAIN_SPLIT } from "@/lib/market-chain-split";
 
 /**
@@ -11,11 +12,14 @@ import { CHAIN_SPLIT } from "@/lib/market-chain-split";
  *
  * `Cache-Control: no-store` matches the other measurement routes: a cached series row would outlive a new
  * week's append on the same URL.
+ *
+ * #964: the body also carries `provenance` — the artefact path, the sha256 prefix of its committed bytes and
+ * the date its own `generatedAt` names. Additive: the series fields are untouched.
  */
 export const dynamic = "force-static";
 
 export async function GET() {
-  return NextResponse.json(CHAIN_SPLIT, {
+  return NextResponse.json({ ...CHAIN_SPLIT, provenance: endpointProvenance("/api/market/chain-split") }, {
     headers: { "Cache-Control": "no-store" },
   });
 }

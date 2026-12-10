@@ -1,3 +1,4 @@
+import { endpointProvenance } from "@/lib/derived-provenance";
 import { PROVIDER_PATHS } from "@/lib/provider-paths";
 import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION } from "@/lib/provider-resources";
 
@@ -10,6 +11,10 @@ import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION } from "@/lib/provider-resour
  *
  * #778: the same response carries the page-derived path list and its path-probe evidence, so the count the
  * observatory publishes can be replaced by the paths a reader can actually call.
+ *
+ * #964: the body also carries `provenance` — the artefact path, the sha256 prefix of its committed bytes and
+ * the read date taken from the artefact. The headers name the source and its dates; the block is what a saved
+ * copy can hash. Additive: no existing field is altered.
  */
 export const dynamic = "force-static";
 
@@ -20,7 +25,8 @@ export function GET(): Response {
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
     });
   }
-  return new Response(JSON.stringify({ ...PROVIDER_RESOURCES, verification: PROVIDER_VERIFICATION, pathProbe: PROVIDER_PATHS }, null, 2), {
+  const provenance = endpointProvenance("/api/provider-resources");
+  return new Response(JSON.stringify({ ...PROVIDER_RESOURCES, provenance, verification: PROVIDER_VERIFICATION, pathProbe: PROVIDER_PATHS }, null, 2), {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "public, max-age=3600",

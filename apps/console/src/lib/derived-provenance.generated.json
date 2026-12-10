@@ -1,0 +1,17 @@
+{
+  "schema": "paystage-derived-provenance/v1",
+  "endpoints": {
+    "/api/provider-resources": {
+      "source": "apps/console/src/lib/provider-resources.generated.json",
+      "version": "0363f7fe4f19",
+      "readDate": "2026-12-04",
+      "readDateField": "source.detailReadOn"
+    },
+    "/api/market/chain-split": {
+      "source": "apps/console/src/lib/market-chain-split.generated.json",
+      "version": "fb610473e6f1",
+      "readDate": "2026-12-05",
+      "readDateField": "generatedAt"
+    }
+  }
+}
