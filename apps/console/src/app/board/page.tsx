@@ -7,6 +7,7 @@ import { readBoard, unavailableReason } from "@/lib/board";
 import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
+import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { SeasonCard } from "@/components/board-site/BoardSections";
 import { SiweStub } from "@/components/SiweStub";
@@ -503,6 +504,7 @@ export default async function BoardPage() {
 
       <SettlementsFeedLive chunkBlocks={CHUNK_BLOCKS} watchlistCount={WATCHLIST.addresses.length} />
       <BoardTable board={board} />
+      <FacilitatorSettlingPanel />
       <Ticker board={board} />
       <Coverage board={board} />
       {/*

@@ -11,6 +11,14 @@ import {
   formatAgo,
   formatUtc,
 } from "@/lib/board-model";
+import {
+  NO_OBSERVED_SETTLEMENT,
+  SETTLING_ADDRESS_KIND,
+  attributionCapture,
+  observedDefinition,
+  settlingCounts,
+  facilitatorSettlingRows,
+} from "@/lib/facilitator-settling";
 
 /**
  * `/board/method` — the method note, one click from every number on the board (#553).
@@ -133,6 +141,32 @@ export default async function BoardMethodPage() {
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section aria-labelledby="facilitator-settling">
+        <h2 id="facilitator-settling">The settling address beside a facilitator</h2>
+        {(() => {
+          const capture = attributionCapture();
+          const counts = settlingCounts(facilitatorSettlingRows());
+          return (
+            <>
+              <p>
+                A settlement carries three addresses, and they are not interchangeable: the payer, the{" "}
+                <code>payTo</code> that receives the money, and — on Solana — the fee sponsor in the challenge&apos;s{" "}
+                <code>extra.feePayer</code>. The address beside a facilitator on the board is{" "}
+                {SETTLING_ADDRESS_KIND}. {observedDefinition()}
+              </p>
+              <p>
+                {counts.observed} of the {counts.total} facilitators on the board are <strong>observed</strong> in the
+                committed capture; {counts.unattributed} are <strong>unattributed</strong> and print{" "}
+                <code>{NO_OBSERVED_SETTLEMENT}</code> with no address. Capture: <code>{capture.path}</code>, read{" "}
+                {capture.readOn}, window {capture.from ?? "unrecorded"} to {capture.to ?? "unrecorded"}; map:{" "}
+                <code>{capture.mapPath}</code>, read {capture.mapReadOn}. Absence from the capture is a gap in what we
+                observed, never evidence that a facilitator has no settlement address.
+              </p>
+            </>
+          );
+        })()}
       </section>
 
       <section aria-labelledby="not">

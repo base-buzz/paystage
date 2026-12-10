@@ -1,0 +1,147 @@
+import Link from "next/link";
+import { AddressCopy } from "@/components/AddressCopy";
+import {
+  NO_OBSERVED_SETTLEMENT,
+  SETTLING_ADDRESS_KIND,
+  SETTLING_LABELS,
+  attributionCapture,
+  facilitatorSettlingRows,
+  observedDefinition,
+  settlingCounts,
+  type FacilitatorSettlingRow,
+} from "@/lib/facilitator-settling";
+
+/**
+ * **The settling address beside every facilitator (#961).**
+ *
+ * The board names facilitators; a name alone gives a reader nothing to check. Each row here carries the
+ * address the committed attribution capture observed settling from, or — when the capture observed no
+ * settlement for that facilitator — the exact sentence `unattributed — no settlement observed` and no
+ * address at all. The label is derived from the committed artefact, never typed into this component.
+ *
+ * The `data-facilitator`, `data-settling-label` and `data-settling-address` attributes exist so a test
+ * can parse every rendered row and fail on a missing label, an invented address, or an address on an
+ * unattributed row.
+ */
+
+function Evidence({ row }: { row: FacilitatorSettlingRow }) {
+  if (row.label === SETTLING_LABELS.unattributed) {
+    return (
+      <span style={{ opacity: 0.7 }}>
+        {row.mapped
+          ? "Its settled addresses are on the committed map, but the capture recorded no transfer from them — no address is claimed."
+          : "Not on the committed facilitator map, so there is no address to check and none is guessed."}
+      </span>
+    );
+  }
+  const amount = `$${row.evidence.usdc.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return (
+    <span style={{ opacity: 0.7 }}>
+      {row.evidence.transfers.toLocaleString("en-US")} settlement{row.evidence.transfers === 1 ? "" : "s"} ·{" "}
+      {amount} · capture read {row.evidence.readOn}
+      {row.evidence.partial ? " (partial — uncovered block ranges are in the capture)" : ""}
+    </span>
+  );
+}
+
+export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { methodHref?: string } = {}) {
+  const capture = attributionCapture();
+  const rows = facilitatorSettlingRows();
+  const counts = settlingCounts(rows);
+
+  return (
+    <section className="board-section" aria-labelledby="facilitators-settling-heading" data-facilitator-settling>
+      <div className="board-section-head">
+        <h2 id="facilitators-settling-heading">The facilitators on this board — and the address we observed settling</h2>
+        <span className="board-section-sub">
+          {counts.observed} observed · {counts.unattributed} unattributed · {counts.total} facilitators
+        </span>
+      </div>
+
+      <p className="board-note">
+        <strong>What the address is.</strong> It is {SETTLING_ADDRESS_KIND}. A facilitator is not the seller whose
+        payment it settles: the seller&apos;s address is the <code>payTo</code> that receives the money, and the fee
+        sponsor on Solana pays the network fee. Those are three different addresses, and this column shows only the
+        payer-of-record.
+      </p>
+      <p className="board-note">{observedDefinition()}</p>
+
+      <div className="board-table-wrap">
+        <table className="board-table">
+          <thead>
+            <tr>
+              <th scope="col">Facilitator</th>
+              <th scope="col">Settling address (payer-of-record)</th>
+              <th scope="col">Label</th>
+              <th scope="col">What supports it</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr
+                key={row.facilitator}
+                data-facilitator={row.facilitator}
+                data-settling-label={row.label}
+                data-settling-mapped={row.mapped ? "true" : "false"}
+              >
+                <td style={{ fontWeight: 600 }}>{row.facilitator}</td>
+                <td>
+                  {row.label === SETTLING_LABELS.observed ? (
+                    <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6 }}>
+                      {row.addresses.map((entry) => (
+                        <span key={entry.address} data-settling-address={entry.address} title={`${entry.source} (read ${entry.readOn})`}>
+                          <AddressCopy address={entry.address} />
+                          <a
+                            href={`https://basescan.org/address/${entry.address}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ marginLeft: 4, fontSize: 11 }}
+                          >
+                            Basescan
+                          </a>
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span data-settling-none="true" style={{ opacity: 0.8 }}>
+                      {NO_OBSERVED_SETTLEMENT}
+                    </span>
+                  )}
+                </td>
+                <td>
+                  <strong>{row.label}</strong>
+                </td>
+                <td style={{ fontSize: 12.5 }}>
+                  <Evidence row={row} />
+                  {row.label === SETTLING_LABELS.observed ? (
+                    <div style={{ fontSize: 11.5, opacity: 0.55, marginTop: 2 }}>
+                      Source:{" "}
+                      {row.addresses.map((entry, index) => (
+                        <span key={entry.address}>
+                          {index > 0 ? ", " : ""}
+                          <a href={entry.source} target="_blank" rel="noopener noreferrer">
+                            {entry.source.replace(/^https?:\/\//, "")}
+                          </a>{" "}
+                          (read {entry.readOn})
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="board-note">
+        Capture:{" "}
+        <code>{capture.path}</code> — read {capture.readOn}, window {capture.from ?? "unrecorded"} to{" "}
+        {capture.to ?? "unrecorded"}. The facilitator map is <code>{capture.mapPath}</code>, read {capture.mapReadOn}.
+        The set is the facilitators this page lists, not every facilitator in the market; absence from the capture is{" "}
+        <strong>unattributed</strong>, never evidence that a facilitator has no settlement address.{" "}
+        <Link href={methodHref}>The attribution rule and the three addresses →</Link>
+      </p>
+    </section>
+  );
+}
