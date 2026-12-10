@@ -30,6 +30,7 @@ import {
   type BoardView,
   type TickerLine,
 } from "@/lib/board-model";
+import { SettlementCostSource } from "@/components/SettlementCostSource";
 
 /**
  * 402board — v1 (#553).
@@ -505,6 +506,7 @@ export default async function BoardPage() {
       <SettlementsFeedLive chunkBlocks={CHUNK_BLOCKS} watchlistCount={WATCHLIST.addresses.length} />
       <BoardTable board={board} />
       <FacilitatorSettlingPanel />
+      <SettlementCostSource className="board-note" />
       <Ticker board={board} />
       <Coverage board={board} />
       {/*

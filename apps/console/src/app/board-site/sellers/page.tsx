@@ -12,6 +12,7 @@ import {
   priceBand,
   type BoardRow,
 } from "@/lib/board-model";
+import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
 
 export const dynamic = "force-dynamic";
@@ -164,6 +165,8 @@ export default async function SellersPage() {
           </ul>
         </section>
       ) : null}
+
+      <SettlementCostSource className="bs-prose" />
     </main>
   );
 }
