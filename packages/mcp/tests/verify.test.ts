@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generateKeyPairSync, sign as nodeSign } from "node:crypto";
-import { canonicalize, receiptPayload, verifyReceipt } from "../src/verify.js";
+import { DEFAULT_KEY_URL, canonicalize, receiptPayload, verifyReceipt } from "../src/verify.js";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
 const jwk = publicKey.export({ format: "jwk" }) as JsonWebKey;
@@ -109,5 +109,24 @@ describe("verifyReceipt", () => {
     });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.status).toBe("unverifiable");
+  });
+
+  it("fetches the receipt key from the published default URL unless the caller names keyUrl", async () => {
+    const seen: string[] = [];
+    const fetchKey = (async (input: RequestInfo | URL) => {
+      seen.push(String(input));
+      return new Response(JSON.stringify({ configured: true, jwk }), { status: 200 });
+    }) as typeof fetch;
+
+    const byDefault = await verifyReceipt(makeReceipt(), { fetchImpl: fetchKey });
+    expect(byDefault.ok).toBe(true);
+    expect(seen).toEqual([DEFAULT_KEY_URL]);
+
+    const pinned = await verifyReceipt(makeReceipt(), {
+      keyUrl: "https://keys.example/jwks.json",
+      fetchImpl: fetchKey,
+    });
+    expect(pinned.ok).toBe(true);
+    expect(seen).toEqual([DEFAULT_KEY_URL, "https://keys.example/jwks.json"]);
   });
 });
