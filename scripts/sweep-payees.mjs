@@ -14,11 +14,16 @@
  *   node scripts/sweep-payees.mjs                    # sweep the whole population and write the artefact
  *   node scripts/sweep-payees.mjs --hosts 300        # a stated, labelled offset-stride sample (never the first N)
  *   node scripts/sweep-payees.mjs --check            # offline: re-derive every count, refuse a mislabelled artefact
+ *   node scripts/sweep-payees.mjs --recount          # offline: re-derive the payee columns from the committed rows
  *   node scripts/sweep-payees.mjs --dry-run          # sweep, print the numbers, write nothing
  *
  * **A partial capture is never published as complete.** `--hosts N` (or an interrupted run) writes
  * `complete:false` with a written reason and `population.sampled:true`; `--dry-run` writes nothing at
  * all. The guard (`--check`) refuses a partial artefact that forgot either label.
+ *
+ * `--recount` is the offline half of the generator (#943): it re-derives the distinct-payee column,
+ * the raw-string audit and the summary from the artefact's own committed rows. It never probes the
+ * network, and `--check` refuses the result if any of those numbers stop re-deriving.
  *
  * Exit 0 written / in step · 1 refused · 2 an input or the artifact is unreadable.
  */
@@ -29,13 +34,21 @@ import { fileURLToPath } from "node:url";
 import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 import { classifyChallenge, readChallenge } from "./lib/challenge-reader.mjs";
 import { sampleRows } from "./lib/api-sample.mjs";
-import { assertPayeeArtefact, derivePayeeSummary, noAddressCauseOf, normalisePayee } from "./lib/payee-sweep.mjs";
+import {
+  assertPayeeArtefact,
+  derivePayeeSummary,
+  noAddressCauseOf,
+  normalisePayee,
+  PAYEE_COUNT_METHOD,
+  payeeCountOf,
+} from "./lib/payee-sweep.mjs";
 import { writeProvenArtefact } from "./lib/provenance.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROVIDERS = join(ROOT, "apps/console/src/lib/provider-resources.generated.json");
 const OUT = join(ROOT, "apps/console/src/lib/payee-sweep.generated.json");
 const CHECK = process.argv.includes("--check");
+const RECOUNT = process.argv.includes("--recount");
 const DRY_RUN = process.argv.includes("--dry-run");
 
 const argValue = (name, fallback) => {
@@ -145,6 +158,8 @@ async function probe(target) {
     challengeSource: parsed.source,
     /** The address itself is stored — a boolean about a payout is exactly what R144 found unusable. */
     payees,
+    /** #943: the distinct-payee column, derived from this row's own payees. */
+    payeeCount: payees.length,
     payTo: payees[0] ?? null,
     payToAll: [...new Set(rawPayTo)],
     acceptCount: parsed.accepts.length,
@@ -189,7 +204,10 @@ function buildArtefact(rows, startedAt, finishedAt, sampleSize) {
     timeZone: "Pacific/Auckland",
     method:
       "One fetch per priced host at the first path its provider record lists, through #788 fetchRecorded (status, bytes, attempts, outcome) and #790 challenge-reader (x402 v1 and v2, header and body). " +
-      "The payTo address from the challenge is stored per host; the published seller count is distinct payees, and a host with no readable payTo is counted in the no-address line, never as a seller.",
+      "The payTo address from the challenge is stored per host; the published seller count is distinct payees, and a host with no readable payTo is counted in the no-address line, never as a seller. " +
+      PAYEE_COUNT_METHOD,
+    /** #943: one statement of the counting method, so the page never re-describes it differently. */
+    payeeCountMethod: PAYEE_COUNT_METHOD,
     source: {
       providers: {
         capturedOn: providers?.source?.capturedOn ?? null,
@@ -235,9 +253,50 @@ if (CHECK) {
     );
   }
   console.log(
-    `payee-sweep: in step — ${derived.distinctPayees} distinct payees across ${derived.hostsWithPayTo} hosts with a payTo, ` +
+    `payee-sweep: in step — ${derived.distinctPayees} distinct payees from ${derived.distinctPayeeStrings} raw payee strings ` +
+      `(${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero address) across ${derived.hostsWithPayTo} hosts with a payTo, ` +
       `from a ${derived.hostsSwept}-host ${artefact.population.sampled ? "sample" : "sweep"}; ${derived.noAddress} no address; ` +
       `sweep date ${artefact.sweepDate}`,
+  );
+  process.exit(0);
+}
+
+/**
+ * #943: re-derive the payee columns from the committed rows and write them back. This is the offline
+ * half of the generator, not a second sweep: no socket is opened, the probe fields are preserved
+ * verbatim, and only `payeeCount`, the raw-string audit and `summary` are recomputed. The same
+ * `assertPayeeArtefact` that `--check` runs then refuses the result if it stopped deriving.
+ */
+if (RECOUNT) {
+  if (!existsSync(OUT)) fail(1, `payee-sweep: ${OUT} is missing — run node scripts/sweep-payees.mjs first`);
+  const artefact = readJson(OUT, "committed payee sweep");
+  if (!Array.isArray(artefact?.rows)) fail(2, "payee-sweep: the committed artefact has no rows to recount");
+  const rows = artefact.rows.map((row) => ({ ...row, payeeCount: payeeCountOf(row) }));
+  const summary = derivePayeeSummary(rows);
+  if (summary.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");
+  const method = String(artefact.method ?? "");
+  const payload = {
+    ...artefact,
+    method: method.includes(PAYEE_COUNT_METHOD) ? method : `${method} ${PAYEE_COUNT_METHOD}`.trim(),
+    payeeCountMethod: PAYEE_COUNT_METHOD,
+    rows,
+    summary,
+  };
+  const sampled = artefact?.population?.sampled === true;
+  writeProvenArtefact({
+    path: OUT,
+    payload,
+    at: artefact.at,
+    sourceTotal: artefact.sourceTotal,
+    fetched: artefact.fetched,
+    allowPartial: sampled,
+    reason: sampled ? artefact.reason : undefined,
+    label: "payee-sweep",
+  });
+  console.log(
+    `payee-sweep: recounted offline from the committed rows — ${summary.distinctPayeeStrings} raw payee strings → ` +
+      `${summary.distinctPayees} distinct payees (${summary.caseOnlyDuplicates} case-only duplicates, ${summary.zeroAddressStrings} zero address); ` +
+      `the network probe was not re-run`,
   );
   process.exit(0);
 }
@@ -269,7 +328,8 @@ const derived = derivePayeeSummary(rows);
 if (derived.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");
 
 const headline =
-  `payee-sweep: ${derived.hostsSwept} hosts swept · ${derived.distinctPayees} distinct payees · ` +
+  `payee-sweep: ${derived.hostsSwept} hosts swept · ${derived.distinctPayees} distinct payees (${derived.distinctPayeeStrings} raw strings, ` +
+  `${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero) · ` +
   `${derived.hostsWithPayTo} hosts with a payTo (${derived.hostsPerPayee} hosts/payee) · ` +
   `${derived.noAddress} no address (${Object.entries(derived.noAddressCause).map(([cause, count]) => `${count} ${cause}`).join(" · ") || "none"}) · ` +
   `${payload.population.sampled ? `SAMPLE ${rows.length}/${targets.length}` : "full sweep"} · ${payload.sweepDate}`;

@@ -32,6 +32,8 @@ export interface PayeeSweepRow {
   challengeSource: "header" | "body" | null;
   /** The addresses the challenge named, normalised and non-zero. Stored, never a boolean. */
   payees: string[];
+  /** #943: the distinct-payee count for this row, derived from its own `payees`. */
+  payeeCount: number;
   payTo: string | null;
   payToAll: string[];
   acceptCount: number;
@@ -43,6 +45,13 @@ export interface PayeeSweepSummary {
   hostsSwept: number;
   hostsWithPayTo: number;
   distinctPayees: number;
+  /** #943: raw payee strings exactly as published, before EVM case normalisation. */
+  distinctPayeeStrings: number;
+  /** The raw strings that were one address in a different EVM checksum casing. */
+  caseOnlyDuplicates: number;
+  /** The zero address in raw form — published, counted, never a payee. */
+  zeroAddressStrings: number;
+  rawCloses: boolean;
   noAddress: number;
   closes: boolean;
   noAddressCause: Record<string, number>;
@@ -56,6 +65,8 @@ export interface PayeeSweepRecord {
   sweepDate: string;
   timeZone: string;
   method: string;
+  /** #943: one statement of the counting method, emitted by the generator. */
+  payeeCountMethod: string;
   population: {
     withListedPath: number;
     swept: number;
@@ -120,6 +131,25 @@ export function payeeCoverageSentence(record: PayeeSweepRecord = PAYEE_SWEEP): s
     `${payees} distinct payees were measured on ${withAddress} of the ${swept} hosts swept${perPayee}. ` +
     `A host is not a seller: this count is distinct payTo addresses from the challenge, never a count of hosts. ` +
     sample
+  );
+}
+
+/**
+ * #943 — the raw-vs-normalised audit, said out loud. The count the page publishes is the
+ * case-normalised address count; the raw-string count is printed beside it so a reader can see that
+ * the smaller number is EVM casing, not a filter, and that the zero address was removed as no payee.
+ */
+export function payeeCountDiscrepancySentence(record: PayeeSweepRecord = PAYEE_SWEEP): string {
+  const { summary } = record;
+  const raw = count.format(summary.distinctPayeeStrings);
+  const distinct = count.format(summary.distinctPayees);
+  const caseOnly = count.format(summary.caseOnlyDuplicates);
+  const zero = count.format(summary.zeroAddressStrings);
+  return (
+    `The sweep's rows carry ${raw} raw payee strings, which case-normalise to ${distinct} distinct payees. ` +
+    `The gap is ${caseOnly} EVM address${summary.caseOnlyDuplicates === 1 ? "" : "es"} published once in checksum casing and ` +
+    `once in lower case, plus ${zero} zero address${summary.zeroAddressStrings === 1 ? "" : "es"} that ${summary.zeroAddressStrings === 1 ? "is" : "are"} not a payee. ` +
+    `Method: ${record.payeeCountMethod}`
   );
 }
 
