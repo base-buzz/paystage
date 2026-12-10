@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11
+- **`v2026.12.11-preflight-0.6.2`** — `@paystage/preflight@0.6.2` published to npm, the CWE-22 fix from 2026-12-10. The stable release
+  passed the operator's legal checkpoint under a **scoped exception**: two `restricted` verdicts in `docs/legal-decisions.jsonl` clear
+  this patch release only (a library fix publishes no data) and leave the #665 resale and #666 personal-data questions open for any
+  derived-record product. The tag is a re-cut of `v2026.12.10-preflight-0.6.2`, which the legal gate had stopped before the operator
+  approved the scope. The release run is red *after* the publish: the GitHub Release step exits 4, and the MCP-registry job registers a
+  version npm has not propagated yet (a 404 that clears in minutes and that the job does not retry).
+
 ## 2026-12-10
 - **`v2026.12.10-preflight-0.6.2`** — the CWE-22 fix: `evaluate_mcp_payment` passed a caller `policy_path` to `loadPolicy()` with no
   containment, and the catch-all returned the parser's message verbatim, which carries a preview of the file's leading bytes. The
