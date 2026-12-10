@@ -13,6 +13,8 @@ the file's leading content. Two independent halves, both fixed:
 
 Tests: `tests/policy-path.test.ts` (4 cases, one of which caught an ENOENT bypass in the first version of the check).
 
+Credit: reported by Tongzhao Liu, with a working PoC against 0.2.3 and 0.6.1.
+
 # Changelog
 
 ## 2026-11-20 — @paystage/preflight 0.5.3
