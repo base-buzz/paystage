@@ -30,6 +30,7 @@ import {
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
+import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 
 /**
  * `/market/chain-split` — the weekly per-chain split of the top 50 sellers by income (#691).
@@ -670,6 +671,8 @@ export default function ChainSplitPage() {
             <a href={week.capture.used.file.replace("docs/state/", "/")}>{week.capture.used.file}</a> (sha256{" "}
             <span className="chain-split-code">{week.capture.used.sha256}</span>, {week.capture.used.rows.toLocaleString("en-US")}{" "}
             rows).
+            <br />
+            <strong>What <span className="chain-split-code">transfers7d</span> is:</strong> {TRANSFERS_INDEX_NOTE}
             <br />
             <strong>Market denominator and outlier:</strong>{" "}
             <span className="chain-split-code">income7dCounted</span>, <span className="chain-split-code">providers</span>,{" "}

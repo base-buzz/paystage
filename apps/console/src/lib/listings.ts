@@ -18,6 +18,7 @@
  * the two by lower-cased host and payee.
  */
 import generated from "@/lib/listings.generated.json";
+import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 
 export interface MarketListing {
   host: string;
@@ -146,4 +147,7 @@ export function marketTabLabel(snapshot: ListingsSnapshot = MARKET): string {
 }
 
 export const MARKET_NOTE =
-  "These are market host listings, not the hosts we probed and not a seller count. A settlement here is a USDC transfer to the payee's payout address in the x402 Observatory's 7-day window — the observatory's count, multi-chain (all networks) with no per-chain split, not our Base-mainnet index and not an HTTP call. The networks column is what a host advertises, not the chain the transfers landed on.";
+  "These are market host listings, not the hosts we probed and not a seller count. A settlement here is a USDC transfer to the payee's payout address in the x402 Observatory's 7-day window — the observatory's count, multi-chain (all networks) with no per-chain split, not our Base-mainnet index and not an HTTP call. The networks column is what a host advertises, not the chain the transfers landed on." +
+  " The transfers figure is a reported transfers · relative index, not settled value, because an on-chain sample of the top payees runs about 5.8× lower than the field implies (R169).";
+  " (reported transfers · relative index), not settled value, because an on-chain sample of"
+  " the top payees runs about 5.8× lower than the field implies (R169)."

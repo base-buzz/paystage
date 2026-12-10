@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
 import { population, populationSentence, rankingUnitSentence } from "@/lib/population";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { transfersIndexCount } from "@/lib/transfers-index";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
@@ -369,8 +370,8 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
               {income.validity.flagged.slice(0, 10).map((host) => (
                 <li key={host.host} data-income-flagged={host.host}>
                   <code style={{ fontSize: 11 }}>{host.host}</code> — ${host.income7dUsd.toFixed(2)} over{" "}
-                  {host.transfers7d.toLocaleString("en-US")} transfer{host.transfers7d === 1 ? "" : "s"} = $
-                  {host.perTransferUsd.toFixed(2)}/transfer ({host.multipleOfCeiling}× the ceiling)
+                  {transfersIndexCount(host.transfers7d)} = $
+                  {host.perTransferUsd.toFixed(2)}/reported transfer ({host.multipleOfCeiling}× the ceiling)
                 </li>
               ))}
             </ul>
