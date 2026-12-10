@@ -175,12 +175,25 @@ checkToolAnnotations();
 function checkMcpCards() {
   const worker = readFileSync(join(ROOT, "apps/hosted/src/routes/well-known-mcp.ts"), "utf8");
   const statik = JSON.parse(readFileSync(join(ROOT, "apps/console/public/.well-known/mcp.json"), "utf8"));
+  const pkg = JSON.parse(readFileSync(join(ROOT, "packages/mcp/package.json"), "utf8"));
   const name = /name:\s*"([^"]+)"/.exec(worker)?.[1];
   if (name !== statik.name) {
     problems.push(`mcp.json name differs: worker "${name}" vs site "${statik.name}"`);
   }
   if (!statik.keywords?.includes("x402")) {
     problems.push("mcp.json keywords lost the words an agent searches with");
+  }
+  // The Worker derives both versions from the package at build time (#963); the static apex copy
+  // cannot, so it is generated/checked against the same file rather than trusted.
+  if (statik.version !== pkg.version) {
+    problems.push(`mcp.json version is ${statik.version}, packages/mcp/package.json says ${pkg.version}`);
+  }
+  const stdio = statik.transports?.find((transport) => transport.type === "stdio");
+  if (stdio?.package?.identifier !== pkg.name) {
+    problems.push(`mcp.json stdio package is ${stdio?.package?.identifier}, package.json says ${pkg.name}`);
+  }
+  if (stdio?.package?.version !== pkg.version) {
+    problems.push(`mcp.json stdio version is ${stdio?.package?.version}, package.json says ${pkg.version}`);
   }
   ok.push("mcp.json card consistent");
 }
