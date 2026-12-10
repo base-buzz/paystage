@@ -30,6 +30,7 @@ import {
   parseBacklogTitles,
   serialiseLoopChangelog,
 } from "./lib/loop-changelog.mjs";
+import { readLoopSnapshotText } from "./lib/loop-snapshot.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SNAPSHOT_PATH = process.env.LOOP_SNAPSHOT_PATH || "/work/ops/docs/state/loop-snapshot.json";
@@ -59,7 +60,7 @@ if (!existsSync(MIRROR_PATH)) {
 
 let record;
 try {
-  const snapshot = JSON.parse(readFileSync(SNAPSHOT_PATH, "utf8"));
+  const snapshot = readLoopSnapshotText(readFileSync(SNAPSHOT_PATH, "utf8"));
   const titles = parseBacklogTitles(readFileSync(MIRROR_PATH, "utf8"));
   record = deriveLoopChangelog(snapshot, titles);
   assertLoopChangelog(record);
