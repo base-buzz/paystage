@@ -61,7 +61,17 @@ const DISCOVERY = [
 describe("api host discovery files", () => {
   for (const file of DISCOVERY) {
     it(`serves ${file.path} as 200 application/json with the documented shape`, async () => {
-      const res = await app.request(file.path);
+      let res = await app.request(file.path);
+      /**
+       * `/.well-known/mcp.json` is a permanent redirect to the versioned card (#951): the unversioned URL is what every existing
+       * listing points at, and the version is what makes the body immutable. The test follows it rather than demanding a 200 at a
+       * URL whose contract is now a 308.
+       */
+      if (file.path === "/.well-known/mcp.json" && res.status === 308) {
+        const location = res.headers.get("location") ?? "";
+        expect(location).toMatch(/^\/\.well-known\/mcp\/v[\d.]+\.json$/);
+        res = await app.request(location);
+      }
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type") ?? "").toMatch(/application\/json/i);
       const json = (await res.json()) as Record<string, unknown>;
