@@ -20,6 +20,188 @@
     "baseAccepts": 16523,
     "solanaAccepts": 7014,
     "bareLabelAccepts": 1714,
+    "listingTotals": {
+      "all": 29085,
+      "mainnet": 29016,
+      "testnet": 3,
+      "unclassified": 66
+    },
+    "networkBreakdown": [
+      {
+        "network": "eip155:8453",
+        "accepts": 16523,
+        "verdict": "mainnet",
+        "name": "Base"
+      },
+      {
+        "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "accepts": 6515,
+        "verdict": "mainnet",
+        "name": "Solana Mainnet"
+      },
+      {
+        "network": "base",
+        "accepts": 1223,
+        "verdict": "mainnet",
+        "name": "Base"
+      },
+      {
+        "network": "eip155:42161",
+        "accepts": 1120,
+        "verdict": "mainnet",
+        "name": "Arbitrum One"
+      },
+      {
+        "network": "eip155:5042",
+        "accepts": 892,
+        "verdict": "mainnet",
+        "name": "Arc"
+      },
+      {
+        "network": "solana",
+        "accepts": 478,
+        "verdict": "mainnet",
+        "name": "Solana Mainnet"
+      },
+      {
+        "network": "eip155:137",
+        "accepts": 469,
+        "verdict": "mainnet",
+        "name": "Polygon Mainnet"
+      },
+      {
+        "network": "eip155:56",
+        "accepts": 359,
+        "verdict": "mainnet",
+        "name": "BNB Smart Chain Mainnet"
+      },
+      {
+        "network": "eip155:4663",
+        "accepts": 280,
+        "verdict": "mainnet",
+        "name": "Robinhood Chain"
+      },
+      {
+        "network": "eip155:43114",
+        "accepts": 265,
+        "verdict": "mainnet",
+        "name": "Avalanche C-Chain"
+      },
+      {
+        "network": "eip155:1329",
+        "accepts": 188,
+        "verdict": "mainnet",
+        "name": "Sei Network"
+      },
+      {
+        "network": "eip155:42220",
+        "accepts": 138,
+        "verdict": "mainnet",
+        "name": "Celo Mainnet"
+      },
+      {
+        "network": "eip155:10",
+        "accepts": 136,
+        "verdict": "mainnet",
+        "name": "OP Mainnet"
+      },
+      {
+        "network": "eip155:143",
+        "accepts": 133,
+        "verdict": "mainnet",
+        "name": "Monad"
+      },
+      {
+        "network": "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73k",
+        "accepts": 129,
+        "verdict": "mainnet",
+        "name": "Algorand MainNet"
+      },
+      {
+        "network": "stellar:pubnet",
+        "accepts": 129,
+        "verdict": "mainnet",
+        "name": "Stellar public network"
+      },
+      {
+        "network": "nano:mainnet",
+        "accepts": 44,
+        "verdict": "unclassified",
+        "name": "Nano"
+      },
+      {
+        "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqWZvdp",
+        "accepts": 21,
+        "verdict": "unclassified",
+        "name": "unrecognised Solana reference"
+      },
+      {
+        "network": "eip155:1",
+        "accepts": 11,
+        "verdict": "mainnet",
+        "name": "Ethereum Mainnet"
+      },
+      {
+        "network": "eip155:196",
+        "accepts": 8,
+        "verdict": "mainnet",
+        "name": "X Layer Mainnet"
+      },
+      {
+        "network": "polygon",
+        "accepts": 8,
+        "verdict": "mainnet",
+        "name": "Polygon Mainnet"
+      },
+      {
+        "network": "eip155:1187947933",
+        "accepts": 5,
+        "verdict": "mainnet",
+        "name": "SKALE Base"
+      },
+      {
+        "network": "eip155:999",
+        "accepts": 3,
+        "verdict": "testnet",
+        "name": "Wanchain Testnet"
+      },
+      {
+        "network": "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=",
+        "accepts": 2,
+        "verdict": "mainnet",
+        "name": "Algorand MainNet (untruncated genesis hash)"
+      },
+      {
+        "network": "stacks:1",
+        "accepts": 2,
+        "verdict": "mainnet",
+        "name": "Stacks mainnet"
+      },
+      {
+        "network": "arbitrum",
+        "accepts": 1,
+        "verdict": "mainnet",
+        "name": "Arbitrum One"
+      },
+      {
+        "network": "peaq",
+        "accepts": 1,
+        "verdict": "mainnet",
+        "name": "peaq"
+      },
+      {
+        "network": "xlayer",
+        "accepts": 1,
+        "verdict": "mainnet",
+        "name": "X Layer Mainnet"
+      },
+      {
+        "network": "zcash:mainnet",
+        "accepts": 1,
+        "verdict": "unclassified",
+        "name": "Zcash"
+      }
+    ],
     "medianAskUsdc": 0.005,
     "p90AskUsdc": 0.05,
     "topTenAccepts": 11597,

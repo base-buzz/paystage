@@ -19,7 +19,29 @@
  *     behind `/lists`' "median 3,142".
  */
 
+import { readFileSync } from "node:fs";
 import { PRICE_ABSENT, PRICE_SHAPES, PRICE_UNKNOWN, extractAtomicPrice } from "./price-shape.mjs";
+
+/**
+ * #941 — the network classifier lives with the console because the pages render it too. The census derivation is the
+ * writer, so it must refuse a capture containing a network the classifier has never seen: an unknown string is not a
+ * fourth bucket, it is a row that nobody classified and that must not be counted either way.
+ */
+const NETWORKS_FILE = new URL("../../apps/console/src/lib/networks.json", import.meta.url);
+let networkVerdicts = null;
+
+export function loadNetworkClassifications() {
+  if (networkVerdicts === null) {
+    const parsed = JSON.parse(readFileSync(NETWORKS_FILE, "utf8"));
+    networkVerdicts = parsed?.networks ?? {};
+  }
+  return networkVerdicts;
+}
+
+/** Classify a network string; `null` when the classification file does not name it. */
+export function networkVerdict(network) {
+  return loadNetworkClassifications()[network]?.verdict ?? null;
+}
 
 /** Keep only finite numbers; the raw rows contain strings, nulls and non-USDC amounts. */
 function finite(values) {
@@ -98,6 +120,7 @@ export function deriveSupplyCensus(snapshot) {
    */
   const payeeStrings = new Set();
   const networks = new Set();
+  const networkCounts = new Map();
   const screening = {};
   const amounts = [];
   let baseAccepts = 0;
@@ -153,7 +176,10 @@ export function deriveSupplyCensus(snapshot) {
     }
 
     const network = String(row?.network ?? "");
-    if (network) networks.add(network);
+    if (network) {
+      networks.add(network);
+      networkCounts.set(network, (networkCounts.get(network) ?? 0) + 1);
+    }
     if (network === "eip155:8453") baseAccepts += 1;
     if (network === "solana" || network.startsWith("solana:")) solanaAccepts += 1;
     if (!isCaip2(network)) bareLabelAccepts += 1;
@@ -167,6 +193,28 @@ export function deriveSupplyCensus(snapshot) {
   }
 
   amounts.sort((a, b) => a - b);
+
+  /**
+   * #941: separate the mainnet figure from the testnet and unclassified accepts. The published totals are mainnet-only;
+   * the excluded counts travel beside them. A network absent from the classification file throws here, so a new chain
+   * cannot enter the catalogue silently.
+   */
+  const missing = [...networkCounts.keys()].filter((network) => networkVerdict(network) === null).sort();
+  if (missing.length > 0) {
+    throw new Error(
+      `network classification missing ${missing.length} network(s): ${missing.join(", ")} — add each to apps/console/src/lib/networks.json with its cited source`,
+    );
+  }
+  const listingTotals = { all: 0, mainnet: 0, testnet: 0, unclassified: 0 };
+  const networkBreakdown = [...networkCounts.entries()]
+    .map(([network, accepts]) => {
+      const verdict = networkVerdict(network);
+      listingTotals.all += accepts;
+      listingTotals[verdict] += accepts;
+      return { network, accepts, verdict, name: loadNetworkClassifications()[network]?.name ?? network };
+    })
+    .sort((a, b) => b.accepts - a.accepts || a.network.localeCompare(b.network));
+
   const topPayees = [...payees.entries()]
     .sort((a, b) => b[1].accepts - a[1].accepts || a[0].localeCompare(b[0]))
     .slice(0, 10)
@@ -211,6 +259,10 @@ export function deriveSupplyCensus(snapshot) {
     baseAccepts,
     solanaAccepts,
     bareLabelAccepts,
+    /** #941: the published totals are `listingTotals.mainnet`; the other two are stated as excluded. */
+    listingTotals,
+    /** #941: every network string seen in the capture, its count and its cited verdict. */
+    networkBreakdown,
     medianAskUsdc: median(amounts),
     p90AskUsdc: quantile(amounts, 0.9),
     topTenAccepts,

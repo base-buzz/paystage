@@ -20,6 +20,7 @@ const PAYER_ALERT = PAYER_ALERT_JSON as {
 import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { supplyMethodSentence } from "@/lib/census-method";
 import { MarketSupplyPanel } from "@/components/MarketSupplyPanel";
+import { NetworkVerdictChip } from "@/components/NetworkVerdictChip";
 import { FacilitatorDisclosurePanel } from "@/components/FacilitatorDisclosurePanel";
 import { DiscoverySharesPanel } from "@/components/DiscoverySharesPanel";
 import { HeaderClientsPanel } from "@/components/HeaderClientsPanel";
@@ -836,9 +837,14 @@ export default async function LabPage() {
                 {p.id === "supply" ? (
                   <>
                     <p style={{ marginTop: 10, fontSize: 13, opacity: 0.75 }}>
-                      {Number(summary.payees ?? 0).toLocaleString("en-US")} distinct payees across{" "}
-                      {Number(summary.accepts ?? 0).toLocaleString("en-US")} accepts, from{" "}
-                      {Number(summary.advertised ?? 0).toLocaleString("en-US")} advertised resources on {String(summary.networks ?? "?")} networks.{" "}
+                      <strong>
+                        {supplyCensus.listingTotals.mainnet.toLocaleString("en-US")} mainnet accepts
+                      </strong>{" "}
+                      · {supplyCensus.listingTotals.testnet.toLocaleString("en-US")} testnet excluded ·{" "}
+                      {supplyCensus.listingTotals.unclassified.toLocaleString("en-US")} unclassified excluded, of{" "}
+                      {supplyCensus.listingTotals.all.toLocaleString("en-US")} accepts read.{" "}
+                      {Number(summary.payees ?? 0).toLocaleString("en-US")} distinct payees across all networks (a payee is
+                      an address, not a listing, so the payee count cannot be separated into mainnet and testnet).{" "}
                       <strong style={{ color: summary.flagged ? "var(--lp-red, #b91c1c)" : "inherit" }}>
                         {/* Membership in a denial list is a lookup, not a judgement — the note says "on our denial lists" for the same reason. */}
                         {String(summary.flagged ?? 0)} on our denial lists
@@ -856,7 +862,10 @@ export default async function LabPage() {
                         <tbody>
                           {(summary.top_networks as Array<{ network: string; count: number }>).map((n) => (
                             <tr key={n.network} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}>
-                              <td style={{ padding: "6px 8px", fontFamily: "ui-monospace, monospace", fontSize: 12 }}>{n.network}</td>
+                              <td style={{ padding: "6px 8px", fontFamily: "ui-monospace, monospace", fontSize: 12 }}>
+                                {n.network}
+                                <NetworkVerdictChip network={n.network} />
+                              </td>
                               <td style={{ padding: "6px 8px" }}>{n.count}</td>
                             </tr>
                           ))}

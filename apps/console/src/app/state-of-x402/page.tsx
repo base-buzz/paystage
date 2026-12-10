@@ -5,6 +5,8 @@ import CENSUS from "@/lib/census.generated.json";
 import ORIGINS from "@/lib/origin-categories.generated.json";
 import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { supplyMethodSentence } from "@/lib/census-method";
+import { SUPPLY_TOTALS } from "@/lib/supply-totals";
+import { NetworkVerdictChip } from "@/components/NetworkVerdictChip";
 
 /**
  * Issue 1 — the census, published with its method.
@@ -38,12 +40,28 @@ const spendControl =
   };
 const count = (value: number | null) => (value === null ? "—" : value.toLocaleString("en-US"));
 const SUPPLY = [
-  { value: count(supply.totalAdvertised), label: "resources advertised", note: "PayAI's public discovery endpoint" },
-  { value: count(supply.accepts), label: "accepts recorded", note: "one resource can offer several assets or networks" },
-  { value: count(supply.payees), label: "distinct payees", note: "counted from the catalogue: every payee address a listed resource advertises. A settlement-recipient count — wallets that actually received a transfer, as x402scan publishes — is a different measurement and will be larger; the two are not comparable." },
-  { value: count(supply.networks), label: "network labels", note: `${count(supply.baseAccepts)} accepts on eip155:8453 (Base) alone` },
-  { value: count(supply.flagged), label: "flagged by our lists", note: "against 24 cited addresses — see the caveat below" },
-  { value: count(supply.solanaAccepts), label: "accepts on Solana", note: "outside what an EVM policy can express today" },
+  {
+    value: count(SUPPLY_TOTALS.advertised.value),
+    label: SUPPLY_TOTALS.advertised.label,
+    note: SUPPLY_TOTALS.advertised.note,
+  },
+  {
+    value: count(SUPPLY_TOTALS.accepts.value),
+    label: SUPPLY_TOTALS.accepts.label,
+    note: SUPPLY_TOTALS.accepts.note,
+  },
+  {
+    value: count(SUPPLY_TOTALS.payees.value),
+    label: SUPPLY_TOTALS.payees.label,
+    note: `${SUPPLY_TOTALS.payees.note} A settlement-recipient count — wallets that actually received a transfer, as x402scan publishes — is a different measurement and will be larger; the two are not comparable.`,
+  },
+  {
+    value: count(supply.networks),
+    label: "network labels",
+    note: `${count(supply.baseAccepts)} accepts on eip155:8453 (Base) alone; ${count(supply.listingTotals.testnet)} on a testnet, named below.`,
+  },
+  { value: count(supply.flagged), label: "flagged by our lists", note: "against 24 cited addresses — see the caveat below; all networks" },
+  { value: count(supply.solanaAccepts), label: "accepts on Solana", note: "outside what an EVM policy can express today; 21 of these use an unrecognised Solana reference" },
 ];
 
 export const metadata: Metadata = {
@@ -94,6 +112,38 @@ export default function StateOfX402() {
           </div>
         ))}
       </div>
+      <p className="lp-note">
+        The headline is mainnet-only. The {count(supply.listingTotals.testnet)} testnet and{" "}
+        {count(supply.listingTotals.unclassified)} unclassified accepts excluded from it are named below, each with the
+        cited chain-id source that decided it; the {count(supply.listingTotals.all)} accepts read include all three.
+      </p>
+      <table className="lp-table">
+        <caption className="lp-note">Networks excluded from the mainnet total</caption>
+        <thead>
+          <tr>
+            <th>network</th>
+            <th>verdict</th>
+            <th>accepts</th>
+          </tr>
+        </thead>
+        <tbody>
+          {supply.networkBreakdown
+            .filter((row) => row.verdict !== "mainnet")
+            .map((row) => (
+              <tr key={row.network}>
+                <td>
+                  <code>{row.network}</code>
+                  <br />
+                  <span className="lp-note">{row.name}</span>
+                </td>
+                <td>
+                  <NetworkVerdictChip network={row.network} />
+                </td>
+                <td>{count(row.accepts)}</td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
       <p>
         <strong>Zero flagged is not a clean bill of health.</strong> It means no payee in this catalogue matches one of 24 curated, cited
         addresses — a 2% hit rate would be the surprising number. The finding worth carrying is the coverage one:{" "}

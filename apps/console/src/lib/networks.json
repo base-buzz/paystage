@@ -1,0 +1,238 @@
+{
+  "_note": "Backlog #941 — every network string in the committed supply capture (2026-12-05) classified by chain id against a cited source, never by the string's name. `unclassified` is a real verdict: the row is excluded from both totals and reported. Regenerate/refresh with the citation beside each entry; a new network in a capture fails the census derivation until it is added here.",
+  "capture": "2026-12-05",
+  "networks": {
+    "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73k": {
+      "caip2": "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73k",
+      "verdict": "mainnet",
+      "name": "Algorand MainNet",
+      "source": "https://namespaces.chainagnostic.org/algorand/caip2",
+      "evidence": "Test Cases: 'Algorand MainNet has the genesis hash wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=' and its CAIP-2 id is algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73k",
+      "readOn": "2026-12-09"
+    },
+    "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=": {
+      "caip2": "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73k",
+      "verdict": "mainnet",
+      "name": "Algorand MainNet (untruncated genesis hash)",
+      "source": "https://namespaces.chainagnostic.org/algorand/caip2",
+      "evidence": "This is the full base64 MainNet genesis hash (the CAIP-2 reference is its first 32 characters). It is not a valid CAIP-2 reference, but it is the same MainNet chain, not TestNet (TestNet's genesis hash begins SGO1GKSz).",
+      "readOn": "2026-12-09"
+    },
+    "arbitrum": {
+      "caip2": "eip155:42161",
+      "verdict": "mainnet",
+      "name": "Arbitrum One",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 42161 · name 'Arbitrum One' · shortName 'arb1'",
+      "readOn": "2026-12-09"
+    },
+    "base": {
+      "caip2": "eip155:8453",
+      "verdict": "mainnet",
+      "name": "Base",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 8453 · name 'Base' · shortName 'base'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:1": {
+      "caip2": "eip155:1",
+      "verdict": "mainnet",
+      "name": "Ethereum Mainnet",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 1 · name 'Ethereum Mainnet' · shortName 'eth'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:10": {
+      "caip2": "eip155:10",
+      "verdict": "mainnet",
+      "name": "OP Mainnet",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 10 · name 'OP Mainnet' · shortName 'oeth'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:1187947933": {
+      "caip2": "eip155:1187947933",
+      "verdict": "mainnet",
+      "name": "SKALE Base",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 1187947933 · name 'SKALE Base' · shortName 'skale-base'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:1329": {
+      "caip2": "eip155:1329",
+      "verdict": "mainnet",
+      "name": "Sei Network",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 1329 · name 'Sei Network' · shortName 'sei'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:137": {
+      "caip2": "eip155:137",
+      "verdict": "mainnet",
+      "name": "Polygon Mainnet",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 137 · name 'Polygon Mainnet' · shortName 'pol'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:143": {
+      "caip2": "eip155:143",
+      "verdict": "mainnet",
+      "name": "Monad",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 143 · name 'Monad' · shortName 'mon'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:196": {
+      "caip2": "eip155:196",
+      "verdict": "mainnet",
+      "name": "X Layer Mainnet",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 196 · name 'X Layer Mainnet' · shortName 'okb'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:42161": {
+      "caip2": "eip155:42161",
+      "verdict": "mainnet",
+      "name": "Arbitrum One",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 42161 · name 'Arbitrum One' · shortName 'arb1'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:42220": {
+      "caip2": "eip155:42220",
+      "verdict": "mainnet",
+      "name": "Celo Mainnet",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 42220 · name 'Celo Mainnet' · shortName 'celo'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:43114": {
+      "caip2": "eip155:43114",
+      "verdict": "mainnet",
+      "name": "Avalanche C-Chain",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 43114 · name 'Avalanche C-Chain' · shortName 'avax'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:4663": {
+      "caip2": "eip155:4663",
+      "verdict": "mainnet",
+      "name": "Robinhood Chain",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 4663 · name 'Robinhood Chain' · shortName 'robinhoodchain'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:5042": {
+      "caip2": "eip155:5042",
+      "verdict": "mainnet",
+      "name": "Arc",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 5042 · name 'Arc' · shortName 'arc-mainnet'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:56": {
+      "caip2": "eip155:56",
+      "verdict": "mainnet",
+      "name": "BNB Smart Chain Mainnet",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 56 · name 'BNB Smart Chain Mainnet' · shortName 'bnb'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:8453": {
+      "caip2": "eip155:8453",
+      "verdict": "mainnet",
+      "name": "Base",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 8453 · name 'Base' · shortName 'base'",
+      "readOn": "2026-12-09"
+    },
+    "eip155:999": {
+      "caip2": "eip155:999",
+      "verdict": "testnet",
+      "name": "Wanchain Testnet",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 999 · name 'Wanchain Testnet' · shortName 'twan'; the registry entry is the test network, not Wanchain mainnet",
+      "readOn": "2026-12-09"
+    },
+    "nano:mainnet": {
+      "caip2": "nano:mainnet",
+      "verdict": "unclassified",
+      "name": "Nano",
+      "source": "https://docs.nano.org/running-a-node/configuration/",
+      "evidence": "Nano documents a 'Main network' and a 'Beta network', but no CAIP-2 namespace or chain-id registry entry maps the reference 'mainnet' to a testnet or mainnet verdict; left unclassified rather than inferred from the reference string",
+      "readOn": "2026-12-09"
+    },
+    "peaq": {
+      "caip2": "eip155:3338",
+      "verdict": "mainnet",
+      "name": "peaq",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 3338 · name 'peaq' · shortName 'peaq'",
+      "readOn": "2026-12-09"
+    },
+    "polygon": {
+      "caip2": "eip155:137",
+      "verdict": "mainnet",
+      "name": "Polygon Mainnet",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 137 · name 'Polygon Mainnet' · shortName 'pol'",
+      "readOn": "2026-12-09"
+    },
+    "solana": {
+      "caip2": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "verdict": "mainnet",
+      "name": "Solana Mainnet",
+      "source": "https://namespaces.chainagnostic.org/solana/caip2",
+      "evidence": "Test Cases: '# Solana Mainnet solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'; devnet and testnet have different, documented genesis references",
+      "readOn": "2026-12-09"
+    },
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqWZvdp": {
+      "caip2": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqWZvdp",
+      "verdict": "unclassified",
+      "name": "unrecognised Solana reference",
+      "source": "https://namespaces.chainagnostic.org/solana/caip2",
+      "evidence": "The namespace's documented references are Mainnet 5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp, Devnet EtWTRABZaYq6iMfeYKouRu166VU2xqa1, Testnet 4uhcVJyU9pJkvQyS88uRDiswHXSCkY3z. This string (…WZvdp) matches none of them, so it is not counted as either",
+      "readOn": "2026-12-09"
+    },
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": {
+      "caip2": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "verdict": "mainnet",
+      "name": "Solana Mainnet",
+      "source": "https://namespaces.chainagnostic.org/solana/caip2",
+      "evidence": "Test Cases: '# Solana Mainnet solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'",
+      "readOn": "2026-12-09"
+    },
+    "stacks:1": {
+      "caip2": "stacks:1",
+      "verdict": "mainnet",
+      "name": "Stacks mainnet",
+      "source": "https://namespaces.chainagnostic.org/stacks/caip2",
+      "evidence": "Test Cases: '# Stacks mainnet stacks:1' (testnet is stacks:2147483648)",
+      "readOn": "2026-12-09"
+    },
+    "stellar:pubnet": {
+      "caip2": "stellar:pubnet",
+      "verdict": "mainnet",
+      "name": "Stellar public network",
+      "source": "https://namespaces.chainagnostic.org/stellar/caip2",
+      "evidence": "Syntax: 'testnet or pubnet respectively'; pubnet is the public main-net passphrase (Test SDF Network is the testnet)",
+      "readOn": "2026-12-09"
+    },
+    "xlayer": {
+      "caip2": "eip155:196",
+      "verdict": "mainnet",
+      "name": "X Layer Mainnet",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 196 · name 'X Layer Mainnet' · shortName 'okb'",
+      "readOn": "2026-12-09"
+    },
+    "zcash:mainnet": {
+      "caip2": "zcash:mainnet",
+      "verdict": "unclassified",
+      "name": "Zcash",
+      "source": "https://github.com/ZcashFoundation/zebra/blob/main/zebra-chain/src/parameters/network.rs",
+      "evidence": "Zebra defines a Mainnet and a Testnet, but no CAIP-2 namespace or chain-id registry entry maps this exact reference; left unclassified rather than inferred from the reference string",
+      "readOn": "2026-12-09"
+    }
+  }
+}
