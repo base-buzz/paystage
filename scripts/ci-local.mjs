@@ -221,6 +221,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
+    /* #942: the catalogue payee view re-derives from the committed 2026-12-05 supply capture: the
+       distinct-payee count, the row-based concentration cuts and the multi-host cohort, with the
+       atomic-unit limit stated rather than divided by 1e6 into an invented dollar total. */
+    "gen-payee-view.mjs --check",
     /* #813/R148: income is the payee's total repeated per host. The payee income total re-derives from
        the inputs, a multi-host payee contributes once, no earnings surface prints a per-host figure
        without the repeat warning, and no income-per-call figure is published. Static, no network. */
@@ -763,6 +767,10 @@ try {
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
+    /* #942: the catalogue payee view re-derives from the committed 2026-12-05 supply capture: the
+       distinct-payee count, the row-based concentration cuts and the multi-host cohort, with the
+       atomic-unit limit stated rather than divided by 1e6 into an invented dollar total. */
+    "gen-payee-view.mjs --check",
     /* #813/R148: income is the payee's total repeated per host. The payee income total re-derives from
        the inputs, a multi-host payee contributes once, no earnings surface prints a per-host figure
        without the repeat warning, and no income-per-call figure is published. Static, no network. */

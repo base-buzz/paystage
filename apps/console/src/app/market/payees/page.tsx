@@ -24,6 +24,14 @@ import {
 import { MARKET_PAYEES } from "@/lib/payee-figures";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, payeeMarketCoverage, payeeMarketRepeatRows } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_RANGE, TRANSFERS_INDEX_UNIT } from "@/lib/transfers-index";
+import {
+  PAYEE_VIEW,
+  payeeViewCutSentence,
+  payeeViewHeadlineSentence,
+  payeeViewMultiHostSentence,
+  payeeViewPopulationSentence,
+  payeeViewUnitSentence,
+} from "@/lib/payee-view";
 
 export const dynamic = "force-static";
 
@@ -135,6 +143,67 @@ export default function PayeeMarketPage() {
         </p>
         <p className="mt-3 max-w-4xl border-l-2 border-ink/20 pl-4 text-base font-semibold leading-relaxed text-ink" data-largest-payee>
           {largestPayeeSentence()}
+        </p>
+      </section>
+
+      {/*
+        * #942: a second, deliberately separate measurement. The market above is the observatory's
+        * 7-day volume joined to the payee sweep; this section is the advertised catalogue capture.
+        * It publishes share of accepts because `amount` is atomic units of 49 different assets with
+        * no decimals field — a dollar sum here would be invented.
+        */}
+      <section className="mt-10 rounded border border-amber-600/30 bg-amber-500/[0.06] p-5" data-payee-catalogue-view>
+        <p className="text-xs uppercase tracking-wide text-ink/40">A different measurement · the advertised catalogue</p>
+        <h2 className="mt-1 text-sm font-bold text-ink">
+          {formatCount(PAYEE_VIEW.concentration.population)} distinct payees in the {PAYEE_VIEW.capture.date} catalogue
+        </h2>
+        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-view-population>
+          {payeeViewPopulationSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-view-unit>
+          {payeeViewUnitSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-view-multihost>
+          {payeeViewMultiHostSentence()}
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <caption className="pb-3 text-left text-xs text-ink/50">
+              Share of the {formatCount(PAYEE_VIEW.concentration.totalAccepts)} advertised accepts, not of paid
+              volume. The population is the {formatCount(PAYEE_VIEW.concentration.population)} distinct payees in
+              the capture read {PAYEE_VIEW.capture.measuredAt}.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">payee cut</th>
+                <th className="py-2 pr-4 font-normal">payees</th>
+                <th className="py-2 pr-4 font-normal">accepts</th>
+                <th className="py-2 font-normal">share of accepts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PAYEE_VIEW.concentration.cuts.map((cut) => (
+                <tr key={cut.requested} className="border-t border-ink/10" data-payee-view-cut={cut.requested}>
+                  <td className="py-2 pr-4">top {formatCount(cut.requested)}</td>
+                  <td className="py-2 pr-4">{formatCount(cut.payees)}</td>
+                  <td className="py-2 pr-4">{formatCount(cut.accepts)}</td>
+                  <td className="py-2">{formatShare(cut.share)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-view-308>
+          {payeeViewCutSentence(PAYEE_VIEW.concentration.cuts.find((cut) => cut.requested === 308) ?? PAYEE_VIEW.concentration.cuts[0])}
+        </p>
+        <p className="mt-3 max-w-4xl border-l-2 border-ink/20 pl-4 text-sm font-semibold leading-relaxed text-ink" data-payee-view-headline>
+          {payeeViewHeadlineSentence()}
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink/50">
+          Derived by <span className="font-mono">scripts/gen-payee-view.mjs</span> from the committed{" "}
+          <span className="font-mono">{PAYEE_VIEW.capture.file}</span>; the guard re-derives every figure from that
+          capture. The capture header counts {formatCount(PAYEE_VIEW.capture.payees)} lower-cased payees from{" "}
+          {formatCount(PAYEE_VIEW.capture.rawPayeeStrings)} raw strings.
         </p>
       </section>
 

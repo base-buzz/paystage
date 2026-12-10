@@ -1,0 +1,162 @@
+{
+  "schema": "paystage-payee-view/v1",
+  "capture": {
+    "file": "scripts/fixtures/supply/2026-12-05.json.gz",
+    "sha256": "71baeccdee87e12e3bea6d8866bb6e7347626214ebaa045f725ed843c132772f",
+    "measuredAt": "2026-12-05T23:18:44.027Z",
+    "date": "2026-12-05",
+    "source": "https://facilitator.payai.network/discovery/resources",
+    "rows": 29085,
+    "payees": 1573,
+    "rawPayeeStrings": 1579,
+    "caseOnlyDuplicates": 6,
+    "rowsWithoutPayee": 0,
+    "rowsWithoutHost": 0
+  },
+  "unit": {
+    "field": "amount",
+    "unit": "the row's asset's atomic units, written as a decimal string",
+    "decimalsInCapture": false,
+    "distinctAssets": 49,
+    "amountRows": 27373,
+    "nullAmounts": 1712,
+    "examples": {
+      "baseUsdcAsset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "baseUsdcMedianAtomic": 5000,
+      "baseUsdcDecimals": 6,
+      "largestAtomic": {
+        "asset": "XNO",
+        "network": "nano:mainnet",
+        "amount": "150000000000000000000000000000"
+      }
+    },
+    "measure": "share of accepts (rows)",
+    "volumeMeasured": false,
+    "reason": "The capture carries no decimals field and its assets do not share a scale: USDC is six decimals (USDC_DECIMALS in scripts/lib/mint.mjs), while the file's largest amount is written in a unit roughly 1e29 times the median Base-USDC atomic amount. There is no single divisor, so no dollar total is derived. The existing census path divides every row by 1e6 (scripts/lib/census.mjs), which is the path that produced the 4.88e29 naive sum."
+  },
+  "concentration": {
+    "population": 1573,
+    "totalAccepts": 29085,
+    "cuts": [
+      {
+        "payees": 10,
+        "requested": 10,
+        "accepts": 11597,
+        "share": 0.3987
+      },
+      {
+        "payees": 50,
+        "requested": 50,
+        "accepts": 19620,
+        "share": 0.6746
+      },
+      {
+        "payees": 100,
+        "requested": 100,
+        "accepts": 22461,
+        "share": 0.7723
+      },
+      {
+        "payees": 308,
+        "requested": 308,
+        "accepts": 26270,
+        "share": 0.9032
+      }
+    ],
+    "top": [
+      {
+        "rank": 1,
+        "address": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "accepts": 2163,
+        "hosts": 1,
+        "share": 0.0744
+      },
+      {
+        "rank": 2,
+        "address": "0xd334ab5151c624cada654854e2879903dc4217ed",
+        "accepts": 1744,
+        "hosts": 1,
+        "share": 0.06
+      },
+      {
+        "rank": 3,
+        "address": "0xfc24fd34da9e49a0110dcaee3ad30ec54175ebb3",
+        "accepts": 1352,
+        "hosts": 11,
+        "share": 0.0465
+      },
+      {
+        "rank": 4,
+        "address": "0x6c57df777d63df392dd8c5f49441d5085ed940f3",
+        "accepts": 1242,
+        "hosts": 1,
+        "share": 0.0427
+      },
+      {
+        "rank": 5,
+        "address": "0x5fb2faeaabd58da0ea1e1f64a8c2134c4941efe5",
+        "accepts": 1012,
+        "hosts": 1,
+        "share": 0.0348
+      },
+      {
+        "rank": 6,
+        "address": "hxr4qfaevp933xb2neftdpmspyhhmqt7n59t7lpxjjyr",
+        "accepts": 1009,
+        "hosts": 1,
+        "share": 0.0347
+      },
+      {
+        "rank": 7,
+        "address": "0x9f8bd9875b3e0b632a24a3a7c73f7787175e73a2",
+        "accepts": 985,
+        "hosts": 2,
+        "share": 0.0339
+      },
+      {
+        "rank": 8,
+        "address": "aqqnmfbwgzeoti85atvry8xypkrho7gamdx9zb3ceeka",
+        "accepts": 985,
+        "hosts": 4,
+        "share": 0.0339
+      },
+      {
+        "rank": 9,
+        "address": "j7an3pljntcf5qpenvjhjsncjcguqc2rytem8gv3xwg",
+        "accepts": 569,
+        "hosts": 1,
+        "share": 0.0196
+      },
+      {
+        "rank": 10,
+        "address": "9urrvux69hqaopg1jgv9p9wr7jdkoztzdkunyj8eo1up",
+        "accepts": 536,
+        "hosts": 2,
+        "share": 0.0184
+      }
+    ]
+  },
+  "multiHost": {
+    "minHosts": 2,
+    "payees": 262,
+    "accepts": 9992,
+    "share": 0.3435
+  },
+  "headline": {
+    "claimed": {
+      "operators": 308,
+      "share": 0.83,
+      "unit": "volume",
+      "text": "308 operators, 83% of volume"
+    },
+    "derived": {
+      "distinctPayees": 1573,
+      "multiHostPayees": 262,
+      "multiHostShare": 0.3435,
+      "top308Payees": 308,
+      "top308Share": 0.9032
+    },
+    "verdict": "corrected",
+    "note": "The claim is about paying hosts and paid volume (R167's host sweep joined to the observatory). This capture is advertised accepts: it cannot reproduce either number. The largest 308 payees here hold 90.32% of accepts, and 262 payees advertise two or more hosts — so the row's 308/83% is corrected, not confirmed."
+  }
+}
