@@ -3,54 +3,401 @@
  * An agent has to be able to answer "what does this do, and what do I call" from the files we publish.
  *
  * Discovery is not a registry rank — that turned out not to be ours to influence (see backlog #151). What is ours: the
- * text an agent reads after it finds us. Three surfaces matter and all three are checkable:
+ * text an agent reads after it finds us. The original surfaces are checkable from source:
  *
  *  - `/llms.txt` and `/llms-full.txt` carry a **question → call** table, so an agent maps its task to a tool without
  *    reading prose;
  *  - the landing page carries **JSON-LD**, because an agent that arrives from a search result gets HTML, not llms.txt;
  *  - both are generated from the same manifest, so they cannot disagree about the tool count.
  *
- *   node scripts/check-agent-discovery.mjs
+ * #951 adds the other half: the four `.well-known` discovery files must be **served on the MCP host and on the paid
+ * (x402) endpoint host**, and this one check asserts each file on each host — eight assertions.
  *
- * Exit 0 all three present · 1 one is missing · 2 cannot read.
+ * ## Which four, and why (no file in the tree enumerates them as a set)
+ *
+ * `grep -rn "discovery file"` finds no list: the tree names the files separately, in the route headers that serve them.
+ * The set below is applied from those headers, not invented, and excludes the two `.well-known` paths that are not
+ * discovery documents (stated here so nothing is dropped silently):
+ *
+ *  1. `/.well-known/paystage.json`          — the agent manifest. `apps/console/src/lib/agent-manifest.ts:2`
+ *                                             "Single source of truth for the machine-readable surface".
+ *  2. `/.well-known/x402`                    — `apps/hosted/src/routes/well-known.ts:4` "the compatibility discovery
+ *                                             document", whose `resources` list is the whole point.
+ *  3. `/.well-known/mcp.json`                — `apps/hosted/src/routes/well-known-mcp.ts:2` "the server card an
+ *                                             MCP-native crawler looks for first".
+ *  4. `/.well-known/agent-registration.json` — `apps/hosted/src/routes/well-known.ts:51` "the three files an agent looks
+ *                                             for", published for standards-completeness (#611).
+ *
+ *  Excluded, explicitly: `/.well-known/paystage-receipt-key.json` is a JWKS — its route header says it is published "so
+ *  any caller can verify a receipt", i.e. verification material, not a discovery document — and `security.txt` is a
+ *  security-contact convention. Serving either is fine; neither is one of the four.
+ *
+ * ## The two surfaces
+ *
+ *  - **MCP host — `api.paystage.xyz`.** `apps/hosted/wrangler.toml` route, and `apps/hosted/src/app.ts` mounts
+ *    `app.all("/mcp", …)`. It is where the canonical MCP endpoint answers.
+ *  - **Paid endpoint host — `paystage.xyz`.** `apps/console/src/app/api/hosted/[slug]/route.ts:16` is literally
+ *    "the paid endpoint": it builds the x402 402 and settles it. The console Worker is the host that serves it.
+ *
+ * A source-mode assertion proves the declaration and its JSON shape in the tree (this is what `ci-local` runs, so a
+ * failure is not a network outage). `--live` fetches the two hosts and asserts HTTP 200, `application/json`, and the
+ * same body shape — that is the runtime half, and it is red until the change is deployed.
+ *
+ *   node scripts/check-agent-discovery.mjs            # source declarations, 8 assertions + the older checks
+ *   node scripts/check-agent-discovery.mjs --live     # the same 8 against the live hosts
+ *
+ * Exit 0 all assertions pass · 1 a file is missing, unserved or the wrong shape · 2 cannot read the tree.
  */
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const problems = [];
+const LIVE = process.argv.includes("--live");
 
-const surfaces = [
-  { file: "apps/console/src/app/llms.txt/route.ts", label: "/llms.txt", needs: ["Questions an agent asks", "evaluate_mcp_payment"] },
-  { file: "apps/console/src/app/llms-full.txt/route.ts", label: "/llms-full.txt", needs: ["Questions an agent asks", "request_testnet_funds"] },
-  { file: "apps/console/src/app/page.tsx", label: "landing page", needs: ["application/ld+json", "SoftwareApplication", "FAQPage"] },
+/**
+ * The four, each with the JSON shape a caller may rely on. The predicate is the contract: a 200 with the wrong body is
+ * the failure this row exists to make visible, not a pass.
+ */
+export const DISCOVERY_FILES = [
+  {
+    path: "/.well-known/paystage.json",
+    shape: (json) =>
+      typeof json?.name === "string" &&
+      Array.isArray(json?.tools) &&
+      json.tools.length > 0 &&
+      json.tools.every((tool) => typeof tool?.name === "string"),
+    describe: "name + non-empty tools[] with a name on each",
+    toolNames: (json) => json.tools.map((tool) => tool.name),
+  },
+  {
+    path: "/.well-known/x402",
+    shape: (json) =>
+      typeof json?.version === "number" && Array.isArray(json?.resources) && json.resources.length > 0,
+    describe: "version + non-empty resources[]",
+  },
+  {
+    path: "/.well-known/mcp.json",
+    shape: (json) =>
+      typeof json?.name === "string" && Array.isArray(json?.transports) && json.transports.length > 0,
+    describe: "name + non-empty transports[]",
+  },
+  {
+    path: "/.well-known/agent-registration.json",
+    shape: (json) =>
+      typeof json?.schema === "string" && typeof json?.name === "string" && typeof json?.url === "string",
+    describe: "schema + name + url",
+  },
 ];
 
-for (const { file, label, needs } of surfaces) {
-  const path = join(ROOT, file);
-  if (!existsSync(path)) {
-    problems.push(`${label}: file not found (${file})`);
-    continue;
-  }
-  const text = readFileSync(path, "utf8");
-  for (const needle of needs) {
-    if (!text.includes(needle)) problems.push(`${label}: missing ${needle}`);
-  }
+/** The two hosts, and the worker/console detail that lets source mode find each declaration. */
+export const SURFACES = [
+  { id: "mcp", host: "api.paystage.xyz", base: "https://api.paystage.xyz", kind: "worker" },
+  { id: "paid", host: "paystage.xyz", base: "https://paystage.xyz", kind: "console" },
+];
+
+/** Where each file is declared on each surface. Missing entries are the assertion's failure, not a silent skip. */
+const DECLARATIONS = {
+  worker: {
+    "/.well-known/paystage.json": { route: "apps/hosted/src/routes/well-known-manifest.ts", markers: ["TOOL_NAMES", "tools"] },
+    "/.well-known/x402": { route: "apps/hosted/src/routes/well-known.ts", markers: ["resources"] },
+    "/.well-known/mcp.json": { route: "apps/hosted/src/routes/well-known-mcp.ts", markers: ["transports"] },
+    "/.well-known/agent-registration.json": { route: "apps/hosted/src/routes/well-known.ts", markers: ["schema"] },
+  },
+  console: {
+    "/.well-known/paystage.json": {
+      rewriteTo: "/agent-manifest.json",
+      route: "apps/console/src/app/agent-manifest.json/route.ts",
+      markers: ["PAYSTAGE_MANIFEST"],
+    },
+    "/.well-known/x402": {
+      rewriteTo: "/x402/discovery",
+      route: "apps/console/src/app/x402/discovery/route.ts",
+      markers: ["resources"],
+    },
+    "/.well-known/mcp.json": { static: "apps/console/public/.well-known/mcp.json" },
+    "/.well-known/agent-registration.json": {
+      rewriteTo: "/agent-registration.json",
+      route: "apps/console/src/app/agent-registration.json/route.ts",
+      markers: ["schema"],
+    },
+  },
+};
+
+/** A reader that returns null rather than throwing, so a missing declaration is one failed assertion. */
+function treeReader(root) {
+  return (relative) => {
+    try {
+      return readFileSync(join(root, relative), "utf8");
+    } catch {
+      return null;
+    }
+  };
 }
 
-/** The question table must name calls that exist — a table of dead tool names is worse than no table. */
-const toolsSource = readFileSync(join(ROOT, "packages/mcp/src/tools.ts"), "utf8");
-const names = [...(/export const TOOL_NAMES = \[([\s\S]*?)\] as const/.exec(toolsSource)?.[1] ?? "").matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]);
-const table = readFileSync(join(ROOT, "apps/console/src/app/llms-full.txt/route.ts"), "utf8");
-for (const match of table.matchAll(/\|\s*"[^"]+"\s*\|\s*\\`([a-z0-9_]+)\(/g)) {
-  if (!names.includes(match[1])) problems.push(`the question table names ${match[1]}, which is not a registered tool`);
+/**
+ * The 8 source assertions, pure over a `read(relativePath) -> string|null` function.
+ *
+ * Exported for the negative fixture: a guard that cannot fail is a guard nobody should trust.
+ */
+export function evaluateDiscoverySources(read) {
+  const assertions = [];
+  const problems = [];
+
+  const record = (surface, file, ok, detail) => {
+    assertions.push({ name: `${surface.host} ${file.path}`, ok, detail });
+    if (!ok) problems.push(`${surface.host} ${file.path}: ${detail}`);
+  };
+
+  const appSource = read("apps/hosted/src/app.ts") ?? "";
+
+  for (const surface of SURFACES) {
+    for (const file of DISCOVERY_FILES) {
+      const declaration = DECLARATIONS[surface.kind]?.[file.path];
+      if (!declaration) {
+        record(surface, file, false, "no declaration is registered for this path");
+        continue;
+      }
+
+      /** The console may serve a static public file; everything else is a route behind a middleware rewrite. */
+      if (declaration.static) {
+        const text = read(declaration.static);
+        if (text === null) {
+          record(surface, file, false, `${declaration.static} is missing`);
+          continue;
+        }
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          record(surface, file, false, `${declaration.static} is not JSON`);
+          continue;
+        }
+        const ok = file.shape(json);
+        record(surface, file, ok, ok ? `static ${declaration.static} — ${file.describe}` : `static body is not ${file.describe}`);
+        continue;
+      }
+
+      if (surface.kind === "console") {
+        const middleware = read("apps/console/src/middleware.ts") ?? "";
+        if (!middleware.includes(`"${file.path}"`)) {
+          record(surface, file, false, `middleware.ts has no rewrite for ${file.path}`);
+          continue;
+        }
+        if (declaration.rewriteTo && !middleware.includes(`"${declaration.rewriteTo}"`)) {
+          record(surface, file, false, `middleware.ts does not rewrite to ${declaration.rewriteTo}`);
+          continue;
+        }
+      }
+
+      const route = read(declaration.route);
+      if (route === null) {
+        record(surface, file, false, `${declaration.route} is missing`);
+        continue;
+      }
+      const answersJson =
+        /NextResponse\.json\(|Response\.json\(|c\.json\(/.test(route) ||
+        (/new Response\(/.test(route) && /application\/json/i.test(route));
+      if (!answersJson) {
+        record(surface, file, false, `${declaration.route} does not answer with a JSON response`);
+        continue;
+      }
+      // A route may render from a lib module; follow one import so the shape markers are read where the data is.
+      let text = route;
+      const imported = route.match(/from "@\/(lib\/[\w./-]+)"/)?.[1];
+      if (imported) text += read(`apps/console/src/${imported}.ts`) ?? "";
+
+      const missing = declaration.markers.filter((marker) => !text.includes(marker));
+      if (missing.length) {
+        record(surface, file, false, `${declaration.route} has no ${missing.join(", ")}`);
+        continue;
+      }
+
+      if (surface.kind === "worker") {
+        const exported = route.match(/export const (\w+)/)?.[1];
+        if (!exported) {
+          record(surface, file, false, `${declaration.route} exports no router to mount`);
+          continue;
+        }
+        // The import alone is not a mount: the router has to be attached to the app.
+        const mounted = new RegExp(`app\\.route\\(\\s*["']/["']\\s*,\\s*${exported}`).test(appSource);
+        if (!mounted) {
+          record(surface, file, false, `${exported} is not mounted in apps/hosted/src/app.ts`);
+          continue;
+        }
+        if (!route.includes(`"${file.path}"`)) {
+          record(surface, file, false, `${declaration.route} does not declare ${file.path}`);
+          continue;
+        }
+      }
+
+      record(surface, file, true, `${declaration.route} — JSON, ${file.describe}`);
+    }
+  }
+
+  return { assertions, problems };
 }
 
-if (problems.length === 0) {
-  console.log(`agent-discovery: question table, JSON-LD and ${names.length} tool names all agree`);
-  process.exit(0);
+/** The runtime half: 8 fetches, each asserting status, content type and body shape. */
+export async function evaluateDiscoveryLive(fetchImpl = fetch) {
+  const assertions = [];
+  const problems = [];
+  const expectedTools = toolNamesFromSource(treeReader(ROOT));
+  const bodies = new Map();
+
+  for (const surface of SURFACES) {
+    for (const file of DISCOVERY_FILES) {
+      const url = `${surface.base}${file.path}`;
+      const name = `${surface.host} ${file.path}`;
+      let response;
+      try {
+        response = await fetchImpl(url, {
+          redirect: "follow",
+          signal: AbortSignal.timeout(10_000),
+          headers: { accept: "application/json" },
+        });
+      } catch (error) {
+        assertions.push({ name, ok: false, detail: `unreachable — ${String(error).slice(0, 80)}` });
+        problems.push(`${name}: unreachable`);
+        continue;
+      }
+      const contentType = response.headers.get("content-type") ?? "";
+      if (response.status !== 200) {
+        const detail = `HTTP ${response.status}, not 200`;
+        assertions.push({ name, ok: false, detail });
+        problems.push(`${name}: ${detail}`);
+        continue;
+      }
+      if (!/application\/json/i.test(contentType)) {
+        const detail = `content-type ${contentType || "(absent)"} is not application/json`;
+        assertions.push({ name, ok: false, detail });
+        problems.push(`${name}: ${detail}`);
+        continue;
+      }
+      let json;
+      try {
+        json = await response.json();
+      } catch {
+        const detail = "body is not valid JSON";
+        assertions.push({ name, ok: false, detail });
+        problems.push(`${name}: ${detail}`);
+        continue;
+      }
+      if (!file.shape(json)) {
+        const detail = `body is not ${file.describe}`;
+        assertions.push({ name, ok: false, detail });
+        problems.push(`${name}: ${detail}`);
+        continue;
+      }
+      bodies.set(name, json);
+      assertions.push({ name, ok: true, detail: `HTTP 200 application/json — ${file.describe}` });
+    }
+  }
+
+  /**
+   * The manifest is the one file whose body carries the product's tool list. Both copies must name the tools the server
+   * registers; two manifests that disagree are worse than one manifest, because a crawler picks either.
+   */
+  if (expectedTools.length > 0) {
+    for (const surface of SURFACES) {
+      const name = `${surface.host} /.well-known/paystage.json`;
+      const json = bodies.get(name);
+      if (!json) continue;
+      const listed = DISCOVERY_FILES[0].toolNames(json);
+      const missing = expectedTools.filter((tool) => !listed.includes(tool));
+      if (missing.length) {
+        const detail = `tools[] is missing ${missing.join(", ")}`;
+        const entry = assertions.find((assertion) => assertion.name === name);
+        if (entry) {
+          entry.ok = false;
+          entry.detail = detail;
+        }
+        problems.push(`${name}: ${detail}`);
+      }
+    }
+  }
+
+  return { assertions, problems };
 }
-console.error("agent-discovery: an agent could not map its task to a call:");
-for (const p of problems) console.error(`  ${p}`);
-process.exit(1);
+
+/** The registered tool names, read the same way the parity check reads them. */
+export function toolNamesFromSource(read) {
+  const source = read("packages/mcp/src/tools.ts");
+  if (source === null) return [];
+  const block = /export const TOOL_NAMES = \[([\s\S]*?)\] as const/.exec(source)?.[1] ?? "";
+  return [...block.matchAll(/"([a-z0-9_]+)"/g)].map((match) => match[1]);
+}
+
+/** The original three-surface assertion (llms.txt, llms-full.txt, JSON-LD) plus the question table. */
+export function evaluateAgentText(read) {
+  const problems = [];
+
+  const surfaces = [
+    { file: "apps/console/src/app/llms.txt/route.ts", label: "/llms.txt", needs: ["Questions an agent asks", "evaluate_mcp_payment"] },
+    { file: "apps/console/src/app/llms-full.txt/route.ts", label: "/llms-full.txt", needs: ["Questions an agent asks", "request_testnet_funds"] },
+    { file: "apps/console/src/app/page.tsx", label: "landing page", needs: ["application/ld+json", "SoftwareApplication", "FAQPage"] },
+  ];
+
+  for (const { file, label, needs } of surfaces) {
+    const text = read(file);
+    if (text === null) {
+      problems.push(`${label}: file not found (${file})`);
+      continue;
+    }
+    for (const needle of needs) {
+      if (!text.includes(needle)) problems.push(`${label}: missing ${needle}`);
+    }
+  }
+
+  /** The question table must name calls that exist — a table of dead tool names is worse than no table. */
+  const names = toolNamesFromSource(read);
+  if (names.length === 0) problems.push("cannot read TOOL_NAMES from packages/mcp/src/tools.ts");
+  const table = read("apps/console/src/app/llms-full.txt/route.ts") ?? "";
+  for (const match of table.matchAll(/\|\s*"[^"]+"\s*\|\s*\\`([a-z0-9_]+)\(/g)) {
+    if (!names.includes(match[1])) problems.push(`the question table names ${match[1]}, which is not a registered tool`);
+  }
+
+  return { problems, toolCount: names.length };
+}
+
+async function main() {
+  const read = treeReader(ROOT);
+  const problems = [];
+  const assertions = [];
+
+  const text = evaluateAgentText(read);
+  problems.push(...text.problems);
+
+  const discovery = evaluateDiscoverySources(read);
+  assertions.push(...discovery.assertions);
+  problems.push(...discovery.problems);
+
+  if (LIVE) {
+    const live = await evaluateDiscoveryLive();
+    assertions.length = 0;
+    assertions.push(...live.assertions);
+    problems.push(...live.problems);
+  }
+
+  const width = Math.max(...assertions.map((assertion) => assertion.name.length), 0);
+  for (const assertion of assertions) {
+    console.log(`  ${assertion.ok ? "ok  " : "FAIL"} ${assertion.name.padEnd(width)}  ${assertion.detail}`);
+  }
+
+  if (problems.length === 0) {
+    console.log(
+      LIVE
+        ? `agent-discovery: ${assertions.length} discovery file(s) served live, question table and JSON-LD agree`
+        : `agent-discovery: ${assertions.length} discovery declaration(s), question table, JSON-LD and ${text.toolCount} tool names all agree`,
+    );
+    return 0;
+  }
+
+  console.error(`agent-discovery: ${problems.length} problem(s) — an agent cannot use what is missing:`);
+  for (const problem of problems) console.error(`  ${problem}`);
+  return 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().then((code) => process.exit(code));
+}

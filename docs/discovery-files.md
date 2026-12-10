@@ -1,0 +1,45 @@
+# The four discovery files, and the two hosts that must serve them (#951)
+
+There is no single file in the tree that enumerates "the discovery files"; the names appear one per
+route header. This page records the set #951 asserts, where each name comes from, and the two hosts
+that must answer it. The check is [`scripts/check-agent-discovery.mjs`](../scripts/check-agent-discovery.mjs);
+the fixture that proves it can fail is
+[`scripts/check-agent-discovery.test.mjs`](../scripts/check-agent-discovery.test.mjs).
+
+## The four
+
+| File | The source that names it |
+| --- | --- |
+| `/.well-known/paystage.json` | `apps/console/src/lib/agent-manifest.ts:2` — "Single source of truth for the machine-readable surface". The console serves it through a middleware rewrite; the API host serves a derived copy whose tool list is `TOOL_NAMES`. |
+| `/.well-known/x402` | `apps/hosted/src/routes/well-known.ts:4` — "the compatibility discovery document"; its `resources` list is why it exists. |
+| `/.well-known/mcp.json` | `apps/hosted/src/routes/well-known-mcp.ts:2` — "the server card an MCP-native crawler looks for first". |
+| `/.well-known/agent-registration.json` | `apps/hosted/src/routes/well-known.ts:51` — "the three files an agent looks for"; published for standards-completeness, not as a discovery channel (#611). |
+
+**Not in the set, named so nothing is dropped silently:**
+
+- `/.well-known/paystage-receipt-key.json` — a JWKS. Its route header says it is published "so any
+  caller can verify a receipt": verification material, not discovery.
+- `/.well-known/security.txt` — a security-contact convention.
+
+`grep -rn "discovery file" docs/ apps/ scripts/` finds no list that fixes four; the set above is the
+one those headers support. If the intended set was different, the table in the checker is the one
+place to change it.
+
+## The two hosts
+
+- **MCP host — `api.paystage.xyz`.** Route in `apps/hosted/wrangler.toml`; `apps/hosted/src/app.ts`
+  mounts `app.all("/mcp", …)`, which is the canonical MCP endpoint (`llms.txt`: "MCP endpoint
+  (canonical)").
+- **Paid endpoint host — `paystage.xyz`.** `apps/console/src/app/api/hosted/[slug]/route.ts:16` is
+  labelled "the paid endpoint": it builds the x402 `402` and settles it. The console Worker is the
+  host that serves it.
+
+## The assertions
+
+Eight, one per file per host, each named `<host> <path>` so a failure says which file and which
+surface. Source mode (`node scripts/check-agent-discovery.mjs`, wired into `ci-local`) proves the
+declaration, the JSON response and the body shape in the tree. `--live` fetches the two hosts and
+asserts `200`, `application/json` and the same shape; it is red until the change is deployed.
+
+The manifest copies are additionally asserted to name exactly the tools the server registers
+(`TOOL_NAMES`), so two manifests cannot advertise different tool sets.

@@ -24,6 +24,14 @@ const WELL_KNOWN_MANIFEST = "/.well-known/paystage.json";
 const WELL_KNOWN_X402 = "/.well-known/x402";
 
 /**
+ * `/.well-known/agent-registration.json` on the apex, the same document the API host publishes.
+ *
+ * A crawler that only looks at the apex found a 404 here while the file was one subdomain away. The
+ * rewrite targets a route handler for the same reason as `x402`: one JSON shape, not a static copy.
+ */
+const WELL_KNOWN_AGENT_REGISTRATION = "/.well-known/agent-registration.json";
+
+/**
  * `Accept: text/markdown` on `/` is the one landing-page change that reduces an agent's token cost.
  *
  * The HTML stays canonical; a caller that says it reads markdown gets the same facts from `/index.md`.
@@ -166,6 +174,12 @@ export async function middleware(request: NextRequest) {
   if (request.nextUrl.pathname === WELL_KNOWN_MANIFEST) {
     const url = request.nextUrl.clone();
     url.pathname = "/agent-manifest.json";
+    return NextResponse.rewrite(url);
+  }
+
+  if (request.nextUrl.pathname === WELL_KNOWN_AGENT_REGISTRATION) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/agent-registration.json";
     return NextResponse.rewrite(url);
   }
 
