@@ -16,6 +16,7 @@ import {
   PAYEE_SWEEP,
   largestPayeeSentence,
   noAddressSentence,
+  payeeCountDiscrepancySentence,
   payeeCoverageSentence,
 } from "@/lib/payee-sweep";
 
@@ -59,6 +60,9 @@ export default function AdvertisedPricesPage() {
         </p>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-no-address>
           {noAddressSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-count-method>
+          {payeeCountDiscrepancySentence()}
         </p>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70">{largestPayeeSentence()}</p>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70">

@@ -9,6 +9,7 @@ import {
   PAYEE_SWEEP,
   largestPayeeSentence,
   noAddressSentence,
+  payeeCountDiscrepancySentence,
   payeeCoverageSentence,
   type PayeeSweepRecord,
   type PayeeSweepRow,
@@ -130,6 +131,7 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
           ...rows[0],
           host: "answered.example",
           payees: ["0xabc0000000000000000000000000000000000001"],
+          payeeCount: 1,
           payTo: "0xabc0000000000000000000000000000000000001",
           noAddressCause: null,
         },
@@ -139,6 +141,7 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
           status: null,
           challengeClass: "unreachable",
           payees: [],
+          payeeCount: 0,
           payTo: null,
           payToAll: [],
           noAddressCause: "unreachable",
@@ -153,6 +156,22 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
     expect(largestPayeeSentence(fixture)).toContain("1 of the 1 payee-bearing hosts");
   });
 
+  it("states the raw-to-normalised payee gap and the method behind the count", () => {
+    const sentence = payeeCountDiscrepancySentence();
+    expect(sentence).toContain(format.format(PAYEE_SWEEP.summary.distinctPayeeStrings));
+    expect(sentence).toContain(format.format(PAYEE_SWEEP.summary.distinctPayees));
+    expect(sentence).toContain(format.format(PAYEE_SWEEP.summary.caseOnlyDuplicates));
+    expect(sentence).toContain("case");
+    expect(sentence).toContain("Method:");
+    expect(sentence).toContain(PAYEE_SWEEP.payeeCountMethod);
+    // The published count is the address count, and the raw count is never the number published.
+    expect(PAYEE_SWEEP.summary.distinctPayees).toBeLessThanOrEqual(PAYEE_SWEEP.summary.distinctPayeeStrings);
+    expect(PAYEE_SWEEP.summary.rawCloses).toBe(true);
+    expect(PAYEE_SWEEP.summary.distinctPayees + PAYEE_SWEEP.summary.caseOnlyDuplicates + PAYEE_SWEEP.summary.zeroAddressStrings).toBe(
+      PAYEE_SWEEP.summary.distinctPayeeStrings,
+    );
+  });
+
   it("retires the host-level seller figure from the advertised capture and the page", () => {
     const advertised = advertisedSummary();
     expect(Object.keys(advertised)).not.toContain("sellers");
@@ -163,6 +182,8 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
     const markup = renderToStaticMarkup(createElement(AdvertisedPricesPage));
     expect(markup).toContain("data-payee-sweep");
     expect(markup).toContain("data-payee-count");
+    expect(markup).toContain("data-payee-count-method");
+    expect(markup).toContain("case-normalised");
     expect(markup).toContain("data-no-address");
     expect(markup).toContain(`${format.format(PAYEE_SWEEP.summary.distinctPayees)} distinct payees`);
     expect(markup).toContain(format.format(PAYEE_SWEEP.summary.hostsSwept));
