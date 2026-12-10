@@ -6,14 +6,11 @@ import {
   transfersRankingCaption,
 } from "@/lib/market-rankings";
 import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
+import { formatPrice } from "@/lib/price-label";
 
-/** `$153,898.46` — the observatory's reported income for one host listing. */
+/** `USDC on all networks · $153,898.46` — the observatory's reported income for one host listing. */
 function money(value: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  }).format(value);
+  return formatPrice({ amountUsd: value, digits: 2, group: true, asset: "USDC", chain: "all networks" });
 }
 
 function count(value: number): string {
