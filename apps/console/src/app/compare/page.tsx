@@ -79,6 +79,12 @@ export default function ComparePage() {
         no. {summaryLine(counts)}
       </p>
 
+      <p className="lp-compare-note">
+        This page compares what a payer&apos;s wallet can do. Per-call prices — ours beside the two closest public
+        per-call vendors, one unit per column — are at{" "}
+        <Link href="/compare/prices">/compare/prices</Link>.
+      </p>
+
       {stale.length > 0 ? (
         <p className="lp-compare-warning" role="status">
           <strong>This table has aged out.</strong> {stale.length} sourced cell
