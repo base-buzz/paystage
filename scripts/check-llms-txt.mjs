@@ -103,6 +103,29 @@ for (const map of MAPS) {
   for (const page of CANONICAL[map.label] ?? []) {
     if (!new Set([...paths, ...mentions]).has(page)) problems.push(`${map.label}: the canonical page ${page} is not in the map — an agent will never find it`);
   }
+
+  /**
+   * #952: the backlog figures are counted from the committed mirror at render time and dated from the mirror, never
+   * typed and never stamped with the build clock. The source check is the cheap half; `apps/console/tests/loop-counts.test.ts`
+   * renders both routes and compares them to a fresh derivation. This one still matters: it runs before the build, on
+   * every local gate, without the console's dependencies installed.
+   */
+  if (map.label === "paystage.xyz") {
+    const countsLine = /^## Backlog status\n\n([^\n]+)/m.exec(body)?.[1] ?? "";
+    if (!countsLine) {
+      problems.push(`${map.label}: no "## Backlog status" line — the open and closed row counts are not published`);
+    } else {
+      if (!/\$\{loopCountsLine\(counts\)\}/.test(countsLine)) {
+        problems.push(`${map.label}: the backlog line is not built from the derivation — a typed count drifts silently`);
+      }
+      if (/\b\d+\b/.test(countsLine)) {
+        problems.push(`${map.label}: the backlog line contains a literal number — the counts must be derived, not typed`);
+      }
+    }
+    if (!/@\/lib\/loop-counts/.test(source)) {
+      problems.push(`${map.label}: llms.txt does not import the loop-counts derivation`);
+    }
+  }
 }
 
 if (problems.length > 0) {
