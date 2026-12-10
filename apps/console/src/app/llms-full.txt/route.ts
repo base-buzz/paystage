@@ -1,4 +1,6 @@
 import { PAYSTAGE_MANIFEST } from "@/lib/agent-manifest";
+// The install block is rendered from the canonical object (#955), not typed here.
+import install from "../../../../../packages/mcp/install.json";
 // The policy shown below is the file `scripts/check-examples.mjs` parses, not a shortened copy: the
 // previous inline sketch omitted required fields and failed our own parsePolicy with five errors.
 import policyExample from "../../../../../examples/policies/strict.json";
@@ -138,8 +140,21 @@ name for one release so a consumer reading it gets the stricter meaning, never a
 
 ## Install and verify
 
+Targets \`${install.package}\` **${install.version}** over \`${install.transport}\`.
+
+\`\`\`json
+${JSON.stringify(install.clientConfig, null, 2)}
+\`\`\`
+
+One-line form:
+
 \`\`\`sh
-npx -y -p @paystage/mcp paystage-mcp
+${install.npx}
+\`\`\`
+
+Bins published by \`${install.package}\`: ${install.bins.map((b) => "`" + b + "`").join(", ")}. The config above runs \`${install.bin}\`.
+
+\`\`\`sh
 npm audit signatures
 \`\`\`
 

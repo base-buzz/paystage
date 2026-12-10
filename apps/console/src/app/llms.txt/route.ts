@@ -1,4 +1,8 @@
 import { PAYSTAGE_MANIFEST } from "@/lib/agent-manifest";
+// One canonical install config (#955): packages/mcp/install.json is generated from
+// packages/mcp/package.json, and scripts/check-install-config.mjs asserts every surface
+// renders this same object, so the snippet cannot drift from the shipped package.
+import install from "../../../../../packages/mcp/install.json";
 
 export const dynamic = "force-static";
 
@@ -59,11 +63,21 @@ ${"`" + m.networks.mainnet + "`"}/v1/public/receipt-key.json. Exit codes: 0 vali
 1 invalid, 2 unsigned, 3 unverifiable. "Could not check" is distinct from "forged" on
 purpose.
 
-## Install
+## Install (copy-paste)
 
+Targets \`${install.package}\` **${install.version}** over \`${install.transport}\`.
+
+\`\`\`json
+${JSON.stringify(install.clientConfig, null, 2)}
 \`\`\`
-npx -y -p @paystage/mcp paystage-mcp
+
+One-line form:
+
+\`\`\`sh
+${install.npx}
 \`\`\`
+
+Bins published by \`${install.package}\`: ${install.bins.map((b) => "`" + b + "`").join(", ")}. The config above runs \`${install.bin}\`.
 
 Each tool ships in its own package where one exists
 (${m.packages.map((p) => "`" + p + "`").join(", ")}); the umbrella bundles all
