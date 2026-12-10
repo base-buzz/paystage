@@ -1,5 +1,9 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import SHARE_JSON from "@/lib/x402-share.generated.json";
+import { X402ShareFigure } from "@/components/X402ShareFigure";
 import {
   BOOTSTRAP_SEED,
   FLOOR_LABEL,
@@ -7,11 +11,14 @@ import {
   bootstrapShareInterval,
   createShareAccumulator,
   formatCount,
+  formatReadDate,
   formatSharePercent,
   formatUsd,
+  formatUtcWindow,
   knownAddressSet,
   readX402Share,
   reproductionCheck,
+  shareProvenance,
   wilsonInterval,
   type ShareMeasurement,
   type X402ShareMeasurement,
@@ -259,5 +266,67 @@ describe("committed JSON reader", () => {
     const broken = structuredClone(valid);
     broken.windows[0].known.count = 1;
     expect(() => readX402Share(broken)).toThrow(/counts do not add up/);
+  });
+});
+
+/**
+ * #974 — the number is published **with its window, its source and its read date beside it**, and the
+ * share is never allowed to read as exact: the word *floor* is part of the render, not a footnote.
+ *
+ * The negative proofs below drop one property at a time from a fixture and expect the render to throw,
+ * which is what makes "renders without window/source/date" a failing test rather than a style note.
+ */
+describe("published block (#974)", () => {
+  const committed = () => readX402Share(structuredClone(SHARE_JSON));
+
+  it("renders the number with its window, source, read date and floor label in the same block", () => {
+    const share = readX402Share(SHARE_JSON);
+    const windowA = share.windows.find((window) => window.id === "A");
+    if (!windowA) throw new Error("fixture has no window A");
+    const markup = renderToStaticMarkup(createElement(X402ShareFigure));
+
+    expect(markup).toContain('data-x402-share="true"');
+    expect(markup).toContain("data-x402-share-provenance");
+    expect(markup).toContain(formatUtcWindow(windowA.from, windowA.to));
+    expect(markup).toContain("eth_getLogs");
+    expect(markup).toContain("USDC on Base");
+    expect(markup).toContain(`${formatCount(share.coverage.knownPayees)} known payees`);
+    expect(markup).toContain(formatReadDate(share.generatedAt));
+    expect(markup).toContain(formatSharePercent(windowA.shareByCount));
+    expect(markup).toMatch(/floor/i);
+  });
+
+  it("derives the read date from the artefact rather than the page", () => {
+    const share = committed();
+    share.generatedAt = "2026-12-04T00:00:00.000Z";
+    expect(shareProvenance(share, share.windows[0]).readDate).toBe("2026-12-04 00:00:00 UTC");
+  });
+
+  it("fails when the floor label is dropped from the fixture", () => {
+    const share = committed();
+    share.coverage.floor = false;
+    expect(() => shareProvenance(share, share.windows[0])).toThrow(/floor/i);
+    expect(() => renderToStaticMarkup(createElement(X402ShareFigure, { share }))).toThrow(/floor/i);
+  });
+
+  it("fails when the read date is dropped from the fixture", () => {
+    const share = committed();
+    share.generatedAt = "";
+    expect(() => shareProvenance(share, share.windows[0])).toThrow(/read date/i);
+    expect(() => renderToStaticMarkup(createElement(X402ShareFigure, { share }))).toThrow(/read date/i);
+  });
+
+  it("fails when the window is dropped from the fixture", () => {
+    const share = committed();
+    share.windows[0].from = "not-a-timestamp";
+    expect(() => shareProvenance(share, share.windows[0])).toThrow(/window/i);
+    expect(() => renderToStaticMarkup(createElement(X402ShareFigure, { share }))).toThrow(/window/i);
+  });
+
+  it("fails when the method stops naming its source", () => {
+    const share = committed();
+    share.method = "a paid indexer";
+    expect(() => shareProvenance(share, share.windows[0])).toThrow(/eth_getLogs/i);
+    expect(() => renderToStaticMarkup(createElement(X402ShareFigure, { share }))).toThrow(/eth_getLogs/i);
   });
 });

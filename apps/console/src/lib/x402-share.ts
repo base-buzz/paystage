@@ -330,6 +330,64 @@ export interface X402ShareMeasurement {
   };
 }
 
+/** `eip155:8453` is Base; the page names the network rather than printing a CAIP id. */
+const NETWORK_NAMES: Record<string, string> = { "eip155:8453": "Base" };
+
+/** Two ISO instants as `from → to UTC`, both boundaries printed so the reader can check the interval. */
+export function formatUtcWindow(from: string, to: string): string {
+  const start = Date.parse(from);
+  const end = Date.parse(to);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) throw new Error("x402 share: the window is not a pair of timestamps");
+  const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+  return `${stamp(start)} → ${stamp(end)} UTC`;
+}
+
+/** The read date, to the second, so a stale read is visible beside the number. */
+export function formatReadDate(generatedAt: string): string {
+  const at = Date.parse(generatedAt);
+  if (!Number.isFinite(at)) throw new Error("x402 share: no read date — the figure must say when the artefact was read");
+  return `${new Date(at).toISOString().slice(0, 19).replace("T", " ")} UTC`;
+}
+
+/** The four facts that must sit beside the number: window, source clause, read date and the floor label. */
+export interface ShareProvenance {
+  /** `from → to UTC`. */
+  window: string;
+  /** One clause: asset, chain, read method, covered payees. */
+  method: string;
+  readDate: string;
+  /** `FLOOR_LABEL` — rendered as a word, never a footnote symbol. */
+  floor: string;
+}
+
+/**
+ * **The published block's provenance, derived from the committed artefact (#974).**
+ *
+ * The share is a measurement, so it cannot render without the window it was measured over, the
+ * method that produced it, the date it was read, and the statement that the partial map makes it
+ * a **floor**. Each is read here — never typed into the page — and a missing one throws, so the
+ * number cannot ship bare.
+ */
+export function shareProvenance(
+  share: Pick<X402ShareMeasurement, "asset" | "method" | "coverage" | "generatedAt" | "windows">,
+  window: X402ShareWindow | undefined = share.windows[0],
+): ShareProvenance {
+  if (!window) throw new Error("x402 share: no window to publish beside the number");
+  const method = share.method ?? "";
+  if (!/eth_getLogs/.test(method)) throw new Error("x402 share: the method does not name eth_getLogs");
+  const network = NETWORK_NAMES[share.asset?.network ?? ""];
+  if (!network) throw new Error(`x402 share: the asset network "${share.asset?.network ?? "missing"}" is not a named chain`);
+  if (!share.asset?.symbol) throw new Error("x402 share: the asset has no symbol");
+  if (!(share.coverage?.knownPayees > 0)) throw new Error("x402 share: the coverage names no known payees");
+  if (share.coverage.floor !== true) throw new Error("x402 share: the coverage is not stated as a floor, so the floor label cannot be dropped");
+  return {
+    window: formatUtcWindow(window.from, window.to),
+    method: `${share.asset.symbol} on ${network} · eth_getLogs · ${formatCount(share.coverage.knownPayees)} known payees`,
+    readDate: formatReadDate(share.generatedAt),
+    floor: FLOOR_LABEL,
+  };
+}
+
 /** The narrow reader used by the page; throws at import if the committed bytes do not satisfy it. */
 export function readX402Share(input: unknown): X402ShareMeasurement {
   if (input === null || typeof input !== "object") throw new Error("x402 share: not an object");

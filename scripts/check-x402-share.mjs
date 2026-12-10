@@ -129,12 +129,20 @@ if (lib) {
 }
 if (component) {
   if (!/data-x402-share/.test(component)) fail("the component does not carry a data-x402-share marker");
-  if (!/FLOOR_LABEL/.test(component)) fail("the component does not render the floor label");
+  if (!/provenance\.floor/.test(component)) fail("the component does not render the floor label");
   if (!/readX402Share/.test(component)) fail("the component does not read the committed JSON through the typed reader");
-  if (!/formatSharePercent\(WINDOW_A\.shareByCount\)/.test(component) || !/formatSharePercent\(WINDOW_A\.shareByValue\)/.test(component)) {
+  if (!/formatSharePercent\(windowA\.shareByCount\)/.test(component) || !/formatSharePercent\(windowA\.shareByValue\)/.test(component)) {
     fail("the component does not print both the count share and the value share");
   }
-  if (!/data-x402-share-reproduction/.test(component) || !/WINDOW_B/.test(component)) fail("the component does not state the second window");
+  if (!/data-x402-share-reproduction/.test(component) || !/windowB/.test(component)) fail("the component does not state the second window");
+  /* #974: the number renders with its window, its source clause and the read date beside it. */
+  if (!/data-x402-share-provenance/.test(component)) fail("the component does not carry a provenance marker beside the number");
+  if (!/shareProvenance\(/.test(component)) fail("the component does not derive the window/method/read date from the artefact");
+  if (!/\{provenance\.window\}/.test(component) || !/\{provenance\.method\}/.test(component) || !/\{provenance\.readDate\}/.test(component)) {
+    fail("the component does not render the window, method and read date from shareProvenance");
+  }
+  if (!/data-x402-share-floor/.test(component)) fail("the component has no floor-label marker");
+  if (!/\{provenance\.floor\}/.test(component)) fail("the floor label is not rendered from shareProvenance");
 }
 if (market && !/X402ShareFigure/.test(market)) fail("the market tab does not render the x402 share figure");
 if (market && !/<ReportedOrganicFigures[\s\S]{0,400}<X402ShareFigure/.test(market)) {
@@ -148,6 +156,11 @@ if (test) {
   }
   if (!/decodeTransferLogs/.test(test)) fail("the test does not decode logs through the shared decoder");
   if (!/knownAddressSet|createShareAccumulator/.test(test)) fail("the test does not exercise the shared classification");
+  /* #974: a rendered test must fail when the floor label, the window or the read date is dropped. */
+  if (!/renderToStaticMarkup/.test(test)) fail("the test does not render the published block");
+  if (!/data-x402-share-provenance/.test(test)) fail("the rendered test does not assert the provenance line");
+  if (!/floor/i.test(test)) fail("the rendered test does not assert the floor label");
+  if (!/read date/i.test(test)) fail("the rendered test does not assert the read date is required");
 }
 if (generator) {
   const getLogs = (generator.match(/"eth_getLogs"/g) ?? []).length;
