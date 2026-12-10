@@ -192,8 +192,16 @@ const receipt = decodePaymentResponseHeader(responseHeader);
 const txHash = receipt.transaction ?? receipt.txHash;
 console.log("PAYMENT-RESPONSE (decoded):");
 console.log(JSON.stringify(receipt, null, 2));
-if (typeof txHash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
-  console.error("payment-roundtrip: the receipt carries no transaction hash");
+if (receipt.success === false || typeof txHash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+  /**
+   * E11: the paid path has returned `success=false` with no reason, seven times. The reason is in the response, not in
+   * the receipt, so print the whole thing — headers and body — before refusing. This is the artifact the canary digest
+   * has been waiting for, and it costs nothing: the request is already refused.
+   */
+  console.error("payment-roundtrip: the receipt carries no successful transaction — capturing the refusal");
+  console.error("  receipt: " + JSON.stringify(receipt));
+  console.error("  headers: " + JSON.stringify([...res.headers]));
+  try { console.error("  body: " + (await res.clone().text()).slice(0, 3000)); } catch { /* body already consumed */ }
   process.exit(1);
 }
 
