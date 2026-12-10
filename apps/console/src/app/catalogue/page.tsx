@@ -443,8 +443,9 @@ export default function CataloguePage() {
 
       <p className="lp-compare-note">
         The margins behind each resellable row are on <Link href="/pricing">/pricing</Link>; the vendor-by-vendor unit
-        comparison is on <Link href="/compare/prices">/compare/prices</Link>. This page is the index that marks the gaps
-        between them.
+        comparison is on <Link href="/compare/prices">/compare/prices</Link>; the barrier and the cost to hold each
+        vendor&apos;s access are on <Link href="/access-barriers">/access-barriers</Link>. This page is the index that
+        marks the gaps between them.
       </p>
     </main>
   );

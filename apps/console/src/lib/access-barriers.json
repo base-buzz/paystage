@@ -1,0 +1,199 @@
+{
+  "$comment": "Backlog #972 — the access-barrier table behind /access-barriers. One row per vertical and data source we sell or would sell: the barrier to consume that data, what it costs to hold the access, the page it was read from, the exact sentence that states it, and the date it was read. A row is never inferred: every barrier and every cost carries evidence of its own, and a `none` barrier must quote a sentence showing no approval is needed. `unknown — not stated` is the only way to record a contract price nobody published; a blank or a zero is not.",
+  "researchId": "R972",
+  "readOn": "2026-12-10",
+  "barrierNote": "Five barriers, in the order the page prints them: none (anyone may consume it as the licence stands), registration (a self-serve account or key is required), manual approval (a person or body must approve access), paid plan (a published price buys the access), contract only (access exists only under a negotiated agreement). The barrier is a fact about consuming the data, not a claim that we may resell it; the resale basis stays on /catalogue.",
+  "rows": [
+    {
+      "id": "gleif-legal-entity",
+      "vertical": "legal-entity lookup",
+      "source": "GLEIF Global LEI Index",
+      "barrier": "none",
+      "cost": {
+        "kind": "free",
+        "text": "free — any interested party may access it, at no charge",
+        "detail": "The page states the access is free of charge and the data is CC0. No key, account or approval is mentioned on the page read."
+      },
+      "evidence": [
+        {
+          "url": "https://www.gleif.org/en/about/open-data",
+          "quote": "Any interested party can access and search the Global LEI Index free of charge via the GLEIF website using the LEI search tool.",
+          "readOn": "2026-12-10",
+          "proves": "no-approval"
+        },
+        {
+          "url": "https://www.gleif.org/en/about/open-data",
+          "quote": "The data on GLEIF’s website is provided under a Creative Commons (CC0) license.",
+          "readOn": "2026-12-10",
+          "proves": "no-approval"
+        }
+      ],
+      "note": "CC0 dedicates the data to the public domain, so no permission is needed to use it. That is the licence basis #965 also relies on."
+    },
+    {
+      "id": "companies-house-legal-entity",
+      "vertical": "legal-entity lookup",
+      "source": "Companies House (UK)",
+      "barrier": "registration",
+      "cost": {
+        "kind": "free-with-registration",
+        "text": "free — create a developer account, create an application, then send its API key",
+        "registrationRoute": "https://developer.company-information.service.gov.uk/how-to-create-an-application"
+      },
+      "evidence": [
+        {
+          "url": "https://www.api.gov.uk/ch/companies-house/",
+          "quote": "The Companies House API provides access to all of the public data we hold on companies free of charge.",
+          "readOn": "2026-12-10",
+          "proves": "free-cost"
+        },
+        {
+          "url": "https://developer.company-information.service.gov.uk/get-started",
+          "quote": "The Companies House API requires API authentication credentials to be sent with each request, which is sent as an API key, stream key or OAuth access token.",
+          "readOn": "2026-12-10",
+          "proves": "registration-route"
+        }
+      ],
+      "note": "The registration is self-serve: the how-to page says to sign in, create an application and create an API key. No manual approval is stated."
+    },
+    {
+      "id": "opencorporates-legal-entity",
+      "vertical": "legal-entity lookup",
+      "source": "OpenCorporates API Essentials",
+      "barrier": "paid plan",
+      "cost": {
+        "kind": "paid-plan",
+        "text": "£225 per month (up to 500 API calls per month)",
+        "amount": "£225",
+        "interval": "per month",
+        "detail": "The same page shows £2,250 per year, which is the annual form of the same plan."
+      },
+      "evidence": [
+        {
+          "url": "https://opencorporates.com/pricing/",
+          "quote": "£ 2,250/year £225 per month",
+          "readOn": "2026-12-10",
+          "proves": "paid-plan"
+        }
+      ],
+      "note": "This is the price of the access, not a per-call price: the plan caps calls per month. #966 keeps it out of the per-call columns for that reason."
+    },
+    {
+      "id": "wisconsin-unclaimed",
+      "vertical": "unclaimed property",
+      "source": "Wisconsin DOR, Available Assets for Locators",
+      "barrier": "none",
+      "cost": {
+        "kind": "free",
+        "text": "free — the register is published for download to locators",
+        "detail": "The page states there is no licence or registration requirement for a locator, and says the file is available on the Unclaimed Property homepage. No price is stated."
+      },
+      "evidence": [
+        {
+          "url": "https://www.revenue.wi.gov/Pages/FAQS/ucp-heir-finders.aspx",
+          "quote": "There is no license or registration requirement.",
+          "readOn": "2026-12-10",
+          "proves": "no-approval"
+        },
+        {
+          "url": "https://www.revenue.wi.gov/Pages/FAQS/ucp-heir-finders.aspx",
+          "quote": "An electronic copy of available assets for locators can be found on our Unclaimed Property homepage under Other Information and Resources.",
+          "readOn": "2026-12-10",
+          "proves": "free-cost"
+        }
+      ],
+      "note": "The no-requirement sentence is about operating as a locator, which is the consumer role this product serves. The download sentence is the access path. Neither is a copyright licence; #965 carries that caveat."
+    },
+    {
+      "id": "pacer-court-documents",
+      "vertical": "court documents",
+      "source": "PACER",
+      "barrier": "paid plan",
+      "cost": {
+        "kind": "paid-plan",
+        "text": "$0.10 per page, capped at $3.00 per document; fees are waived for a quarter that accrues $30 or less",
+        "amount": "$0.10 per page; $3.00 cap per document",
+        "interval": "per page / per document",
+        "detail": "The fee is per page generated, with a per-document cap. The quarterly waiver is a billing threshold, not a subscription."
+      },
+      "evidence": [
+        {
+          "url": "https://pacer.uscourts.gov/pacer-pricing-how-fees-work",
+          "quote": "$0.10 per page:",
+          "readOn": "2026-12-05",
+          "proves": "paid-plan"
+        },
+        {
+          "url": "https://pacer.uscourts.gov/pacer-pricing-how-fees-work",
+          "quote": "You won't be charged more than $3 per document.",
+          "readOn": "2026-12-05",
+          "proves": "paid-plan"
+        },
+        {
+          "url": "https://pacer.uscourts.gov/pacer-pricing-how-fees-work",
+          "quote": "Users are billed on a quarterly basis if they accrue more than $30 in the previous quarter.",
+          "readOn": "2026-12-05",
+          "proves": "paid-plan"
+        }
+      ],
+      "note": "PACER charges for consumption. It does not grant a right to resell: the fee schedule says the data is not intended for redistribution or commercial use, which #965 quotes."
+    },
+    {
+      "id": "docket-alarm-court-documents",
+      "vertical": "court documents",
+      "source": "Docket Alarm",
+      "barrier": "paid plan",
+      "cost": {
+        "kind": "paid-plan",
+        "text": "$4.00 per document on Pay-As-You-Go; $99 per user / month on Flat-Fee",
+        "amount": "$4.00 per document; $99 per user",
+        "interval": "per document / per user-month",
+        "detail": "The Flat-Fee plan advertises unlimited document access, but the vendor's terms do not grant a resale right."
+      },
+      "evidence": [
+        {
+          "url": "https://docketalarm.com/pricing",
+          "quote": "On top of that, you are charged only for what you use: $4 per document accessed, $3 per day for each case alert, and $3 per docket update.",
+          "readOn": "2026-12-05",
+          "proves": "paid-plan"
+        },
+        {
+          "url": "https://docketalarm.com/pricing",
+          "quote": "$99 per user / month",
+          "readOn": "2026-12-10",
+          "proves": "paid-plan"
+        }
+      ],
+      "note": "The price is for access. Docket Alarm's terms forbid reselling or redistributing the service; #965 quotes the prohibition."
+    },
+    {
+      "id": "courtlistener-commercial-court-documents",
+      "vertical": "court documents",
+      "source": "CourtListener / Free Law Project commercial API",
+      "barrier": "contract only",
+      "cost": {
+        "kind": "contract-only",
+        "text": "unknown — not stated",
+        "detail": "Access is by a commercial agreement. The API page says an agreement is available and publishes no price for it."
+      },
+      "evidence": [
+        {
+          "url": "https://www.courtlistener.com/help/api/rest/",
+          "quote": "Commercial agreements are also available.",
+          "readOn": "2026-12-05",
+          "proves": "contract-only"
+        }
+      ],
+      "note": "The page was read, the price was not published. That is a contract-only barrier with an unknown cost, never a zero."
+    }
+  ],
+  "unread": [
+    {
+      "name": "OpenCorporates enterprise / bulk data",
+      "url": "https://opencorporates.com/pricing/",
+      "quote": "Talk to a specialist",
+      "readOn": "2026-12-10",
+      "reason": "not read — the pricing page names a sales contact and publishes no price, so neither a barrier nor a cost can be stated from it."
+    }
+  ]
+}

@@ -3464,6 +3464,81 @@ html[data-theme="light"] .lp-aurora span,
   text-underline-offset: 2px;
 }
 
+/* #972 — the access-barrier table. The badge is the barrier, not a decoration: none reads green,
+   registration and paid plan read amber (a known gate), manual approval and contract only read red
+   (a gate a buyer cannot clear by themselves on the same page). */
+.lp-barrier-badge {
+  display: inline-block;
+  border-radius: 9999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.lp-barrier-none {
+  background: #ecfdf3;
+  color: #05603a;
+  border: 1px solid #abefc6;
+}
+.lp-barrier-registration,
+.lp-barrier-paid {
+  background: #fffaeb;
+  color: #93370d;
+  border: 1px solid #fedf89;
+}
+.lp-barrier-approval,
+.lp-barrier-contract {
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+.lp-barrier-cost {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lp-faint);
+}
+.lp-barrier-cost-text {
+  display: block;
+  margin-top: 3px;
+  font-weight: 600;
+  color: var(--lp-text);
+}
+.lp-barrier-terms {
+  display: block;
+  margin-top: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  color: var(--lp-mint);
+}
+.lp-barrier-urls,
+.lp-barrier-quotes,
+.lp-barrier-unread {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.lp-barrier-quotes li + li,
+.lp-barrier-urls li + li {
+  margin-top: 6px;
+}
+.lp-barrier-proof {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  color: var(--lp-faint);
+}
+.lp-barrier-dates {
+  white-space: nowrap;
+}
+.lp-barrier-unread li + li {
+  margin-top: 8px;
+}
+
 /* #968 — the per-call catalogue's gap column. A status is a label, not a decoration:
    covered reads green, an unquoted vendor or a blocked resale reads amber, no vendor reads red. */
 .lp-gap-badge {

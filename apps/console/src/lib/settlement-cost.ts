@@ -11,7 +11,7 @@
  * when they drift. `settlement-cost.source.json` holds the R24 excerpt the constant is asserted against;
  * `tests/settlement-cost.test.ts` fails if the quote, URL, date or figure stops matching it.
  */
-import { formatPrice } from "./directory";
+import { formatPrice } from "./price-label";
 
 export interface SettlementCost {
   /** USD charged by the facilitator per settled payment on Base, as read on `readOn`. */
@@ -75,9 +75,12 @@ export function withSettlementCost(label: string, priceUsd: number | null | unde
   return note === null ? label : `${label} · ${note}`;
 }
 
-/** `$0.0010 · settles for $0.00124 on Base (breakeven $0.0012)` — a sub-cent price that carries its fee floor. */
+/** `aggregate: sub-cent price, chain not recorded · $0.0010` with its fee floor — #944's labelled form. */
 export function formatPriceWithSettlement(priceUsd: number): string {
-  return withSettlementCost(formatPrice(priceUsd), priceUsd);
+  return withSettlementCost(
+    formatPrice({ amountUsd: priceUsd, digits: 4, aggregate: "sub-cent price, chain not recorded" }),
+    priceUsd,
+  );
 }
 
 /** `$0.005 · settles for ...` from a numeric price, keeping the source's own decimal precision. */
