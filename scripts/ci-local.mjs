@@ -321,6 +321,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-median-population.mjs",
     /* #468: every domain we own must have an agent entry point, and the two brands must name each other. */
     "check-agent-entry.mjs",
+    /* #951: the four discovery files are declared on the MCP host and the paid host — four files × two surfaces, and
+       a missing one is a red assertion rather than a skip. Source only, no network; `--live` is the runtime half. */
+    "check-agent-discovery.mjs",
     /* The agent-facing endpoint lists and the OpenAPI document must be the same list. Sub-second, no network, and
        exactly the kind of hand-maintained surface that drifts while every local run is green. */
     "check-route-docs.mjs",
@@ -657,6 +660,8 @@ try {
   run("test scripts/challenge-reader", "node", ["--test", "scripts/challenge-reader.test.mjs"], worktree);
   // #666: saved PVP fixtures only — the parser must not need the portal to pass.
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
+  // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
+  run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
