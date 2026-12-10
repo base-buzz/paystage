@@ -160,7 +160,7 @@ jobs:
               case "$GITHUB_REF_NAME" in
                 *-canary*|*-r[0-9]*) CASE_FLAGS="--prerelease" ;;
               esac
-              gh release create "$GITHUB_REF_NAME" --title "PayStage ${GITHUB_REF_NAME}" --notes-file "$NOTES" --verify-tag $CASE_FLAGS
+              GH_TOKEN="${{ github.token }}" gh release create "$GITHUB_REF_NAME" --title "PayStage ${GITHUB_REF_NAME}" --notes-file "$NOTES" --verify-tag $CASE_FLAGS
             fi
             exit 0
           fi
