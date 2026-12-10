@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-10
+- **`v2026.12.10-preflight-0.6.2`** — the CWE-22 fix: `evaluate_mcp_payment` passed a caller `policy_path` to `loadPolicy()` with no
+  containment, and the catch-all returned the parser's message verbatim, which carries a preview of the file's leading bytes. The
+  tag is pushed but **the stable publish did not run**: the `publish` job stopped at the operator's legal checkpoint
+  (`docs/legal-gates.json`, `mode: block`, blockers #665/#666), and the `registry` job then failed on a `server.json` that expects an
+  npm version the gate had just blocked. npm `latest` is therefore still 0.6.1, `cadence` is red on exactly that drift, and the
+  advisory says "fixed in 0.6.2" with no artifact — which is the one thing this project does not ship. Reported by Tongzhao Liu,
+  credited in `packages/preflight/CHANGELOG.md`.
+
 ## 2026-12-01
 - **`v2026.12.01-registry-mcp-0.8.19`** — a registry *check*, not a release: tagged to run the MCP-registry job while `publish` was red. It reported
   `cannot publish duplicate version: io.github.base-buzz/x402-payment-safety@0.8.19 already exists`, which settled a false alarm — the official
