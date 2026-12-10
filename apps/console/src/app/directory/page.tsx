@@ -9,9 +9,10 @@ import {
   demandLabel,
   directoryView,
   formatBytes,
-  formatPrice,
   resourcePath,
 } from "@/lib/directory";
+import { formatPriceWithSettlement } from "@/lib/settlement-cost";
+import { SettlementCostSource } from "@/components/SettlementCostSource";
 
 /**
  * `/directory` — the public census of x402 merchants (#497).
@@ -122,7 +123,7 @@ export default function DirectoryPage() {
               </td>
               <td>{categoryLabel(DIRECTORY, row.category)}</td>
               <td>
-                {formatPrice(row.priceUsd)} <span className="lp-note">/ {row.priceUnit}</span>
+                {formatPriceWithSettlement(row.priceUsd)} <span className="lp-note">/ {row.priceUnit}</span>
               </td>
               <td>{row.method}</td>
               <td>{row.chain}</td>
@@ -148,6 +149,8 @@ export default function DirectoryPage() {
           ))}
         </tbody>
       </table>
+
+      <SettlementCostSource className="lp-note" />
 
       <p className="lp-note">
         Every row links to the live resource; a demand figure links to the x402scan recipient page it came from. The

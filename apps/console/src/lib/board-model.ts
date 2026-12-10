@@ -23,6 +23,7 @@ import {
   resourcePath,
   type DirectorySnapshot,
 } from "@/lib/directory";
+import { withSettlementCost } from "@/lib/settlement-cost";
 import { summariseOperators } from "./market-operators";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
@@ -425,10 +426,11 @@ function groupBySettlements(
   }));
 }
 
+/** A price band carries the settlement fee when its cheapest end is sub-cent (#945); the band itself is unchanged. */
 export function priceBand(seller: Seller): string {
   if (seller.prices.length === 0) return "not quoted";
-  if (seller.priceMin === seller.priceMax) return formatPrice(seller.priceMin);
-  return `${formatPrice(seller.priceMin)}–${formatPrice(seller.priceMax)}`;
+  if (seller.priceMin === seller.priceMax) return withSettlementCost(formatPrice(seller.priceMin), seller.priceMin);
+  return withSettlementCost(`${formatPrice(seller.priceMin)}–${formatPrice(seller.priceMax)}`, seller.priceMin);
 }
 
 function heatFor(hourly: number): BoardRow["heat"] {

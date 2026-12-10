@@ -18,6 +18,7 @@ import {
   type TickerLine,
 } from "@/lib/board-model";
 import { sellerPath } from "@/lib/board-site";
+import { SettlementCostSource } from "@/components/SettlementCostSource";
 
 /**
  * The board's rendering, over `readBoard()`.
@@ -349,6 +350,7 @@ export function BoardTable({ board }: { board: BoardView }) {
           </table>
         </div>
       )}
+      <SettlementCostSource className="board-note" />
     </section>
   );
 }

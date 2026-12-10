@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
-import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, priceLabel, underCentPercent, usdLabel } from "@/lib/provider-resources";
+import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, underCentPercent } from "@/lib/provider-resources";
+import { priceLabelWithSettlement, usdLabelWithSettlement } from "@/lib/settlement-cost";
+import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices } from "@/lib/page-path-liveness";
 import { PROVIDER_PATHS, challengePriceRows, challengePriceSentence, disagreementRows, hostsWithoutChallenge, providerPathsSentence } from "@/lib/provider-paths";
 import {
@@ -149,7 +151,7 @@ export default function PriceIndexPage() {
                       "not captured"
                     ) : (
                       <>
-                        {`$${capture.prices.p50Usd}`}
+                        {usdLabelWithSettlement(capture.prices.p50Usd)}
                         <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
                       </>
                     )}
@@ -159,7 +161,7 @@ export default function PriceIndexPage() {
                       "not captured"
                     ) : (
                       <>
-                        {`$${capture.prices.p90Usd}`}
+                        {usdLabelWithSettlement(capture.prices.p90Usd)}
                         <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
                       </>
                     )}
@@ -215,11 +217,11 @@ export default function PriceIndexPage() {
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           Across those {number(PROVIDER_RESOURCES.distribution.pricedSellers)} priced hosts the <strong>median cheapest call is{" "}
-          {usdLabel(PROVIDER_RESOURCES.distribution.p50Usd)}</strong>, p90 is <strong>{usdLabel(PROVIDER_RESOURCES.distribution.p90Usd)}</strong>,
+          {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p50Usd)}</strong>, p90 is <strong>{usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p90Usd)}</strong>,
           quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}, and{" "}
           <strong>{underCentPercent()}</strong> are under a cent ({number(PROVIDER_RESOURCES.distribution.underCent)} of{" "}
-          {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from {usdLabel(PROVIDER_RESOURCES.distribution.minUsd)} to{" "}
-          {usdLabel(PROVIDER_RESOURCES.distribution.maxUsd)}. The percentiles are
+          {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.minUsd)} to{" "}
+          {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.maxUsd)}. The percentiles are
           nearest-rank over quoted prices, so each is a price a seller actually asks, never an interpolation between two
           quotes. {number(PROVIDER_RESOURCES.population.unresolved)} providers could not be given a path — their detail
           answered a 404 or published no priced endpoint — and are counted in the record as unresolved rather than dropped.
@@ -242,7 +244,7 @@ export default function PriceIndexPage() {
               {linkedProviders().map((provider) => (
                 <tr key={provider.host} className="border-t border-ink/10">
                   <td className="py-2 pr-4">{provider.host}</td>
-                  <td className="py-2 pr-4 tabular-nums">{priceLabel(provider)}</td>
+                  <td className="py-2 pr-4 tabular-nums">{priceLabelWithSettlement(provider)}</td>
                   <td className="py-2 pr-4 break-all">
                     <a className="text-deep hover:underline" href={provider.url} rel="noopener noreferrer">
                       {provider.path}
@@ -265,6 +267,7 @@ export default function PriceIndexPage() {
           {PROVIDER_VERIFICATION.checked} sampled paths were re-fetched and quoted the recorded amount; that check is separate
           from CI because the endpoints belong to other people.
         </p>
+        <SettlementCostSource className="mt-2 text-xs leading-relaxed text-ink/50" />
       </section>
 
       <TailPopulationsPanel />

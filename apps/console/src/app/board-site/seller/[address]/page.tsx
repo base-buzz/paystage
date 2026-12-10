@@ -17,6 +17,8 @@ import {
   type Seller,
 } from "@/lib/board-model";
 import { DIRECTORY, formatPrice, resourcePath } from "@/lib/directory";
+import { formatPriceWithSettlement } from "@/lib/settlement-cost";
+import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { boardUrl, sellerPath } from "@/lib/board-site";
 
 export const dynamic = "force-dynamic";
@@ -201,7 +203,7 @@ export default async function SellerPage({ params }: PageProps) {
               {routes.map((row) => (
                 <li key={row.resource}>
                   <code>{resourcePath(row.resource)}</code>
-                  <span className="bs-route-price">{formatPrice(row.priceUsd)}</span>
+                  <span className="bs-route-price">{formatPriceWithSettlement(row.priceUsd)}</span>
                   <span>{row.lastVerifiedOn}</span>
                 </li>
               ))}
@@ -209,6 +211,7 @@ export default async function SellerPage({ params }: PageProps) {
           ) : (
             <p className="bs-prose">No probed route for this address.</p>
           )}
+          <SettlementCostSource className="bs-prose" />
         </section>
       </div>
 
