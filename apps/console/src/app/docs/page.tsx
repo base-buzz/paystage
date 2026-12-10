@@ -154,7 +154,7 @@ npx -y -p @paystage/mcp paystage-verify receipt.json --key key.json
         <p className="mt-3 text-sm leading-relaxed text-ink/80">
           A 402 challenge is a base64-encoded JSON object in the{" "}
           <code className="text-xs">PAYMENT-REQUIRED</code> header, and it is not small. Measured across{" "}
-          <strong>96 live x402 sellers</strong> on 2026-11-27: the smallest was <strong>1,216 bytes</strong>, the median{" "}
+          <strong>96 live x402 seller endpoints</strong> (one priced resource per host in the checked-sellers sample) on 2026-11-27: the smallest was <strong>1,216 bytes</strong>, the median{" "}
           <strong>3,142 bytes</strong>, and the largest <strong>10,164 bytes</strong>. A 4 KB logging or header buffer truncates more
           than a third of that market silently — the client sees a malformed challenge, not an error that names a size.
         </p>

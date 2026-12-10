@@ -83,9 +83,9 @@ export const LEDGER_SOURCE =
 export const STANDINGS_SOURCE =
   "Each row is one x402 seller, ordered by the USDC transfers (settlements) our events index joined to its payee in the last 7 days. A point total needs the season rule, and it is not shipped, so the column says unknown instead of a number.";
 
-/** The chain sidebar is a listing fact; name the snapshot and its date so the number has a provenance. */
+/** The chain sidebar is a listing fact; name the population, the snapshot and its date so the number has a provenance. */
 export const CHAINS_SOURCE =
-  `Sellers in the committed listings snapshot captured ${MARKET_SOURCE.capturedOn} that accept the network. It is a listing fact and it is never ranked.`;
+  `Host listings in the committed listings snapshot captured ${MARKET_SOURCE.capturedOn} that accept the network — not distinct payees. It is a listing fact and it is never ranked.`;
 
 /**
  * #654: the provenance vocabulary lives in `arena-provenance.ts` so a client panel can format a rank without

@@ -394,7 +394,7 @@ export function ChainsPanel({ chains, now }: { chains: ChainRow[]; now: number }
     <section className="arena-panel" data-panel="chains" aria-label="Chains">
       <div className="arena-panel-head">
         <h2 className="arena-panel-title">Chains</h2>
-        <span className="arena-chip">sellers</span>
+        <span className="arena-chip">host listings</span>
       </div>
       <ol className="arena-chain-list">
         {chains.map((row) => (

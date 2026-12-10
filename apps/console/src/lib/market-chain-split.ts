@@ -182,6 +182,15 @@ export const CHAIN_SPLIT = SERIES_JSON as ChainSplitSeries;
 export const LATEST = CHAIN_SPLIT.latest;
 export const NOT_MEASURED = "not measured";
 
+/**
+ * #962: the population and date label for the JSON's `split.sellersTotal` count.
+ *
+ * The count is the week's top 50 **host listings** by observatory income; it is not a distinct-payee count, and the
+ * capture date is the week's own `capture.used.at`. The API route attaches these two fields beside the count.
+ */
+export const SELLER_COUNT_POPULATION =
+  "the week's top 50 host listings by observatory income, one row per host listing (not distinct payees)";
+
 /** Human labels for the chains a figure can name. An unknown id is printed as itself, never guessed. */
 const CHAIN_LABELS: Record<string, string> = {
   "eip155:1": "Ethereum",

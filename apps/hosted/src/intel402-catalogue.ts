@@ -58,6 +58,18 @@ export const SNAPSHOT = directory as unknown as {
   rows: DirectoryRow[];
 };
 
+/**
+ * #962: every published seller count states its population and its capture date.
+ *
+ * The category count is one per **host listing** (a seller host with at least one resource in the snapshot), not
+ * one per distinct payee; the capture date is the snapshot's own `verifiedOn`, never the request time.
+ */
+export const SELLER_COUNT_POPULATION =
+  "distinct host listings (seller hosts) with at least one resource in the checked-sellers snapshot";
+export const SELLER_COUNT_CAPTURE_DATE = SNAPSHOT.verifiedOn;
+/** The category-less seller answer has no category count; the 1 beside it is the host this answer describes. */
+export const SINGLE_SELLER_POPULATION = "the one checked-seller host named in this answer";
+
 export interface Seller {
   host: string;
   /** Distinct resources the snapshot holds for this host. */
