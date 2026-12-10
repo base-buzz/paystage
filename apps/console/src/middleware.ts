@@ -75,7 +75,11 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * Admin serves the operator surfaces, not the market: Sift, the SIWE endpoints, and every dev surface — which are already gated by
  * the same session and allowlist, so "the backlog on the admin name" needs no second gate, only this rule saying it is allowed there.
  */
-const ADMIN_ALLOWED_PREFIXES = ["/sift", "/api/siwe"];
+/**
+ * `/console` is in the list because it is the sign-in page the 401 tells the operator to open: without it, the admin host answers 401 with
+ * "sign in at /console" and then 404s that exact path (2026-12-10). Its nested pages are still dev surfaces and still gated.
+ */
+const ADMIN_ALLOWED_PREFIXES = ["/sift", "/api/siwe", "/console"];
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
 
 function acceptsMarkdown(request: NextRequest): boolean {
