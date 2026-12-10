@@ -1,0 +1,249 @@
+{
+  "schema": "listing-health/1",
+  "audit": {
+    "source": "docs/state/listing-audit-2026-12-10.md",
+    "commit": "065b430",
+    "readOn": "2026-12-10",
+    "package": "@paystage/mcp",
+    "version": "0.8.19",
+    "toolCount": 10,
+    "verdicts": {
+      "mcp.so": "mismatch",
+      "mcp.directory": "absent"
+    },
+    "note": "The only committed field-by-field listing read is #953's audit. Every status on this page comes from it; every other row is `not read` because no committed read exists. The read date is the audit's own date, never the date this page was built."
+  },
+  "inventory": {
+    "source": "ops/docs/state/distribution.json (read-only; the authoritative list of surfaces we claim)",
+    "readOn": "2026-12-10",
+    "updatedAt": "2026-11-29T06:20:00Z",
+    "note": "Committed snapshot of the inventory's `surfaces[].name` keys, read on 2026-12-10. The inventory's `state` values are recorded for comparison only: they are 2026-11-29 ops observations, not listing reads, and this page does not render them as statuses. mcp.directory is absent from the inventory, which is the gap this page reports.",
+    "surfaces": [
+      {
+        "name": "npm @paystage/mcp",
+        "url": "https://www.npmjs.com/package/@paystage/mcp",
+        "state": "live",
+        "observed": "2026-11-29"
+      },
+      {
+        "name": "MCP registry (remote entry)",
+        "url": "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz",
+        "state": "live",
+        "observed": "2026-11-29"
+      },
+      {
+        "name": "Glama",
+        "url": "https://glama.ai/mcp/servers/base-buzz/paystage",
+        "state": "live",
+        "observed": "2026-11-29"
+      },
+      {
+        "name": "GitHub README",
+        "url": "https://raw.githubusercontent.com/base-buzz/paystage/main/README.md",
+        "state": "live",
+        "observed": "2026-11-29"
+      },
+      {
+        "name": "mcp.so",
+        "url": "https://mcp.so/servers/paystage-6d8a8f",
+        "state": "stale",
+        "observed": "2026-11-29"
+      },
+      {
+        "name": "LobeHub MCP directory",
+        "url": "https://lobehub.com/mcp/paystage",
+        "state": "stale",
+        "observed": "2026-11-29"
+      },
+      {
+        "name": "x402scan",
+        "url": "https://www.x402scan.com/server/71d358eb-0ef8-4d6d-8356-91c5bc237fb0",
+        "state": "stale",
+        "observed": "2026-11-29"
+      },
+      {
+        "name": "PulseMCP",
+        "url": "https://pulsemcp.com/servers?q=paystage",
+        "state": "absent",
+        "observed": "2026-11-29"
+      },
+      {
+        "name": "awesome-mcp-servers",
+        "url": "https://github.com/punkpeye/awesome-mcp-servers",
+        "state": "update-requested",
+        "observed": "2026-11-29"
+      },
+      {
+        "name": "Vercel AI SDK tools registry",
+        "url": "https://github.com/vercel/ai/blob/main/content/tools-registry/registry.ts",
+        "state": "update-requested",
+        "observed": "2026-11-29"
+      },
+      {
+        "name": "elizaOS plugins (npm keyword)",
+        "url": "https://www.npmjs.com/search?q=elizaos-plugin",
+        "state": "blocked",
+        "observed": "2026-11-29"
+      }
+    ]
+  },
+  "surfaces": [
+    {
+      "surface": "npm @paystage/mcp",
+      "url": "https://www.npmjs.com/package/@paystage/mcp",
+      "status": "not read",
+      "lastVerified": "2026-12-10",
+      "read": false,
+      "inInventory": true,
+      "evidence": "Outside the 2026-12-10 audit's two-listing scope; the inventory's 2026-11-29 line says `live`, but that is an ops observation, not a committed listing read.",
+      "notReadReason": "no committed read against the package; #953 audited only mcp.so and mcp.directory"
+    },
+    {
+      "surface": "MCP registry (remote entry)",
+      "url": "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz",
+      "status": "not read",
+      "lastVerified": "2026-12-10",
+      "read": false,
+      "inInventory": true,
+      "evidence": "Outside the 2026-12-10 audit's two-listing scope; the inventory's 2026-11-29 line says `live`, but that is an ops observation, not a committed listing read.",
+      "notReadReason": "no committed read against the package; #953 audited only mcp.so and mcp.directory"
+    },
+    {
+      "surface": "Glama",
+      "url": "https://glama.ai/mcp/servers/base-buzz/paystage",
+      "status": "not read",
+      "lastVerified": "2026-12-10",
+      "read": false,
+      "inInventory": true,
+      "evidence": "Outside the 2026-12-10 audit's two-listing scope; the inventory's 2026-11-29 line says `live`, but that is an ops observation, not a committed listing read.",
+      "notReadReason": "no committed read against the package; #953 audited only mcp.so and mcp.directory"
+    },
+    {
+      "surface": "GitHub README",
+      "url": "https://raw.githubusercontent.com/base-buzz/paystage/main/README.md",
+      "status": "not read",
+      "lastVerified": "2026-12-10",
+      "read": false,
+      "inInventory": true,
+      "evidence": "Outside the 2026-12-10 audit's two-listing scope; the inventory's 2026-11-29 line says `live`, but that is an ops observation, not a committed listing read.",
+      "notReadReason": "no committed read against the package; #953 audited only mcp.so and mcp.directory"
+    },
+    {
+      "surface": "mcp.so",
+      "url": "https://mcp.so/servers/paystage-6d8a8f",
+      "status": "mismatch",
+      "lastVerified": "2026-12-10",
+      "read": true,
+      "inInventory": true,
+      "evidence": "2026-12-10 audit: version `0.8.19` and the ten-tool count match, but the install args are `[\"-y\", \"@paystage/mcp\"]` where the package documents `[\"-y\", \"-p\", \"@paystage/mcp\", \"paystage-mcp\"]`."
+    },
+    {
+      "surface": "LobeHub MCP directory",
+      "url": "https://lobehub.com/mcp/paystage",
+      "status": "not read",
+      "lastVerified": "2026-12-10",
+      "read": false,
+      "inInventory": true,
+      "evidence": "Outside the 2026-12-10 audit's two-listing scope; the inventory's 2026-11-29 line says `stale`, but that is an ops observation, not a committed listing read.",
+      "notReadReason": "no committed read against the package; #953 audited only mcp.so and mcp.directory"
+    },
+    {
+      "surface": "x402scan",
+      "url": "https://www.x402scan.com/server/71d358eb-0ef8-4d6d-8356-91c5bc237fb0",
+      "status": "not read",
+      "lastVerified": "2026-12-10",
+      "read": false,
+      "inInventory": true,
+      "evidence": "Outside the 2026-12-10 audit's two-listing scope; the inventory's 2026-11-29 line says `stale`, but that is an ops observation, not a committed listing read.",
+      "notReadReason": "no committed read against the package; #953 audited only mcp.so and mcp.directory"
+    },
+    {
+      "surface": "PulseMCP",
+      "url": "https://pulsemcp.com/servers?q=paystage",
+      "status": "not read",
+      "lastVerified": "2026-12-10",
+      "read": false,
+      "inInventory": true,
+      "evidence": "Outside the 2026-12-10 audit's two-listing scope; the inventory's 2026-11-29 line says `absent`, but that is an ops observation, not a committed listing read, so `absent` would be a claim with no evidence here.",
+      "notReadReason": "the only evidence for absence is a 2026-11-29 ops line, not a committed read with a quoted 404/sitemap; `not read` is the honest default"
+    },
+    {
+      "surface": "awesome-mcp-servers",
+      "url": "https://github.com/punkpeye/awesome-mcp-servers",
+      "status": "not read",
+      "lastVerified": "2026-12-10",
+      "read": false,
+      "inInventory": true,
+      "evidence": "Outside the 2026-12-10 audit's two-listing scope; the inventory's 2026-11-29 line says `update-requested`, but PR state was not re-read on 2026-12-10.",
+      "notReadReason": "no committed read of the PR state on 2026-12-10; #953 audited only mcp.so and mcp.directory"
+    },
+    {
+      "surface": "Vercel AI SDK tools registry",
+      "url": "https://github.com/vercel/ai/blob/main/content/tools-registry/registry.ts",
+      "status": "not read",
+      "lastVerified": "2026-12-10",
+      "read": false,
+      "inInventory": true,
+      "evidence": "Outside the 2026-12-10 audit's two-listing scope; the inventory's 2026-11-29 line says `update-requested`, but PR state was not re-read on 2026-12-10.",
+      "notReadReason": "no committed read of the registry entry or its PR on 2026-12-10; #953 audited only mcp.so and mcp.directory"
+    },
+    {
+      "surface": "elizaOS plugins (npm keyword)",
+      "url": "https://www.npmjs.com/search?q=elizaos-plugin",
+      "status": "not read",
+      "lastVerified": "2026-12-10",
+      "read": false,
+      "inInventory": true,
+      "evidence": "Outside the 2026-12-10 audit's two-listing scope; the inventory's 2026-11-29 line says `blocked`, but that is a publication state, not a read made on 2026-12-10.",
+      "notReadReason": "no committed read on 2026-12-10; the inventory's blocked state is an ops line, not a listing read"
+    },
+    {
+      "surface": "mcp.directory",
+      "url": "https://mcp.directory/servers/paystage",
+      "status": "absent",
+      "lastVerified": "2026-12-10",
+      "read": true,
+      "inInventory": false,
+      "evidence": "2026-12-10 audit: `https://mcp.directory/servers/paystage` returned HTTP 404; the sitemap returned HTTP 200 with 13,327 `<loc>` entries and 0 containing `paystage`; all 50 browse pages were scanned with no PayStage result.",
+      "whyNotInInventory": "The distribution inventory (read 2026-12-10) lists 11 surfaces and none is mcp.directory. That missing entry is why no check noticed the 404; this page adds the row and flags the inventory gap instead of hiding it."
+    }
+  ],
+  "defects": [
+    {
+      "id": "mcp-so-args",
+      "surface": "mcp.so",
+      "kind": "mismatch",
+      "summary": "mcp.so publishes install args that omit `-p` and the explicit `paystage-mcp` bin.",
+      "listing": "[\"-y\", \"@paystage/mcp\"]",
+      "expected": "[\"-y\", \"-p\", \"@paystage/mcp\", \"paystage-mcp\"]",
+      "evidence": "2026-12-10 audit, quoted from the mcp.so page against `packages/mcp/README.md:70`. Version `0.8.19` and the ten-tool count match; only the args mismatch."
+    },
+    {
+      "id": "mcp-directory-absent",
+      "surface": "mcp.directory",
+      "kind": "absent",
+      "summary": "mcp.directory has no PayStage listing at all — a submission gap, not a stale field.",
+      "evidence": "2026-12-10 audit: the listing URL returned HTTP 404; the sitemap returned 13,327 `<loc>` entries with 0 containing `paystage`; all 50 browse pages were scanned and none listed us."
+    },
+    {
+      "id": "distribution-missing-mcp-directory",
+      "surface": "mcp.directory",
+      "kind": "inventory-gap",
+      "summary": "The distribution inventory has no mcp.directory surface, which is why no check noticed the absence.",
+      "evidence": "Confirmed 2026-12-10: `ops/docs/state/distribution.json` (updatedAt 2026-11-29T06:20:00Z) has 11 surface keys and mcp.directory is not one of them.",
+      "keys": [
+        "npm @paystage/mcp",
+        "MCP registry (remote entry)",
+        "Glama",
+        "GitHub README",
+        "mcp.so",
+        "LobeHub MCP directory",
+        "x402scan",
+        "PulseMCP",
+        "awesome-mcp-servers",
+        "Vercel AI SDK tools registry",
+        "elizaOS plugins (npm keyword)"
+      ]
+    }
+  ]
+}
