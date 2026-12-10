@@ -14,6 +14,8 @@ import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { COMMITTED_OBSERVATORY_COVERAGE, indexPathCoverage, sellerCoverage } from "@/lib/network-coverage";
+import { LICENCE_LABEL, licenceForHost, type Licence, type LicenceRecord } from "@/lib/market-licence";
+import { hostOf } from "@/lib/access-barriers";
 import { formatPrice } from "@/lib/price-label";
 
 /** `USDC on all networks · $24,831.12` — income as the observatory publishes it, with its own scope and source beside it. */
@@ -25,6 +27,49 @@ function money(value: number | null): string {
 function count(value: number | null): string {
   if (value === null) return "unknown";
   return value.toLocaleString("en-US");
+}
+
+/** One colour class per licence value; the word is the value, the class only reinforces it. */
+const LICENCE_CLASS: Record<Licence, string> = {
+  none: "board-licence-none",
+  registration: "board-licence-registration",
+  "paid plan": "board-licence-paid",
+  "contract only": "board-licence-contract",
+  "not resellable": "board-licence-resale",
+  "not read": "board-licence-unread",
+};
+
+/**
+ * #973 — the licence/approval cell on the market table, joined by **host**.
+ *
+ * The barrier rows are data sources (gleif.org, pacer.uscourts.gov, …); a market row is a seller host
+ * (ax1-new.vercel.app, …). A host that matches no barrier source is `not read`, which is a different
+ * fact from `none` and is printed as its own word. A matched host inherits the barrier/resale value and
+ * carries the cannot-serve marker in words when it is blocked.
+ */
+function LicenceCell({ licence }: { licence: LicenceRecord }) {
+  return (
+    <td
+      className={`board-licence-cell ${licence.blocked ? "board-licence-blocked" : ""}`}
+      data-licence-cell={licence.id}
+      data-licence={licence.value}
+      data-licence-blocked={licence.blocked ? "true" : "false"}
+    >
+      <span className={`board-licence-badge ${LICENCE_CLASS[licence.value]}`}>{LICENCE_LABEL[licence.value]}</span>
+      {licence.source ? (
+        <a className="board-licence-source" href={licence.source.url} target="_blank" rel="noreferrer noopener">
+          {hostOf(licence.source.url)} · {licence.source.readOn}
+        </a>
+      ) : (
+        <span className="board-licence-basis">no barrier row</span>
+      )}
+      {licence.marker ? (
+        <span className="board-cannot-serve" data-cannot-serve={licence.value}>
+          {licence.marker}
+        </span>
+      ) : null}
+    </td>
+  );
 }
 
 /**
@@ -116,6 +161,8 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
     order === "networks"
       ? [...market.rows].sort((a, b) => b.networks.length - a.networks.length || (b.settlements7d ?? 0) - (a.settlements7d ?? 0)).slice(0, 25)
       : market.rows.slice(0, 25);
+  const licenced = rows.map((row) => ({ row, licence: licenceForHost(row.host) }));
+  const notRead = licenced.filter((entry) => entry.licence.value === "not read").length;
   return (
     <section className="board-section" aria-labelledby="market-heading">
       <div className="board-section-head">
@@ -174,6 +221,9 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             <tr>
               <th scope="col">#</th>
               <th scope="col">Host listing</th>
+              <th scope="col" title="Joined by host to /access-barriers. none / registration / paid plan / contract only / not resellable / not read. A host with no barrier row is not read — never none.">
+                Licence / approval
+              </th>
               <th scope="col" title="The observatory's USDC transfers to payout addresses, all networks — multi-chain, with no per-chain split.">
                 Settlements 7d
               </th>
@@ -198,18 +248,32 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <MarketRowView key={row.host} row={row} now={market.now} />
+            {licenced.map(({ row, licence }) => (
+              <MarketRowView key={row.host} row={row} licence={licence} now={market.now} />
             ))}
           </tbody>
         </table>
       </div>
+      <p className="board-note" data-licence-gap>
+        <strong>Licence / approval is a host join.</strong> A seller host is matched to a data-source row on{" "}
+        <Link href="/access-barriers">/access-barriers</Link> by hostname.{" "}
+        {notRead > 0 ? (
+          <>
+            <strong>{notRead}</strong> of {licenced.length} {licenced.length === 1 ? "row has" : "rows have"} no barrier
+            row and {notRead === 1 ? "reads" : "read"} <strong>not read</strong> — that is a gap in our barrier coverage,
+            not a claim that the seller&apos;s data is open. <strong>not read</strong> is never rendered as{" "}
+            <strong>none</strong>.
+          </>
+        ) : (
+          <>Every row on this page matched a barrier row, so each value carries its source and read date.</>
+        )}
+      </p>
       <p className="board-note">{MARKET_NOTE}</p>
     </section>
   );
 }
 
-function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
+function MarketRowView({ row, now, licence }: { row: MarketRow; now: number; licence: LicenceRecord }) {
   return (
     <tr>
       <td className="board-rank">{row.rank}</td>
@@ -251,6 +315,7 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
         </span>
       </td>
+      <LicenceCell licence={licence} />
       <td className="board-num">{count(row.settlements7d)}</td>
       <td className="board-num">{count(row.payers7d)}</td>
       <td className="board-num">{money(row.income7dUsd)}</td>

@@ -3588,3 +3588,76 @@ html[data-theme="light"] .lp-aurora span,
   margin-top: 0.25rem;
   color: #93370d;
 }
+
+/* #973 — the licence/approval column on the barrier table. A value is text first; colour only
+   reinforces it. Blocked rows carry a second line of words, never a colour alone. */
+.lp-licence-badge {
+  display: inline-block;
+  border-radius: 9999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.lp-licence-none {
+  background: #ecfdf3;
+  color: #05603a;
+  border: 1px solid #abefc6;
+}
+.lp-licence-registration,
+.lp-licence-paid {
+  background: #fffaeb;
+  color: #93370d;
+  border: 1px solid #fedf89;
+}
+.lp-licence-contract,
+.lp-licence-resale {
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+.lp-licence-unread {
+  background: #f2f4f7;
+  color: #344054;
+  border: 1px solid #d0d5dd;
+}
+.lp-licence-cell {
+  min-width: 150px;
+  max-width: 230px;
+  vertical-align: top;
+}
+.lp-licence-source {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--lp-mint);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-word;
+}
+.lp-licence-quote {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 3px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: rgb(15 23 42 / 0.62);
+}
+.lp-licence-unread-basis {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: rgb(15 23 42 / 0.62);
+}
+.lp-licence-blocked {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #b42318;
+}

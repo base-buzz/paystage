@@ -1248,3 +1248,56 @@
   font-size: 12px;
   line-height: 1.55;
 }
+
+/* #973 — the licence/approval column on the market table. Joined by host to /access-barriers;
+   a host with no barrier row reads `not read`, never `none`. The badge is text first; the colour
+   only reinforces it, and a row we cannot serve also carries the marker in words. */
+.board-licence-cell {
+  min-width: 112px;
+  max-width: 168px;
+}
+.board-licence-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.board-licence-none {
+  color: #6ee7b7;
+}
+.board-licence-registration,
+.board-licence-paid {
+  color: #fcd34d;
+}
+.board-licence-contract,
+.board-licence-resale {
+  color: #fca5a5;
+}
+.board-licence-unread {
+  color: var(--lp-faint, #7c8496);
+}
+.board-licence-source {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--lp-mint, #6ee7b7);
+  word-break: break-word;
+}
+.board-licence-basis {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--lp-faint, #7c8496);
+  line-height: 1.35;
+}
+.board-cannot-serve {
+  display: block;
+  margin-top: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #fca5a5;
+}

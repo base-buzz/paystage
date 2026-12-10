@@ -14,6 +14,14 @@ import {
   readDates,
   type Barrier,
 } from "@/lib/access-barriers";
+import {
+  LICENCE_LABEL,
+  LICENCE_MEANING,
+  assertMarketLicences,
+  licenceCensus,
+  licenceRecords,
+  type Licence,
+} from "@/lib/market-licence";
 
 /**
  * `/access-barriers` — backlog #972.
@@ -37,6 +45,28 @@ export const metadata: Metadata = {
 
 // A build with a guessed barrier, an uncited cost or a `none` without its sentence does not render.
 assertAccessBarriers();
+
+/**
+ * #973 — the licence/approval column. It joins #972's barrier rows to the resale terms #965 already
+ * read; no second barrier source. A quoted resale prohibition is stricter than the access barrier, so
+ * it wins, and the two blocked values must carry their text marker. A `not read` is a row we have no
+ * barrier for, never a `none`.
+ */
+const licences = licenceRecords();
+assertMarketLicences(licences);
+const licenceById = new Map(licences.map((record) => [record.id, record]));
+const licenceCounts = licenceCensus(licences);
+const blockedRows = licences.filter((record) => record.blocked);
+const blockedMarkers = [...new Set(blockedRows.map((record) => record.marker))];
+
+const LICENCE_CLASS: Record<Licence, string> = {
+  none: "lp-licence-none",
+  registration: "lp-licence-registration",
+  "paid plan": "lp-licence-paid",
+  "contract only": "lp-licence-contract",
+  "not resellable": "lp-licence-resale",
+  "not read": "lp-licence-unread",
+};
 
 const BARRIER_CLASS: Record<Barrier, string> = {
   none: "lp-barrier-none",
@@ -69,10 +99,13 @@ export default function AccessBarriersPage() {
         read. {cited} quoted sentences are cited below; none of the numbers is inferred.
       </p>
       <p>
-        The barrier is a fact about <strong>consuming</strong> the data, not a licence to resell it. Two court-document
-        rows below can be bought and still not be resold — that finding is quoted on <Link href="/catalogue">/catalogue</Link>{" "}
-        and is not softened here. A page that let &ldquo;free to read&rdquo; imply &ldquo;free to resell&rdquo; would be
-        the failure this table is meant to prevent.
+        The barrier is a fact about <strong>consuming</strong> the data, not a licence to resell it. The{" "}
+        <strong>licence / approval</strong> column adds that second fact: a quoted resale prohibition replaces the
+        barrier with <strong>not resellable</strong>, a negotiated-only source reads <strong>contract only</strong>, and a
+        source with no barrier row reads <strong>not read</strong> — never <strong>none</strong>.{" "}
+        <strong>{blockedRows.length}</strong> of {licences.length} rows cannot be served as they stand, and each one
+        says so in words in the table: {blockedMarkers.join(" · ")}. A page that let
+        &ldquo;free to read&rdquo; imply &ldquo;free to resell&rdquo; would be the failure this table is meant to prevent.
       </p>
 
       <section aria-labelledby="census-heading">
@@ -105,6 +138,35 @@ export default function AccessBarriersPage() {
           </table>
         </div>
         <p className="lp-catalogue-basis">{BARRIER_NOTE}</p>
+        <h3 id="licence-census-heading">The licence census</h3>
+        <p>
+          Counted from the same {licences.length} rows, not typed. The six values are the complete set; a value nobody
+          uses prints a zero instead of disappearing. <strong>not resellable</strong> and <strong>contract only</strong>{" "}
+          are the two states that mean we cannot serve the row.
+        </p>
+        <div className="lp-compare-scroll">
+          <table className="lp-compare-table" aria-labelledby="licence-census-heading">
+            <caption>A row counts once, under the licence its own quoted source proves.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Licence / approval</th>
+                <th scope="col">Rows</th>
+                <th scope="col">What it means here</th>
+              </tr>
+            </thead>
+            <tbody>
+              {licenceCounts.map((entry) => (
+                <tr key={entry.value} data-licence-census={entry.value} data-licence-count={entry.rows}>
+                  <th scope="row">
+                    <span className={`lp-licence-badge ${LICENCE_CLASS[entry.value]}`}>{LICENCE_LABEL[entry.value]}</span>
+                  </th>
+                  <td>{entry.rows}</td>
+                  <td>{LICENCE_MEANING[entry.value]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p>
           <strong>How a cost is stated.</strong> Four shapes are kept apart, because they are not the same fact:{" "}
           <strong>{COST_LABEL.free}</strong> (no charge), <strong>{COST_LABEL["free-with-registration"]}</strong> (no
@@ -132,6 +194,9 @@ export default function AccessBarriersPage() {
                 <th scope="col">Vertical</th>
                 <th scope="col">Data source</th>
                 <th scope="col">Barrier</th>
+                <th scope="col" title="The fixed vocabulary: none / registration / paid plan / contract only / not resellable / not read. A value carries its source and read date.">
+                  Licence / approval
+                </th>
                 <th scope="col">Cost to hold</th>
                 <th scope="col">Source URL</th>
                 <th scope="col">Quoted sentence</th>
@@ -154,6 +219,44 @@ export default function AccessBarriersPage() {
                     <td>
                       <span className={`lp-barrier-badge ${BARRIER_CLASS[row.barrier]}`}>{row.barrier}</span>
                     </td>
+                    {(() => {
+                      const licence = licenceById.get(row.id);
+                      if (!licence) {
+                        return (
+                          <td className="lp-licence-cell" data-licence="not read" data-licence-blocked="false">
+                            <span className="lp-licence-badge lp-licence-unread">not read</span>
+                            <span className="lp-licence-unread-basis">no licence record for this source — not read</span>
+                          </td>
+                        );
+                      }
+                      return (
+                        <td
+                          className="lp-licence-cell"
+                          data-licence-cell={row.id}
+                          data-licence={licence.value}
+                          data-licence-blocked={licence.blocked ? "true" : "false"}
+                        >
+                          <span className={`lp-licence-badge ${LICENCE_CLASS[licence.value]}`}>{LICENCE_LABEL[licence.value]}</span>
+                          {licence.source ? (
+                            <>
+                              <a className="lp-licence-source" href={licence.source.url} target="_blank" rel="noreferrer noopener">
+                                {hostOf(licence.source.url)} · read {licence.source.readOn}
+                              </a>
+                              <span className="lp-licence-quote" title={licence.source.quote}>
+                                &ldquo;{licence.source.quote}&rdquo;
+                              </span>
+                            </>
+                          ) : (
+                            <span className="lp-licence-unread-basis">{licence.basis}</span>
+                          )}
+                          {licence.marker ? (
+                            <span className="lp-licence-blocked" data-cannot-serve={licence.value}>
+                              {licence.marker}
+                            </span>
+                          ) : null}
+                        </td>
+                      );
+                    })()}
                     <td>
                       <span className="lp-barrier-cost">{COST_LABEL[row.cost.kind]}</span>
                       <span className="lp-barrier-cost-text">{row.cost.text}</span>
@@ -229,6 +332,11 @@ export default function AccessBarriersPage() {
             <strong>No guessed barrier.</strong> A <code>none</code> is printed only beside a quoted sentence that says
             no approval is needed. The guard fails the build if that sentence is missing, so the page cannot show a
             vertical with no established access path as free.
+          </li>
+          <li>
+            <strong>No licence by look-alike.</strong> The licence column joins a barrier row to the resale term read
+            for that same source. A source with no barrier row is <code>not read</code>; a market host with no matching
+            barrier row is <code>not read</code> too. A missing row is never a <code>none</code>.
           </li>
           <li>
             <strong>No price from silence.</strong> A contract with no published price reads <code>unknown — not stated</code>.
