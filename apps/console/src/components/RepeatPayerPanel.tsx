@@ -12,6 +12,7 @@ import {
   type RepeatSellerRow,
 } from "@/lib/market-repeat-payers";
 import { formatCount, shortAddress } from "@/lib/market-payees";
+import { WalletCohortTable } from "@/components/WalletCohortTable";
 
 /**
  * #970 — per-seller repeat vs one-off paying wallets.
@@ -140,6 +141,9 @@ export function RepeatPayerPanel({
           </table>
         </div>
       )}
+
+      {/* #971: the same measured rows as a one-off / repeat / high-repeat cohort table with a totals row. */}
+      <WalletCohortTable rows={rows} scope={scope} />
 
       <div className="mt-5 rounded border border-amber-600/30 bg-amber-500/[0.06] p-4" data-repeat-not-measurable>
         <h3 className="text-sm font-bold text-ink">

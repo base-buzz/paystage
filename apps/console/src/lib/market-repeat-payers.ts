@@ -23,6 +23,10 @@
  *
  * No figure is typed in this module; the numbers are counted from the artefact at render time, and
  * `assertRepeatTraceable` refuses to let the component render a number that has no source.
+ *
+ * #971 extends the same classification with three cohorts — one-off (exactly 1 transfer), repeat (2+)
+ * and high-repeat (the stated `HIGH_REPEAT_MIN_TRANSFERS` subset of repeat) — and a totals row. It adds
+ * no new payer derivation: `highRepeatWallets` is counted from the same `payers` map in `classifySeller`.
  */
 
 import PAYER_JSON from "@/lib/market-payer-concentration.generated.json";
@@ -63,6 +67,26 @@ export const REPEAT_DEFINITION =
   "summed across the measured EVM chains). It is one-off when the wallet made exactly one transfer. " +
   "Wallets are counted, not buyers: a Transfer log shows who sent, never who was behind it.";
 
+/**
+ * #971 — the high-repeat threshold is a **stated number of transfers**, not an adjective.
+ *
+ * `repeat` is every wallet with two or more transfers; `high-repeat` is the subset of repeat at or above
+ * this threshold. The two are deliberately overlapping, not disjoint buckets: a high-repeat wallet is
+ * already counted in repeat. The column header names the number in words so no reader has to guess what
+ * "high" means, and the table prints the one-off / repeat-below-threshold / high-repeat partition beside it.
+ */
+export const HIGH_REPEAT_MIN_TRANSFERS = 10;
+
+/** The column header, with the threshold spelled out. `assertHighRepeatThresholdStated` refuses a bare label. */
+export const HIGH_REPEAT_COLUMN_LABEL = `high-repeat (${HIGH_REPEAT_MIN_TRANSFERS}+ transfers)`;
+
+/** The sentence printed beside the table, so the threshold is stated in prose as well as in the header. */
+export const HIGH_REPEAT_DEFINITION =
+  `A paying wallet is high-repeat when the same wallet address made ${HIGH_REPEAT_MIN_TRANSFERS} or more transfers ` +
+  "to that seller's committed payout address inside the six-hour capture window. High-repeat is a sub-cohort of " +
+  "repeat (2+): every high-repeat wallet already appears in the repeat column, so the columns are read as " +
+  `one-off, repeat, and "of those repeat wallets, ${HIGH_REPEAT_MIN_TRANSFERS}+ transfers".`;
+
 /** Why the payee market and the supply capture cannot answer the question yet. */
 export const NOT_MEASURABLE_REASON =
   "the committed captures record how many distinct payers a seller had, never which wallets they were. " +
@@ -88,6 +112,8 @@ export type RepeatSellerRow = {
   distinctPayers: number | null;
   repeatWallets: number | null;
   oneOffWallets: number | null;
+  /** The subset of `repeatWallets` with `transfers >= HIGH_REPEAT_MIN_TRANSFERS`; never a fourth bucket. */
+  highRepeatWallets: number | null;
   /** `repeatWallets / distinctPayers`; 0 is a real, sourced 0%, null is not measurable. */
   repeatWalletShare: number | null;
   transfers: number | null;
@@ -130,6 +156,7 @@ export function classifySeller(input: {
     distinctPayers: null,
     repeatWallets: null,
     oneOffWallets: null,
+    highRepeatWallets: null,
     repeatWalletShare: null,
     transfers: null,
     reason,
@@ -160,6 +187,7 @@ export function classifySeller(input: {
   const distinctPayers = counts.length;
   const repeatWallets = counts.filter((count) => count >= 2).length;
   const oneOffWallets = counts.filter((count) => count === 1).length;
+  const highRepeatWallets = counts.filter((count) => count >= HIGH_REPEAT_MIN_TRANSFERS).length;
   const transfers = counts.reduce((sum, count) => sum + count, 0);
   return {
     ...base,
@@ -167,6 +195,7 @@ export function classifySeller(input: {
     distinctPayers,
     repeatWallets,
     oneOffWallets,
+    highRepeatWallets,
     repeatWalletShare: repeatWallets / distinctPayers,
     transfers,
     source,
@@ -235,7 +264,14 @@ export function assertRepeatTraceable(rows: readonly RepeatSellerRow[]): void {
       if (row.source === null || !row.source.artefact || !row.source.captureDate || !row.source.windowLabel) {
         throw new Error(`repeat-payers: measured seller ${row.seller} rendered with no source or capture date`);
       }
-      const figures = [row.distinctPayers, row.repeatWallets, row.oneOffWallets, row.repeatWalletShare, row.transfers];
+      const figures = [
+        row.distinctPayers,
+        row.repeatWallets,
+        row.oneOffWallets,
+        row.highRepeatWallets,
+        row.repeatWalletShare,
+        row.transfers,
+      ];
       if (figures.some((value) => value === null || !Number.isFinite(value))) {
         throw new Error(`repeat-payers: measured seller ${row.seller} has a non-finite figure`);
       }
@@ -245,8 +281,16 @@ export function assertRepeatTraceable(rows: readonly RepeatSellerRow[]): void {
       if ((row.repeatWallets as number) < 0 || (row.oneOffWallets as number) < 0) {
         throw new Error(`repeat-payers: ${row.seller} has a negative wallet count`);
       }
+      if ((row.highRepeatWallets as number) < 0 || (row.highRepeatWallets as number) > (row.repeatWallets as number)) {
+        throw new Error(`repeat-payers: ${row.seller} high-repeat is not a subset of its repeat wallets`);
+      }
     } else {
-      if (row.repeatWalletShare !== null || row.repeatWallets !== null || row.oneOffWallets !== null) {
+      if (
+        row.repeatWalletShare !== null ||
+        row.repeatWallets !== null ||
+        row.oneOffWallets !== null ||
+        row.highRepeatWallets !== null
+      ) {
         throw new Error(`repeat-payers: not-measurable seller ${row.seller} carries a repeat figure`);
       }
       if (row.missingFields.length === 0) {
@@ -271,4 +315,127 @@ export function repeatSummary(rows: readonly RepeatSellerRow[]): string {
   const wallets = measured.reduce((sum, row) => sum + (row.distinctPayers as number), 0);
   const repeat = measured.reduce((sum, row) => sum + (row.repeatWallets as number), 0);
   return `${repeat.toLocaleString("en-US")} of ${wallets.toLocaleString("en-US")} paying wallets are repeat across ${measured.length} measured seller${measured.length === 1 ? "" : "s"}.`;
+}
+
+/* ---------------------------------------------------------------------------------------------------
+ * #971 — the wallet-cohort table (one-off / repeat / high-repeat) built on the #970 classification.
+ *
+ * The table is a view of the same rows, not a second derivation: one-off is `transfers === 1`, repeat is
+ * `transfers >= 2`, high-repeat is the `transfers >= HIGH_REPEAT_MIN_TRANSFERS` subset of repeat. The
+ * three rendered counts reconcile as one-off + repeat = measured paying wallets, and as the disjoint
+ * partition one-off + (repeat below the threshold) + high-repeat = measured paying wallets. Every count
+ * carries the population it is a count of and the capture date those bytes were read from.
+ * ------------------------------------------------------------------------------------------------- */
+
+/** Refuse a high-repeat column header that does not state the threshold as a number in words. */
+export function assertHighRepeatThresholdStated(label: string): void {
+  const stated = new RegExp(`high-repeat\\s*\\(\\s*${HIGH_REPEAT_MIN_TRANSFERS}\\+\\s+transfers?\\s*\\)`, "i");
+  if (!stated.test(label)) {
+    throw new Error(
+      `wallet-cohorts: the high-repeat column header must state the threshold in words ` +
+        `(expected "high-repeat (${HIGH_REPEAT_MIN_TRANSFERS}+ transfers)", got ${JSON.stringify(label)})`,
+    );
+  }
+}
+
+export type WalletCohortTotals = {
+  sellers: number;
+  /** Distinct paying wallets in the measured subset — the denominator every cohort count sits under. */
+  population: number;
+  oneOffWallets: number;
+  repeatWallets: number;
+  highRepeatWallets: number;
+  source: RepeatSource;
+};
+
+/** Repeat wallets below the high-repeat threshold (`2 .. HIGH_REPEAT_MIN_TRANSFERS - 1`). */
+export function repeatBelowHighWallets(row: Pick<RepeatSellerRow, "repeatWallets" | "highRepeatWallets">): number {
+  return (row.repeatWallets as number) - (row.highRepeatWallets as number);
+}
+
+function sumFigure(rows: readonly RepeatSellerRow[], pick: (row: RepeatSellerRow) => number | null): number {
+  return rows.reduce((sum, row) => sum + (pick(row) as number), 0);
+}
+
+/**
+ * The totals row. Blending rows from two captures would print one date over two sets of bytes, so the
+ * totals refuse a mixed source; the group guard below is the single place the arithmetic is checked.
+ */
+export function walletCohortTotals(rows: readonly RepeatSellerRow[]): WalletCohortTotals | null {
+  const measured = rows.filter((row) => row.status === "measured" && row.distinctPayers !== null);
+  if (measured.length === 0) return null;
+  const source = measured[0].source;
+  if (!source || !source.artefact || !source.captureDate) {
+    throw new Error("wallet-cohorts: measured seller rendered with no source or capture date");
+  }
+  for (const row of measured) {
+    if (!row.source || row.source.artefact !== source.artefact || row.source.captureDate !== source.captureDate) {
+      throw new Error(`wallet-cohorts: ${row.seller} has a different source or capture date from the totals row`);
+    }
+    if (row.highRepeatWallets === null || !Number.isFinite(row.highRepeatWallets)) {
+      throw new Error(`wallet-cohorts: ${row.seller} has no high-repeat count`);
+    }
+  }
+  const totals: WalletCohortTotals = {
+    sellers: measured.length,
+    population: sumFigure(measured, (row) => row.distinctPayers),
+    oneOffWallets: sumFigure(measured, (row) => row.oneOffWallets),
+    repeatWallets: sumFigure(measured, (row) => row.repeatWallets),
+    highRepeatWallets: sumFigure(measured, (row) => row.highRepeatWallets),
+    source,
+  };
+  assertCohortsReconcile(totals);
+  return totals;
+}
+
+/** Fail closed when the cohort counts do not reconcile to the measured paying-wallet total. */
+export function assertCohortsReconcile(totals: WalletCohortTotals): void {
+  if (totals.population <= 0) {
+    throw new Error("wallet-cohorts: the measured paying-wallet population must be positive");
+  }
+  if (totals.oneOffWallets + totals.repeatWallets !== totals.population) {
+    throw new Error(
+      `wallet-cohorts: one-off (${totals.oneOffWallets}) + repeat (${totals.repeatWallets}) does not equal ` +
+        `the measured paying-wallet population (${totals.population})`,
+    );
+  }
+  const belowHigh = totals.repeatWallets - totals.highRepeatWallets;
+  if (totals.oneOffWallets + belowHigh + totals.highRepeatWallets !== totals.population) {
+    throw new Error(
+      `wallet-cohorts: one-off (${totals.oneOffWallets}) + repeat below threshold (${belowHigh}) + ` +
+        `high-repeat (${totals.highRepeatWallets}) does not equal the measured paying-wallet population ` +
+        `(${totals.population})`,
+    );
+  }
+  if (totals.highRepeatWallets < 0 || totals.highRepeatWallets > totals.repeatWallets) {
+    throw new Error("wallet-cohorts: high-repeat is not a subset of repeat in the totals row");
+  }
+}
+
+/**
+ * The guard the cohort table calls before rendering.
+ *
+ * `assertRepeatTraceable` already proves each row's source, finite figures and one-off + repeat = distinct
+ * payers. This adds the cohort invariants: high-repeat is a finite subset of repeat, no not-measurable row
+ * carries a cohort number, the threshold is stated in the header, and the totals reconcile.
+ */
+export function assertWalletCohortTraceable(
+  rows: readonly RepeatSellerRow[],
+  columnLabel: string = HIGH_REPEAT_COLUMN_LABEL,
+): void {
+  assertHighRepeatThresholdStated(columnLabel);
+  assertRepeatTraceable(rows);
+  for (const row of rows) {
+    if (row.status !== "measured") continue;
+    if (row.source === null || !row.source.artefact || !row.source.captureDate) {
+      throw new Error(`wallet-cohorts: measured seller ${row.seller} rendered with no source or capture date`);
+    }
+    if (row.highRepeatWallets === null || !Number.isFinite(row.highRepeatWallets)) {
+      throw new Error(`wallet-cohorts: measured seller ${row.seller} has no high-repeat count`);
+    }
+    if (row.highRepeatWallets < 0 || row.highRepeatWallets > (row.repeatWallets as number)) {
+      throw new Error(`wallet-cohorts: ${row.seller} high-repeat is not a subset of its repeat wallets`);
+    }
+  }
+  walletCohortTotals(rows);
 }
