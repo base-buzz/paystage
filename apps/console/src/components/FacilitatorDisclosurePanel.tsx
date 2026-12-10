@@ -1,4 +1,12 @@
 import DISCLOSURE from "@/lib/facilitator-disclosure.json";
+import {
+  NO_OBSERVED_SETTLEMENT,
+  SETTLING_ADDRESS_KIND,
+  SETTLING_LABELS,
+  facilitatorSettlingRows,
+  observedDefinition,
+  type FacilitatorSettlingRow,
+} from "@/lib/facilitator-settling";
 
 /**
  * What each facilitator publishes about itself, blanks included (#584).
@@ -10,6 +18,8 @@ import DISCLOSURE from "@/lib/facilitator-disclosure.json";
 export function FacilitatorDisclosurePanel() {
   const rows = DISCLOSURE.rows;
   const published = rows.filter((row) => row.fee === "published").length;
+  /** The settling address and its label come from the shared module, never from this file (#961). */
+  const settling = new Map<string, FacilitatorSettlingRow>(facilitatorSettlingRows().map((row) => [row.facilitator, row]));
 
   return (
     <section style={{ marginTop: 26 }}>
@@ -29,6 +39,7 @@ export function FacilitatorDisclosurePanel() {
               <th style={{ padding: "6px 8px" }}>Latency</th>
               <th style={{ padding: "6px 8px" }}>Uptime / SLA</th>
               <th style={{ padding: "6px 8px" }}>Which verifier settled</th>
+              <th style={{ padding: "6px 8px" }}>Settling address</th>
             </tr>
           </thead>
           <tbody>
@@ -42,12 +53,29 @@ export function FacilitatorDisclosurePanel() {
                 <td style={{ padding: "6px 8px", opacity: 0.7 }}>{row.latency}</td>
                 <td style={{ padding: "6px 8px", opacity: 0.7 }}>{row.uptime}</td>
                 <td style={{ padding: "6px 8px", opacity: 0.7 }}>{row.verifier}</td>
+                <td style={{ padding: "6px 8px" }} data-facilitator={row.name} data-settling-label={settling.get(row.name)?.label}>
+                  {settling.get(row.name)?.label === SETTLING_LABELS.observed ? (
+                    settling.get(row.name)!.addresses.map((entry) => (
+                      <span key={entry.address} data-settling-address={entry.address} style={{ display: "block", fontSize: 12 }}>
+                        <code title={entry.address}>{entry.address.slice(0, 8)}…{entry.address.slice(-6)}</code>{" "}
+                        <strong>{SETTLING_LABELS.observed}</strong>
+                      </span>
+                    ))
+                  ) : (
+                    <span data-settling-none="true" style={{ opacity: 0.7, fontSize: 12 }}>
+                      {NO_OBSERVED_SETTLEMENT}
+                    </span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
+      <p style={{ margin: "10px 0 0", fontSize: 12.5, lineHeight: 1.6, opacity: 0.7 }} data-settling-definition>
+        <strong>Settling address.</strong> It is {SETTLING_ADDRESS_KIND}. {observedDefinition()}
+      </p>
       <p style={{ margin: "10px 0 0", fontSize: 12.5, lineHeight: 1.6, opacity: 0.7 }}>
         Read {DISCLOSURE.readOn}. Source: {DISCLOSURE.source}. Our own rows carry <code>accepts[].extra.verifier</code>, which names the facilitator that
         settled a payment — in this set, nothing else does.
