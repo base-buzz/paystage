@@ -441,6 +441,8 @@ const EXCLUDED: Record<string, string> = {
   "soak-mesh.ts": "mesh payment/ETH formatting in the soak visualisation, outside the market-count fixture",
   "supply-totals.ts": "re-exports the network-classification totals; the mainnet count is registered under network-classification.ts",
   "unclaimed-fanout.ts": "input constants for a cost estimate (states/portals), not a measured market count",
+  "payee-figures.ts": "publishes no count of its own: each figure is read from the capture named in its own source map (census.generated.json supply.payees — the same value registered as seller-count.distinct-payees — and market-payees.generated.json totals.payees) and carries that capture's population and date; this module is the label plus its provenance, and the captures are the counts",
+  "transfers-index.ts": "labels the observatory's transfers7d as a relative index with its unit and range; it formats a label, not a count — the observed transfers are the observatory capture, and the index is what makes them non-comparable to a chain count",
   "board-model.ts": "labels the probed-host population the directory capture already registers under population.ts; the count re-derives from DIRECTORY.verifiedOn bytes rather than introducing a second source",
   "market-repeat-payers.ts": "a cohort split of the payer rows already covered by payee-transfers.wallets and market-payer-concentration (#720); it re-derives repeat vs one-off from the same committed bytes rather than introducing a new published count",
   "unclaimed-hit-rate.ts": "sample counts for a municipal-portal experiment, outside the market-count fixture",
