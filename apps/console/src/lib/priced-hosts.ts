@@ -22,6 +22,7 @@
 import generated from "@/lib/provider-visits.generated.json";
 import probeArtefact from "@/lib/not-live-probe.generated.json";
 import { sentencesOf } from "@/lib/observatory-copy";
+import { formatPrice } from "@/lib/price-label";
 
 /** The exact three states. */
 export const VISIT_STATES = ["confirmed", "visited-unpriced", "never-visited"] as const;
@@ -91,6 +92,14 @@ export interface NotLiveProbe {
 }
 
 export const NOT_LIVE_PROBE = (probeArtefact as unknown as { probe: NotLiveProbe }).probe;
+
+/**
+ * A priced host's cheapest call, chain-first (#944). The visit record carries no chain or asset, so
+ * this is the explicit aggregate form — it says so instead of inventing a network.
+ */
+export function pricedHostPriceLabel(row: PricedHostRow): string {
+  return formatPrice({ amountText: row.priceText, aggregate: "cheapest advertised call, chain not recorded" });
+}
 
 /** Every priced host, cheapest call first. Nothing is filtered for its state or its price. */
 export function pricedHosts(rows: readonly PricedHostRow[] = PROVIDER_VISITS.providers): PricedHostRow[] {

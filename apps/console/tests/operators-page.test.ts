@@ -43,7 +43,7 @@ describe("hosted endpoint listings", () => {
 
   it("renders each row's real price and an honest unknown for a missing date", () => {
     const html = renderToStaticMarkup(createElement(OperatorsView, { rows: ROWS }));
-    expect(html).toContain("$0.01");
+    expect(html).toContain("USDC on Base · $0.01");
     expect(html).toContain("$2");
     expect(html).toContain("registration date unknown");
   });

@@ -13,6 +13,7 @@
  * `answered`, never the internal `live` state id.
  */
 import generated from "@/lib/page-path-liveness.generated.json";
+import { formatPrice } from "@/lib/price-label";
 
 export type PagePriceState = "live" | "stale-path" | "dead-host";
 
@@ -119,6 +120,18 @@ export function withheldPagePrices(record: PagePathLiveness = PAGE_PATH_LIVENESS
 }
 
 /** "72 of 80 page-derived prices answered; 4 stale paths and 4 dead hosts withheld." */
+/**
+ * The withheld page price, chain-first (#944). This record carries no chain or asset, so the label is
+ * the explicit aggregate form: it names what the figure is and says the chain is not recorded, rather
+ * than guessing a network.
+ */
+export function withheldPriceLabel(row: WithheldPagePrice): string {
+  return formatPrice({
+    amountText: row.priceText,
+    aggregate: `page price, chain not recorded (${row.stateLabel})`,
+  });
+}
+
 export function coverageSentence(record: PagePathLiveness = PAGE_PATH_LIVENESS): string {
   const { sampled, live, stalePath, deadHost } = record.population;
   return `${live} of ${sampled} page-derived prices answered; ${stalePath} stale path${stalePath === 1 ? "" : "s"} and ${deadHost} dead host${deadHost === 1 ? "" : "s"} withheld.`;

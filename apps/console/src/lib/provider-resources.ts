@@ -18,6 +18,7 @@
  */
 import generated from "@/lib/provider-resources.generated.json";
 import verification from "@/lib/provider-resources.verify.json";
+import { formatPrice, formatRecordedPrice } from "@/lib/price-label";
 
 export interface ProviderResourceRecord {
   host: string;
@@ -81,14 +82,33 @@ export interface ProviderVerification {
 export const PROVIDER_RESOURCES: ProviderResources = generated as ProviderResources;
 export const PROVIDER_VERIFICATION: ProviderVerification = verification as ProviderVerification;
 
-/** A distribution value as money, with `not recorded` for a missing one — never `$null`. */
+/**
+ * A distribution value as money, with `not recorded` for a missing one — never `$null`.
+ *
+ * The distribution pools quotes from every network in the record, so the label says that scope
+ * rather than picking one chain (#944).
+ */
 export function usdLabel(value: number | null | undefined): string {
-  return value === null || value === undefined ? "not recorded" : `$${value}`;
+  return value === null || value === undefined
+    ? "not recorded"
+    : formatPrice({ amountText: String(value), aggregate: "advertised quote, all networks" });
 }
 
-/** `$0.001` — the recorded decimal string, never reformatted into a rounded display price. */
-export function priceLabel(record: Pick<ProviderResourceRecord, "priceUsdText">): string {
-  return record.priceUsdText;
+/**
+ * The recorded decimal string, never reformatted into a rounded display price (#944).
+ *
+ * Chain scope comes from the record's own `networks`: one chain is named, several are counted, and a
+ * record with none is an explicit aggregate rather than a guessed network.
+ */
+export function priceLabel(record: Pick<ProviderResourceRecord, "priceUsdText" | "networks">): string {
+  const networks = record.networks ?? [];
+  const labels =
+    networks.length === 1
+      ? { asset: "USD quote", chain: networks[0] }
+      : networks.length > 1
+        ? { asset: "USD quote", chain: `${networks.length} networks` }
+        : { aggregate: "advertised quote, chain not recorded" };
+  return formatRecordedPrice(record.priceUsdText, labels);
 }
 
 const byTransfers = (a: ProviderResourceRecord, b: ProviderResourceRecord) =>

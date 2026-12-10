@@ -176,7 +176,7 @@ describe("labels and formatting", () => {
     expect(formatSharePercent(0)).toBe("0%");
     expect(formatSharePercent(0.00167)).toBe("0.167%");
     expect(formatSharePercent(7.2e-8)).toBe("0.0000072%");
-    expect(formatUsd(1.177269)).toBe("$1.18");
+    expect(formatUsd(1.177269)).toBe("USDC on Base · $1.18");
     expect(formatCount(11994)).toBe("11,994");
   });
 });

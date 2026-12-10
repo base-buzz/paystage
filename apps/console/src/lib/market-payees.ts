@@ -20,6 +20,7 @@
  *     income number appears and never lets a reader add the hosts together.
  */
 import generated from "@/lib/market-payees.generated.json";
+import { formatPrice } from "@/lib/price-label";
 
 /** One row of the published income ranking (#813). */
 export interface PayeeIncomeRankRow {
@@ -118,14 +119,17 @@ export interface PayeeMarketRecord {
 export const PAYEE_MARKET = generated as unknown as PayeeMarketRecord;
 
 const count = new Intl.NumberFormat("en-US");
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
-
 export function formatCount(value: number): string {
   return count.format(value);
 }
 
+/**
+ * Income in dollars, chain-first (#944). The measure is USDC transfers to seller payout addresses
+ * across every network the capture covers, so the label names that scope — never a single chain and
+ * never a bare `$`.
+ */
 export function formatUsd(value: number): string {
-  return usd.format(value);
+  return formatPrice({ amountUsd: value, digits: 2, minDigits: 0, group: true, asset: "USDC", chain: "all networks" });
 }
 
 export function formatShare(value: number): string {

@@ -18,6 +18,7 @@
  * decoded transfers into the accumulator; the page and the tests read the committed JSON.
  */
 import type { DecodedTransfer, Watchlist } from "./settlements-feed";
+import { formatPrice } from "@/lib/price-label";
 
 export const X402_SHARE_SCHEMA = "paystage-x402-share/v1";
 
@@ -263,8 +264,9 @@ export function formatSharePercent(share: number): string {
   return `${trimPercent(percent.toFixed(decimals))}%`;
 }
 
+/** USDC on Base — the measure is Base USDC Transfer logs, so the label names that scope before the figure (#944). */
 export function formatUsd(value: number): string {
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return formatPrice({ amountUsd: value, digits: 2, group: true, asset: "USDC", chain: "Base" });
 }
 
 export function formatCount(value: number): string {

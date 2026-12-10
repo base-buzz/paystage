@@ -15,6 +15,7 @@
  * thousands, chosen deterministically from the provider record, so the same command re-reads the same rows.
  */
 import generated from "@/lib/provider-paths.generated.json";
+import { formatPrice, formatRecordedPrice } from "@/lib/price-label";
 
 export type PathState = "live" | "stale-path" | "dead-host" | "unprobed";
 
@@ -173,6 +174,8 @@ export interface ChallengePriceRow {
   path: string;
   /** The figure: decoded from the 402, never from the page. */
   challengePriceText: string;
+  /** The recorded network list for the path, as the capture wrote it (`Base`, `Polygon, Base`, …). */
+  networks: string | null;
   /** The aid: what the provider's page says beside it. */
   pagePriceText: string | null;
   readOn: string;
@@ -199,6 +202,7 @@ export function challengePriceRows(): ChallengePriceRow[] {
         url: path.url,
         path: path.path,
         challengePriceText: path.challengePriceText as string,
+        networks: path.networks,
         pagePriceText: path.pagePriceText,
         readOn: path.challengeReadOn ?? "",
         source: path.challengeSource,
@@ -207,6 +211,41 @@ export function challengePriceRows(): ChallengePriceRow[] {
         disagreementText: path.disagreementText,
       })),
   );
+}
+
+/**
+ * The chain scope a recorded `networks` string describes (#944). A dollar quote carries no asset in
+ * the capture, so the label is `USD quote`; the chain is the one the row recorded, a count when the
+ * path advertised several, and an explicit aggregate when the capture recorded none.
+ */
+function quoteLabels(networks: string | null): { asset: string; chain: string } | { aggregate: string } {
+  const chains = (networks ?? "")
+    .split(",")
+    .map((chain) => chain.trim())
+    .filter(Boolean);
+  if (chains.length === 1) return { asset: "USD quote", chain: chains[0] };
+  if (chains.length > 1) return { asset: "USD quote", chain: `${chains.length} chains` };
+  return { aggregate: "quoted price, chain not recorded" };
+}
+
+/** The 402 figure with its chain scope first — the only form the page may render as the price (#944). */
+export function challengePriceLabel(row: ChallengePriceRow): string {
+  return formatRecordedPrice(row.challengePriceText, quoteLabels(row.networks));
+}
+
+/** The page's figure as an aid, chain-first like the 402 figure it sits beside (#944). */
+export function pagePriceLabel(row: ChallengePriceRow): string | null {
+  return row.pagePriceText === null ? null : formatRecordedPrice(row.pagePriceText, quoteLabels(row.networks));
+}
+
+/**
+ * The disagreement sentence with the chain scope before its first dollar figure (#944). The digits
+ * are the recorded digits; the label is the scoped quote the two figures are being compared as.
+ */
+export function disagreementLabel(row: ChallengePriceRow): string {
+  const labels = quoteLabels(row.networks);
+  const prefix = "asset" in labels ? `${labels.asset} on ${labels.chain}` : `aggregate: ${labels.aggregate}`;
+  return `${prefix} · ${row.disagreementText ?? "page and 402 disagree"}`;
 }
 
 /** Paths where the page's figure differs from the 402 — each is flagged, never smoothed. */

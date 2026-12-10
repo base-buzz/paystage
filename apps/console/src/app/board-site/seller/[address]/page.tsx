@@ -64,7 +64,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 function evidenceFor(settlement: Settlement, seller: Seller | null): string {
   if (!seller) return "payee is not in our probe — counted, not attributed";
   return seller.prices.some((price) => Math.abs(price - settlement.amountUsd) < 1e-9)
-    ? `amount matches a quoted price (${formatPrice(settlement.amountUsd)})`
+    ? `amount matches a quoted price (${formatUsd(settlement.amountUsd)})`
     : "amount matches no quoted price — counted, not attributed";
 }
 
@@ -201,7 +201,7 @@ export default async function SellerPage({ params }: PageProps) {
               {routes.map((row) => (
                 <li key={row.resource}>
                   <code>{resourcePath(row.resource)}</code>
-                  <span className="bs-route-price">{formatPrice(row.priceUsd)}</span>
+                  <span className="bs-route-price">{formatPrice(row.priceUsd, row.chain)}</span>
                   <span>{row.lastVerifiedOn}</span>
                 </li>
               ))}
