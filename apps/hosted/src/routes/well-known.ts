@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import SELLER_DOCUMENT_JSON from "../generated/x402-sellers.generated.json";
 
 /**
  * `/.well-known/x402` — the compatibility discovery document.
@@ -26,6 +27,24 @@ const RESOURCES = [
   `${BASE}/v1/intel402/cost`,
 ];
 
+/**
+ * #956: the seller list is generated from two committed artefacts, never typed here.
+ *
+ * `scripts/gen-x402-sellers.mjs` joins `provider-resources.generated.json` (name, host, quoted price,
+ * networks) with `market-chain-split-addresses.json` (chain, asset, payTo) and reads the published
+ * per-transfer ceiling from `market-observatory.generated.json`. `scripts/check-x402-sellers.mjs`
+ * re-derives it and fails on drift; the generated document keeps its own `schema` key out of the
+ * top-level x402 document so existing consumers keep reading the same shape.
+ */
+const { schema: SELLERS_SCHEMA, ...SELLERS } = SELLER_DOCUMENT_JSON as unknown as {
+  schema: string;
+  generatedAt: string;
+  cap: { usd: number };
+  count: number;
+  sellers: Array<{ name: string; host: string; priceUsd: number; chain: string; asset: string; capUsd: number }>;
+  [key: string]: unknown;
+};
+
 wellKnownRoutes.get("/.well-known/x402", (c) => {
   // The ownership proof is the receiving address, so an indexer can tie the resource list to an
   // on-chain identity rather than to whoever typed the URL.
@@ -39,6 +58,8 @@ wellKnownRoutes.get("/.well-known/x402", (c) => {
       instructions:
         "Each resource answers an x402 v2 challenge in the Payment-Required header. " +
         `${BASE}/mcp is Streamable HTTP and exposes nine read-only tools.`,
+      sellersSchema: SELLERS_SCHEMA,
+      ...SELLERS,
     },
     200,
     { "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" },
