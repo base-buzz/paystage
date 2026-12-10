@@ -5,6 +5,9 @@ import { consumeIntel402FreeCall, secondsUntilFreeTierReset } from "../free-tier
 import { decodeSettlement } from "../settlement.js";
 import { recordEvent, sourceFromHeaders } from "../telemetry.js";
 import {
+  SELLER_COUNT_CAPTURE_DATE,
+  SELLER_COUNT_POPULATION,
+  SINGLE_SELLER_POPULATION,
   SNAPSHOT,
   categorySlugs,
   findCategory,
@@ -134,8 +137,19 @@ function sellerAnswer(seller: Seller) {
     price_usd: { min: seller.minPriceUsd, unit: "per call" },
     ...(seller.demand ? { settlement_7d: { income_usd: seller.demand.valueUsd } } : {}),
     category: category
-      ? { slug: category.slug, sellers: category.sellers, price_p50_usd: category.priceP50Usd }
-      : { slug, sellers: 1 },
+      ? {
+          slug: category.slug,
+          sellers: category.sellers,
+          countPopulation: SELLER_COUNT_POPULATION,
+          captureDate: SELLER_COUNT_CAPTURE_DATE,
+          price_p50_usd: category.priceP50Usd,
+        }
+      : {
+          slug,
+          sellers: 1,
+          countPopulation: SINGLE_SELLER_POPULATION,
+          captureDate: SELLER_COUNT_CAPTURE_DATE,
+        },
     notes,
   };
 }
@@ -158,6 +172,8 @@ function categoryAnswer(category: CategoryStats) {
   }
   return {
     sellers: category.sellers,
+    countPopulation: SELLER_COUNT_POPULATION,
+    captureDate: SELLER_COUNT_CAPTURE_DATE,
     price_p50_usd: category.priceP50Usd,
     price_p90_usd: category.priceP90Usd,
     top_sellers: ranked.map((seller) => ({

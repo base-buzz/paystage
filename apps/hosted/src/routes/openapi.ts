@@ -614,10 +614,12 @@ const INTEL402_SELLER_BODY = {
         },
         category: {
           type: "object",
-          required: ["slug", "sellers", "price_p50_usd"],
+          required: ["slug", "sellers", "countPopulation", "captureDate", "price_p50_usd"],
           properties: {
             slug: { type: "string" },
-            sellers: { type: "integer" },
+            sellers: { type: "integer", description: "Distinct host listings in this category; never a distinct-payee count. Population and date are the two fields beside it." },
+            countPopulation: { type: "string", description: "Which population `sellers` counts (#962)." },
+            captureDate: { type: "string", description: "The checked-sellers snapshot date the count was captured on (#962)." },
             price_p50_usd: { type: "number" },
           },
         },
@@ -637,9 +639,11 @@ const INTEL402_CATEGORY_BODY = {
     question: { type: "string", description: "Echoed: `what does this category cost`." },
     answer: {
       type: "object",
-      required: ["sellers", "price_p50_usd", "price_p90_usd", "top_sellers", "notes"],
+      required: ["sellers", "countPopulation", "captureDate", "price_p50_usd", "price_p90_usd", "top_sellers", "notes"],
       properties: {
-        sellers: { type: "integer" },
+        sellers: { type: "integer", description: "Distinct host listings in this category; never a distinct-payee count." },
+        countPopulation: { type: "string", description: "Which population `sellers` counts (#962)." },
+        captureDate: { type: "string", description: "The checked-sellers snapshot date the count was captured on (#962)." },
         price_p50_usd: { type: "number" },
         price_p90_usd: { type: "number" },
         top_sellers: {

@@ -1,5 +1,10 @@
 import { PROVIDER_PATHS } from "@/lib/provider-paths";
-import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION } from "@/lib/provider-resources";
+import {
+  PRICED_PROVIDER_CAPTURE_DATE,
+  PRICED_PROVIDER_POPULATION,
+  PROVIDER_RESOURCES,
+  PROVIDER_VERIFICATION,
+} from "@/lib/provider-resources";
 
 /**
  * The whole provider record, with its provenance in the headers (#774).
@@ -20,7 +25,22 @@ export function GET(): Response {
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
     });
   }
-  return new Response(JSON.stringify({ ...PROVIDER_RESOURCES, verification: PROVIDER_VERIFICATION, pathProbe: PROVIDER_PATHS }, null, 2), {
+  /**
+   * #962: `distribution.pricedSellers` is a count with a population and a capture date. The two fields sit
+   * beside the count in the same object so a consumer cannot read the number without them; the source
+   * object keeps the list capture and detail read dates as before.
+   */
+  const body = {
+    ...PROVIDER_RESOURCES,
+    distribution: {
+      ...PROVIDER_RESOURCES.distribution,
+      countPopulation: PRICED_PROVIDER_POPULATION,
+      captureDate: PRICED_PROVIDER_CAPTURE_DATE,
+    },
+    verification: PROVIDER_VERIFICATION,
+    pathProbe: PROVIDER_PATHS,
+  };
+  return new Response(JSON.stringify(body, null, 2), {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "public, max-age=3600",

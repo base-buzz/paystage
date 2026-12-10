@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { readBoard, unavailableReason } from "@/lib/board";
-import { INDEX_UNAVAILABLE_BODY, formatAgo, formatUtc } from "@/lib/board-model";
+import { INDEX_UNAVAILABLE_BODY, formatAgo, formatUtc, probePopulationSentence } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 
 export const dynamic = "force-dynamic";
@@ -69,7 +69,7 @@ export default async function StatusPage() {
           <dt>Probe snapshot</dt>
           <dd>
             {read.ok
-              ? `${read.board.coverage.probedSellers} sellers with a Base payee, verified ${read.board.coverage.probeDate ?? "undated"}`
+              ? probePopulationSentence(read.board.coverage.probedSellers, read.board.coverage.probeDate)
               : "unavailable"}
           </dd>
         </div>

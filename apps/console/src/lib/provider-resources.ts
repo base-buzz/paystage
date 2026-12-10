@@ -86,6 +86,14 @@ export function usdLabel(value: number | null | undefined): string {
   return value === null || value === undefined ? "not recorded" : `$${value}`;
 }
 
+/**
+ * #962: `distribution.pricedSellers` counts priced **providers (host listings)**, not distinct payees, and the
+ * distribution's date is the per-provider detail read, not the provider list's capture date. The JSON endpoint
+ * publishes both beside the count so a consumer cannot read the number without them.
+ */
+export const PRICED_PROVIDER_POPULATION = "priced providers (host listings) with at least one priced endpoint";
+export const PRICED_PROVIDER_CAPTURE_DATE = PROVIDER_RESOURCES.source.detailReadOn;
+
 /** `$0.001` — the recorded decimal string, never reformatted into a rounded display price. */
 export function priceLabel(record: Pick<ProviderResourceRecord, "priceUsdText">): string {
   return record.priceUsdText;

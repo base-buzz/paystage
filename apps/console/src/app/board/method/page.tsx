@@ -10,6 +10,7 @@ import {
   STATUS,
   formatAgo,
   formatUtc,
+  probePopulationSentence,
 } from "@/lib/board-model";
 
 /**
@@ -192,7 +193,7 @@ export default async function BoardMethodPage() {
             <div>
               <dt>Probe snapshot</dt>
               <dd>
-                {read.board.coverage.probedSellers} sellers with a Base payee, verified {read.board.coverage.probeDate ?? "undated"};{" "}
+                {probePopulationSentence(read.board.coverage.probedSellers, read.board.coverage.probeDate)};{" "}
                 {read.board.coverage.excluded.length} hosts excluded because their listed payee is not a Base address
               </dd>
             </div>

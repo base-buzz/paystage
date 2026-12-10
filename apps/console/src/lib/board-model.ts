@@ -1010,6 +1010,28 @@ export function probeTabLabel(probedSellers: number): string {
   return `Probed sample · ${probedSellers} hosts`;
 }
 
+/**
+ * The population the probe's host count is over (#962).
+ *
+ * `probedSellers` is a name from before #962, but the unit was never a distinct payee: the probe calls host
+ * listings. Every published count built on it says "host listings" so a reader cannot read it as the market's
+ * distinct-payee seller count.
+ */
+export const PROBE_POPULATION = "probed host listings with a Base payee";
+
+/** The probe's snapshot date, from the same committed directory as the count. */
+export const PROBE_SNAPSHOT_DATE = DIRECTORY.verifiedOn;
+
+/** `377 probed host listings with a Base payee` — the count with its unit, no date. */
+export function probePopulationLabel(count: number): string {
+  return `${count.toLocaleString("en-US")} ${PROBE_POPULATION}`;
+}
+
+/** `377 probed host listings with a Base payee, verified 2026-12-05` — a count a reader can check. */
+export function probePopulationSentence(count: number, date: string | null = PROBE_SNAPSHOT_DATE): string {
+  return `${probePopulationLabel(count)}, verified ${date ?? "undated"}`;
+}
+
 /* ---------- formatting: one place, so the page and its tests read the same sentence ---------- */
 
 const PAD = (value: number) => String(value).padStart(2, "0");

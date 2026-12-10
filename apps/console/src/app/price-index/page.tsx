@@ -120,7 +120,12 @@ export default function PriceIndexPage() {
             <thead>
               <tr className="text-left text-ink/50">
                 <th className="py-2 pr-4 font-normal">capture</th>
-                <th className="py-2 pr-4 font-normal">sellers</th>
+                <th
+                  className="py-2 pr-4 font-normal"
+                  title="The observatory's provider population in this capture — host listings, not distinct payees. The capture date is the row's own date."
+                >
+                  providers (host listings)
+                </th>
                 <th className="py-2 pr-4 font-normal">with a settlement</th>
                 <th className="py-2 pr-4 font-normal">attributed income</th>
                 <th className="py-2 pr-4 font-normal" title="median cheapest advertised call across the priced sellers, dated by the capture it was read in">
@@ -165,6 +170,11 @@ export default function PriceIndexPage() {
             </tbody>
           </table>
         </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50" data-series-count-population>
+          <strong>Each row is one dated observatory capture.</strong> Its provider count is a count of host listings —
+          each provider is one host in the observatory&apos;s capture — not a count of distinct payees, and the date in the
+          row is the date that capture was taken.
+        </p>
         <p className="mt-3 text-xs leading-relaxed text-ink/70" data-series-price-date>
           <strong>{seriesPriceDateSentence()}</strong>
         </p>
@@ -175,7 +185,7 @@ export default function PriceIndexPage() {
           <em>not captured</em> rather than showing a number it did not measure.
         </p>
         <p className="mt-2 text-xs leading-relaxed text-ink/50">
-          <strong>Population:</strong> the observatory&apos;s sellers, not our probe&apos;s. <strong>Income is 7-day</strong> USDC transfers to payout addresses, counted
+          <strong>Population:</strong> the observatory&apos;s providers (host listings), not our probe&apos;s distinct payees. <strong>Income is 7-day</strong> USDC transfers to payout addresses, counted
           where a single operator does not distort the total — the excluded host is shown as excluded, never silently dropped. It is not a count of calls and not a
           count of people.
         </p>
@@ -217,12 +227,12 @@ export default function PriceIndexPage() {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-2 text-left text-xs text-ink/50">
-              The twelve sellers with the most recorded 7-day transfers, from the same record. Every price links to the
+              The twelve host listings with the most recorded 7-day transfers, from the same record. Every price links to the
               resource path it quotes, and each was quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}.
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">seller</th>
+                <th className="py-2 pr-4 font-normal">host listing</th>
                 <th className="py-2 pr-4 font-normal">cheapest call</th>
                 <th className="py-2 pr-4 font-normal">priced resource</th>
                 <th className="py-2 font-normal">method</th>
