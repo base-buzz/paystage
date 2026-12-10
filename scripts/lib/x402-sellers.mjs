@@ -190,3 +190,34 @@ export function validateX402Sellers(document) {
   }
   return problems;
 }
+
+/**
+ * The N cheapest endpoints in a derived seller document (#958), ascending by quoted price with ties
+ * broken by host.
+ *
+ * **This is the selector**, not a second one: the input is the document `deriveX402Sellers` returns,
+ * so the price/chain/asset on every row came from the same intersection the discovery document uses.
+ * The tie-break is the recorded host's code-unit order (`<`/`>`, not `localeCompare`, whose collation
+ * depends on the runtime's ICU data), which makes the output stable across machines and Node versions.
+ *
+ * A document with fewer than `limit` sellers throws: a "three cheapest" list that renders two rows is
+ * not a shorter answer, it is a different claim.
+ */
+export function cheapestSellers(document, limit = 3) {
+  if (!document || !Array.isArray(document.sellers)) {
+    throw new Error("cheapestSellers: the document has no sellers[] array");
+  }
+  if (!Number.isInteger(limit) || limit <= 0) throw new Error(`cheapestSellers: limit must be a positive integer, got ${limit}`);
+  if (document.sellers.length < limit) {
+    throw new Error(`cheapestSellers: the document holds ${document.sellers.length} seller(s), fewer than the ${limit} requested`);
+  }
+  return [...document.sellers]
+    .sort((a, b) => {
+      if (a.priceUsd !== b.priceUsd) return a.priceUsd - b.priceUsd;
+      const left = String(a.host);
+      const right = String(b.host);
+      return left < right ? -1 : left > right ? 1 : 0;
+    })
+    .slice(0, limit)
+    .map((seller, index) => ({ rank: index + 1, ...seller }));
+}

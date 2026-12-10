@@ -274,6 +274,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        Static, no network. */
     "gen-x402-sellers.mjs --check",
     "check-x402-sellers.mjs",
+    /* #958: the price page's pass cap and three cheapest endpoints re-derive at build time. The checked
+       copy must stay in step with the demo pass archive and the two committed price artefacts. */
+    "gen-price-highlights.mjs --check",
     /* #684: every seller label must carry its own evidence URL, an error page is not evidence, and the
        committed JSON must reconcile with its own counts. Offline; fixtures in the guard. */
     "check-harvest-models.mjs",
@@ -672,6 +675,9 @@ try {
        artefacts, and the document must not render an empty list or a seller with no price/chain/asset. */
     "gen-x402-sellers.mjs --check",
     "check-x402-sellers.mjs",
+    /* #958: the price page's pass cap and three cheapest endpoints re-derive at build time. The checked
+       copy must stay in step with the demo pass archive and the two committed price artefacts. */
+    "gen-price-highlights.mjs --check",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */

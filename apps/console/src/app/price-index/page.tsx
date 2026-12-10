@@ -17,6 +17,13 @@ import {
 } from "@/lib/provider-paths";
 import { formatPrice } from "@/lib/price-label";
 import {
+  PRICE_HIGHLIGHT_RECORD,
+  cheapestLabel,
+  passCapCeilings,
+  sourceDate,
+  threeCheapest,
+} from "@/lib/price-highlights";
+import {
   ASSUMPTION_STATUS,
   OKLAHOMA_UNVERIFIED_ELSEWHERE,
   PILOT,
@@ -124,6 +131,85 @@ export default function PriceIndexPage() {
         </Link>{" "}
         — the undiscounted price each seller publishes in its own 402, parsed from real challenges and dated per row.
       </p>
+
+      {/*
+        #958: the two figures the row asks for, both derived at build time. The pass cap is the ceilings a Vouch
+        pass carries — a pass is a rendering of a signed mandate, so these are the mandate's `per_payment` and
+        `window_amount` — read from the committed demo pass archive. The three cheapest calls are the selector
+        behind `/.well-known/x402` (#956), sorted ascending with a host tie-break, and formatted by #944's
+        formatter so the chain and asset precede the `$`. Every figure names its source artefact and its date.
+      */}
+      <section className="mt-12" aria-labelledby="pass-and-cheapest">
+        <h2 id="pass-and-cheapest" className="text-xl font-bold tracking-tight text-ink">
+          The pass cap, and what the three cheapest calls cost
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          These two numbers answer different questions, and neither is typed on this page. <strong>The pass cap</strong> is what a Vouch pass
+          may spend: a pass is a rendering of a signed mandate, so its ceilings are the mandate&apos;s
+          per-payment and per-window limits. <strong>The three cheapest calls</strong> are what that cap buys from the open x402 market.
+        </p>
+
+        <div className="mt-6 rounded-lg border border-ink/10 p-4" data-pass-cap data-pass-cap-source={PRICE_HIGHLIGHT_RECORD.sources.passCap.file} data-pass-cap-date={PRICE_HIGHLIGHT_RECORD.sources.passCap.committedOn}>
+          <h3 className="text-base font-semibold text-ink">The pass cap</h3>
+          <p className="mt-1 text-sm leading-relaxed text-ink/70">
+            The ceilings on the committed demo Vouch pass <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">{PRICE_HIGHLIGHT_RECORD.passCap.pass.serial}</code>,
+            denominated in <strong>{PRICE_HIGHLIGHT_RECORD.passCap.unit}</strong> — the mandate&apos;s amounts are whole units of the payment asset. Read from{" "}
+            <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">{PRICE_HIGHLIGHT_RECORD.sources.passCap.file}</code> (the archive&apos;s own{" "}
+            <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">pass.json</code>, checked against its SHA-1 manifest), last changed{" "}
+            <strong>{sourceDate(PRICE_HIGHLIGHT_RECORD.sources.passCap.committedOn)}</strong>. The meaning of the fields is fixed in{" "}
+            <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">packages/mandate/src/types.ts</code>: <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">scope.per_payment</code> is the
+            ceiling for one payment, inclusive, and <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">scope.window_amount</code> is the ceiling for the sum of settled
+            payments inside the window. This is the committed demo pass, not a record read from the running mandate service: the repository carries no
+            snapshot of that store, so the page does not claim one. The store&apos;s own per-pass fields
+            (<code className="rounded bg-ink/5 px-1 py-0.5 text-xs">vouchguard_passes.max_per_call_usdc</code> and <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">max_per_day_usdc</code>) are what an
+            owner sets when issuing a pass; they are not reproduced here without a committed snapshot.
+          </p>
+          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+            {passCapCeilings().map((ceiling) => (
+              <div key={ceiling.id} className="rounded-md border border-ink/10 p-3" data-pass-cap-ceiling={ceiling.id}>
+                <dt className="text-xs font-medium uppercase tracking-wide text-ink/50">{ceiling.label}</dt>
+                <dd className="mt-1 text-lg font-semibold tabular-nums text-ink" data-pass-cap-amount={ceiling.amount}>
+                  {ceiling.amountText} {PRICE_HIGHLIGHT_RECORD.passCap.unit}
+                  {ceiling.window ? <span className="text-sm font-normal text-ink/60"> {ceiling.window}</span> : null}
+                </dd>
+                <dd className="mt-1 text-xs leading-relaxed text-ink/60">{ceiling.rule}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="mt-6 rounded-lg border border-ink/10 p-4" data-cheapest data-cheapest-price-date={PRICE_HIGHLIGHT_RECORD.sources.prices.detailReadOn ?? ""} data-cheapest-paypair-date={PRICE_HIGHLIGHT_RECORD.sources.payPairs.generatedAt ?? ""}>
+          <h3 className="text-base font-semibold text-ink">The three cheapest endpoints</h3>
+          <p className="mt-1 text-sm leading-relaxed text-ink/70">
+            Ascending by the price the seller quotes in its own 402, with ties broken by host so the order is deterministic. A row appears only
+            when both committed artefacts describe it: the quote from{" "}
+            <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">{PRICE_HIGHLIGHT_RECORD.sources.prices.file}</code> (price read{" "}
+            <strong>{sourceDate(PRICE_HIGHLIGHT_RECORD.sources.prices.detailReadOn)}</strong>), the chain and asset from{" "}
+            <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">{PRICE_HIGHLIGHT_RECORD.sources.payPairs.file}</code> (captured{" "}
+            <strong>{sourceDate(PRICE_HIGHLIGHT_RECORD.sources.payPairs.generatedAt)}</strong>). The same derivation produces the seller list at{" "}
+            <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">/.well-known/x402</code>; there is no second selector.
+          </p>
+          <ol className="mt-3 space-y-2 text-sm" data-cheapest-count={threeCheapest().length}>
+            {threeCheapest().map((endpoint) => (
+              <li key={endpoint.host} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-ink/10 pt-2" data-cheapest-host={endpoint.host}>
+                <span className="w-4 tabular-nums text-ink/40">{endpoint.rank}.</span>
+                <span className="font-medium break-all text-ink">{endpoint.host}</span>
+                <span className="tabular-nums text-ink" data-cheapest-price={cheapestLabel(endpoint)}>{cheapestLabel(endpoint)}</span>
+                <span className="text-xs text-ink/50">price read {sourceDate(endpoint.priceAsOf)}</span>
+                {endpoint.url ? (
+                  <a className="text-xs text-deep hover:underline" href={endpoint.url} rel="noopener noreferrer">
+                    {endpoint.method ?? "GET"} {endpoint.path ?? endpoint.url}
+                  </a>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-xs leading-relaxed text-ink/50">
+            These are three sellers&apos; cheapest priced endpoints, not the market&apos;s cheapest claim: the same population the price index counts is the one
+            selected here, and a seller absent from either artefact is excluded rather than given an inferred chain or asset.
+          </p>
+        </div>
+      </section>
 
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">The series</h2>

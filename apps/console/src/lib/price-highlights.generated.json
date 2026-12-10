@@ -1,0 +1,100 @@
+{
+  "schema": "paystage-price-highlights/v1",
+  "sources": {
+    "prices": {
+      "file": "apps/console/src/lib/provider-resources.generated.json",
+      "capturedOn": "2026-12-01",
+      "detailReadOn": "2026-12-04"
+    },
+    "payPairs": {
+      "file": "apps/console/src/lib/market-chain-split-addresses.json",
+      "generatedAt": "2026-12-05T02:16:01.989Z"
+    },
+    "passCap": {
+      "file": "apps/vouchguard/public/demo/vouch-demo.pkpass",
+      "committedOn": "2026-12-03"
+    }
+  },
+  "selection": "The three cheapest sellers in the derivation that /.well-known/x402 uses (#956), ascending by quoted price; a tie is broken by host in code-unit order so the list is deterministic. Each row's chain and asset come from the seller's own 402 pay pair, never from a second source.",
+  "passCap": {
+    "schema": "paystage-pass-cap/v1",
+    "unit": "USDC",
+    "caps": [
+      {
+        "id": "per-purchase",
+        "label": "PER PURCHASE",
+        "amount": "2.00",
+        "amountText": "$2.00",
+        "window": null,
+        "rule": "the ceiling for one payment, inclusive (mandate scope.per_payment)"
+      },
+      {
+        "id": "daily",
+        "label": "DAILY CAP",
+        "amount": "20.00",
+        "amountText": "$20.00",
+        "window": "per day",
+        "rule": "the ceiling for the sum of settled payments in the pass's window (mandate scope.window_amount)"
+      }
+    ],
+    "pass": {
+      "serial": "vch_DemoPass2026Vouch0000",
+      "description": "Vouch spending pass for Northwind Ltd",
+      "archive": "apps/vouchguard/public/demo/vouch-demo.pkpass",
+      "passJsonSha1": "f71da9973f06686b6ba79a815df72f813ea7c253",
+      "committedOn": "2026-12-03"
+    },
+    "sources": {
+      "meaning": "docs/specs/mandate.md — a pass is a rendering of a signed mandate; packages/mandate/src/types.ts defines per_payment and window_amount; packages/pass/src/face.ts copies both onto the face.",
+      "archive": "apps/vouchguard/public/demo/vouch-demo.pkpass",
+      "field": "generic.secondaryFields (PER PURCHASE, DAILY CAP), cross-checked against generic.primaryFields (UP TO)"
+    }
+  },
+  "cheapest": [
+    {
+      "rank": 1,
+      "host": "api.bitrefill.com",
+      "name": "Bitrefill",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+      "url": "https://api.bitrefill.com/x402/checkout/info",
+      "method": "GET",
+      "path": "/x402/checkout/info",
+      "priceAsOf": "2026-12-04",
+      "payPairAsOf": "2026-12-05T02:16:01.989Z"
+    },
+    {
+      "rank": 2,
+      "host": "api.chainmarket-api.workers.dev",
+      "name": "SiteCheck Crypto & Finance",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA",
+      "url": "https://api.chainmarket-api.workers.dev/api/crypto/swap-to-usdc",
+      "method": "GET",
+      "path": "/api/crypto/swap-to-usdc",
+      "priceAsOf": "2026-12-04",
+      "payPairAsOf": "2026-12-05T02:16:01.989Z"
+    },
+    {
+      "rank": 3,
+      "host": "api.vapinetwork.ai",
+      "name": "LI.FI via vAPI",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984",
+      "url": "https://api.vapinetwork.ai/shim/lifi/chains",
+      "method": "POST",
+      "path": "/shim/lifi/chains",
+      "priceAsOf": "2026-12-04",
+      "payPairAsOf": "2026-12-05T02:16:01.989Z"
+    }
+  ]
+}
