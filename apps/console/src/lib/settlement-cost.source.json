@@ -1,0 +1,18 @@
+{
+  "research": "docs/research/r24-the-30-percent-is-a-margin-not-a-tax.md",
+  "researchDate": "2026-12-07",
+  "sourceUrl": "https://facilitator.payai.network/pricing.md",
+  "rateSourceUrl": "https://facilitator.payai.network/pricing",
+  "readOn": "2026-12-07",
+  "readAt": "2026-12-07T11:10:39Z",
+  "chain": "Base",
+  "network": "eip155:8453",
+  "scheme": "exact",
+  "transferMethod": "eip3009",
+  "credits": 1.24,
+  "usdPerPayment": 0.00124,
+  "breakevenUsd": 0.0012,
+  "quote": "Each payment costs its network's rate in credits: the network's gas cost plus a margin, refreshed daily. Testnets are free.",
+  "rateLine": "Base (eip155:8453): exact/eip3009, 1.24 credits = $0.00124 per payment",
+  "breakevenLine": "The breakeven price is $0.0012 — the fee itself."
+}

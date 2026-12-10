@@ -3393,3 +3393,123 @@ html[data-theme="light"] .lp-aurora span,
   .lp-wide { padding-left: 12px; padding-right: 12px; }
   .table thead th:nth-child(4), .table tbody td:nth-child(4) { display: none; }
 }
+
+/* ---------- /compare/prices — per-call prices, one unit per column (#966) ---------- */
+
+.lp-price-table {
+  min-width: 900px;
+}
+
+.lp-price-table tbody th {
+  width: 26%;
+}
+
+.lp-price-table td {
+  width: 18.5%;
+}
+
+.lp-price-cell {
+  display: block;
+}
+
+.lp-price-number {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--lp-text);
+}
+
+.lp-price-ours .lp-price-number {
+  color: var(--lp-mint);
+}
+
+.lp-price-unit {
+  display: block;
+  margin-top: 3px;
+  color: var(--lp-faint);
+  font-size: 11px;
+}
+
+.lp-price-missing {
+  display: block;
+  color: var(--lp-faint);
+  font-size: 11.5px;
+  font-style: italic;
+}
+
+.lp-price-sources {
+  margin: 14px 0;
+  padding-left: 22px;
+}
+
+.lp-price-sources li {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--lp-faint);
+}
+
+.lp-price-sources li:target {
+  background: color-mix(in srgb, var(--lp-mint) 10%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--lp-mint) 35%, transparent);
+}
+
+.lp-price-sources code {
+  color: var(--lp-text);
+}
+
+.lp-price-sources a {
+  color: var(--lp-mint);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* #968 — the per-call catalogue's gap column. A status is a label, not a decoration:
+   covered reads green, an unquoted vendor or a blocked resale reads amber, no vendor reads red. */
+.lp-gap-badge {
+  display: inline-block;
+  border-radius: 9999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.lp-gap-covered {
+  background: #ecfdf3;
+  color: #05603a;
+  border: 1px solid #abefc6;
+}
+.lp-gap-unquoted,
+.lp-gap-blocked {
+  background: #fffaeb;
+  color: #93370d;
+  border: 1px solid #fedf89;
+}
+.lp-gap-missing {
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+.lp-catalogue-basis {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: rgb(15 23 42 / 0.62);
+}
+.lp-catalogue-vendors,
+.lp-catalogue-sources {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.lp-catalogue-unquoted {
+  color: #93370d;
+}
+.lp-catalogue-reason {
+  display: block;
+  margin-top: 0.25rem;
+  color: #93370d;
+}
