@@ -1,6 +1,6 @@
 {
   "schema": "profile-projects/1",
-  "generatedAt": "2026-12-05T03:11:03.796Z",
+  "generatedAt": "2026-12-09T23:43:31.470Z",
   "sourceHash": "ac76d249e9a6b148",
   "count": 7,
   "live": 5,
@@ -11,12 +11,9 @@
       "state": "live",
       "audience": "buyers and curious devs checking whether a seller is real",
       "oneSentence": "The number a stranger quotes about this market, with the method attached.",
-      "nextRow": {
-        "id": 632,
-        "title": "402board: live pipeline and per-event cards, so the board moves when reality moves"
-      },
+      "nextRow": null,
       "blocking": [],
-      "openRows": 1
+      "openRows": 0
     },
     {
       "domain": "intel402.xyz",
@@ -26,7 +23,7 @@
       "oneSentence": "One call answers \"is this seller real, and has anyone paid them\".",
       "nextRow": {
         "id": 696,
-        "title": "Deploy intel402 and fill `events.demand_host`, so the missing-API ranking can be ordered b"
+        "title": "Deploy intel402 and fill events.demandhost, so the missing-API ranking can be ordered by r"
       },
       "blocking": [],
       "openRows": 1
@@ -75,11 +72,11 @@
       "audience": "devs who own or can launch an endpoint",
       "oneSentence": "A dev opens it, sees a living thing, and tells their agent to compete — which generates real x402 traffic.",
       "nextRow": {
-        "id": 633,
-        "title": "402board: Season 1 — a 7-day seller race, prize is the featured slot, not cash"
+        "id": 734,
+        "title": "Stream Base into the arena so every number on it moves when it changes, and flashes becaus"
       },
       "blocking": [],
-      "openRows": 5
+      "openRows": 1
     },
     {
       "domain": "vouchguard.app",
