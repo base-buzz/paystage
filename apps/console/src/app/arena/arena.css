@@ -1286,3 +1286,200 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- #734: the live Base strip ----------
+ * The block height and the newest USDC settlements, polled from `/arena/stream`. The flash is 600 ms and fires only
+ * when a value changed (`.is-flash` is applied by the client's diff, never by an interval). The dot is static in the
+ * degraded state, so "live" is never a colour the page shows without a live read.
+ */
+.arena-livebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--arena-border);
+  background: var(--arena-panel);
+  font-size: 10px;
+  color: var(--arena-text-3);
+}
+
+.arena-livebar-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.arena-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--arena-text-muted);
+  flex: none;
+}
+
+.arena-live-dot.is-live {
+  background: var(--arena-accent);
+  box-shadow: 0 0 6px var(--arena-accent);
+}
+
+.arena-live-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--arena-text-2);
+}
+
+.arena-live-block {
+  font-family: ui-monospace, "SF Mono", "Geist Mono", Menlo, monospace;
+  color: var(--arena-accent);
+  padding: 1px 6px;
+  border: 1px solid var(--arena-border-strong);
+  border-radius: var(--arena-radius);
+}
+
+.arena-live-source {
+  margin-left: auto;
+  color: var(--arena-text-muted);
+}
+
+.arena-live-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.arena-live-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 80px auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--arena-radius);
+  background: var(--arena-row);
+}
+
+.arena-live-num {
+  font-family: ui-monospace, "SF Mono", "Geist Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--arena-text);
+}
+
+.arena-live-amount {
+  color: var(--arena-accent);
+}
+
+.arena-live-seller {
+  color: var(--arena-text-2);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arena-live-seller:hover {
+  color: var(--arena-accent);
+  text-decoration: underline;
+}
+
+.arena-live-unknown {
+  color: var(--arena-text-muted);
+  font-style: italic;
+}
+
+.arena-live-prov {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--arena-text-3);
+}
+
+.arena-live-prov-self-funded {
+  color: var(--arena-warning);
+}
+
+.arena-live-prov-unknown {
+  color: var(--arena-loss);
+}
+
+.arena-live-tx {
+  color: var(--arena-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.arena-live-tx:hover {
+  color: var(--arena-text-2);
+  text-decoration: underline;
+}
+
+.arena-live-empty,
+.arena-live-connecting {
+  margin: 0;
+  color: var(--arena-text-muted);
+}
+
+.arena-live-degraded {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--arena-border-strong);
+  border-left: 2px solid var(--arena-warning);
+  border-radius: var(--arena-radius);
+  background: var(--arena-nested);
+}
+
+.arena-live-degraded-line {
+  margin: 0;
+  color: var(--arena-warning);
+}
+
+.arena-live-degraded-numbers {
+  margin: 0;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--arena-text-3);
+}
+
+.arena-live-degraded-numbers b {
+  color: var(--arena-text);
+  font-family: ui-monospace, "SF Mono", "Geist Mono", Menlo, monospace;
+}
+
+/* 600 ms, once, and only on `.is-flash` — the client adds it for a changed value and removes it. */
+@keyframes arena-live-flash {
+  0% {
+    background-color: var(--arena-nested);
+    box-shadow: 0 0 0 1px var(--arena-accent) inset;
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 1px transparent inset;
+  }
+}
+
+.arena-live-row.is-flash,
+.arena-live-block.is-flash {
+  animation: arena-live-flash 600ms ease-out 1 both;
+}
+
+@media (max-width: 700px) {
+  .arena-live-row {
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+  }
+
+  .arena-live-tx {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-live-row.is-flash,
+  .arena-live-block.is-flash {
+    animation: none;
+  }
+}

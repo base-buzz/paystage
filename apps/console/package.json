@@ -10,6 +10,7 @@
     "preview:cf": "npx opennextjs-cloudflare build && npx wrangler deploy -c wrangler.preview.toml",
     "pages:dev": "npx wrangler pages dev",
     "test": "vitest run",
+    "measure:arena-frames": "node --no-warnings scripts/measure-arena-frames.mjs",
     "deploy:prod": "npx opennextjs-cloudflare build && npx wrangler deploy"
   },
   "dependencies": {
