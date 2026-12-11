@@ -164,3 +164,24 @@ jobs:
       - run: node scripts/check-client-env.mjs
       - run: node scripts/check-deps-budget.mjs
       - run: node scripts/check-pypi-package.mjs
+
+  # #985: the paid x402 path end to end, in-process, with a counting mock facilitator. This is a
+  # separate job because apps/hosted keeps its own lockfile, and the smoke needs both installs. It
+  # is offline: no real key, no funded wallet, no facilitator call. The guard test proves the stage
+  # count and order and that a deliberate facilitator failure exits non-zero naming the stage.
+  paid-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install workspace dependencies
+        run: npm ci --ignore-scripts
+      - name: Install hosted dependencies
+        working-directory: apps/hosted
+        run: npm ci --ignore-scripts --legacy-peer-deps
+      - name: Paid smoke (local, mocked facilitator)
+        run: node scripts/smoke-paid.mjs
+      - name: Paid smoke guard
+        run: node --test scripts/smoke-paid.test.mjs
