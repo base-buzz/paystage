@@ -152,16 +152,17 @@ export interface ProspectStats {
 }
 
 export async function prospectStats(): Promise<ProspectStats> {
-  const rows = await selectRows<{
+  interface StatRow {
     category: string;
     region: string | null;
     verdict: string | null;
     ease: string | null;
     domain_payers_7d: number | null;
     monetise_class: string | null;
-  }>("prospects", "select=category,region,verdict,ease,domain_payers_7d,monetise_class");
+  }
+  const rows = await selectRows<StatRow>("prospects", "select=category,region,verdict,ease,domain_payers_7d,monetise_class");
   if (!rows) return { total: 0, byCategory: [], byRegion: [], byVerdict: [], byEase: [], byMonetise: [], demandBuckets: [] };
-  const count = (key: (r: (typeof rows)[number]) => string) => {
+  const count = (key: (r: StatRow) => string) => {
     const m = new Map<string, number>();
     for (const r of rows) {
       const k = key(r);
