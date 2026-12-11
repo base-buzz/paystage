@@ -26,6 +26,8 @@ export interface ProspectRow {
   generated_on: string;
   verdict: string | null;
   verdict_note: string | null;
+  /** The detection evidence the list carries: how the source was found to have no API, and when. */
+  detection: Record<string, unknown> | null;
 }
 
 export const PROSPECT_SORTS = ["rank", "payers", "value", "name", "ease"] as const;
@@ -87,7 +89,7 @@ export async function queryProspects(input: ProspectQuery = {}): Promise<Prospec
 }
 
 const SELECT =
-  "host,rank,name,category,dataset,landing,ease,domain_payers_7d,upper_bound_usd_7d,hits_are_proxy,generated_on,verdict,verdict_note";
+  "host,rank,name,category,dataset,landing,ease,domain_payers_7d,upper_bound_usd_7d,hits_are_proxy,generated_on,verdict,verdict_note,detection";
 
 /** Count for "showing N of M" — one head request, no rows transferred. */
 export async function countProspects(input: ProspectQuery = {}): Promise<number> {

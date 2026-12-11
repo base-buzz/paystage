@@ -331,3 +331,231 @@ html[data-admin] {
 }
 
 
+
+/*
+ * Admin style tokens — the rules in `docs/standards/web-admin.md` §11, expressed once.
+ *
+ * Derived from what the pages were already doing by hand (13px table cells, 11px labels, 8px/10px cell padding) and from the 2025-26
+ * dashboard conventions: a 4px spacing grid, a five-step type scale, 40px table rows, borders at 8% rather than a hard line, and one accent
+ * used for state rather than decoration. A page that needs a size or a colour not listed here is asking for a token, not a literal.
+ */
+html[data-admin] {
+  --admin-fs-title: 22px;
+  --admin-fs-section: 15px;
+  --admin-fs-body: 14px;
+  --admin-fs-table: 13px;
+  --admin-fs-label: 11px;
+  --admin-lh-title: 1.25;
+  --admin-lh-body: 1.55;
+  --admin-track-label: 0.06em;
+  --admin-gap-1: 4px;
+  --admin-gap-2: 8px;
+  --admin-gap-3: 12px;
+  --admin-gap-4: 16px;
+  --admin-gap-6: 24px;
+  --admin-cell-y: 10px;
+  --admin-cell-x: 12px;
+  --admin-radius: 8px;
+  --admin-radius-sm: 6px;
+  --admin-ring: color-mix(in srgb, var(--accent) 55%, transparent);
+  --admin-hover: color-mix(in srgb, var(--text) 6%, transparent);
+  --admin-active: color-mix(in srgb, var(--accent) 14%, transparent);
+  --admin-duration: 120ms;
+}
+
+/* ── type: five steps, no others ─────────────────────────────────────────────────────────────────── */
+.admin-eyebrow,
+.admin-label {
+  font-size: var(--admin-fs-label);
+  font-weight: 600;
+  letter-spacing: var(--admin-track-label);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.admin-title {
+  font-size: var(--admin-fs-title);
+  line-height: var(--admin-lh-title);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--admin-gap-2);
+}
+
+.admin-lead {
+  font-size: var(--admin-fs-body);
+  line-height: var(--admin-lh-body);
+  margin: 0 0 var(--admin-gap-2);
+  max-width: 72ch;
+}
+
+.admin-meta {
+  font-size: var(--admin-fs-label);
+  line-height: 1.45;
+  color: var(--muted);
+  margin: 0 0 var(--admin-gap-1);
+}
+
+.admin-section {
+  font-size: var(--admin-fs-section);
+  font-weight: 600;
+  margin: var(--admin-gap-6) 0 var(--admin-gap-2);
+}
+
+/* ── surfaces ─────────────────────────────────────────────────────────────────────────────────────── */
+.admin-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--admin-radius);
+}
+
+.admin-toolbar {
+  display: flex;
+  gap: var(--admin-gap-2);
+  flex-wrap: wrap;
+  margin: 0 0 var(--admin-gap-3);
+}
+
+.admin-chips {
+  display: flex;
+  gap: var(--admin-gap-1);
+  flex-wrap: wrap;
+  margin: 0 0 var(--admin-gap-2);
+}
+
+.admin-card-pad {
+  padding: var(--admin-gap-4);
+}
+
+/* ── controls: one input, one button, one chip ───────────────────────────────────────────────────── */
+.admin-input,
+.admin-button {
+  font: inherit;
+  font-size: var(--admin-fs-table);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--admin-radius-sm);
+  padding: var(--admin-gap-2) var(--admin-gap-3);
+}
+
+.admin-button {
+  background: var(--panel-2);
+  cursor: pointer;
+  transition: background var(--admin-duration) ease;
+}
+
+.admin-button:hover {
+  background: var(--panel);
+}
+
+.admin-input::placeholder {
+  color: var(--muted);
+}
+
+.admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--admin-gap-1);
+  font-size: var(--admin-fs-label);
+  font-weight: 600;
+  letter-spacing: var(--admin-track-label);
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px var(--admin-gap-2);
+  text-decoration: none;
+  transition: border-color var(--admin-duration) ease, color var(--admin-duration) ease;
+}
+
+.admin-chip:hover {
+  border-color: var(--admin-ring);
+  color: var(--text);
+}
+
+.admin-chip[aria-pressed="true"] {
+  background: var(--admin-active);
+  border-color: var(--admin-ring);
+  color: var(--text);
+}
+
+/* ── the table: 40px rows, no column rules, hover at 6% ─────────────────────────────────────────── */
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--admin-fs-table);
+}
+
+.admin-table th {
+  text-align: left;
+  font-size: var(--admin-fs-label);
+  font-weight: 600;
+  letter-spacing: var(--admin-track-label);
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: var(--admin-gap-2) var(--admin-cell-x);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.admin-table th a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-table th a:hover {
+  color: var(--text);
+}
+
+.admin-table td {
+  padding: var(--admin-cell-y) var(--admin-cell-x);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  vertical-align: top;
+}
+
+.admin-table tbody tr {
+  transition: background var(--admin-duration) ease;
+}
+
+.admin-table tbody tr:hover {
+  background: var(--admin-hover);
+}
+
+.admin-cell-sub {
+  font-size: var(--admin-fs-label);
+  color: var(--muted);
+}
+
+/* ── focus: visible on every interactive thing, once ────────────────────────────────────────────── */
+html[data-admin] a:focus-visible,
+html[data-admin] button:focus-visible,
+html[data-admin] input:focus-visible,
+html[data-admin] select:focus-visible {
+  outline: 2px solid var(--admin-ring);
+  outline-offset: 2px;
+  border-radius: var(--admin-radius-sm);
+}
+
+/* ── definition lists: label column fixed, so two rows never misalign ──────────────────────────── */
+.admin-dl {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--admin-gap-2) var(--admin-gap-4);
+  font-size: var(--admin-fs-table);
+  margin: 0;
+}
+
+.admin-dl dt {
+  color: var(--muted);
+}
+
+.admin-dl dd {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-admin] * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
