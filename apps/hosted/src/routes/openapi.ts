@@ -733,7 +733,7 @@ const INTEL402_COST_BODY = {
 
 const GLEIF_ENTITY_BODY = {
   type: "object",
-  required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
+  required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt", "provenance"],
   properties: {
     query: { type: "string", description: "The name as sent, echoed." },
     lei: { type: "string", description: "20-character Legal Entity Identifier exactly as GLEIF publishes it." },
@@ -753,6 +753,25 @@ const GLEIF_ENTITY_BODY = {
     source: { type: "object", description: "Licence (CC0 1.0), licence/rate-limit sentences, URLs and read dates." },
     fetchedAt: { type: "string", description: "When this host read the record; cached answers can be up to 24h old." },
     cached: { type: "boolean" },
+    /**
+     * #964: the three-field provenance block, stated here so a buyer can check what the answer is
+     * derived from before paying. `readAt` is the resolution's read time, never the response time.
+     */
+    provenance: {
+      type: "object",
+      description:
+        "Where the record came from: the index URL, the Golden Copy version it was read from, and when. " +
+        "`readAt` is when this host read GLEIF (a cached answer keeps its original read time), not when the response was built.",
+      required: ["source", "version", "readAt"],
+      properties: {
+        source: { type: "string", description: "GLEIF index URL the record was read from." },
+        version: {
+          type: ["string", "null"],
+          description: "GLEIF's Golden Copy publish date for the index snapshot; null when GLEIF supplied none, never a composed string.",
+        },
+        readAt: { type: "string", format: "date-time", description: "ISO-8601 time this host read the record, from the resolution." },
+      },
+    },
     match: { type: "object", description: "Exact normalised legal-name match; never a fuzzy score." },
     limits: { type: "array", items: { type: "string" } },
     access: { type: "object", description: "Price paid, network, free-tier state." },

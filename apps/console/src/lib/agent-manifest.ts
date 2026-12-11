@@ -296,7 +296,7 @@ export const PAYSTAGE_MANIFEST = {
     // Routes that existed and were served but appeared in no agent-facing document (#140). An endpoint an agent cannot
     // find is an endpoint that does not exist for it.
     gleif_entity:
-      "GET /v1/gleif/entity?name=<legal name> — one GLEIF Global LEI Index record ($0.05 per resolved entity); 404 not_found, 409 ambiguous with candidates and 503 upstream_unavailable answer before payment",
+      "GET /v1/gleif/entity?name=<legal name> — one GLEIF Global LEI Index record ($0.05 per resolved entity) with a provenance block (source URL, Golden Copy version, read time); 404 not_found, 409 ambiguous with candidates and 503 upstream_unavailable answer before payment",
     openapi: "/openapi.json",
     health: "/health",
     status: "/v1/public/status",

@@ -17,6 +17,7 @@
 import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
 import { PROBLEMS } from "../problem.js";
+import type { ProvenanceBlock } from "../provenance.js";
 import {
   GLEIF_SOURCE,
   type GleifEntity,
@@ -50,6 +51,19 @@ function invalidName(reason: string, instance?: string) {
 }
 
 /**
+ * The three provenance fields for one resolution. A refusal has no dataset record to version, so
+ * `version` is `null` there rather than the read date or an invented string; the read date is
+ * always the resolution's `fetchedAt`, never the response clock.
+ */
+function provenanceOf(resolution: GleifResolution): ProvenanceBlock {
+  return {
+    source: GLEIF_SOURCE.url,
+    version: resolution.kind === "found" ? resolution.entity.goldenCopyPublishDate : null,
+    readAt: resolution.fetchedAt,
+  };
+}
+
+/**
  * Resolves the name once, before the payment middleware, and stores the answer on the context so
  * the handler cannot make a second upstream call (or a different one) after settlement.
  */
@@ -79,6 +93,7 @@ export function gleifResolveMiddleware(resolver: GleifResolver): MiddlewareHandl
       source: GLEIF_SOURCE,
       fetchedAt: resolution.fetchedAt,
       cached: resolution.cached,
+      provenance: provenanceOf(resolution),
     };
 
     switch (resolution.kind) {
@@ -140,6 +155,18 @@ export function createGleifRoutes(options: GleifRouteOptions) {
     const free = c.get("paystageFree") === true;
     const freeRemaining = c.get("paystageFreeRemaining");
 
+    /**
+     * The three provenance fields, all copied from the resolution this answer was built from:
+     * the index URL from the build-time `GLEIF_SOURCE`, the version from GLEIF's own Golden Copy
+     * publish date, and the read date from `fetchedAt` — when this host read the record, including
+     * when a cached answer was filled. `Date.now()` is deliberately not used: the response clock is
+     * not the read clock, and a cached record would be dated to a read that never happened.
+     *
+     * `version` stays `null` when GLEIF supplied no Golden Copy date rather than borrowing the read
+     * date or inventing a string; the response's `source` object still carries the licence text.
+     */
+    const provenance = provenanceOf(resolved);
+
     return c.json({
       query: resolved.query,
       lei: entity.lei,
@@ -154,6 +181,7 @@ export function createGleifRoutes(options: GleifRouteOptions) {
       source: GLEIF_SOURCE,
       fetchedAt: resolved.fetchedAt,
       cached: resolved.cached,
+      provenance,
       match: {
         method: "exact_normalised_legal_name",
         normalised_query: normaliseForResponse(resolved.query),

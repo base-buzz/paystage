@@ -184,7 +184,7 @@ const OUTPUT_SCHEMAS: Record<string, unknown> = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     title: "GLEIF legal-entity resolution",
     type: "object",
-    required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
+    required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt", "provenance"],
     properties: {
       query: { type: "string", description: "The name as sent, echoed." },
       lei: { type: "string", description: "20-character Legal Entity Identifier exactly as GLEIF publishes it." },
@@ -204,6 +204,18 @@ const OUTPUT_SCHEMAS: Record<string, unknown> = {
       goldenCopyPublishDate: { type: ["string", "null"], description: "GLEIF's Golden Copy publish date, not this call's date." },
       source: { type: "object", description: "Licence (CC0 1.0), licence sentence, rate-limit sentence and read dates, with URLs." },
       fetchedAt: { type: "string", description: "When this host read the record; a cached answer can be up to 24h old." },
+      provenance: {
+        type: "object",
+        description:
+          "The same facts as three checkable fields: the GLEIF index URL, GLEIF's Golden Copy publish date as the version, " +
+          "and when this host read the record. readAt is the resolution's read time, never the response's build time.",
+        required: ["source", "version", "readAt"],
+        properties: {
+          source: { type: "string", description: "GLEIF index URL the record was read from." },
+          version: { type: ["string", "null"], description: "GLEIF's Golden Copy publish date; null when GLEIF supplied none." },
+          readAt: { type: "string", format: "date-time", description: "ISO-8601 time this host read the record." },
+        },
+      },
       cached: { type: "boolean" },
       match: { type: "object", description: "How the record was matched: exact normalised legal name, never a fuzzy score." },
       limits: { type: "array", items: { type: "string" }, description: "What this answer does not claim." },

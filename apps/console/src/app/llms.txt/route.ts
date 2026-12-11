@@ -107,7 +107,8 @@ ${m.tools.length} for callers that want the whole gate.
   because intel402.xyz is a static Pages project. Input is the query string (\`?host=\`, \`?c=\`, \`?calls=\`).
 - **GLEIF entity resolver: \`https://api.paystage.xyz/v1/gleif/entity?name=<legal name>\`** — $0.05 per resolved
   entity: the LEI, legal name, jurisdiction, registration status and ultimate parent (or a named reason there is
-  none), from GLEIF's CC0 Global LEI Index. A name that resolves to no single entity answers \`404 not_found\`,
+  none), from GLEIF's CC0 Global LEI Index, plus a \`provenance\` block naming the index URL, the Golden Copy version
+  and the time it was read. A name that resolves to no single entity answers \`404 not_found\`,
   \`409 ambiguous\` with candidates, or \`503 upstream_unavailable\` before payment and costs nothing. Exact normalised
   legal-name match only; it is not a fuzzy score and not proof the entity exists or is solvent.
 - **Curated ChatGPT-facing subset: \`https://api.paystage.xyz/mcp/chatgpt\`** — the read-only payment tools only

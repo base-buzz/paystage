@@ -171,6 +171,44 @@ describe("GET /v1/gleif/entity", () => {
     expect(transport.calls).toHaveLength(2);
   });
 
+  it("carries a provenance block sourced from the resolution, never from the response clock", async () => {
+    const transport = fakeGleifFetch();
+    // A fixed read time: the resolver stamps `fetchedAt` from its own clock seam, so the assertion
+    // below proves the block copies that value rather than reading the clock while building the body.
+    const readAt = "2026-12-05T13:00:00.000Z";
+    const app = createApp(
+      { ...baseEnv },
+      {
+        protect: true,
+        facilitatorClient: mockFacilitatorClient(true) as never,
+        gleifFetch: transport.fetch as never,
+        gleifNow: () => Date.parse(readAt),
+      },
+    );
+    const path = "/v1/gleif/entity?name=GitHub%2C%20Inc.";
+    const header = await signedHeaderFor(app, path);
+    const before = Date.now();
+    const res = await app.request(path, { method: "GET", headers: { "payment-signature": header } });
+    expect(res.status).toBe(200);
+
+    const body = (await res.json()) as {
+      provenance?: { source?: unknown; version?: unknown; readAt?: unknown };
+    };
+    const provenance = body.provenance;
+    expect(provenance).toBeTruthy();
+    expect(typeof provenance?.source).toBe("string");
+    expect((provenance?.source as string).length).toBeGreaterThan(0);
+    // The source is a URL, and the version is GLEIF's own Golden Copy publish date from the fixture.
+    expect(provenance?.source).toMatch(/^https:\/\/api\.gleif\.org\//);
+    expect(provenance?.version).toBe("2026-12-05T00:00:00Z");
+    // The read date is the resolution's, not the response's.
+    expect(provenance?.readAt).toBe(readAt);
+    const parsed = Date.parse(provenance?.readAt as string);
+    expect(Number.isNaN(parsed)).toBe(false);
+    expect(parsed).toBeLessThanOrEqual(Date.now());
+    expect(parsed).toBeLessThanOrEqual(before);
+  });
+
   it("returns not_found with the query echoed, costs nothing and invents no LEI", async () => {
     const transport = fakeGleifFetch();
     const app = appWith(transport, false);
@@ -183,6 +221,11 @@ describe("GET /v1/gleif/entity", () => {
     expect(body.lei).toBeUndefined();
     expect(body.source).toBeTruthy();
     expect(body.is_retriable).toBe(false);
+    // A refusal still carries the block; its version is null because no dataset record was read.
+    const refused = body as unknown as { provenance?: { source?: unknown; version?: unknown; readAt?: unknown } };
+    expect(refused.provenance?.source).toBe("https://api.gleif.org/api/v1/lei-records");
+    expect(refused.provenance?.version).toBeNull();
+    expect(refused.provenance?.readAt).toBe(body.fetchedAt);
     // Only the search ran; the route never asks for a parent when there is no record.
     expect(transport.calls).toHaveLength(1);
   });

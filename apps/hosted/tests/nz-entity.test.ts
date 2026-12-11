@@ -103,6 +103,64 @@ describe("GET /v1/nz/entity challenge", () => {
     expect(accept?.payTo.toLowerCase()).toBe(FAKE_PAYTO.toLowerCase());
   });
 
+  it("extends the stored provenance with version and readAt, copied rather than clocked", async () => {
+    const app = createApp(baseEnv, {
+      facilitatorClient: mockFacilitatorClient(true) as never,
+      nzEntityStore: memoryStore(record),
+    });
+    const path = `/v1/nz/entity?id=${NZBN}`;
+    const header = await signedHeaderFor(app, path);
+    const before = Date.now();
+    const res = await app.request(path, { method: "GET", headers: { "payment-signature": header } });
+    expect(res.status).toBe(200);
+
+    const body = (await res.json()) as {
+      provenance?: {
+        source?: unknown;
+        version?: unknown;
+        readAt?: unknown;
+        observedAt?: unknown;
+        sourceUrl?: unknown;
+        sourceVersion?: unknown;
+      };
+    };
+    const provenance = body.provenance;
+    expect(provenance).toBeTruthy();
+    expect(provenance?.source).toBe("MBIE NZBN register");
+    // The version is the stored record's source version, and readAt is the stored ingest read time.
+    expect(provenance?.version).toBe("2026-11-30");
+    expect(provenance?.readAt).toBe(verifiedAt);
+    const parsed = Date.parse(provenance?.readAt as string);
+    expect(Number.isNaN(parsed)).toBe(false);
+    expect(parsed).toBeLessThanOrEqual(Date.now());
+    expect(parsed).toBeLessThanOrEqual(before);
+    // Extended, not replaced: the record's own provenance fields are still in the same object.
+    expect(provenance?.observedAt).toBe(verifiedAt);
+    expect(provenance?.sourceVersion).toBe("2026-11-30");
+    expect(String(provenance?.sourceUrl)).toContain("api.business.govt.nz");
+  });
+
+  it("leaves provenance.version null when the stored record supplied none, rather than inventing one", async () => {
+    // Same fixture, but no sourceVersion was supplied at ingestion and the payload's last-updated
+    // date is removed: the normaliser stores null and a named note. The response must carry that
+    // null, not the read date or a composed string.
+    const withoutVersion = { ...RAW };
+    delete withoutVersion.lastUpdatedDate;
+    const undated = normaliseEntity(withoutVersion, { verifiedAt });
+    expect(undated.provenance.sourceVersion).toBeNull();
+    const app = createApp(baseEnv, {
+      facilitatorClient: mockFacilitatorClient(true) as never,
+      nzEntityStore: memoryStore(undated),
+    });
+    const path = `/v1/nz/entity?id=${NZBN}`;
+    const header = await signedHeaderFor(app, path);
+    const res = await app.request(path, { method: "GET", headers: { "payment-signature": header } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { provenance?: { version?: unknown; readAt?: unknown } };
+    expect(body.provenance?.version).toBeNull();
+    expect(body.provenance?.readAt).toBe(verifiedAt);
+  });
+
   it("serves the stored record when paid, and never calls MBIE on the request path", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const client = mockFacilitatorClient(true);

@@ -25,11 +25,21 @@ A single resolved entity:
   "source": { "…": "licence, licence sentence, rate-limit sentence, URLs and readAt" },
   "fetchedAt": "2026-12-05T13:00:00.000Z",
   "cached": false,
+  "provenance": {
+    "source": "https://api.gleif.org/api/v1/lei-records",
+    "version": "2026-12-05T00:00:00Z",
+    "readAt": "2026-12-05T13:00:00.000Z"
+  },
   "match": { "method": "exact_normalised_legal_name" },
   "limits": ["…"],
   "access": { "paid": true, "price_atomic": "50000", "network": "eip155:8453" }
 }
 ```
+
+`provenance` is the three-field check: `source` is the GLEIF index URL, `version` is GLEIF's own
+Golden Copy publish date for the snapshot the record came from (`null` if GLEIF supplied none, never
+a composed string), and `readAt` is when this host read the record — the resolution's `fetchedAt`,
+which for a cached answer is the original read time, never the time the response was generated.
 
 `ultimateParent` is only ever a GLEIF record. When GLEIF records a reporting exception the field is
 `null`, `ultimateParentStatus` is `reporting_exception`, and the exception URL is returned —
@@ -39,7 +49,7 @@ a reporting exception is not the same as "no parent", and the response says whic
 
 | Case | HTTP | Body |
 |---|---|---|
-| Name not in the index | `404` | `error: "not_found"`, the query echoed, `source`, `fetchedAt` |
+| Name not in the index | `404` | `error: "not_found"`, the query echoed, `source`, `fetchedAt`, and `provenance` with `version: null` |
 | Search matched but no single legal name | `409` | `error: "ambiguous"`, up to 5 candidates, `candidate_count`, `more_candidates` |
 | GLEIF slow, 429, 5xx or unreachable | `503` | `error: "upstream_unavailable"`, `is_retriable: true`, `retry_after_seconds: 30` |
 | Missing or invalid `name` | `400` | `error: "gleif_name_required"` / `"gleif_invalid_name"` |

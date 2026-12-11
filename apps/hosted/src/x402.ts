@@ -210,7 +210,10 @@ const NZ_ENTITY_OUTPUT_SCHEMA = {
     filings: { type: ["array", "null"], items: { type: "object" } },
     insolvencyEvent: { type: ["object", "null"] },
     freshness: { type: "object" },
-    provenance: { type: "object" },
+    provenance: {
+      type: "object",
+      description: "Source, stored version and read date, copied from the stored record; no request-time clock.",
+    },
     licence: { type: "object" },
     notes: { type: "array", items: { type: "string" } },
     access: { type: "object" },
@@ -227,7 +230,7 @@ const NZ_ENTITY_OUTPUT_SCHEMA = {
 const GLEIF_ENTITY_OUTPUT_SCHEMA = {
   name: "gleif-entity",
   type: "object",
-  required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
+  required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt", "provenance"],
   properties: {
     lei: { type: "string" },
     legalName: { type: "string" },
@@ -239,6 +242,10 @@ const GLEIF_ENTITY_OUTPUT_SCHEMA = {
     goldenCopyPublishDate: { type: ["string", "null"] },
     source: { type: "object" },
     fetchedAt: { type: "string" },
+    provenance: {
+      type: "object",
+      description: "Index URL, Golden Copy version and the time this host read the record (not the response time).",
+    },
     cached: { type: "boolean" },
     match: { type: "object" },
     limits: { type: "array", items: { type: "string" } },

@@ -24,6 +24,12 @@ The check runs before the free tier and before the x402 payment middleware, so a
 deployment cannot take money for the record. This is backlog row #665, tag `resale`, in
 [`docs/legal-gates.json`](legal-gates.json), expressed in the route.
 
+The 200 body — served internally only — carries one `provenance` object:
+`source` (`MBIE NZBN register`), `version` (the stored `sourceVersion`, or `null` when MBIE supplied
+none and the record's `notes` say so) and `readAt` (the stored `observedAt`, the ingestion read
+time). The route copies both out of the stored record; it never reads the clock while answering.
+The block is deliberately not in the public OpenAPI document until this gate opens.
+
 ## What must be true before setting it to `true`
 
 1. **The exact dataset and endpoint named in writing**, with the licence that applies to *that*

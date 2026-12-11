@@ -16,11 +16,18 @@
  *
  * `licence` is part of the record (from the normaliser), not an afterthought on this response: the
  * MBIE attribution condition applies to the data, wherever it is served.
+ *
+ * **Provenance (#964).** The 200 body carries one `provenance` object. It extends the stored record's
+ * own object with `version` (the stored `sourceVersion`) and `readAt` (the stored `observedAt`, i.e.
+ * the ingestion read time); `source` is the stored register name. Nothing in it is composed at
+ * request time, and the block is not added to the public OpenAPI document while the release gate in
+ * `docs/nz-entity-unpublished.md` is closed — that document is the contract for this route until then.
  */
 
 import { Hono } from "hono";
 import type { NzEntityRecord } from "../mbie/normalise.js";
 import { PROBLEMS } from "../problem.js";
+import type { ProvenanceBlock } from "../provenance.js";
 
 export interface NzEntityVariables {
   nzEntityFree: boolean;
@@ -48,8 +55,29 @@ export function createNzEntityRoutes(options: NzEntityRouteOptions) {
     const free = c.get("nzEntityFree") === true;
     const freeRemaining = c.get("nzEntityFreeRemaining");
 
+    /**
+     * Extend the stored record's own `provenance` object rather than adding a second one: the record
+     * already names the source (`MBIE NZBN register`), the source URL and the sections it covers.
+     * The two names this contract adds are **copied out of the stored record**:
+     *
+     *   - `version`  ← `provenance.sourceVersion` (falling back to `freshness.sourceVersion`), the
+     *                 last-updated/version value the source supplied at ingestion;
+     *   - `readAt`   ← `provenance.observedAt` (stamped with `freshness.verifiedAt` by the normaliser),
+     *                 the moment ingestion read MBIE.
+     *
+     * No clock is read while building the response, and no version string is composed. When the
+     * source supplied no version the normaliser stores `null` and adds a named note; the block
+     * carries that `null` rather than inventing one.
+     */
+    const provenance: NzEntityRecord["provenance"] & ProvenanceBlock = {
+      ...record.provenance,
+      version: record.provenance.sourceVersion ?? record.freshness.sourceVersion,
+      readAt: record.provenance.observedAt,
+    };
+
     return c.json({
       ...record,
+      provenance,
       access: {
         paid: !free,
         price_atomic: options.priceAtomic,
