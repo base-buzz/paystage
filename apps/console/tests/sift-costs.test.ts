@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import CostsPage, { metadata } from "@/app/sift/costs/page";
+import CostsPage, { metadata } from "@/app/(admin)/sift/costs/page";
 import {
   LIMIT_READ_ON,
   R2_CLASS_A_LIMIT,

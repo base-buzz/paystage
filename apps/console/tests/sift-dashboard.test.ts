@@ -18,7 +18,7 @@ vi.mock("@/lib/supabase", () => ({
 
 import directory from "@/lib/directory.generated.json";
 import { SIWE_SESSION_COOKIE, seal } from "@/lib/siwe/session";
-import ProspectsPage, { metadata } from "@/app/sift/prospects/page";
+import ProspectsPage, { metadata } from "@/app/(admin)/sift/prospects/page";
 import { POST } from "@/app/api/sift/prospects/[host]/score/route";
 import {
   PROSPECTS,
