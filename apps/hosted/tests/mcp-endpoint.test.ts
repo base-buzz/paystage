@@ -110,4 +110,31 @@ describe("/mcp", () => {
       expect(text).toContain('"result"');
     }
   });
+
+  it("refuses policy_path on the hosted surface, because a Worker has no filesystem", async () => {
+    const app = createApp(env as never, { protect: false });
+    const res = await app.request(
+      "/mcp",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 4,
+          method: "tools/call",
+          params: {
+            name: "evaluate_mcp_payment",
+            arguments: {
+              payment_required: { x402Version: 2, accepts: [] },
+              policy_path: "./policy.json",
+            },
+          },
+        }),
+      },
+      env as never,
+    );
+    const text = await res.text();
+    expect(text).toContain("policy is required on the hosted endpoint");
+    expect(text).toContain("policy_path` only works in the stdio package");
+  });
 });

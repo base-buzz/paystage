@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { createServer } from "../src/server.js";
 
@@ -111,5 +111,32 @@ describe("evaluate_batch", () => {
       payments: [challenge("999999999"), challenge("1000")],
     })) as { json?: { results?: Array<{ decision?: string }> } };
     expect((out.json?.results ?? []).map((r) => r.decision)).toEqual(["do_not_pay", "pay"]);
+  });
+});
+
+describe("request_testnet_funds", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("posts only to the faucet URL the caller names, and defaults to the PayStage Sepolia faucet", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      seen.push(String(input));
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    await call("request_testnet_funds", { address: "0x000000000000000000000000000000000000dEaD" });
+    await call("request_testnet_funds", {
+      address: "0x000000000000000000000000000000000000dEaD",
+      faucetUrl: "https://faucet.example/drip",
+    });
+
+    // The default is a hard-coded host, so it is a destination the security page must state.
+    expect(seen).toEqual([
+      "https://sepolia.api.paystage.xyz/faucet",
+      "https://faucet.example/drip",
+    ]);
   });
 });
