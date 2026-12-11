@@ -38,6 +38,13 @@ export const CONSOLE_INTERNAL_ROUTES = [
   "/api/scenarios",
   "/api/auth-scan",
   "/api/prefs",
+  /**
+   * The admin read API behind `/sift/*` (2026-12-11): operator data, same session and allowlist as the pages. Listed here rather than gated
+   * twice — `isDevSurfacePath` is the one rule the middleware applies, and a route that is gated by a second mechanism is a route that can
+   * drift out of the first.
+   */
+  "/api/prospects",
+  "/api/sellers",
 ] as const;
 
 function normalise(pathname: string): string {

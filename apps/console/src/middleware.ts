@@ -81,9 +81,6 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
 const ADMIN_ALLOWED_PREFIXES = ["/sift", "/api/siwe", "/api/prospects", "/api/sellers", "/signin"];
-
-/** The read API behind the dashboard: operator-only, same session as the pages. */
-const ADMIN_API_PATHS = ["/api/prospects", "/api/sellers"];
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
 
 function acceptsMarkdown(request: NextRequest): boolean {
@@ -129,19 +126,6 @@ export async function middleware(request: NextRequest) {
         status: unauthorized.status,
         headers: unauthorized.headers,
       });
-    }
-  }
-
-  /**
-   * The admin read API is part of Sift, so it carries the same gate. `/api/siwe/*` stays open because it is the handshake that creates the
-   * session; everything else under `/api/prospects` and `/api/sellers` is operator-only.
-   */
-  if (ADMIN_API_PATHS.some((p) => request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(`${p}/`))) {
-    const auth = await authorizeSiftRequest(request);
-    if (!auth.ok) {
-      const unauthorized = siftUnauthorized(auth);
-      if (host === ADMIN_HOST) unauthorized.body = unauthorized.body.replace("/console", "/signin");
-      return new NextResponse(unauthorized.body, { status: unauthorized.status, headers: unauthorized.headers });
     }
   }
 
