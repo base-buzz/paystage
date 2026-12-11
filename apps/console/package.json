@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node ../../scripts/gen-build-info.mjs && node scripts/emit-settlements-feed.mjs && node scripts/emit-profile-projects.mjs && node scripts/emit-pricing.mjs",
+    "prebuild": "node ../../scripts/gen-derived-provenance.mjs && node ../../scripts/gen-build-info.mjs && node scripts/emit-settlements-feed.mjs && node scripts/emit-profile-projects.mjs && node scripts/emit-pricing.mjs",
     "build": "next build",
     "start": "next start",
     "preview:cf": "npx opennextjs-cloudflare build && npx wrangler deploy -c wrangler.preview.toml",

@@ -195,6 +195,12 @@ const runFast = (label, command, commandArgs, cwd) => {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #964: both derived JSON endpoints serve a {source, version, readDate} block. The version is the
+       sha256 of the artefact's committed bytes and the date comes from the artefact's own field, so a
+       hand-typed or stale block is red here; the fetch half is the named test below, which calls each
+       route handler and recomputes the hash. Static, no network. */
+    "gen-derived-provenance.mjs --check",
+    "check-derived-provenance.mjs",
     /* #791: a page-derived price is emitted only when the path it belongs to answered. The three
        states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
     "gen-page-path-liveness.mjs --check",
@@ -517,6 +523,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     }
     runFast(`test apps/${app}`, "npx", ["vitest", "run"], appDir);
   }
+  /* #964: the fetch half of the provenance guard — calls each route handler, parses the payload, recomputes
+     the artefact's sha256 and fails on a missing, partial or mismatched block. The console suite above runs it
+     too; this line names the gate so it cannot be lost in a narrowed run. */
+  runFast("test apps/console derived-endpoint-provenance", "npx", ["vitest", "run", "tests/derived-endpoint-provenance.test.ts"], join(ROOT, "apps", "console"));
   /**
    * **`apps/vouchguard` has its own package and its own test runner** (`node --test`), so the vitest loop above never touched it — its three test files ran in its
    * own workflow and nowhere else. A lane found this on 2026-12-01 while adding auth tests it believed ci-local would run. Either `ci-local` is the gate or it
@@ -636,6 +646,9 @@ try {
     }
     run(`test apps/${app}`, "npx", ["vitest", "run"], appDir);
   }
+  // #964: the fetch half of the provenance guard, in the clean checkout too — each route handler is called and
+  // its block is checked against a hash recomputed from the committed artefact.
+  run("test apps/console derived-endpoint-provenance", "npx", ["vitest", "run", "tests/derived-endpoint-provenance.test.ts"], join(worktree, "apps", "console"));
 
   if (existsSync(join(worktree, "examples/seller/seller.test.mjs"))) {
     run("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], worktree);
@@ -761,6 +774,12 @@ try {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #964: both derived JSON endpoints serve a {source, version, readDate} block. The version is the
+       sha256 of the artefact's committed bytes and the date comes from the artefact's own field, so a
+       hand-typed or stale block is red here; the fetch half is the named test below, which calls each
+       route handler and recomputes the hash. Static, no network. */
+    "gen-derived-provenance.mjs --check",
+    "check-derived-provenance.mjs",
     /* #791: the page-price classification and its refusal, in the clean checkout. */
     "gen-page-path-liveness.mjs --check",
     "check-page-path-liveness.mjs",

@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 
+/**
+ * Both additions survive the rebase: #962's labelled counts (the `labelWeek` mapping and its two fields) and #964's `provenance` block.
+ * The row was written before #962 landed, so taking either side alone would silently drop a published field.
+ */
+import { endpointProvenance } from "@/lib/derived-provenance";
 import {
   CHAIN_SPLIT,
   SELLER_COUNT_POPULATION,
@@ -19,6 +24,9 @@ import {
  *
  * `Cache-Control: no-store` matches the other measurement routes: a cached series row would outlive a new
  * week's append on the same URL.
+ *
+ * #964: the body also carries `provenance` — the artefact path, the sha256 prefix of its committed bytes and
+ * the date its own `generatedAt` names. Additive: the series fields are untouched.
  */
 export const dynamic = "force-static";
 
@@ -40,6 +48,7 @@ export async function GET() {
     ...CHAIN_SPLIT,
     weeks: CHAIN_SPLIT.weeks.map(labelWeek),
     latest: CHAIN_SPLIT.latest === null ? null : labelWeek(CHAIN_SPLIT.latest),
+    provenance: endpointProvenance("/api/market/chain-split"),
   };
   return NextResponse.json(body, {
     headers: { "Cache-Control": "no-store" },
