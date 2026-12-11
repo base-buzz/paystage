@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { AdminThemeToggle } from "./AdminThemeToggle";
 
 /**
  * The admin host's shell: a dashboard, not a page of the site.
@@ -48,6 +49,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <header className="admin-top">
           <span className="admin-crumb">Sift</span>
           <span className="admin-top-note">operator dashboard</span>
+          <span className="admin-top-spacer" />
+          <AdminThemeToggle />
         </header>
         <div className="admin-content">{children}</div>
       </div>
