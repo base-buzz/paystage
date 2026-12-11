@@ -363,6 +363,30 @@ html[data-admin] {
   --admin-duration: 120ms;
 }
 
+/* The header earns its height or gives it back: title and one sentence, then the controls. */
+.admin-title-note {
+  display: inline-block;
+  margin-left: var(--admin-gap-2);
+  font-size: var(--admin-fs-label);
+  font-weight: 600;
+  letter-spacing: var(--admin-track-label);
+  text-transform: uppercase;
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+.admin-content {
+  padding: 14px 20px 40px;
+}
+
+html[data-admin] .lp-wide-head {
+  margin: 0 0 var(--admin-gap-3);
+}
+
+html[data-admin] .lp-wide {
+  padding-top: 0;
+}
+
 /* ── type: five steps, no others ─────────────────────────────────────────────────────────────────── */
 .admin-eyebrow,
 .admin-label {

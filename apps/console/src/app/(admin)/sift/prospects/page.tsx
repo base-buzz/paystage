@@ -88,11 +88,11 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
   return (
     <main className="lp-wide">
       <div className="lp-wide-head">
-        <p className="admin-eyebrow">Sift · private dashboard</p>
-        <h1 className="admin-title">Prospects</h1>
+        <h1 className="admin-title">
+          Prospects <span className="admin-title-note">{totalAll} sources, no API</span>
+        </h1>
         <p className="admin-lead">
-          {totalAll} public sources that hold valuable data and publish no API. These are <strong>targets, not customers</strong> — most
-          have no seller at all. The market view lives under <Link href="/sift/sellers">Sellers</Link>.
+          Public sources worth reaching — <strong>targets, not customers</strong>.
         </p>
       </div>
 
