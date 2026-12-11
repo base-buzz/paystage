@@ -2,76 +2,75 @@ import type { Metadata } from "next";
 
 import "../../../landing.css";
 import {
-  PROSPECTS,
-  PROSPECT_SOURCES,
-  SCORE_MAX,
-  SCORE_MIN,
-  mergeScores,
-  readScores,
-  type ProspectRow,
-} from "@/lib/sift-prospects";
-import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
-import { transfersIndexCount } from "@/lib/transfers-index";
+  ALL_DEMAND_IS_PROXY,
+  TARGETS,
+  TARGET_SNAPSHOT,
+  categoryCounts,
+  groupByCategory,
+  reviewedTargets,
+  type Target,
+} from "@/lib/sift-targets";
 
 /**
- * `sift402.com/prospects` — the first Sift page (#668).
+ * The researched prospects: public sources that hold valuable data and publish no API (#662).
  *
- * Private and `noindex`: the middleware refuses an unauthenticated request before this component is
- * reached, and the metadata tells a crawler not to index the page if one ever is. The page does not
- * render a sign-in form or a public shell, because a private page that looks public is a page that
- * will be linked.
+ * **A different population from Sellers.** Sellers is the market — 2,361 payees, measured demand. These are 106 *targets*: the businesses
+ * behind property-tax, court-record, company-registry and unclaimed-property data, ranked by documented agent demand, most with no seller
+ * at all. The rename is deliberate: calling both "prospects" made a target look like a customer.
  *
- * The rows are real: every host comes from the committed checked-seller catalogue, joined to the
- * market snapshot's 7-day observatory figures. The only editable value is the operator's score,
- * stored in Supabase and posted back through the same session gate.
+ * Every demand figure here is a **domain-level proxy**, labelled on the row and again above the table, because the ranking cannot be ordered
+ * by real hits until #696 fills `events.demand_host`. A list that hides that is a list nobody can trust.
  */
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
-
 export const metadata: Metadata = {
-  title: "Sift — Prospects",
-  description: "Private prospects list for the Sift operator.",
-  robots: { index: false, follow: false, nocache: true },
+  title: "Prospects",
+  robots: { index: false, follow: false },
 };
 
-const SCORE_REASON: Record<string, string> = {
-  not_configured:
-    "Supabase is not configured on this deployment (NEXT_PUBLIC_SUPABASE_URL is missing), so the scores cannot be read.",
-  no_service_key:
-    "the Supabase service key is missing, so the private score table cannot be read with the identity this page needs.",
-  forbidden: "the score table refused the read (401/403) — its row-level policy or the key is wrong.",
-  unreachable: "the Supabase project could not be reached or returned an error.",
-};
-
-function number(value: number | null, unit = ""): string {
-  if (value === null) return "unknown";
-  return `${value.toLocaleString("en-US")}${unit}`;
+function easeLabel(ease: string): string {
+  if (ease === "E") return "easy";
+  if (ease === "M") return "medium";
+  if (ease === "H") return "hard";
+  return ease;
 }
 
-function price(value: number | null): string {
-  if (value === null) return "unknown";
-  return `$${value.toFixed(value < 0.01 ? 4 : 3)}`;
+function TargetRow({ target }: { target: Target }) {
+  return (
+    <tr data-target={target.host}>
+      <td style={{ padding: "8px 10px", borderBottom: "1px solid var(--border)", verticalAlign: "top" }}>
+        <span className="badge">{target.rank}</span>
+      </td>
+      <td style={{ padding: "8px 10px", borderBottom: "1px solid var(--border)", verticalAlign: "top" }}>
+        <strong>{target.name}</strong>
+        <div style={{ fontSize: 12, color: "var(--muted)" }}>{target.host}</div>
+      </td>
+      <td style={{ padding: "8px 10px", borderBottom: "1px solid var(--border)", verticalAlign: "top", fontSize: 13 }}>
+        {target.dataset}
+      </td>
+      <td style={{ padding: "8px 10px", borderBottom: "1px solid var(--border)", verticalAlign: "top", fontSize: 13 }}>
+        {easeLabel(target.ease)}
+      </td>
+      <td style={{ padding: "8px 10px", borderBottom: "1px solid var(--border)", verticalAlign: "top", fontSize: 13 }}>
+        {target.demand.hits}
+        <div style={{ fontSize: 11, color: "var(--muted)" }}>{target.demand.proxy}</div>
+      </td>
+      <td style={{ padding: "8px 10px", borderBottom: "1px solid var(--border)", verticalAlign: "top", fontSize: 13 }}>
+        {target.review?.verdict ? (
+          <>
+            <span className="badge">{target.review.verdict}</span>
+            <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>{target.review.reason}</div>
+          </>
+        ) : (
+          <span style={{ fontSize: 11, color: "var(--muted)" }}>unreviewed</span>
+        )}
+      </td>
+    </tr>
+  );
 }
 
-function demand(row: ProspectRow): string {
-  if (!row.demand) return "unknown";
-  return `${row.demand.payments.toLocaleString("en-US")} payments · $${row.demand.valueUsd.toFixed(2)} · x402scan ${row.demand.capturedOn}`;
-}
-
-function settlements(row: ProspectRow): string {
-  if (!row.listing) return "not in the market snapshot";
-  return `${transfersIndexCount(row.listing.transfers7d)} · ${number(row.listing.payers7d)} payers · ${row.listing.income7dUsd === null ? "income unknown" : `$${row.listing.income7dUsd.toFixed(2)}`}`;
-}
-
-function scoreCell(row: ProspectRow): string {
-  if (row.score === null) return "unscored";
-  return `${row.score} / ${SCORE_MAX}`;
-}
-
-export default async function ProspectsPage() {
-  const scores = await readScores();
-  const rows = mergeScores(scores.ok ? scores.rows : []);
-  const scored = rows.filter((row) => row.score !== null).length;
+export default function ProspectsPage() {
+  const groups = groupByCategory();
+  const counts = categoryCounts();
+  const reviewed = reviewedTargets();
 
   return (
     <main className="lp-wide">
@@ -81,106 +80,64 @@ export default async function ProspectsPage() {
         </p>
         <h1>Prospects</h1>
         <p className="lp-lead">
-          The sellers in the checked-seller catalogue, with the market snapshot&apos;s measured demand beside them. Every row is a real
-          host from a committed snapshot; a missing demand or income figure is <code>unknown</code>, never zero.
+          {TARGETS.length} public sources that hold valuable data and publish no API, ranked by documented agent demand. These are{" "}
+          <strong>targets, not customers</strong> — most have no seller at all. The market view lives under{" "}
+          <a href="/sift/sellers">Sellers</a>.
         </p>
         <p className="lp-note">
-          {rows.length} prospect{rows.length === 1 ? "" : "s"} from {PROSPECT_SOURCES.directory.file} ({PROSPECT_SOURCES.directory.verifiedOn}), joined to{" "}
-          {PROSPECT_SOURCES.listings.file} ({PROSPECT_SOURCES.listings.generatedAt.slice(0, 10)}). {scored} scored. Score is the one editable
-          field; it is stored privately in Supabase, keyed by host.
+          {counts.map((c) => `${c.category} ${c.count}`).join(" · ")} · snapshot {TARGET_SNAPSHOT.generatedOn} from{" "}
+          {TARGET_SNAPSHOT.sourceRow}
         </p>
-        <nav aria-label="Sift pages" className="lp-note">
-          <a href="/sift/prospects">Prospects</a> · <a href="/sift/costs">Costs</a>
-        </nav>
+        <p className="lp-note">
+          <strong>Every demand figure is a domain-level proxy</strong>
+          {ALL_DEMAND_IS_PROXY ? " (labelled on each row)" : ""} — a paying-wrapper count for the domain, not a request log for the dataset.
+          The ranking cannot be ordered by real hits until #696 fills <code>events.demand_host</code>.
+        </p>
       </div>
 
-      {!scores.ok ? (
-        <div className="lp-note" role="alert" data-sift-scores-error={scores.reason}>
-          <strong>The score column could not be read.</strong> {SCORE_REASON[scores.reason] ?? scores.reason} The prospects below are still the
-          committed rows; only their scores are unavailable. This is a database failure, not an empty score table.
-        </div>
-      ) : null}
-
-      {rows.length === 0 ? (
-        <div className="lp-note" role="alert">
-          <strong>The committed catalogue is empty.</strong> This page does not invent rows; regenerate the catalogue snapshot before reading
-          an empty list as “no prospects”.
-        </div>
-      ) : (
-        <div style={{ overflowX: "auto" }}>
-          <p className="lp-note" data-income-repeat-sentence style={{ marginBottom: 10 }}>
-            <strong>Observatory income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
-          </p>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-            <caption className="visually-hidden">Prospects from the checked-seller catalogue with market demand and operator score</caption>
-            <thead>
-              <tr>
-                {["Host", "Category", "Price", "x402scan demand", "Observatory 7d", "Score", "Verified"].map((heading) => (
-                  <th key={heading} scope="col" style={{ textAlign: "left", padding: "8px 10px", borderBottom: "1px solid #ddd" }}>
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const id = `score-${row.host.replace(/[^a-z0-9]+/gi, "-")}`;
-                return (
-                  <tr key={row.host} data-prospect={row.host}>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
-                      <strong>{row.name}</strong>
-                      <div className="lp-note" style={{ margin: 0 }}>
-                        {row.host} · {row.routes} route{row.routes === 1 ? "" : "s"}
-                      </div>
-                    </td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
-                      {row.category}
-                      {row.categories.length > 1 ? <div className="lp-note" style={{ margin: 0 }}>{row.categories.join(", ")}</div> : null}
-                    </td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{price(row.minPriceUsd)}</td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{demand(row)}</td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{settlements(row)}</td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
-                      <div>{scoreCell(row)}</div>
-                      <form action={`/api/sift/prospects/${encodeURIComponent(row.host)}/score`} method="post" style={{ display: "flex", gap: 4, marginTop: 4 }}>
-                        <label className="visually-hidden" htmlFor={id}>
-                          Score for {row.host}
-                        </label>
-                        <select id={id} name="score" defaultValue={row.score === null ? "" : String(row.score)}>
-                          <option value="">unscored</option>
-                          {Array.from({ length: SCORE_MAX - SCORE_MIN + 1 }, (_, index) => SCORE_MIN + index).map((value) => (
-                            <option key={value} value={String(value)}>
-                              {value}
-                            </option>
-                          ))}
-                        </select>
-                        <button type="submit">Save</button>
-                      </form>
-                      {row.scoreUpdatedAt ? (
-                        <div className="lp-note" style={{ margin: 0 }}>
-                          set {row.scoreUpdatedAt.slice(0, 10)}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
-                      {row.lastVerifiedOn}
-                      <div className="lp-note" style={{ margin: 0 }}>{row.verifiedSource}</div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      {reviewed.length > 0 && (
+        <section className="panel" style={{ padding: 16, marginBottom: 20 }}>
+          <h2 className="panel-title">The ten that were read, not just scanned</h2>
+          <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
+            {reviewed.map((t) => (
+              <li key={t.host}>
+                <strong>
+                  #{t.rank} {t.name}
+                </strong>{" "}
+                <span className="badge">{t.review.verdict}</span>
+                <div style={{ fontSize: 12, color: "var(--muted)" }}>{t.review.reason}</div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      <p className="lp-note">
-        A listing is a claim: the host answered an x402 challenge when the probe asked. A settlement is evidence: the
-        observatory counted USDC transfers to the payout address over its 7-day window, published here as a{" "}
-        <strong>relative index</strong> — the field is a reported count, not settled value, and an on-chain sample of the
-        top payees runs about 5.8× lower than it implies (R169, 2026-12-06). Neither is a verdict on whether the seller
-        delivers.
-      </p>
+      {groups.map((group) => (
+        <section key={group.category} style={{ marginBottom: 28 }}>
+          <h2 className="panel-title" style={{ textTransform: "capitalize" }}>
+            {group.category} <span className="badge">{group.targets.length}</span>
+          </h2>
+          <div className="panel" style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+              <thead>
+                <tr style={{ textAlign: "left", color: "var(--muted)", fontSize: 11, textTransform: "uppercase" }}>
+                  <th style={{ padding: "8px 10px" }}>#</th>
+                  <th style={{ padding: "8px 10px" }}>Source</th>
+                  <th style={{ padding: "8px 10px" }}>Dataset</th>
+                  <th style={{ padding: "8px 10px" }}>Ease</th>
+                  <th style={{ padding: "8px 10px" }}>Demand (proxy)</th>
+                  <th style={{ padding: "8px 10px" }}>Verdict</th>
+                </tr>
+              </thead>
+              <tbody>
+                {group.targets.map((t) => (
+                  <TargetRow key={t.host} target={t} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
     </main>
   );
 }

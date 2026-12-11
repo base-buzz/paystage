@@ -45,7 +45,7 @@ const PRINTED_SURFACES = [
   "app/market/payees/page.tsx",
   "app/market/chain-split/page.tsx",
   "app/price-index/page.tsx",
-  "app/(admin)/sift/prospects/page.tsx",
+  "app/(admin)/sift/sellers/page.tsx",
   "components/MarketObservatoryPanel.tsx",
 ] as const;
 

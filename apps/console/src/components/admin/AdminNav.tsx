@@ -12,7 +12,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const ITEMS = [
-  { href: "/sift/prospects", label: "Prospects", hint: "sellers, demand, scores" },
+  { href: "/sift/prospects", label: "Prospects", hint: "106 targets, no API" },
+  { href: "/sift/sellers", label: "Sellers", hint: "the market, measured demand" },
   { href: "/sift/costs", label: "Costs", hint: "usage against free tiers" },
 ] as const;
 

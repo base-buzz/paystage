@@ -1,0 +1,3471 @@
+{
+ "source": "/work/ops/docs/state/missing-api.json",
+ "sourceRow": "#662 (ops/docs/backlog.md)",
+ "generatedOn": "2026-12-11",
+ "candidates": [
+  {
+   "rank": 1,
+   "host": "www.cookcountyclerk.com",
+   "name": "Cook County Clerk (Illinois)",
+   "category": "property-tax",
+   "dataset": "County property and tax record search",
+   "landing": "https://www.cookcountyclerk.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 350.82,
+    "domainEndpoints": 1,
+    "sellers": [
+     "stableenrich.dev"
+    ],
+    "fit": 0.9,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:16.224Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe",
+    "freshCheckAt": "2026-12-02",
+    "freshHttpStatus": 200,
+    "freshHtmlForm": true,
+    "freshHtmlTable": false
+   },
+   "why": "Ownership and tax records are the fact layer under property transactions; a property-search wrapper already has paying agents.",
+   "review": {
+    "reviewedAt": "2026-12-02",
+    "verdict": "approach",
+    "reason": "Public recordings index, but the county already sells bulk extracts and the terms are the gate \u2014 license the extract rather than scrape the search box.",
+    "freshCheck": {
+     "httpStatus": 200,
+     "htmlForm": true,
+     "htmlTable": false
+    }
+   }
+  },
+  {
+   "rank": 2,
+   "host": "www.hcad.org",
+   "name": "Harris Central Appraisal District (Texas)",
+   "category": "property-tax",
+   "dataset": "County property and tax record search",
+   "landing": "https://www.hcad.org/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 350.82,
+    "domainEndpoints": 1,
+    "sellers": [
+     "stableenrich.dev"
+    ],
+    "fit": 0.9,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "htmlTable": false,
+    "openapi": "404",
+    "note": "no self-serve API found at /openapi.json",
+    "freshCheckAt": "2026-12-02",
+    "freshHttpStatus": 200,
+    "freshHtmlForm": true,
+    "freshHtmlTable": false
+   },
+   "why": "Ownership and tax records are the fact layer under property transactions; a property-search wrapper already has paying agents.",
+   "review": {
+    "reviewedAt": "2026-12-02",
+    "verdict": "build",
+    "reason": "A public property search with no API, in a domain where a property-search wrapper already has 97 paying agents; one county, cached and rate-limited, is a shippable first record.",
+    "freshCheck": {
+     "httpStatus": 200,
+     "htmlForm": true,
+     "htmlTable": false
+    }
+   }
+  },
+  {
+   "rank": 3,
+   "host": "www.hctax.net",
+   "name": "Harris County Tax Office (Texas)",
+   "category": "property-tax",
+   "dataset": "County property and tax record search",
+   "landing": "https://www.hctax.net/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 350.82,
+    "domainEndpoints": 1,
+    "sellers": [
+     "stableenrich.dev"
+    ],
+    "fit": 0.9,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:12.310Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe",
+    "freshCheckAt": "2026-12-02",
+    "freshHttpStatus": 200,
+    "freshHtmlForm": true,
+    "freshHtmlTable": true
+   },
+   "why": "Ownership and tax records are the fact layer under property transactions; a property-search wrapper already has paying agents.",
+   "review": {
+    "reviewedAt": "2026-12-02",
+    "verdict": "reject",
+    "reason": "The tax office portal is mostly a payment surface; its lookup duplicates the appraisal district row above and adds no separate agent product.",
+    "freshCheck": {
+     "httpStatus": 200,
+     "htmlForm": true,
+     "htmlTable": true
+    }
+   }
+  },
+  {
+   "rank": 4,
+   "host": "www.lavote.gov",
+   "name": "Los Angeles County Registrar-Recorder (California)",
+   "category": "property-tax",
+   "dataset": "County property and tax record search",
+   "landing": "https://www.lavote.gov/home/recorder",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 350.82,
+    "domainEndpoints": 1,
+    "sellers": [
+     "stableenrich.dev"
+    ],
+    "fit": 0.9,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:09.500Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe",
+    "freshCheckAt": "2026-12-02",
+    "freshHttpStatus": 200,
+    "freshHtmlForm": true,
+    "freshHtmlTable": false
+   },
+   "why": "Ownership and tax records are the fact layer under property transactions; a property-search wrapper already has paying agents.",
+   "review": {
+    "reviewedAt": "2026-12-02",
+    "verdict": "approach",
+    "reason": "The recorder sells bulk data and restricts reuse; the product is the licensed extract plus a 402 wrapper, not a scraper.",
+    "freshCheck": {
+     "httpStatus": 200,
+     "htmlForm": true,
+     "htmlTable": false
+    }
+   }
+  },
+  {
+   "rank": 5,
+   "host": "bizfileonline.sos.ca.gov",
+   "name": "California Secretary of State \u2014 bizfile",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://bizfileonline.sos.ca.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:08.649Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe",
+    "freshCheckAt": "2026-12-02",
+    "freshHttpStatus": 200,
+    "freshHtmlForm": false,
+    "freshHtmlTable": false
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents.",
+   "review": {
+    "reviewedAt": "2026-12-02",
+    "verdict": "approach",
+    "reason": "The state publishes business-entity bulk data for a fee and the search app is JS-only; buy the bulk file, then wrap it.",
+    "freshCheck": {
+     "httpStatus": 200,
+     "htmlForm": false,
+     "htmlTable": false
+    }
+   }
+  },
+  {
+   "rank": 6,
+   "host": "icis.corp.delaware.gov",
+   "name": "Delaware Division of Corporations \u2014 ICIS",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://icis.corp.delaware.gov/ecorp/entitysearch/NameSearch.aspx",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:23.150Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe",
+    "freshCheckAt": "2026-12-02",
+    "freshHttpStatus": 200,
+    "freshHtmlForm": true,
+    "freshHtmlTable": true
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents.",
+   "review": {
+    "reviewedAt": "2026-12-02",
+    "verdict": "build",
+    "reason": "The canonical US entity registry, an HTML table and search form with no API, and company-data wrappers already earn from paying agents \u2014 the highest-value single registry in the sample.",
+    "freshCheck": {
+     "httpStatus": 200,
+     "htmlForm": true,
+     "htmlTable": true
+    }
+   }
+  },
+  {
+   "rank": 7,
+   "host": "www.nvsos.gov",
+   "name": "Nevada Secretary of State",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://www.nvsos.gov/sos",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "htmlTable": false,
+    "openapi": "403",
+    "note": "no self-serve API found at /openapi.json",
+    "freshCheckAt": "2026-12-02",
+    "freshHttpStatus": 200,
+    "freshHtmlForm": false,
+    "freshHtmlTable": false
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents.",
+   "review": {
+    "reviewedAt": "2026-12-02",
+    "verdict": "build",
+    "reason": "State business search with no API and a small, well-bounded schema; a good second state once Delaware ships.",
+    "freshCheck": {
+     "httpStatus": 200,
+     "htmlForm": false,
+     "htmlTable": false
+    }
+   }
+  },
+  {
+   "rank": 8,
+   "host": "www.sos.mo.gov",
+   "name": "Missouri Secretary of State",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://www.sos.mo.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "htmlTable": false,
+    "openapi": "404",
+    "note": "no self-serve API found at /openapi.json",
+    "freshCheckAt": "2026-12-02",
+    "freshHttpStatus": 200,
+    "freshHtmlForm": true,
+    "freshHtmlTable": false
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents.",
+   "review": {
+    "reviewedAt": "2026-12-02",
+    "verdict": "build",
+    "reason": "Business-entity search with a plain HTML form and no API; low engineering cost, smaller registry.",
+    "freshCheck": {
+     "httpStatus": 200,
+     "htmlForm": true,
+     "htmlTable": false
+    }
+   }
+  },
+  {
+   "rank": 9,
+   "host": "www.sos.nh.gov",
+   "name": "New Hampshire Secretary of State",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://www.sos.nh.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "htmlTable": false,
+    "openapi": "404",
+    "note": "no self-serve API found at /openapi.json",
+    "freshCheckAt": "2026-12-02",
+    "freshHttpStatus": 200,
+    "freshHtmlForm": true,
+    "freshHtmlTable": false
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents.",
+   "review": {
+    "reviewedAt": "2026-12-02",
+    "verdict": "build",
+    "reason": "Business search behind a form with no API; small state, cheap connector, useful as coverage rather than as a first market.",
+    "freshCheck": {
+     "httpStatus": 200,
+     "htmlForm": true,
+     "htmlTable": false
+    }
+   }
+  },
+  {
+   "rank": 10,
+   "host": "www.sos.nm.gov",
+   "name": "New Mexico Secretary of State",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://www.sos.nm.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "htmlTable": false,
+    "openapi": "404",
+    "note": "no self-serve API found at /openapi.json",
+    "freshCheckAt": "2026-12-02",
+    "freshHttpStatus": 200,
+    "freshHtmlForm": true,
+    "freshHtmlTable": false
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents.",
+   "review": {
+    "reviewedAt": "2026-12-02",
+    "verdict": "reject",
+    "reason": "Small registry and low expected query volume; the same engineering buys a larger state first \u2014 revisit after the top five are live.",
+    "freshCheck": {
+     "httpStatus": 200,
+     "htmlForm": true,
+     "htmlTable": false
+    }
+   }
+  },
+  {
+   "rank": 11,
+   "host": "www.sos.ri.gov",
+   "name": "Rhode Island Secretary of State",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://www.sos.ri.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "htmlTable": false,
+    "openapi": "404",
+    "note": "no self-serve API found at /openapi.json"
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents."
+  },
+  {
+   "rank": 12,
+   "host": "www.sos.state.mn.us",
+   "name": "Minnesota Secretary of State",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://www.sos.state.mn.us/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "htmlTable": false,
+    "openapi": "200 (HTML, not JSON)",
+    "note": "no self-serve API found at /openapi.json"
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents."
+  },
+  {
+   "rank": 13,
+   "host": "www.sos.state.tx.us",
+   "name": "Texas Secretary of State",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://www.sos.state.tx.us/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "htmlTable": false,
+    "openapi": "200 (HTML, not JSON)",
+    "note": "no self-serve API found at /openapi.json"
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents."
+  },
+  {
+   "rank": 14,
+   "host": "www.sos.wa.gov",
+   "name": "Washington Secretary of State",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://www.sos.wa.gov/corps",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "htmlTable": false,
+    "openapi": "404",
+    "note": "no self-serve API found at /openapi.json"
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents."
+  },
+  {
+   "rank": 15,
+   "host": "recorder.maricopa.gov",
+   "name": "Maricopa County Recorder (Arizona)",
+   "category": "property-tax",
+   "dataset": "County property and tax record search",
+   "landing": "https://recorder.maricopa.gov/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 350.82,
+    "domainEndpoints": 1,
+    "sellers": [
+     "stableenrich.dev"
+    ],
+    "fit": 0.9,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:22.298Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Ownership and tax records are the fact layer under property transactions; a property-search wrapper already has paying agents."
+  },
+  {
+   "rank": 16,
+   "host": "www.miamidade.gov",
+   "name": "Miami-Dade County Recorder (Florida)",
+   "category": "property-tax",
+   "dataset": "County property and tax record search",
+   "landing": "https://www.miamidade.gov/global/records/recording.page",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 350.82,
+    "domainEndpoints": 1,
+    "sellers": [
+     "stableenrich.dev"
+    ],
+    "fit": 0.9,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:32.473Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Ownership and tax records are the fact layer under property transactions; a property-search wrapper already has paying agents."
+  },
+  {
+   "rank": 17,
+   "host": "www.sos.iowa.gov",
+   "name": "www.sos.iowa.gov",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://www.sos.iowa.gov/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "htmlTable": false,
+    "openapi": "403",
+    "note": "no self-serve API found at /openapi.json",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents."
+  },
+  {
+   "rank": 18,
+   "host": "www.sunbiz.org",
+   "name": "Florida Division of Corporations (Sunbiz)",
+   "category": "company-registry",
+   "dataset": "Business entity registry (name/number search)",
+   "landing": "https://www.sunbiz.org/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 97,
+    "upperBoundUsd7d": 1029.92,
+    "domainEndpoints": 5,
+    "sellers": [
+     "agent.pocket.network",
+     "stableenrich.dev",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.85,
+    "hits": 97,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "htmlTable": false,
+    "openapi": "403",
+    "note": "no self-serve API found at /openapi.json",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "The authoritative entity record agents check before a payment; company-data wrappers already earn from paying agents."
+  },
+  {
+   "rank": 19,
+   "host": "echo.epa.gov",
+   "name": "EPA Enforcement and Compliance History Online",
+   "category": "enforcement",
+   "dataset": "Regulatory enforcement and violation records",
+   "landing": "https://echo.epa.gov/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 84,
+    "upperBoundUsd7d": 679.1,
+    "domainEndpoints": 2,
+    "sellers": [
+     "agent.pocket.network",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.6,
+    "hits": 84,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:30.590Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Enforcement records are public and under-wrapped; a compliance buyer is plausible but no direct wrapper was observed."
+  },
+  {
+   "rank": 20,
+   "host": "sanctionssearch.ofac.treas.gov",
+   "name": "OFAC Sanctions List Search",
+   "category": "sanctions",
+   "dataset": "Sanctions and watchlist search",
+   "landing": "https://sanctionssearch.ofac.treas.gov/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 84,
+    "upperBoundUsd7d": 877.05,
+    "domainEndpoints": 4,
+    "sellers": [
+     "agent-data.centorprat.workers.dev",
+     "agent.pocket.network",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.55,
+    "hits": 84,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T10:10:31.663Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Screening is a per-transaction need, but the lists are free bulk data and a build row already owns this."
+  },
+  {
+   "rank": 21,
+   "host": "www.epa.gov",
+   "name": "EPA Enforcement",
+   "category": "enforcement",
+   "dataset": "Regulatory enforcement and violation records",
+   "landing": "https://www.epa.gov/enforcement",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 84,
+    "upperBoundUsd7d": 679.1,
+    "domainEndpoints": 2,
+    "sellers": [
+     "agent.pocket.network",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.6,
+    "hits": 84,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T10:10:14.757Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Enforcement records are public and under-wrapped; a compliance buyer is plausible but no direct wrapper was observed."
+  },
+  {
+   "rank": 22,
+   "host": "www.osha.gov",
+   "name": "OSHA enforcement data",
+   "category": "enforcement",
+   "dataset": "Regulatory enforcement and violation records",
+   "landing": "https://www.osha.gov/data",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 84,
+    "upperBoundUsd7d": 679.1,
+    "domainEndpoints": 2,
+    "sellers": [
+     "agent.pocket.network",
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.6,
+    "hits": 84,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:35.175Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Enforcement records are public and under-wrapped; a compliance buyer is plausible but no direct wrapper was observed."
+  },
+  {
+   "rank": 23,
+   "host": "mycpa.cpa.state.tx.us",
+   "name": "Texas State Board of Public Accountancy",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://mycpa.cpa.state.tx.us/coa/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:11.888Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 24,
+   "host": "www.flhealthsource.gov",
+   "name": "Florida Department of Health \u2014 licence lookup",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://www.flhealthsource.gov/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:12.177Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 25,
+   "host": "www.tdlr.texas.gov",
+   "name": "Texas Department of Licensing and Regulation",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://www.tdlr.texas.gov/LicenseSearch/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:16.681Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 26,
+   "host": "www.trec.texas.gov",
+   "name": "Texas Real Estate Commission",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://www.trec.texas.gov/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:15.236Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 27,
+   "host": "www.gasupreme.us",
+   "name": "Georgia Supreme Court",
+   "category": "court-records",
+   "dataset": "Court dockets and filings search",
+   "landing": "https://www.gasupreme.us/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 2,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.65,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:42.773Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dockets and filings are high-value but reuse terms are restrictive; demand exists, access is the blocker."
+  },
+  {
+   "rank": 28,
+   "host": "www.faa.gov",
+   "name": "www.faa.gov",
+   "category": "vehicle",
+   "dataset": "Vehicle or aircraft registry lookup",
+   "landing": "https://www.faa.gov/licenses_certificates/aircraft_certification/aircraft_registry",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.35,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T10:10:19.585Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Vehicle checks are a known agent need but the authoritative registries are gated or paid; no wrapper was observed here."
+  },
+  {
+   "rank": 29,
+   "host": "elicense.ohio.gov",
+   "name": "Ohio eLicense",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://elicense.ohio.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:27.430Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 30,
+   "host": "idfpr.illinois.gov",
+   "name": "Illinois Department of Financial and Professional Regulation",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://idfpr.illinois.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:21.222Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 31,
+   "host": "www.cslb.ca.gov",
+   "name": "www.cslb.ca.gov",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://www.cslb.ca.gov/OnlineServices/CheckLicenseII/CheckLicense.aspx",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:12.639Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 32,
+   "host": "www.dca.ca.gov",
+   "name": "California Department of Consumer Affairs",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://www.dca.ca.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:17.448Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 33,
+   "host": "www.njconsumeraffairs.gov",
+   "name": "New Jersey Division of Consumer Affairs",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://www.njconsumeraffairs.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:36.726Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 34,
+   "host": "www.pals.pa.gov",
+   "name": "Pennsylvania Licensing System",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://www.pals.pa.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:24.279Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 35,
+   "host": "www.illinoiscourts.gov",
+   "name": "Illinois Courts",
+   "category": "court-records",
+   "dataset": "Court dockets and filings search",
+   "landing": "https://www.illinoiscourts.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 2,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.65,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:14.172Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dockets and filings are high-value but reuse terms are restrictive; demand exists, access is the blocker."
+  },
+  {
+   "rank": 36,
+   "host": "www.dallasact.com",
+   "name": "Dallas County tax auction",
+   "category": "procurement",
+   "dataset": "Procurement and tender notices",
+   "landing": "https://www.dallasact.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.5,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:13.635Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Tender notices are fragmented across portals; agents want a unified feed but no wrapper was observed for this domain."
+  },
+  {
+   "rank": 37,
+   "host": "www.ungm.org",
+   "name": "UN Global Marketplace",
+   "category": "procurement",
+   "dataset": "Procurement and tender notices",
+   "landing": "https://www.ungm.org/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.5,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "htmlTable": false,
+    "openapi": "404",
+    "note": "no self-serve API found at /openapi.json"
+   },
+   "why": "Tender notices are fragmented across portals; agents want a unified feed but no wrapper was observed for this domain."
+  },
+  {
+   "rank": 38,
+   "host": "apps.irs.gov",
+   "name": "IRS Tax Exempt Organization Search",
+   "category": "charity",
+   "dataset": "Charity / non-profit registration search",
+   "landing": "https://apps.irs.gov/app/eos/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 1,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.4,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "htmlTable": false,
+    "openapi": "404",
+    "note": "no self-serve API found at /openapi.json"
+   },
+   "why": "Charity registrations are public but low-frequency for agents; no wrapper observed."
+  },
+  {
+   "rank": 39,
+   "host": "azroc.my.site.com",
+   "name": "azroc.my.site.com",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://azroc.my.site.com/AZROC/s/contractor-search",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:13.259Z",
+    "httpStatus": 401,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 401 to a polite UA; page not read"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 40,
+   "host": "www.nmlsconsumeraccess.org",
+   "name": "www.nmlsconsumeraccess.org",
+   "category": "professional-licence",
+   "dataset": "Professional or contractor licence lookup",
+   "landing": "https://www.nmlsconsumeraccess.org/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.8,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:22.560Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Licence status is a cheap, high-frequency verification; licence-lookup wrappers already sell to agents."
+  },
+  {
+   "rank": 41,
+   "host": "appellatecases.courtinfo.ca.gov",
+   "name": "appellatecases.courtinfo.ca.gov",
+   "category": "court-records",
+   "dataset": "Court dockets and filings search",
+   "landing": "https://appellatecases.courtinfo.ca.gov/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 2,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.65,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:16.011Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dockets and filings are high-value but reuse terms are restrictive; demand exists, access is the blocker."
+  },
+  {
+   "rank": 42,
+   "host": "iapps.courts.state.ny.us",
+   "name": "iapps.courts.state.ny.us",
+   "category": "court-records",
+   "dataset": "Court dockets and filings search",
+   "landing": "https://iapps.courts.state.ny.us/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 2,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.65,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:26.900Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dockets and filings are high-value but reuse terms are restrictive; demand exists, access is the blocker."
+  },
+  {
+   "rank": 43,
+   "host": "search.txcourts.gov",
+   "name": "search.txcourts.gov",
+   "category": "court-records",
+   "dataset": "Court dockets and filings search",
+   "landing": "https://search.txcourts.gov/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 2,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.65,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:15.891Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dockets and filings are high-value but reuse terms are restrictive; demand exists, access is the blocker."
+  },
+  {
+   "rank": 44,
+   "host": "www.azcourts.gov",
+   "name": "www.azcourts.gov",
+   "category": "court-records",
+   "dataset": "Court dockets and filings search",
+   "landing": "https://www.azcourts.gov/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 2,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.65,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:39.998Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dockets and filings are high-value but reuse terms are restrictive; demand exists, access is the blocker."
+  },
+  {
+   "rank": 45,
+   "host": "www.realauction.com",
+   "name": "www.realauction.com",
+   "category": "procurement",
+   "dataset": "Procurement and tender notices",
+   "landing": "https://www.realauction.com/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.5,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T17:17:51.540Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Tender notices are fragmented across portals; agents want a unified feed but no wrapper was observed for this domain."
+  },
+  {
+   "rank": 46,
+   "host": "www.tenders.gov.au",
+   "name": "www.tenders.gov.au",
+   "category": "procurement",
+   "dataset": "Procurement and tender notices",
+   "landing": "https://www.tenders.gov.au/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 34,
+    "upperBoundUsd7d": 523.13,
+    "domainEndpoints": 3,
+    "sellers": [
+     "win.oneshotagent.com"
+    ],
+    "fit": 0.5,
+    "hits": 34,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "live fetch by this session",
+    "observedAt": "2026-12-02",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "htmlTable": false,
+    "openapi": "403",
+    "note": "no self-serve API found at /openapi.json",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Tender notices are fragmented across portals; agents want a unified feed but no wrapper was observed for this domain."
+  },
+  {
+   "rank": 47,
+   "host": "auditor.ar.gov",
+   "name": "auditor.ar.gov",
+   "category": "other-public-data",
+   "dataset": "Public registry or portal",
+   "landing": "https://auditor.ar.gov/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0.0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.25,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:11:27.566Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Public data behind a search box, but no wrapper was observed and the agent use case is not yet named."
+  },
+  {
+   "rank": 48,
+   "host": "mn.gov",
+   "name": "Minnesota Commerce \u2014 find missing money",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://mn.gov/commerce/consumers/your-money/find-missing-money/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0.0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:43.725Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 49,
+   "host": "www.bankofcanada.ca",
+   "name": "www.bankofcanada.ca",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.bankofcanada.ca/unclaimed-balances/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:10.168Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 50,
+   "host": "www.iowatreasurer.gov",
+   "name": "www.iowatreasurer.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.iowatreasurer.gov/for-citizens/great-iowa-treasure-hunt/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:22.486Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 51,
+   "host": "www.nccash.com",
+   "name": "www.nccash.com",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.nccash.com/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:42.068Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 52,
+   "host": "www.patreasury.gov",
+   "name": "www.patreasury.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.patreasury.gov/",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:15.671Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 53,
+   "host": "www.revenue.wi.gov",
+   "name": "www.revenue.wi.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.revenue.wi.gov/Pages/UnclaimedProperty/Home.aspx",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:29.618Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 54,
+   "host": "www.vermonttreasurer.gov",
+   "name": "www.vermonttreasurer.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.vermonttreasurer.gov/content/unclaimed-property",
+   "ease": "S",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:49.751Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": true,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 55,
+   "host": "www.prb.uscourts.gov",
+   "name": "US Bankruptcy Court, District of Puerto Rico",
+   "category": "court-records",
+   "dataset": "Court dockets and filings search",
+   "landing": "https://www.prb.uscourts.gov/?q=unclaimed-funds",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.65,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:19.960Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dockets and filings are high-value but reuse terms are restrictive; demand exists, access is the blocker."
+  },
+  {
+   "rank": 56,
+   "host": "mtrevenue.gov",
+   "name": "mtrevenue.gov",
+   "category": "other-public-data",
+   "dataset": "Public registry or portal",
+   "landing": "https://mtrevenue.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0.0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.25,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:48.744Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Public data behind a search box, but no wrapper was observed and the agent use case is not yet named."
+  },
+  {
+   "rank": 57,
+   "host": "www.fisheries.noaa.gov",
+   "name": "NOAA Fisheries",
+   "category": "other-public-data",
+   "dataset": "Public registry or portal",
+   "landing": "https://www.fisheries.noaa.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0.0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.25,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T10:10:22.547Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Public data behind a search box, but no wrapper was observed and the agent use case is not yet named."
+  },
+  {
+   "rank": 58,
+   "host": "alabama.findyourunclaimedproperty.com",
+   "name": "alabama.findyourunclaimedproperty.com",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://alabama.findyourunclaimedproperty.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:11:23.357Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 59,
+   "host": "budget.hawaii.gov",
+   "name": "budget.hawaii.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://budget.hawaii.gov/finance/unclaimedproperty/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:11:31.169Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 60,
+   "host": "claimittexas.gov",
+   "name": "claimittexas.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://claimittexas.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:17.938Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 61,
+   "host": "claimittexas.org",
+   "name": "claimittexas.org",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://claimittexas.org/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:11:36.841Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 62,
+   "host": "colorado.findyourunclaimedproperty.com",
+   "name": "colorado.findyourunclaimedproperty.com",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://colorado.findyourunclaimedproperty.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:11:40.082Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 63,
+   "host": "ctbiglist.gov",
+   "name": "ctbiglist.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://ctbiglist.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:09.399Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 64,
+   "host": "dc.findyourunclaimedproperty.com",
+   "name": "dc.findyourunclaimedproperty.com",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://dc.findyourunclaimedproperty.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:12.802Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 65,
+   "host": "doa.guam.gov",
+   "name": "doa.guam.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "http://doa.guam.gov/treasurer-of-guam/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:25.510Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 66,
+   "host": "findrimoney.com",
+   "name": "findrimoney.com",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://findrimoney.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:23.621Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 67,
+   "host": "fltreasurehunt.gov",
+   "name": "fltreasurehunt.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://fltreasurehunt.gov/index.jsp",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:26.932Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 68,
+   "host": "icash.illinoistreasurer.gov",
+   "name": "icash.illinoistreasurer.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://icash.illinoistreasurer.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:29.327Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 69,
+   "host": "kansascash.ks.gov",
+   "name": "kansascash.ks.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://kansascash.ks.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:32.978Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 70,
+   "host": "lacashclaim.org",
+   "name": "lacashclaim.org",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "http://LaCashClaim.org",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:13.657Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 71,
+   "host": "maineunclaimedproperty.gov",
+   "name": "maineunclaimedproperty.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://maineunclaimedproperty.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:39.549Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 72,
+   "host": "mycash.utah.gov",
+   "name": "mycash.utah.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://mycash.utah.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:09.403Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 73,
+   "host": "newhampshire.findyourunclaimedproperty.com",
+   "name": "newhampshire.findyourunclaimedproperty.com",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://newhampshire.findyourunclaimedproperty.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:40.837Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 74,
+   "host": "oregon.findyourunclaimedproperty.com",
+   "name": "oregon.findyourunclaimedproperty.com",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://oregon.findyourunclaimedproperty.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:45.217Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 75,
+   "host": "southdakota.findyourunclaimedproperty.com",
+   "name": "southdakota.findyourunclaimedproperty.com",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://southdakota.findyourunclaimedproperty.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:53.317Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 76,
+   "host": "treasurer.mo.gov",
+   "name": "treasurer.mo.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://treasurer.mo.gov/UnclaimedProperty/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:14.148Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 77,
+   "host": "treasury.dor.alaska.gov",
+   "name": "treasury.dor.alaska.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "http://treasury.dor.alaska.gov/Unclaimed-Property.aspx",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:39.264Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 78,
+   "host": "treasury.ms.gov",
+   "name": "treasury.ms.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://treasury.ms.gov/for-citizens/unclaimed-property/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:28.356Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 79,
+   "host": "ucp.dor.wa.gov",
+   "name": "ucp.dor.wa.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://ucp.dor.wa.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:43.740Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 80,
+   "host": "unclaimedproperty.delaware.gov",
+   "name": "unclaimedproperty.delaware.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://unclaimedproperty.delaware.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:46.506Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 81,
+   "host": "unclaimedproperty.michigan.gov",
+   "name": "unclaimedproperty.michigan.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://unclaimedproperty.michigan.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:49.130Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 82,
+   "host": "vamoneysearch.org",
+   "name": "vamoneysearch.org",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://vamoneysearch.org/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:55.415Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 83,
+   "host": "www.alberta.ca",
+   "name": "www.alberta.ca",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.alberta.ca/unclaimed-property.aspx",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:59.191Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 84,
+   "host": "www.bcunclaimed.ca",
+   "name": "www.bcunclaimed.ca",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.bcunclaimed.ca/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:13.623Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 85,
+   "host": "www.findmassmoney.com",
+   "name": "www.findmassmoney.com",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.findmassmoney.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:17.259Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 86,
+   "host": "www.fltreasurehunt.gov",
+   "name": "www.fltreasurehunt.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.fltreasurehunt.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:24.215Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 87,
+   "host": "www.fundsfindernb.ca",
+   "name": "www.fundsfindernb.ca",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "http://www.fundsfindernb.ca/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:57.091Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 88,
+   "host": "www.land.nd.gov",
+   "name": "www.land.nd.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.land.nd.gov/UnclaimedProperty/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:25.632Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 89,
+   "host": "www.marylandtaxes.gov",
+   "name": "www.marylandtaxes.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.marylandtaxes.gov/unclaimed-property/index.php",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:31.692Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 90,
+   "host": "www.nevadatreasurer.gov",
+   "name": "www.nevadatreasurer.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "http://www.nevadatreasurer.gov/Unclaimed_Property/UP_Home/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:11:09.477Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 91,
+   "host": "www.tax.newmexico.gov",
+   "name": "www.tax.newmexico.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "http://www.tax.newmexico.gov/Individuals/search-unclaimed-property.aspx",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:11:16.272Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 92,
+   "host": "www.treasurer.sc.gov",
+   "name": "www.treasurer.sc.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.treasurer.sc.gov/what-we-do/for-citizens/unclaimed-property-program/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:34.312Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 93,
+   "host": "www.unclaimed.org",
+   "name": "National Association of Unclaimed Property Administrators",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.unclaimed.org/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:10.591Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 94,
+   "host": "www.unclaimedproperty.nj.gov",
+   "name": "www.unclaimedproperty.nj.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.unclaimedproperty.nj.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:45.189Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 95,
+   "host": "www.wvtreasury.com",
+   "name": "www.wvtreasury.com",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.wvtreasury.com/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:54.753Z",
+    "httpStatus": 200,
+    "htmlForm": true,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 96,
+   "host": "yourmoney.idaho.gov",
+   "name": "yourmoney.idaho.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://yourmoney.idaho.gov/",
+   "ease": "M",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:57.613Z",
+    "httpStatus": 200,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "/api, /api/v1, /openapi.json, /swagger.json \u2014 no JSON response",
+    "note": "alpha-scan probe"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 97,
+   "host": "treasury.ky.gov",
+   "name": "treasury.ky.gov",
+   "category": "other-public-data",
+   "dataset": "Public registry or portal",
+   "landing": "https://treasury.ky.gov/Pages/index.aspx",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0.0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.25,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:27.227Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Public data behind a search box, but no wrapper was observed and the agent use case is not yet named."
+  },
+  {
+   "rank": 98,
+   "host": "azdor.gov",
+   "name": "azdor.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://azdor.gov/unclaimed-property/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:11:30.863Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 99,
+   "host": "indianaunclaimed.gov",
+   "name": "indianaunclaimed.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://indianaunclaimed.gov/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:31.504Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 100,
+   "host": "missingmoney.com",
+   "name": "MissingMoney.com (multi-state unclaimed property)",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://missingmoney.com/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:42.463Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 101,
+   "host": "sco.ca.gov",
+   "name": "sco.ca.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://sco.ca.gov/upd_msg.html",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:47.929Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 102,
+   "host": "statetreasurer.wyo.gov",
+   "name": "statetreasurer.wyo.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://statetreasurer.wyo.gov/UnclaimedProperty.aspx",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:12.912Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 103,
+   "host": "www.missingmoney.com",
+   "name": "MissingMoney.com (multi-state unclaimed property)",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.missingmoney.com/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T10:10:22.845Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 104,
+   "host": "www.osc.state.ny.us",
+   "name": "www.osc.state.ny.us",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.osc.state.ny.us/unclaimed-funds",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:22.336Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 105,
+   "host": "www.revenuquebec.ca",
+   "name": "www.revenuquebec.ca",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.revenuquebec.ca/en/unclaimed-property/",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T12:10:31.966Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  },
+  {
+   "rank": 106,
+   "host": "www.sco.ca.gov",
+   "name": "www.sco.ca.gov",
+   "category": "unclaimed-property",
+   "dataset": "State unclaimed-property registry (owner-name search)",
+   "landing": "https://www.sco.ca.gov/upd_msg.html",
+   "ease": "L",
+   "demand": {
+    "proxy": "domain paid-wrapper demand (NOT a request log)",
+    "domainPayers7d": 0,
+    "upperBoundUsd7d": 0,
+    "domainEndpoints": 0,
+    "sellers": [],
+    "fit": 0.0,
+    "hits": 0,
+    "hitsUnit": "distinct paying agents / 7d, domain-level proxy",
+    "hitsAreProxy": true
+   },
+   "detection": {
+    "source": "docs/state/alpha-sources.jsonl",
+    "observedAt": "2026-12-02T11:10:08.651Z",
+    "httpStatus": 403,
+    "htmlForm": false,
+    "bulkHint": false,
+    "apiProbe": "not probed (gate)",
+    "note": "alpha-scan probe",
+    "gate": "HTTP 403 to a polite UA; page not read"
+   },
+   "why": "Dormant accounts and owner names behind a per-state search box; no x402 wrapper was observed in this domain, so demand evidence is zero."
+  }
+ ]
+}
