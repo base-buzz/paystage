@@ -1,6 +1,15 @@
 # Changelog
 
 ## 2026-12-11
+- `@paystage/x402-guard@0.5.2` — **the version catches up with the bytes.** The published 0.5.1 tarball differed from a fresh build of
+  `main` in four files — `dist/index.js`/`.d.ts` (the telemetry default is `unknown-agent`, not `test`) and
+  `dist/client-hook.js`/`.d.ts` (the requirement-relative guard, plus fail-closed Permit2 spender checks) — because those commits
+  landed after the 0.5.1 tag and the version was never moved. Real drift, not a false alarm, so this republishes what 0.5.1 does not
+  contain. `assert-artifact` now also compares the *sets* of shipped files, not just the intersection: a module added to the build
+  but not the tarball (or still on npm but deleted here) used to pass silently. Version bumped here; **publishing and tagging are the
+  master's step** — nothing was published from this lane. Evidence: the 0.5.1 tarball's 14 shipped files vs the fresh build's,
+  pinned by `scripts/artifact-dist.test.mjs`.
+
 - **`v2026.12.11-preflight-0.6.2`** — `@paystage/preflight@0.6.2` published to npm, the CWE-22 fix from 2026-12-10. The stable release
   passed the operator's legal checkpoint under a **scoped exception**: two `restricted` verdicts in `docs/legal-decisions.jsonl` clear
   this patch release only (a library fix publishes no data) and leave the #665 resale and #666 personal-data questions open for any
