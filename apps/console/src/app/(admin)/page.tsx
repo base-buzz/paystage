@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers, cookies } from "next/headers";
 
-import "../../landing.css";
+import "../landing.css";
 import { BarChart } from "@/components/admin/BarChart";
 import { prospectStats } from "@/lib/prospects-query";
 import { authorizeSiftRequest } from "@/lib/sift-auth";
