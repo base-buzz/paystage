@@ -36,11 +36,11 @@ describe("the operator gate", () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
 
-    const auth = await authorizeSiftRequest(request("/sift/prospects"));
+    const auth = await authorizeSiftRequest(request("/prospects"));
     expect(auth.ok).toBe(false);
     if (!auth.ok) {
       expect(auth.reason).toBe("no_session");
-      expect(auth.message).toContain("/console");
+      expect(auth.message).toContain("/signin");
     }
   });
 
@@ -49,7 +49,7 @@ describe("the operator gate", () => {
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
     const token = await seal(OPERATOR, 3600);
 
-    const auth = await authorizeSiftRequest(request("/sift/prospects", token));
+    const auth = await authorizeSiftRequest(request("/prospects", token));
     expect(auth).toEqual({ ok: true, address: OPERATOR });
   });
 
@@ -58,7 +58,7 @@ describe("the operator gate", () => {
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
     const token = await seal(STRANGER, 3600);
 
-    const auth = await authorizeSiftRequest(request("/sift/costs", token));
+    const auth = await authorizeSiftRequest(request("/costs", token));
     expect(auth.ok).toBe(false);
     if (!auth.ok) {
       expect(auth.reason).toBe("not_allowlisted");
@@ -71,7 +71,7 @@ describe("the operator gate", () => {
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", "");
     const token = await seal(OPERATOR, 3600);
 
-    const auth = await authorizeSiftRequest(request("/sift/prospects", token));
+    const auth = await authorizeSiftRequest(request("/prospects", token));
     expect(auth.ok).toBe(false);
     if (!auth.ok) expect(auth.reason).toBe("gate_unconfigured");
   });
@@ -82,7 +82,7 @@ describe("the operator gate", () => {
     const token = await seal(OPERATOR, 3600);
     vi.stubEnv("SIWE_SESSION_SECRET", "");
 
-    const auth = await authorizeSiftRequest(request("/sift/prospects", token));
+    const auth = await authorizeSiftRequest(request("/prospects", token));
     expect(auth.ok).toBe(false);
     if (!auth.ok) expect(auth.reason).toBe("gate_unconfigured");
   });
@@ -94,25 +94,28 @@ describe("the operator gate", () => {
   });
 
   it("recognises only the /sift boundary, not a lookalike prefix", () => {
-    expect(isSiftPath("/sift")).toBe(true);
-    expect(isSiftPath("/sift/prospects")).toBe(true);
-    expect(isSiftPath("/siftish")).toBe(false);
+    // The dashboard's paths, without the old `sift` prefix (2026-12-11).
+    expect(isSiftPath("/prospects")).toBe(true);
+    expect(isSiftPath("/prospects/example.gov")).toBe(true);
+    expect(isSiftPath("/sellers")).toBe(true);
+    expect(isSiftPath("/costs")).toBe(true);
+    expect(isSiftPath("/prospectsish")).toBe(false);
     expect(isSiftPath("/console")).toBe(false);
   });
 });
 
 describe("the middleware refuses before the page renders", () => {
-  it("returns 401 for an unauthenticated /sift/prospects request", async () => {
+  it("returns 401 for an unauthenticated /prospects request", async () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
 
-    const res = await middleware(new NextRequest("https://sift402.com/sift/prospects"));
+    const res = await middleware(new NextRequest("https://sift402.com/prospects"));
     expect(res.status).toBe(401);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     const body = await res.text();
     expect(body).toContain("Sift is private");
-    expect(body).toContain("/console");
+    expect(body).toContain("/signin");
   });
 
   it("also gates the clean sift402.com URLs before the host rewrite", async () => {
@@ -132,7 +135,7 @@ describe("the middleware refuses before the page renders", () => {
     const token = await seal(OPERATOR, 3600);
 
     const res = await middleware(
-      new NextRequest("https://sift402.com/sift/prospects", {
+      new NextRequest("https://sift402.com/prospects", {
         headers: { host: "sift402.com", cookie: `${SIWE_SESSION_COOKIE}=${token}` },
       }),
     );

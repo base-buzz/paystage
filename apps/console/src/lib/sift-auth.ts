@@ -138,8 +138,12 @@ export function siftUnauthorized(auth: Extract<SiftAuth, { ok: false }>): {
 }
 
 /** Where a successful write returns to: the clean URL on the Sift host, the app path everywhere else. */
-export function siftProspectsReturnPath(host: string | null): string {
-  const bare = (host ?? "").split(":")[0]?.toLowerCase() ?? "";
-  if (bare === "sift402.com" || bare === "www.sift402.com") return "/prospects";
-  return SIFT_PROSPECTS_PATH;
+/**
+ * Where a saved score sends the operator back to.
+ *
+ * The score lives on the market view (it is a judgement about a seller), and the researched targets page does not show scores — so the return
+ * path is `/sellers` on every host. It used to be host-dependent when the dashboard was served from `sift402.com` as well.
+ */
+export function siftProspectsReturnPath(_host: string | null): string {
+  return "/sellers";
 }

@@ -204,7 +204,7 @@ describe("the middleware refuses before the page or data route renders", () => {
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     const body = await res.text();
     expect(body).toContain("This page is private.");
-    expect(body).toContain("/console");
+    expect(body).toContain("/signin");
     expect(body).not.toMatch(/<html|<body/i);
   });
 

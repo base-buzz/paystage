@@ -130,7 +130,7 @@ describe("the score is editable and persists", () => {
     expect(res.status).toBe(303);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("x-sift-saved-host")).toBe(host);
-    expect(res.headers.get("location")).toContain("/sift/prospects?saved=");
+    expect(res.headers.get("location")).toContain("/sellers?saved=");
     expect(table.rows).toHaveLength(1);
     expect(table.rows[0]).toMatchObject({ host, score: 4, updated_by: OPERATOR });
 
