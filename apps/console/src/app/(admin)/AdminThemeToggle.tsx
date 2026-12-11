@@ -37,9 +37,14 @@ export function AdminThemeToggle() {
   }
 
   return (
-    <label className="admin-theme" title="Theme">
-      <span className="admin-theme-label">theme</span>
-      <select value={theme} onChange={(e) => apply(e.target.value as Theme)} aria-label="Theme">
+    <label className="inline-flex items-center gap-2 text-[11px] text-[var(--muted)]" title="Theme">
+      <span className="uppercase tracking-wider">theme</span>
+      <select
+        value={theme}
+        onChange={(e) => apply(e.target.value as Theme)}
+        aria-label="Theme"
+        className="rounded-md border border-[var(--border)] bg-[var(--panel-2)] px-1.5 py-0.5 text-[11px] text-[var(--text)]"
+      >
         <option value="system">system</option>
         <option value="light">light</option>
         <option value="dark">dark</option>

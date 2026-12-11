@@ -1,58 +1,44 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminThemeToggle } from "./AdminThemeToggle";
 
 /**
- * The admin host's shell: a dashboard, not a page of the site.
+ * The admin host's shell, following the shadcn-admin template (satnaing/shadcn-admin) the operator named on 2026-12-11.
  *
- * `admin.paystage.xyz` serves this and the dashboard, nothing else (middleware 404s every other path, and the root layout hides the public
- * header on this host). The shape is the shadcn dashboard pattern — a fixed sidebar of destinations, a compact top bar, a content column —
- * built from this app's own tokens rather than a component library, because the console has no Tailwind and adding one for two pages would
- * be a second styling system.
- *
- * It keeps the wordmark and the favicon, and nothing else from `paystage.xyz`: no site nav, no marketing, no link back into the public
- * pages.
+ * Tailwind v4 is already the console's utility layer (`globals.css` imports it), so the shell is written in utility classes against this app's
+ * token variables — the template's proportions (a 15rem rail, a 3.5rem header, 1.5rem gutters) without its Radix sidebar primitive. It keeps the
+ * wordmark and favicon and nothing else from `paystage.xyz`: no site nav, no marketing, no link back into the public pages.
  */
 export const metadata: Metadata = {
   title: { default: "Sift — operator dashboard", template: "%s — Sift" },
   robots: { index: false, follow: false },
 };
 
-const NAV = [
-  { href: "/sift/prospects", label: "Prospects", hint: "sellers, demand, scores" },
-  { href: "/sift/costs", label: "Costs", hint: "usage against free tiers" },
-];
-
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="admin-shell">
-      <aside className="admin-side">
-        <Link href="/sift/prospects" className="admin-brand">
+    <div className="flex min-h-screen bg-[var(--bg)] text-[var(--text)]">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-[var(--border)] bg-[var(--panel)] md:flex">
+        <Link href="/sift/prospects" className="flex items-center gap-2 px-4 py-3.5 no-underline text-[var(--text)]">
           <img src="/favicon.svg" alt="" width={18} height={18} />
-          <span className="admin-brand-name">PayStage</span>
-          <span className="admin-brand-tag">admin</span>
+          <span className="text-sm font-semibold tracking-tight">PayStage</span>
+          <span className="rounded border border-[var(--border)] px-1.5 py-px text-[10px] uppercase tracking-wider text-[var(--muted)]">
+            admin
+          </span>
         </Link>
-        <nav className="admin-nav">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="admin-nav-item">
-              <span className="admin-nav-label">{item.label}</span>
-              <span className="admin-nav-hint">{item.hint}</span>
-            </Link>
-          ))}
-        </nav>
-        <div className="admin-side-foot">
-          <span className="admin-host">admin.paystage.xyz</span>
-        </div>
+        <AdminNav />
+        <div className="border-t border-[var(--border)] px-4 py-3 text-[11px] text-[var(--muted)]">admin.paystage.xyz</div>
       </aside>
-      <div className="admin-main">
-        <header className="admin-top">
-          <span className="admin-crumb">Sift</span>
-          <span className="admin-top-note">operator dashboard</span>
-          <span className="admin-top-spacer" />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-[var(--border)] bg-[var(--panel)] px-4 md:px-6">
+          <span className="text-sm font-medium">Sift</span>
+          <span className="text-[11px] text-[var(--muted)]">operator dashboard</span>
+          <span className="flex-1" />
           <AdminThemeToggle />
         </header>
-        <div className="admin-content">{children}</div>
+        <main className="min-w-0 flex-1 px-4 py-6 md:px-6">{children}</main>
       </div>
     </div>
   );
