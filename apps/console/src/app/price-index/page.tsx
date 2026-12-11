@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
+import pricing from "@/lib/pricing.generated.json";
 import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, underCentPercent } from "@/lib/provider-resources";
 import { priceLabelWithSettlement, usdLabelWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
@@ -273,6 +274,61 @@ export default function PriceIndexPage() {
           from CI because the endpoints belong to other people.
         </p>
         <SettlementCostSource className="mt-2 text-xs leading-relaxed text-ink/50" />
+      </section>
+
+      {/*
+        #958: the cheapest calls and the cap they run against. Every figure here comes from
+        `pricing.generated.json`, emitted from `apps/hosted/src/routes/openapi.ts` and the committed
+        demo `.pkpass` — nothing below is typed into this file, and `tests/price-cap.test.ts` fails when
+        the committed copy drifts from either source.
+      */}
+      <section className="mt-12" data-price-cap-section>
+        <h2 className="text-xl font-bold tracking-tight text-ink">The cheapest calls, and the cap of the pass that pays them</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-pricing-population>
+          <strong>{pricing.pricedEndpointCount}</strong> paid endpoints declare a per-call price in the committed route table.{" "}
+          {pricing.pricedEndpointCount < pricing.cheapestTarget ? (
+            <>
+              There are fewer than {pricing.cheapestTarget}, so this section lists <strong>{pricing.cheapest.length}</strong> row
+              {pricing.cheapest.length === 1 ? "" : "s"} rather than inventing one to fill the gap.
+            </>
+          ) : (
+            <>
+              The <strong>{pricing.cheapest.length}</strong> cheapest are below, each with the amount its own operation declares in{" "}
+              <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">x-payment-info</code>; every other paid endpoint costs more.
+            </>
+          )}
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm" data-cheapest-prices>
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              Sorted by the price each operation declares in the committed OpenAPI document; ties are ordered by path. The
+              price is per call, in USDC, exactly as the source writes it.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">method</th>
+                <th className="py-2 pr-4 font-normal">endpoint</th>
+                <th className="py-2 font-normal">price per call</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              {pricing.cheapest.map((endpoint) => (
+                <tr key={endpoint.path} className="border-t border-ink/10" data-cheapest-endpoint={endpoint.path}>
+                  <td className="py-2 pr-4 uppercase">{endpoint.method}</td>
+                  <td className="py-2 pr-4 break-all">
+                    {endpoint.path}
+                    <span className="block text-xs text-ink/40">{endpoint.summary}</span>
+                  </td>
+                  <td className="py-2 tabular-nums font-semibold">{endpoint.priceText}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 rounded border border-ink/10 bg-ink/[0.02] p-4 text-sm leading-relaxed text-ink/80" data-pass-cap>
+          <strong>Pass cap.</strong> The demo pass authorises <strong>{pricing.passCap.perPaymentText}</strong> per payment and{" "}
+          <strong>{pricing.passCap.windowAmountText}</strong> per {pricing.passCap.windowLabel}. {pricing.passCap.provenanceLine}
+        </p>
       </section>
 
       <TailPopulationsPanel />
