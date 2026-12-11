@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node ../../scripts/gen-build-info.mjs && node scripts/emit-settlements-feed.mjs && node scripts/emit-profile-projects.mjs",
+    "prebuild": "node ../../scripts/gen-build-info.mjs && node scripts/emit-settlements-feed.mjs && node scripts/emit-profile-projects.mjs && node scripts/emit-mcp-manifest.mjs",
     "build": "next build",
     "start": "next start",
     "preview:cf": "npx opennextjs-cloudflare build && npx wrangler deploy -c wrangler.preview.toml",
