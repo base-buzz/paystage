@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-09",
+  "measuredAt": "2026-12-11",
   "method": "npm pack <package> from packages/; npm install --ignore-scripts --no-audit --no-fund <tarball> in an empty temp project; npm ls --all --parseable, dropping the temp project's own root line. The count includes the package itself and every resolved copy, hoisted or nested.",
   "packages": {
     "@paystage/ai-sdk": {
@@ -102,13 +102,14 @@
       ]
     },
     "@paystage/x402-guard": {
-      "budget": 32,
-      "reason": "mostly the @x402/extensions -> viem stack; +1 is @paystage/receipt-verify, the first-party ES256 receipt verifier the signer subpath checks before signing (it has no transitive dependencies); the zod entry is the published @paystage/policy 0.3.1 dependency, gone once the #181 policy release is published.",
+      "budget": 33,
+      "reason": "mostly the @x402/extensions -> viem stack; 33 rather than 32 from 2026-12-11 is @noble/post-quantum, pulled in by ox (viem's signature library) when it added post-quantum support — upstream, not first-party, and it arrived without a lockfile change, which is the drift this check exists to surface; +1 is @paystage/receipt-verify, the first-party ES256 receipt verifier the signer subpath checks before signing (it has no transitive dependencies); the zod entry is the published @paystage/policy 0.3.1 dependency, gone once the #181 policy release is published.",
       "resolvedPackages": [
         "node_modules/@adraffy/ens-normalize",
         "node_modules/@noble/ciphers",
         "node_modules/@noble/curves",
         "node_modules/@noble/hashes",
+        "node_modules/@noble/post-quantum",
         "node_modules/@paystage/policy",
         "node_modules/@paystage/preflight",
         "node_modules/@paystage/receipt-verify",
