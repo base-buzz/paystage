@@ -90,7 +90,7 @@ export default async function ProspectsPage() {
           field; it is stored privately in Supabase, keyed by host.
         </p>
         <nav aria-label="Sift pages" className="lp-note">
-          <a href="/sift/prospects">Prospects</a> · <a href="/sift/costs">Costs</a>
+          <a href="/prospects">Prospects</a> · <a href="/costs">Costs</a>
         </nav>
       </div>
 
@@ -142,7 +142,7 @@ export default async function ProspectsPage() {
                     <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{settlements(row)}</td>
                     <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
                       <div>{scoreCell(row)}</div>
-                      <form action={`/api/sift/prospects/${encodeURIComponent(row.host)}/score`} method="post" style={{ display: "flex", gap: 4, marginTop: 4 }}>
+                      <form action={`/api/prospects/${encodeURIComponent(row.host)}/score`} method="post" style={{ display: "flex", gap: 4, marginTop: 4 }}>
                         <label className="visually-hidden" htmlFor={id}>
                           Score for {row.host}
                         </label>

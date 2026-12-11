@@ -140,7 +140,7 @@ export default async function CostsPage() {
           change on this surface.
         </p>
         <nav aria-label="Sift pages" className="lp-note">
-          <a href="/sift/prospects">Prospects</a> · <a href="/sift/costs">Costs</a>
+          <a href="/prospects">Prospects</a> · <a href="/costs">Costs</a>
         </nav>
       </div>
 

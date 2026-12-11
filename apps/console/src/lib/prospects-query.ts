@@ -28,6 +28,14 @@ export interface ProspectRow {
   verdict_note: string | null;
   /** The detection evidence the list carries: how the source was found to have no API, and when. */
   detection: Record<string, unknown> | null;
+  country: string | null;
+  region: string | null;
+  region_basis: string | null;
+  jurisdiction_level: string | null;
+  http_status: number | null;
+  access_route: string | null;
+  monetise_class: string | null;
+  canonical_publisher: boolean | null;
 }
 
 export const PROSPECT_SORTS = ["rank", "payers", "value", "name", "ease"] as const;
@@ -49,6 +57,10 @@ const ORDER: Record<ProspectSort, string> = {
 export interface ProspectQuery {
   q?: string;
   categories?: readonly string[];
+  verdicts?: readonly string[];
+  eases?: readonly string[];
+  minPayers?: number;
+  monetise?: readonly string[];
   sort?: ProspectSort;
   page?: number;
   pageSize?: number;
@@ -63,6 +75,28 @@ export interface ProspectPage {
 
 const PAGE_SIZE = 50;
 
+/** One filter builder for the list and the count, so "showing N of M" can never describe a different set from the rows. */
+function filtersFor(input: ProspectQuery): string[] {
+  const filters: string[] = [];
+  const q = escapeLike((input.q ?? "").trim());
+  if (q) {
+    filters.push(
+      `or=(name.ilike.*${encodeURIComponent(q)}*,host.ilike.*${encodeURIComponent(q)}*,dataset.ilike.*${encodeURIComponent(q)}*)`,
+    );
+  }
+  const list = (values: readonly string[] | undefined) => (values ?? []).filter(Boolean).map((v) => `"${v.replace(/"/g, "")}"`);
+  const cats = list(input.categories);
+  if (cats.length) filters.push(`category=in.(${cats.join(",")})`);
+  const verdicts = list(input.verdicts);
+  if (verdicts.length) filters.push(`verdict=in.(${verdicts.join(",")})`);
+  const eases = list(input.eases);
+  if (eases.length) filters.push(`ease=in.(${eases.join(",")})`);
+  const mon = list(input.monetise);
+  if (mon.length) filters.push(`monetise_class=in.(${mon.join(",")})`);
+  if (typeof input.minPayers === "number" && input.minPayers > 0) filters.push(`domain_payers_7d=gte.${Math.trunc(input.minPayers)}`);
+  return filters;
+}
+
 function escapeLike(v: string): string {
   return v.replace(/[%,()]/g, " ").trim();
 }
@@ -72,15 +106,9 @@ export async function queryProspects(input: ProspectQuery = {}): Promise<Prospec
   const pageSize = Math.min(200, Math.max(1, Math.trunc(input.pageSize ?? PAGE_SIZE)));
   const sort = input.sort ?? "rank";
   const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
 
-  const filters: string[] = ["select=" + encodeURIComponent(SELECT)];
-  const q = escapeLike((input.q ?? "").trim());
-  if (q) filters.push(`or=(name.ilike.*${encodeURIComponent(q)}*,host.ilike.*${encodeURIComponent(q)}*,dataset.ilike.*${encodeURIComponent(q)}*)`);
-  const cats = (input.categories ?? []).filter(Boolean);
-  if (cats.length) filters.push(`category=in.(${cats.map((c) => `"${c.replace(/"/g, "")}"`).join(",")})`);
-  filters.push(`order=${ORDER[sort]}`);
-  filters.push(`offset=${from}`, `limit=${pageSize}`);
+  const filters: string[] = ["select=" + encodeURIComponent(SELECT), ...filtersFor(input)];
+  filters.push(`order=${ORDER[sort]}`, `offset=${from}`, `limit=${pageSize}`);
 
   const rows = await selectRows<ProspectRow>("prospects", filters.join("&"));
   if (!rows) return { rows: [], total: 0, showing: { from: 0, to: 0 }, configured: false };
@@ -89,15 +117,11 @@ export async function queryProspects(input: ProspectQuery = {}): Promise<Prospec
 }
 
 const SELECT =
-  "host,rank,name,category,dataset,landing,ease,domain_payers_7d,upper_bound_usd_7d,hits_are_proxy,generated_on,verdict,verdict_note,detection";
+  "host,name,category,dataset,landing,ease,domain_payers_7d,upper_bound_usd_7d,hits_are_proxy,generated_on,verdict,verdict_note,detection,country,region,region_basis,jurisdiction_level,http_status,access_route,monetise_class,canonical_publisher";
 
 /** Count for "showing N of M" — one head request, no rows transferred. */
 export async function countProspects(input: ProspectQuery = {}): Promise<number> {
-  const filters: string[] = ["select=host"];
-  const q = escapeLike((input.q ?? "").trim());
-  if (q) filters.push(`or=(name.ilike.*${encodeURIComponent(q)}*,host.ilike.*${encodeURIComponent(q)}*,dataset.ilike.*${encodeURIComponent(q)}*)`);
-  const cats = (input.categories ?? []).filter(Boolean);
-  if (cats.length) filters.push(`category=in.(${cats.map((c) => `"${c.replace(/"/g, "")}"`).join(",")})`);
+  const filters: string[] = ["select=host", ...filtersFor(input)];
   const rows = await selectRows<{ host: string }>("prospects", filters.join("&"));
   return rows?.length ?? 0;
 }
@@ -114,4 +138,52 @@ export async function categoryCounts(): Promise<readonly { category: string; cou
 export async function prospectByHost(host: string): Promise<ProspectRow | null> {
   const rows = await selectRows<ProspectRow>("prospects", `select=${encodeURIComponent(SELECT)}&host=eq.${encodeURIComponent(host)}&limit=1`);
   return rows?.[0] ?? null;
+}
+
+/** Aggregates for the entry page's charts: one read of the columns that group, then counted in memory (106 rows, not 106k). */
+export interface ProspectStats {
+  total: number;
+  byCategory: readonly { key: string; count: number }[];
+  byRegion: readonly { key: string; count: number }[];
+  byVerdict: readonly { key: string; count: number }[];
+  byEase: readonly { key: string; count: number }[];
+  byMonetise: readonly { key: string; count: number }[];
+  demandBuckets: readonly { key: string; count: number }[];
+}
+
+export async function prospectStats(): Promise<ProspectStats> {
+  const rows = await selectRows<{
+    category: string;
+    region: string | null;
+    verdict: string | null;
+    ease: string | null;
+    domain_payers_7d: number | null;
+    monetise_class: string | null;
+  }>("prospects", "select=category,region,verdict,ease,domain_payers_7d,monetise_class");
+  if (!rows) return { total: 0, byCategory: [], byRegion: [], byVerdict: [], byEase: [], byMonetise: [], demandBuckets: [] };
+  const count = (key: (r: (typeof rows)[number]) => string) => {
+    const m = new Map<string, number>();
+    for (const r of rows) {
+      const k = key(r);
+      m.set(k, (m.get(k) ?? 0) + 1);
+    }
+    return [...m.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count);
+  };
+  return {
+    total: rows.length,
+    byCategory: count((r) => r.category),
+    byRegion: count((r) => r.region ?? "not researched"),
+    byVerdict: count((r) => r.verdict ?? "unreviewed"),
+    byEase: count((r) => (r.ease === "E" ? "easy" : r.ease === "M" ? "medium" : r.ease === "H" ? "hard" : "unknown")),
+    byMonetise: count((r) => r.monetise_class ?? "unranked"),
+    demandBuckets: count((r) => {
+      const n = r.domain_payers_7d ?? 0;
+      if (n >= 100) return "100+";
+      if (n >= 50) return "50–99";
+      if (n >= 25) return "25–49";
+      if (n >= 10) return "10–24";
+      if (n > 0) return "1–9";
+      return "0 / unknown";
+    }),
+  };
 }

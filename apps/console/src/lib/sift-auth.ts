@@ -18,10 +18,10 @@
  */
 import { SIWE_SESSION_COOKIE, open } from "@/lib/siwe/session";
 
-export const SIFT_PREFIX = "/sift";
-export const SIFT_PROSPECTS_PATH = "/sift/prospects";
+export const SIFT_PREFIX = "/prospects";
+export const SIFT_PROSPECTS_PATH = "/prospects";
 export const SIFT_COSTS_PATH = "/sift/costs";
-export const SIFT_SIGN_IN_PATH = "/console";
+export const SIFT_SIGN_IN_PATH = "/signin";
 
 export type SiftAuth =
   | { ok: true; address: string }
@@ -52,8 +52,11 @@ export function operatorAddresses(env: NodeJS.ProcessEnv = process.env): string[
 }
 
 /** True for the two dashboard routes. `startsWith` would also catch `/siftish`, so the boundary is explicit. */
+/** The dashboard's own pages: every one of them is operator-only. Named without the old `sift` prefix (2026-12-11). */
+export const DASHBOARD_PATHS = ["/prospects", "/sellers", "/costs"] as const;
+
 export function isSiftPath(pathname: string): boolean {
-  return pathname === SIFT_PREFIX || pathname.startsWith(`${SIFT_PREFIX}/`);
+  return DASHBOARD_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 /**

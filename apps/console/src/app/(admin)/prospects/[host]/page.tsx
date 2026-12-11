@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import "../../../../landing.css";
+import "../../landing.css";
 import { prospectByHost } from "@/lib/prospects-query";
 
 /**
@@ -48,7 +48,7 @@ export default async function ProspectDetailPage({ params }: { params: Promise<{
   return (
     <main className="lp-wide">
       <p className="admin-meta" style={{ marginBottom: "var(--admin-gap-2)" }}>
-        <Link href="/sift/prospects">← Prospects</Link>
+        <Link href="/prospects">← Prospects</Link>
       </p>
       <h1 className="admin-title">{target.name}</h1>
       <p className="admin-lead">{target.dataset}</p>

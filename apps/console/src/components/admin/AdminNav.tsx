@@ -12,16 +12,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const ITEMS = [
-  { href: "/sift/prospects", label: "Prospects", hint: "106 targets, no API" },
-  { href: "/sift/sellers", label: "Sellers", hint: "the market, measured demand" },
-  { href: "/sift/costs", label: "Costs", hint: "usage against free tiers" },
+  { href: "/prospects", label: "Prospects", hint: "targets, no API" },
+  { href: "/sellers", label: "Sellers", hint: "the market, measured demand" },
+  { href: "/costs", label: "Costs", hint: "usage against free tiers" },
 ] as const;
 
 export function AdminNav() {
   const pathname = usePathname();
   return (
     <nav className="flex flex-1 flex-col gap-1 px-2">
-      <p className="px-2 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">Sift</p>
+      <p className="px-2 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">Overview</p>
       {ITEMS.map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (

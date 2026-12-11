@@ -12,7 +12,7 @@ import { AdminThemeToggle } from "./AdminThemeToggle";
  * wordmark and favicon and nothing else from `paystage.xyz`: no site nav, no marketing, no link back into the public pages.
  */
 export const metadata: Metadata = {
-  title: { default: "Sift — operator dashboard", template: "%s — Sift" },
+  title: { default: "Operator dashboard", template: "%s — dashboard" },
   robots: { index: false, follow: false },
 };
 
@@ -20,7 +20,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-[var(--border)] bg-[var(--panel)] md:flex">
-        <Link href="/sift/prospects" className="flex items-center gap-2 px-4 py-3.5 no-underline text-[var(--text)]">
+        <Link href="/" className="flex items-center gap-2 px-4 py-3.5 no-underline text-[var(--text)]">
           <img src="/favicon.svg" alt="" width={18} height={18} />
           <span className="text-sm font-semibold tracking-tight">PayStage</span>
           <span className="rounded border border-[var(--border)] px-1.5 py-px text-[10px] uppercase tracking-wider text-[var(--muted)]">
@@ -33,7 +33,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-[var(--border)] bg-[var(--panel)] px-4 md:px-6">
-          <span className="text-sm font-medium">Sift</span>
+          <span className="text-sm font-medium">Dashboard</span>
           <span className="text-[11px] text-[var(--muted)]">operator dashboard</span>
           <span className="flex-1" />
           <AdminThemeToggle />

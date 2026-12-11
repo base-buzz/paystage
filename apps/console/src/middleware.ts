@@ -80,7 +80,7 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/sift", "/api/siwe", "/api/prospects", "/api/sellers", "/signin"];
+const ADMIN_ALLOWED_PREFIXES = ["/prospects", "/sellers", "/costs", "/api/siwe", "/api/prospects", "/api/sellers", "/signin"];
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
 
 function acceptsMarkdown(request: NextRequest): boolean {
@@ -104,7 +104,12 @@ export async function middleware(request: NextRequest) {
    */
   if (host === ADMIN_HOST) {
     const path = request.nextUrl.pathname;
-    if (path === "/") return NextResponse.redirect(new URL("/sift/prospects", request.url), 302);
+    // The old `sift` URLs are permanent redirects, not 404s: they were shared, and a link that used to work should keep working.
+    if (path === "/sift" || path.startsWith("/sift/")) {
+      return NextResponse.redirect(new URL(`/${path.slice("/sift/".length)}`, request.url), 308);
+    }
+    // `/` is the door: the page itself decides between a sign-in card and the overview, so it must not be 404 and must not be a 401.
+    if (path === "/") return new NextResponse(null, { status: 200, headers: { "x-middleware-next": "1" } });
     const allowed = ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
     if (!allowed) return new NextResponse(null, { status: 404 });
   }
