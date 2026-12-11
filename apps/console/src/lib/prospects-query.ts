@@ -33,6 +33,7 @@ export interface ProspectRow {
   region_basis: string | null;
   jurisdiction_level: string | null;
   http_status: number | null;
+  evidence_date: string | null;
   access_route: string | null;
   monetise_class: string | null;
   canonical_publisher: boolean | null;
@@ -117,7 +118,7 @@ export async function queryProspects(input: ProspectQuery = {}): Promise<Prospec
 }
 
 const SELECT =
-  "host,name,category,dataset,landing,ease,domain_payers_7d,upper_bound_usd_7d,hits_are_proxy,generated_on,verdict,verdict_note,detection,country,region,region_basis,jurisdiction_level,http_status,access_route,monetise_class,canonical_publisher";
+  "host,name,category,dataset,landing,ease,domain_payers_7d,upper_bound_usd_7d,hits_are_proxy,generated_on,verdict,verdict_note,detection,country,region,region_basis,jurisdiction_level,http_status,access_route,monetise_class,canonical_publisher,evidence_date";
 
 /** Count for "showing N of M" — one head request, no rows transferred. */
 export async function countProspects(input: ProspectQuery = {}): Promise<number> {
