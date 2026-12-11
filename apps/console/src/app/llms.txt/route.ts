@@ -110,6 +110,10 @@ ${m.tools.length} for callers that want the whole gate.
   none), from GLEIF's CC0 Global LEI Index. A name that resolves to no single entity answers \`404 not_found\`,
   \`409 ambiguous\` with candidates, or \`503 upstream_unavailable\` before payment and costs nothing. Exact normalised
   legal-name match only; it is not a fuzzy score and not proof the entity exists or is solvent.
+- **Sanctions name screen: \`https://api.paystage.xyz/v1/screen\`** — POST \`{ "name": "…" }\` against the committed
+  OFAC SDN, EU Consolidated and UK Sanctions lists. A hit names the list, its list version, the source URL and
+  SHA-256, the index build timestamp and the record id; a clean name names the versions that were checked. It is free
+  for now. A missing index answers \`503 screen_index_unavailable\`, never \`no-match\`: "could not screen" is not "clean".
 - **Curated ChatGPT-facing subset: \`https://api.paystage.xyz/mcp/chatgpt\`** — the read-only payment tools only
   (gate, decode, verify), on the same free tier (1,000 calls/day per Worker instance); past the cap it says so and
   names the paid path. The testnet faucet writer and the trade preflight stay on \`/mcp\`, so "read-only" describes

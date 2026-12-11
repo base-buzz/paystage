@@ -488,6 +488,69 @@ const FAUCET_BODY = {
   properties: { address: { type: "string", description: "0x-prefixed 20-byte Base Sepolia address." } },
 } as const;
 
+/** One hit from `POST /v1/screen`: every attribution field comes from the committed manifest. */
+const SCREEN_MATCH_SCHEMA = {
+  type: "object",
+  required: [
+    "list",
+    "listLabel",
+    "listVersion",
+    "sourceUrl",
+    "sourceSha256",
+    "indexBuiltAt",
+    "recordId",
+    "name",
+    "matchedOn",
+    "matchedValue",
+    "band",
+    "score",
+  ],
+  properties: {
+    list: { type: "string", description: "Manifest source id, e.g. `ofac-sdn`, `eu-consolidated`, `uk-sanctions-list`." },
+    listLabel: { type: "string", description: "The list's published label, from the manifest." },
+    listVersion: { type: "string", description: "`<source>@<source-date>+<sha256 prefix>`, from the manifest." },
+    sourceUrl: { type: "string", format: "uri", description: "The URL the list was fetched from." },
+    sourceSha256: { type: "string", pattern: "^[0-9a-f]{64}$", description: "SHA-256 of the list bytes that were read." },
+    indexBuiltAt: { type: "string", format: "date-time", description: "When this index snapshot was built, from `manifest.builtAt`." },
+    recordId: { type: "string", description: "The index record id, e.g. `eu-consolidated:7479`." },
+    name: { type: "string", description: "The record's primary name, exactly as the list spelled it." },
+    matchedOn: { type: "string", enum: ["name", "alias"], description: "Which field the query matched. Never absent on a hit." },
+    matchedValue: { type: "string", description: "The `name` or alias string that matched, in the record's own spelling." },
+    band: { type: "string", enum: ["exact", "fuzzy"], description: "`exact` is equality after normalisation; `fuzzy` is the labelled token-containment band." },
+    score: { type: "number", minimum: 0, maximum: 1, description: "1 for exact; the Dice score for fuzzy." },
+  },
+} as const;
+
+/** A screen answer is either attributed hits or a named set of versions that were checked. */
+const SCREEN_RESPONSE_SCHEMA = {
+  oneOf: [
+    {
+      type: "object",
+      required: ["verdict", "matchBand", "matches", "matchCount", "truncated"],
+      properties: {
+        verdict: { type: "string", enum: ["match"] },
+        matchBand: { type: "string", enum: ["exact", "fuzzy"] },
+        matches: { type: "array", items: SCREEN_MATCH_SCHEMA },
+        matchCount: { type: "integer", description: "Hits returned, at most 10." },
+        truncated: { type: "boolean", description: "True when more hits were in this band than were returned." },
+      },
+    },
+    {
+      type: "object",
+      required: ["verdict", "versionsChecked", "indexBuiltAt"],
+      properties: {
+        verdict: { type: "string", enum: ["no-match"] },
+        versionsChecked: {
+          type: "object",
+          additionalProperties: { type: "string" },
+          description: "Source id → list version for every source that was read. A clean answer names what was checked.",
+        },
+        indexBuiltAt: { type: "string", format: "date-time", description: "When this index snapshot was built, from `manifest.builtAt`." },
+      },
+    },
+  ],
+} as const;
+
 interface PaidOperationOptions {
   /** Atomic/USD price for `x-payment-info`; defaults to the evaluation price. */
   price?: string;
@@ -988,6 +1051,59 @@ export const OPENAPI_DOCUMENT = {
      * Free public reads, facilitator surface, writes and transports. None is payable.
      * --------------------------------------------------------------------------------------------------------- */
 
+    /**
+     * #806: the sanctions screen. Free and policy-free for now; #807 adds the tier and price, so no
+     * `x-payment-info` is declared here and this operation must not be read as a quoted price.
+     */
+    "/v1/screen": {
+      post: {
+        summary: "Screen a name against the sanctions index",
+        description:
+          "Use this immediately before paying or onboarding a counterparty: it returns `match` with every hit's list, " +
+          "list version, source URL, source SHA-256, index build timestamp and record id, or `no-match` with the list " +
+          "versions that were actually checked. Do NOT read a 503 as clean: a missing or unreadable index answers " +
+          "`503 screen_index_unavailable` and says no verdict was made, because 'we could not screen' is not 'no match'. " +
+          "Matching normalises case, punctuation, diacritics and whitespace and compares both the primary name and every " +
+          "alias; `matchedOn` and `matchedValue` say which field matched, and `band` labels an exact hit separately from " +
+          "the conservative fuzzy band. Every attribution field is read from `docs/state/sanctions/manifest.json`; nothing " +
+          "is typed in the route. This is a name screen against three public lists, not a determination that a person or " +
+          "entity is sanctioned, and it is not legal advice.",
+        operationId: "post_screen",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name"],
+                properties: {
+                  name: {
+                    type: "string",
+                    minLength: 1,
+                    maxLength: 200,
+                    description: "The name to screen. Trimmed; must contain at least one letter or digit.",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": json(
+            "A verdict: attributed hits (`match`) or the list versions checked (`no-match`). Neither takes a payment.",
+            SCREEN_RESPONSE_SCHEMA,
+          ),
+          "400": problem(
+            "`name` is missing, empty, not a string, longer than 200 characters, or has no letters or digits. The field is " +
+              "named and `is_retriable` is false.",
+          ),
+          "503": problem(
+            "The committed sanctions index or manifest is missing, unreadable or inconsistent, or a source is a declared " +
+              "gap. No verdict was given and this must not be read as `no-match`; retry after `retry_after_seconds`.",
+          ),
+        },
+      },
+    },
     "/health": {
       get: {
         summary: "Liveness and telemetry-pipe health",
