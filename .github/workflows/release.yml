@@ -38,7 +38,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A retrospective tag has to trigger this workflow, because GitHub cannot tell a backfilled tag from a new one. On 2026-12-13 three tags were created for versions
+  # that had shipped with no tag at all, and each started a full release run against a November commit. The GitHub Release is created at the *end* of a real run, so
+  # "a release already exists for this tag" is the signature of a backfill — and this job is the only way to stop the publish job rather than merely warn inside it.
+  backfill-guard:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${GITHUB_REF_NAME} already has a GitHub release, so this tag was backfilled — nothing to publish"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
+    needs: backfill-guard
+    if: always() && needs.backfill-guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
     # `contents: write` is for the GitHub Release at the end of the stable branch, nothing else: the job already writes packages to npm and
     # a release cannot be created with a read token. `id-token: write` stays for the npm Trusted Publisher.
@@ -48,6 +73,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -353,7 +379,10 @@ jobs:
     # It proved itself on 2026-12-01: publish failed on @paystage/x402-guarded-client and this job still ran, reporting
     # `cannot publish duplicate version: io.github.base-buzz/x402-payment-safety@0.8.19 already exists` — which is how we learned the registry was current all
     # along and the stale entries were the legacy `xyz.paystage/*` names.
-    if: always() && github.ref_type == 'tag'
+    # `needs.publish.result != 'skipped'` is the backfill guard's other half (2026-12-13): `always()` is here so a partial publish failure still checks the registry, but a
+    # *skipped* publish means nothing was published and there is nothing to reconcile — running the registry against a backfilled tag is how a retrospective tag starts
+    # advertising itself.
+    if: always() && github.ref_type == 'tag' && needs.publish.result != 'skipped'
     runs-on: ubuntu-latest
     permissions:
       contents: read
