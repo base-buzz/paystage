@@ -32,10 +32,24 @@ import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
 import { groupByChannel, groupChannelsByDay } from "@/lib/channel-counts";
 import {
   CATALOGUE_PAYEES,
+  MARKET_JOINED_HOSTS,
   MARKET_PAYEES,
-  MARKET_PAYEE_HOSTS,
+  MARKET_SWEPT_HOSTS,
   formatPayeeCount,
 } from "@/lib/payee-figures";
+import {
+  LISTING_ALL_ACCEPTS,
+  LISTING_MAINNET_ACCEPTS,
+  LISTING_TESTNET_ACCEPTS,
+  LISTING_UNCLASSIFIED_ACCEPTS,
+  SUPPLY_ACCEPTS,
+  SUPPLY_DATE_READ,
+  SUPPLY_HOSTNAMES,
+  SUPPLY_RESOURCES,
+  SUPPLY_SOURCE_URL,
+  formatPopulation,
+  probePayeeFigure,
+} from "@/lib/population-figure";
 import { buildDemandView, type MarketDemandRow, type MarketSupplyRow } from "@/lib/market-demand";
 import { buildMarketSeries } from "@/lib/market-series";
 import { selectRowsStrict } from "@/lib/supabase";
@@ -458,8 +472,19 @@ export default async function LabPage() {
                       ? "never run"
                       : p.id === "supply"
                         ? (() => {
-                            const [payees, accepts] = String(latest.headline).split("/");
-                            return `${Number(payees).toLocaleString("en-US")} payees`;
+                            const [payees] = String(latest.headline).split("/");
+                            const count = Number(payees);
+                            if (!Number.isFinite(count)) return "no payee figure";
+                            // #1033 — the tile's `payees/accepts` headline parsed into the same figure shape; its
+                            // capture date is the series row's day, the only date the probe row carries.
+                            return `${formatPopulation(
+                              probePayeeFigure({
+                                count,
+                                probe: p.id,
+                                field: "headline.payees",
+                                runAt: latest.day,
+                              }),
+                            )} payees`;
                           })()
                         : pct(latest.value)}
                 </div>
@@ -505,17 +530,18 @@ export default async function LabPage() {
         </h2>
 
         <p style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6 }} data-lab-supply-sentence>
-          <strong>{supplyCensus.resources.toLocaleString("en-US")}</strong> resources across{" "}
-          <strong>{supplyCensus.accepts.toLocaleString("en-US")}</strong> accepts, from{" "}
+          <strong>{formatPopulation(SUPPLY_RESOURCES)}</strong> resources across{" "}
+          <strong>{formatPopulation(SUPPLY_ACCEPTS)}</strong> accepts, from{" "}
           <strong
             data-lab-payee-catalogue={CATALOGUE_PAYEES.count}
             data-lab-payee-catalogue-date={CATALOGUE_PAYEES.date}
           >
             {formatPayeeCount(CATALOGUE_PAYEES)}
           </strong>{" "}
-          distinct payees on {supplyCensus.hosts.toLocaleString("en-US")} hosts · median ask{" "}
-          <strong>{usdc(supplyCensus.medianAskUsdc)} USDC</strong>, p90 {usdc(supplyCensus.p90AskUsdc)}. Read{" "}
-          {CATALOGUE_PAYEES.date}.{" "}
+          distinct payees on {formatPopulation(SUPPLY_HOSTNAMES)} hosts · median ask{" "}
+          <strong>{usdc(supplyCensus.medianAskUsdc)} USDC</strong>, p90 {usdc(supplyCensus.p90AskUsdc)}. The catalogue was
+          read from the facilitator&apos;s <a href={SUPPLY_SOURCE_URL}>{SUPPLY_SOURCE_URL}</a> discovery feed on{" "}
+          {SUPPLY_DATE_READ}.{" "}
           {/*
             #947: /lab and /market/payees count different populations — the catalogue's resource-side payees and the
             sweep's host-side payees with 7-day volume. Both are printed here, each with its own date and label, so a
@@ -536,8 +562,8 @@ export default async function LabPage() {
             >
               {formatPayeeCount(MARKET_PAYEES)}
             </strong>{" "}
-            distinct payees with 7-day volume across {MARKET_PAYEE_HOSTS.joined.toLocaleString("en-US")} of{" "}
-            {MARKET_PAYEE_HOSTS.swept.toLocaleString("en-US")} swept hosts, from the payTo in the unpaid challenge swept{" "}
+            distinct payees with 7-day volume across {formatPopulation(MARKET_JOINED_HOSTS)} of{" "}
+            {formatPopulation(MARKET_SWEPT_HOSTS)} swept hosts, from the payTo in the unpaid challenge swept{" "}
             {MARKET_PAYEES.date} and joined to the volume capture of {MARKET_PAYEES.joinedDate ?? "an unstated date"}. The
             two figures measure different sides of the market and are not two readings of one count; the catalogue figure
             is the one this panel describes.
@@ -686,6 +712,20 @@ export default async function LabPage() {
       {data.map((p) => {
         const latestRow = p.rows[0];
         const summary = (latestRow?.summary ?? {}) as Record<string, unknown>;
+        /**
+         * #1033 — the probe's `summary.payees` is a population count, so it reaches the page as a figure with the
+         * row's own `run_at` as its date. The probe name and that run are named in the sentence below, so a reader
+         * can tell which probe and which window the count describes.
+         */
+        const probePayeesFigure =
+          p.id === "supply" && typeof summary.payees === "number"
+            ? probePayeeFigure({
+                count: summary.payees,
+                probe: p.id,
+                field: "summary.payees",
+                runAt: latestRow?.run_at,
+              })
+            : null;
         /**
          * The probe writes `queries` as an array of **strings** and the per-query outcome in `results`. This table used to read
          * `summary.queries` as if each entry were an object, so every cell rendered `undefined` — a public page printing `undefined`
@@ -883,13 +923,24 @@ export default async function LabPage() {
                   <>
                     <p style={{ marginTop: 10, fontSize: 13, opacity: 0.75 }}>
                       <strong>
-                        {supplyCensus.listingTotals.mainnet.toLocaleString("en-US")} mainnet accepts
+                        {formatPopulation(LISTING_MAINNET_ACCEPTS)} mainnet accepts
                       </strong>{" "}
-                      · {supplyCensus.listingTotals.testnet.toLocaleString("en-US")} testnet excluded ·{" "}
-                      {supplyCensus.listingTotals.unclassified.toLocaleString("en-US")} unclassified excluded, of{" "}
-                      {supplyCensus.listingTotals.all.toLocaleString("en-US")} accepts read.{" "}
-                      {Number(summary.payees ?? 0).toLocaleString("en-US")} distinct payees across all networks (a payee is
-                      an address, not a listing, so the payee count cannot be separated into mainnet and testnet).{" "}
+                      · {formatPopulation(LISTING_TESTNET_ACCEPTS)} testnet excluded ·{" "}
+                      {formatPopulation(LISTING_UNCLASSIFIED_ACCEPTS)} unclassified excluded, of{" "}
+                      {formatPopulation(LISTING_ALL_ACCEPTS)} accepts read.{" "}
+                      {probePayeesFigure ? (
+                        <>
+                          {formatPopulation(probePayeesFigure)} distinct payees across all networks — the{" "}
+                          <strong>{p.id}</strong> probe&apos;s catalogue read over its {probePayeesFigure.date} run window (a
+                          payee is an address, not a listing, so the payee count cannot be separated into mainnet and
+                          testnet).{" "}
+                        </>
+                      ) : (
+                        <>
+                          no distinct-payee figure is recorded in the latest <strong>{p.id}</strong> probe run, so this page
+                          cannot state one.{" "}
+                        </>
+                      )}
                       <strong style={{ color: summary.flagged ? "var(--lp-red, #b91c1c)" : "inherit" }}>
                         {/* Membership in a denial list is a lookup, not a judgement — the note says "on our denial lists" for the same reason. */}
                         {String(summary.flagged ?? 0)} on our denial lists

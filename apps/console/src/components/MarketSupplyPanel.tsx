@@ -13,6 +13,7 @@ import {
 } from "@/lib/market-series";
 import type { MarketSupplyRow } from "@/lib/market-demand";
 import { asCount, UNREADABLE } from "@/lib/numeric";
+import { formatPopulation, populationFigure } from "@/lib/population-figure";
 
 /**
  * Supply's top-10 payees table and concentration line (#322).
@@ -105,6 +106,16 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
   const observation = buildPayeeEntryExit(rows, row);
   const accepts = asCount(row.accepts);
   const runDate = String(row.run_date);
+  /** #1033 — the same population-count shape as every other /lab figure (source row + date). */
+  const acceptsFigure =
+    accepts === null
+      ? null
+      : populationFigure({
+          count: accepts,
+          population: "accepts",
+          source: { file: "market_supply", field: "accepts" },
+          date: runDate,
+        });
 
   return (
     <>
@@ -138,20 +149,44 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
               </tr>
             </thead>
           <tbody>
-            {top.map((payee, index) => (
-              <tr key={payee.payee} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}>
-                <td style={{ padding: "6px 4px", opacity: 0.55, whiteSpace: "nowrap" }}>{index + 1}</td>
-                <td
-                  style={{ padding: "6px 4px", fontFamily: "ui-monospace, monospace", fontSize: 12, whiteSpace: "nowrap" }}
-                  title={payee.payee}
-                >
-                  {shortAddress(payee.payee)}
-                </td>
-                <td style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.accepts.toLocaleString("en-US")}</td>
-                <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.resources.toLocaleString("en-US")}</td>
-                <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.hosts.toLocaleString("en-US")}</td>
-              </tr>
-              ))}
+            {top.map((payee, index) => {
+              /**
+               * #1033 — the panel runs inside `/lab`, so its population counts go through `PopulationFigure` too. The
+               * source is the `market_supply` row for `runDate`; `top_payees[]` is the per-payee split of that read.
+               */
+              const acceptsRow = populationFigure({
+                count: payee.accepts,
+                population: "accepts",
+                source: { file: "market_supply", field: "top_payees[].accepts" },
+                date: runDate,
+              });
+              const resourcesRow = populationFigure({
+                count: payee.resources,
+                population: "resources",
+                source: { file: "market_supply", field: "top_payees[].resources" },
+                date: runDate,
+              });
+              const hostsRow = populationFigure({
+                count: payee.hosts,
+                population: "hostnames",
+                source: { file: "market_supply", field: "top_payees[].hosts" },
+                date: runDate,
+              });
+              return (
+                <tr key={payee.payee} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}>
+                  <td style={{ padding: "6px 4px", opacity: 0.55, whiteSpace: "nowrap" }}>{index + 1}</td>
+                  <td
+                    style={{ padding: "6px 4px", fontFamily: "ui-monospace, monospace", fontSize: 12, whiteSpace: "nowrap" }}
+                    title={payee.payee}
+                  >
+                    {shortAddress(payee.payee)}
+                  </td>
+                  <td style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{formatPopulation(acceptsRow)}</td>
+                  <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{formatPopulation(resourcesRow)}</td>
+                  <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{formatPopulation(hostsRow)}</td>
+                </tr>
+              );
+            })}
             </tbody>
           </table>
         </div>
@@ -265,7 +300,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
       </div>
 
       <p style={{ marginTop: 8, fontSize: 11.5, opacity: 0.7, lineHeight: 1.5 }}>
-        Read {runDate}; <span data-figure="lab.supply.accepts">{accepts === null ? UNREADABLE : accepts.toLocaleString("en-US")}</span> accepts in the catalogue
+        Read {runDate}; <span data-figure="lab.supply.accepts">{acceptsFigure === null ? UNREADABLE : formatPopulation(acceptsFigure)}</span> accepts in the catalogue
         that day. A payee is an address the catalogue lists, not an identified seller. A listing is a seller&apos;s
         claim; we have not paid these endpoints.
       </p>
