@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { classifyUserAgent, isValidPageviewPath, recordPageview } from "@/lib/pageview";
+import { PAGEVIEW_URL_MAX_LENGTH, parsePageviewUrl } from "@/lib/pageview-contract";
 import { POST } from "@/app/api/pageview/route";
 
 const REAL_AGENTS = [
@@ -67,6 +68,48 @@ describe("isValidPageviewPath", () => {
   });
 });
 
+describe("parsePageviewUrl", () => {
+  it("accepts our own hosts and stores https://host/path, without the query or fragment", () => {
+    expect(parsePageviewUrl("https://paystage.xyz/pricing?utm_source=x#top")).toEqual({
+      ok: true,
+      url: "https://paystage.xyz/pricing",
+    });
+    expect(parsePageviewUrl("https://www.402board.com/")).toEqual({ ok: true, url: "https://402board.com/" });
+    expect(parsePageviewUrl("https://the402pump.fun/arena")).toEqual({ ok: true, url: "https://the402pump.fun/arena" });
+    expect(parsePageviewUrl("https://paystage.xyz")).toEqual({ ok: true, url: "https://paystage.xyz/" });
+  });
+
+  it("treats absent and empty as nullable, which is valid", () => {
+    for (const value of [null, undefined, ""]) {
+      expect(parsePageviewUrl(value)).toEqual({ ok: true, url: null });
+    }
+  });
+
+  it("accepts the request's own host, even one that is not a project domain", () => {
+    expect(parsePageviewUrl("https://preview.workers.dev/board", "preview.workers.dev")).toEqual({
+      ok: true,
+      url: "https://preview.workers.dev/board",
+    });
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "//evil.example",
+    "http://paystage.xyz/",
+    "https://evil.example/",
+    "https://user:pass@paystage.xyz/",
+    "https://paystage.xyz/" + "a".repeat(PAGEVIEW_URL_MAX_LENGTH),
+    "\u0000https://paystage.xyz/",
+    42,
+  ])("rejects %s without producing a value", (value) => {
+    expect(parsePageviewUrl(value).ok).toBe(false);
+  });
+
+  it("rejects a 5000-character value before it can reach the database", () => {
+    expect(parsePageviewUrl("https://paystage.xyz/" + "a".repeat(5000)).ok).toBe(false);
+  });
+});
+
 function post(body: string, userAgent = "curl/8.7.1"): Request {
   return new Request("https://paystage.xyz/api/pageview", {
     method: "POST",
@@ -109,6 +152,72 @@ describe("POST /api/pageview", () => {
       caller_provenance: "browser",
     });
     expect(JSON.stringify(row)).not.toContain("Macintosh");
+  });
+
+  it("stores a valid referrer and destination, with the query string stripped", async () => {
+    const res = await POST(
+      post(
+        JSON.stringify({
+          path: "/",
+          referrer: "https://paystage.xyz/pricing?utm_source=board#top",
+          destination: "https://402board.com/",
+        }),
+      ),
+    );
+
+    expect(res.status).toBe(204);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const row = JSON.parse(String(init.body));
+    expect(row.referrer).toBe("https://paystage.xyz/pricing");
+    expect(row.destination).toBe("https://402board.com/");
+  });
+
+  it("accepts a same-origin destination and an absent referrer", async () => {
+    const res = await POST(post(JSON.stringify({ path: "/", destination: "https://paystage.xyz/" })));
+    expect(res.status).toBe(204);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const row = JSON.parse(String(init.body));
+    expect(row.destination).toBe("https://paystage.xyz/");
+    expect(row.referrer).toBeNull();
+  });
+
+  it("records an event that carries neither field — both columns are nullable", async () => {
+    const res = await POST(post(JSON.stringify({ path: "/", referrer: null, destination: null })));
+    expect(res.status).toBe(204);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const row = JSON.parse(String(init.body));
+    expect(row.referrer).toBeNull();
+    expect(row.destination).toBeNull();
+  });
+
+  it("writes exactly the documented fields — no cookie, IP, raw user agent or identifier", async () => {
+    await POST(post(JSON.stringify({ path: "/" })));
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const row = JSON.parse(String(init.body));
+    expect(Object.keys(row).sort()).toEqual([
+      "caller_provenance",
+      "channel",
+      "decision",
+      "destination",
+      "network",
+      "reason_codes",
+      "referrer",
+      "source",
+      "tool",
+    ]);
+  });
+
+  it("rejects a hostile referrer or destination — 204, and no row is attempted", async () => {
+    const hostile = ["javascript:alert(1)", "//evil.example", "https://evil.example/", "a".repeat(5000)];
+    for (const value of hostile) {
+      for (const field of ["referrer", "destination"]) {
+        const res = await POST(post(JSON.stringify({ path: "/", [field]: value })));
+        expect(res.status).toBe(204);
+      }
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("rejects //evil, an absolute URL and an empty path — 204, and no row is attempted", async () => {

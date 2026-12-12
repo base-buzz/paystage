@@ -52,9 +52,17 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>channel</strong> — the listing token from <code>?from=</code> on a listing URL, lowercased and limited
-          to <code>[a-z0-9._-]</code> and 32 characters. Nothing else about the visit is read: no IP address, no
-          referrer URL and no user-agent string. A missing or invalid token is stored as null (unknown), never as
-          &quot;direct&quot;.
+          to <code>[a-z0-9._-]</code> and 32 characters. Nothing else about the visit is read for this column: no IP
+          address, no referrer URL and no user-agent string. A missing or invalid token is stored as null (unknown),
+          never as &quot;direct&quot;.
+        </li>
+        <li>
+          <strong>landing-page referrer and destination</strong> — when one of our landing pages loads, its beacon sends
+          the page it landed on (<strong>destination</strong>) and the page that sent the visitor
+          (<strong>referrer</strong>), each stored as <code>https://host/path</code>. The query string and fragment are
+          removed before the value leaves the browser, and only our own properties are accepted — a referrer from
+          anywhere else is stored as null, not guessed. This is how we answer &quot;which property sends visitors to
+          which&quot; without a visitor identifier.
         </li>
         <li>
           <strong>demand host</strong> — when a paid intel402 call names a seller with <code>?host=</code>, that hostname is
@@ -142,8 +150,10 @@ export default function PrivacyPage() {
           written to the database.
         </li>
         <li>
-          <strong>No referrer URL.</strong> The page that sent you is never read or logged. A publisher can attribute a
-          visit only by putting <code>?from=&lt;channel&gt;</code> on a URL that points at PayStage.
+          <strong>No query string, cookie, IP address or visitor identifier on a page view.</strong> The referrer and
+          destination above are origin and path only; campaign tokens and session ids in a query string are stripped
+          before the value is sent. Nothing links two visits to the same person, so a cross-property number is a count
+          of arrivals, not of unique people.
         </li>
         <li>
           <strong>No request bodies.</strong> We record the payment being judged, never the content of your request

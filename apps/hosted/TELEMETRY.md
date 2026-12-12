@@ -94,9 +94,29 @@ Tables:
 
 - `events` — one row per payment-path request (`ts`, `source`, `tool`,
   `decision`, `reason_codes`, `network`, `latency_ms`, `amount_usdc`,
-  `tx_hash`, `request_id`, `caller_provenance`, `error_class`).
+  `tx_hash`, `request_id`, `caller_provenance`, `error_class`), plus two
+  nullable landing-page columns: `referrer` and `destination` (#991).
 - `incidents` — operator-authored incidents (`opened_at`, `closed_at`,
   `severity`, `title`, `summary`, `status`, `public`).
+
+### Landing-page referrals (#991)
+
+The landing-page beacon (`apps/console/src/components/PageviewBeacon.tsx`) writes a
+`source='landing'`, `tool='view'`, `decision='view'` row carrying the user-agent
+**class** in `caller_provenance` and, since #991, two optional URLs:
+
+- `destination` — the page the visitor landed on (`https://host/path`).
+- `referrer` — the page that sent them, only when it is on the project's own
+  hosts (`https://host/path`).
+
+Both are nullable. Values are canonicalised before the write: `https`, no
+query string, no fragment, no credentials, at most 500 characters, and only the
+request's own host or a project host. A hostile value rejects the whole event
+the same way an invalid path does — no row. Still never stored with a page view:
+cookie, IP address, raw user agent, or any visitor identifier, which is why the
+cross-property count is **arrivals, not unique people**.
+`apps/console/sql/cross_property_referrals.sql` is the one query that reads the
+two columns.
 
 ## Public status endpoint
 

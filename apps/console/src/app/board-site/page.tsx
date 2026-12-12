@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BoardRefresh } from "@/components/BoardRefresh";
+import { PageviewBeacon } from "@/components/PageviewBeacon";
 import {
   BoardMethodNote,
   BoardTable,
@@ -101,6 +102,8 @@ export default async function BoardSiteHome({
             <code>GET /rest/v1/events?{read.query}</code>
           </pre>
         </section>
+        {/* #991: an unreadable index still counts the arrival, with the referrer that sent it. */}
+        <PageviewBeacon enabled={process.env.NODE_ENV !== "test"} />
       </main>
     );
   }
@@ -199,6 +202,9 @@ export default async function BoardSiteHome({
           <Coverage board={board} />
         </>
       )}
+      {/* #991: this is 402board.com's landing page, so it writes the arrival — the referrer host is how
+          paystage.xyz's out-edges become measurable. Inert under prefers-reduced-data and in tests. */}
+      <PageviewBeacon enabled={process.env.NODE_ENV !== "test"} />
     </main>
   );
 }

@@ -14,6 +14,7 @@ import {
   deriveStandings,
 } from "@/lib/arena";
 import { ArenaPulse } from "@/components/arena/ArenaPulse";
+import { PageviewBeacon } from "@/components/PageviewBeacon";
 import { ArenaLive } from "@/components/arena/ArenaLive";
 import { ArenaSocial } from "@/components/arena/ArenaSocialPanels";
 import {
@@ -108,6 +109,9 @@ export default async function ArenaPage() {
         awards={ARENA_ACHIEVEMENT_AWARDS}
       />
       <ArenaFooter now={now} />
+      {/* #991: the402pump.fun's landing page writes the arrival, referrer included, so out-edges into the game
+          are measurable. Inert under prefers-reduced-data and in tests. */}
+      <PageviewBeacon enabled={process.env.NODE_ENV !== "test"} />
     </main>
   );
 }
