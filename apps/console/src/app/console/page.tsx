@@ -17,6 +17,7 @@ import { SiweStub } from "@/components/SiweStub";
 import { SyncPrefs } from "@/components/SyncPrefs";
 import { SyntheticWallets } from "@/components/SyntheticWallets";
 import { ConfidenceChecklist } from "@/components/ConfidenceChecklist";
+import { DemandScope } from "@/components/DemandScope";
 
 export const dynamic = "force-dynamic";
 
@@ -112,6 +113,7 @@ export default async function Page() {
               </span>
             ))}
           </div>
+          <DemandScope source="our event log (events), the last 24 hours" />
           <EventFeed events={feed} />
         </div>
 

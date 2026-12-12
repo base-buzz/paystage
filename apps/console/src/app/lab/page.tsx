@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "../landing.css";
 import { DemandSourcesPanel } from "@/components/DemandSourcesPanel";
+import { DemandScope } from "@/components/DemandScope";
 import { MarketDemandPanel } from "@/components/MarketDemandPanel";
 import { MarketMovementPanel } from "@/components/MarketMovementPanel";
 import { BAZAAR_DEMAND } from "@/lib/bazaar-demand";
@@ -609,6 +610,7 @@ export default async function LabPage() {
         <h2 style={{ fontSize: 15, margin: 0, textTransform: "uppercase", letterSpacing: "0.1em", opacity: 0.65 }}>
           What sellers receive, measured daily
         </h2>
+        <DemandScope source="our eth_getLogs walk over the catalogue's payees, our probes and our event log" />
         {/*
           #375: the walked figure and Bazaar's counter sit side by side, each with its definition. They are not a ratio
           and not a trend — one is a block-window transfer count, the other a sampled 30-day call count.

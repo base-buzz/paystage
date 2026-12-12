@@ -1,4 +1,5 @@
 import type { TelemetryEvent } from "@/lib/types";
+import { DemandScope } from "@/components/DemandScope";
 import {
   emptyProvenanceCounts,
   PROVENANCE_LABELS,
@@ -50,6 +51,8 @@ export function EventFeed({ events }: { events: TelemetryEvent[] }) {
           {events.length} recent · {breakdown}
         </span>
       </header>
+
+      <DemandScope source="our event log (events), the recent rows shown below" />
 
       {events.length === 0 ? (
         <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>

@@ -1,6 +1,7 @@
 import type { ChannelCounts } from "@/lib/channel-counts";
 import { unknownSentence } from "@/lib/channel-counts";
 import { PROVENANCE_LABELS } from "@/lib/provenance";
+import { DemandScope } from "@/components/DemandScope";
 
 /**
  * `/lab` — which listing actually sent anyone (#326).
@@ -41,6 +42,7 @@ export function ChannelAttributionPanel({
 
       {counts !== null && total > 0 ? (
         <>
+          <DemandScope source="our event log (events), calls that carried a listing token" />
           <p style={{ marginTop: 10, fontSize: 13, opacity: 0.75 }}>
             {unknownSentence(counts)}{" "}
             Included by provenance:{" "}

@@ -7,6 +7,7 @@ import {
   type RefusalView,
 } from "@/lib/refusals";
 import { decisionExportHref } from "@/lib/decision-export";
+import { DemandScope } from "@/components/DemandScope";
 
 /**
  * The refusals record, server-rendered with no client JavaScript.
@@ -44,6 +45,7 @@ export function RefusalsView({
           A refusal is the policy path doing its job before anything is signed. This page is a record for the
           team that owns the policy — not an alert, a threshold, or a queue. Nothing here pings anyone.
         </p>
+        <DemandScope source="our event log (events), refused calls in the window below" />
         <dl className="refusals-facts">
           <div>
             <dt>Total refusals</dt>

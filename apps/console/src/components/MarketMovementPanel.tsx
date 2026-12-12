@@ -8,6 +8,7 @@ import {
   type MarketMetric,
   type MarketSeries,
 } from "@/lib/market-series";
+import { DemandScope } from "@/components/DemandScope";
 
 /**
  * Movement for the market series (#322): the chart, the four day-over-day deltas, and the readiness gate.
@@ -167,6 +168,8 @@ export function MarketMovementPanel({ series, reason }: { series: MarketSeries |
             : ""}
         </div>
       </div>
+
+      <DemandScope source="our daily eth_getLogs walk and catalogue watch, the same read as the demand panel below" />
 
       {coverage.ready ? (
         <CoverageChart series={series} />

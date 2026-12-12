@@ -7,6 +7,7 @@ import {
   PROVENANCE_LABELS,
   type ProvenanceLabel,
 } from "@/lib/provenance";
+import { DemandScope } from "@/components/DemandScope";
 
 /**
  * The activity strip as charts rather than counters.
@@ -100,6 +101,7 @@ function RequestChart({ days }: { days: RequestDay[] }) {
           {all.toLocaleString("en-US")} total · {breakdown}
         </span>
       </figcaption>
+      <DemandScope source="our event log (events), requests per day over the last 30 days" />
       <div
         className="lp-chart-bars"
         role="img"
