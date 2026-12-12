@@ -80,7 +80,7 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/prospects", "/sellers", "/costs", "/api/siwe", "/api/prospects", "/api/sellers", "/signin"];
+const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/prospects", "/sellers", "/costs", "/api/siwe", "/api/prospects", "/api/sellers", "/signin"];
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
 
 function acceptsMarkdown(request: NextRequest): boolean {
@@ -108,8 +108,12 @@ export async function middleware(request: NextRequest) {
     if (path === "/sift" || path.startsWith("/sift/")) {
       return NextResponse.redirect(new URL(`/${path.slice("/sift/".length)}`, request.url), 308);
     }
-    // `/` is the door: the page itself decides between a sign-in card and the overview, so it must not be 404 and must not be a 401.
-    if (path === "/") return new NextResponse(null, { status: 200, headers: { "x-middleware-next": "1" } });
+    /**
+     * **`/` is the dashboard, and it has to be rewritten rather than passed through (2026-12-12).** A route group cannot own a path, so
+     * `(admin)/page.tsx` was dead code and the admin name was serving the public landing page at its root — a 200, which is why nothing looked
+     * broken. The rewrite keeps the URL `/` and gives the dashboard a real route (`/dashboard`) to render.
+     */
+    if (path === "/") return NextResponse.rewrite(new URL("/dashboard", request.url));
     const allowed = ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
     if (!allowed) return new NextResponse(null, { status: 404 });
   }

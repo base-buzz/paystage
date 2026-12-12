@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const ITEMS = [
+  { href: "/dashboard", label: "Dashboard", hint: "the charts, at the root" },
   { href: "/prospects", label: "Prospects", hint: "targets, no API" },
   { href: "/sellers", label: "Sellers", hint: "the market, measured demand" },
   { href: "/costs", label: "Costs", hint: "usage against free tiers" },

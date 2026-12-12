@@ -11,6 +11,10 @@ import { authorizeSiftRequest } from "@/lib/sift-auth";
 /**
  * The dashboard entry point, and the charts are the root (operator, 2026-12-12).
  *
+ * It lives at `/dashboard` rather than a route-group `/` because a group cannot own a path: `app/page.tsx` is the public landing page, so
+ * `(admin)/page.tsx` was dead code and `admin.paystage.xyz/` was quietly serving the marketing page for the whole of 2026-12-11. The middleware
+ * now rewrites the admin host's `/` to this route, so the URL stays `/` and the file has a real address.
+ *
  * One URL, one page. Signed in it draws the chart grid. Signed out it draws **the same frame with empty charts and a sign-in dialog over it** —
  * not a bare door, because a door makes the dashboard look like a login screen, and not the data behind glass, because a blurred chart is still
  * a chart. `prospectStats()` is not called at all until the session exists: no query, no numbers in the HTML, nothing to read out of the page
