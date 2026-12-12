@@ -61,6 +61,12 @@ const INTERNAL = new Set([
   "FAKE_NPM_MODE",
   "FAKE_NPM_VERSION",
   "FAKE_TARBALL",
+  /**
+   * #1035 check override: points `check-readme-pr-count.mjs` at a different GitHub repository
+   * (a fork or a fixture). Only that standalone check reads it; nothing we deploy does, and a
+   * reader cannot supply it to a production process.
+   */
+  "README_PR_REPO",
 ]);
 
 function walk(dir, out = []) {
@@ -70,7 +76,7 @@ function walk(dir, out = []) {
     if (entry.isDirectory()) {
       if (["node_modules", "dist", ".next", ".open-next", ".wrangler"].includes(entry.name)) continue;
       walk(full, out);
-    } else if (/\.(ts|tsx|mjs|js)$/.test(entry.name) && !/\.test\.(ts|tsx)$/.test(entry.name)) {
+    } else if (/\.(ts|tsx|mjs|js)$/.test(entry.name) && !/\.test\.(ts|tsx|mjs|js)$/.test(entry.name)) {
       out.push(full);
     }
   }
