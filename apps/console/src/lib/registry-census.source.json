@@ -1,0 +1,17 @@
+{
+  "measured_at": "2026-11-15",
+  "source": "official MCP Registry",
+  "source_url": "https://registry.modelcontextprotocol.io/v0/servers",
+  "provenance": "Copied for row #1063 because `ops/docs/state/census/2026-11.json` is not present in the ops tree at build time (the census volume holds only 2026-12.json and latest.json, the x402 seller census). These are the registry figures the /state-of-x402 page recorded from the 2026-11-15 MCP Registry snapshot: 683 rows, 335 duplicates collapsed by name, 348 distinct servers, 241 with a remote endpoint, 8 using safety vocabulary, and 133 on 1.0.0 (63 on 0.1.0). The generator hashes this file and derives every printed value from it.",
+  "totals": {
+    "rows": 683,
+    "duplicates": 335,
+    "servers": 348,
+    "remote": 241,
+    "safetyVocabulary": 8,
+    "versions": {
+      "1.0.0": 133,
+      "0.1.0": 63
+    }
+  }
+}

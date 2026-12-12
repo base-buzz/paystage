@@ -1,0 +1,73 @@
+{
+  "source": {
+    "file": "registry-census.source.json",
+    "measuredAt": "2026-11-15",
+    "sha256": "cbaa16f886723fa83069f03f9cdf29ba951f726b9895c914efc77fb3b3514f10",
+    "shape": "summary"
+  },
+  "registry": {
+    "rows": 683,
+    "duplicates": 335,
+    "servers": 348,
+    "remote": 241,
+    "remoteShare": 0.6925287356321839,
+    "remoteSharePercent": "69.3%",
+    "safetyVocabulary": 8,
+    "versions": [
+      {
+        "version": "1.0.0",
+        "count": 133
+      },
+      {
+        "version": "0.1.0",
+        "count": 63
+      }
+    ],
+    "versionCounts": {
+      "1.0.0": 133,
+      "0.1.0": 63
+    },
+    "checks": {
+      "rowsMinusDuplicatesEqualsServers": true
+    }
+  },
+  "copy": {
+    "description": "348 distinct x402 servers in the MCP Registry, 69.3% with a remote endpoint, and 8 already using safety vocabulary. Method and snapshot included.",
+    "stats": [
+      {
+        "value": "348",
+        "raw": 348,
+        "label": "distinct servers in the registry",
+        "note": "683 rows, 335 duplicates collapsed by name"
+      },
+      {
+        "value": "241",
+        "raw": 241,
+        "label": "with a remote endpoint",
+        "note": "69.3% — the rest are install-once packages"
+      },
+      {
+        "value": "8",
+        "raw": 8,
+        "label": "using safety vocabulary",
+        "note": "preflight, guard, policy, spend limit, allowlist"
+      },
+      {
+        "value": "133",
+        "raw": 133,
+        "label": "servers still on 1.0.0",
+        "note": "the most common version, then 0.1.0 at 63"
+      }
+    ],
+    "percentages": [
+      {
+        "id": "remoteShare",
+        "label": "remote endpoint share",
+        "text": "69.3%",
+        "numerator": 241,
+        "denominator": 348,
+        "digits": 1
+      }
+    ]
+  }
+}

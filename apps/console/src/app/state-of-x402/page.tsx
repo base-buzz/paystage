@@ -3,6 +3,7 @@ import "../landing.css";
 import Link from "next/link";
 import CENSUS from "@/lib/census.generated.json";
 import ORIGINS from "@/lib/origin-categories.generated.json";
+import REGISTRY from "@/lib/registry-census.generated.json";
 import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { supplyMethodSentence } from "@/lib/census-method";
 import { SUPPLY_TOTALS } from "@/lib/supply-totals";
@@ -11,7 +12,9 @@ import { NetworkVerdictChip } from "@/components/NetworkVerdictChip";
 /**
  * Issue 1 — the census, published with its method.
  *
- * Every number here comes from `ops/docs/state/census/2026-11.json`, generated 2026-11-15 from the official MCP Registry.
+ * The registry figures come from `registry-census.generated.json`, derived by `scripts/gen-registry-census.mjs` from the
+ * 2026-11-15 MCP Registry census; the supply figures come from `census.generated.json`. Neither half is typed here, and
+ * `scripts/check-issue-figures.mjs` recomputes every printed percentage — including `remote / servers` — from its inputs.
  * The liveness sample (#118) is deliberately **not** quoted: its own decision was to hold the claim until the series is
  * two or three months old, and a half-published number is exactly what this post exists to avoid.
  */
@@ -30,6 +33,14 @@ import { NetworkVerdictChip } from "@/components/NetworkVerdictChip";
  */
 const supply = CENSUS.supply;
 const origin = ORIGINS;
+/**
+ * The registry half: the generator computes the four figures, the version counts, `rows − duplicates = servers` and the
+ * percentage. The page renders the generated copy, so the metadata description and the stat note use one formatted
+ * value instead of "69%" against a typed "69.3%".
+ */
+const registry = REGISTRY.registry;
+const registryCopy = REGISTRY.copy;
+const registrySourceDate = REGISTRY.source.measuredAt;
 const spendControl =
   origin.byCategory.find((category) => category.slug === "agent-spend-control") ?? {
     slug: "agent-spend-control",
@@ -66,16 +77,8 @@ const SUPPLY = [
 
 export const metadata: Metadata = {
   title: "State of x402 — November 2026",
-  description:
-    "348 distinct x402 servers in the MCP Registry, 69% with a remote endpoint, and 8 already using safety vocabulary. Method and snapshot included.",
+  description: registryCopy.description,
 };
-
-const STATS = [
-  { value: "348", label: "distinct servers in the registry", note: "683 rows, 335 duplicates collapsed by name" },
-  { value: "241", label: "with a remote endpoint", note: "69.3% — the rest are install-once packages" },
-  { value: "8", label: "using safety vocabulary", note: "preflight, guard, policy, spend limit, allowlist" },
-  { value: "133", label: "servers still on 1.0.0", note: "the most common version, then 0.1.0 at 63" },
-];
 
 export default function StateOfX402() {
   return (
@@ -89,7 +92,7 @@ export default function StateOfX402() {
 
       <h2>What the registry holds today</h2>
       <div className="sx-stats">
-        {STATS.map((s) => (
+        {registryCopy.stats.map((s) => (
           <div className="sx-stat" key={s.label}>
             <div className="sx-stat-value">{s.value}</div>
             <div className="sx-stat-label">{s.label}</div>
@@ -230,9 +233,12 @@ export default function StateOfX402() {
         <strong>Request method.</strong> {supplyMethodSentence(supply, CHECKED_SELLERS.methodSplit)}
       </p>
       <p>
-        Source: the official MCP Registry, queried in full and deduplicated by server name — 683 rows collapse to 348
-        distinct servers, because a publisher with twenty versions otherwise takes twenty slots. Snapshot taken{" "}
-        <strong>2026-11-15</strong>.
+        Source: the official MCP Registry, queried in full and deduplicated by server name —{" "}
+        {count(registry.rows)} rows collapse to {count(registry.servers)} distinct servers, because a publisher with twenty
+        versions otherwise takes twenty slots. Snapshot taken <strong>{registrySourceDate}</strong>. The count is
+        generated from its census file and checked by <code>scripts/check-issue-figures.mjs</code>; the{" "}
+        {registryCopy.percentages[0]?.text ?? registry.remoteSharePercent} remote share is computed from{" "}
+        {count(registry.remote)} / {count(registry.servers)}, not typed.
       </p>
       <p>
         &ldquo;Safety vocabulary&rdquo; means the description contains one of: preflight, guard, policy, spend control,

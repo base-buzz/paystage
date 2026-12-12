@@ -154,6 +154,12 @@ jobs:
       # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
       - run: node scripts/derive-census.mjs
       - run: node --test scripts/derive-census.test.mjs
+      # #1063: the /state-of-x402 registry figures and version counts re-derive from their census file, the
+      # rows − duplicates arithmetic and remote / servers percentage are checked, and every printed percentage
+      # is recomputed from its stated numerator and denominator. Fixtures cover a typed mismatch and a moved census.
+      - run: node scripts/gen-registry-census.mjs --check
+      - run: node scripts/check-issue-figures.mjs
+      - run: node --test scripts/check-issue-figures.test.mjs
       # #312: the /lab follow-through snapshot is derived from the dated probe JSON; a hand edit or a stale
       # copy fails here rather than publishing a distribution the transcript does not support.
       - run: node scripts/derive-agent-followthrough.mjs --check

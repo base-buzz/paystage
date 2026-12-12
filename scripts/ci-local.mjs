@@ -201,6 +201,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #1063: the /state-of-x402 registry block re-derives from its census file (four figures, version counts,
+       rows − duplicates = servers, remote / servers), and every printed percentage is recomputed from its stated
+       numerator and denominator. Static, no network; the committed census copy is the source when ops is absent. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
     /* #981: the board's closure count and witness floor re-derive from two store artefacts with two different
        measurement dates. The check fails, naming the field, when a published figure moves, when a figure loses
        its date, when the two dates collapse into one, and when a date postdates its source; a measurement date
@@ -399,6 +404,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
+  /* #1063: a percentage typed against its own inputs fails, and a changed census moves the copy the page renders. */
+  runFast("test scripts/check-issue-figures", "node", ["--test", "scripts/check-issue-figures.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
   /* #721: Wisconsin's parser is built from the published columns; the committed sample pins the owner key and both
@@ -664,6 +671,7 @@ try {
   }
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
+  run("test scripts/check-issue-figures", "node", ["--test", "scripts/check-issue-figures.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
   run("test scripts/r721-wisconsin-file", "node", ["--test", "scripts/r721-wisconsin-file.test.mjs"], worktree);
   // #552: threshold logic only — the live check is a network read and belongs in pipeline-status, not CI.
@@ -789,6 +797,11 @@ try {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #1063: the /state-of-x402 registry block re-derives from its census file (four figures, version counts,
+       rows − duplicates = servers, remote / servers), and every printed percentage is recomputed from its stated
+       numerator and denominator. Static, no network; the committed census copy is the source when ops is absent. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
     /* #981: the board's two figures re-derive from the loop store's snapshot and closures baseline, each with
        its own measurement date. A moved figure, a missing date, two dates collapsed into one, or a date that
        postdates its source is red; a date lagging a re-taken store is a dated measurement, as in the fast pass.
@@ -837,6 +850,10 @@ try {
     "check-observatory-freshness.mjs",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",
+    /* #1063: the page's registry half is derived too — four figures, version counts, the checked arithmetic and the
+       percentage — and the figures check recomputes every printed percentage from its inputs. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length
        median rule (3,140 + 3,144 = 3,142). The committed fixture makes it a clean-checkout check, not an ops-volume one. */
     "derive-census.mjs",
