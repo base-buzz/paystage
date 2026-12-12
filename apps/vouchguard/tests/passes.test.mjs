@@ -49,14 +49,13 @@ function row(overrides = {}) {
   return {
     id: "11111111-1111-4111-8111-111111111111",
     owner_id: USER_A.userId,
-    owner_email: USER_A.emailHash,
+    owner_email_hash: USER_A.emailHash,
     max_per_call_usdc: "0.50",
     max_per_day_usdc: "5.00",
     expires_at: "2027-01-01T00:00:00.000Z",
     payees: ["api.vendor-a.example"],
     created_at: "2026-11-30T00:00:00.000Z",
     revoked_at: null,
-    pass_bytes: null,
     ...overrides,
   };
 }
@@ -82,7 +81,7 @@ test("a second user's pass is absent from the first user's list", async () => {
   // The store ignores the filter on purpose: both users' rows come back.
   const rows = [
     row({ id: "pass-owned-by-a" }),
-    row({ id: "pass-owned-by-b", owner_id: USER_B.userId, owner_email: USER_B.emailHash }),
+    row({ id: "pass-owned-by-b", owner_id: USER_B.userId, owner_email_hash: USER_B.emailHash }),
   ];
   const fetchImpl = fakeFetch(rows);
   const result = await listPasses(USER_A, { env: ENV, fetchImpl, now: NOW });
@@ -153,8 +152,8 @@ test("issuing writes the session's owner and only the salted hash of an address"
   assert.equal(call.init.method, "POST");
   const sent = JSON.parse(call.init.body);
   assert.equal(sent.owner_id, USER_A.userId);
-  assert.equal(sent.owner_email, await hashEmail("a@example.com", ENV.VOUCHGUARD_EMAIL_SALT));
-  assert.notEqual(sent.owner_email, "a@example.com");
+  assert.equal(sent.owner_email_hash, await hashEmail("a@example.com", ENV.VOUCHGUARD_EMAIL_SALT));
+  assert.notEqual(sent.owner_email_hash, "a@example.com");
   assert.equal(call.init.body.includes("a@example.com"), false);
   assert.equal(call.init.body.includes(USER_B.userId), false);
   assert.deepEqual(sent.payees, ["api.vendor-a.example"]);

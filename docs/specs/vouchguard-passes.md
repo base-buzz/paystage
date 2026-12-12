@@ -1,12 +1,17 @@
 # `vouchguard_passes` (#607)
 
-**This file is the DDL. It has not been run.** The lane does not apply migrations; the operator applies this to the
-project the Worker already talks to.
+**This file describes the deployed table, verified against project `dtfvyvhziduhkkazpblb` on 2026-12-12.** The lane does
+not apply migrations; the operator applies the DDL to the project the Worker already talks to.
 
 One row is one pass issued by one signed-in user. The dashboard reads `where owner_id = <session user>` and does not link
 to, scan or infer any other tenant's rows.
 
-## DDL
+## Deployed schema
+
+The table was deployed with `owner_email_hash` (not `owner_email`) and without `pass_bytes`. The app asked for the names
+in an earlier draft, and PostgREST answered the read with `400 · 42703 · column vouchguard_passes.owner_email does not
+exist` and the insert with `400 · PGRST204 · Could not find the 'owner_email' column … in the schema cache`. The column
+list in `lib/passes.ts` now matches this table exactly; `apps/vouchguard/tests/passes-store.test.ts` fails if it drifts.
 
 ```sql
 -- The pass a signed-in user issued. `owner_id` is the Supabase auth user id; it is the tenant key and nothing else is.
@@ -14,18 +19,13 @@ create table if not exists public.vouchguard_passes (
   id                uuid primary key,
   owner_id          uuid not null references auth.users (id) on delete cascade,
   -- SHA-256 hex over `<salt>:<lower-cased address>`. The address is never stored, here or anywhere else.
-  owner_email       text not null check (owner_email ~ '^[0-9a-f]{64}$'),
-  max_per_call_usdc numeric(20, 6) not null check (max_per_call_usdc > 0),
-  max_per_day_usdc  numeric(20, 6) not null check (max_per_day_usdc > 0),
-  expires_at        timestamptz not null,
-  payees            text[] not null default '{}',
+  owner_email_hash  text not null,
+  max_per_call_usdc numeric(20, 6),
+  max_per_day_usdc  numeric(20, 6),
+  expires_at        timestamptz,
+  payees            text[],
   created_at        timestamptz not null default now(),
-  revoked_at        timestamptz,
-  -- Filled only when a signer exists. The app currently leaves it null and says so (lib/passes.ts → buildPkpass).
-  pass_bytes        bytea,
-  constraint vouchguard_passes_call_le_day check (max_per_call_usdc <= max_per_day_usdc),
-  constraint vouchguard_passes_payees_nonempty check (cardinality(payees) > 0),
-  constraint vouchguard_passes_expiry_future check (expires_at > created_at)
+  revoked_at        timestamptz
 );
 
 create index if not exists vouchguard_passes_owner_created_idx
@@ -66,7 +66,7 @@ the second layer with a fake store that returns both rows.
 
 ## Email hashing
 
-`owner_email` is `sha256(<salt>:<address>)`, computed with WebCrypto in `lib/auth.ts → hashEmail`. The salt is
+`owner_email_hash` is `sha256(<salt>:<address>)`, computed with WebCrypto in `lib/auth.ts → hashEmail`. The salt is
 `VOUCHGUARD_EMAIL_SALT`, falling back to the `SURVEY_IP_SALT` this Worker is already deployed with. With neither set,
 issuing fails by name (`email-hash-unavailable`) rather than writing an address in the clear.
 
@@ -112,6 +112,6 @@ These are dashboard settings on the existing Supabase project; they need no new 
 - It does not create the Supabase project, enable email auth, or set an SMTP sender; those already exist.
 - It does not issue a `.pkpass`. `apps/vouchguard` does not depend on `@paystage/pass` and has no Apple Pass Type ID
   certificate, so `buildPkpass` in `lib/passes.ts` returns `null` and the dashboard says the row is real while the card
-  is not. Wiring it in means adding that package to this app and a certificate binding; no schema change is needed
-  (`pass_bytes` is already there).
+  is not. Wiring it in means adding that package to this app, a certificate binding, and a `pass_bytes bytea` column on
+  the deployed table (it does not have one today).
 - It does not implement revoke or refresh of `pass_bytes`; `revoked_at` exists so a later revoke statement has a home.
