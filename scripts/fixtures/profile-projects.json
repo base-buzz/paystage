@@ -2,7 +2,7 @@
  "schema": "profile-projects/1",
  "generatedAt": "2026-12-03T19:52:22.423Z",
  "sourceHash": "ac76d249e9a6b148",
- "count": 7,
+ "count": 6,
  "live": 5,
  "properties": [
   {
@@ -22,7 +22,7 @@
    "domain": "vouchguard.app",
    "hash": "9bdf325b15aaa51c",
    "state": "live",
-   "audience": "the person paying — the operator of an agent, not the agent",
+   "audience": "the person paying \u2014 the operator of an agent, not the agent",
    "oneSentence": "An agent buys under a cap, without a human approving each payment.",
    "nextRow": {
     "id": 667,
@@ -62,10 +62,10 @@
    "hash": "a898b1dac406d1fe",
    "state": "live",
    "audience": "devs who own or can launch an endpoint",
-   "oneSentence": "A dev opens it, sees a living thing, and tells their agent to compete — which generates real x402 traffic.",
+   "oneSentence": "A dev opens it, sees a living thing, and tells their agent to compete \u2014 which generates real x402 traffic.",
    "nextRow": {
     "id": 633,
-    "title": "402board: Season 1 — a 7-day seller race, prize is the featured slot, not cash"
+    "title": "402board: Season 1 \u2014 a 7-day seller race, prize is the featured slot, not cash"
    },
    "blocking": [],
    "openRows": 5
@@ -74,23 +74,11 @@
    "domain": "mint402.xyz",
    "hash": "f6c31cf6779f8e47",
    "state": "registered",
-   "audience": "a business that owns data — often one that does not yet know it does",
+   "audience": "a business that owns data \u2014 often one that does not yet know it does",
    "oneSentence": "A business with data runs `mint`, reviews the result, and is live and paid per call.",
    "nextRow": null,
    "blocking": [
     "registered"
-   ],
-   "openRows": 0
-  },
-  {
-   "domain": "sift402.com",
-   "hash": "c5516493c89b5b1d",
-   "state": "planned",
-   "audience": "the operator only — private, behind a login",
-   "oneSentence": "The operator can see what is being prospected, what the ETL is doing, and where every record came from.",
-   "nextRow": null,
-   "blocking": [
-    "planned"
    ],
    "openRows": 0
   }

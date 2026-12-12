@@ -70,9 +70,8 @@ describe("the plan's typed constant", () => {
       "402board.com",
       "the402pump.fun",
       "mint402.xyz",
-      "sift402.com",
     ]);
-    expect(PLAN_PROPERTIES).toHaveLength(7);
+    expect(PLAN_PROPERTIES).toHaveLength(6);
     // Every row has all four cells filled; a blank cell is a fact the page would have to invent over.
     for (const property of PLAN_PROPERTIES) {
       expect(property.state.trim()).not.toBe("");

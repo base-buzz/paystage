@@ -24,7 +24,7 @@ function request(path: string, cookie?: string, host?: string): Request {
   const headers: Record<string, string> = {};
   if (cookie) headers.cookie = `${SIWE_SESSION_COOKIE}=${cookie}`;
   if (host) headers.host = host;
-  return new Request(`https://sift402.com${path}`, { headers });
+  return new Request(`https://admin.paystage.xyz${path}`, { headers });
 }
 
 afterEach(() => {
@@ -109,7 +109,7 @@ describe("the middleware refuses before the page renders", () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
 
-    const res = await middleware(new NextRequest("https://sift402.com/prospects"));
+    const res = await middleware(new NextRequest("https://admin.paystage.xyz/prospects"));
     expect(res.status).toBe(401);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
@@ -118,12 +118,12 @@ describe("the middleware refuses before the page renders", () => {
     expect(body).toContain("/signin");
   });
 
-  it("also gates the clean sift402.com URLs before the host rewrite", async () => {
+  it("also gates the clean dashboard URLs", async () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
 
     const res = await middleware(
-      new NextRequest("https://sift402.com/costs", { headers: { host: "sift402.com" } }),
+      new NextRequest("https://admin.paystage.xyz/costs", { headers: { host: "admin.paystage.xyz" } }),
     );
     expect(res.status).toBe(401);
     expect(await res.text()).toContain("Sift is private");
@@ -135,8 +135,8 @@ describe("the middleware refuses before the page renders", () => {
     const token = await seal(OPERATOR, 3600);
 
     const res = await middleware(
-      new NextRequest("https://sift402.com/prospects", {
-        headers: { host: "sift402.com", cookie: `${SIWE_SESSION_COOKIE}=${token}` },
+      new NextRequest("https://admin.paystage.xyz/prospects", {
+        headers: { host: "admin.paystage.xyz", cookie: `${SIWE_SESSION_COOKIE}=${token}` },
       }),
     );
     expect(res.status).toBe(200);

@@ -80,13 +80,7 @@ export const PROPERTIES: readonly PropertyFact[] = [
     firstDate: null,
     revenue: true,
   },
-  {
-    domain: "sift402.com",
-    state: "planned",
-    successSentence: "a served record resolves to an R2 object and a snapshot_id, visible on one screen",
-    firstDate: null,
-    revenue: false,
-  },
+
 ] as const;
 
 export const FIRST_DATE_NOTE =

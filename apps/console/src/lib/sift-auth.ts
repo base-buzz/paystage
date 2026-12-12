@@ -142,7 +142,7 @@ export function siftUnauthorized(auth: Extract<SiftAuth, { ok: false }>): {
  * Where a saved score sends the operator back to.
  *
  * The score lives on the market view (it is a judgement about a seller), and the researched targets page does not show scores — so the return
- * path is `/sellers` on every host. It used to be host-dependent when the dashboard was served from `sift402.com` as well.
+ * path is `/sellers` on every host.
  */
 export function siftProspectsReturnPath(_host: string | null): string {
   return "/sellers";

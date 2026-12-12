@@ -14,7 +14,7 @@ import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { transfersIndexCount } from "@/lib/transfers-index";
 
 /**
- * `sift402.com/prospects` — the first Sift page (#668).
+ * The sellers page — the first Sift page (#668).
  *
  * Private and `noindex`: the middleware refuses an unauthenticated request before this component is
  * reached, and the metadata tells a crawler not to index the page if one ever is. The page does not

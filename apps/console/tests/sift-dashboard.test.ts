@@ -45,7 +45,7 @@ function sessionCookie(): Promise<string> {
 
 async function postScore(host: string, body: string, cookie?: string): Promise<Response> {
   return POST(
-    new Request(`https://sift402.com/api/sift/prospects/${encodeURIComponent(host)}/score`, {
+    new Request(`https://admin.paystage.xyz/api/sift/prospects/${encodeURIComponent(host)}/score`, {
       method: "POST",
       headers: {
         "content-type": "application/x-www-form-urlencoded",
