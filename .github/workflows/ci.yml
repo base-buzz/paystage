@@ -59,6 +59,10 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #920/R155: demand_host is null on 22,749 of 22,754 events, so every published demand figure says our endpoints
+      # only until #696 writes the column. The guard fails a render path that publishes one without the scope caption.
+      - run: node scripts/check-demand-labels.mjs
+      - run: node --test scripts/check-demand-labels.test.mjs
       # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
       # numbers are worse than none, so a content change without regeneration fails here.
       - run: node scripts/check-provenance-table.mjs

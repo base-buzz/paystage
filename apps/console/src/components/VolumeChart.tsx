@@ -4,6 +4,7 @@ import { AreaLine, type AreaLineSeries } from "@/components/charts/AreaLine";
 import { seriesColor, useApexTheme } from "@/components/charts/apex-theme";
 import type { VolumePoint } from "@/lib/types";
 import { emptyProvenanceCounts, PROVENANCE_LABELS, PROVENANCE_TITLES } from "@/lib/provenance";
+import { DemandScope } from "@/components/DemandScope";
 
 /**
  * Call volume, one series per provenance label.
@@ -53,6 +54,7 @@ export function VolumeChart({ data }: { data: VolumePoint[] }) {
           ))}
         </div>
       </header>
+      <DemandScope source="our event log (events), calls per hour over the last 24 hours" />
       <AreaLine
         series={series}
         categories={data.map((point) => point.bucket)}

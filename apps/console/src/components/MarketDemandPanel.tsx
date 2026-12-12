@@ -10,6 +10,7 @@ import {
   storedMethodLabel,
   type DemandView,
 } from "@/lib/market-demand";
+import { DemandScope } from "@/components/DemandScope";
 
 /**
  * The demand half of `/lab` (#320): what listed sellers actually receive, and the window it was measured in.
@@ -85,6 +86,7 @@ export function MarketDemandPanel({ view }: { view: DemandView }) {
         {methodNote ? (
           <p style={{ fontSize: 11.5, margin: "2px 0 0", opacity: 0.55 }}>{methodNote}</p>
         ) : null}
+        <DemandScope source="our daily eth_getLogs walk and this page's watch of the catalogue's payees" />
       </div>
 
       <div

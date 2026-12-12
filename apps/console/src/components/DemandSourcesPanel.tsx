@@ -6,6 +6,7 @@ import {
   type BazaarDemandSnapshot,
 } from "@/lib/bazaar-demand";
 import type { DemandView } from "@/lib/market-demand";
+import { DemandScope } from "@/components/DemandScope";
 
 /**
  * The two demand sources, side by side (#375).
@@ -69,13 +70,19 @@ export function DemandSourcesPanel({ view, bazaar }: { view: DemandView; bazaar:
           title="Walked demand · our eth_getLogs over payees"
           value={walked.value === null ? "—" : walked.value.toLocaleString("en-US")}
           definition={walked.detail}
-        />
+        >
+          <DemandScope source="our eth_getLogs walk over the catalogue's payees" />
+        </Column>
 
         <Column
           title="Bazaar counters · l30DaysTotalCalls"
           value={counter ?? "—"}
           definition={definition}
         >
+          <DemandScope
+            thirdParty
+            source="Bazaar's own l30DaysTotalCalls counter, sampled by our collector from the first pages of its discovery endpoint"
+          />
           {label === null ? (
             <p style={{ margin: "8px 0 0", fontSize: 12.5, lineHeight: 1.55, color: "var(--lp-amber, #b45309)" }}>
               Counter withheld: the generated snapshot has no note, and a Bazaar counter is never shown without its

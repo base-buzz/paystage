@@ -93,6 +93,22 @@ describe("the Bazaar label comes from the data", () => {
   });
 });
 
+describe("every figure says what it counts (#920)", () => {
+  it("labels the walked figure our endpoints only and the Bazaar counter third-party", () => {
+    const html = render(snapshot());
+    expect(html).toContain("Our endpoints only");
+    expect(html).toContain("Third-party counter");
+    expect(html).toContain("Source:");
+    expect(html).toContain("our eth_getLogs walk over the catalogue");
+  });
+
+  it("keeps both scope labels when a read is missing, because the figure is still a figure", () => {
+    const html = render(snapshot(), { kind: "unreadable", reason: "the database could not be reached" });
+    expect(html).toContain("Our endpoints only");
+    expect(html).toContain("Third-party counter");
+  });
+});
+
 describe("both numbers render with their definitions", () => {
   it("shows the walked count and the Bazaar count side by side, each with its definition", () => {
     const html = render(snapshot());
