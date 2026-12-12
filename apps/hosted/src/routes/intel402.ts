@@ -321,6 +321,52 @@ function recordFreePreviewDemand(c: Context, network: string): void {
   }
 }
 
+/**
+ * **The free quote records demand for a host we do not cover (#696).**
+ *
+ * The missing-API list is only as good as the questions agents actually ask, and until now the only writer of `demand_host` was the **paid** `/seller` route — so the
+ * demand log was null on almost every row. This is the honest alternative the row names: the pre-purchase quote is the route a stranger reaches first, it costs
+ * nothing, and a caller asking the price of a request on an uncovered host is the same lead the paid route captures — it looked for an API and we had none.
+ *
+ * **Uncovered only.** A host that is in the snapshot already has coverage; writing it here would describe the catalogue rather than the gap, so a covered host
+ * writes nothing. A 400 (missing/invalid query, mixed hosts) is a malformed request, not a quote attempt, and like the free preview's 400/429 it never reaches
+ * this writer; the caller is told what to fix and retries.
+ *
+ * The row carries the normalised hostname the caller typed and nothing about the caller: no IP, no user agent, no email. `source` is the same signed-or-absent
+ * label the paid writer uses — a genuine buyer quote has no label, which is `unknown-agent`, not a claim that the caller is external.
+ */
+function recordUncoveredQuoteDemand(c: Context, network: string, host: string): void {
+  /** `c.env` is undefined in unit tests that call the app directly; an absent binding must skip telemetry, not throw a 500. */
+  const env = (c.env ?? {}) as { SUPABASE_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string };
+  let waitUntil: ((p: Promise<unknown>) => void) | undefined;
+  try {
+    const ctx = c.executionCtx;
+    if (ctx && typeof ctx.waitUntil === "function") waitUntil = (p) => ctx.waitUntil(p);
+  } catch {
+    waitUntil = undefined;
+  }
+
+  try {
+    recordEvent(
+      { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY },
+      {
+        /** Dotted route id like `intel402.seller`, with `.quote` because this is the free GET half of `/cost`, not the paid POST. */
+        tool: "intel402.cost.quote",
+        decision: "not_in_snapshot",
+        network,
+        source: sourceFromHeaders({ header: (n: string) => c.req.header(n) }),
+        reason_codes: [],
+        channel: null,
+        demand_host: host,
+      },
+      waitUntil,
+    );
+  } catch (error) {
+    /** Telemetry must never be able to fail the refusal it is describing. */
+    console.log(JSON.stringify({ level: "warn", msg: "quote_demand_telemetry_failed", detail: String(error) }));
+  }
+}
+
 /** Atomic USDC from the snapshot's USD number, so the quote and the challenge cannot disagree. */
 function atomicAmount(priceUsd: number): string {
   return BigInt(Math.round(priceUsd * 1_000_000)).toString();
@@ -495,6 +541,11 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
     const row = findResource(host, rawResource, method);
     if (!row) {
       const methods = resourceMethods(host, rawResource);
+      /**
+       * The demand signal, and only for a host the snapshot does not list (#696). Not when `methods` is non-empty: that is a covered host and a wrong method, a
+       * request the catalogue already answers. The write is fire-and-forget and fail-soft — the 404 below is the same bytes with or without it.
+       */
+      if (methods.length === 0 && findSeller(host) === null) recordUncoveredQuoteDemand(c, network, host);
       return c.json(
         {
           error: "not_in_snapshot",
