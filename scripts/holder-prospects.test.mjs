@@ -25,12 +25,13 @@ const ROOT = resolve(import.meta.dirname, "..");
 /**
  * **The artefact is no longer in the tree (MOAT.md §2, 2026-12-12).** A scored target list is the moat, so it lives in `loop.documents` and a checkout does
  * not carry it. The test therefore skips when the file is absent — and says so out loud, because a guard that silently passes on a missing input is a guard
- * that stopped guarding. LOCAL_ONLY_ARTEFACT=<path> runs the full assertions against a copy.
+ * that stopped guarding. A copy at `/tmp/holder-prospects.local.json` runs the full assertions — a path rather than an env var, because every env name in the code must be in the
+ * access table and a test-only variable is not a deployment setting.
  */
-const ARTEFACT = process.env.LOCAL_ONLY_ARTEFACT ?? join(ROOT, "docs/state/holder-prospects.json");
+const ARTEFACT = existsSync("/tmp/holder-prospects.local.json") ? "/tmp/holder-prospects.local.json" : join(ROOT, "docs/state/holder-prospects.json");
 const artefact = existsSync(ARTEFACT) ? JSON.parse(readFileSync(ARTEFACT, "utf8")) : null;
 
-test("the artefact is sorted, entirely under $10B, and every record has a contact route", { skip: artefact ? false : "the artefact is store-only now (MOAT.md §2); set LOCAL_ONLY_ARTEFACT to run it" }, () => {
+test("the artefact is sorted, entirely under $10B, and every record has a contact route", { skip: artefact ? false : "the artefact is store-only now (MOAT.md §2); a copy at /tmp/holder-prospects.local.json runs it" }, () => {
   assert.deepEqual(validateArtefact(artefact), []);
   assert.equal(artefact.source.fetchedOn, artefact.source.fetchedOn.trim());
   assert.match(artefact.source.fetchedOn, /^\d{4}-\d{2}-\d{2}$/);
