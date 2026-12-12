@@ -1,0 +1,40 @@
+--- a/bin/loop-api.mjs
++++ b/bin/loop-api.mjs
+@@ -69,22 +69,14 @@
+   );
+   const queue = await db.query(`select state, count(*)::int as n from loop.items group by 1 order by 2 desc`);
+   /**
+-   * **Per-property closures, counted here because the page cannot.** The admin's `/properties` table wants "rows closed in the last 30 days whose
+-   * title names this property", and the loop schema is not on the REST surface — so the count is computed where the data is and handed over as
+-   * numbers. A title match is a proxy and is labelled as one: it counts rows that name the domain, not rows that belong to it, and the property
+-   * field that would make it exact is row #992.
++   * **Per-property closures, read from the store's own view.** The admin's `/properties` table wants "rows closed in the last 30 days whose
++   * row belongs to this property", and the loop schema is not on the REST surface — so the view is defined where the data is and the API
++   * hands over numbers. #992 gives `loop.items` a `property` column and `loop.property_closures` counts it; a row with no property keeps
++   * the title-match fallback, and the view's `basis` column says which source a row's number came from. The console prints that label,
++   * so an exact count is never captioned as a proxy.
+    */
+   const properties = await db.query(
+-    `with prop(property) as (values ('paystage.xyz'), ('402board.com'), ('vouchguard.app'), ('intel402.xyz'),
+-                                   ('the402pump.fun'), ('mint402.xyz'), ('sift402.com'))
+-     select p.property,
+-            count(i.row_id) filter (where i.closed_at is not null and i.closed_at > now() - interval '30 days')::int as closed_30d,
+-            count(i.row_id) filter (where i.state = 'closed')::int as closed_total
+-       from prop p
+-       left join loop.items i
+-         on replace(p.property, '.xyz', '') = any(regexp_split_to_array(lower(coalesce(i.title,'')), '[^a-z0-9]+'))
+-         or replace(p.property, '.com', '') = any(regexp_split_to_array(lower(coalesce(i.title,'')), '[^a-z0-9]+'))
+-      group by 1 order by 1`,
++    `select property, closed_30d, closed_total, basis from loop.property_closures order by property`,
+   );
+   return {
+     generated_at: new Date().toISOString(),
+@@ -92,7 +84,7 @@
+     sessions: sessions.rows,
+     queue: queue.rows,
+     properties: properties.rows,
+-    properties_basis: "rows whose title names the property; a proxy until loop.items carries a property field (row #992)",
++    properties_basis: "counted from loop.items.property where a row carries one; rows with none fall back to a title match, and each row's basis says which (row #992)",
+   };
+ }
+ 
