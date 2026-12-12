@@ -78,6 +78,7 @@ interface CheckedCensus {
 interface ObservatoryArtefact {
   at: string;
   providers: number;
+  withTransfer: number;
   history: { at: string; providers: number }[];
 }
 
@@ -236,13 +237,14 @@ const FIXTURE: readonly CountFixture[] = [
     id: "listings.settled-host-listings",
     surface: "market tab label — host listings with a 7d transfer",
     module: "listings.ts",
-    value: 3787,
-    population: "host listings whose settled flag is true in the 7-day observatory window",
-    captureDate: "2026-11-30",
-    exclusions: "1,918 host listings without a settlement are not in this count; host listings are not sellers",
-    artefact: "apps/console/src/lib/listings.generated.json",
-    derivation: "marketCounts().settledFlag",
-    derive: () => marketCounts().settledFlag,
+    value: 3934,
+    population: "hosts in the observatory's own capture whose 7-day transfer count is positive",
+    captureDate: "2026-12-06",
+    exclusions: "1,179 hosts in the same capture had no transfer in the window; host listings are not sellers",
+    artefact: "apps/console/src/lib/market-observatory.generated.json",
+    // #746: the tab label reads the observatory capture, never the listings copy's hand-carried counts.settled.
+    derivation: "marketTabLabel() reads SNAPSHOT.withTransfer",
+    derive: () => observatory.withTransfer,
   },
   {
     id: "population.hostnames",

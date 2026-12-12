@@ -322,16 +322,16 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
     <>
       <p className="board-summary" data-market-scope>
         This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
-        {counts.total.toLocaleString("en-US")} host listings are listed, of which{" "}
-        <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> come from the{" "}
+        {counts.total.toLocaleString("en-US")} merged host listings in our {market.source.capturedOn} listings snapshot,
+        of which <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> came from the{" "}
         {market.source.source} — the rest are merged from other listings — and{" "}
         <strong>{SNAPSHOT.withTransfer.toLocaleString("en-US")}</strong> of the{" "}
         {SNAPSHOT.providers.toLocaleString("en-US")} hosts in the observatory&apos;s own capture on{" "}
-        <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days — the capture&apos;s figure, not our listings
-        snapshot&apos;s, which is a day behind by construction (#747). A host listing is not a seller: the seller count is published
-        above as distinct payees, with its sample and date. The count is a USDC transfer to the payee&apos;s payout address,{" "}
-        <strong>multi-chain (all networks)</strong> — the observatory&apos;s measurement, captured{" "}
-        {market.source.capturedOn}, not ours, and it publishes no per-chain split. The figures on this tab are{" "}
+        <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days. That figure and
+        its date are read together from the capture (#746/#747), not carried from our older listings snapshot. A host
+        listing is not a seller: the seller count is published above as distinct payees, with its sample and date. The
+        count is a USDC transfer to the payee&apos;s payout address, <strong>multi-chain (all networks)</strong> — the
+        observatory&apos;s measurement, not ours, and it publishes no per-chain split. The figures on this tab are{" "}
         <strong>not</strong> a Base-only market measure.
       </p>
       <p className="board-summary board-scope">
@@ -364,8 +364,9 @@ export function MarketCoverage({ market }: { market: MarketView }) {
           <dt>Market host listings</dt>
           <dd>
             {summary.marketSellers.toLocaleString("en-US")} host listings have a settlement in the observatory&apos;s
-            7-day window. All of them rank; the table above shows the top 25. These are hosts, not sellers — the
-            distinct-payee seller count and its sample are published above.
+            7-day window, in our listings snapshot captured {market.source.capturedOn} — the table&apos;s population,
+            not the current observatory capture dated above. All of them rank; the table above shows the top 25.
+            These are hosts, not sellers — the distinct-payee seller count and its sample are published above.
           </dd>
         </div>
         <div>

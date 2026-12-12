@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
 import { LastHourStrip, MarketCoverage, MarketMethodNote } from "@/components/board-site/MarketSections";
 import type { MarketView } from "@/lib/board-model";
-import { MARKET_NOTE } from "@/lib/listings";
+import { MARKET, MARKET_NOTE } from "@/lib/listings";
+import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import {
   HOST_VS_PAYEE_CLARIFICATION,
   PAYEE_CAPTURE_DATE,
@@ -149,9 +150,20 @@ describe("#906 no coverage sentence counts hosts or suffixes as sellers", () => 
     expect(scope).not.toMatch(/sellers are listed/i);
     expect(scope).not.toMatch(/sellers have a settlement/i);
     expect(scope).not.toMatch(/\b\d[\d,]* sellers in the observatory/i);
-    expect(scope).toContain("5,705 host listings are listed");
+    expect(scope).toContain("5,705 merged host listings");
     expect(scope).toContain("host listings have a settlement");
     expect(scope).toContain("3 hosts settled in the last hour");
+  });
+
+  it("#746 derives the settled figure and its date from the observatory capture, not the listings snapshot", () => {
+    // Rendered, not just carried: the sentence shows the capture's number and the capture's date together.
+    expect(scope).toContain(`${SNAPSHOT.withTransfer.toLocaleString("en-US")} of the ${SNAPSHOT.providers.toLocaleString("en-US")}`);
+    expect(scope).toContain(`observatory's own capture on ${SNAPSHOT.at}`);
+    expect(scope).toContain(`5,073 came from the`);
+    // The 2026-11-30 copy's hand-carried settled count must not return to the published sentence.
+    expect(scope).not.toContain(`${MARKET.counts.settled.toLocaleString("en-US")} of the`);
+    // The listings snapshot's own capture date is stated beside its figure.
+    expect(scope).toContain("listings snapshot captured 2026-12-01");
   });
 
   it("keeps the market note off the word sellers and names the payee population instead", () => {
