@@ -686,3 +686,15 @@ export {
   type MemoryPassLedger,
   type SupabasePassLedgerOptions,
 } from "./pass-ledger.js";
+
+export {
+  hostedVerdictHook,
+  evaluateHostedVerdict,
+  DEFAULT_HOSTED_EVALUATE_URL,
+  type HostedVerdictHookOptions,
+  type HostedVerdictRecord,
+  type HostedPaymentCreationContext,
+  type HostedBeforePaymentCreationHook,
+  type HostedHookOutcome,
+} from "./hosted-hook.js";
+
