@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T18:18:49.812Z",
+  "generatedAt": "2026-12-12T18:03:21.517Z",
   "cap": 250,
   "refused": [],
   "note": "Dated, hashed captures of public Socrata datasets. The diff is a change record between two captures, not a claim about the source's accuracy. A first capture is a baseline with an empty diff; no second snapshot is seeded.",
@@ -18,7 +18,7 @@
         "note": null
       },
       "sourceRowCount": 732,
-      "sourceRowCountAt": "2026-12-03T18:16:18.469Z",
+      "sourceRowCountAt": "2026-12-12T18:01:59.191Z",
       "rowsUpdatedAt": "2026-11-12T20:26:32.000Z",
       "apiUrl": "https://data.ramseycountymn.gov/resource/ea8s-irrm.json?%24order=payee_id&%24limit=250",
       "cap": 250,
@@ -40,6 +40,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "ramsey-unclaimed-money@2026-12-12",
+          "date": "2026-12-12",
+          "capturedAt": "2026-12-12T18:01:59.191Z",
+          "file": "docs/state/socrata/ramsey-unclaimed-money/2026-12-12.json",
+          "contentHash": "sha256:98ec52bbda61396c6f25773cf5c9882ddd719715df1140182b0d04b505230d79",
+          "capturedRows": 250,
+          "sourceRowCount": 732,
+          "rowsUpdatedAt": "2026-11-12T20:26:32.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "ramsey-unclaimed-money@2026-12-03",
+            "file": "docs/state/socrata/ramsey-unclaimed-money/2026-12-12.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          }
         }
       ],
       "datasetClass": "uncashed-cheques"
@@ -57,7 +75,7 @@
         "note": null
       },
       "sourceRowCount": 35,
-      "sourceRowCountAt": "2026-12-03T18:16:25.521Z",
+      "sourceRowCountAt": "2026-12-12T18:02:00.483Z",
       "rowsUpdatedAt": "2016-08-04T18:46:25.000Z",
       "apiUrl": "https://data.sfgov.org/resource/sfnk-6tdn.json?%24order=objectid&%24limit=250",
       "cap": 250,
@@ -79,6 +97,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "sf-green-roofs@2026-12-12",
+          "date": "2026-12-12",
+          "capturedAt": "2026-12-12T18:02:00.483Z",
+          "file": "docs/state/socrata/sf-green-roofs/2026-12-12.json",
+          "contentHash": "sha256:5f10532c3b00aac8db1fffb2e04bc9342083ba88935a7879e046218d9503be49",
+          "capturedRows": 35,
+          "sourceRowCount": 35,
+          "rowsUpdatedAt": "2016-08-04T18:46:25.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "sf-green-roofs@2026-12-03",
+            "file": "docs/state/socrata/sf-green-roofs/2026-12-12.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          }
         }
       ]
     },
@@ -94,9 +130,9 @@
         "termsLink": null,
         "note": "the portal publishes no licence statement in its dataset metadata"
       },
-      "sourceRowCount": 11498658,
-      "sourceRowCountAt": "2026-12-03T18:18:49.808Z",
-      "rowsUpdatedAt": "2026-12-03T15:57:14.000Z",
+      "sourceRowCount": 11519465,
+      "sourceRowCountAt": "2026-12-12T18:02:23.567Z",
+      "rowsUpdatedAt": "2026-12-12T15:57:30.000Z",
       "apiUrl": "https://data.cityofnewyork.us/resource/wvxf-dwi5.json?%24order=violationid&%24limit=250",
       "cap": 250,
       "snapshots": [
@@ -117,6 +153,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "nyc-housing-violations@2026-12-12",
+          "date": "2026-12-12",
+          "capturedAt": "2026-12-12T18:02:23.567Z",
+          "file": "docs/state/socrata/nyc-housing-violations/2026-12-12.json",
+          "contentHash": "sha256:3d8fcf8ddea83d4dbdb80e2a320d00ed181b932043de9eed4c4cb74d246acfe9",
+          "capturedRows": 250,
+          "sourceRowCount": 11519465,
+          "rowsUpdatedAt": "2026-12-12T15:57:30.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "nyc-housing-violations@2026-12-03",
+            "file": "docs/state/socrata/nyc-housing-violations/2026-12-12.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          }
         }
       ]
     },
@@ -132,9 +186,9 @@
         "termsLink": null,
         "note": null
       },
-      "sourceRowCount": 194564,
-      "sourceRowCountAt": "2026-12-03T18:17:29.618Z",
-      "rowsUpdatedAt": "2026-12-03T02:09:49.000Z",
+      "sourceRowCount": 194800,
+      "sourceRowCountAt": "2026-12-12T18:02:24.436Z",
+      "rowsUpdatedAt": "2026-12-12T02:27:12.000Z",
       "apiUrl": "https://data.seattle.gov/resource/76t5-zqzr.json?%24order=permitnum&%24limit=250",
       "cap": 250,
       "snapshots": [
@@ -155,6 +209,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "seattle-building-permits@2026-12-12",
+          "date": "2026-12-12",
+          "capturedAt": "2026-12-12T18:02:24.436Z",
+          "file": "docs/state/socrata/seattle-building-permits/2026-12-12.json",
+          "contentHash": "sha256:fbdd5aaff56fa5a7098f7081764df513f4d6ea886e235cda87671acd83d84616",
+          "capturedRows": 250,
+          "sourceRowCount": 194800,
+          "rowsUpdatedAt": "2026-12-12T02:27:12.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "seattle-building-permits@2026-12-03",
+            "file": "docs/state/socrata/seattle-building-permits/2026-12-12.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          }
         }
       ]
     },
@@ -170,9 +242,9 @@
         "termsLink": null,
         "note": null
       },
-      "sourceRowCount": 3147347,
-      "sourceRowCountAt": "2026-12-03T18:17:33.730Z",
-      "rowsUpdatedAt": "2026-12-03T12:16:04.000Z",
+      "sourceRowCount": 3152067,
+      "sourceRowCountAt": "2026-12-12T18:02:34.095Z",
+      "rowsUpdatedAt": "2026-12-12T13:33:19.000Z",
       "apiUrl": "https://data.colorado.gov/resource/4ykn-tg5h.json?%24order=entityid&%24limit=250",
       "cap": 250,
       "snapshots": [
@@ -193,6 +265,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "colorado-business-entities@2026-12-12",
+          "date": "2026-12-12",
+          "capturedAt": "2026-12-12T18:02:34.095Z",
+          "file": "docs/state/socrata/colorado-business-entities/2026-12-12.json",
+          "contentHash": "sha256:c72e7cc281c32166caa885cf5d7459e7c175d51dd533d189f48334ac59d530cb",
+          "capturedRows": 250,
+          "sourceRowCount": 3152067,
+          "rowsUpdatedAt": "2026-12-12T13:33:19.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "colorado-business-entities@2026-12-03",
+            "file": "docs/state/socrata/colorado-business-entities/2026-12-12.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          }
         }
       ]
     },
@@ -208,9 +298,9 @@
         "termsLink": null,
         "note": null
       },
-      "sourceRowCount": 8691568,
-      "sourceRowCountAt": "2026-12-03T18:17:58.605Z",
-      "rowsUpdatedAt": "2026-12-03T13:57:03.000Z",
+      "sourceRowCount": 8696900,
+      "sourceRowCountAt": "2026-12-12T18:02:42.711Z",
+      "rowsUpdatedAt": "2026-12-12T15:13:49.000Z",
       "apiUrl": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24order=id&%24limit=250",
       "cap": 250,
       "snapshots": [
@@ -231,6 +321,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "chicago-crimes@2026-12-12",
+          "date": "2026-12-12",
+          "capturedAt": "2026-12-12T18:02:42.711Z",
+          "file": "docs/state/socrata/chicago-crimes/2026-12-12.json",
+          "contentHash": "sha256:2c3b04d92cffdaa9bba8e46e0d1ce3153f0a8e8e661eb7b503e17e1060d69457",
+          "capturedRows": 250,
+          "sourceRowCount": 8696900,
+          "rowsUpdatedAt": "2026-12-12T15:13:49.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "chicago-crimes@2026-12-03",
+            "file": "docs/state/socrata/chicago-crimes/2026-12-12.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          }
         }
       ]
     },
@@ -247,7 +355,7 @@
         "note": null
       },
       "sourceRowCount": 634397,
-      "sourceRowCountAt": "2026-12-03T18:18:01.216Z",
+      "sourceRowCountAt": "2026-12-12T18:02:43.645Z",
       "rowsUpdatedAt": "2026-11-16T22:11:04.000Z",
       "apiUrl": "https://data.lacity.org/resource/6rrh-rzua.json?%24order=location_account&%24limit=250",
       "cap": 250,
@@ -269,6 +377,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "la-active-businesses@2026-12-12",
+          "date": "2026-12-12",
+          "capturedAt": "2026-12-12T18:02:43.645Z",
+          "file": "docs/state/socrata/la-active-businesses/2026-12-12.json",
+          "contentHash": "sha256:7c5a1742f5f5053fa68296dbfb2cba5fe590d245c34b6ea5091636a9950dc437",
+          "capturedRows": 250,
+          "sourceRowCount": 634397,
+          "rowsUpdatedAt": "2026-11-16T22:11:04.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "la-active-businesses@2026-12-03",
+            "file": "docs/state/socrata/la-active-businesses/2026-12-12.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          }
         }
       ]
     },
@@ -284,9 +410,9 @@
         "termsLink": null,
         "note": null
       },
-      "sourceRowCount": 2476525,
-      "sourceRowCountAt": "2026-12-03T18:18:03.478Z",
-      "rowsUpdatedAt": "2026-12-03T10:36:54.000Z",
+      "sourceRowCount": 2479383,
+      "sourceRowCountAt": "2026-12-12T18:03:21.496Z",
+      "rowsUpdatedAt": "2026-12-12T10:51:27.000Z",
       "apiUrl": "https://data.wa.gov/resource/qxh8-f4bd.json?%24order=credentialnumber&%24limit=250",
       "cap": 250,
       "snapshots": [
@@ -307,16 +433,34 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "wa-provider-credentials@2026-12-12",
+          "date": "2026-12-12",
+          "capturedAt": "2026-12-12T18:03:21.496Z",
+          "file": "docs/state/socrata/wa-provider-credentials/2026-12-12.json",
+          "contentHash": "sha256:6d4a504a5c70de725dcce53519a5a3c5d226bcc6b5358bb2f7da38dbd797a166",
+          "capturedRows": 250,
+          "sourceRowCount": 2479383,
+          "rowsUpdatedAt": "2026-12-12T10:51:27.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "wa-provider-credentials@2026-12-03",
+            "file": "docs/state/socrata/wa-provider-credentials/2026-12-12.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 4
+          }
         }
       ]
     }
   ],
   "historyWindow": {
     "from": "2026-12-03",
-    "to": "2026-12-03",
-    "captures": 1,
-    "days": 0,
-    "status": "single_capture",
-    "label": "2026-12-03 (first capture; the diff is empty until a second capture exists)"
+    "to": "2026-12-12",
+    "captures": 2,
+    "days": 9,
+    "status": "open",
+    "label": "2026-12-03 → 2026-12-12"
   }
 }
