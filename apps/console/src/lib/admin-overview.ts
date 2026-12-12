@@ -1,0 +1,567 @@
+import "server-only";
+
+import { countRows, selectRowsStrict } from "@/lib/supabase";
+
+/**
+ * The dashboard's opening question and its four numbers, from one server-side read.
+ *
+ * The plan (`docs/plan/admin-dashboard-v2.md` §8.1) asks for a single BFF payload so a stat row cannot
+ * mix a PostgREST token with a loop-API token and two failure modes per card. This module is the read
+ * behind `GET /api/admin/overview`, and the page imports the same function rather than fetching itself.
+ *
+ * Two rules decide the shape of everything below:
+ *
+ *   1. **A value that was not read is `null`, never `0`.** A zero is a measurement; a blank with a note
+ *      is the truth about a deployment that has no loop API. The cards render `—` for null.
+ *   2. **The banner is derived from real reads.** If the incidents, live-pages or loop reads fail, the
+ *      status is `unknown` with the reason — never `ok`. `ok` means every source answered and nothing
+ *      tripped.
+ *
+ * **Why this reads rows instead of asking PostgREST to aggregate.** The aggregate syntax this plan
+ * preferred (`select=ts::date,count()`) answers `PGRST123: Use of aggregate functions is not allowed`
+ * on the deployed REST surface. The fallback the plan also allows is used instead: a narrow select over
+ * a bounded range, paginated at PostgREST's 1,000-row cap, grouped here. The query asks only for the
+ * three decisions the cards need, so a 30-day window reads ~3.9k rows across both the current and the
+ * previous window — not the 25k event rows behind them, and not one row of the 402 noise.
+ *
+ * The daily series is bucketed in UTC. A 24h window uses 24 hourly buckets because one daily value is
+ * not a sparkline; 7d and 30d use one bucket per day.
+ */
+
+export const OVERVIEW_WINDOWS = ["24h", "7d", "30d"] as const;
+export type OverviewWindow = (typeof OVERVIEW_WINDOWS)[number];
+
+const HOUR_MS = 60 * 60 * 1_000;
+const WINDOW_MS: Record<OverviewWindow, number> = {
+  "24h": 24 * HOUR_MS,
+  "7d": 7 * 24 * HOUR_MS,
+  "30d": 30 * 24 * HOUR_MS,
+};
+
+export const DEFAULT_OVERVIEW_WINDOW: OverviewWindow = "24h";
+
+/** The funnel's three decisions. `settled` carries the money; `pay` is the guard's approval; `do_not_pay` is the refusal. */
+const EVENT_DECISIONS = "(settled,pay,do_not_pay)";
+const EVENT_PAGE_SIZE = 1_000;
+/**
+ * A guard against a runaway range, not a normal ceiling. 60 days of the three decisions measured 3,855 rows
+ * on 2026-12-12; the cap is far above that. Hitting it is a named failure, never a truncated total.
+ */
+const MAX_EVENT_ROWS = 20_000;
+
+export type ReadFailureReason = "not_configured" | "no_service_key" | "forbidden" | "unreachable" | "too_large";
+
+export type ReadState<T> =
+  | { ok: true; value: T; computedAt: string | null }
+  | { ok: false; reason: ReadFailureReason };
+
+export interface EventRow {
+  ts: string;
+  decision: string | null;
+  amount_usdc: string | number | null;
+}
+
+export interface LoopHour {
+  hour: string;
+  closed_total: number;
+  jam: number;
+}
+
+export interface LoopTelemetry {
+  generated_at: string | null;
+  hours: LoopHour[];
+}
+
+export interface LivePageRow {
+  surface: string;
+  last_seen_at: string | null;
+  calls_7d: number | null;
+}
+
+export interface Fire {
+  status: "ok" | "attention" | "unknown";
+  reasons: string[];
+}
+
+export interface Kpi {
+  key: string;
+  label: string;
+  value: number | null;
+  delta_pct: number | null;
+  series: number[];
+  source: string;
+  computed_at: string | null;
+  note?: string;
+}
+
+export interface ZeroState {
+  key: string;
+  label: string;
+  count: number;
+  caption: string;
+}
+
+export interface OverviewPayload {
+  window: OverviewWindow;
+  generated_at: string;
+  fire: Fire;
+  kpis: Kpi[];
+  zero_states: ZeroState[];
+}
+
+export interface WindowBounds {
+  start: number;
+  end: number;
+  previousStart: number;
+  previousEnd: number;
+}
+
+/** Unknown and absent windows both mean the default; the endpoint is a dashboard control, not an API contract to fail. */
+export function parseWindow(raw: string | null | undefined): OverviewWindow {
+  return raw === "24h" || raw === "7d" || raw === "30d" ? raw : DEFAULT_OVERVIEW_WINDOW;
+}
+
+export function windowBounds(window: OverviewWindow, now: number = Date.now()): WindowBounds {
+  const span = WINDOW_MS[window];
+  const end = now;
+  const start = end - span;
+  return { start, end, previousStart: start - span, previousEnd: start };
+}
+
+export function bucketCount(window: OverviewWindow): number {
+  return window === "24h" ? 24 : window === "7d" ? 7 : 30;
+}
+
+/** A percentage needs a previous measurement. No previous value is `null`, not `100%` or `Infinity`. */
+export function deltaPct(current: number, previous: number): number | null {
+  if (!Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 1_000) / 10;
+}
+
+function roundSix(value: number): number {
+  return Math.round(value * 1_000_000) / 1_000_000;
+}
+
+function amountOf(row: EventRow): number {
+  const value = typeof row.amount_usdc === "string" ? Number(row.amount_usdc) : row.amount_usdc;
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function timestampOf(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export interface EventSummary {
+  totals: { paidCalls: number; usdcSettled: number; refusals: number };
+  previous: { paidCalls: number; usdcSettled: number; refusals: number };
+  series: { paidCalls: number[]; usdcSettled: number[]; refusals: number[] };
+}
+
+/** The pure grouping behind the three event cards. Exported so the window and bucket arithmetic can be tested without a database. */
+export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds: WindowBounds): EventSummary {
+  const count = bucketCount(window);
+  const width = (bounds.end - bounds.start) / count;
+  const totals = { paidCalls: 0, usdcSettled: 0, refusals: 0 };
+  const previous = { paidCalls: 0, usdcSettled: 0, refusals: 0 };
+  const series = {
+    paidCalls: Array.from({ length: count }, () => 0),
+    usdcSettled: Array.from({ length: count }, () => 0),
+    refusals: Array.from({ length: count }, () => 0),
+  };
+
+  for (const row of rows) {
+    const at = timestampOf(row.ts);
+    if (at === null) continue;
+    const inCurrent = at >= bounds.start && at < bounds.end;
+    const inPrevious = at >= bounds.previousStart && at < bounds.previousEnd;
+    if (!inCurrent && !inPrevious) continue;
+
+    const decision = (row.decision ?? "").trim();
+    const money = amountOf(row);
+    const bucket = inCurrent ? Math.min(count - 1, Math.max(0, Math.floor((at - bounds.start) / width))) : null;
+
+    if (decision === "pay") {
+      if (inCurrent) {
+        totals.paidCalls += 1;
+        series.paidCalls[bucket as number] += 1;
+      } else {
+        previous.paidCalls += 1;
+      }
+    } else if (decision === "settled") {
+      if (inCurrent) {
+        totals.usdcSettled += money;
+        series.usdcSettled[bucket as number] += money;
+      } else {
+        previous.usdcSettled += money;
+      }
+    } else if (decision === "do_not_pay") {
+      if (inCurrent) {
+        totals.refusals += 1;
+        series.refusals[bucket as number] += 1;
+      } else {
+        previous.refusals += 1;
+      }
+    }
+  }
+
+  totals.usdcSettled = roundSix(totals.usdcSettled);
+  previous.usdcSettled = roundSix(previous.usdcSettled);
+  series.usdcSettled = series.usdcSettled.map(roundSix);
+  return { totals, previous, series };
+}
+
+function eventFailureNote(reason: ReadFailureReason): string {
+  switch (reason) {
+    case "not_configured":
+      return "events table not configured";
+    case "no_service_key":
+      return "events table needs a service key";
+    case "forbidden":
+      return "events table refused the read";
+    case "too_large":
+      return `events read exceeded ${MAX_EVENT_ROWS.toLocaleString("en-NZ")} rows`;
+    case "unreachable":
+      return "events table unreachable";
+  }
+}
+
+function emptyKpi(key: string, label: string, source: string, note: string): Kpi {
+  return { key, label, value: null, delta_pct: null, series: [], source, computed_at: null, note };
+}
+
+function eventKpis(state: ReadState<EventRow[]>, window: OverviewWindow, bounds: WindowBounds): Kpi[] {
+  if (!state.ok) {
+    const note = eventFailureNote(state.reason);
+    return [
+      emptyKpi("paid_calls", "Paid calls", "events", note),
+      emptyKpi("usdc_settled", "USDC settled", "events", note),
+      emptyKpi("guard_refusals", "Guard refusals", "events", note),
+    ];
+  }
+
+  const summary = summariseEvents(state.value, window, bounds);
+  return [
+    {
+      key: "paid_calls",
+      label: "Paid calls",
+      value: summary.totals.paidCalls,
+      delta_pct: deltaPct(summary.totals.paidCalls, summary.previous.paidCalls),
+      series: summary.series.paidCalls,
+      source: "events",
+      computed_at: state.computedAt,
+    },
+    {
+      key: "usdc_settled",
+      label: "USDC settled",
+      value: summary.totals.usdcSettled,
+      delta_pct: deltaPct(summary.totals.usdcSettled, summary.previous.usdcSettled),
+      series: summary.series.usdcSettled,
+      source: "events",
+      computed_at: state.computedAt,
+    },
+    {
+      key: "guard_refusals",
+      label: "Guard refusals",
+      value: summary.totals.refusals,
+      delta_pct: deltaPct(summary.totals.refusals, summary.previous.refusals),
+      series: summary.series.refusals,
+      source: "events",
+      computed_at: state.computedAt,
+    },
+  ];
+}
+
+function loopFailureNote(reason: ReadFailureReason): string {
+  // The one sentence the cards must carry verbatim when the loop API is unset (the normal CI case).
+  if (reason === "not_configured") return "loop API not configured";
+  if (reason === "no_service_key") return "loop API needs a token";
+  if (reason === "forbidden") return "loop API refused the token";
+  if (reason === "too_large") return "loop API returned too much data";
+  return "loop API unreachable";
+}
+
+function loopKpi(state: ReadState<LoopTelemetry>, window: OverviewWindow, bounds: WindowBounds): Kpi {
+  if (!state.ok) {
+    return emptyKpi("loop_closures", "Loop closures", "loop.telemetry", loopFailureNote(state.reason));
+  }
+
+  const hours = state.value.hours
+    .map((hour) => {
+      const at = timestampOf(hour.hour);
+      return at === null ? null : { at, ...hour };
+    })
+    .filter((hour): hour is LoopHour & { at: number } => hour !== null);
+
+  const current = hours
+    .filter((hour) => hour.at >= bounds.start && hour.at < bounds.end)
+    .sort((a, b) => a.at - b.at);
+  const previous = hours.filter((hour) => hour.at >= bounds.previousStart && hour.at < bounds.start);
+  const value = current.reduce((sum, hour) => sum + hour.closed_total, 0);
+  const previousValue = previous.reduce((sum, hour) => sum + hour.closed_total, 0);
+
+  const notes: string[] = [];
+  if (hours.length === 0) {
+    notes.push("loop API returned no hourly rows");
+  } else {
+    const earliest = Math.min(...hours.map((hour) => hour.at));
+    if (earliest > bounds.start) {
+      const covered = Math.max(1, Math.round((bounds.end - earliest) / HOUR_MS));
+      notes.push(`loop API reports only the last ${covered}h of this ${window} window`);
+    }
+  }
+  if (previous.length === 0) notes.push(`no previous ${window} in the loop API`);
+
+  return {
+    key: "loop_closures",
+    label: "Loop closures",
+    value,
+    delta_pct: previous.length > 0 ? deltaPct(value, previousValue) : null,
+    // Hourly values the API actually reported, ascending. Missing hours are not drawn as zero closures.
+    series: current.map((hour) => hour.closed_total),
+    source: "loop.telemetry",
+    computed_at: state.value.generated_at ?? state.computedAt,
+    ...(notes.length > 0 ? { note: notes.join("; ") } : {}),
+  };
+}
+
+function sourceFailure(surface: "incidents" | "live pages" | "loop", reason: ReadFailureReason): string {
+  if (surface === "loop") {
+    return reason === "not_configured" ? "the loop API is not configured" : "the loop API could not be read";
+  }
+  if (reason === "not_configured") return `the ${surface} source is not configured`;
+  if (reason === "no_service_key") return `the ${surface} source needs a service key`;
+  if (reason === "forbidden") return `the ${surface} source refused the read`;
+  if (reason === "too_large") return `the ${surface} source returned too much data`;
+  return `the ${surface} source could not be read`;
+}
+
+export interface FireInput {
+  now: number;
+  bounds: WindowBounds;
+  incidents: ReadState<number>;
+  livePages: ReadState<LivePageRow[]>;
+  loop: ReadState<LoopTelemetry>;
+}
+
+/**
+ * The banner. Three derivations, each one a fact read from a source, not a decoration:
+ *
+ *   - an open incident;
+ *   - a surface that had traffic in the prior 7 days but has not been seen for over 24h;
+ *   - any loop hour in the window with `jam > 0`.
+ *
+ * A failed source is `unknown` unless another source already proves `attention`; in that case the known
+ * fire is reported and the unchecked source is named in the reasons. `ok` requires every source to answer.
+ */
+export function deriveFire(input: FireInput): Fire {
+  const reasons: string[] = [];
+  const failures: string[] = [];
+
+  if (input.incidents.ok) {
+    if (input.incidents.value > 0) {
+      const n = input.incidents.value;
+      reasons.push(`${n} open incident${n === 1 ? "" : "s"}`);
+    }
+  } else {
+    failures.push(sourceFailure("incidents", input.incidents.reason));
+  }
+
+  if (input.livePages.ok) {
+    const stale = input.livePages.value
+      .filter((page) => {
+        const seen = timestampOf(page.last_seen_at);
+        if (seen === null) return false;
+        const calls = typeof page.calls_7d === "number" && Number.isFinite(page.calls_7d) ? page.calls_7d : 0;
+        return seen < input.now - 24 * HOUR_MS && calls > 0;
+      })
+      // The noisiest quiet surfaces are the ones with the most to lose: name the busy ones first.
+      .sort((a, b) => (b.calls_7d ?? 0) - (a.calls_7d ?? 0));
+    for (const page of stale.slice(0, 3)) {
+      const calls = page.calls_7d ?? 0;
+      reasons.push(
+        `${page.surface || "unnamed surface"} has had no event for over 24h (had ${calls} call${calls === 1 ? "" : "s"} in the prior 7 days)`,
+      );
+    }
+    if (stale.length > 3) reasons.push(`and ${stale.length - 3} more quiet surface${stale.length - 3 === 1 ? "" : "s"}`);
+  } else {
+    failures.push(sourceFailure("live pages", input.livePages.reason));
+  }
+
+  if (input.loop.ok) {
+    const jamHours = input.loop.value.hours.filter((hour) => {
+      const at = timestampOf(hour.hour);
+      return at !== null && at >= input.bounds.start && at < input.bounds.end && hour.jam > 0;
+    }).length;
+    if (jamHours > 0) reasons.push(`${jamHours} loop hour${jamHours === 1 ? "" : "s"} jammed in the hours the loop API reports`);
+  } else {
+    failures.push(sourceFailure("loop", input.loop.reason));
+  }
+
+  if (reasons.length > 0) return { status: "attention", reasons: [...reasons, ...failures] };
+  if (failures.length > 0) return { status: "unknown", reasons: failures };
+  return { status: "ok", reasons: [] };
+}
+
+export interface OverviewInput {
+  window: OverviewWindow;
+  now: number;
+  events: ReadState<EventRow[]>;
+  loop: ReadState<LoopTelemetry>;
+  incidents: ReadState<number>;
+  livePages: ReadState<LivePageRow[]>;
+  vouchguard: ReadState<number>;
+}
+
+/** The pure assembly. Every reader is a named state so a test can prove a failure never becomes a zero. */
+export function buildOverview(input: OverviewInput): OverviewPayload {
+  const bounds = windowBounds(input.window, input.now);
+  const paid = eventKpis(input.events, input.window, bounds);
+  const loop = loopKpi(input.loop, input.window, bounds);
+  const zeroStates: ZeroState[] = [];
+
+  if (input.incidents.ok) {
+    const count = input.incidents.value;
+    zeroStates.push({
+      key: "incidents",
+      label: "Incidents",
+      count,
+      caption: count === 0 ? "0 — no open alerts" : `${count} open`,
+    });
+  }
+  if (input.vouchguard.ok) {
+    const count = input.vouchguard.value;
+    zeroStates.push({
+      key: "vouchguard_passes",
+      label: "VouchGuard passes",
+      count,
+      caption: count === 0 ? "0 — awaiting first issue" : `${count} issued`,
+    });
+  }
+
+  return {
+    window: input.window,
+    generated_at: new Date(input.now).toISOString(),
+    fire: deriveFire({ now: input.now, bounds, incidents: input.incidents, livePages: input.livePages, loop: input.loop }),
+    // Contract order: paid calls, USDC settled, loop closures, guard refusals.
+    kpis: [paid[0], paid[1], loop, paid[2]],
+    zero_states: zeroStates,
+  };
+}
+
+/* ── the readers ─────────────────────────────────────────────────────────────────────────────────────── */
+
+export function eventsQuery(from: string, to: string, offset: number): string {
+  return (
+    "select=ts,decision,amount_usdc::text" +
+    `&decision=in.${EVENT_DECISIONS}` +
+    `&ts=gte.${encodeURIComponent(from)}` +
+    `&ts=lt.${encodeURIComponent(to)}` +
+    "&order=ts.asc,id.asc" +
+    `&limit=${EVENT_PAGE_SIZE}&offset=${offset}`
+  );
+}
+
+async function readEvents(bounds: WindowBounds, now: number): Promise<ReadState<EventRow[]>> {
+  const rows: EventRow[] = [];
+  const from = new Date(bounds.previousStart).toISOString();
+  const to = new Date(bounds.end).toISOString();
+
+  for (let offset = 0; ; offset += EVENT_PAGE_SIZE) {
+    const result = await selectRowsStrict<EventRow>("events", eventsQuery(from, to, offset));
+    if (!result.ok) return { ok: false, reason: result.reason };
+    rows.push(...result.rows);
+    if (rows.length > MAX_EVENT_ROWS) return { ok: false, reason: "too_large" };
+    if (result.rows.length < EVENT_PAGE_SIZE) break;
+  }
+
+  return { ok: true, value: rows, computedAt: new Date(now).toISOString() };
+}
+
+const LOOP_TIMEOUT_MS = 5_000;
+
+async function readLoop(now: number): Promise<ReadState<LoopTelemetry>> {
+  const base = process.env.LOOP_API_URL?.trim();
+  const token = process.env.LOOP_API_TOKEN?.trim();
+  if (!base || !token) return { ok: false, reason: "not_configured" };
+
+  try {
+    const response = await fetch(`${base.replace(/\/+$/, "")}/telemetry`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(LOOP_TIMEOUT_MS),
+    });
+    if (response.status === 401 || response.status === 403) return { ok: false, reason: "forbidden" };
+    if (!response.ok) return { ok: false, reason: "unreachable" };
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== "object") return { ok: false, reason: "unreachable" };
+
+    const record = payload as Record<string, unknown>;
+    const rawHours = Array.isArray(record.hours) ? record.hours : [];
+    const hours: LoopHour[] = [];
+    for (const entry of rawHours) {
+      if (!entry || typeof entry !== "object") continue;
+      const row = entry as Record<string, unknown>;
+      const hour = typeof row.hour === "string" ? row.hour : null;
+      const closed = typeof row.closed_total === "number" ? row.closed_total : Number(row.closed_total);
+      const jam = typeof row.jam === "number" ? row.jam : Number(row.jam);
+      if (!hour || !Number.isFinite(closed)) continue;
+      hours.push({ hour, closed_total: Math.max(0, Math.trunc(closed)), jam: Number.isFinite(jam) ? Math.max(0, jam) : 0 });
+    }
+
+    const generatedAt = typeof record.generated_at === "string" && Number.isFinite(Date.parse(record.generated_at))
+      ? new Date(Date.parse(record.generated_at)).toISOString()
+      : null;
+    return { ok: true, value: { generated_at: generatedAt, hours }, computedAt: generatedAt ?? new Date(now).toISOString() };
+  } catch {
+    // A missing host, a refused token, a timeout, invalid JSON — one unreachable state, and the cards say so.
+    return { ok: false, reason: "unreachable" };
+  }
+}
+
+async function readIncidents(): Promise<ReadState<number>> {
+  const result = await countRows("incidents", "status=in.(open,monitoring)");
+  return result.ok ? { ok: true, value: result.count, computedAt: null } : { ok: false, reason: result.reason };
+}
+
+async function readVouchguard(): Promise<ReadState<number>> {
+  const result = await countRows("vouchguard_passes", "");
+  return result.ok ? { ok: true, value: result.count, computedAt: null } : { ok: false, reason: result.reason };
+}
+
+async function readLivePages(): Promise<ReadState<LivePageRow[]>> {
+  const result = await selectRowsStrict<LivePageRow>(
+    "live_pages",
+    "select=surface,last_seen_at,calls_7d&order=last_seen_at.asc&limit=500",
+  );
+  if (!result.ok) return { ok: false, reason: result.reason };
+  return {
+    ok: true,
+    value: result.rows.map((row) => {
+      const calls = typeof row.calls_7d === "number" ? row.calls_7d : Number(row.calls_7d);
+      return {
+        surface: typeof row.surface === "string" ? row.surface : "",
+        last_seen_at: typeof row.last_seen_at === "string" ? row.last_seen_at : null,
+        calls_7d: Number.isFinite(calls) ? calls : null,
+      };
+    }),
+    computedAt: null,
+  };
+}
+
+/**
+ * Read everything the page needs. The four independent sources run together; the event rows paginate
+ * inside their own reader. No exception escapes: a failure is a named state, and the cards render `—`.
+ */
+export async function readOverview(window: OverviewWindow, now: number = Date.now()): Promise<OverviewPayload> {
+  const bounds = windowBounds(window, now);
+  const [events, loop, incidents, livePages, vouchguard] = await Promise.all([
+    readEvents(bounds, now),
+    readLoop(now),
+    readIncidents(),
+    readLivePages(),
+    readVouchguard(),
+  ]);
+  return buildOverview({ window, now, events, loop, incidents, livePages, vouchguard });
+}
