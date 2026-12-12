@@ -51,6 +51,16 @@ const INTERNAL = new Set([
    * database. The deployed app never sets it; a reader cannot supply it to a production process.
    */
   "HOSTED_ENDPOINTS_FILE",
+  /**
+   * #959 MCP-parity test overrides: the parity check shells out to npm, and its test fakes npm by
+   * pointing `PAYSTAGE_NPM_BIN` at a script and feeding that script a version, a mode and a tarball.
+   * They are read only inside `check-mcp-manifest-parity.test.mjs` and the script's own env hook; the
+   * deployed console and the published package never see them, and a reader cannot set them.
+   */
+  "PAYSTAGE_NPM_BIN",
+  "FAKE_NPM_MODE",
+  "FAKE_NPM_VERSION",
+  "FAKE_TARBALL",
 ]);
 
 function walk(dir, out = []) {
