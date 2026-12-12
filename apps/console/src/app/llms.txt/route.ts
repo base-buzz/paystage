@@ -179,6 +179,11 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 - \`POST /v1/mandate/:serial/revoke\` — revokes a mandate with the same signed statement a seller would verify: body is the
   revocation object itself. Bearer-token gated, idempotent (a second call answers 409 with the first \`revoked_at\` and writes
   nothing), 404 for an unknown serial. A revoked mandate makes every check answer \`do_not_trust\`.
+- \`POST /v1/mandate/:serial/replace\` — changes a mandate's limit, payees or expiry. A mandate is signed, so its terms
+  are fixed: a change is a replacement, not an edit. Body is \`{ envelope, revocation }\` — the new signed envelope and the
+  statement ending the path serial — and both are verified before anything is written. Success is
+  \`{ replaced, serial, verification_url }\`; the old serial answers \`revoked\` on the next read and the new serial answers
+  the new terms. Bearer-token gated with the same two service tokens as its mint and revoke halves.
 - \`POST /v1/passes/register\` and \`DELETE /v1/passes/register\` — Apple Wallet's pass web service: a device
   registers its APNs push token against a pass serial, and unregisters on removal. Authenticated per pass with
   \`Authorization: ApplePass <token>\`; answers the status codes Wallet branches on (201/200 register, 200 delete).

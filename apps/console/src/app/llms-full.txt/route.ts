@@ -120,6 +120,18 @@ than 404, because a scanner needs an answer and "unknown" is one. The response i
 source configured, every serial answers \`unknown\`; the route reports that rather than inventing an
 active mandate.
 
+\`POST /v1/mandate/:serial/replace\` changes the terms behind a serial. A mandate is signed, so its
+limit, payees and expiry are fixed once signed; changing any of them is a **replacement**, not an
+update. The body is \`{ envelope, revocation }\` — the new signed envelope and the signed statement
+ending the path serial — and both are verified before anything is written. The new envelope is written
+first, then the old serial is revoked. Success is \`200 { replaced, serial, verification_url }\`; the old
+serial answers \`revoked\` with \`verdict_for_seller: "do_not_trust"\` on the next read, and the new serial
+answers the new terms. A repeat of the exact replacement is a 200 with no second write; a 409 names an
+already-revoked old serial or a new serial stored as a different mandate; if the revoke half fails after
+the new half landed, the answer is \`500 mandate_replace_partial\` naming both serials and a retry
+finishes it. Bearer-token gated: the presented token must clear both the mint half and the revoke half
+(which falls back to the mint token when no separate revoke token is configured).
+
 \`POST /v1/passes/register\` and \`DELETE /v1/passes/register\` are Apple Wallet's pass web service.
 A device posts \`{ deviceLibraryIdentifier, passTypeIdentifier, serialNumber, pushToken }\` to register, and the
 same identity as query parameters to unregister. Registration answers 201 for a new row and 200 for a

@@ -186,6 +186,44 @@ After the write, `GET /v1/mandate/:serial` answers `status: "revoked"` with
 **Removing the card is not revoking.** Wallet's Remove Pass changes one phone; it does not touch
 this record or `/verify`. Only the statement above does.
 
+### Replacing over HTTP — `POST /v1/mandate/:serial/replace` (#436)
+
+A mandate is signed, so its terms — the limit, the payees and the expiry — are **fixed once signed**.
+Changing one is not an update: it is a **replacement**, a new signed envelope under a new serial plus
+the signed statement that ends the old serial, sent in one request. The body is
+`{ "envelope": <the new signed mandate>, "revocation": <the statement ending the path serial> }`:
+
+```sh
+curl -X POST https://api.paystage.xyz/v1/mandate/vch_…/replace \
+  -H "authorization: Bearer $MANDATE_MINT_TOKEN" \
+  -H "content-type: application/json" \
+  --data '{"envelope": <new issue() output>, "revocation": <revoke() output for the old serial>}'
+```
+
+Both signed objects are verified before anything is written: the new envelope against the published
+key set (a past expiry is refused, exactly as the mint refuses it), and the statement against the
+**stored** envelope for the path serial. Then the new envelope is written and the old row is revoked.
+
+| Outcome | Body / status |
+|---|---|
+| Replaced | `200 { "replaced", "serial", "verification_url" }` — the envelope is never echoed |
+| Same replacement sent again | `200`, no second write (idempotent on the exact new envelope) |
+| Old serial already revoked, different new envelope | `409 mandate_already_revoked` |
+| New serial stored as a different mandate | `409 mandate_already_minted` |
+| Unknown old serial | `404 mandate_not_found` |
+| New envelope malformed / unsigned / tampered / expired | `400`, code from the mint's table above |
+| Statement does not verify or names another serial | `400 mandate_revocation_rejected` / `mandate_revocation_malformed` |
+| New serial equals the old serial | `400 mandate_replace_same_serial` |
+| Bad/missing token, or a token that does not clear **both** halves | `403 mandate_replace_forbidden` |
+| Not configured | `503 mandate_replace_not_configured` |
+| New envelope written, old revoke failed | `500 mandate_replace_partial`, naming **both** serials; retry finishes it without inserting twice |
+
+The old serial answers `status: "revoked"` on the very next `GET /v1/mandate/:serial` — the read is
+`no-store`, so there is nothing to expire — and the new serial answers the new terms. Replacement uses
+the same two service tokens as its halves: `MANDATE_MINT_TOKEN` for the new envelope and
+`MANDATE_REVOKE_TOKEN` (falling back to the mint token) for the old one. There is no third token and
+no client-side write control on the public page.
+
 ## What a seller must check
 
 1. **The signature and the key.** Run `verify()` against the published receipt key set. Treat
@@ -202,8 +240,9 @@ this record or `/verify`. Only the statement above does.
 6. **A revocation feed, when `revocable` is true.** If you never look, a revoked mandate looks active.
 
 The hosted lookup (`GET /v1/mandate/:serial`) answers `unknown` for a serial nobody has minted; the
-mint route is the only creator and the revoke route the only state change, and `unknown` means do not
-trust the pass. Offline verification of a mandate you were handed does not depend on that endpoint.
+mint route creates a serial and the replace route moves authority to a new one while revoking the old,
+and `unknown` means do not trust the pass. Offline verification of a mandate you were handed does not
+depend on that endpoint.
 
 ## What a verified mandate does not prove
 
@@ -224,3 +263,5 @@ holder of the key named by `kid` signed these exact limits for this exact serial
 - Public lookup route: [`apps/hosted/src/routes/mandate.ts`](../../apps/hosted/src/routes/mandate.ts)
 - Mint route and its store writer: [`apps/hosted/src/routes/mandate-mint.ts`](../../apps/hosted/src/routes/mandate-mint.ts),
   [`apps/hosted/src/mandate-store.ts`](../../apps/hosted/src/mandate-store.ts)
+- Revoke and replace routes: [`apps/hosted/src/routes/mandate-revoke.ts`](../../apps/hosted/src/routes/mandate-revoke.ts),
+  [`apps/hosted/src/routes/mandate-replace.ts`](../../apps/hosted/src/routes/mandate-replace.ts)
