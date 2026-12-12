@@ -46,6 +46,9 @@ const FILES = [
   "apps/console/src/app/page.tsx",
   "apps/console/src/app/llms.txt/route.ts",
   "apps/console/src/app/llms-full.txt/route.ts",
+  // #959: the static server card said "Nine MCP tools" against a ten-tool server. The card is a
+  // surface an MCP crawler reads first, so its count is a claim like any other.
+  "apps/console/public/.well-known/mcp.json",
   ...PACKAGE_DESCRIPTIONS,
 ];
 

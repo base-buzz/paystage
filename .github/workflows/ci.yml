@@ -85,6 +85,23 @@ jobs:
       - run: node scripts/gen-install-config.mjs --check
       - run: node scripts/check-install-config.mjs
       # #987: check-published-links moved into the parallel doc/link step above.
+      # #959: paystage.xyz/mcp renders a manifest generated from packages/mcp. The generator's
+      # --check catches a package change that did not re-emit the page; the parity check then
+      # compares the page with the tarball npm actually publishes and names whichever side is
+      # behind. Exit 2 means the registry could not be reached — a warning, never a pass.
+      - run: node apps/console/scripts/emit-mcp-manifest.mjs --check
+      - run: node --test scripts/check-mcp-manifest-parity.test.mjs
+      - name: Check the MCP page matches the published package
+        run: |
+          set +e
+          node scripts/check-mcp-manifest-parity.mjs
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            echo "::warning::The MCP page parity check could not reach the registry; this is not a pass."
+            exit 0
+          fi
+          exit "$status"
       # Publish lists are hand-written in three places; a package missing from one is never released and
       # never asserted. Compare all three against packages/ so the failure lands on the commit that adds it.
       - run: node scripts/check-publish-list.mjs

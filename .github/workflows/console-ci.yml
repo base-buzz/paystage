@@ -78,6 +78,12 @@ jobs:
           node scripts/check-wallet-noun.mjs
           node --test scripts/check-wallet-noun.test.mjs
 
+      # #959: the /mcp page renders a manifest generated from packages/mcp. Re-derive it here so a
+      # package change that did not re-emit the page fails before the build, not after the deploy.
+      - name: Check the MCP page manifest is current
+        working-directory: .
+        run: node apps/console/scripts/emit-mcp-manifest.mjs --check
+
       - name: Test
         run: npm test
 
