@@ -14,8 +14,14 @@
  *
  *   node scripts/sample-x402-liveness.mjs                 # N=40, writes /work/ops/docs/specs/liveness.md
  *   node scripts/sample-x402-liveness.mjs --n 20 --json
+ *   node scripts/sample-x402-liveness.mjs --updated-since 2026-12-01T00:00:00Z   # delta crawl
  *
  * Public endpoints only. No auth, no payment, nothing that costs money.
+ *
+ * The crawl asks for tombstones (#1090): `include_deleted=true` on every listing page, and
+ * `updated_since` on the delta path (the registry forces the tombstone on when it is supplied).
+ * Deleted rows are counted for the operator on stderr and **excluded from the live sample** — a
+ * withdrawn server is not a server that failed to answer, and no tombstone rate is published.
  */
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -25,6 +31,11 @@ const flag = (name, fallback) => (args.indexOf(name) >= 0 ? Number(args[args.ind
 const N = flag('--n', 40);
 const TIMEOUT_MS = flag('--timeout', 10_000);
 const OUT = '/work/ops/docs/specs/liveness.md';
+const UPDATED_SINCE = args.indexOf('--updated-since') >= 0 ? args[args.indexOf('--updated-since') + 1] : null;
+if (args.includes('--updated-since') && !UPDATED_SINCE) {
+  console.error('sample-x402-liveness: --updated-since needs an ISO timestamp');
+  process.exit(2);
+}
 
 const H = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
 
@@ -33,17 +44,26 @@ const sampleKey = (name) => createHash('sha256').update(name).digest('hex');
 
 async function fetchRegistry() {
   const out = [];
+  let deleted = 0;
   let cursor = null;
   for (let page = 0; page < 12; page += 1) {
-    const url = `https://registry.modelcontextprotocol.io/v0/servers?limit=100&search=x402${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+    const url =
+      `https://registry.modelcontextprotocol.io/v0/servers?limit=100&search=x402&include_deleted=true` +
+      `${UPDATED_SINCE ? `&updated_since=${encodeURIComponent(UPDATED_SINCE)}` : ''}` +
+      `${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(25_000) });
     if (!res.ok) break;
     const body = await res.json();
-    for (const s of body.servers ?? []) out.push(s.server ?? s);
+    for (const s of body.servers ?? []) {
+      // A tombstone is a row, not a live endpoint. Count it for the delta report, never sample it.
+      const status = s?._meta?.['io.modelcontextprotocol.registry/official']?.status;
+      if (status === 'deleted') { deleted += 1; continue; }
+      out.push(s.server ?? s);
+    }
     cursor = body.metadata?.nextCursor ?? null;
     if (!cursor) break;
   }
-  return out;
+  return { entries: out, deleted };
 }
 
 /** Streamable HTTP may answer with JSON or an SSE stream; both are valid. */
@@ -89,7 +109,12 @@ async function probe(url) {
 
 const quantile = (sorted, q) => (sorted.length === 0 ? null : sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]);
 
-const entries = await fetchRegistry();
+const { entries, deleted } = await fetchRegistry();
+if (UPDATED_SINCE) {
+  // A count with a date, not a rate: the registry cannot answer "was this ever listed", and a share
+  // of tombstones would imply a denominator it does not publish.
+  console.error(`delta: updated_since=${UPDATED_SINCE} — ${entries.length} live row(s) in the delta, ${deleted} tombstone(s) seen and excluded from the sample.`);
+}
 const allWithRemote = entries
   .map((e) => ({ name: e.name, version: e.version, url: (e.remotes ?? []).find((r) => r?.url)?.url ?? null }))
   .filter((e) => e.url);
@@ -146,8 +171,10 @@ Published measurement, not a slogan. If this month contradicts our positioning, 
 
 ## Method (enough to reproduce)
 
-1. Read \`/v0/servers?search=x402\` from the official MCP registry, following cursors, and keep entries
-   that declare a \`remotes[].url\`. No filter on version or publisher.
+1. Read \`/v0/servers?search=x402&include_deleted=true\` from the official MCP registry (plus
+   \`updated_since\` on a delta run, which is the only way the crawl sees deletions), following
+   cursors, and keep entries that declare a \`remotes[].url\`. Tombstoned rows are excluded from the
+   live sample. No filter on version or publisher.
 2. Order by \`sha256(name)\` ascending and take the first ${N}. The selection is deterministic, so the
    same month sampled twice gives the same servers, and next month measures the same population.
 3. For each URL: one JSON-RPC \`initialize\`, then one \`tools/list\`, either attempt allowed

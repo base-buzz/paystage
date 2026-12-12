@@ -16,6 +16,7 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { REGISTRY_ORIGIN, latestVersionFromListing, registryUrl } from "./lib/registry.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -56,13 +57,16 @@ function loadInventory() {
 const SURFACES = [
   { name: "npm @paystage/mcp", url: "https://registry.npmjs.org/@paystage%2Fmcp/latest", mode: "json-version", owner: "us — publish a version" },
   /**
-   * The **exact entry**, not a search (#620).
+   * The **exact entry**, read as a membership test on the listing (#620, #1090).
    *
-   * This used to be `…/v0/servers?search=io.github.base-buzz` — a search endpoint, which echoes its query. A search page "matches" whatever you send it, so in
-   * the R34 sweep a nonsense string matched two directories: the check was reading its own input and calling it proof. The versions endpoint for a named
-   * server answers with the real entries, and 404s when the name does not exist — a fact, not an echo.
+   * This surface used to read `…/v0/servers/{name}/versions`, which 404s when the name is not there —
+   * and that 404 is the trap: **a deleted name and a never-listed name return the same 404**, so it
+   * cannot answer "does this exist". The listing is the crawl's own index: we ask for it with
+   * `include_deleted=true` (a withdrawn server is a tombstone the default view omits), filter to the
+   * exact `server.name`, and treat "not in the listing" as *unknown/not current*, never as "never
+   * existed". The same rule is applied to the inventory-driven URL below.
    */
-  { name: "MCP registry (remote entry)", url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.base-buzz%2Fx402-payment-safety/versions", mode: "json-version", owner: "us — mcp-publisher" },
+  { name: "MCP registry (remote entry)", url: `https://${REGISTRY_ORIGIN}/v0/servers?search=io.github.base-buzz%2Fx402-payment-safety&limit=100&include_deleted=true`, mode: "json-version", owner: "us — mcp-publisher" },
   { name: "mcp.so", url: "https://mcp.so/servers/paystage-6d8a8f", mode: "names", owner: "them — /submit, or wait for a crawl" },
   { name: "Glama", url: "https://glama.ai/mcp/servers/base-buzz/paystage", mode: "names", owner: "them — crawls the registry" },
   { name: "GitHub README", url: "https://raw.githubusercontent.com/base-buzz/paystage/main/README.md", mode: "names", owner: "us — commit" },
@@ -85,7 +89,9 @@ const fromInventory = (inventory ?? [])
     name: s.name,
     // `probe.url` when the machine-readable endpoint differs from the page a reader should visit: npm's human page 403s a
     // scraper, while the registry JSON answers — and the copy check compares the human URL against README and lander.
-    url: s.probe?.url ?? s.url,
+    // Every registry request is normalised through `registryUrl`: tombstones are requested, and a `status=` filter throws
+    // because the API ignores it and returns the unfiltered list.
+    url: registryUrl(s.probe?.url ?? s.url),
     mode:
       s.probe.type === "names" ? "names"
       : s.probe.type === "npm-version" ? "json-version"
@@ -145,10 +151,18 @@ for (const surface of surfaces) {
     // Version alignment only: these payloads do not carry tool names, so a name count here would be
     // measuring the wrong thing and reporting a false failure.
     let version = null;
+    let absentFromListing = false;
     try {
       const parsed = JSON.parse(text);
-      const versions = (parsed.servers ?? []).map((x) => x?.server?.version).filter(Boolean);
-      version = parsed.version ?? (versions.length ? versions.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).at(-1) : null);
+      if (surface.url.includes(REGISTRY_ORIGIN)) {
+        // Membership in the listing, not a by-name 404. Deleted rows are excluded from the *current*
+        // version answer; a missing row says "not in this listing", never "never listed".
+        version = latestVersionFromListing(parsed, "io.github.base-buzz/x402-payment-safety");
+        absentFromListing = version === null;
+      } else {
+        const versions = (parsed.servers ?? []).map((x) => x?.server?.version).filter(Boolean);
+        version = parsed.version ?? (versions.length ? versions.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).at(-1) : null);
+      }
     } catch {}
     const local = JSON.parse(readFileSync(join(ROOT, "packages/mcp/package.json"), "utf8")).version;
     const aligned = version === local;
@@ -156,7 +170,11 @@ for (const surface of surfaces) {
       ...surface,
       found: aligned ? tools.length : 0,
       status,
-      note: aligned ? `version ${version} aligned` : `version ${version ?? "?"} vs local ${local}`,
+      note: aligned
+        ? `version ${version} aligned`
+        : absentFromListing
+          ? "no live entry in the registry listing — it is either deleted or was never listed, and the registry cannot tell them apart"
+          : `version ${version ?? "?"} vs local ${local}`,
     });
     continue;
   }

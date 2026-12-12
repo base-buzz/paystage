@@ -204,7 +204,10 @@ function compareVersions(a, b) {
 }
 
 async function readNamespace(prefix) {
-  const url = `https://registry.modelcontextprotocol.io/v0/servers?search=${encodeURIComponent(prefix)}&limit=100`;
+  // `include_deleted=true` because a deleted namespace row is still a row: without it an absent live
+  // entry and a tombstone read the same, which is exactly the blindness #1090 removes. The comparison
+  // below is about *live* versions, so tombstones are skipped — never counted as a missing server.
+  const url = `https://registry.modelcontextprotocol.io/v0/servers?search=${encodeURIComponent(prefix)}&limit=100&include_deleted=true`;
   const response = await fetch(url, {
     signal: AbortSignal.timeout(15_000),
     headers: { accept: "application/json", "user-agent": "PayStage-registry-namespace/1.0" },
@@ -216,6 +219,7 @@ async function readNamespace(prefix) {
     const server = entry.server ?? {};
     if (!String(server.name ?? "").startsWith(`${prefix}/`)) continue;
     const meta = entry._meta?.["io.modelcontextprotocol.registry/official"];
+    if (meta?.status === "deleted") continue;
     const current = latest.get(server.name);
     if (!current || compareVersions(server.version, current.version) > 0) {
       latest.set(server.name, {
