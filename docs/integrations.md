@@ -1,7 +1,7 @@
 # Gating the clients people already use
 
 Every payment client below **signs before it asks.** Each one already exposes a seam — a hook, a factory, a subclassable method — and in every case the
-seam was wired for accounting or spend caps, not for a rule about *who* is being paid. This page is where the three integrations we have built live, with
+seam was wired for accounting or spend caps, not for a rule about *who* is being paid. This page is where the four integrations we have built live, with
 the file and line that establishes each seam, so you can check the claim rather than take it.
 
 | client | what it is | the seam, as it actually exists | our integration |
@@ -10,6 +10,7 @@ the file and line that establishes each seam, so you can check the claim rather 
 | **Coinbase AgentKit** `@coinbase/agentkit@0.10.4` | agent framework whose default action pays x402 services | `private async createX402Client(walletProvider)` (`dist/action-providers/x402/x402ActionProvider.js:369`), no constructor args; both call sites wrap the client immediately | we **subclass**, call the inherited factory, and attach the gate to the returned client — [packages/agentkit-provider](../packages/agentkit-provider/README.md) |
 | **Coinbase AgentKit, upstream `main`** (not yet released) | the same action provider, after the spend-controls work | `constructor(config: X402Config = {})` and `createX402Client(walletProvider, selectedPaymentOption?)` — read 2026-12-12 from `github.com/coinbase/agentkit` `typescript/agentkit/src/action-providers/x402/x402ActionProvider.ts` | **the pinned 0.10.4 signature above is what we subclass today; this row exists so the next bump is anticipated rather than discovered** — a subclass calling the old factory will not survive it |
 | **clawrouter** `@blockrun/clawrouter@0.12.331` | LLM router: 93 models, paid per call over x402 from a USDC wallet | `schemeHooks.onBeforePaymentCreation` is forwarded into the payment path, and `registerCostCapHook(hooks)` sits beside it — a **cap**, not a payee rule | we register the same hook and evaluate the payee first — [integrations/clawrouter](../integrations/clawrouter/README.md) |
+| **x402 reference client** `@x402/core@2.29.0` | the v2 client underlying most SDK integrations: `x402Client.fromConfig(...)`, `createPaymentPayload()` | `onBeforePaymentCreation(hook)` runs after requirements are selected and before the scheme creates a payload (`dist/esm/client/index.mjs:253` `createPaymentPayload`, hook loop at `:264`; hook type at `dist/esm/x402Client-BJMUIthr.d.mts:1844`) | `paystageClientHook` decides locally; `hostedVerdictHook` posts the challenge to `/v1/evaluate_mcp_payment`, verifies the signed receipt against the exact terms, and aborts with `gate_unreachable` / `receipt_mismatch` — tested against `@paystage/x402-guard@0.5.2`, **which is not on npm yet: the publish is owed** — [hosted-hook.ts](../packages/x402-guard/src/hosted-hook.ts) |
 
 ## The three shapes, and why there are three
 

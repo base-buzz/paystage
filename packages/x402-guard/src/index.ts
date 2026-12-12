@@ -314,3 +314,14 @@ export {
 } from "./verifier-hook.js";
 
 export { paystageClientHook, evaluateBeforeCreation, type ClientHookOptions, type PaymentCreationContextLike } from "./client-hook.js";
+
+export {
+  hostedVerdictHook,
+  evaluateHostedVerdict,
+  DEFAULT_HOSTED_EVALUATE_URL,
+  type HostedVerdictHookOptions,
+  type HostedVerdictRecord,
+  type HostedPaymentCreationContext,
+  type HostedBeforePaymentCreationHook,
+  type HostedHookOutcome,
+} from "./hosted-hook.js";
