@@ -338,6 +338,83 @@ export async function verifyMagicLink(emailInput: unknown, tokenInput: unknown, 
   }
 }
 
+/**
+ * The implicit-flow exchange: the link put the session in the URL fragment, so the browser already holds a
+ * Supabase access token and the server never saw a `token_hash`.
+ *
+ * The access token is proven by asking Supabase for the user it belongs to — `GET /auth/v1/user` with the bearer token.
+ * Only a 200 that carries a `uid` becomes a session here; any other answer is a named failure. The token itself is never
+ * logged, echoed, or put in an error: the failure reasons are the same codes the callback uses.
+ *
+ * The refresh token, when the browser supplies one, is carried inside the same httpOnly session cookie as the
+ * `token_hash` path (`serializeSessionCookie`) — it is never a cookie of its own, never readable by page script, and
+ * never in a URL. Without it the session would end when the hour-long access token does.
+ *
+ * `expiresAt` prefers the JWT's own `exp` (decoded, not trusted — Supabase has just verified the token) so the cookie
+ * refreshes when the token actually ages out rather than an hour after the click.
+ */
+export async function sessionFromAccessToken(
+  accessTokenInput: unknown,
+  refreshTokenInput: unknown,
+  options: AuthCallOptions = {},
+): Promise<{ ok: true; session: Session } | AuthFailure> {
+  const accessToken = typeof accessTokenInput === "string" ? accessTokenInput.trim() : "";
+  if (!/^[A-Za-z0-9._~+/=-]{16,4096}$/.test(accessToken)) return failure("invalid-token");
+  const env = options.env ?? process.env;
+  const config = readAuthConfig(env);
+  if (!config) return failure("auth-not-configured");
+  const salt = readEmailSalt(env);
+  const fetchImpl = options.fetchImpl ?? fetch;
+  try {
+    const response = await fetchImpl(`${config.url}/auth/v1/user`, {
+      method: "GET",
+      headers: {
+        apikey: config.key,
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+    if (!response.ok) return failure(reasonForStatus(response.status), response.status);
+    const user = (await response.json()) as { id?: unknown; email?: unknown } | null;
+    const userId = user?.id;
+    if (typeof userId !== "string" || userId.length === 0) return failure("invalid-session");
+    const email = typeof user?.email === "string" ? user.email : null;
+    const refreshToken =
+      typeof refreshTokenInput === "string" && /^[A-Za-z0-9._~+/=-]{8,4096}$/.test(refreshTokenInput.trim())
+        ? refreshTokenInput.trim()
+        : null;
+    return {
+      ok: true,
+      session: {
+        userId,
+        accessToken,
+        refreshToken,
+        expiresAt: jwtExpiry(accessToken) ?? Date.now() + 3600_000,
+        emailHash: email && salt ? await hashEmail(email, salt) : null,
+      },
+    };
+  } catch {
+    return failure("auth-unreachable");
+  }
+}
+
+/** The `exp` claim in epoch milliseconds, or `null`. Used only to time the next refresh; it is not a verification. */
+function jwtExpiry(token: string): number | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const normalized = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) return null;
+    const millis = payload.exp * 1000;
+    return millis > Date.now() ? millis : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Exchange a refresh token for a new session. Used by `getSession()` when the access token has aged out. */
 export async function refreshSession(refreshTokenInput: unknown, options: AuthCallOptions = {}): Promise<{ ok: true; session: Session } | AuthFailure> {
   const refreshToken = typeof refreshTokenInput === "string" ? refreshTokenInput.trim() : "";

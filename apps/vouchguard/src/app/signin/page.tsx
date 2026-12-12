@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
 
 import { SignInForm } from "@/components/signin-form";
+import { FragmentSignIn } from "@/components/fragment-signin";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSession } from "@/lib/auth";
@@ -58,14 +59,7 @@ export default async function SignInPage({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            {reason ? (
-              <p
-                role="alert"
-                className="rounded-md border border-red/30 bg-red/5 px-3 py-2 text-sm leading-relaxed text-ink"
-              >
-                <strong>Could not sign in.</strong> {messageForSignInReason(reason)}
-              </p>
-            ) : null}
+            <FragmentSignIn errorMessage={reason ? messageForSignInReason(reason) : null} />
             <SignInForm />
             <div className="flex items-start gap-2 border-t border-ink/10 pt-4 text-[11px] leading-relaxed text-muted">
               <ShieldCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-deep" />
