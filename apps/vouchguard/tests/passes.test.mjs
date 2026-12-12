@@ -5,11 +5,13 @@ import { hashEmail } from "../src/lib/auth.ts";
 import {
   PASS_SIGNING_UNAVAILABLE,
   buildPkpass,
+  getPass,
   issuePass,
   listPasses,
   messageForPassStoreReason,
   normaliseAmount,
   normalisePayees,
+  pkpassReadiness,
 } from "../src/lib/passes.ts";
 
 /**
@@ -215,10 +217,35 @@ test("a write refused by the store, or echoed for another owner, is not a pass",
   assert.equal(mismatch.reason, "write-refused");
 });
 
-test("no signer means null, and the reason names the missing certificate", () => {
-  assert.equal(buildPkpass({ id: "x" }), null);
-  assert.match(PASS_SIGNING_UNAVAILABLE, /certificate/);
-  assert.match(PASS_SIGNING_UNAVAILABLE, /recorded/);
+test("no signing secrets means a named refusal, not a fabricated pass", async () => {
+  const readiness = pkpassReadiness({});
+  assert.equal(readiness.ready, false);
+  assert.match(readiness.reason, /APPLE_PASS_P12_BASE64/);
+  assert.match(readiness.reason, /APPLE_PASS_P12_PASSWORD/);
+  assert.match(readiness.reason, /APPLE_PASS_TYPE_ID/);
+  assert.match(readiness.reason, /APPLE_TEAM_ID/);
+  assert.match(readiness.reason, /The row is real; the card is not/);
+
+  const built = await buildPkpass(row(), { env: {} });
+  assert.equal(built.ok, false);
+  assert.match(built.reason, /could not be built/);
+  assert.match(PASS_SIGNING_UNAVAILABLE, /card could not be built/);
+  assert.match(PASS_SIGNING_UNAVAILABLE, /row is real/);
+});
+
+test("getPass is owner-scoped and 404s a serial this session cannot see", async () => {
+  const rows = [
+    row({ id: "mine" }),
+    row({ id: "theirs", owner_id: USER_B.userId, owner_email_hash: USER_B.emailHash }),
+  ];
+  const fetchImpl = fakeFetch(rows);
+  const mine = await getPass(USER_A, "mine", { env: ENV, fetchImpl, now: NOW });
+  assert.equal(mine.ok, true);
+  if (mine.ok) assert.equal(mine.pass.id, "mine");
+
+  const theirs = await getPass(USER_A, "theirs", { env: ENV, fetchImpl, now: NOW });
+  assert.equal(theirs.ok, false);
+  if (!theirs.ok) assert.equal(theirs.reason, "not-found");
 });
 
 test("amounts and payees are normalised, not coerced", () => {

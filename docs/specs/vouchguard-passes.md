@@ -107,11 +107,21 @@ These are dashboard settings on the existing Supabase project; they need no new 
    A project that keeps the default template still works through the `?token=…&email=…` path only when the address is on
    the link; otherwise the callback says `missing-email` and asks for a new link.
 
+## The `.pkpass` (#1036)
+
+`apps/vouchguard` now depends on `@paystage/pass` and builds the card **in the download route's request path**:
+`GET /dashboard/passes/<serial>/pkpass` reuses `getPass` (and therefore `listPasses`) for the owner check, maps the row
+to a `PassRecord`, and asks the package for a `storeCard`. No `pass_bytes` column is needed: the row is the source, and a
+fresh card is built on demand, so a revoked row is emitted with `voided: true` and the row's own `expires_at` is the
+`expirationDate`.
+
+The four secrets are `APPLE_PASS_P12_BASE64`, `APPLE_PASS_P12_PASSWORD`, `APPLE_PASS_TYPE_ID` and `APPLE_TEAM_ID`; the
+exact `wrangler secret put` / `.dev.vars` names are in `apps/vouchguard/README.md`. Apple's WWDR G4 intermediate is
+embedded in the package (public certificate, pinned fingerprints), not set as a secret. If any secret is absent the route
+answers `503` naming it and the page keeps saying `card=unavailable` with that reason.
+
 ## What this block does not do
 
 - It does not create the Supabase project, enable email auth, or set an SMTP sender; those already exist.
-- It does not issue a `.pkpass`. `apps/vouchguard` does not depend on `@paystage/pass` and has no Apple Pass Type ID
-  certificate, so `buildPkpass` in `lib/passes.ts` returns `null` and the dashboard says the row is real while the card
-  is not. Wiring it in means adding that package to this app, a certificate binding, and a `pass_bytes bytea` column on
-  the deployed table (it does not have one today).
-- It does not implement revoke or refresh of `pass_bytes`; `revoked_at` exists so a later revoke statement has a home.
+- It does not implement revoke or refresh of a stored card; `revoked_at` exists and a revoked row downloads as a voided
+  pass, but there is no PassKit web service pushing an update to an already-installed card (#1038 owns that decision).

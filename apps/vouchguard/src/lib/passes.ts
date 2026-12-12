@@ -20,7 +20,9 @@
  * back as machine detail (`status · code · message`) so the dashboard can print it instead of the generic sentence.
  */
 
+import { buildStoredApplePass, type PassAssets } from "@paystage/pass";
 import { readAuthConfig, type AuthEnv, type Session } from "./auth.ts";
+import { passAssetBytes } from "./pass-assets.generated.ts";
 import { runtimeEnv } from "./runtime-env.ts";
 
 export const PASSES_TABLE = "vouchguard_passes";
@@ -82,6 +84,7 @@ export const PASS_STORE_ERRORS: Record<string, string> = {
   "email-hash-unavailable": "This deployment has no email-hash salt, so a pass cannot be recorded without storing an address in the clear. Set VOUCHGUARD_EMAIL_SALT (or SURVEY_IP_SALT) first.",
   "sign-in-required": "Sign in to issue a pass.",
   "write-refused": "The pass store refused the write. Nothing was recorded.",
+  "not-found": "No pass with that id belongs to this session.",
 };
 
 export function messageForPassStoreReason(reason: string): string {
@@ -334,17 +337,133 @@ export async function issuePass(session: Session, input: IssuePassInput, options
 }
 
 /**
- * The `.pkpass` for a recorded pass.
+ * The one owner-scoped read the detail page and the download route share.
  *
- * Returns `null` **by design**: `@paystage/pass` is a workspace package that `apps/vouchguard` does not depend on, it
- * needs an Apple Pass Type ID certificate this app has not been given, and it fails closed rather than emit an unsigned
- * card. When the signer is wired in, this is the one function that changes; the `card=unavailable` note in the
- * dashboard is already in place, and the deployed table will need a `pass_bytes` column. See
- * `docs/specs/vouchguard-passes.md`.
+ * It deliberately reuses `listPasses` rather than adding a second PostgREST query: the ownership check, the
+ * column list and the upstream-error shape live in one place, and a by-id read that forgot `owner_id` would
+ * be the tenant leak this file exists to prevent. The list is small (one account's passes).
  */
-export function buildPkpass(_pass: OwnedPass): { bytes: Uint8Array; filename: string } | null {
-  return null;
+export type GetPassResult = { ok: true; pass: OwnedPass } | StoreFailure;
+
+export async function getPass(session: Session, id: string, options: StoreCallOptions = {}): Promise<GetPassResult> {
+  const result = await listPasses(session, options);
+  if (!result.ok) return result;
+  const pass = result.passes.find((candidate) => candidate.id === id);
+  if (!pass) {
+    return {
+      ok: false,
+      reason: "not-found",
+      message: "No pass with that id belongs to this session.",
+    };
+  }
+  return { ok: true, pass };
 }
 
+/** The four names the Worker must be given, in the order a person would set them. */
+export const APPLE_PASS_ENV_NAMES = [
+  "APPLE_PASS_P12_BASE64",
+  "APPLE_PASS_P12_PASSWORD",
+  "APPLE_PASS_TYPE_ID",
+  "APPLE_TEAM_ID",
+] as const;
+
+export type PkpassReadiness = { ready: true } | { ready: false; reason: string };
+
+/**
+ * Whether a `.pkpass` can be built, **before** doing the expensive PKCS#12 parse.
+ *
+ * The page uses this to show the Add to Apple Wallet button or to keep saying `card=unavailable` with the
+ * exact missing variable. It reads names only; no secret is logged, echoed or returned. A deployment with
+ * some but not all of the four is refused rather than half-configured.
+ */
+export function pkpassReadiness(env: AuthEnv = process.env): PkpassReadiness {
+  const missing = APPLE_PASS_ENV_NAMES.filter((name) => {
+    const value = env[name];
+    return typeof value !== "string" || value.trim() === "";
+  });
+  if (missing.length === 0) return { ready: true };
+  return {
+    ready: false,
+    reason:
+      `The pass was recorded, but its .pkpass card could not be built: ` +
+      `${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} not set on this deployment. ` +
+      `The row is real; the card is not.`,
+  };
+}
+
+/** The generic sentence a caller can show when it does not know which variable is missing. */
 export const PASS_SIGNING_UNAVAILABLE =
-  "The pass was recorded, but its .pkpass card could not be built: this app has no Apple Pass Type ID certificate and does not depend on @paystage/pass. The row is real; the card is not.";
+  "The pass was recorded, but its .pkpass card could not be built: the Apple Pass Type ID secrets are not set on this deployment. The row is real; the card is not.";
+
+/** Apple needs the images to be passed in: a Worker has no filesystem for the package's default loader. */
+function bundledPassAssets(): PassAssets {
+  return {
+    icon: passAssetBytes("icon"),
+    icon2x: passAssetBytes("icon2x"),
+    icon3x: passAssetBytes("icon3x"),
+    logo: passAssetBytes("logo"),
+    strip: passAssetBytes("strip"),
+  };
+}
+
+/**
+ * The stored row as the pass face's display input.
+ *
+ * The row carries the limits, the expiry and the serial. It does **not** carry a signed mandate, so this
+ * maps to `PassRecord` — a display record — rather than inventing a `signature` field the store never had.
+ * `principal` and `agent` are the honest generic labels for a vouchguard-issued pass; the limits are the
+ * row's own numbers.
+ */
+export function storedPassToRecord(pass: OwnedPass) {
+  return {
+    serial: pass.id,
+    principal: "this account",
+    agent: "your agent",
+    perPayment: pass.maxPerCallUsdc,
+    windowAmount: pass.maxPerDayUsdc,
+    windowSeconds: 86_400,
+    issuedAt: pass.createdAt,
+    expiresAt: pass.expiresAt,
+    fundedFrom: "account credits",
+  };
+}
+
+export type PkpassResult =
+  | { ok: true; bytes: Buffer; filename: string }
+  | { ok: false; reason: string };
+
+export interface BuildPkpassOptions {
+  env?: AuthEnv;
+  now?: Date;
+  assets?: PassAssets;
+}
+
+/**
+ * Build the `.pkpass` for one stored pass, or return a named reason.
+ *
+ * The request path is here, not a script beside the app: `GET /dashboard/passes/<serial>/pkpass` calls this
+ * after `getPass`, so the same owner check that lists a pass is the one that releases its card. A revoked row
+ * is built with `voided: true` (Wallet's own state) rather than refused or printed as fresh.
+ */
+export async function buildPkpass(pass: OwnedPass, options: BuildPkpassOptions = {}): Promise<PkpassResult> {
+  const env = options.env ?? (await runtimeEnv());
+  const readiness = pkpassReadiness(env);
+  if (!readiness.ready) return { ok: false, reason: readiness.reason };
+
+  try {
+    const artifact = await buildStoredApplePass(storedPassToRecord(pass), {
+      certificateBase64: env.APPLE_PASS_P12_BASE64,
+      certificatePassword: env.APPLE_PASS_P12_PASSWORD,
+      passTypeIdentifier: env.APPLE_PASS_TYPE_ID,
+      teamIdentifier: env.APPLE_TEAM_ID,
+      assets: options.assets ?? bundledPassAssets(),
+      now: options.now,
+      voided: pass.status === "revoked",
+    });
+    return { ok: true, bytes: artifact.buffer, filename: artifact.filename };
+  } catch (error) {
+    // The package's errors name the failing input and never include the password or key bytes.
+    const detail = error instanceof Error ? error.message.split("\n")[0] : "the signer failed";
+    return { ok: false, reason: `The pass was recorded, but its .pkpass card could not be built: ${detail}` };
+  }
+}
