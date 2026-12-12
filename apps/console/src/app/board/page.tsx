@@ -10,6 +10,7 @@ import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { SeasonCard } from "@/components/board-site/BoardSections";
+import { LoopBoardPanel } from "@/components/LoopBoardPanel";
 import { SiweStub } from "@/components/SiweStub";
 import {
   ATTRIBUTION_RULE,
@@ -509,6 +510,7 @@ export default async function BoardPage() {
       <SettlementCostSource className="board-note" />
       <Ticker board={board} />
       <Coverage board={board} />
+      <LoopBoardPanel />
       {/*
         #641: sign-in is SIWE, and the routes already exist (`/api/siwe/nonce|verify|logout`, HttpOnly session cookie,
         SameSite=lax). Nothing new is built here — the stub is wired to those routes, and the one thing the page has to say
