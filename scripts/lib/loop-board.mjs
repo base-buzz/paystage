@@ -194,3 +194,36 @@ export function serialiseLoopBoard(record) {
   assertLoopBoard(record);
   return `${JSON.stringify(record, null, 2)}\n`;
 }
+
+/**
+ * Name the fields where a committed board disagrees with a fresh derivation.
+ *
+ * The byte comparison in the generator's `--check` says *that* the artefact is stale; this says *which figure*
+ * moved. A drift report that only says "does not re-derive" sends the reader to diff two JSON files, which is how
+ * a hand-edited count hides in a regenerated date. Every published field is compared by name.
+ */
+export function boardDrift(committed, derived) {
+  const show = (value) => JSON.stringify(value === undefined ? null : value);
+  const fields = [
+    ["closure.closed", committed?.closure?.closed, derived.closure.closed],
+    ["closure.total", committed?.closure?.total, derived.closure.total],
+    ["closure.measuredAt", committed?.closure?.measuredAt, derived.closure.measuredAt],
+    ["witnessFloor.struck", committed?.witnessFloor?.struck, derived.witnessFloor.struck],
+    ["witnessFloor.unwitnessed", committed?.witnessFloor?.unwitnessed, derived.witnessFloor.unwitnessed],
+    ["witnessFloor.measuredAt", committed?.witnessFloor?.measuredAt, derived.witnessFloor.measuredAt],
+    ["generatedFrom.closure.at", committed?.generatedFrom?.closure?.at, derived.generatedFrom.closure.at],
+    [
+      "generatedFrom.witnessFloor.recordedAt",
+      committed?.generatedFrom?.witnessFloor?.recordedAt,
+      derived.generatedFrom.witnessFloor.recordedAt,
+    ],
+  ];
+  const drift = [];
+  for (const [name, have, want] of fields) {
+    if (have !== want) drift.push(`${name}: committed ${show(have)}, source ${show(want)}`);
+  }
+  if (drift.length === 0) {
+    drift.push("every published figure matches the derivation, so only the file's shape or wording differs");
+  }
+  return drift;
+}

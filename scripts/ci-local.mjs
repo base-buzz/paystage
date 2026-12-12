@@ -788,6 +788,10 @@ try {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #981: the board's two figures re-derive from the loop store's snapshot and closures baseline, each with
+       its own measurement date; a stale artefact, a missing date or two dates collapsed into one is red. Both
+       sources are under /work/ops, so a runner without the mount skips with a printed reason, as in the fast pass. */
+    "gen-loop-board.mjs --check",
     /* #791: the page-price classification and its refusal, in the clean checkout. */
     "gen-page-path-liveness.mjs --check",
     "check-page-path-liveness.mjs",

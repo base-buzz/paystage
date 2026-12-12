@@ -27,7 +27,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { assertLoopBoard, deriveLoopBoard, readLoopSnapshotText, serialiseLoopBoard } from "./lib/loop-board.mjs";
+import { assertLoopBoard, boardDrift, deriveLoopBoard, readLoopSnapshotText, serialiseLoopBoard } from "./lib/loop-board.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SNAPSHOT_PATH = process.env.LOOP_SNAPSHOT_PATH || "/work/ops/docs/state/loop-snapshot.json";
@@ -74,16 +74,17 @@ if (check) {
     process.exit(1);
   }
   const published = readFileSync(OUTPUT_PATH, "utf8");
-  if (published !== text) {
-    console.error("gen-loop-board: the committed artefact does not re-derive from the two sources");
-    console.error("gen-loop-board: re-run `node scripts/gen-loop-board.mjs` and review the diff");
-    process.exit(1);
-  }
   let publishedRecord;
   try {
     publishedRecord = JSON.parse(published);
   } catch (error) {
     console.error(`gen-loop-board: the artefact is not JSON — ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
+  if (published !== text) {
+    console.error("gen-loop-board: the committed artefact does not re-derive from the two sources");
+    for (const line of boardDrift(publishedRecord, record)) console.error(`gen-loop-board:   ${line}`);
+    console.error("gen-loop-board: re-run `node scripts/gen-loop-board.mjs` and review the diff");
     process.exit(1);
   }
   try {

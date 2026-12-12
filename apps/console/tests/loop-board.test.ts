@@ -217,6 +217,8 @@ describe("the generator's check refuses a stale artefact and skips without /work
       });
       expect(result.status, result.stderr).toBe(1);
       expect(result.stderr).toContain("does not re-derive");
+      // The drift names the figure, not just the file: a regenerated date must not hide a hand-edited count.
+      expect(result.stderr).toContain("closure.closed: committed 1, source 2");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -260,7 +262,8 @@ describe("the generator's check refuses a stale artefact and skips without /work
     }
   });
 
-  it("exits 0 when the committed artefact is fresh", () => {    const dir = mkdtempSync(join(tmpdir(), "loop-board-fresh-"));
+  it("exits 0 when the committed artefact is fresh", () => {
+    const dir = mkdtempSync(join(tmpdir(), "loop-board-fresh-"));
     try {
       const { snapshotPath, baselinePath } = fixtures(dir);
       const out = join(dir, "loop-board.generated.json");
