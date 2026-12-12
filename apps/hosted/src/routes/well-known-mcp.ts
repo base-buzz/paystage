@@ -1,8 +1,10 @@
 /**
  * The MCP server card an MCP-native crawler looks for first.
  *
- * Two URLs, one body:
+ * Three URLs, one server:
  *
+ * - `/.well-known/mcp/server-card.json` is the static card a registry scanner reads without a
+ *   session (Smithery's documented fallback). It restates `serverInfo` and names every tool.
  * - `/.well-known/mcp/v<version>.json` serves the card at a URL that names the version it describes.
  *   Its bytes never change for a given version, so it is sent with a one-year immutable cache.
  * - `/.well-known/mcp.json` — the URL every existing listing points at — permanently redirects (308)
@@ -18,7 +20,9 @@
  * there is one source of truth below rather than two files to keep in step.
  */
 import { Hono } from "hono";
+import { TOOL_NAMES } from "@paystage/mcp/tools";
 import mcpPackage from "../../../../packages/mcp/package.json";
+import { SERVICE_NAME, SERVICE_VERSION } from "../service-info.js";
 
 /** The npm package the card describes; read from the package itself, not restated. */
 export const MCP_PACKAGE_NAME = mcpPackage.name;
@@ -34,6 +38,12 @@ export const MCP_VERSIONED_CACHE_CONTROL = "public, max-age=31536000, immutable"
 
 /** A redirect target only changes when we release, so the redirect itself can be cached for a year too. */
 export const MCP_REDIRECT_CACHE_CONTROL = "public, max-age=31536000";
+
+/** Smithery's scanner reads this path instead of probing `/mcp` when a scan cannot complete. */
+export const MCP_SERVER_CARD_PATH = "/.well-known/mcp/server-card.json";
+
+/** The card changes only when we deploy, so an hour of shared caching is safe and keeps scanners cheap. */
+export const MCP_SERVER_CARD_CACHE_CONTROL = "public, max-age=3600";
 
 /** The versioned path for a given version. Exported so a bump is provable without editing a literal. */
 export function mcpVersionedPath(version: string): string {
@@ -79,13 +89,47 @@ export function mcpManifest(version: string) {
 }
 
 /**
- * Build the two routes. `version` defaults to the package version; tests pass a bumped copy to prove
+ * The static card a registry scanner reads without connecting.
+ *
+ * Smithery (and anything else that follows the same convention) fetches this file instead of
+ * running `initialize` + `tools/list` against `/mcp`. A card that lists fewer tools than the
+ * endpoint serves understates the product, so the list is `TOOL_NAMES` — the very array
+ * `registerAllTools` registers from, not a hand-typed copy. `apps/hosted/tests/server-card.test.ts`
+ * and `scripts/check-server-card-live.mjs` assert the card and `/mcp` agree by name.
+ */
+export function mcpServerCard() {
+  return {
+    version: "1.0",
+    serverInfo: {
+      name: SERVICE_NAME,
+      title: "PayStage — x402 payment safety",
+      version: SERVICE_VERSION,
+    },
+    transport: {
+      type: "streamable-http",
+      url: "https://api.paystage.xyz/mcp",
+    },
+    capabilities: { tools: { listChanged: false } },
+    authentication: { required: false, schemes: [] },
+    tools: TOOL_NAMES.map((name) => ({ name })),
+  };
+}
+
+/**
+ * Build the three routes. `version` defaults to the package version; tests pass a bumped copy to prove
  * the redirect target follows the package rather than a typed literal.
  */
 export function createWellKnownMcpRoutes(options: { version?: string } = {}): Hono {
   const version = options.version ?? MCP_VERSION;
   const versionedPath = mcpVersionedPath(version);
   const routes = new Hono();
+
+  routes.get(MCP_SERVER_CARD_PATH, (c) =>
+    c.json(mcpServerCard(), 200, {
+      "cache-control": MCP_SERVER_CARD_CACHE_CONTROL,
+      "access-control-allow-origin": "*",
+    }),
+  );
 
   routes.get(versionedPath, (c) =>
     c.json(mcpManifest(version), 200, {

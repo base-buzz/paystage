@@ -25,10 +25,10 @@ import {
 } from "./telemetry.js";
 import { channelFromCookieHeader, channelFromUrl, firstTouch } from "./channel.js";
 import { supabaseBundleStore, type BundleStore } from "./bundle-store.js";
+import { SERVICE_NAME, SERVICE_VERSION } from "./service-info.js";
 
 export const MCP_PATH = "/mcp";
 export const CURATED_MCP_PATH = "/mcp/chatgpt";
-const SERVICE_VERSION = "2026.11.14";
 
 /**
  * The #444 repeat store for the MCP surface, per Worker isolate.
@@ -126,7 +126,7 @@ function buildServer(
   injectedStore?: BundleStore,
 ): McpServer {
   const server = new McpServer(
-    { name: "paystage", version: SERVICE_VERSION },
+    { name: SERVICE_NAME, version: SERVICE_VERSION },
     { capabilities: SERVER_CAPABILITIES },
   );
   const bundleStore = injectedStore ?? supabaseBundleStore(env);
