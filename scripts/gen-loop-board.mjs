@@ -17,7 +17,11 @@
  *   LOOP_BOARD_OUT            default apps/console/src/lib/loop-board.generated.json
  *
  *   node scripts/gen-loop-board.mjs            # write the artefact
- *   node scripts/gen-loop-board.mjs --check    # re-derive; exit 1 when the artefact is stale
+ *   node scripts/gen-loop-board.mjs --check    # re-derive; exit 1 when a published figure has moved
+ *
+ * The store re-takes its snapshot on every loop tick, so a board date may be older than the store's current
+ * `at` while the rows are unchanged. That is a dated measurement, not drift: `--check` compares the **figures**
+ * exactly and accepts a lagging date, but refuses a date that postdates its source or a board missing a date.
  *
  * **CI does not mount /work/ops.** When either source is absent, `--check` prints a skip line and exits 0 so a
  * clean runner does not go red for a file it was never given. A plain generate with a source missing exits 2,
@@ -27,7 +31,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { assertLoopBoard, boardDrift, deriveLoopBoard, readLoopSnapshotText, serialiseLoopBoard } from "./lib/loop-board.mjs";
+import {
+  assertLoopBoard,
+  boardDateDrift,
+  deriveLoopBoard,
+  figureDrift,
+  readLoopSnapshotText,
+  serialiseLoopBoard,
+} from "./lib/loop-board.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SNAPSHOT_PATH = process.env.LOOP_SNAPSHOT_PATH || "/work/ops/docs/state/loop-snapshot.json";
@@ -81,9 +92,21 @@ if (check) {
     console.error(`gen-loop-board: the artefact is not JSON — ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
-  if (published !== text) {
+  /**
+   * Two questions, with two different answers:
+   *
+   *  - **did a published figure move?** That is drift, and it is red. The closure count and the witness floor
+   *    are the row; a committed number the source no longer shows is a board that lies.
+   *  - **did only the store's measurement clock move?** `loop-snapshot.json` is re-taken on every loop tick,
+   *    and a new `at` with the same rows is not a new count. The board is a **dated** measurement, so its date
+   *    stays the date it was measured and the check says the store has re-measured; it does not call the board
+   *    stale for a clock tick. `assertLoopBoard` still refuses a date that postdates its source or lost its
+   *    pair, and a figure edit still fails here by name.
+   */
+  const figureProblems = figureDrift(publishedRecord, record);
+  if (figureProblems.length > 0) {
     console.error("gen-loop-board: the committed artefact does not re-derive from the two sources");
-    for (const line of boardDrift(publishedRecord, record)) console.error(`gen-loop-board:   ${line}`);
+    for (const line of figureProblems) console.error(`gen-loop-board:   ${line}`);
     console.error("gen-loop-board: re-run `node scripts/gen-loop-board.mjs` and review the diff");
     process.exit(1);
   }
@@ -93,10 +116,18 @@ if (check) {
     console.error(`gen-loop-board: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
+  if (published !== text) {
+    console.log(
+      "gen-loop-board: the store re-measured since the board was taken — the figures are unchanged, so the dated board is still true:",
+    );
+    for (const line of boardDateDrift(publishedRecord, record)) console.log(`gen-loop-board:   ${line}`);
+    console.log("gen-loop-board: re-run `node scripts/gen-loop-board.mjs` to refresh the measurement date");
+  }
   console.log(
-    `gen-loop-board: ok — ${record.closure.closed}/${record.closure.total} rows closed measured ${record.closure.measuredAt} ` +
-      `from ${basename(SNAPSHOT_PATH)}; ${record.witnessFloor.struck} struck / ${record.witnessFloor.unwitnessed} unwitnessed ` +
-      `measured ${record.witnessFloor.measuredAt} from ${basename(BASELINE_PATH)}`,
+    `gen-loop-board: ok — ${publishedRecord.closure.closed}/${publishedRecord.closure.total} rows closed measured ` +
+      `${publishedRecord.closure.measuredAt} from ${basename(SNAPSHOT_PATH)}; ${publishedRecord.witnessFloor.struck} struck / ` +
+      `${publishedRecord.witnessFloor.unwitnessed} unwitnessed measured ${publishedRecord.witnessFloor.measuredAt} from ` +
+      `${basename(BASELINE_PATH)}`,
   );
   process.exit(0);
 }

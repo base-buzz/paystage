@@ -171,8 +171,19 @@ export function assertLoopBoard(record, { snapshot, baseline } = {}) {
         `loop-board: the published closure count ${closure.closed}/${closure.total} does not match a fresh count ${fresh.closed}/${fresh.total}`,
       );
     }
-    if (closure.measuredAt !== snapshot.at) {
-      throw new Error("loop-board: the published closure date is not the snapshot's `at`");
+    /**
+     * A figure measured earlier is still true, and its date says when. The loop store re-measures on every tick —
+     * an `at` that advanced while the rows did not move is a clock tick, not a disagreement — so a published date
+     * at or before the snapshot's `at` is accepted. A date **after** the snapshot is a measurement that cannot
+     * have happened, and is an error. The figures above must still agree exactly.
+     */
+    if (!ISO(closure.measuredAt)) {
+      throw new Error("loop-board: the published closure date is not readable");
+    }
+    if (Date.parse(closure.measuredAt) > Date.parse(snapshot.at)) {
+      throw new Error(
+        `loop-board: the published closure date ${closure.measuredAt} is after the snapshot's \`at\` ${snapshot.at} — a measurement cannot postdate its source`,
+      );
     }
   }
   if (baseline !== undefined) {
@@ -181,8 +192,13 @@ export function assertLoopBoard(record, { snapshot, baseline } = {}) {
         `loop-board: the published witness floor ${floor.struck}/${floor.unwitnessed} does not match the committed baseline ${baseline.struck}/${baseline.unwitnessed}`,
       );
     }
-    if (floor.measuredAt !== baseline.recordedAt) {
-      throw new Error("loop-board: the published witness date is not the baseline's `recordedAt`");
+    if (!ISO(floor.measuredAt)) {
+      throw new Error("loop-board: the published witness date is not readable");
+    }
+    if (Date.parse(floor.measuredAt) > Date.parse(baseline.recordedAt)) {
+      throw new Error(
+        `loop-board: the published witness date ${floor.measuredAt} is after the baseline's \`recordedAt\` ${baseline.recordedAt}`,
+      );
     }
   }
 
@@ -196,20 +212,32 @@ export function serialiseLoopBoard(record) {
 }
 
 /**
- * Name the fields where a committed board disagrees with a fresh derivation.
+ * Name the **figures** where a committed board disagrees with a fresh derivation.
  *
- * The byte comparison in the generator's `--check` says *that* the artefact is stale; this says *which figure*
- * moved. A drift report that only says "does not re-derive" sends the reader to diff two JSON files, which is how
- * a hand-edited count hides in a regenerated date. Every published field is compared by name.
+ * A board is a dated measurement: when the store merely re-measures (a new `at`, same rows) the published
+ * count is still the count that was measured, so only a moved figure is drift. The date fields are checked
+ * separately by `boardDateDrift`, which refuses a measurement dated after its source.
  */
-export function boardDrift(committed, derived) {
+export function figureDrift(committed, derived) {
   const show = (value) => JSON.stringify(value === undefined ? null : value);
   const fields = [
     ["closure.closed", committed?.closure?.closed, derived.closure.closed],
     ["closure.total", committed?.closure?.total, derived.closure.total],
-    ["closure.measuredAt", committed?.closure?.measuredAt, derived.closure.measuredAt],
     ["witnessFloor.struck", committed?.witnessFloor?.struck, derived.witnessFloor.struck],
     ["witnessFloor.unwitnessed", committed?.witnessFloor?.unwitnessed, derived.witnessFloor.unwitnessed],
+  ];
+  const drift = [];
+  for (const [name, have, want] of fields) {
+    if (have !== want) drift.push(`${name}: committed ${show(have)}, source ${show(want)}`);
+  }
+  return drift;
+}
+
+/** Name the date fields that do not match the derivation. A date may lag its source, but must be readable. */
+export function boardDateDrift(committed, derived) {
+  const show = (value) => JSON.stringify(value === undefined ? null : value);
+  const fields = [
+    ["closure.measuredAt", committed?.closure?.measuredAt, derived.closure.measuredAt],
     ["witnessFloor.measuredAt", committed?.witnessFloor?.measuredAt, derived.witnessFloor.measuredAt],
     ["generatedFrom.closure.at", committed?.generatedFrom?.closure?.at, derived.generatedFrom.closure.at],
     [
@@ -222,8 +250,10 @@ export function boardDrift(committed, derived) {
   for (const [name, have, want] of fields) {
     if (have !== want) drift.push(`${name}: committed ${show(have)}, source ${show(want)}`);
   }
-  if (drift.length === 0) {
-    drift.push("every published figure matches the derivation, so only the file's shape or wording differs");
-  }
   return drift;
+}
+
+/** Every field, figure or date, where the committed board disagrees with the derivation. */
+export function boardDrift(committed, derived) {
+  return [...figureDrift(committed, derived), ...boardDateDrift(committed, derived)];
 }

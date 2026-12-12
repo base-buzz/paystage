@@ -202,9 +202,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
     /* #981: the board's closure count and witness floor re-derive from two store artefacts with two different
-       measurement dates. The check fails if the committed block is stale, if a figure loses its date, or if the
-       two dates collapse into one. Both sources are under /work/ops, so a runner without the mount skips with a
-       printed reason and exits 0; the desk re-derives and fails a stale artefact with exit 1. */
+       measurement dates. The check fails, naming the field, when a published figure moves, when a figure loses
+       its date, when the two dates collapse into one, and when a date postdates its source; a measurement date
+       that lags a re-taken store (same rows, newer `at`) is a dated board, not drift. Both sources are under
+       /work/ops, so a runner without the mount skips with a printed reason and exits 0. */
     "gen-loop-board.mjs --check",
     /* #791: a page-derived price is emitted only when the path it belongs to answered. The three
        states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
@@ -789,8 +790,9 @@ try {
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
     /* #981: the board's two figures re-derive from the loop store's snapshot and closures baseline, each with
-       its own measurement date; a stale artefact, a missing date or two dates collapsed into one is red. Both
-       sources are under /work/ops, so a runner without the mount skips with a printed reason, as in the fast pass. */
+       its own measurement date. A moved figure, a missing date, two dates collapsed into one, or a date that
+       postdates its source is red; a date lagging a re-taken store is a dated measurement, as in the fast pass.
+       Both sources are under /work/ops, so a runner without the mount skips with a printed reason. */
     "gen-loop-board.mjs --check",
     /* #791: the page-price classification and its refusal, in the clean checkout. */
     "gen-page-path-liveness.mjs --check",

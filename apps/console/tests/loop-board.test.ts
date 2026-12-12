@@ -163,7 +163,15 @@ describe("the figures re-derive from the committed artefacts", () => {
     const closed = rows.filter((row) => row.state === "closed").length;
     expect(LOOP_BOARD.closure.closed, "published closed rows must re-count from the snapshot").toBe(closed);
     expect(LOOP_BOARD.closure.total, "published total rows must be the snapshot's row count").toBe(rows.length);
-    expect(LOOP_BOARD.closure.measuredAt, "the closure date must be the snapshot's own `at`").toBe(snapshot.at);
+    /**
+     * The board is a dated measurement. The loop store re-takes the snapshot on every tick, so its `at` can be
+     * newer than the board's date while the rows are unchanged; a measurement may lag its source but cannot
+     * postdate it.
+     */
+    expect(
+      Date.parse(LOOP_BOARD.closure.measuredAt),
+      "the closure date cannot postdate the snapshot",
+    ).toBeLessThanOrEqual(Date.parse(snapshot.at));
   });
 
   it("matches the witness floor to the committed baseline, including its date", () => {
@@ -180,9 +188,10 @@ describe("the figures re-derive from the committed artefacts", () => {
     expect(LOOP_BOARD.witnessFloor.unwitnessed, "the unwitnessed count must match the committed baseline").toBe(
       baseline.unwitnessed,
     );
-    expect(LOOP_BOARD.witnessFloor.measuredAt, "the floor's date must be the baseline's `recordedAt`").toBe(
-      baseline.recordedAt,
-    );
+    expect(
+      Date.parse(LOOP_BOARD.witnessFloor.measuredAt),
+      "the floor's date cannot postdate the baseline's `recordedAt`",
+    ).toBeLessThanOrEqual(Date.parse(baseline.recordedAt));
     expect(LOOP_BOARD.witnessFloor.witnessed).toBe(baseline.struck - baseline.unwitnessed);
   });
 });
@@ -257,6 +266,77 @@ describe("the generator's check refuses a stale artefact and skips without /work
       writeFileSync(out, `${JSON.stringify(dated, null, 2)}\n`);
       const checked = runGenerator(["--check"], env);
       expect(checked.status, checked.stderr).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("treats a re-measured store (same rows, newer `at`) as a dated board, not drift", () => {
+    const dir = mkdtempSync(join(tmpdir(), "loop-board-remeasured-"));
+    try {
+      const { snapshotPath, baselinePath } = fixtures(dir);
+      const out = join(dir, "loop-board.generated.json");
+      const env = {
+        LOOP_SNAPSHOT_PATH: snapshotPath,
+        CLOSURES_BASELINE_PATH: baselinePath,
+        LOOP_BOARD_OUT: out,
+      };
+      expect(runGenerator([], env).status).toBe(0);
+      // The loop store re-measures on every tick: a new `at`, the same rows. That is a clock tick, not a new count.
+      const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as { at: string; rows: Record<string, unknown> };
+      writeFileSync(snapshotPath, JSON.stringify({ ...snapshot, at: "2026-12-01T01:00:00.000Z" }));
+      const checked = runGenerator(["--check"], env);
+      expect(checked.status, checked.stderr).toBe(0);
+      expect(checked.stdout, checked.stderr).toContain("re-measured");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a board whose figure date was edited away from the source it names", () => {
+    const dir = mkdtempSync(join(tmpdir(), "loop-board-dateedit-"));
+    try {
+      const { snapshotPath, baselinePath } = fixtures(dir);
+      const out = join(dir, "loop-board.generated.json");
+      const env = {
+        LOOP_SNAPSHOT_PATH: snapshotPath,
+        CLOSURES_BASELINE_PATH: baselinePath,
+        LOOP_BOARD_OUT: out,
+      };
+      expect(runGenerator([], env).status).toBe(0);
+      const record = JSON.parse(readFileSync(out, "utf8")) as { closure: { measuredAt: string } };
+      // A date typed over the rendered figure, with the `generatedFrom` record left behind, is the hand edit.
+      record.closure.measuredAt = "2026-11-01T00:00:00.000Z";
+      writeFileSync(out, `${JSON.stringify(record, null, 2)}\n`);
+      const checked = runGenerator(["--check"], env);
+      expect(checked.status, checked.stderr).toBe(1);
+      expect(checked.stderr).toContain("disagrees with the snapshot it claims to come from");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a board whose measurement date postdates its source", () => {
+    const dir = mkdtempSync(join(tmpdir(), "loop-board-futuredate-"));
+    try {
+      const { snapshotPath, baselinePath } = fixtures(dir);
+      const out = join(dir, "loop-board.generated.json");
+      const env = {
+        LOOP_SNAPSHOT_PATH: snapshotPath,
+        CLOSURES_BASELINE_PATH: baselinePath,
+        LOOP_BOARD_OUT: out,
+      };
+      expect(runGenerator([], env).status).toBe(0);
+      const record = JSON.parse(readFileSync(out, "utf8")) as {
+        closure: { measuredAt: string };
+        generatedFrom: { closure: { at: string } };
+      };
+      record.closure.measuredAt = "2026-12-02T00:00:00.000Z";
+      record.generatedFrom.closure.at = "2026-12-02T00:00:00.000Z";
+      writeFileSync(out, `${JSON.stringify(record, null, 2)}\n`);
+      const checked = runGenerator(["--check"], env);
+      expect(checked.status, checked.stderr).toBe(1);
+      expect(checked.stderr).toContain("cannot postdate");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
