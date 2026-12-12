@@ -61,7 +61,7 @@ export function SellerCountCatalogue() {
               >
                 Distinct hosts
               </th>
-              <th scope="col" title="Items in the capture that name this payee. Accepts are not sellers and are shown only as context.">
+              <th scope="col" title="Items in the capture that name this payee. Accepts are not distinct payees and are shown only as context.">
                 Items
               </th>
             </tr>

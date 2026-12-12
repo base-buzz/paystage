@@ -1,11 +1,13 @@
 import Link from "next/link";
 import {
+  PROBE_SNAPSHOT_DATE,
   formatAgo,
   formatUtc,
   type MarketRow,
   type MarketView,
 } from "@/lib/board-model";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
+import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
@@ -25,6 +27,12 @@ function money(value: number | null): string {
 function count(value: number | null): string {
   if (value === null) return "unknown";
   return value.toLocaleString("en-US");
+}
+
+/** A share of a whole, to one decimal. A missing denominator is "not measured", never 0.0%. */
+function share(part: number, whole: number): string {
+  if (!Number.isFinite(part) || !Number.isFinite(whole) || whole <= 0) return "not measured";
+  return `${((part / whole) * 100).toFixed(1)}%`;
 }
 
 /**
@@ -359,6 +367,45 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         <h2 id="market-coverage-heading">What this tab covers</h2>
         <span className="board-section-sub">the limits are part of the measurement</span>
       </div>
+      {/*
+        #939: the market as four counted numbers, each derived from a committed artefact and carrying that
+        artefact's own capture date. The numbers are the market's supply (accepts, concentration), its settled
+        activity (payee transfers) and what our probe can join (coverage) — four different questions, so the
+        four dates differ and each number says which date it is.
+      */}
+      <dl className="board-facts" data-market-four-numbers>
+        <div data-metric="accepts" data-capture={CENSUS.at}>
+          <dt>Accepts</dt>
+          <dd>
+            <strong>{count(CENSUS.supply.accepts)}</strong> accepts — items in the payee catalogue that name a
+            payee · capture {CENSUS.at}
+          </dd>
+        </div>
+        <div data-metric="payee-transfers" data-capture={SNAPSHOT.at}>
+          <dt>Payee transfers</dt>
+          <dd>
+            <strong>{count(SNAPSHOT.income.validity.countedTransfers)}</strong> settled transfers to payout
+            addresses in the observatory&apos;s 7-day all-networks window, after its exclusions · capture{" "}
+            {SNAPSHOT.at}
+          </dd>
+        </div>
+        <div data-metric="coverage" data-capture={`${market.source.capturedOn} / ${PROBE_SNAPSHOT_DATE}`}>
+          <dt>Coverage</dt>
+          <dd>
+            <strong>{share(summary.withKnownPayee, summary.ranked)}</strong> of{" "}
+            {count(summary.ranked)} host listings are joinable to a payee (
+            {count(summary.withKnownPayee)}) · listings captured {market.source.capturedOn}, probe payee map{" "}
+            {PROBE_SNAPSHOT_DATE}
+          </dd>
+        </div>
+        <div data-metric="concentration" data-capture={CENSUS.at}>
+          <dt>Concentration</dt>
+          <dd>
+            <strong>{share(CENSUS.supply.topTenShare, 1)}</strong> top-10 share of accepts —{" "}
+            {count(CENSUS.supply.topTenAccepts)} of {count(CENSUS.supply.accepts)} · capture {CENSUS.at}
+          </dd>
+        </div>
+      </dl>
       <dl className="board-facts">
         <div>
           <dt>Market host listings</dt>
@@ -366,7 +413,8 @@ export function MarketCoverage({ market }: { market: MarketView }) {
             {summary.marketSellers.toLocaleString("en-US")} host listings have a settlement in the observatory&apos;s
             7-day window, in our listings snapshot captured {market.source.capturedOn} — the table&apos;s population,
             not the current observatory capture dated above. All of them rank; the table above shows the top 25.
-            These are hosts, not sellers — the distinct-payee seller count and its sample are published above.
+            These are host listings, not distinct payees — the distinct-payee seller count and its sample are
+            published above.
           </dd>
         </div>
         <div>
@@ -405,7 +453,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
           {R152_COVERAGE.sweep} coverage sweep — {R152_COVERAGE.date}.
         </strong>{" "}
         {count(R152_COVERAGE.counts.listed)} listed, {count(R152_COVERAGE.counts.reachable)} reachable,{" "}
-        {count(R152_COVERAGE.counts.charging)} charging, {count(R152_COVERAGE.counts.sellers)} sellers —{" "}
+        {count(R152_COVERAGE.counts.charging)} charging, {count(R152_COVERAGE.counts.sellers)} distinct payees —{" "}
         {R152_COVERAGE.label}. Every figure is a count from the same dated sweep of the whole listed set, not a
         prefix or an extrapolation.
       </p>

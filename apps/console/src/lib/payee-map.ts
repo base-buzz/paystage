@@ -130,7 +130,7 @@ export function sellerExclusions(record: PayeeMapRecord = PAYEE_MAP, date: strin
         `census.generated.json supply.payeeMap: ${formatCount(record.distinctPayeeStrings)} distinct raw payee strings ` +
         `− ${formatCount(record.distinctPayees)} lower-cased addresses; ${formatCount(casing)} EVM ` +
         `address${casing === 1 ? "" : "es"} appear once in checksum casing and once in lower case, which is one ` +
-        `address written two ways, not two sellers`,
+        `address written two ways, not two seller addresses`,
     },
     {
       rule: "blank-payee-rows",
@@ -195,7 +195,7 @@ export function sellerExclusionSentence(disclosure: SellerCountDisclosure = sell
     `${formatCount(disclosure.count)} distinct payees — ${disclosure.countPopulation}. ` +
     `Excluded from the count: ${excluded}. ` +
     (casing && casing.count > 0
-      ? `The ${formatCount(casing.count)} casing duplicates are one address written twice, not ${formatCount(casing.count)} sellers. `
+      ? `The ${formatCount(casing.count)} casing duplicates are one address written twice, not ${formatCount(casing.count)} seller addresses. `
       : "") +
     networkNote
   );
@@ -254,7 +254,7 @@ export function sellerCountSentence(record: PayeeMapRecord = PAYEE_MAP, date: st
   return (
     `The market's seller count is ${formatCount(record.distinctPayees)} distinct payees — ` +
     `payees with at least one item in the ${date} catalogue capture of ${formatCount(record.sampleItems)} items` +
-    ` (${formatCount(record.distinctHosts)} distinct hosts). That is a count of sellers, not of host listings: ` +
+    ` (${formatCount(record.distinctHosts)} distinct hosts). That is a count of distinct payees, not of host listings: ` +
     `one payee can advertise many hosts.`
   );
 }
@@ -269,7 +269,7 @@ export function sellerCountDiscrepancySentence(record: PayeeMapRecord = PAYEE_MA
     `The capture's summary field says ${formatCount(record.distinctPayees)} payees, while its rows carry ` +
     `${formatCount(record.distinctPayeeStrings)} distinct payee strings. The difference is ${formatCount(record.caseOnlyDuplicates)}: ` +
     `six EVM addresses appear once in checksum casing and once in lower case, which is one address written two ways, not two ` +
-    `sellers. We publish ${formatCount(record.distinctPayees)} — the distinct address count, reproducible from the rows by ` +
+    `seller addresses. We publish ${formatCount(record.distinctPayees)} — the distinct address count, reproducible from the rows by ` +
     `normalising EVM casing — because ${formatCount(record.distinctPayeeStrings)} would count those six payees twice.`
   );
 }
