@@ -267,7 +267,8 @@ describe("the only configuration is a name", () => {
    * The source checks below still run everywhere; the plan-text check runs where the private doc exists.
    */
   const gateDoc = join(HERE, "..", "..", "..", "docs", "plan", "dev-surface-gate.md");
-  it("names the session variables without carrying an address or a secret", { skip: existsSync(gateDoc) ? false : "docs/plan is private (MOAT.md §2); the gate doc lives in base-buzz/paystage-ops" }, () => {
+  const hasGateDoc = existsSync(gateDoc);
+  it("names the session variables without carrying an address or a secret (requires the private gate doc)", { skip: !hasGateDoc }, () => {
     const plan = readFileSync(gateDoc, "utf8");
     expect(plan).toContain("SIFT_OPERATOR_ADDRESSES");
     expect(plan).toContain("PAYSTAGE_SIWE_SESSION");
