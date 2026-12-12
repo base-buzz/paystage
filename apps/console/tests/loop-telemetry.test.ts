@@ -91,9 +91,13 @@ describe("GET /api/admin/loop-telemetry", () => {
 
     expect(response.status).toBe(401);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(text).not.toContain("hours");
-    expect(text).not.toContain("closed_total");
-    expect(text).not.toContain("goodput");
+    // The refusal body carries the refusal and nothing else: a data field renamed later cannot slip a row past these.
+    expect(Object.keys(JSON.parse(text) as Record<string, unknown>).sort()).toEqual(["error", "message"]);
+    for (const field of ["hours", "closed_total", "goodput", "jam", "max_concurrent_lanes", "generated_at"]) {
+      expect(text).not.toContain(field);
+    }
+    // The host's only row: its hour and its values must not appear in the refusal.
+    expect(text).not.toContain("2026-12-12T03:00:00");
     expect(text).not.toContain(HOST_URL);
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
