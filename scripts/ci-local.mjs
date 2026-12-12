@@ -314,10 +314,6 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",
     "check-tests-read-tracked.mjs",
-    /* #980: a lane with commits and no remote branch is invisible to the mirror, check-closures and the merge queue
-       at once. A CI runner has no /work lane root, so this passes there; on a workstation it names the row and branch
-       that need pushing. Static and offline (it only reads local git refs). */
-    "check-unpushed-lanes.mjs",
     "check-workspace-pins.mjs",
     /**
      * In `ci.yml` but not in this list until 2026-11-26, which is how a new package (`@paystage/mandate`) reached main
@@ -548,6 +544,14 @@ const runFast = (label, command, commandArgs, cwd) => {
   // The seller example's critical test: removing the gate call must turn CI red.
   if (existsSync(join(ROOT, "examples/seller/seller.test.mjs"))) {
     runFast("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], ROOT);
+  }
+  /**
+   * #980: a stale unpushed lane is a real finding, but the remedy is the Master's push, not the diff under test.
+   * A proposed branch is unpushed by definition — gating here would make `ci-local` red for the very session that
+   * must push it, so the check reports as an advisory in both passes and never sets `failedFast`.
+   */
+  if (existsSync(join(ROOT, "scripts/check-unpushed-lanes.mjs"))) {
+    runAdvisory("check-unpushed-lanes", "node", [join("scripts", "check-unpushed-lanes.mjs")], ROOT);
   }
   // Advisory: the gas wallet's balance needs Base's RPC. See runAdvisory for why it cannot gate.
   if (existsSync(join(ROOT, "scripts/check-facilitator-gas.mjs"))) {
@@ -926,6 +930,13 @@ try {
       [join(worktree, "scripts", "check-facilitator-gas.mjs")],
       worktree,
     );
+  }
+  /**
+   * #980: the lane check is advisory here too. Its finding is a pending push by the Master, which the diff being
+   * tested cannot cause and a green gate cannot fix; the fixture test beside it stays blocking and deterministic.
+   */
+  if (existsSync(join(worktree, "scripts/check-unpushed-lanes.mjs"))) {
+    runAdvisory("check-unpushed-lanes", "node", [join("scripts/check-unpushed-lanes.mjs")], worktree);
   }
 } catch (error) {
   failed = true;
