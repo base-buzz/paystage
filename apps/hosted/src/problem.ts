@@ -773,6 +773,75 @@ export const PROBLEMS = {
       fix: "Sign the statement with the key named by its `kid` over the exact payload `revocationPayload()` returns, and make its `serial` match the path serial.",
       ...(instance !== undefined ? { instance } : {}),
     }),
+  /**
+   * The replace route (#436): changing a signed mandate means issuing its successor, not editing it.
+   *
+   * A replacement spans two writes (insert the new envelope, revoke the old serial), so the refusals
+   * name which half failed. "Nothing was written" and "the new half landed but the old one did not" are
+   * different states with different fixes, and a caller that cannot tell them apart will retry the wrong
+   * one.
+   */
+  mandateReplaceForbidden: (half: "mint" | "revoke" | "both" = "both", instance?: string) =>
+    problem({
+      status: 403,
+      code: "mandate_replace_forbidden",
+      title: "Only the mandate service may replace a mandate",
+      detail:
+        `Replacement spans the mint and revoke writes, so the presented bearer must authorise both. It did not authorise the ${half === "both" ? "mint write or the revoke write" : `${half} write`}.`,
+      retriable: false,
+      fix: "Send `Authorization: Bearer <MANDATE_MINT_TOKEN>` where `MANDATE_REVOKE_TOKEN` is unset (it then falls back to the mint token), or the one token configured to hold both rights. Replacement deliberately has no mint-only or revoke-only path.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateReplaceNotConfigured: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "mandate_replace_not_configured",
+      title: "Replacement is not configured on this deployment",
+      detail:
+        "A replacement needs a mandate store, a tenant binding, a mint token, a revoke token (or the mint token as its fallback) and a published receipt key. At least one of those is missing here, so the route refuses everyone rather than half-performing a replacement.",
+      retriable: false,
+      fix: "Set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY, MANDATE_TENANT_ID, MANDATE_MINT_TOKEN (and MANDATE_REVOKE_TOKEN if revoke is delegated) and RECEIPT_SIGNING_KEY_PKCS8 on the deployment, then retry once.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateReplaceSameSerial: (serial: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "mandate_replace_same_serial",
+      title: "A replacement needs a new serial",
+      detail: `The new envelope names ${JSON.stringify(serial)}, the same serial as the mandate being replaced. Reusing a serial would change the terms under a record someone may already have verified, which is the edit this route exists to refuse.`,
+      retriable: false,
+      field: "envelope",
+      fix: "Issue the new envelope with `generateSerial()` so it carries a new serial, and send the signed revocation statement for the old serial beside it.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateReplaceStoreUnavailable: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "mandate_replace_store_unavailable",
+      title: "The mandate store did not answer",
+      detail:
+        "The new envelope could not be read back or written, so no replacement was recorded and the old serial is untouched. Retrying may succeed.",
+      retriable: true,
+      retryAfterSeconds: 5,
+      fix: "Retry after the indicated delay. Do not tell a principal their mandate changed until this call succeeds.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateReplacePartial: (
+    input: { replaced: string; serial: string; reason: string },
+    instance?: string,
+  ) =>
+    problem({
+      status: 500,
+      code: "mandate_replace_partial",
+      title: "The replacement ended halfway: the new mandate exists, the old one is still active",
+      detail:
+        `The new envelope ${JSON.stringify(input.serial)} is on record, but revoking the old serial ${JSON.stringify(input.replaced)} failed (${input.reason}). ` +
+        "This is the half-landed state, and it is reported with both serials rather than as a success or a bare failure.",
+      retriable: true,
+      retryAfterSeconds: 5,
+      fix: `Retry the same replacement: the route will not insert ${input.serial} twice and will retry only the revoke of ${input.replaced}. If it keeps failing, send the same signed statement to POST /v1/mandate/${encodeURIComponent(input.replaced)}/revoke directly — do not treat the old serial as ended until one of those succeeds.`,
+      ...(instance !== undefined ? { instance } : {}),
+    }),
   screenNameRequired: (instance?: string) =>
     problem({
       status: 400,

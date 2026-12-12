@@ -125,8 +125,14 @@ function claimedSerial(envelope: unknown): string {
   return isRecord(envelope) && typeof envelope.serial === "string" ? envelope.serial : "unknown";
 }
 
-/** The refusal for a `verify` status. Each one is a distinct problem code, so a client can act on it. */
-function refusalFor(status: string, reason: string, serial: string) {
+/**
+ * The refusal for a `verify` status. Each one is a distinct problem code, so a client can act on it.
+ *
+ * Exported for the replace route (#436), which verifies a second signed envelope and must answer a bad
+ * one with exactly the codes the mint answers: two routes refusing the same envelope differently would
+ * make the same fix look like two bugs.
+ */
+export function refusalFor(status: string, reason: string, serial: string) {
   switch (status) {
     case "unsigned":
       return PROBLEMS.mandateUnsigned(reason);

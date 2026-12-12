@@ -22,7 +22,8 @@ import { Hono } from "hono";
  * **Everything else is a free, public route**: facilitator discovery and verification (`/supported`,
  * `/verify`, `/settle`), read-only records (`/runs/:id`, `/wallets/:address`, `/v1/mandate/:serial`,
  * `/v1/public/rollup`, `/v1/public/status`, `/v1/public/chain.json`, the example receipt/key), the
- * bearer-token-gated mandate writes (`POST /v1/mandate`, `POST /v1/mandate/:serial/revoke`), the
+ * bearer-token-gated mandate writes (`POST /v1/mandate`, `POST /v1/mandate/:serial/revoke`,
+ * `POST /v1/mandate/:serial/replace`), the
  * telemetry collector (`/v1/guard-verdict`), the testnet faucet, the two MCP transports, `/health`, and
  * this document. None of them is payable and none declares `x-payment-info`; a caller that needs a
  * verdict either uses the free tier or one of the paid operations above.
@@ -1501,6 +1502,62 @@ export const OPENAPI_DOCUMENT = {
           "401": problem("The bearer token is missing or wrong. The check happens before the body is parsed, so an unauthenticated caller learns nothing about envelope validation."),
           "409": problem("The serial already exists (an already-minted or revoked mandate). A serial is never overwritten; a revoked one keeps its revocation."),
           "503": problem("This deployment cannot mint (no store, token, tenant or verification keys), or the store read/write failed. Nothing was written."),
+        },
+      },
+    },
+    "/v1/mandate/:serial/replace": {
+      post: {
+        summary: "Replace a mandate with a new serial, ending the old one",
+        description:
+          "Use this to change a signed mandate's limit, payees or expiry, with a service token. A mandate is signed, so " +
+          "its terms are immutable: a change is a **replacement**, not an edit. The body is `{ envelope, revocation }` — " +
+          "the new signed envelope and the signed statement ending the path serial. Both are verified before anything is " +
+          "written; the new envelope is written first, then the old serial is revoked. Success is 200 with both serials " +
+          "and the new verification URL. A repeat of the exact replacement is a 200 with no second write; a new serial " +
+          "already stored as a different mandate is a 409. If the revoke half fails after the new half landed, the answer " +
+          "is 500 `mandate_replace_partial` naming both serials, and retrying finishes the revoke without inserting twice.",
+        operationId: "post_mandate_replace",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "serial",
+            in: "path",
+            required: true,
+            description: "The old serial being replaced. The revocation statement must name it.",
+            schema: MANDATE_SERIAL_SCHEMA,
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["envelope", "revocation"],
+                properties: {
+                  envelope: { type: "object", description: "The new signed mandate envelope. Its `serial` must be new, and its terms are the replacement's terms." },
+                  revocation: { type: "object", description: "The signed revocation statement ending the path serial." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": json("Replaced. The old serial answers `revoked` on the next read and the new serial answers the new terms; the envelope is not echoed.", {
+            type: "object",
+            required: ["replaced", "serial", "verification_url"],
+            properties: {
+              replaced: { type: "string", description: "The old serial, now revoked." },
+              serial: { type: "string", description: "The new serial carrying the new terms." },
+              verification_url: { type: "string", format: "uri" },
+            },
+          }),
+          "400": problem("The JSON, envelope, revocation statement, serial or signature was rejected. The problem's `error` names which, and nothing was written."),
+          "403": problem("The bearer token is missing or does not authorise both the mint and revoke halves. Replacement has no mint-only or revoke-only path."),
+          "404": problem("No mandate exists with the path serial. A replacement cannot create the old record."),
+          "409": problem("The old serial is already revoked, or the new serial is stored as a different mandate. Nothing was written."),
+          "500": problem("The new envelope was written but revoking the old serial failed (`mandate_replace_partial`). Both serials are in the body; retry the same request to finish."),
+          "503": problem("This deployment cannot replace (no store, tokens, tenant or verification keys), or the store read/write failed before anything landed."),
         },
       },
     },

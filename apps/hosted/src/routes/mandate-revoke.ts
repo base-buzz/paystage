@@ -65,7 +65,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * here: that is `verify`'s job through `revokeStoredMandate`, and a shape error is a different fix
  * (400 malformed) from a valid-looking statement that does not verify (400 rejected).
  */
-function parseStatement(value: unknown): { ok: true; statement: Revocation } | { ok: false; reason: string } {
+export function parseStatement(
+  value: unknown,
+): { ok: true; statement: Revocation } | { ok: false; reason: string } {
   if (!isRecord(value)) return { ok: false, reason: "The body must be one signed revocation object." };
   if (value.v !== MANDATE_VERSION) {
     return { ok: false, reason: `Unsupported revocation version ${JSON.stringify(value.v)}; this verifier understands ${MANDATE_VERSION}.` };

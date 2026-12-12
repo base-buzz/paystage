@@ -10,6 +10,8 @@ import {
   PASS_IS_A_RECEIPT,
   REMOVAL_IS_NOT_REVOCATION,
   REMOVE_PASS_GUIDANCE,
+  REPLACEMENT_IS_A_NEW_SERIAL,
+  TERMS_ARE_IMMUTABLE,
 } from "@/components/MandateCard";
 import {
   MANDATE_SERIAL_RE,
@@ -141,6 +143,38 @@ describe("removing the card is explained and separated from revoking (#503)", ()
     expect(html).toContain("/pass/mark-revoked.svg");
     expect(html).toContain(REMOVE_PASS_GUIDANCE);
     expect(html).toContain(REMOVAL_IS_NOT_REVOCATION);
+  });
+});
+
+describe("a change is a replacement, not an edit (#436)", () => {
+  it("says the terms are fixed once signed and how changing them works", () => {
+    const html = plain(renderCard(payload("active")));
+    expect(html).toContain(TERMS_ARE_IMMUTABLE);
+    expect(html).toContain("Terms are fixed once signed:");
+    expect(html).toContain("its terms — the limit, the payees and the expiry — are fixed once signed");
+    expect(html).toContain("Changing any of them means replacing the mandate, not editing it.");
+    expect(html).toContain(REPLACEMENT_IS_A_NEW_SERIAL);
+    expect(html).toContain("issues a new serial carrying the new terms and revokes the old serial");
+    expect(html).toContain("the old serial answers revoked — do not trust it");
+  });
+
+  it("keeps replacement and revocation behind the service route, with no write control on the page", () => {
+    const html = renderCard(payload("active"));
+    // A public serial page is a record. Both writes are signed statements sent to the record service,
+    // so the markup must carry no control that could POST anything.
+    expect(html).not.toMatch(/<form\b|<input\b|<textarea\b|<select\b|<button\b/i);
+    expect(html).not.toMatch(/method=["']?(post|put|patch|delete)/i);
+    expect(html).not.toMatch(/fetch\(|XMLHttpRequest|action=["']/i);
+    // The sentence that says so, still exactly once.
+    expect(html.match(/requires a signature from the account that holds the authority/g) ?? []).toHaveLength(1);
+  });
+
+  it("renders the replacement copy on a revoked record too, where it matters most", () => {
+    const html = plain(renderCard(payload("revoked")));
+    expect(html).toContain(STATUS_COPY.revoked.meaning);
+    expect(html).toContain(TERMS_ARE_IMMUTABLE);
+    expect(html).toContain(REPLACEMENT_IS_A_NEW_SERIAL);
+    expect(html).not.toMatch(/<form\b|<input\b|<button\b/i);
   });
 });
 

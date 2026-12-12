@@ -19,7 +19,8 @@ import { PASS_TOKEN_CSS } from "@/lib/pass-token-css";
  *     head, not a page header — the site header is hidden for this route in `mandate.css`;
  *  2. **the fields**, in the pass's order and type scale — `$2.00 each purchase · $20.00 per 24h`, then EXPIRES,
  *     then PRINCIPAL;
- *  3. **the record's state** — the meaning, the read time, the honesty line and the write note.
+ *  3. **the record's state** — the meaning, the read time, the honesty line, why terms are fixed and
+ *     how a change is made (a replacement, not an edit), the Wallet-removal note and the write note.
  *
  * Every colour, type size and the pad ratio come from `apps/console/src/lib/pass-tokens.json`, the file
  * `scripts/lib/pass-face.mjs` draws the Wallet assets from. The poster's mark is `/pass/mark-*.svg`, rendered from
@@ -55,8 +56,23 @@ export const REMOVAL_IS_NOT_REVOCATION =
 export const PASS_IS_A_RECEIPT =
   "The pass card on the phone does not update itself; this page is the live record it points to.";
 
+/**
+ * Why changing a mandate is a replacement (#436). A mandate is a **signed** record: its limit, its
+ * payees and its expiry are inside the payload a seller verified, so editing them in place would change
+ * the terms under a QR that still points at the same serial.
+ */
+export const TERMS_ARE_IMMUTABLE =
+  "A mandate is signed: its terms — the limit, the payees and the expiry — are fixed once signed. Changing any of them means replacing the mandate, not editing it.";
+
+/**
+ * What a replacement is, in the terms a counterparty needs: a new serial with the new terms, the old
+ * serial revoked, and the old serial answering revoked from then on.
+ */
+export const REPLACEMENT_IS_A_NEW_SERIAL =
+  "A replacement issues a new serial carrying the new terms and revokes the old serial in the same operation. From then on the old serial answers revoked — do not trust it, even if someone still shows a screenshot.";
+
 export const WRITE_NOTE =
-  "Changing the limit or the payees requires a signature from the account that holds the authority. Ending the mandate is a signed revocation statement sent to the record service; this page is a record, not a control.";
+  "Changing the limit, the payees or the expiry means replacing the mandate, which requires a signature from the account that holds the authority: the issuer mints a new serial with the new terms and revokes the old one, both through the record service. Ending the mandate is a signed revocation statement sent to the same service; this page is a record, not a control.";
 
 export type MandateViewState = MandateRead | { kind: "malformed"; serial: string };
 
@@ -152,6 +168,13 @@ export function MandateCard({ state }: { state: MandateViewState }) {
 
           <hr className="mandate-rule" />
           <p className="mandate-note">{HONESTY_LINE}</p>
+
+          <div className="mandate-replacement">
+            <p className="mandate-note">
+              <strong>Terms are fixed once signed:</strong> {TERMS_ARE_IMMUTABLE}
+            </p>
+            <p className="mandate-note">{REPLACEMENT_IS_A_NEW_SERIAL}</p>
+          </div>
 
           <div className="mandate-removal">
             <p className="mandate-note">

@@ -26,6 +26,7 @@ import {
   type VerificationKey,
 } from "./routes/mandate-mint.js";
 import { createMandateRevokeRoutes, type MandateRevokeOptions } from "./routes/mandate-revoke.js";
+import { createMandateReplaceRoutes, type MandateReplaceOptions } from "./routes/mandate-replace.js";
 import { publishedReceiptJwks } from "./routes/receipt-key.js";
 import { supabaseMandateStore, type MandateStore } from "./mandate-store.js";
 import { BUNDLE_STORE_VAR, supabaseBundleStore, type BundleStore } from "./bundle-store.js";
@@ -184,6 +185,12 @@ export interface CreateAppOptions {
    * mint verifies against.
    */
   mandateRevoke?: Partial<Omit<MandateRevokeOptions, "store">>;
+  /**
+   * Test/deployment seam for the replace route (#436): both owners, tenant and verification key set.
+   * Defaults to `MANDATE_MINT_TOKEN` for the new envelope, `MANDATE_REVOKE_TOKEN` (else the mint
+   * token) for the revocation, `MANDATE_TENANT_ID` and the same published receipt key set.
+   */
+  mandateReplace?: Partial<Omit<MandateReplaceOptions, "store">>;
   /**
    * Test/deployment seam for the org-unit roll-up (#471). Defaults to the Supabase store when both
    * bindings are set; with none the route answers 503 rather than an invented zero total.
@@ -741,6 +748,18 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     now: opts.mandateRevoke?.now,
   });
   app.route("/", mandateRevokeRoutes);
+  // The replace (#436) is the two writes above as one operation: a signed replacement is immutable
+  // terms, so changing a limit, a payee list or an expiry means a new serial plus the old one revoked.
+  // Not a paid evaluation; the same two service tokens gate its two halves.
+  const mandateReplaceRoutes = createMandateReplaceRoutes({
+    store: mandateStore,
+    mintToken: opts.mandateReplace?.mintToken ?? env.MANDATE_MINT_TOKEN,
+    revokeToken: opts.mandateReplace?.revokeToken ?? env.MANDATE_REVOKE_TOKEN,
+    tenantId: opts.mandateReplace?.tenantId ?? env.MANDATE_TENANT_ID,
+    verificationKeys: opts.mandateReplace?.verificationKeys ?? mandateVerificationKeys,
+    now: opts.mandateReplace?.now,
+  });
+  app.route("/", mandateReplaceRoutes);
 
   /**
    * #719: Apple Wallet's pass web service. Public and un-paywalled on purpose — Wallet is not an x402
