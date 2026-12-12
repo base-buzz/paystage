@@ -37,6 +37,7 @@
 import { Hono } from "hono";
 import { authenticatePassRequest } from "../pass-auth.js";
 import type { PassRegistration, PassRegistrationStore } from "../pass-registration-store.js";
+import { recordConversion } from "../../../console/src/lib/property-conversions.js";
 
 /** The signed `.pkpass` for one serial, and the tag that becomes `Last-Modified`. */
 export interface PassArtifact {
@@ -202,6 +203,31 @@ export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono
     const serialNumber = c.req.param("serial");
     if (!(await authenticatePassRequest(c.req.header("authorization"), options.secret ?? "", passTypeIdentifier, serialNumber))) {
       return unauthorized(c);
+    }
+    /**
+     * A pass has authenticated and is being served — the one point in the pass-auth path where a pass is used (#1008).
+     * The conversion is fire-and-forget with `waitUntil`: a counter must never delay or fail Wallet's fetch, and the
+     * pass response is the contract. The console's writer is imported rather than copied so the two apps cannot drift
+     * on the row shape; it is dependency-free for exactly that reason.
+     */
+    const conversion = recordConversion(
+      {
+        property: "vouchguard.app",
+        metric: "passes_used",
+        value: 1,
+        at: options.now?.() ?? new Date(),
+        evidence: `pass:${serialNumber}`,
+      },
+      (() => {
+        const env = c.env as { SUPABASE_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string } | undefined;
+        return { url: env?.SUPABASE_URL, key: env?.SUPABASE_SERVICE_ROLE_KEY };
+      })(),
+    );
+    try {
+      c.executionCtx?.waitUntil?.(conversion);
+    } catch {
+      // Not running on a Worker (tests, Node): the promise still settles and never rejects.
+      void conversion;
     }
     const artifact = options.artifacts === undefined
       ? null
