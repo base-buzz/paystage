@@ -92,8 +92,9 @@ export default async function PropertiesPage() {
             </tr>
           </thead>
           <tbody>
+            {/* Each row's id is the anchor `/plan` links to, so a cross-page link lands on the property it names. */}
             {PROPERTIES.map((property) => (
-              <tr key={property.domain} data-property={property.domain}>
+              <tr key={property.domain} id={property.domain} data-property={property.domain}>
                 <td>
                   <strong>{property.domain}</strong>
                 </td>
