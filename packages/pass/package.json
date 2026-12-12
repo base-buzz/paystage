@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Generate a Vouch spending pass from a signed mandate: an Apple Wallet .pkpass and a Google Wallet pass object.",
   "license": "MIT",
-  "private": false,
+  "private": true,
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
