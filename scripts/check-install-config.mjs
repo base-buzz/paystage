@@ -186,6 +186,19 @@ if (rendered === 0) {
 {
   const file = "apps/console/public/.well-known/mcp.json";
   const card = JSON.parse(readFileSync(join(ROOT, file), "utf8"));
+  /**
+   * The description is prose, and prose does not compile: it said "Nine MCP tools" while the package
+   * exported ten. The numeral is generated from TOOL_NAMES and checked here, in both directions.
+   */
+  const toolsSource = readFileSync(join(ROOT, "packages/mcp/src/tools.ts"), "utf8");
+  const toolBlock = /export const TOOL_NAMES = \[([\s\S]*?)\];/.exec(toolsSource)?.[1] ?? "";
+  const toolCount = [...toolBlock.matchAll(/"([a-z0-9_]+)"/g)].length;
+  const stated = /\b(\d{1,2})\s+MCP tools\b/.exec(card.description ?? "");
+  if (!stated) {
+    fail(`${file}: description does not state the MCP tool count as a numeral`);
+  } else if (Number(stated[1]) !== toolCount) {
+    fail(`${file}: description says ${stated[1]} MCP tools, packages/mcp/src/tools.ts exports ${toolCount}`);
+  }
   const stdio = (card.transports ?? []).find((t) => t.type === "stdio" && t.package);
   if (!stdio) {
     fail(`${file}: no stdio transport naming a package`);

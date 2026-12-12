@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import { GET as manifest } from "@/app/agent-manifest.json/route";
 import { GET as x402 } from "@/app/x402/discovery/route";
 import { GET as agentRegistration } from "@/app/agent-registration.json/route";
@@ -49,5 +50,15 @@ describe("apex discovery files", () => {
     expect(typeof mcpCard.name).toBe("string");
     expect(Array.isArray(mcpCard.transports)).toBe(true);
     expect(mcpCard.transports.length).toBeGreaterThan(0);
+  });
+
+  it("states the tool count the MCP package actually exports", () => {
+    // The card's prose said "Nine MCP tools" while TOOL_NAMES held ten (#932). The numeral is generated
+    // from that array; this reads the same source so the apex copy cannot outlive a tool being added.
+    const source = readFileSync(new URL("../../../packages/mcp/src/tools.ts", import.meta.url), "utf8");
+    const block = /export const TOOL_NAMES = \[([\s\S]*?)\];/.exec(source)?.[1] ?? "";
+    const count = [...block.matchAll(/"([a-z0-9_]+)"/g)].length;
+    expect(count).toBeGreaterThan(0);
+    expect(mcpCard.description).toContain(`${count} MCP tools`);
   });
 });

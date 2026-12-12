@@ -64,7 +64,7 @@ export function mcpManifest(version: string) {
     name: "io.github.base-buzz/x402-payment-safety",
     title: "PayStage — x402 payment safety",
     description:
-      "x402 payment safety: stop your agent paying a drainer before the wallet signs. Nine MCP tools return pay / review / do_not_pay with the rule that fired — policy evaluation, outstanding authorisations, velocity checks, OFAC sanctions screening and signed receipts. Read-only: holds no keys, never signs.",
+      `x402 payment safety: stop your agent paying a drainer before the wallet signs. ${TOOL_NAMES.length} MCP tools return pay / review / do_not_pay with the rule that fired — policy evaluation, outstanding authorisations, velocity checks, OFAC sanctions screening and signed receipts. Read-only: holds no keys, never signs.`,
     version,
     websiteUrl: "https://paystage.xyz",
     repository: { url: "https://github.com/base-buzz/paystage", source: "github" },

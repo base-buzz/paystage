@@ -48,6 +48,10 @@ const FILES = [
   "apps/console/src/app/llms-full.txt/route.ts",
   // #959: the static server card said "Nine MCP tools" against a ten-tool server. The card is a
   // surface an MCP crawler reads first, so its count is a claim like any other.
+  /* #932: the two MCP server cards describe the tool count too. The Worker interpolates
+     `${TOOL_NAMES.length}`; the apex copy is generated with the numeral. Scanning both means a
+     regression to a typed word fails here instead of shipping to a registry scanner. */
+  "apps/hosted/src/routes/well-known-mcp.ts",
   "apps/console/public/.well-known/mcp.json",
   ...PACKAGE_DESCRIPTIONS,
 ];

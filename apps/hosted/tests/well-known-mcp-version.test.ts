@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import mcpPkg from "../../../packages/mcp/package.json";
+import { TOOL_NAMES } from "@paystage/mcp/tools";
 import {
   MCP_REDIRECT_CACHE_CONTROL,
   MCP_UNVERSIONED_PATH,
@@ -44,6 +45,8 @@ describe("versioned MCP manifest", () => {
     expect(body.$schema).toContain("mcp-server-card");
     expect(body.title.length).toBeGreaterThan(0);
     expect(body.description.length).toBeGreaterThan(0);
+    // The count in the prose is derived, so the card cannot say "Nine" while the endpoint serves ten.
+    expect(body.description).toContain(`${TOOL_NAMES.length} MCP tools`);
     expect(body.websiteUrl).toBe("https://paystage.xyz");
     expect(body.repository).toEqual({ url: "https://github.com/base-buzz/paystage", source: "github" });
     expect(body.capabilities).toEqual({ tools: { listChanged: false } });

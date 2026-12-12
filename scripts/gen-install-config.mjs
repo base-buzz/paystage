@@ -58,12 +58,39 @@ for (const file of MARKDOWN_SURFACES) {
   writes.push([file, after]);
 }
 
+/**
+ * The tool count the card's prose states, read from the one list the server registers.
+ *
+ * The description said "Nine MCP tools" while the endpoint served ten. A word in prose is a claim, so
+ * it is derived here from `TOOL_NAMES` rather than typed — and `check-count-claims.mjs` reads both cards.
+ */
+function readToolCount() {
+  const source = readFileSync(join(ROOT, "packages/mcp/src/tools.ts"), "utf8");
+  const block = /export const TOOL_NAMES = \[([\s\S]*?)\];/.exec(source)?.[1] ?? "";
+  return [...block.matchAll(/"([a-z0-9_]+)"/g)].length;
+}
+
 // The static MCP server card names the stdio package version an aggregator would
 // install. It sat at 0.8.2 while the package was 0.8.19; derive it too.
 {
   const file = "apps/console/public/.well-known/mcp.json";
   const card = JSON.parse(readFileSync(join(ROOT, file), "utf8"));
   let touched = false;
+  const toolCount = readToolCount();
+  const stated = /\b\w+\s+MCP tools\b/.test(card.description ?? "");
+  if (toolCount === 0 || !stated) {
+    problems.push(
+      toolCount === 0
+        ? "cannot read TOOL_NAMES from packages/mcp/src/tools.ts"
+        : `${file}: description no longer states the MCP tool count`,
+    );
+  } else {
+    const description = card.description.replace(/\b\w+\s+MCP tools\b/, `${toolCount} MCP tools`);
+    if (description !== card.description) {
+      card.description = description;
+      touched = true;
+    }
+  }
   for (const transport of card.transports ?? []) {
     if (transport.type !== "stdio" || !transport.package) continue;
     if (transport.package.identifier !== install.package) {
