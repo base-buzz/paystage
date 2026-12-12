@@ -7,6 +7,7 @@ import {
   type MandateRead,
 } from "@/lib/mandate";
 import { PassHead, stateTint } from "@/components/PassHead";
+import { REPLACEMENT_PAGE_LIMIT } from "@/lib/mandate-replace";
 import { PASS_TOKEN_CSS } from "@/lib/pass-token-css";
 
 /**
@@ -57,6 +58,42 @@ export const PASS_IS_A_RECEIPT =
 
 export const WRITE_NOTE =
   "Changing the limit or the payees requires a signature from the account that holds the authority. Ending the mandate is a signed revocation statement sent to the record service; this page is a record, not a control.";
+
+/**
+ * The immutability statement (#436). The pass's terms are inside the signature, so "change the limit" is
+ * not a slower edit — it is a different signed object. Saying why matters as much as saying it: a reader
+ * who is told only "you cannot" will look for the control that was hidden.
+ */
+export const TERMS_ARE_IMMUTABLE =
+  "The terms on a mandate are immutable once signed: the limit, the window, the expiry and any payee list are covered by the signature. Changing any of them would make the signature fail, so a signed mandate is never edited. A change is a new mandate, with new terms, a new signature and a new serial.";
+
+/**
+ * Replacement, not edit (#436). The old serial is named as superseded-by the mint's new serial; the old
+ * record is left alone, because revocation is a separate, destructive act behind a service token.
+ */
+export const REPLACEMENT_IS_NOT_EDIT =
+  "A replacement is a mint, not an edit. The issuer signs a new envelope carrying the changed terms and records it through POST /v1/mandate; the mint answers with the new serial, which supersedes this one.";
+
+export const REPLACEMENT_NOT_AUTOMATIC_REVOKE =
+  "The old mandate is not revoked automatically. Revoking is a separate signed statement sent to POST /v1/mandate/:serial/revoke, gated by a service token, and it is destructive: this page will not do it, and a replacement does not do it either. Until the issuer revokes it, this serial still answers active.";
+
+function ReplacementBlock({ serial }: { serial: string }) {
+  return (
+    <div className="mandate-replace">
+      <p className="mandate-replace-title">Replace this mandate</p>
+      <p className="mandate-note">{TERMS_ARE_IMMUTABLE}</p>
+      <p className="mandate-note">{REPLACEMENT_IS_NOT_EDIT}</p>
+      <p className="mandate-note">
+        <strong>Superseded-by:</strong> the new serial the mint returns. This serial ({serial}) is superseded by it and is
+        not edited.
+      </p>
+      <p className="mandate-note">
+        <strong>This page cannot mint it:</strong> {REPLACEMENT_PAGE_LIMIT}
+      </p>
+      <p className="mandate-note">{REPLACEMENT_NOT_AUTOMATIC_REVOKE}</p>
+    </div>
+  );
+}
 
 export type MandateViewState = MandateRead | { kind: "malformed"; serial: string };
 
@@ -162,6 +199,8 @@ export function MandateCard({ state }: { state: MandateViewState }) {
           </div>
 
           <WriteNote />
+
+          {known ? <ReplacementBlock serial={payload.serial} /> : null}
 
           {known ? (
             <p className="mandate-record">

@@ -10,7 +10,11 @@ import {
   PASS_IS_A_RECEIPT,
   REMOVAL_IS_NOT_REVOCATION,
   REMOVE_PASS_GUIDANCE,
+  REPLACEMENT_IS_NOT_EDIT,
+  REPLACEMENT_NOT_AUTOMATIC_REVOKE,
+  TERMS_ARE_IMMUTABLE,
 } from "@/components/MandateCard";
+import { REPLACEMENT_PAGE_LIMIT } from "@/lib/mandate-replace";
 import {
   MANDATE_SERIAL_RE,
   STATUS_COPY,
@@ -270,5 +274,61 @@ describe("only the endpoint's fields reach the page", () => {
     expect(html).not.toContain("0xdeadbeef");
     expect(html).not.toContain("refused-sentinel");
     expect(html).toContain(STATUS_COPY.active.meaning);
+  });
+});
+
+
+describe("a signed mandate is immutably signed, and replacement is the only write half (#436)", () => {
+  it("states that the terms are immutable once signed, and why", () => {
+    const html = plain(renderCard(payload("active")));
+    expect(html).toContain(TERMS_ARE_IMMUTABLE);
+    expect(html).toContain("covered by the signature");
+    expect(html).toContain("never edited");
+    expect(html).toContain("a new mandate, with new terms, a new signature and a new serial");
+  });
+
+  it("offers replacement rather than edit, minting a new serial that supersedes this one", () => {
+    const html = plain(renderCard(payload("active")));
+    expect(html).toContain("Replace this mandate");
+    expect(html).toContain(REPLACEMENT_IS_NOT_EDIT);
+    expect(html).toContain("POST /v1/mandate");
+    expect(html).toContain("Superseded-by");
+    expect(html).toContain("This serial (vch-7F3) is superseded by it");
+  });
+
+  it("never automates revocation: names the gated route and says the old serial stays active", () => {
+    const html = plain(renderCard(payload("active")));
+    expect(html).toContain(REPLACEMENT_NOT_AUTOMATIC_REVOKE);
+    expect(html).toContain("POST /v1/mandate/:serial/revoke");
+    expect(html).toContain("gated by a service token");
+    expect(html).toContain("not revoked automatically");
+  });
+
+  it("names the exact fields this public page cannot supply, instead of pretending to mint", () => {
+    const html = plain(renderCard(payload("active")));
+    expect(html).toContain(REPLACEMENT_PAGE_LIMIT);
+    expect(html).toContain("envelope.signature");
+    expect(html).toContain("MANDATE_MINT_TOKEN");
+    expect(html).toContain("omits the agent, the key id and the payee list");
+    expect(html).toContain("The issuer backend that holds them performs the replacement.");
+  });
+
+  it("renders no control that claims to edit, replace, revoke or delete a signed mandate", () => {
+    for (const status of ["active", "revoked", "expired"] as const) {
+      const html = plain(renderCard(payload(status)));
+      // A false affordance is the defect this row names (#436): no interactive control at all.
+      expect(html).not.toMatch(/<(form|input|button|select|textarea)\b/i);
+      expect(html).not.toMatch(/\b(edit|change|update|delete)\s+(this|the)\s+mandate\b/i);
+      expect(html).not.toMatch(/\b(change|update|edit)\s+the\s+(limit|payees|expiry|terms)\b/i);
+      expect(html).not.toMatch(/\b(save|apply|submit)\b/i);
+      // The page states the rule instead, which is the honest half it can do today.
+      expect(html).toContain("never edited");
+    }
+  });
+
+  it("keeps the replacement block off a serial it cannot read", () => {
+    const unknown = renderCard(payload("unknown", { scope: null, principal: null }));
+    expect(unknown).not.toContain("Replace this mandate");
+    expect(unknown).not.toContain(TERMS_ARE_IMMUTABLE);
   });
 });
