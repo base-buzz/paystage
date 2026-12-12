@@ -1,18 +1,19 @@
 {
-  "why": "The private list check-moat.mjs enforces. A path here is strategy, not product: a target list, a scoring model, a completed scan, a pitch, or a forward-looking plan. Adding a path is a decision; the check is what makes it hold.",
+  "why": "The private list check-moat.mjs enforces. A path here is strategy, not product: a target list, a scoring model, a completed scan, a pitch, or a forward-looking plan. Adding a path is a decision; the check is what makes it hold. Strategy directories are now private wholesale: docs/plan and docs/research live in base-buzz/paystage-ops (private) with a mirror in loop.documents.",
   "private": [
-    "docs/state/holder-prospects.json",
+    "docs/plan/",
+    "docs/plan/it-auctions-pilot.md",
+    "docs/research/",
+    "docs/specs/coinbase-gap.md",
+    "docs/specs/fork-shortlist.md",
+    "docs/state/alpha-manifest.json",
+    "docs/state/base-builder-call-pitch.md",
+    "docs/state/breadth-probe.json",
     "docs/state/harvest-models-2026-12-03.json",
     "docs/state/harvest-models-2026-12-03.md",
-    "docs/state/alpha-manifest.json",
-    "docs/state/municipal-socrata-scan.json",
-    "docs/state/breadth-probe.json",
-    "docs/state/base-builder-call-pitch.md",
     "docs/state/holder-pitch.md",
-    "docs/plan/harvest-models.md",
-    "docs/plan/it-auctions-pilot.md",
-    "docs/specs/fork-shortlist.md",
-    "docs/specs/coinbase-gap.md"
+    "docs/state/holder-prospects.json",
+    "docs/state/municipal-socrata-scan.json"
   ],
   "bulk_allowlist": [
     "package-lock.json",
