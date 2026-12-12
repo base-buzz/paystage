@@ -39,21 +39,52 @@ export interface ProspectRow {
   canonical_publisher: boolean | null;
 }
 
-export const PROSPECT_SORTS = ["rank", "payers", "value", "name", "ease"] as const;
+export const PROSPECT_SORTS = ["rank", "host", "name", "category", "ease", "payers", "domain_payers_7d", "value", "verdict", "country"] as const;
 export type ProspectSort = (typeof PROSPECT_SORTS)[number];
+export type ProspectDir = "asc" | "desc";
 
 export function parseSort(value: string | null | undefined): ProspectSort {
   return PROSPECT_SORTS.includes((value ?? "") as ProspectSort) ? ((value ?? "rank") as ProspectSort) : "rank";
 }
 
-/** Whitelisted order clauses — a sort is never interpolated from user input. */
-const ORDER: Record<ProspectSort, string> = {
-  rank: "rank.asc",
-  payers: "domain_payers_7d.desc.nullslast",
-  value: "upper_bound_usd_7d.desc.nullslast",
-  name: "name.asc",
-  ease: "ease.asc,rank.asc",
+/** Numeric columns read best highest-first; text columns A–Z. */
+export function defaultDir(sort: ProspectSort): ProspectDir {
+  return sort === "payers" || sort === "value" ? "desc" : "asc";
+}
+
+export function parseDir(sort: ProspectSort, value: string | null | undefined): ProspectDir {
+  return value === "asc" || value === "desc" ? value : defaultDir(sort);
+}
+
+/**
+ * Whitelisted order clauses — a sort is never interpolated from user input.
+ *
+ * Every visible orderable column has an entry (guide §2.2): host, name, category, ease, demand,
+ * verdict and country. `rank`, `payers` and `value` are kept because the entry page and existing
+ * links use them.
+ */
+const ORDER: Record<ProspectSort, { column: string; tie?: string }> = {
+  rank: { column: "rank" },
+  host: { column: "host" },
+  name: { column: "name" },
+  category: { column: "category", tie: "host" },
+  ease: { column: "ease", tie: "rank" },
+  payers: { column: "domain_payers_7d" },
+  domain_payers_7d: { column: "domain_payers_7d" },
+  value: { column: "upper_bound_usd_7d" },
+  verdict: { column: "verdict", tie: "rank" },
+  country: { column: "country", tie: "rank" },
 };
+
+function orderFor(sort: ProspectSort, dir: ProspectDir): string {
+  const { column, tie } = ORDER[sort];
+  const parts = [`${column}.${dir}`];
+  // Nulls last in both directions: an unknown country is not "A", and an unknown demand is not the
+  // smallest number a reader should have to scroll past.
+  parts[0] += ".nullslast";
+  if (tie) parts.push(`${tie}.asc`);
+  return parts.join(",");
+}
 
 export interface ProspectQuery {
   q?: string;
@@ -63,6 +94,7 @@ export interface ProspectQuery {
   minPayers?: number;
   monetise?: readonly string[];
   sort?: ProspectSort;
+  dir?: ProspectDir;
   page?: number;
   pageSize?: number;
 }
@@ -104,12 +136,13 @@ function escapeLike(v: string): string {
 
 export async function queryProspects(input: ProspectQuery = {}): Promise<ProspectPage> {
   const page = Math.max(1, Math.trunc(input.page ?? 1));
-  const pageSize = Math.min(200, Math.max(1, Math.trunc(input.pageSize ?? PAGE_SIZE)));
+  const pageSize = Math.min(500, Math.max(1, Math.trunc(input.pageSize ?? PAGE_SIZE)));
   const sort = input.sort ?? "rank";
+  const dir = input.dir ?? defaultDir(sort);
   const from = (page - 1) * pageSize;
 
   const filters: string[] = ["select=" + encodeURIComponent(SELECT), ...filtersFor(input)];
-  filters.push(`order=${ORDER[sort]}`, `offset=${from}`, `limit=${pageSize}`);
+  filters.push(`order=${orderFor(sort, dir)}`, `offset=${from}`, `limit=${pageSize}`);
 
   const rows = await selectRows<ProspectRow>("prospects", filters.join("&"));
   if (!rows) return { rows: [], total: 0, showing: { from: 0, to: 0 }, configured: false };

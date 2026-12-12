@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { parseSort, queryProspects } from "@/lib/prospects-query";
+import { parseDir, parseSort, queryProspects } from "@/lib/prospects-query";
 
 /**
  * `GET /api/prospects` — the thin read endpoint behind the Prospects page.
@@ -8,8 +8,8 @@ import { parseSort, queryProspects } from "@/lib/prospects-query";
  * Read-only, and gated by the middleware with the same admin session (the console rule: every `/api` route is either named public or covered
  * by `isDevSurfacePath`).
  *
- * Params: `q`, `category` (repeatable), `verdict` (repeatable), `ease` (repeatable), `minPayers`, `sort`, `page`, `pageSize`.
- * The table scrolls rather than paginates, so it asks for pages by offset and stops when `total` is reached.
+ * Params: `q`, `category` (repeatable), `verdict` (repeatable), `ease` (repeatable), `minPayers`, `sort`, `dir`,
+ * `page`, `pageSize`. The table is bounded at 500 rows rather than paginated (guide §2.1).
  */
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,8 @@ export async function GET(request: Request) {
   const eases = url.searchParams.getAll("ease").filter(Boolean);
   const minPayers = Number(url.searchParams.get("minPayers") ?? "0") || 0;
   const page = Number(url.searchParams.get("page") ?? "1") || 1;
-  const pageSize = Number(url.searchParams.get("pageSize") ?? "100") || 100;
+  const pageSize = Number(url.searchParams.get("pageSize") ?? "500") || 500;
+  const sort = parseSort(url.searchParams.get("sort"));
 
   const result = await queryProspects({
     q: url.searchParams.get("q") ?? "",
@@ -28,7 +29,8 @@ export async function GET(request: Request) {
     verdicts,
     eases,
     minPayers,
-    sort: parseSort(url.searchParams.get("sort")),
+    sort,
+    dir: parseDir(sort, url.searchParams.get("dir")),
     page,
     pageSize,
   });

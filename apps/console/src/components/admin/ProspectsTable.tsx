@@ -1,17 +1,21 @@
 "use client";
 
 /**
- * The prospects table: filters, infinite scroll, whole-row click.
+ * The prospects table — the reference implementation (admin table guide, 2026-12-12).
  *
- * Client-side because it scrolls rather than paginates — the operator asked for no pager — and because a filter that reloads the page loses
- * the scroll position. It talks to `/api/prospects`, which is gated by the same session as this page, and it keeps the URL in step so a
- * filtered view can be sent to someone.
+ * It keeps the operator-approved behaviour and drops the two things the guide bans: the pager and
+ * infinite scroll. Rows are fetched already filtered and sorted by `/api/prospects`
+ * (bounded at 500), `AdminTable` renders them, every header is a `<Link>` that puts the sort in the
+ * URL, and a whole row opens the prospect.
  *
- * Every row is one click target (`onClick` plus `tabIndex`/Enter) — a table where only the first cell is a link is a table that makes the
- * reader aim.
+ * `matchesProspectsFilters` is the pure predicate behind the controls: the test suite calls it with
+ * an excluded row and with an empty filter, because "a filter actually filters" is checked by a test,
+ * not by eye (guide §2.3).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+
+import { AdminTable, type AdminSort, type Col } from "@/components/admin/AdminTable";
 
 interface Row {
   host: string;
@@ -29,118 +33,298 @@ interface Row {
   monetise_class: string | null;
   access_route: string | null;
   http_status: number | null;
-  evidence_date: string | null;
   canonical_publisher: boolean | null;
 }
 
-const PAGE = 100;
+export interface ProspectFilters {
+  q: string;
+  categories: string[];
+  verdicts: string[];
+  eases: string[];
+  minPayers: number;
+}
 
-export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string }) {
+export const EMPTY_PROSPECT_FILTERS: ProspectFilters = {
+  q: "",
+  categories: [],
+  verdicts: [],
+  eases: [],
+  minPayers: 0,
+};
+
+const SORT_KEYS = new Set(["host", "name", "category", "ease", "domain_payers_7d", "verdict", "country"]);
+const NUMERIC_SORTS = new Set(["domain_payers_7d"]);
+
+function asFilterList(value: string | null | undefined): string[] {
+  return value ? value.split(",").filter(Boolean) : [];
+}
+
+/** The one predicate: empty filters keep every row, a set filter must match it (guide §2.3). */
+export function matchesProspectsFilters(
+  row: Row,
+  filters: Partial<ProspectFilters> = {},
+): boolean {
+  const q = (filters.q ?? "").trim().toLowerCase();
+  if (q) {
+    const haystack = `${row.name} ${row.host} ${row.dataset}`.toLowerCase();
+    if (!haystack.includes(q)) return false;
+  }
+  const categories = filters.categories ?? [];
+  if (categories.length > 0 && !categories.some((value) => value.toLowerCase() === row.category.toLowerCase())) {
+    return false;
+  }
+  const verdicts = filters.verdicts ?? [];
+  if (verdicts.length > 0 && !verdicts.some((value) => value.toLowerCase() === (row.verdict ?? "").toLowerCase())) {
+    return false;
+  }
+  const eases = filters.eases ?? [];
+  if (eases.length > 0 && !eases.some((value) => value.toLowerCase() === (row.ease ?? "").toLowerCase())) {
+    return false;
+  }
+  const minPayers = filters.minPayers ?? 0;
+  if (minPayers > 0 && (row.domain_payers_7d === null || row.domain_payers_7d < minPayers)) return false;
+  return true;
+}
+
+function filtersAreActive(filters: ProspectFilters): boolean {
+  return (
+    filters.q.trim() !== "" ||
+    filters.categories.length > 0 ||
+    filters.verdicts.length > 0 ||
+    filters.eases.length > 0 ||
+    filters.minPayers > 0
+  );
+}
+
+function sortFromParams(key: string | null | undefined, dir: string | null | undefined): AdminSort {
+  if (!key || !SORT_KEYS.has(key)) return null;
+  const fallback = NUMERIC_SORTS.has(key) ? "desc" : "asc";
+  return { key, dir: dir === "asc" || dir === "desc" ? dir : fallback };
+}
+
+function filterParams(filters: ProspectFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.q.trim()) params.set("q", filters.q.trim());
+  for (const category of filters.categories) params.append("category", category);
+  for (const verdict of filters.verdicts) params.append("verdict", verdict);
+  for (const ease of filters.eases) params.append("ease", ease);
+  if (filters.minPayers > 0) params.set("minPayers", String(filters.minPayers));
+  return params;
+}
+
+export function ProspectsTable({
+  initialQuery = "",
+  initialCategory = "",
+  initialVerdict = "",
+  initialEase = "",
+  initialMinPayers = 0,
+  initialSort,
+  initialDir,
+  categories = [],
+}: {
+  initialQuery?: string;
+  initialCategory?: string;
+  initialVerdict?: string;
+  initialEase?: string;
+  initialMinPayers?: number;
+  initialSort?: string | null;
+  initialDir?: string | null;
+  categories?: readonly string[];
+}) {
   const router = useRouter();
   const [q, setQ] = useState(initialQuery);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [verdicts, setVerdicts] = useState<string[]>([]);
-  const [eases, setEases] = useState<string[]>([]);
-  const [minPayers, setMinPayers] = useState(0);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(asFilterList(initialCategory));
+  const [verdicts, setVerdicts] = useState<string[]>(asFilterList(initialVerdict));
+  const [eases, setEases] = useState<string[]>(asFilterList(initialEase));
+  const [minPayers, setMinPayers] = useState(initialMinPayers);
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [configured, setConfigured] = useState(true);
-  const pageRef = useRef(1);
-  const sentinel = useRef<HTMLDivElement | null>(null);
-  const busy = useRef(false);
-  const [facets, setFacets] = useState<{ total: number; byCategory: { category: string; count: number }[]; verdicts: { v: string; n: number }[] }>({
-    total: 0,
-    byCategory: [],
-    verdicts: [],
-  });
+  const sort = sortFromParams(initialSort, initialDir);
 
-  const query = useCallback(
-    (page: number) => {
-      const sp = new URLSearchParams({ page: String(page), pageSize: String(PAGE) });
-      if (q.trim()) sp.set("q", q.trim());
-      for (const c of categories) sp.append("category", c);
-      for (const v of verdicts) sp.append("verdict", v);
-      for (const e of eases) sp.append("ease", e);
-      if (minPayers > 0) sp.set("minPayers", String(minPayers));
-      return sp;
-    },
-    [q, categories, verdicts, eases, minPayers],
-  );
+  const filters: ProspectFilters = { q, categories: selectedCategories, verdicts, eases, minPayers };
+  const active = filtersAreActive(filters);
 
   const load = useCallback(
-    async (page: number, append: boolean) => {
-      if (busy.current) return;
-      busy.current = true;
+    async (signal: AbortSignal) => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/prospects?${query(page).toString()}`, { credentials: "include" });
+        const params = filterParams(filters);
+        params.set("pageSize", "500");
+        if (sort) {
+          params.set("sort", sort.key);
+          params.set("dir", sort.dir);
+        }
+        const res = await fetch(`/api/prospects?${params.toString()}`, { credentials: "include", signal });
         const data = (await res.json()) as { rows: Row[]; total: number; configured: boolean };
         setConfigured(data.configured);
         setTotal(data.total);
-        setRows((prev) => (append ? [...prev, ...data.rows] : data.rows));
-        pageRef.current = page;
-        if (!append) {
-          const all = await fetch("/api/prospects?pageSize=1", { credentials: "include" }).then((r) => r.json());
-          setFacets({
-            total: all.total ?? 0,
-            byCategory: [],
-            verdicts: [],
-          });
-        }
+        // The endpoint filters server-side; this applies the same predicate so the visible rows and
+        // the tested rule cannot drift apart.
+        setRows(data.rows.filter((row) => matchesProspectsFilters(row, filters)));
       } finally {
-        busy.current = false;
         setLoading(false);
       }
     },
-    [query],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q, selectedCategories, verdicts, eases, minPayers, sort?.key, sort?.dir],
   );
 
-  // A filter change restarts from page 1; the URL follows so the view is linkable.
+  // A filter change restarts from one bounded read; the URL follows so the view is linkable.
   useEffect(() => {
-    const sp = query(1);
-    sp.delete("page");
-    sp.delete("pageSize");
-    const qs = sp.toString();
-    router.replace(qs ? `/prospects?${qs}` : "/prospects", { scroll: false });
-    void load(1, false);
+    const controller = new AbortController();
+    const params = filterParams(filters);
+    if (sort) {
+      params.set("sort", sort.key);
+      params.set("dir", sort.dir);
+    }
+    const query = params.toString();
+    router.replace(query ? `/prospects?${query}` : "/prospects", { scroll: false });
+    void load(controller.signal);
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, categories, verdicts, eases, minPayers]);
+  }, [q, selectedCategories, verdicts, eases, minPayers, sort?.key, sort?.dir]);
 
-  // Infinite scroll: one observer, one sentinel, and it stops when the total is reached.
-  useEffect(() => {
-    const node = sentinel.current;
-    if (!node) return;
-    const io = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting) return;
-      if (busy.current || rows.length >= total) return;
-      void load(pageRef.current + 1, true);
-    });
-    io.observe(node);
-    return () => io.disconnect();
-  }, [load, rows.length, total]);
+  const sortHref = (key: string): string => {
+    const nextDir = sort?.key === key ? (sort.dir === "asc" ? "desc" : "asc") : NUMERIC_SORTS.has(key) ? "desc" : "asc";
+    const params = filterParams(filters);
+    params.set("sort", key);
+    params.set("dir", nextDir);
+    return `/prospects?${params.toString()}`;
+  };
 
-  const toggle = (list: string[], value: string, set: (v: string[]) => void) =>
-    set(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
+  const emptyReason = active
+    ? `no rows match ${[
+        q.trim() ? `"${q.trim()}"` : "",
+        selectedCategories.length ? `category=${selectedCategories.join("|")}` : "",
+        verdicts.length ? `verdict=${verdicts.join("|")}` : "",
+        eases.length ? `ease=${eases.join("|")}` : "",
+        minPayers > 0 ? `≥ ${minPayers} payers / 7d` : "",
+      ]
+        .filter(Boolean)
+        .join(" and ")} — clear one filter`
+    : "the prospects table is empty — the database answered with no rows";
+
+  const columns: Col<Row>[] = [
+    {
+      key: "host",
+      header: "Host",
+      mono: true,
+      sortable: true,
+      render: (row) => row.host,
+    },
+    {
+      key: "name",
+      header: "Name",
+      sortable: true,
+      render: (row) => <strong>{row.name}</strong>,
+    },
+    {
+      key: "category",
+      header: "Category",
+      sortable: true,
+      render: (row) => row.category,
+    },
+    {
+      key: "dataset",
+      header: "Dataset",
+      render: (row) => row.dataset,
+    },
+    {
+      key: "country",
+      header: "Location",
+      sortable: true,
+      title: (row) => (row.country ? undefined : "the research has no country for this source"),
+      render: (row) => (
+        <>
+          {row.region ?? (row.jurisdiction_level === "federal" ? "federal" : "—")}
+          <div className="admin-cell-sub">
+            {row.country ?? "unverified"}
+            {row.region_basis ? ` · ${row.region_basis}` : ""}
+          </div>
+        </>
+      ),
+    },
+    {
+      key: "access_route",
+      header: "Route to data",
+      render: (row) => (
+        <>
+          {row.access_route ?? "—"}
+          {row.http_status && row.http_status !== 200 ? <div className="admin-cell-sub">HTTP {row.http_status}</div> : null}
+        </>
+      ),
+    },
+    {
+      key: "monetise_class",
+      header: "Time to monetise",
+      title: (row) => (row.monetise_class ? undefined : "the scan did not classify how this source would monetise"),
+      render: (row) => row.monetise_class ?? "—",
+    },
+    {
+      key: "ease",
+      header: "Ease",
+      sortable: true,
+      title: (row) => (row.ease ? undefined : "no ease rating was recorded"),
+      render: (row) => (row.ease === "E" ? "easy" : row.ease === "M" ? "medium" : row.ease === "H" ? "hard" : (row.ease ?? "—")),
+    },
+    {
+      key: "domain_payers_7d",
+      header: "Demand (proxy)",
+      align: "right",
+      sortable: true,
+      title: (row) => (row.hits_are_proxy ? "domain-level proxy, not a request log" : undefined),
+      render: (row) => (
+        <>
+          {row.domain_payers_7d ?? "—"}
+          {row.hits_are_proxy && row.domain_payers_7d !== null ? <div className="admin-cell-sub">domain proxy</div> : null}
+        </>
+      ),
+    },
+    {
+      key: "verdict",
+      header: "Verdict",
+      sortable: true,
+      title: (row) => (row.verdict ? undefined : "no verdict yet — the source has been scanned, not read"),
+      render: (row) =>
+        row.verdict ? <span className="badge">{row.verdict}</span> : <span className="admin-meta">unreviewed</span>,
+    },
+  ];
 
   return (
     <div>
-      <form className="admin-toolbar" onSubmit={(e) => e.preventDefault()}>
+      <form className="admin-toolbar" onSubmit={(event) => event.preventDefault()}>
         <input
           type="search"
           className="admin-input"
-          style={{ flex: "1 1 260px", minWidth: 0 }}
           placeholder="Search name, host or dataset"
           aria-label="Search prospects by name, host or dataset"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(event) => setQ(event.target.value)}
         />
+        <label className="admin-meta" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          category
+          <select
+            className="admin-input"
+            value={selectedCategories[0] ?? ""}
+            onChange={(event) => setSelectedCategories(event.target.value ? [event.target.value] : [])}
+            aria-label="Filter by category"
+          >
+            <option value="">any</option>
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="admin-meta" style={{ display: "flex", alignItems: "center", gap: 6 }}>
           verdict
           <select
             className="admin-input"
             value={verdicts[0] ?? ""}
-            onChange={(e) => setVerdicts(e.target.value ? [e.target.value] : [])}
+            onChange={(event) => setVerdicts(event.target.value ? [event.target.value] : [])}
             aria-label="Filter by verdict"
           >
             <option value="">any</option>
@@ -154,7 +338,7 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
           <select
             className="admin-input"
             value={eases[0] ?? ""}
-            onChange={(e) => setEases(e.target.value ? [e.target.value] : [])}
+            onChange={(event) => setEases(event.target.value ? [event.target.value] : [])}
             aria-label="Filter by ease"
           >
             <option value="">any</option>
@@ -168,7 +352,7 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
           <select
             className="admin-input"
             value={String(minPayers)}
-            onChange={(e) => setMinPayers(Number(e.target.value))}
+            onChange={(event) => setMinPayers(Number(event.target.value))}
             aria-label="Minimum paying agents per week"
           >
             <option value="0">any</option>
@@ -178,75 +362,41 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
             <option value="100">≥ 100 / 7d</option>
           </select>
         </label>
+        {active ? (
+          <button
+            type="button"
+            className="admin-button"
+            onClick={() => {
+              setQ("");
+              setSelectedCategories([]);
+              setVerdicts([]);
+              setEases([]);
+              setMinPayers(0);
+            }}
+          >
+            Clear filters
+          </button>
+        ) : null}
       </form>
 
-      <p className="admin-meta">
-        Showing <strong>{rows.length}</strong> of <strong>{total}</strong> · read 2026-12-12
-        {categories.length > 0 && ` · ${categories.length} dataset filter${categories.length === 1 ? "" : "s"}`}
-        {loading && " · loading…"}
-      </p>
-
-      {!configured && <p className="admin-card admin-card-pad">The database is not configured here, so the table cannot be read.</p>}
-
-      {rows.length > 0 && (
-        <div className="admin-card" style={{ overflowX: "auto" }}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">Source</th>
-                <th scope="col">Dataset</th>
-                <th scope="col">Location</th>
-                <th scope="col">Route to data</th>
-                <th scope="col">Time to monetise</th>
-                <th scope="col">Ease</th>
-                <th scope="col">Demand (proxy)</th>
-                <th scope="col">Verdict</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr
-                  key={r.host}
-                  tabIndex={0}
-                  role="link"
-                  style={{ cursor: "pointer" }}
-                  onClick={() => router.push(`/prospects/${encodeURIComponent(r.host)}`)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      router.push(`/prospects/${encodeURIComponent(r.host)}`);
-                    }
-                  }}
-                >
-                  <td>
-                    <strong>{r.name}</strong>
-                    <div className="admin-cell-sub">{r.host}</div>
-                  </td>
-                  <td>{r.dataset}</td>
-                  <td>
-                    {r.region ?? (r.jurisdiction_level === "federal" ? "federal" : "—")}
-                    <div className="admin-cell-sub">{r.country ?? "unverified"}{r.region_basis ? ` · ${r.region_basis}` : ""}</div>
-                  </td>
-                  <td>
-                    {r.access_route ?? "—"}
-                    {r.http_status && r.http_status !== 200 ? <div className="admin-cell-sub">HTTP {r.http_status}{r.evidence_date ? ` · read ${r.evidence_date}` : ""}</div> : null}
-                  </td>
-                  <td>{r.monetise_class ?? "—"}</td>
-                  <td>{r.ease === "E" ? "easy" : r.ease === "M" ? "medium" : r.ease === "H" ? "hard" : (r.ease ?? "—")}</td>
-                  <td>
-                    {r.domain_payers_7d ?? "—"}
-                    {r.hits_are_proxy && <div className="admin-cell-sub">domain proxy</div>}
-                  </td>
-                  <td>{r.verdict ? <span className="badge">{r.verdict}</span> : <span className="admin-meta">unreviewed</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {!configured ? (
+        <p className="admin-card admin-card-pad">The database is not configured here, so the table cannot be read.</p>
+      ) : (
+        <AdminTable
+          rows={rows}
+          columns={columns}
+          rowKey={(row) => row.host}
+          total={total}
+          filtered={active ? total : undefined}
+          sort={sort}
+          sortHref={sortHref}
+          rowHref={(row) => `/prospects/${encodeURIComponent(row.host)}`}
+          computedAt={null}
+          source="postgres:public.prospects"
+          emptyReason={emptyReason}
+        />
       )}
-
-      <div ref={sentinel} style={{ height: 1 }} aria-hidden />
-      {rows.length < total && <p className="admin-meta">scroll for more · {total - rows.length} left</p>}
+      {loading ? <p className="admin-meta">loading…</p> : null}
     </div>
   );
 }

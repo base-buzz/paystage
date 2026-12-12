@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 
 import "../../landing.css";
 import { ProspectsTable } from "@/components/admin/ProspectsTable";
-import { countProspects } from "@/lib/prospects-query";
+import { categoryCounts, countProspects } from "@/lib/prospects-query";
 
 /**
  * Prospects — the 106 researched targets.
  *
  * The header is two lines and the table starts immediately: the page is a tool, not a brochure. Search, filters and sorting live in the
- * client table (it scrolls, so a full page reload would lose the position), and every filter writes the URL so a view can be shared.
+ * client table, which fetches already-filtered rows from `/api/prospects`, and every filter and sort writes the URL so a view can be shared.
  */
 export const metadata: Metadata = {
   title: "Prospects",
@@ -17,8 +17,16 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function ProspectsPage() {
-  const total = await countProspects();
+export default async function ProspectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const [total, categories] = await Promise.all([countProspects(), categoryCounts()]);
+  const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
+  const many = (value: string | string[] | undefined) => (Array.isArray(value) ? value.join(",") : value) ?? "";
+
   return (
     <main>
       <h1 className="admin-title">
@@ -36,7 +44,16 @@ export default async function ProspectsPage() {
         Potential revenue is not estimated yet: it needs a buyer count per prospect, which arrives with the demand log (#696). Nothing here
         guesses one.
       </p>
-      <ProspectsTable />
+      <ProspectsTable
+        initialQuery={one(params.q)}
+        initialCategory={many(params.category)}
+        initialVerdict={many(params.verdict)}
+        initialEase={many(params.ease)}
+        initialMinPayers={Number(one(params.minPayers)) || 0}
+        initialSort={one(params.sort) || null}
+        initialDir={one(params.dir) || null}
+        categories={categories.map((entry) => entry.category)}
+      />
     </main>
   );
 }

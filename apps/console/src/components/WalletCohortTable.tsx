@@ -1,3 +1,6 @@
+"use client";
+
+import { AdminTable, type Col } from "@/components/admin/AdminTable";
 import { formatCount } from "@/lib/market-payees";
 import {
   HIGH_REPEAT_COLUMN_LABEL,
@@ -22,7 +25,23 @@ import {
  * Every cohort count prints the population it was counted from and the capture date under it. The
  * totals row repeats the three counts for all measured sellers in the view, with the same population
  * and date, so a number is never readable without knowing what it is a count of and when it was read.
+ *
+ * The shared `AdminTable` provides the markup (admin table guide §2). `matchesWalletCohortFilters`
+ * is exported for `tests/admin-tables.test.ts`: an unmeasured row is excluded by `measuredOnly`, and
+ * an empty filter keeps it.
  */
+export interface WalletCohortFilters {
+  measuredOnly?: boolean;
+}
+
+/** The one predicate: empty filters keep every row; `measuredOnly` excludes the unclassifiable. */
+export function matchesWalletCohortFilters(
+  row: RepeatSellerRow,
+  filters: Partial<WalletCohortFilters> = {},
+): boolean {
+  return !filters.measuredOnly || (row.status === "measured" && row.source !== null);
+}
+
 function CohortCount({
   kind,
   value,
@@ -37,7 +56,7 @@ function CohortCount({
   source: string;
 }) {
   return (
-    <td className="py-2 pr-4 align-top" data-wallet-cohort-count={kind} data-wallet-cohort-source={source}>
+    <div data-wallet-cohort-count={kind} data-wallet-cohort-source={source}>
       <span className="font-semibold text-ink">{formatCount(value)}</span>
       <span
         className="mt-0.5 block text-[11px] leading-snug text-ink/50"
@@ -46,24 +65,7 @@ function CohortCount({
       >
         of {formatCount(population)} paying wallets · {captureDate}
       </span>
-    </td>
-  );
-}
-
-function ProvenanceCells({ population, source }: { population: number; source: RepeatSource }) {
-  return (
-    <>
-      <td className="py-2 pr-4 align-top" data-wallet-cohort-measured>
-        {formatCount(population)}
-      </td>
-      <td className="py-2 pr-4 align-top text-xs text-ink/60" data-wallet-cohort-population-text>
-        {formatCount(population)} paying wallets
-      </td>
-      <td className="py-2 align-top text-xs text-ink/60" data-wallet-cohort-capture-date-text>
-        {source.captureDate}
-        <span className="mt-0.5 block text-[11px] text-ink/45">{source.windowLabel} sample</span>
-      </td>
-    </>
+    </div>
   );
 }
 
@@ -71,7 +73,138 @@ export function WalletCohortTable({ rows, scope }: { rows: readonly RepeatSeller
   assertWalletCohortTraceable(rows);
   const totals = walletCohortTotals(rows);
   if (totals === null) return null;
-  const measured = rows.filter((row) => row.status === "measured" && row.source !== null);
+  const measured = rows.filter((row) => matchesWalletCohortFilters(row, { measuredOnly: true }));
+
+  const columns: Col<RepeatSellerRow>[] = [
+    {
+      key: "seller",
+      header: "seller",
+      render: (row) => (
+        <>
+          <strong>{row.seller}</strong>
+          <span className="admin-cell-sub">
+            {formatCount(row.transfers as number)} transfers in the sample
+            {row.highRepeatWallets !== null && row.highRepeatWallets > 0
+              ? ` · ${formatCount(repeatBelowHighWallets(row))} repeat wallets below ${HIGH_REPEAT_MIN_TRANSFERS}`
+              : null}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: "one-off",
+      header: "one-off (exactly 1 transfer)",
+      render: (row) => (
+        <CohortCount
+          kind="one-off"
+          value={row.oneOffWallets as number}
+          population={row.distinctPayers as number}
+          captureDate={row.source?.captureDate as string}
+          source={row.source?.artefact as string}
+        />
+      ),
+    },
+    {
+      key: "repeat",
+      header: "repeat (2+ transfers)",
+      render: (row) => (
+        <CohortCount
+          kind="repeat"
+          value={row.repeatWallets as number}
+          population={row.distinctPayers as number}
+          captureDate={row.source?.captureDate as string}
+          source={row.source?.artefact as string}
+        />
+      ),
+    },
+    {
+      key: "high-repeat",
+      header: HIGH_REPEAT_COLUMN_LABEL,
+      render: (row) => (
+        <CohortCount
+          kind="high-repeat"
+          value={row.highRepeatWallets as number}
+          population={row.distinctPayers as number}
+          captureDate={row.source?.captureDate as string}
+          source={row.source?.artefact as string}
+        />
+      ),
+    },
+    {
+      key: "measured",
+      header: "measured paying wallets",
+      align: "right",
+      render: (row) => formatCount(row.distinctPayers as number),
+    },
+    {
+      key: "population",
+      header: "population",
+      render: (row) => <span className="admin-cell-sub">{formatCount(row.distinctPayers as number)} paying wallets</span>,
+    },
+    {
+      key: "capture",
+      header: "capture date",
+      render: (row) => {
+        const source = row.source as RepeatSource;
+        return (
+          <>
+            {source.captureDate}
+            <span className="admin-cell-sub">{source.windowLabel} sample</span>
+          </>
+        );
+      },
+    },
+  ];
+
+  const footerRow = (
+    <tr
+      data-wallet-cohort-total
+      data-wallet-cohort-source={totals.source.artefact}
+      data-wallet-cohort-capture-date={totals.source.captureDate}
+    >
+      <td>
+        All {formatCount(totals.sellers)} measured seller{totals.sellers === 1 ? "" : "s"}
+        <span className="admin-cell-sub">
+          {formatCount(totals.population)} paying wallets measured; cohorts sum to this total
+        </span>
+      </td>
+      <td>
+        <CohortCount
+          kind="one-off"
+          value={totals.oneOffWallets}
+          population={totals.population}
+          captureDate={totals.source.captureDate}
+          source={totals.source.artefact}
+        />
+      </td>
+      <td>
+        <CohortCount
+          kind="repeat"
+          value={totals.repeatWallets}
+          population={totals.population}
+          captureDate={totals.source.captureDate}
+          source={totals.source.artefact}
+        />
+      </td>
+      <td>
+        <CohortCount
+          kind="high-repeat"
+          value={totals.highRepeatWallets}
+          population={totals.population}
+          captureDate={totals.source.captureDate}
+          source={totals.source.artefact}
+        />
+      </td>
+      <td className="admin-num">{formatCount(totals.population)}</td>
+      <td>
+        <span className="admin-cell-sub">{formatCount(totals.population)} paying wallets</span>
+      </td>
+      <td>
+        {totals.source.captureDate}
+        <span className="admin-cell-sub">{totals.source.windowLabel} sample</span>
+      </td>
+    </tr>
+  );
 
   return (
     <section
@@ -100,110 +233,28 @@ export function WalletCohortTable({ rows, scope }: { rows: readonly RepeatSeller
         and this date underneath it.
       </p>
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full border-collapse text-sm" data-wallet-cohort-table>
-          <caption className="pb-3 text-left text-xs text-ink/50">
+      <AdminTable
+        rows={measured}
+        columns={columns}
+        rowKey={(row) => `${row.seller}:${row.payoutAddress ?? "no-address"}`}
+        rowAttrs={(row) => ({
+          "data-wallet-cohort-row": "",
+          "data-wallet-cohort-seller": row.seller,
+          "data-wallet-cohort-status": row.status,
+          "data-wallet-cohort-source": row.source?.artefact,
+          "data-wallet-cohort-capture-date": row.source?.captureDate,
+        })}
+        tableAttrs={{ "data-wallet-cohort-table": "" }}
+        footerRows={footerRow}
+        caption={
+          <>
             The measured wallet subset in {scope}, one row per measured seller, plus the totals row. High-repeat is the
             subset of repeat with {HIGH_REPEAT_MIN_TRANSFERS}+ transfers, so one-off + repeat = measured paying wallets
             and one-off + repeat below the threshold + high-repeat = the same total.
-          </caption>
-          <thead>
-            <tr className="text-left text-ink/50">
-              <th className="py-2 pr-4 font-normal">seller</th>
-              <th className="py-2 pr-4 font-normal">one-off (exactly 1 transfer)</th>
-              <th className="py-2 pr-4 font-normal">repeat (2+ transfers)</th>
-              <th className="py-2 pr-4 font-normal">{HIGH_REPEAT_COLUMN_LABEL}</th>
-              <th className="py-2 pr-4 font-normal">measured paying wallets</th>
-              <th className="py-2 pr-4 font-normal">population</th>
-              <th className="py-2 font-normal">capture date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {measured.map((row) => {
-              const source = row.source as RepeatSource;
-              const population = row.distinctPayers as number;
-              return (
-                <tr
-                  key={`${row.seller}:${row.payoutAddress ?? "no-address"}`}
-                  className="border-t border-ink/10"
-                  data-wallet-cohort-row
-                  data-wallet-cohort-seller={row.seller}
-                  data-wallet-cohort-status={row.status}
-                  data-wallet-cohort-source={source.artefact}
-                  data-wallet-cohort-capture-date={source.captureDate}
-                >
-                  <td className="py-2 pr-4 align-top">
-                    <strong>{row.seller}</strong>
-                    <span className="mt-0.5 block text-[11px] text-ink/45">
-                      {formatCount(row.transfers as number)} transfers in the sample
-                      {row.highRepeatWallets !== null && row.highRepeatWallets > 0
-                        ? ` · ${formatCount(repeatBelowHighWallets(row))} repeat wallets below ${HIGH_REPEAT_MIN_TRANSFERS}`
-                        : null}
-                    </span>
-                  </td>
-                  <CohortCount
-                    kind="one-off"
-                    value={row.oneOffWallets as number}
-                    population={population}
-                    captureDate={source.captureDate}
-                    source={source.artefact}
-                  />
-                  <CohortCount
-                    kind="repeat"
-                    value={row.repeatWallets as number}
-                    population={population}
-                    captureDate={source.captureDate}
-                    source={source.artefact}
-                  />
-                  <CohortCount
-                    kind="high-repeat"
-                    value={row.highRepeatWallets as number}
-                    population={population}
-                    captureDate={source.captureDate}
-                    source={source.artefact}
-                  />
-                  <ProvenanceCells population={population} source={source} />
-                </tr>
-              );
-            })}
-            <tr
-              className="border-t-2 border-ink/25 font-semibold"
-              data-wallet-cohort-total
-              data-wallet-cohort-source={totals.source.artefact}
-              data-wallet-cohort-capture-date={totals.source.captureDate}
-            >
-              <td className="py-2 pr-4 align-top">
-                All {formatCount(totals.sellers)} measured seller{totals.sellers === 1 ? "" : "s"}
-                <span className="mt-0.5 block text-[11px] font-normal text-ink/45">
-                  {formatCount(totals.population)} paying wallets measured; cohorts sum to this total
-                </span>
-              </td>
-              <CohortCount
-                kind="one-off"
-                value={totals.oneOffWallets}
-                population={totals.population}
-                captureDate={totals.source.captureDate}
-                source={totals.source.artefact}
-              />
-              <CohortCount
-                kind="repeat"
-                value={totals.repeatWallets}
-                population={totals.population}
-                captureDate={totals.source.captureDate}
-                source={totals.source.artefact}
-              />
-              <CohortCount
-                kind="high-repeat"
-                value={totals.highRepeatWallets}
-                population={totals.population}
-                captureDate={totals.source.captureDate}
-                source={totals.source.artefact}
-              />
-              <ProvenanceCells population={totals.population} source={totals.source} />
-            </tr>
-          </tbody>
-        </table>
-      </div>
+          </>
+        }
+        source={totals.source.artefact}
+      />
 
       <p className="mt-3 max-w-4xl text-xs leading-relaxed text-ink/55" data-wallet-cohort-reconcile>
         Reconciliation: {formatCount(totals.oneOffWallets)} one-off + {formatCount(totals.repeatWallets)} repeat ={" "}

@@ -338,8 +338,11 @@ html[data-admin] {
  * Derived from what the pages were already doing by hand (13px table cells, 11px labels, 8px/10px cell padding) and from the 2025-26
  * dashboard conventions: a 4px spacing grid, a five-step type scale, 40px table rows, borders at 8% rather than a hard line, and one accent
  * used for state rather than decoration. A page that needs a size or a colour not listed here is asking for a token, not a literal.
+ *
+ * Global rather than `html[data-admin]`: the same `admin-table` is now the one table on public price-index pages too, and a shared
+ * component whose tokens only exist inside a wrapper renders as an unstyled grid outside it.
  */
-html[data-admin] {
+:root {
   --admin-fs-title: 22px;
   --admin-fs-section: 15px;
   --admin-fs-body: 14px;
@@ -504,6 +507,15 @@ html[data-admin] .lp-wide {
 }
 
 /* ── the table: 40px rows, no column rules, hover at 6% ─────────────────────────────────────────── */
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table .admin-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+}
+
 .admin-table {
   width: 100%;
   border-collapse: collapse;

@@ -34,7 +34,13 @@ export const metadata: Metadata = {
 
 const DATE = new Intl.DateTimeFormat("en-NZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Pacific/Auckland" });
 
-export default async function BacklogPage() {
+export default async function BacklogPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+} = {}) {
+  const params = (await searchParams) ?? {};
+  const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? null;
   /**
    * #689: the page reads `backlog_rows` at request time. The committed snapshot is gone from this route — it was serving a file a day
    * old while the table held the same rows refreshed hourly, and every check passed because none compared the two.
@@ -99,7 +105,7 @@ export default async function BacklogPage() {
         </p>
       </section>
 
-      <BacklogTable rows={rows} />
+      <BacklogTable rows={rows} sortKey={one(params.sort)} sortDir={one(params.dir)} />
     </main>
   );
 }
