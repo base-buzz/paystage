@@ -3,7 +3,7 @@
   "generatedFrom": {
     "closure": {
       "path": "loop-snapshot.json",
-      "at": "2026-12-12T06:20:48.896Z"
+      "at": "2026-12-12T07:06:34.087Z"
     },
     "witnessFloor": {
       "path": "closures-baseline.json",
@@ -13,7 +13,7 @@
   "closure": {
     "closed": 660,
     "total": 762,
-    "measuredAt": "2026-12-12T06:20:48.896Z"
+    "measuredAt": "2026-12-12T07:06:34.087Z"
   },
   "witnessFloor": {
     "struck": 599,
