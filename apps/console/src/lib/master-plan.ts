@@ -1,6 +1,6 @@
 import "server-only";
 
-import { PROPERTIES, type PropertyFact } from "@/lib/properties-query";
+import { PROPERTIES } from "@/lib/properties-query";
 
 /**
  * The master plan as one page, with every table cell written down once.
@@ -149,7 +149,7 @@ export interface PropertyDrift {
  * Counts are the trigger because that is the drift that shipped: the plan's prose said "six projects" while its own table held seven. A domain
  * that appears on one side and not the other still counts as a disagreement — the two numbers are printed so a reader can see which side moved.
  */
-export function checkPropertyDrift(properties: readonly Pick<PropertyFact, "domain">[] = PROPERTIES): PropertyDrift {
+export function checkPropertyDrift(properties: readonly { domain: string }[] = PROPERTIES): PropertyDrift {
   const planCount = PLAN_PROPERTIES.length;
   const consoleCount = properties.length;
   const agrees = planCount === consoleCount;

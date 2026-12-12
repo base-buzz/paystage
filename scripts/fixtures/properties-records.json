@@ -1,0 +1,71 @@
+{
+  "note": "Verbatim excerpts of the four editorial facts on /properties, read from the ops property records (read-only). The records themselves are not in the public repo; this fixture is the CI copy, refreshed only by `node apps/console/scripts/emit-properties.mjs --from-ops /work/ops`.",
+  "readOn": "2026-12-12",
+  "sources": {
+    "records": "docs/plan/properties/<domain>.md",
+    "index": "docs/plan/MASTER-PLAN.md · properties table",
+    "stateVocabulary": "docs/plan/property-value.md §5.1",
+    "successSentence": "docs/plan/properties/<domain>.md · success looks like",
+    "firstDate": "docs/plan/property-value.md §5.3",
+    "revenue": "docs/state/property-value-review.md §1"
+  },
+  "revenueOnlyProperty": "mint402",
+  "properties": [
+    {
+      "domain": "paystage.xyz",
+      "recordFile": "docs/plan/properties/paystage-xyz.md",
+      "recordState": "live",
+      "masterPlanState": "**live**",
+      "successSentence": "a package installed and a guard actually run — not a page view",
+      "firstDate": null
+    },
+    {
+      "domain": "402board.com",
+      "recordFile": "docs/plan/properties/402board-com.md",
+      "recordState": "live",
+      "masterPlanState": "**live**",
+      "successSentence": "cited by someone outside the project, refreshed every 15 seconds, with the join gap stated on the page",
+      "firstDate": null
+    },
+    {
+      "domain": "vouchguard.app",
+      "recordFile": "docs/plan/properties/vouchguard-app.md",
+      "recordState": "live",
+      "masterPlanState": "**live**",
+      "successSentence": "a pass issued, used for a real purchase, and its limit respected",
+      "firstDate": null
+    },
+    {
+      "domain": "intel402.xyz",
+      "recordFile": "docs/plan/properties/intel402-xyz.md",
+      "recordState": "live",
+      "masterPlanState": "**live** (routes not deployed)",
+      "successSentence": "a first paid intelligence call, and a provenance page that resolves to a snapshot",
+      "firstDate": null
+    },
+    {
+      "domain": "the402pump.fun",
+      "recordFile": "docs/plan/properties/the402pump-fun.md",
+      "recordState": "live",
+      "masterPlanState": "**live, season 1**",
+      "successSentence": "endpoints launched, agents pointed at them, and real settlements behind the leaderboard",
+      "firstDate": null
+    },
+    {
+      "domain": "mint402.xyz",
+      "recordFile": "docs/plan/properties/mint402-xyz.md",
+      "recordState": "registered",
+      "masterPlanState": "**registered, no site**",
+      "successSentence": "the first hosted seller serving a paid record that is not ours",
+      "firstDate": null
+    },
+    {
+      "domain": "sift402.com",
+      "recordFile": "docs/plan/properties/sift402-com.md",
+      "recordState": "planned",
+      "masterPlanState": "**planned, not bought**",
+      "successSentence": "a served record resolves to an R2 object and a snapshot_id, visible on one screen",
+      "firstDate": null
+    }
+  ]
+}

@@ -1,11 +1,18 @@
 import "server-only";
 
+import generated from "./properties.generated.json";
+
 /**
  * The seven PayStage properties, and the one column on `/properties` the console has to measure.
  *
- * The static facts (state, the success sentence, the first date, whether the sentence is about money) are a product decision, not a
- * query: they are written here once so the page cannot drift from the table the operator approved on 2026-12-12. A property's success
- * sentence is its objective, and the first date is the date that objective first came true — `null` when it never has, never an estimate.
+ * **The four editorial facts are not typed here.** They are the committed artefact `properties.generated.json`, emitted from the
+ * property record by `apps/console/scripts/emit-properties.mjs` — the source of each value is carried in the artefact itself
+ * (`docs/plan/properties/<domain>.md · success looks like`, the plan's state cell, and so on). The page renders those strings and
+ * nothing it was given inline: a fact typed into JSX could not be traced, and this page exists to show what the record says.
+ *
+ * A fact the record does not carry is `{ value: null, missing: true, name }`; the page renders `missing` and names it. First date is
+ * that case for every property today: `property-value.md` §5.3 and the 2026-12-12 review both say the cell stays blank rather than
+ * estimated, and no file records a date the sentence first came true.
  *
  * The measured column is "rows closed (30d)". It needs `loop.items`, and the `loop` schema is not exposed through PostgREST (see
  * `docs/decisions.md`: the schema stays unexposed, so the console reads the host's loop API with a bearer token rather than adding a
@@ -13,8 +20,9 @@ import "server-only";
  *
  * **What that endpoint returns** (`bin/loop-api.mjs`): `{ generated_at, hours, sessions, queue }`, plus — since 2026-12-12 — a
  * `properties` array of `{ property, closed_30d, closed_total }` rows and a `properties_basis` sentence. The rows are the loop's own
- * count, so they are mapped straight onto the table and shown with their basis printed verbatim under the column: the basis says the
- * count is a proxy until `loop.items` carries a property field (`#992`), and that sentence is the column's honesty, not a footnote.
+ * count, so they are mapped straight onto the table and shown with their basis printed verbatim under the column. The drop-if for
+ * `#992` found the property dimension is already in `loop.items.raw` (the verbatim backlog block carries `· property:`), so the
+ * exact count is a view away rather than a new column; the API's title proxy stays labelled until that view is wired.
  *
  * Older payloads (no `properties` key) keep the previous behaviour: if item rows are present they are counted, otherwise the page shows
  * `—` with the caption that says the API reports totals. A missing key is never read as seven zeros.
@@ -24,73 +32,40 @@ import "server-only";
 
 export type PropertyState = "live" | "live-but-promise-broken" | "registered-no-site" | "planned";
 
-export interface PropertyFact {
-  /** The domain as it is written in the table: no scheme, no trailing slash. */
-  domain: string;
-  state: PropertyState;
-  /** The property's own objective, verbatim. Never a summary of it. */
-  successSentence: string;
-  /** ISO `YYYY-MM-DD` the sentence first came true, or `null` when it never has. A blank is a fact, not a gap. */
-  firstDate: string | null;
-  /** True when the success sentence is about money rather than use. Only mint402 is. */
-  revenue: boolean;
+/** One fact, with the file and field it came from. `missing` is a value the page prints; a blank cell is not. */
+export interface PropertyFactValue<T> {
+  value: T;
+  source: string;
+  missing?: boolean;
+  name?: string;
 }
 
-export const PROPERTIES: readonly PropertyFact[] = [
-  {
-    domain: "paystage.xyz",
-    state: "live",
-    successSentence: "a package installed and a guard actually run — not a page view",
-    firstDate: null,
-    revenue: false,
-  },
-  {
-    domain: "402board.com",
-    state: "live",
-    successSentence:
-      "cited by someone outside the project, refreshed every 15 seconds, with the join gap stated on the page",
-    firstDate: null,
-    revenue: false,
-  },
-  {
-    domain: "vouchguard.app",
-    state: "live",
-    successSentence: "a pass issued, used for a real purchase, and its limit respected",
-    firstDate: null,
-    revenue: false,
-  },
-  {
-    domain: "intel402.xyz",
-    state: "live-but-promise-broken",
-    successSentence: "a first paid intelligence call, and a provenance page that resolves to a snapshot",
-    firstDate: null,
-    revenue: false,
-  },
-  {
-    domain: "the402pump.fun",
-    state: "live",
-    successSentence: "endpoints launched, agents pointed at them, and real settlements behind the leaderboard",
-    firstDate: null,
-    revenue: false,
-  },
-  {
-    domain: "mint402.xyz",
-    state: "registered-no-site",
-    successSentence: "the first hosted seller serving a paid record that is not ours",
-    firstDate: null,
-    revenue: true,
-  },
-  {
-    domain: "sift402.com",
-    state: "planned",
-    successSentence: "a served record resolves to an R2 object and a snapshot_id, visible on one screen",
-    firstDate: null,
-    revenue: false,
-  },
-] as const;
+export interface PropertyRecord {
+  domain: string;
+  recordFile: string;
+  state: PropertyFactValue<PropertyState>;
+  successSentence: PropertyFactValue<string>;
+  firstDate: PropertyFactValue<string | null>;
+  revenue: PropertyFactValue<boolean>;
+}
 
-export const FIRST_DATE_NOTE =
-  "First date is blank where the sentence has never been true; a blank is a fact, not a gap.";
+export interface PropertyArtefact {
+  generatedFrom: Record<string, string>;
+  readOn: string | null;
+  counts: { properties: number; missingFacts: number };
+  properties: PropertyRecord[];
+}
+
+/** The committed artefact, as emitted. The page imports this and never a second copy of the facts. */
+export const PROPERTY_ARTEFACT = generated as PropertyArtefact;
+
+/**
+ * The property list the plan's drift check compares against. Domains only on purpose: the facts live in the artefact, and a second
+ * full copy here is exactly the drift `#737` exists to catch.
+ */
+export const PROPERTIES: readonly { domain: string }[] = PROPERTY_ARTEFACT.properties.map((property) => ({
+  domain: property.domain,
+}));
 
 export const COST_NOTE = "not measured yet";
 export const LOOP_NOT_CONFIGURED = "loop API not configured";

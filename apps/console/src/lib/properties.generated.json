@@ -1,0 +1,169 @@
+{
+  "generatedFrom": {
+    "records": "docs/plan/properties/<domain>.md",
+    "index": "docs/plan/MASTER-PLAN.md · properties table",
+    "plan": "docs/plan/property-value.md §5.1",
+    "review": "docs/state/property-value-review.md §1"
+  },
+  "readOn": "2026-12-12",
+  "counts": {
+    "properties": 7,
+    "missingFacts": 7
+  },
+  "properties": [
+    {
+      "domain": "paystage.xyz",
+      "recordFile": "docs/plan/properties/paystage-xyz.md",
+      "state": {
+        "value": "live",
+        "source": "docs/plan/MASTER-PLAN.md · properties table · state cell “live”"
+      },
+      "successSentence": {
+        "value": "a package installed and a guard actually run — not a page view",
+        "source": "docs/plan/properties/paystage-xyz.md · success looks like"
+      },
+      "firstDate": {
+        "value": null,
+        "missing": true,
+        "name": "first date",
+        "source": "docs/plan/property-value.md §5.3 · no file records the date the sentence first came true"
+      },
+      "revenue": {
+        "value": false,
+        "source": "docs/state/property-value-review.md §1 · true only for mint402"
+      }
+    },
+    {
+      "domain": "402board.com",
+      "recordFile": "docs/plan/properties/402board-com.md",
+      "state": {
+        "value": "live",
+        "source": "docs/plan/MASTER-PLAN.md · properties table · state cell “live”"
+      },
+      "successSentence": {
+        "value": "cited by someone outside the project, refreshed every 15 seconds, with the join gap stated on the page",
+        "source": "docs/plan/properties/402board-com.md · success looks like"
+      },
+      "firstDate": {
+        "value": null,
+        "missing": true,
+        "name": "first date",
+        "source": "docs/plan/property-value.md §5.3 · no file records the date the sentence first came true"
+      },
+      "revenue": {
+        "value": false,
+        "source": "docs/state/property-value-review.md §1 · true only for mint402"
+      }
+    },
+    {
+      "domain": "vouchguard.app",
+      "recordFile": "docs/plan/properties/vouchguard-app.md",
+      "state": {
+        "value": "live",
+        "source": "docs/plan/MASTER-PLAN.md · properties table · state cell “live”"
+      },
+      "successSentence": {
+        "value": "a pass issued, used for a real purchase, and its limit respected",
+        "source": "docs/plan/properties/vouchguard-app.md · success looks like"
+      },
+      "firstDate": {
+        "value": null,
+        "missing": true,
+        "name": "first date",
+        "source": "docs/plan/property-value.md §5.3 · no file records the date the sentence first came true"
+      },
+      "revenue": {
+        "value": false,
+        "source": "docs/state/property-value-review.md §1 · true only for mint402"
+      }
+    },
+    {
+      "domain": "intel402.xyz",
+      "recordFile": "docs/plan/properties/intel402-xyz.md",
+      "state": {
+        "value": "live-but-promise-broken",
+        "source": "docs/plan/MASTER-PLAN.md · properties table · state cell “live (routes not deployed)”"
+      },
+      "successSentence": {
+        "value": "a first paid intelligence call, and a provenance page that resolves to a snapshot",
+        "source": "docs/plan/properties/intel402-xyz.md · success looks like"
+      },
+      "firstDate": {
+        "value": null,
+        "missing": true,
+        "name": "first date",
+        "source": "docs/plan/property-value.md §5.3 · no file records the date the sentence first came true"
+      },
+      "revenue": {
+        "value": false,
+        "source": "docs/state/property-value-review.md §1 · true only for mint402"
+      }
+    },
+    {
+      "domain": "the402pump.fun",
+      "recordFile": "docs/plan/properties/the402pump-fun.md",
+      "state": {
+        "value": "live",
+        "source": "docs/plan/MASTER-PLAN.md · properties table · state cell “live, season 1”"
+      },
+      "successSentence": {
+        "value": "endpoints launched, agents pointed at them, and real settlements behind the leaderboard",
+        "source": "docs/plan/properties/the402pump-fun.md · success looks like"
+      },
+      "firstDate": {
+        "value": null,
+        "missing": true,
+        "name": "first date",
+        "source": "docs/plan/property-value.md §5.3 · no file records the date the sentence first came true"
+      },
+      "revenue": {
+        "value": false,
+        "source": "docs/state/property-value-review.md §1 · true only for mint402"
+      }
+    },
+    {
+      "domain": "mint402.xyz",
+      "recordFile": "docs/plan/properties/mint402-xyz.md",
+      "state": {
+        "value": "registered-no-site",
+        "source": "docs/plan/MASTER-PLAN.md · properties table · state cell “registered, no site”"
+      },
+      "successSentence": {
+        "value": "the first hosted seller serving a paid record that is not ours",
+        "source": "docs/plan/properties/mint402-xyz.md · success looks like"
+      },
+      "firstDate": {
+        "value": null,
+        "missing": true,
+        "name": "first date",
+        "source": "docs/plan/property-value.md §5.3 · no file records the date the sentence first came true"
+      },
+      "revenue": {
+        "value": true,
+        "source": "docs/state/property-value-review.md §1 · true only for mint402"
+      }
+    },
+    {
+      "domain": "sift402.com",
+      "recordFile": "docs/plan/properties/sift402-com.md",
+      "state": {
+        "value": "planned",
+        "source": "docs/plan/MASTER-PLAN.md · properties table · state cell “planned, not bought”"
+      },
+      "successSentence": {
+        "value": "a served record resolves to an R2 object and a snapshot_id, visible on one screen",
+        "source": "docs/plan/properties/sift402-com.md · success looks like"
+      },
+      "firstDate": {
+        "value": null,
+        "missing": true,
+        "name": "first date",
+        "source": "docs/plan/property-value.md §5.3 · no file records the date the sentence first came true"
+      },
+      "revenue": {
+        "value": false,
+        "source": "docs/state/property-value-review.md §1 · true only for mint402"
+      }
+    }
+  ]
+}
