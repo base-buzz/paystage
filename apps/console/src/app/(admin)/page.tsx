@@ -4,15 +4,17 @@ import { headers, cookies } from "next/headers";
 
 import "../landing.css";
 import { BarChart } from "@/components/admin/BarChart";
+import { SignInModal } from "@/components/admin/SignInModal";
 import { prospectStats } from "@/lib/prospects-query";
 import { authorizeSiftRequest } from "@/lib/sift-auth";
 
 /**
- * The dashboard entry point.
+ * The dashboard entry point, and the charts are the root (operator, 2026-12-12).
  *
- * Two states, one URL. Signed out it is the door — a sentence and a button, because a 401 for the page a person just asked for is a worse
- * first impression than a sign-in. Signed in it is the overview: what is in the prospects table before the operator scrolls it, which is the
- * question a dashboard exists to answer in one glance.
+ * One URL, one page. Signed in it draws the chart grid. Signed out it draws **the same frame with empty charts and a sign-in dialog over it** —
+ * not a bare door, because a door makes the dashboard look like a login screen, and not the data behind glass, because a blurred chart is still
+ * a chart. `prospectStats()` is not called at all until the session exists: no query, no numbers in the HTML, nothing to read out of the page
+ * source.
  */
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -30,34 +32,69 @@ async function sessionOk(): Promise<boolean> {
   return auth.ok;
 }
 
+/** The chart grid's shape, so the signed-out frame is the same page and not a different one. */
+const CHART_SLOTS = [
+  "By dataset type",
+  "By state or jurisdiction",
+  "Time to monetise",
+  "Demand proxy (paying agents / 7d)",
+  "Verdict",
+] as const;
+
+function Heading({ note }: { note: string }) {
+  return (
+    <>
+      <h1 className="admin-title">
+        Dashboard <span className="admin-title-note">{note}</span>
+      </h1>
+      <p className="admin-lead">
+        The researched targets, by what they hold and how hard it is to reach. <Link href="/prospects">Open the table</Link>.
+      </p>
+    </>
+  );
+}
+
 export default async function DashboardPage() {
-  if (!(await sessionOk())) {
+  const signedIn = await sessionOk();
+
+  /**
+   * Signed out: the same frame, empty charts, the dialog. The placeholder bars are `aria-hidden` and the caption says why they are empty, so the
+   * page never claims a number it did not read.
+   */
+  if (!signedIn) {
     return (
-      <main style={{ maxWidth: 480 }}>
-        <h1 className="admin-title">Operator dashboard</h1>
-        <p className="admin-lead">Sign in with the wallet on the operator allowlist. The session lasts seven days on this host.</p>
-        <Link href="/signin" className="admin-button" style={{ display: "inline-block", textDecoration: "none" }}>
-          Connect wallet and sign in
-        </Link>
-      </main>
+      <>
+        <main>
+          <Heading note="sign in to load" />
+          <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
+            {CHART_SLOTS.map((title) => (
+              <section key={title} className="admin-card admin-card-pad">
+                <h2 className="admin-section" style={{ marginTop: 0 }}>{title}</h2>
+                <ul aria-hidden style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+                  {[70, 52, 38, 26].map((width) => (
+                    <li key={width} style={{ height: 12, width: `${width}%`, background: "var(--panel-2)", borderRadius: 3 }} />
+                  ))}
+                </ul>
+                <p className="admin-meta" style={{ marginBottom: 0 }}>Hidden until you sign in.</p>
+              </section>
+            ))}
+          </div>
+        </main>
+        <SignInModal />
+      </>
     );
   }
 
   const stats = await prospectStats();
   return (
     <main>
-      <h1 className="admin-title">
-        Dashboard <span className="admin-title-note">{stats.total} prospects</span>
-      </h1>
-      <p className="admin-lead">
-        The researched targets, by what they hold and how hard it is to reach. <Link href="/prospects">Open the table</Link>.
-      </p>
+      <Heading note={`${stats.total} prospects`} />
       <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-        <BarChart title="By dataset type" data={stats.byCategory} />
-        <BarChart title="By state or jurisdiction" data={stats.byRegion.slice(0, 10)} />
-        <BarChart title="Time to monetise" data={stats.byMonetise} />
-        <BarChart title="Demand proxy (paying agents / 7d)" data={stats.demandBuckets} />
-        <BarChart title="Verdict" data={stats.byVerdict} />
+        <BarChart title={CHART_SLOTS[0]} data={stats.byCategory} />
+        <BarChart title={CHART_SLOTS[1]} data={stats.byRegion.slice(0, 10)} />
+        <BarChart title={CHART_SLOTS[2]} data={stats.byMonetise} />
+        <BarChart title={CHART_SLOTS[3]} data={stats.demandBuckets} />
+        <BarChart title={CHART_SLOTS[4]} data={stats.byVerdict} />
       </div>
     </main>
   );
