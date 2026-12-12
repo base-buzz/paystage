@@ -231,7 +231,7 @@ PayStage is a public good. MIT, no account, no custody, and an evaluator you can
 
 **The loop that maintains it is agentic.** A research agent runs on a schedule, reads what changed in the protocol and the market, and
 writes proposals; a human decides which become backlog rows; build and test agents implement them, and merged work ships through CI.
-Counted from this repository on 2026-11-22: **300 merged pull requests**, **14 published packages**, and **10 MCP tools** — each of those three is derived by a script in CI rather than typed here, which is why they are stated at all.
+Counted on 2026-12-12: **305 merged pull requests**, **16 packages** in this repository, and **10 MCP tools**. The tool and package counts are derived by `scripts/check-count-claims.mjs` in CI, which fails when copy disagrees with the manifest; the merged-PR number is dated because nothing derives it yet (#1035).
 
 A seatbelt has to move at the speed of the road. The x402 spec, the facilitator landscape and the sanctioned-address list all change
 without asking us, so the jobs that keep this useful — re-reading a spec, re-checking a list, noticing a facilitator that started
