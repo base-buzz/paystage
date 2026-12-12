@@ -31,12 +31,19 @@ export const dynamic = "force-dynamic";
 
 function ClosedRowsCell({ loop, property }: { loop: LoopClosedRows; property: PropertyFact }) {
   if (loop.state === "measured") {
+    const count = loop.closed[property.domain];
     return (
       <div data-property-closed={property.domain}>
-        {loop.closed[property.domain] ?? 0}
-        <div className="admin-cell-sub">
-          closed since {loop.since}
-        </div>
+        {typeof count === "number" ? (
+          count
+        ) : (
+          <>
+            <span aria-hidden="true">—</span>
+            <span className="visually-hidden">not measured</span>
+          </>
+        )}
+        {/* The API's basis sentence, verbatim: "a proxy until …" is the column's honesty, not a footnote. */}
+        <div className="admin-cell-sub">{loop.caption}</div>
       </div>
     );
   }

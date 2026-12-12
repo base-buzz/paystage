@@ -11,12 +11,13 @@ import "server-only";
  * `docs/decisions.md`: the schema stays unexposed, so the console reads the host's loop API with a bearer token rather than adding a
  * production-wide schema grant for one read path). One endpoint, per the contract: `GET ${LOOP_API_URL}/telemetry`.
  *
- * **What that endpoint actually returns today** (`bin/loop-api.mjs`, read 2026-12-12): `{ generated_at, hours, sessions, queue }`, where
- * `hours` is the `loop.loop_perf_hourly` roll-up (48 hours of *totals*), `sessions` is `loop.session_live`, and `queue` is
- * `select state, count(*) from loop.items group by 1` — counts, with no titles and no `closed_at`. So a per-property count cannot be
- * attributed from today's payload, and this module says so (`state: "no_item_rows"`) instead of turning a project-wide total into seven
- * invented ones. If the payload ever carries item rows (an `items` array, or rows in `queue`), they are counted here and the page starts
- * showing numbers with no page change.
+ * **What that endpoint returns** (`bin/loop-api.mjs`): `{ generated_at, hours, sessions, queue }`, plus — since 2026-12-12 — a
+ * `properties` array of `{ property, closed_30d, closed_total }` rows and a `properties_basis` sentence. The rows are the loop's own
+ * count, so they are mapped straight onto the table and shown with their basis printed verbatim under the column: the basis says the
+ * count is a proxy until `loop.items` carries a property field (`#992`), and that sentence is the column's honesty, not a footnote.
+ *
+ * Older payloads (no `properties` key) keep the previous behaviour: if item rows are present they are counted, otherwise the page shows
+ * `—` with the caption that says the API reports totals. A missing key is never read as seven zeros.
  *
  * The failure mode is the one the rest of the admin refuses: a missing credential renders `—` and names the missing thing, never `0`.
  */
@@ -100,10 +101,17 @@ const WINDOW_DAYS = 30;
 
 /** What the page needs from the loop API, and nothing more: a number per property, or the reason it has none. */
 export type LoopClosedRows =
-  | { state: "measured"; generatedAt: string; since: string; closed: Readonly<Record<string, number>> }
+  | {
+      state: "measured";
+      generatedAt: string;
+      /** Domain → count. A domain the API did not report is absent, not zero. */
+      closed: Readonly<Record<string, number>>;
+      /** The API's own basis sentence, or the legacy window note, printed verbatim under the column. */
+      caption: string;
+    }
   | { state: "not_configured" }
   | { state: "unreachable" }
-  /** The API answered, but the payload carries no item rows, so a closure cannot be attributed to a property. */
+  /** The API answered, but the payload carries no per-property rows, so a closure cannot be attributed to a property. */
   | { state: "no_item_rows"; generatedAt: string };
 
 /** The documented shape. Every field is `unknown` because it crosses a network boundary and is validated below. */
@@ -113,6 +121,8 @@ interface TelemetryPayload {
   sessions?: unknown;
   queue?: unknown;
   items?: unknown;
+  properties?: unknown;
+  properties_basis?: unknown;
 }
 
 /** One closed item, as far as this page needs it. */
@@ -123,6 +133,27 @@ interface ClosedItem {
 
 function asIsoDate(value: number): string {
   return new Date(value).toISOString().slice(0, 10);
+}
+
+/**
+ * The API's per-property rows, mapped onto the domain keys the page uses.
+ *
+ * `closed_30d` is the loop's own count, so it is used exactly as sent — no arithmetic on it, and no zero invented for a property the
+ * response omitted (the row renders `—` instead). Returns `null` when the key is absent or carries nothing usable, which is the older
+ * API's shape and falls back to the legacy item-row logic below.
+ */
+function closedFromProperties(value: unknown): Record<string, number> | null {
+  if (!Array.isArray(value)) return null;
+  const closed: Record<string, number> = {};
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const row = entry as Record<string, unknown>;
+    const domain = typeof row.property === "string" ? row.property.trim().toLowerCase() : "";
+    const count = row.closed_30d;
+    if (!domain || typeof count !== "number" || !Number.isFinite(count)) continue;
+    closed[domain] = Math.max(0, Math.trunc(count));
+  }
+  return Object.keys(closed).length > 0 ? closed : null;
 }
 
 /**
@@ -198,10 +229,27 @@ export async function readLoopClosedRows(): Promise<LoopClosedRows> {
   const generatedAt = typeof payload.generated_at === "string" ? payload.generated_at : null;
   const asOf = generatedAt ? Date.parse(generatedAt) : Number.NaN;
   if (!Number.isFinite(asOf)) return { state: "unreachable" };
+  const generatedAtIso = new Date(asOf).toISOString();
 
+  /*
+   * The API's own per-property count first. The basis sentence goes through verbatim — it says "a proxy until loop.items carries a
+   * property field", which is the fact the column has to carry.
+   */
+  const properties = closedFromProperties(payload.properties);
+  if (properties) {
+    const basis = typeof payload.properties_basis === "string" ? payload.properties_basis : null;
+    return {
+      state: "measured",
+      generatedAt: generatedAtIso,
+      closed: properties,
+      caption: basis ?? `closed in the last ${WINDOW_DAYS} days`,
+    };
+  }
+
+  // Older payloads: no per-property rows. Keep the previous behaviour rather than reading the missing key as zeros.
   const since = asOf - WINDOW_DAYS * 24 * 60 * 60 * 1_000;
   const items = closedItems(payload, since);
-  if (!items) return { state: "no_item_rows", generatedAt: new Date(asOf).toISOString() };
+  if (!items) return { state: "no_item_rows", generatedAt: generatedAtIso };
 
   const closed: Record<string, number> = {};
   for (const property of PROPERTIES) {
@@ -209,8 +257,8 @@ export async function readLoopClosedRows(): Promise<LoopClosedRows> {
   }
   return {
     state: "measured",
-    generatedAt: new Date(asOf).toISOString(),
-    since: asIsoDate(since),
+    generatedAt: generatedAtIso,
     closed,
+    caption: `closed since ${asIsoDate(since)}`,
   };
 }
