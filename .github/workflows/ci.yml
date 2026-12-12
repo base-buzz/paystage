@@ -77,6 +77,8 @@ jobs:
       # each, every row carries its own state, file and date, and both pages print "measured in ... unverified elsewhere".
       - run: node scripts/gen-hit-rate-provenance.mjs --check
       - run: node scripts/check-hit-rate-provenance.mjs
+      # #948: id-set and value comparison, not bytes — a reformat passes, a dropped id fails with the id named.
+      - run: node --test scripts/check-hit-rate-provenance.test.mjs
       - run: node scripts/check-client-manifests.mjs
       # #955: one canonical install config derived from packages/mcp/package.json, rendered on every surface
       # we control. A version bump, a changed bin or a dropped -p without regenerating fails here.

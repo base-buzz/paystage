@@ -12,8 +12,9 @@
  *
  *   1. **the transcription** — every Wisconsin figure has a verbatim quote containing it, a cited report, a file and a
  *      read date; the population denominator is labelled approximate; the second-state scan is recorded;
- *   2. **the artefact re-derives** — `deriveProvenance` is re-run and compared to the committed bytes, so a typed
- *      percentage is red;
+ *   2. **the artefact re-derives** — `deriveProvenance` is re-run and compared to the committed artefact by **id set
+ *      and value**, never by serialised bytes: a missing or added id is named, a changed figure is still red, and a
+ *      whitespace or key-order change is not;
  *   3. **every row carries its own state, file and date**, a rate carries a non-zero denominator, and no two rows share
  *      an id;
  *   4. **the pages** — the price page reads the module and renders `state`, `file` and `dateRead` beside the value, both
@@ -30,7 +31,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { deriveProvenance, sourceProblems } from "./lib/hit-rate-provenance.mjs";
+import { artefactDriftProblems, deriveProvenance, sourceProblems } from "./lib/hit-rate-provenance.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PATHS = {
@@ -48,10 +49,16 @@ const PATHS = {
 
 const problems = [];
 
-function read(relative) {
-  const full = join(ROOT, relative);
+/** The tests point this at a temp copy to prove a formatting-only edit passes and a dropped id fails. */
+const GENERATED = process.env.PAYSTAGE_HIT_RATE_PROVENANCE
+  ? resolve(process.env.PAYSTAGE_HIT_RATE_PROVENANCE)
+  : join(ROOT, PATHS.generated);
+const GENERATED_LABEL = process.env.PAYSTAGE_HIT_RATE_PROVENANCE ?? PATHS.generated;
+
+function read(source) {
+  const full = source.startsWith("/") ? source : join(ROOT, source);
   if (!existsSync(full)) {
-    console.error(`check-hit-rate-provenance: cannot read ${relative}`);
+    console.error(`check-hit-rate-provenance: cannot read ${source}`);
     process.exit(2);
   }
   return readFileSync(full, "utf8");
@@ -68,7 +75,7 @@ function readJson(relative) {
 
 const source = readJson(PATHS.source);
 const oklahoma = readJson(PATHS.oklahoma);
-const committed = read(PATHS.generated);
+const committed = read(GENERATED);
 const lib = read(PATHS.lib);
 const pricePage = read(PATHS.pricePage);
 const unclaimedPage = read(PATHS.unclaimedPage);
@@ -84,7 +91,13 @@ for (const [id, expected] of [
   else if (!expected.test(report.path ?? "")) problems.push(`${PATHS.source}: ${id} cites ${report.path}, not the expected note`);
 }
 
-/** 2. The committed artefact re-derives, byte for byte, from the transcription and the Oklahoma artefact. */
+/**
+ * 2. The committed artefact re-derives from the transcription and the Oklahoma artefact by **id set and value**.
+ *
+ * The old assertion compared the committed file to `JSON.stringify(derived, null, 2)` byte for byte, so any
+ * formatter run turned it red with "no longer re-derives" and no row named. An id set names the rows that actually
+ * moved, and a per-id value comparison keeps the part the id set cannot see: a figure changed under the same id.
+ */
 let derived;
 try {
   derived = deriveProvenance(source, oklahoma);
@@ -92,52 +105,50 @@ try {
   console.error(`check-hit-rate-provenance: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }
-if (committed !== `${JSON.stringify(derived, null, 2)}\n`) {
-  problems.push(`${PATHS.generated}: no longer re-derives from ${PATHS.source} — run \`node scripts/gen-hit-rate-provenance.mjs\``);
-}
 let published;
 try {
   published = JSON.parse(committed);
 } catch (error) {
-  console.error(`check-hit-rate-provenance: ${PATHS.generated} is not JSON`);
+  console.error(`check-hit-rate-provenance: ${GENERATED_LABEL} is not JSON`);
   process.exit(2);
 }
+for (const problem of artefactDriftProblems(published, derived)) problems.push(`${GENERATED_LABEL}: ${problem}`);
 
 /** 3. Every row carries its own state, file, date and (for a rate) a denominator; no id is repeated. */
 const rows = Array.isArray(published.rows) ? published.rows : [];
-if (rows.length === 0) problems.push(`${PATHS.generated}: no rows — the page would have nothing to render`);
+if (rows.length === 0) problems.push(`${GENERATED_LABEL}: no rows — the page would have nothing to render`);
 const seen = new Set();
 for (const row of rows) {
-  if (seen.has(row.id)) problems.push(`${PATHS.generated}: duplicate row id ${row.id}`);
+  if (seen.has(row.id)) problems.push(`${GENERATED_LABEL}: duplicate row id ${row.id}`);
   seen.add(row.id);
   for (const field of ["state", "file", "dateRead", "figure", "valueDisplay", "basis", "sourceId"]) {
     if (typeof row[field] !== "string" || row[field].trim() === "") {
-      problems.push(`${PATHS.generated}: ${row.id} has no ${field} — a figure without it is a claim, not a measurement`);
+      problems.push(`${GENERATED_LABEL}: ${row.id} has no ${field} — a figure without it is a claim, not a measurement`);
     }
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(row.dateRead ?? "")) problems.push(`${PATHS.generated}: ${row.id}.dateRead is not an ISO date`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(row.dateRead ?? "")) problems.push(`${GENERATED_LABEL}: ${row.id}.dateRead is not an ISO date`);
   if (row.kind === "rate") {
     if (!Number.isInteger(row.numerator) || !Number.isInteger(row.denominator) || row.denominator <= 0) {
-      problems.push(`${PATHS.generated}: ${row.id} is a rate without a positive denominator`);
+      problems.push(`${GENERATED_LABEL}: ${row.id} is a rate without a positive denominator`);
     }
-    if (!/^\d+(?:\.\d+)?%$/.test(row.valueDisplay ?? "")) problems.push(`${PATHS.generated}: ${row.id} is a rate that does not display as a percentage`);
+    if (!/^\d+(?:\.\d+)?%$/.test(row.valueDisplay ?? "")) problems.push(`${GENERATED_LABEL}: ${row.id} is a rate that does not display as a percentage`);
   }
 }
-if (!published.unverifiedElsewhere?.wisconsin) problems.push(`${PATHS.generated}: the Wisconsin 'unverified elsewhere' sentence is missing`);
+if (!published.unverifiedElsewhere?.wisconsin) problems.push(`${GENERATED_LABEL}: the Wisconsin 'unverified elsewhere' sentence is missing`);
 if (published.pilot?.state !== "Wisconsin" || published.pilot?.first !== true) {
-  problems.push(`${PATHS.generated}: the pilot's first state is not Wisconsin`);
+  problems.push(`${GENERATED_LABEL}: the pilot's first state is not Wisconsin`);
 }
 const states = new Set(rows.map((row) => row.state));
 if (!states.has("Wisconsin") || !states.has("Oklahoma")) {
-  problems.push(`${PATHS.generated}: the rows do not carry both measured states — one state's figure cannot stand in for the other`);
+  problems.push(`${GENERATED_LABEL}: the rows do not carry both measured states — one state's figure cannot stand in for the other`);
 }
 /** No row may average the two states: a value equal to a blend of both measurements is the defect, not a figure. */
 const rates = rows.filter((row) => row.kind === "rate");
-if (rates.length < 3) problems.push(`${PATHS.generated}: expected the Wisconsin owner share, the Oklahoma recall and the Oklahoma precision — found ${rates.length} rates`);
+if (rates.length < 3) problems.push(`${GENERATED_LABEL}: expected the Wisconsin owner share, the Oklahoma recall and the Oklahoma precision — found ${rates.length} rates`);
 for (const rate of rates) {
   const recomputed = rate.numerator / rate.denominator;
   if (Math.abs(recomputed - rate.value) > 1e-12) {
-    problems.push(`${PATHS.generated}: ${rate.id} shows ${rate.value} but ${rate.numerator}/${rate.denominator} = ${recomputed}`);
+    problems.push(`${GENERATED_LABEL}: ${rate.id} shows ${rate.value} but ${rate.numerator}/${rate.denominator} = ${recomputed}`);
   }
 }
 
@@ -158,10 +169,10 @@ for (const [path, text] of [
   }
 }
 if (!/^measured in Wisconsin on \d{4}-\d{2}-\d{2}; unverified elsewhere$/.test(published.unverifiedElsewhere?.wisconsin ?? "")) {
-  problems.push(`${PATHS.generated}: the Wisconsin sentence must name the state, its measurement date and 'unverified elsewhere'`);
+  problems.push(`${GENERATED_LABEL}: the Wisconsin sentence must name the state, its measurement date and 'unverified elsewhere'`);
 }
 if (published.unverifiedElsewhere?.oklahoma !== "measured in Oklahoma; unverified elsewhere") {
-  problems.push(`${PATHS.generated}: the verbatim Oklahoma sentence is missing`);
+  problems.push(`${GENERATED_LABEL}: the verbatim Oklahoma sentence is missing`);
 }
 if (!/UNVERIFIED_ELSEWHERE/.test(lib) || !/OKLAHOMA_UNVERIFIED_ELSEWHERE/.test(lib)) {
   problems.push(`${PATHS.lib}: the two 'unverified elsewhere' sentences are not exported`);

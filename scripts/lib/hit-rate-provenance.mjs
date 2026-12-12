@@ -299,3 +299,89 @@ export function deriveProvenance(source, oklahomaGenerated) {
     rows,
   };
 }
+
+/**
+ * Compare a committed artefact with a fresh derivation **by id set and value**, not by serialised bytes.
+ *
+ * The byte comparison this replaces was a formatting trap: a formatter that changed indentation or reordered
+ * object keys turned the guard red with "no longer re-derives", which named neither the row nor the change. The
+ * row ids are the stable identity of this artefact, so they are compared first and named separately:
+ *
+ *   - an id a fresh derivation produces but the artefact does not is **missing** — a measurement vanished;
+ *   - an id the artefact carries but a fresh derivation does not is **added** — a row no source supports.
+ *
+ * Dropping the byte comparison must not drop the value check, because "same id, different figure" is exactly the
+ * drift the generator exists to catch. So the rows are also compared id by id, and every field outside `rows` is
+ * compared as a canonical value. Canonicalisation sorts object keys and id-bearing arrays, so formatting and order
+ * are ignored while a changed value, sentence or citation is still red.
+ */
+const canonical = (value) => {
+  if (Array.isArray(value)) {
+    const items = value.map(canonical);
+    const idBearing = items.every(
+      (item) => item !== null && typeof item === "object" && !Array.isArray(item) && typeof item.id === "string",
+    );
+    return idBearing ? [...items].sort((left, right) => left.id.localeCompare(right.id)) : items;
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]));
+  }
+  return value;
+};
+
+export const canonicalJson = (value) => JSON.stringify(canonical(value));
+
+/** Return human-readable drift problems; empty means the committed artefact matches a fresh derivation. */
+export function artefactDriftProblems(committed, derived) {
+  const problems = [];
+  const rowsOf = (value, label) => {
+    const rows = Array.isArray(value?.rows) ? value.rows : [];
+    if (rows.length === 0) problems.push(`${label} has no rows — the page would have nothing to render`);
+    return rows;
+  };
+
+  const indexRows = (rows, label) => {
+    const byId = new Map();
+    for (const row of rows) {
+      if (typeof row?.id !== "string" || row.id.trim() === "") {
+        problems.push(`${label} has a row without an id`);
+        continue;
+      }
+      if (byId.has(row.id)) problems.push(`${label} repeats row id ${row.id}`);
+      byId.set(row.id, row);
+    }
+    return byId;
+  };
+
+  const committedRows = indexRows(rowsOf(committed, "the committed artefact"), "the committed artefact");
+  const derivedRows = indexRows(rowsOf(derived, "a fresh derivation"), "a fresh derivation");
+
+  const missing = [...derivedRows.keys()].filter((id) => !committedRows.has(id));
+  const added = [...committedRows.keys()].filter((id) => !derivedRows.has(id));
+  if (missing.length > 0) {
+    problems.push(
+      `the committed artefact is missing ${missing.length} id(s) a fresh derivation contains: ${missing.join(", ")} — a dropped id is a measurement that vanished, not a formatting change`,
+    );
+  }
+  if (added.length > 0) {
+    problems.push(
+      `the committed artefact has ${added.length} id(s) a fresh derivation does not produce: ${added.join(", ")} — an added id is a figure no source supports`,
+    );
+  }
+
+  for (const id of [...derivedRows.keys()].sort()) {
+    if (!committedRows.has(id)) continue;
+    if (canonicalJson(committedRows.get(id)) !== canonicalJson(derivedRows.get(id))) {
+      problems.push(`${id}: the committed row differs from a fresh derivation in value — same id, changed figure or provenance`);
+    }
+  }
+
+  // Every field outside `rows` (schema, pilot, sentences, sources) must still match in value; key order is ignored.
+  const { rows: _committedRows, ...committedRest } = committed ?? {};
+  const { rows: _derivedRows, ...derivedRest } = derived ?? {};
+  if (canonicalJson(committedRest) !== canonicalJson(derivedRest)) {
+    problems.push("the artefact differs from a fresh derivation in value outside `rows` — a sentence, citation or schema changed");
+  }
+
+  return problems;
+}

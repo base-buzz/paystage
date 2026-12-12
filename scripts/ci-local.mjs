@@ -438,6 +438,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #813/R148: a payee with several hosts contributes its income once, and a surface that prints a
      per-host figure without the repeat warning is caught. The wording, not the field name, is checked. */
   runFast("test scripts/check-income-per-payee", "node", ["--test", "scripts/check-income-per-payee.test.mjs"], ROOT);
+  /* #948: the provenance guard compares id sets and values, not bytes. A reformatted artefact passes; a dropped id
+     fails and names the id; a changed figure under the same id is still red. Offline. */
+  runFast("test scripts/check-hit-rate-provenance", "node", ["--test", "scripts/check-hit-rate-provenance.test.mjs"], ROOT);
   /* #774: the provider record's arithmetic and refusals — a path on another origin, or a price with no
      endpoint, must stay unresolved rather than become a row the page links. */
   runFast("test scripts/gen-provider-resources", "node", ["--test", "scripts/gen-provider-resources.test.mjs"], ROOT);
