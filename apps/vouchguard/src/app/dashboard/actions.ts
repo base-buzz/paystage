@@ -25,7 +25,10 @@ export async function issuePassAction(formData: FormData): Promise<void> {
   });
 
   if (!result.ok) {
-    redirect(`/dashboard?error=${encodeURIComponent(result.reason)}`);
+    // Carry the machine detail beside the fixed sentence, so the next failure names its own status and code.
+    const params = new URLSearchParams({ error: result.reason });
+    if (result.detail) params.set("detail", result.detail);
+    redirect(`/dashboard?${params.toString()}`);
   }
 
   // The signer is a named stub today (see `buildPkpass`); the row is real either way, and the page says which half is.

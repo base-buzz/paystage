@@ -33,7 +33,7 @@ export const metadata: Metadata = { title: "Passes" };
 export default async function PassesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; issued?: string; card?: string; welcome?: string }>;
+  searchParams: Promise<{ error?: string; detail?: string; issued?: string; card?: string; welcome?: string }>;
 }) {
   const session = await getSession();
   const params = await searchParams;
@@ -210,13 +210,16 @@ async function SignedInPasses({
   params,
 }: {
   session: Session;
-  params: { error?: string; issued?: string; card?: string };
+  params: { error?: string; detail?: string; issued?: string; card?: string };
 }) {
   const result = await listPasses(session);
   const passes = result.ok ? result.passes : [];
   const active = passes.filter((pass) => pass.status === "active").length;
   const revoked = passes.filter((pass) => pass.status === "revoked").length;
   const errorReason = typeof params.error === "string" ? params.error : null;
+  // A redirect parameter is attacker-editable; only a machine line that starts with an HTTP status is shown.
+  const errorDetail =
+    typeof params.detail === "string" && /^\d{3}(?: · [^\n]{1,200})?$/.test(params.detail) ? params.detail : null;
   const issued = typeof params.issued === "string" ? params.issued : null;
   const defaultExpiry = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
@@ -234,9 +237,14 @@ async function SignedInPasses({
       </div>
 
       {errorReason ? (
-        <p role="alert" className="rounded-md border border-red/30 bg-red/5 px-4 py-3 text-sm text-ink">
-          <strong>Nothing was changed.</strong> {messageForPassStoreReason(errorReason)}
-        </p>
+        <div role="alert" className="rounded-md border border-red/30 bg-red/5 px-4 py-3 text-sm text-ink">
+          <p>
+            <strong>Nothing was changed.</strong> {messageForPassStoreReason(errorReason)}
+          </p>
+          {errorDetail ? (
+            <p className="mt-1 break-words font-mono text-[11px] text-muted">Upstream: {errorDetail}</p>
+          ) : null}
+        </div>
       ) : null}
       {issued ? (
         <div
@@ -345,9 +353,14 @@ async function SignedInPasses({
         </CardHeader>
         <CardContent className="px-0 pb-0">
           {!result.ok ? (
-            <p className="mx-6 my-4 rounded-md border border-red/30 bg-red/5 px-3 py-2 text-sm text-ink">
-              <strong>Could not read.</strong> {result.message}
-            </p>
+            <div className="mx-6 my-4 rounded-md border border-red/30 bg-red/5 px-3 py-2 text-sm text-ink">
+              <p>
+                <strong>Could not read.</strong> {result.message}
+              </p>
+              {result.detail ? (
+                <p className="mt-1 break-words font-mono text-[11px] text-muted">Upstream: {result.detail}</p>
+              ) : null}
+            </div>
           ) : passes.length === 0 ? (
             <div className="mx-6 my-8 rounded-lg border border-dashed border-ink/15 px-5 py-8 text-center">
               <WalletCards aria-hidden="true" className="mx-auto h-6 w-6 text-muted" />
