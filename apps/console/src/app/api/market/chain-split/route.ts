@@ -10,6 +10,7 @@ import {
   SELLER_COUNT_POPULATION,
   type ChainSplitWeek,
 } from "@/lib/market-chain-split";
+import { assertSellerDisclosure, sellerCountDisclosure } from "@/lib/payee-map";
 
 /**
  * The committed weekly per-chain split (#691), served as JSON.
@@ -27,6 +28,12 @@ import {
  *
  * #964: the body also carries `provenance` — the artefact path, the sha256 prefix of its committed bytes and
  * the date its own `generatedAt` names. Additive: the series fields are untouched.
+ *
+ * #976: the body also carries `sellerCount` — the market's **distinct-payee** seller count, with the population
+ * it is over, its capture date and the exclusion rules it applies. It is deliberately not the same figure as
+ * `split.sellersTotal`, which is the weekly split's host-listing count and carries its own label; both counts
+ * are named so neither can be read as the other. The block comes from `payee-map.ts`, the same module the page
+ * copy renders, so the JSON cannot describe a different population or a different exclusion list.
  */
 export const dynamic = "force-static";
 
@@ -44,10 +51,24 @@ function labelWeek(week: ChainSplitWeek): ChainSplitWeek & { split: LabelledSpli
 }
 
 export async function GET() {
+  const sellerCount = sellerCountDisclosure();
+  try {
+    assertSellerDisclosure(sellerCount);
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error: "the published seller count is incomplete",
+        detail: error instanceof Error ? error.message : String(error),
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   const body = {
     ...CHAIN_SPLIT,
     weeks: CHAIN_SPLIT.weeks.map(labelWeek),
     latest: CHAIN_SPLIT.latest === null ? null : labelWeek(CHAIN_SPLIT.latest),
+    sellerCount,
     provenance: endpointProvenance("/api/market/chain-split"),
   };
   return NextResponse.json(body, {

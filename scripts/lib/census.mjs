@@ -127,6 +127,15 @@ export function deriveSupplyCensus(snapshot) {
   let solanaAccepts = 0;
   let bareLabelAccepts = 0;
   let flagged = 0;
+  /**
+   * #976: the two other payee strings the seller count refuses, counted rather than assumed. A row with no
+   * `payee` and a row publishing only the zero address are both in the capture and neither is a seller; the
+   * exclusions beside the seller count carry their counts so a reader can see the rule was applied, not
+   * believed. Both are zero in the 2026-12-05 capture — "we measured zero" is printed, not omitted.
+   */
+  const ZERO_ADDRESS = /^0x0{40}$/;
+  let blankPayeeRows = 0;
+  let zeroAddressRows = 0;
 
   /**
    * Request method (#466). The supply rows are discovery entries, and the 2026-11-24 fixture records no verb at all —
@@ -167,6 +176,8 @@ export function deriveSupplyCensus(snapshot) {
     const rawPayee = String(row?.payee ?? "").trim();
     if (rawPayee) payeeStrings.add(rawPayee);
     const payee = rawPayee.toLowerCase();
+    if (!payee) blankPayeeRows += 1;
+    else if (ZERO_ADDRESS.test(payee)) zeroAddressRows += 1;
     if (payee) {
       const entry = payees.get(payee) ?? { accepts: 0, resources: new Set(), hosts: new Set() };
       entry.accepts += 1;
@@ -277,6 +288,9 @@ export function deriveSupplyCensus(snapshot) {
       distinctPayees: payees.size,
       distinctPayeeStrings: payeeStrings.size,
       caseOnlyDuplicates: payeeStrings.size - payees.size,
+      /** #976: raw rows the seller count refuses, so the page can print the exclusion and its basis. */
+      blankPayeeRows,
+      zeroAddressRows,
       sampleItems: rows.length,
       distinctHosts: hosts.size,
       topByHosts,
