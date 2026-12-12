@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createApp } from "../src/app.js";
+import { MISSING_API_HELP } from "../src/routes/intel402.js";
 import { SNAPSHOT } from "../src/intel402-catalogue.js";
 
 /**
@@ -178,6 +179,36 @@ describe("intel402 paid body", () => {
     const res = await app.request(path, { method: "POST", headers: { "payment-signature": header } });
     expect(res.status).toBe(404);
     expect(client.settle).not.toHaveBeenCalled();
+  });
+
+  /**
+   * **A refusal names the page that explains it (#1018).** "Not in the snapshot" is true and
+   * unhelpful on its own; the caller needs the dated list that says which four paths were
+   * probed and whether the row was a gate. Both `not_in_snapshot` shapes carry the same help URL.
+   */
+  it("carries the missing-API help URL on every not_in_snapshot refusal", async () => {
+    const client = mockFacilitatorClient(true);
+    const app = createApp(baseEnv, { facilitatorClient: client });
+
+    const sellerPath = "/v1/intel402/seller?host=not-in-the-snapshot.example";
+    const header = await signedHeaderFor(app, sellerPath);
+    const seller = await app.request(sellerPath, { method: "POST", headers: { "payment-signature": header } });
+    expect(seller.status).toBe(404);
+    const sellerBody = (await seller.json()) as { error: string; help?: string };
+    expect(sellerBody.error).toBe("not_in_snapshot");
+    expect(sellerBody.help).toBe(MISSING_API_HELP);
+    expect(MISSING_API_HELP).toBe("https://intel402.xyz/missing-api");
+
+    const row = SNAPSHOT.rows[0];
+    if (!row) throw new Error("the directory snapshot has no rows");
+    const quotePath =
+      `/v1/intel402/cost?host=${encodeURIComponent(row.host)}` +
+      `&resource=${encodeURIComponent("/__not-a-snapshot-resource__")}`;
+    const quote = await app.request(quotePath);
+    expect(quote.status).toBe(404);
+    const quoteBody = (await quote.json()) as { error: string; help?: string; field: string };
+    expect(quoteBody.error).toBe("not_in_snapshot");
+    expect(quoteBody.help).toBe(MISSING_API_HELP);
   });
 });
 

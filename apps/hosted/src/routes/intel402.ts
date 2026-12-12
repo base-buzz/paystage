@@ -40,6 +40,13 @@ export const INTEL402_PRICES = {
   cost: "10000",
 } as const;
 
+/**
+ * The public list behind a `not_in_snapshot` refusal (#1018): the 106-row missing-API list,
+ * rendered with the four paths probed and the date each row was read. A refusal that only says
+ * "not in the snapshot" leaves the caller nowhere to go; this is where it goes.
+ */
+export const MISSING_API_HELP = "https://intel402.xyz/missing-api";
+
 const MAX_CALLS = 1_000_000;
 
 interface Intel402Options {
@@ -58,6 +65,7 @@ function unknownProblem(field: string, detail: string) {
     detail,
     field,
     is_retriable: false,
+    help: MISSING_API_HELP,
     snapshot: { verified_on: SNAPSHOT.verifiedOn, generated_at: SNAPSHOT.generatedAt },
   };
 }
@@ -506,6 +514,7 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
           field: methods.length > 0 && method ? "method" : "resource",
           ...(methods.length > 0 ? { available_methods: methods } : {}),
           is_retriable: false,
+          help: MISSING_API_HELP,
           snapshot: { verified_on: SNAPSHOT.verifiedOn, generated_at: SNAPSHOT.generatedAt },
         },
         404,

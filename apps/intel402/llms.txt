@@ -21,6 +21,7 @@ Pay with USDC on Base only (eip155:8453) via x402. No account, no API key. Price
 - https://intel402.xyz/pricing          The three prices and what calls cost at volume.
 - https://intel402.xyz/quickstart       How an agent or a person calls it, with the current status.
 - https://intel402.xyz/method           How a settlement is attributed, the populations, and what the numbers do not mean.
+- https://intel402.xyz/missing-api     All 106 public-data candidates, the four API paths probed, the date read, and whether an API was found.
 - https://intel402.xyz/status           Current availability: routes live at api.paystage.xyz/v1/intel402.
 - https://intel402.xyz/terms            Short, plain terms.
 - https://intel402.xyz/privacy          Short, plain privacy page.
