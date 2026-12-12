@@ -53,6 +53,10 @@ jobs:
       # required pages, every internal link, the three prices, the not-yet-live sentence on every
       # priced page, and sitemap/robots/llms/security.txt agreement. No network.
       - run: node scripts/check-intel402-site.mjs
+      # #1049: apps/intel402/missing-api.html is rendered from the missing-API report. The report is on the
+      # ops volume, so the generator's --check skips on a runner; the drift fixture runs everywhere and proves
+      # a changed row turns the check red rather than leaving the page to lag.
+      - run: node --test scripts/gen-missing-api-page.test.mjs
       - run: node scripts/check-provenance-wording.mjs
       # #730: R81 traced ax1's top payers as pre-funded single-purpose wallets, so a payer count is a wallet count.
       # A published market claim may not call it buyers, agents, users or customers; exceptions are exact phrases
