@@ -1,4 +1,5 @@
 import { BarChart } from "@/components/admin/BarChart";
+import { LoopPerformance } from "@/components/admin/LoopPerformance";
 import { SignInModal } from "@/components/admin/SignInModal";
 import { AreaLine } from "@/components/charts/AreaLine";
 import {
@@ -14,8 +15,9 @@ import { prospectStats } from "@/lib/prospects-query";
  * The `now` tab: the operator's first ninety seconds (operator, 2026-12-12).
  *
  * The page opens with the question that decides the day — **is anything on fire** — then the four numbers
- * from plan §3, then the researched-target charts that were already here. The five BarCharts stay; the
- * overview sits above them rather than replacing a chart that still works.
+ * from plan §3, then the loop's four hourly series (#994) read through the same host module the
+ * `/api/admin/loop-telemetry` proxy uses. The five BarCharts stay; the overview sits above them rather than
+ * replacing a chart that still works.
  *
  * This is the only tab that queries. The shell renders it only when `?tab=now` (the default) is active, so
  * the other five tabs cost no aggregate read — the freshness rule holds by construction, not by caching.
@@ -230,6 +232,8 @@ export async function NowTab({ window }: { window: OverviewWindow }) {
           <KpiCard key={kpi.key} kpi={kpi} window={overview.window} />
         ))}
       </div>
+
+      <LoopPerformance />
 
       <h2 className="admin-section">
         Researched targets <span className="admin-title-note">{stats.total} prospects</span>
