@@ -550,6 +550,49 @@ html[data-admin] .lp-wide {
   color: var(--muted);
 }
 
+/* Figures in a reading table: right-aligned and tabular so bytes and revision counts line up down the column. */
+.admin-table .admin-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/*
+ * A whole-row link without client JS, the same target the prospects table gives: the title's anchor stretches over the row via
+ * `::after`, so a click anywhere in the row opens the document. `position: relative` on the row is what anchors the overlay.
+ */
+.admin-row {
+  position: relative;
+  cursor: pointer;
+}
+
+.admin-row-hit {
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-row-hit:hover {
+  text-decoration: underline;
+}
+
+.admin-row-hit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* The stored document text, verbatim: preformatted, wrapped, not re-rendered. */
+.admin-doc-body {
+  margin: 0;
+  padding: var(--admin-gap-4);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: var(--admin-fs-table);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
 /* ── focus: visible on every interactive thing, once ────────────────────────────────────────────── */
 html[data-admin] a:focus-visible,
 html[data-admin] button:focus-visible,
