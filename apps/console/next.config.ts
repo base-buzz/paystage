@@ -170,6 +170,9 @@ const nextConfig: NextConfig = {
         intelRewrite("/terms", `${INTEL_PREFIX}/terms.html`),
         intelRewrite("/privacy", `${INTEL_PREFIX}/privacy.html`),
         intelRewrite("/status", `${INTEL_PREFIX}/status.html`),
+        /* #1049: the missing-API page is generated into apps/intel402 and synced here; without a clean-URL
+           rewrite the console serves it only at /intel402-static/missing-api.html. */
+        intelRewrite("/missing-api", `${INTEL_PREFIX}/missing-api.html`),
         /**
          * No catch-all `/:path*.html` here. It also matched the destination of the lines above, so `/cost` became
          * `/intel402-static/cost.html` and then `/intel402-static/intel402-static/cost.html` — every clean intel402 URL
