@@ -15,6 +15,7 @@ const ITEMS = [
   { href: "/dashboard", label: "Dashboard", hint: "the charts, at the root" },
   { href: "/properties", label: "Properties", hint: "seven domains, one sentence each" },
   { href: "/documents", label: "Documents", hint: "the strategy documents, readable" },
+  { href: "/plan", label: "Plan", hint: "the master plan, and its drift check" },
   { href: "/prospects", label: "Prospects", hint: "targets, no API" },
   { href: "/sellers", label: "Sellers", hint: "the market, measured demand" },
   { href: "/costs", label: "Costs", hint: "usage against free tiers" },
