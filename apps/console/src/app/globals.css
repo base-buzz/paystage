@@ -943,6 +943,22 @@ html[data-admin] .lp-wide {
   color: var(--text);
 }
 
+.admin-table th .admin-sort {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.admin-table th .admin-sort:hover,
+.admin-table th .admin-sort[aria-pressed="true"] {
+  color: var(--text);
+}
+
 .admin-table td {
   padding: var(--admin-cell-y) var(--admin-cell-x);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);

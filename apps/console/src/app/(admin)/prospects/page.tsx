@@ -122,8 +122,8 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
         dollar sign. An empty column that says why is worth more than a full column that ties.
       */}
       <p className="admin-meta">
-        Potential revenue is not estimated yet: it needs a buyer count per prospect, which arrives with the demand log (#696). Nothing here
-        guesses one.
+        Potential revenue is not estimated: no buyer count exists to multiply. The requests column is unserved demand — requests, not callers — and
+        the chase rule on each host is printed rather than guessed.
       </p>
       <ProspectsTable
         initialQuery={stringParam(params.q)}
