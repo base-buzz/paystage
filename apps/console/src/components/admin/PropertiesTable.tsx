@@ -27,7 +27,7 @@ export function FactCell<T>({ fact, name }: { fact: PropertyFactValue<T>; name: 
   }
   return (
     <div data-property-fact={name}>
-      {name === "revenue" ? (fact.value ? "yes" : "no") : String(fact.value)}
+      {name === "revenue flag" ? (fact.value ? "yes" : "no") : String(fact.value)}
       <div className="admin-cell-sub">
         <code>{fact.source}</code>
       </div>
@@ -86,7 +86,7 @@ export function PropertiesTable({
             <th scope="col">State</th>
             <th scope="col">Success sentence</th>
             <th scope="col">First date</th>
-            <th scope="col">Revenue</th>
+            <th scope="col">Revenue flag</th>
             <th scope="col">Rows closed (30d)</th>
             <th scope="col">Cost</th>
           </tr>
@@ -111,7 +111,7 @@ export function PropertiesTable({
                 <FactCell fact={property.firstDate} name="first date" />
               </td>
               <td>
-                <FactCell fact={property.revenue} name="revenue" />
+                <FactCell fact={property.revenue} name="revenue flag" />
               </td>
               <td>
                 <ClosedRowsCell loop={loop} domain={property.domain} />

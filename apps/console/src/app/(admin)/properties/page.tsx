@@ -39,7 +39,7 @@ export default async function PropertiesPage() {
         One row per property, with the sentence that would make it a success — the objective itself, not a summary of it.
       </p>
       <p className="admin-meta" data-property-artefact="properties.generated.json">
-        State, sentence, first date and revenue come from the generated artefact, emitted from {generatedFrom.records} by{" "}
+        State, sentence, first date and the revenue flag come from the generated artefact, emitted from {generatedFrom.records} by{" "}
         <code>apps/console/scripts/emit-properties.mjs</code> and read {readOn ?? "undated"}. Each cell names the file and field it
         came from. {missing} fact{missing === 1 ? "" : "s"} {missing === 1 ? "is" : "are"} missing in the record and say so in the
         table; nothing is typed into this page.
