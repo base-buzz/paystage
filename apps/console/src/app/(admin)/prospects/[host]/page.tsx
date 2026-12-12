@@ -3,15 +3,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import "../../../landing.css";
-import { prospectByHost } from "@/lib/prospects-query";
+import {
+  CHASE_RULE,
+  CHASE_WINDOW_DAYS,
+  chaseConditionLabel,
+  describeRequestCount,
+  formatUtcTimestamp,
+  hostDemandView,
+  prospectByHost,
+  readUnservedDemand,
+} from "@/lib/prospects-query";
 
 /**
  * One prospect, at its own URL.
  *
  * The row click and the keyboard path both land here (the standard: a detail view must be addressable). What a row carries is thin by nature —
- * a host, a category, a proxy demand — so the detail page shows the two things a row cannot: **the detection evidence** (what the scan saw:
- * form, bulk hint, API probe, when) and **the verdict**, where the research read the source. "Unreviewed" says so in words, because the
- * difference between scanned and read is the difference between a candidate and a judgement.
+ * a host, a category, a proxy demand — so the detail page adds **the demand log** (unserved requests with the chase rule applied), **the detection
+ * evidence** (what the scan saw: form, bulk hint, API probe, when) and **the verdict**, where the research read the source. "Unreviewed" says so in
+ * words, because the difference between scanned and read is the difference between a candidate and a judgement.
  */
 export const dynamic = "force-dynamic";
 
@@ -44,6 +53,8 @@ export default async function ProspectDetailPage({ params }: { params: Promise<{
   const target = await prospectByHost(decodeURIComponent(host));
   if (!target) notFound();
   const evidence = detectionRows(target.detection);
+  const demand = await readUnservedDemand();
+  const hostDemand = hostDemandView(demand, target.host);
 
   return (
     <main className="lp-wide">
@@ -68,9 +79,33 @@ export default async function ProspectDetailPage({ params }: { params: Promise<{
           </dd>
           <dt>Upper bound / 7d</dt>
           <dd>{target.upper_bound_usd_7d != null ? `$${target.upper_bound_usd_7d}` : "—"}</dd>
+          <dt>Unserved requests (14d)</dt>
+          <dd>
+            {demand.ok && hostDemand.requests !== null && hostDemand.chase_condition !== null
+              ? describeRequestCount(hostDemand.requests, hostDemand.chase_condition)
+              : "unread — not 0"}
+          </dd>
+          <dt>Last request (UTC)</dt>
+          <dd>{demand.ok ? formatUtcTimestamp(hostDemand.last_seen) : "unknown — the log could not be read"}</dd>
+          <dt>Chase rule</dt>
+          <dd>
+            <code>{CHASE_RULE}</code>
+          </dd>
+          <dt>Host meets</dt>
+          <dd>
+            {demand.ok && hostDemand.chase_condition !== null
+              ? chaseConditionLabel(hostDemand.chase_condition)
+              : "unknown — the unserved-request log could not be read"}
+          </dd>
         </dl>
         <p className="admin-meta" style={{ marginTop: "var(--admin-gap-2)" }}>
-          The demand column is a proxy until #696 fills <code>events.demand_host</code>.
+          <strong>Requests, not callers.</strong> A refused request has no payer, so this population is requests naming the host, not people or
+          wallets. Calls labelled <code>our-probe</code>, <code>dev-loadgen</code> or <code>operator-agent</code> are excluded. Counting is over the
+          last {CHASE_WINDOW_DAYS} days, in UTC.
+        </p>
+        <p className="admin-meta" style={{ marginTop: "var(--admin-gap-2)" }}>
+          The paying-agents figure above is a domain-level proxy; the unserved requests below it are rows from the events log, written when a known
+          caller asked about a host the snapshot does not carry.
         </p>
       </section>
 

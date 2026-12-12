@@ -31,9 +31,31 @@ interface Row {
   http_status: number | null;
   evidence_date: string | null;
   canonical_publisher: boolean | null;
+  /** Joined from `events where decision = 'unserved'`; null means the log could not be read — never a zero. */
+  requests: number | null;
+  last_seen: string | null;
+  chase_condition: "fewer_than_two_requests" | "single_utc_day" | "chased" | null;
 }
 
 const PAGE = 100;
+const SORTS = [
+  { value: "rank", label: "rank" },
+  { value: "requests", label: "unserved requests" },
+  { value: "payers", label: "domain payers / 7d" },
+  { value: "value", label: "value" },
+  { value: "name", label: "name" },
+  { value: "ease", label: "ease" },
+] as const;
+type Sort = (typeof SORTS)[number]["value"];
+
+/** The header already says UTC; the cell keeps the full date and time so two days never look like one. */
+function utcTimestamp(iso: string | null): string {
+  if (!iso) return "—";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return iso;
+  const text = new Date(ms).toISOString();
+  return `${text.slice(0, 10)} ${text.slice(11, 16)}`;
+}
 
 export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string }) {
   const router = useRouter();
@@ -42,10 +64,12 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
   const [verdicts, setVerdicts] = useState<string[]>([]);
   const [eases, setEases] = useState<string[]>([]);
   const [minPayers, setMinPayers] = useState(0);
+  const [sort, setSort] = useState<Sort>("rank");
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [configured, setConfigured] = useState(true);
+  const [demandConfigured, setDemandConfigured] = useState(true);
   const pageRef = useRef(1);
   const sentinel = useRef<HTMLDivElement | null>(null);
   const busy = useRef(false);
@@ -63,9 +87,10 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
       for (const v of verdicts) sp.append("verdict", v);
       for (const e of eases) sp.append("ease", e);
       if (minPayers > 0) sp.set("minPayers", String(minPayers));
+      if (sort !== "rank") sp.set("sort", sort);
       return sp;
     },
-    [q, categories, verdicts, eases, minPayers],
+    [q, categories, verdicts, eases, minPayers, sort],
   );
 
   const load = useCallback(
@@ -75,8 +100,9 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
       setLoading(true);
       try {
         const res = await fetch(`/api/prospects?${query(page).toString()}`, { credentials: "include" });
-        const data = (await res.json()) as { rows: Row[]; total: number; configured: boolean };
+        const data = (await res.json()) as { rows: Row[]; total: number; configured: boolean; demandConfigured?: boolean };
         setConfigured(data.configured);
+        setDemandConfigured(data.demandConfigured !== false);
         setTotal(data.total);
         setRows((prev) => (append ? [...prev, ...data.rows] : data.rows));
         pageRef.current = page;
@@ -105,7 +131,7 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
     router.replace(qs ? `/prospects?${qs}` : "/prospects", { scroll: false });
     void load(1, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, categories, verdicts, eases, minPayers]);
+  }, [q, categories, verdicts, eases, minPayers, sort]);
 
   // Infinite scroll: one observer, one sentinel, and it stops when the total is reached.
   useEffect(() => {
@@ -178,15 +204,37 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
             <option value="100">≥ 100 / 7d</option>
           </select>
         </label>
+        <label className="admin-meta" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          sort
+          <select
+            className="admin-input"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+            aria-label="Sort prospects"
+          >
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </form>
 
       <p className="admin-meta">
         Showing <strong>{rows.length}</strong> of <strong>{total}</strong> · read 2026-12-12
         {categories.length > 0 && ` · ${categories.length} dataset filter${categories.length === 1 ? "" : "s"}`}
+        {sort === "requests" && " · sorted by unserved requests, last 14 days"}
         {loading && " · loading…"}
       </p>
 
       {!configured && <p className="admin-card admin-card-pad">The database is not configured here, so the table cannot be read.</p>}
+      {configured && !demandConfigured && (
+        <p className="admin-card admin-card-pad">
+          The unserved-request log could not be read here, so the request counts show <strong>—</strong> rather than 0. An unreadable log is not an
+          empty one.
+        </p>
+      )}
 
       {rows.length > 0 && (
         <div className="admin-card" style={{ overflowX: "auto" }}>
@@ -200,6 +248,18 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
                 <th scope="col">Time to monetise</th>
                 <th scope="col">Ease</th>
                 <th scope="col">Demand (proxy)</th>
+                <th scope="col">
+                  <button
+                    type="button"
+                    className="admin-sort"
+                    onClick={() => setSort(sort === "requests" ? "rank" : "requests")}
+                    aria-pressed={sort === "requests"}
+                    title="Unserved requests in the last 14 days, excluding our probes, loadgen and operator-agent"
+                  >
+                    Requests, not callers {sort === "requests" ? "↓" : "↕"}
+                  </button>
+                </th>
+                <th scope="col">Last seen (UTC)</th>
                 <th scope="col">Verdict</th>
               </tr>
             </thead>
@@ -237,6 +297,12 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
                     {r.domain_payers_7d ?? "—"}
                     {r.hits_are_proxy && <div className="admin-cell-sub">domain proxy</div>}
                   </td>
+                  <td>
+                    {r.requests == null ? "—" : r.requests}
+                    {r.chase_condition === "chased" && <div className="admin-cell-sub">chase threshold met</div>}
+                    {r.chase_condition === "single_utc_day" && <div className="admin-cell-sub">one UTC day</div>}
+                  </td>
+                  <td>{r.last_seen == null ? "—" : utcTimestamp(r.last_seen)}</td>
                   <td>{r.verdict ? <span className="badge">{r.verdict}</span> : <span className="admin-meta">unreviewed</span>}</td>
                 </tr>
               ))}
