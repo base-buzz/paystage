@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NextRequest } from "next/server";
@@ -261,8 +261,15 @@ describe("the middleware refuses before the page or data route renders", () => {
 });
 
 describe("the only configuration is a name", () => {
-  it("names the session variables without carrying an address or a secret", () => {
-    const plan = readFileSync(join(HERE, "..", "..", "..", "docs", "plan", "dev-surface-gate.md"), "utf8");
+  // The gate doc lives in the ops tree, not in this repo: commit 7ee4d890 took `docs/plan/` out
+  // of the public tree, so a clean checkout of this repo never has it. The half of this test that
+  // matters here — no operator address and no literal secret in the gate's source — runs either
+  // way; the plan-document half runs only where the document exists, and says so when it does not.
+  const GATE_DOC = join(HERE, "..", "..", "..", "docs", "plan", "dev-surface-gate.md");
+  const hasGateDoc = existsSync(GATE_DOC);
+
+  it.skipIf(!hasGateDoc)("names the session variables without carrying an address or a secret", () => {
+    const plan = readFileSync(GATE_DOC, "utf8");
     expect(plan).toContain("SIFT_OPERATOR_ADDRESSES");
     expect(plan).toContain("PAYSTAGE_SIWE_SESSION");
 
@@ -274,5 +281,21 @@ describe("the only configuration is a name", () => {
       expect(source, file).not.toMatch(/SIWE_SESSION_SECRET\s*=\s*["'][^"']+["']/);
       expect(source, file).not.toMatch(/SIFT_OPERATOR_ADDRESSES\s*=\s*["'][^"']+["']/);
     }
+  });
+
+  it("carries no operator address and no literal secret in the gate's source", () => {
+    for (const file of ["middleware.ts", "lib/dev-surface.ts", "lib/sift-auth.ts"]) {
+      const source = readFileSync(join(HERE, "..", "src", file), "utf8");
+      expect(source, file).not.toMatch(/0x[0-9a-fA-F]{40}/);
+      expect(source, file).not.toMatch(/SIWE_SESSION_SECRET\s*=\s*["'][^"']+["']/);
+      expect(source, file).not.toMatch(/SIFT_OPERATOR_ADDRESSES\s*=\s*["'][^"']+["']/);
+    }
+  });
+
+  it("reports why the gate-document assertions did not run, on a checkout without the ops doc", () => {
+    if (hasGateDoc) return; // the document half ran above
+    expect(existsSync(GATE_DOC)).toBe(false);
+    // A named skip, not a silent pass: the assertion below is what a reader sees in CI output.
+    console.info("dev-surface: docs/plan/dev-surface-gate.md is not in this repo (it lives in the ops tree) — plan-document assertions skipped by name, source assertions ran");
   });
 });
