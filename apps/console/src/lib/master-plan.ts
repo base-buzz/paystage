@@ -136,7 +136,7 @@ export interface PropertyDrift {
   agrees: boolean;
   /** Rows in the plan's table (this module's constant). */
   planCount: number;
-  /** Rows the `/properties` page renders (its typed facts). */
+  /** Rows the `/properties` page renders (from its generated artefact). */
   consoleCount: number;
   /** The banner line: a red sentence naming both numbers when they disagree, a plain sentence when they agree. */
   line: string;
