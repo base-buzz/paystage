@@ -271,25 +271,38 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
 }
 
 /**
- * Write the free path's demand row the way the paid `/seller` handler does (#662, #921).
+ * Write the free path's demand row the way the paid `/seller` handler does (#662, #921, #1010).
  *
  * **Same derivation, not a second one:** the host is normalised with `normaliseHost` and resolved with `findSeller`, exactly the two calls the paid
- * handler makes, so the row carries the snapshot's spelling of the host rather than whatever the caller typed. Only a 2xx answer is recorded — a cap
- * refusal is a 429 and never reaches this function, and a missing/invalid/unknown host answers 400/404, which is a failed lookup rather than demand.
+ * handler makes, so the row carries the snapshot's spelling of the host rather than whatever the caller typed.
+ *
+ * **A well-formed host that is absent from the snapshot is recorded as `unserved` (#1010).** That request is the only demand signal that needs no
+ * inference: somebody asked about a host we cannot answer, and before this row existed the refusal path returned a 404 and wrote nothing, so the
+ * one lead worth following was the one the log threw away. It is still the same cap (the middleware consumed the call before the handler ran) and
+ * the same request: the response stays a 404, a miss is not a sale.
+ *
+ * A missing or malformed `host` answers 400 and names no demand; a cap refusal is a 429 that never reaches this function; and a request labelled
+ * `our-probe` is our own uptime/canary probe, not a buyer asking — recording it would manufacture demand out of our own measurement.
  *
  * The free middleware also wraps `/v1/intel402/category` and `/v1/intel402/cost`. Category targets no host, and cost is a GET price quote with no paid
  * logging counterpart, so neither writes a demand row here; `/seller` is the route whose paid twin sets `demand_host`.
  */
 function recordFreePreviewDemand(c: Context, network: string): void {
   if (c.req.path !== "/v1/intel402/seller") return;
-  const status = c.res.status;
-  if (status < 200 || status >= 300) return;
 
   const raw = c.req.query("host");
   if (!raw) return;
   const normalised = normaliseHost(raw);
-  const seller = normalised ? findSeller(normalised) : null;
-  if (!seller) return;
+  if (!normalised) return;
+  const seller = findSeller(normalised);
+
+  const status = c.res.status;
+  const answered = status >= 200 && status < 300 && seller !== null;
+  const unserved = status === 404 && seller === null;
+  if (!answered && !unserved) return;
+
+  const source = sourceFromHeaders({ header: (n: string) => c.req.header(n) });
+  if (unserved && source === "our-probe") return;
 
   /** `c.env` is undefined in unit tests that call the app directly; an absent binding must skip telemetry, not throw a 500. */
   const env = (c.env ?? {}) as { SUPABASE_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string };
@@ -306,12 +319,12 @@ function recordFreePreviewDemand(c: Context, network: string): void {
       { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY },
       {
         tool: "intel402.seller",
-        decision: "answered",
+        decision: answered ? "answered" : "unserved",
         network,
-        source: sourceFromHeaders({ header: (n: string) => c.req.header(n) }),
+        source,
         reason_codes: [],
         channel: null,
-        demand_host: seller.host,
+        demand_host: seller ? seller.host : normalised,
       },
       waitUntil,
     );
