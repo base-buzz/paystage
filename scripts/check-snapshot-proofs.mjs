@@ -46,8 +46,17 @@ const UNREPRODUCIBLE = ["listings.generated.json"];
 /**
  * Source files that are not snapshots: `listings.source.json` is a provenance sidecar, and
  * `market-observatory.source.json` is the series the generated artefact is proved against.
+ *
+ * `settlement-cost.source.json` is the same shape rather than a capture: one dated quote of a
+ * provider's line, with `sourceUrl` and `readOn`, and no list for `sourceTotal`/`fetched` to count.
+ * Its own test re-reads the quote against the constant, so classifying it here does not leave it
+ * unchecked — it keeps the list-capture proof contract to files that actually captured a list.
  */
-const NOT_SNAPSHOTS = new Set(["listings.source.json", "market-observatory.source.json"]);
+const NOT_SNAPSHOTS = new Set([
+  "listings.source.json",
+  "market-observatory.source.json",
+  "settlement-cost.source.json",
+]);
 
 const failures = [];
 const fail = (message) => failures.push(message);
