@@ -1,7 +1,7 @@
 # #686 — breadth before depth: 50 unclaimed portals × 50 state registries
 
 Read date **2026-12-03**. Plan: [`docs/plan/breadth-probe.md`](../plan/breadth-probe.md).
-Data: `data/breadth-probe/populations.json`. State: [`docs/state/breadth-probe.json`](../state/breadth-probe.json).
+Data: `data/breadth-probe/populations.json`. State: `docs/state/breadth-probe.json` — **moved to `loop.documents` on 2026-12-12** (MOAT.md §2), so it is not in this tree and has no link here.
 Probe: `scripts/breadth-probe.mjs`. Guard: `scripts/check-breadth-probe.mjs`.
 
 The earlier scans found the categories split **by state rather than by value** — Texas answers, California

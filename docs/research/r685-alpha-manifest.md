@@ -1,6 +1,7 @@
 # #685 — the alpha manifest: 150 public data sources
 
-Read date **2026-12-03**. Manifest: [`docs/state/alpha-manifest.json`](../state/alpha-manifest.json).
+Read date **2026-12-03**. Manifest: `docs/state/alpha-manifest.json` — **moved to `loop.documents` on 2026-12-12** (MOAT.md §2: a curated target set is
+strategy, not product), so it has no link here and it is not in this tree.
 Scanner: `bin/alpha-manifest.mjs`. Guard: `scripts/check-alpha-manifest.mjs`.
 Plan: [`docs/plan/alpha-manifest.md`](../plan/alpha-manifest.md).
 
