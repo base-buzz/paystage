@@ -45,6 +45,11 @@ export const CONSOLE_INTERNAL_ROUTES = [
    */
   "/api/prospects",
   "/api/sellers",
+  /**
+   * The dashboard overview (2026-12-12): the single BFF payload behind the fire banner and the four cards. It reads
+   * with the service key and the loop bearer token, so it is operator-only like the pages it feeds.
+   */
+  "/api/admin",
 ] as const;
 
 function normalise(pathname: string): string {

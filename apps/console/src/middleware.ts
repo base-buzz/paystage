@@ -80,7 +80,7 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/properties", "/documents", "/prospects", "/sellers", "/costs", "/api/siwe", "/api/prospects", "/api/sellers", "/signin"];
+const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/properties", "/documents", "/prospects", "/sellers", "/costs", "/api/siwe", "/api/prospects", "/api/sellers", "/api/admin", "/signin"];
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
 
 function acceptsMarkdown(request: NextRequest): boolean {
