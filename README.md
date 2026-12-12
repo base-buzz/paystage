@@ -231,7 +231,7 @@ PayStage is a public good. MIT, no account, no custody, and an evaluator you can
 
 **The loop that maintains it is agentic.** A research agent runs on a schedule, reads what changed in the protocol and the market, and
 writes proposals; a human decides which become backlog rows; build and test agents implement them, and merged work ships through CI.
-Counted on 2026-12-12: **305 merged pull requests**, **16 packages** in this repository, and **10 MCP tools**. The tool and package counts are derived by `scripts/check-count-claims.mjs` in CI, which fails when copy disagrees with the manifest; the merged-PR number is dated because nothing derives it yet (#1035).
+Counted on 2026-12-12: **305 merged pull requests**, **20 packages** in this repository, and **10 MCP tools**. The tool and package counts are derived by `scripts/check-count-claims.mjs` in CI, which fails when copy disagrees with the manifest; the merged-PR number is dated because nothing derives it yet (#1035).
 
 A seatbelt has to move at the speed of the road. The x402 spec, the facilitator landscape and the sanctioned-address list all change
 without asking us, so the jobs that keep this useful — re-reading a spec, re-checking a list, noticing a facilitator that started
@@ -454,8 +454,8 @@ addresses and amounts, and point `PAYSTAGE_POLICY_PATH` at it. Each is schema-ex
 
 ## Packages
 
-Sixteen packages. Only `@paystage/mcp` exposes **ten MCP tools**; the rest are the evaluator, guards for other
-frameworks, a policy schema and a skill — hence sixteen packages and ten tools, which are different numbers.
+Twenty packages. Only `@paystage/mcp` exposes **ten MCP tools**; the rest are the evaluator, guards for other
+frameworks, a policy schema and a skill — hence twenty packages and ten tools, which are different numbers.
 
 <!-- packages:table:start -->
 | Package | Role | Links |
