@@ -148,24 +148,58 @@ export interface PassFace {
   verificationUrl: string;
 }
 
+/**
+ * The display record a stored VouchGuard pass row can produce.
+ *
+ * A `vouchguard_passes` row carries the limits, the expiry and the serial it was issued with, and no
+ * signed mandate object: the store is a record of an issued pass, not a mandate authority. This type is
+ * therefore the **display** input, deliberately separate from `Mandate`, so a pass built from a row never
+ * claims a signature the row does not have. Every surface still formats through one function.
+ */
+export interface PassRecord {
+  serial: string;
+  principal: string;
+  agent: string;
+  perPayment: string;
+  windowAmount: string;
+  windowSeconds: number;
+  issuedAt: string;
+  expiresAt: string;
+  fundedFrom?: string;
+}
+
 /** All pass surfaces read this object, so Apple and Google cannot disagree about a number. */
-export function passFace(mandate: Mandate): PassFace {
+export function passFaceFromRecord(record: PassRecord): PassFace {
   return {
     brand: PASS_BRAND,
     vouchedBy: VOUCHED_BY,
-    serial: mandate.serial,
-    shortCode: shortCode(mandate.serial),
-    principal: mandate.principal,
-    perPayment: formatUsd(mandate.scope.per_payment),
-    windowAmount: formatUsd(mandate.scope.window_amount),
+    serial: record.serial,
+    shortCode: shortCode(record.serial),
+    principal: record.principal,
+    perPayment: formatUsd(record.perPayment),
+    windowAmount: formatUsd(record.windowAmount),
     remainingToday: null,
-    agent: String(mandate.agent ?? "").toUpperCase() || "AGENT",
-    agentVia: `via ${mandate.agent ?? "an agent"}`,
-    fundedFrom: "test credits",
-    windowSeconds: mandate.scope.window_seconds,
-    windowLabel: `per ${formatWindow(mandate.scope.window_seconds).replace(/^per /, "")}`,
-    expiresAt: mandate.expires_at,
-    expiryLabel: formatExpiry(mandate.expires_at),
-    verificationUrl: verificationUrl(mandate.serial),
+    agent: String(record.agent ?? "").toUpperCase() || "AGENT",
+    agentVia: `via ${record.agent || "an agent"}`,
+    fundedFrom: record.fundedFrom ?? "test credits",
+    windowSeconds: record.windowSeconds,
+    windowLabel: `per ${formatWindow(record.windowSeconds).replace(/^per /, "")}`,
+    expiresAt: record.expiresAt,
+    expiryLabel: formatExpiry(record.expiresAt),
+    verificationUrl: verificationUrl(record.serial),
   };
+}
+
+/** All pass surfaces read this object, so Apple and Google cannot disagree about a number. */
+export function passFace(mandate: Mandate): PassFace {
+  return passFaceFromRecord({
+    serial: mandate.serial,
+    principal: mandate.principal,
+    agent: mandate.agent,
+    perPayment: mandate.scope.per_payment,
+    windowAmount: mandate.scope.window_amount,
+    windowSeconds: mandate.scope.window_seconds,
+    issuedAt: mandate.issued_at,
+    expiresAt: mandate.expires_at,
+  });
 }

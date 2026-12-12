@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/table";
 import { getSession, type Session } from "@/lib/auth";
 import { getLivePasses } from "@/lib/live-passes";
-import { PASS_SIGNING_UNAVAILABLE, listPasses, messageForPassStoreReason } from "@/lib/passes";
+import { listPasses, messageForPassStoreReason, pkpassReadiness } from "@/lib/passes";
+import { runtimeEnv } from "@/lib/runtime-env";
 
 export const metadata: Metadata = { title: "Passes" };
 
@@ -214,6 +215,8 @@ async function SignedInPasses({
 }) {
   const result = await listPasses(session);
   const passes = result.ok ? result.passes : [];
+  // One readiness answer for the page: the table link and the banner must not disagree about whether a card exists.
+  const card = pkpassReadiness(await runtimeEnv());
   const active = passes.filter((pass) => pass.status === "active").length;
   const revoked = passes.filter((pass) => pass.status === "revoked").length;
   const errorReason = typeof params.error === "string" ? params.error : null;
@@ -254,7 +257,11 @@ async function SignedInPasses({
         >
           <p className="font-medium">Pass recorded.</p>
           <p className="mt-1 text-xs leading-relaxed">
-            {params.card === "ready" ? "Its .pkpass is ready to download." : PASS_SIGNING_UNAVAILABLE}
+            {params.card === "ready" && card.ready
+              ? "Its .pkpass is ready to download."
+              : card.ready
+                ? "Its .pkpass can be built; open the pass to download it."
+                : card.reason}
           </p>
           <p className="mt-1 font-mono text-[11px] text-muted">{issued}</p>
         </div>
@@ -375,7 +382,13 @@ async function SignedInPasses({
                 {passes.map((pass) => (
                   <li key={pass.id} className="px-4 py-4">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="font-mono text-xs font-semibold text-deep">{pass.id.slice(0, 8)}…</span>
+                      <Link
+                        href={card.ready ? `/dashboard/passes/${pass.id}/pkpass` : `/dashboard/passes/${pass.id}`}
+                        className="font-mono text-xs font-semibold text-deep hover:underline"
+                        download={card.ready ? `${pass.id}.pkpass` : undefined}
+                      >
+                        {pass.id.slice(0, 8)}…
+                      </Link>
                       <StatusBadge status={pass.status} />
                     </div>
                     <p className="mt-1 text-xs text-ink/70">
@@ -383,6 +396,9 @@ async function SignedInPasses({
                       {pass.expiresAt.slice(0, 10)}
                     </p>
                     <p className="mt-1 text-[11px] text-muted">{pass.payees.join(", ")}</p>
+                    <Link href={`/dashboard/passes/${pass.id}`} className="mt-2 inline-block text-xs font-semibold text-deep hover:underline">
+                      Details
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -401,7 +417,20 @@ async function SignedInPasses({
                     {passes.map((pass) => (
                       <TableRow key={pass.id}>
                         <TableCell className="pl-6 font-mono text-xs font-semibold text-deep">
-                          {pass.id.slice(0, 8)}…
+                          <Link
+                            href={card.ready ? `/dashboard/passes/${pass.id}/pkpass` : `/dashboard/passes/${pass.id}`}
+                            className="hover:underline"
+                            download={card.ready ? `${pass.id}.pkpass` : undefined}
+                            title={card.ready ? "Download the .pkpass" : "The card cannot be built on this deployment"}
+                          >
+                            {pass.id.slice(0, 8)}…
+                          </Link>
+                          <Link
+                            href={`/dashboard/passes/${pass.id}`}
+                            className="mt-0.5 block text-[11px] font-normal text-muted hover:underline"
+                          >
+                            Details
+                          </Link>
                         </TableCell>
                         <TableCell>
                           <span className="block text-sm text-ink">{pass.maxPerCallUsdc} per call</span>
