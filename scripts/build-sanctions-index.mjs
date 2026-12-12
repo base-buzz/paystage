@@ -442,7 +442,7 @@ async function fetchSource(source) {
  * Build the index and manifest. `fixtures` reads CSVs from a directory instead of the network, so a reproducibility
  * test can run twice over the same bytes and compare.
  */
-export async function buildSanctionsIndex({ fixtures = null, outDir = DEFAULT_OUT } = {}) {
+export async function buildSanctionsIndex({ fixtures = null, outDir = DEFAULT_OUT, builtAt = new Date().toISOString() } = {}) {
   const mode = fixtures ? "fixtures" : "live";
   if (fixtures && !existsSync(fixtures)) throw new Error(`fixtures: ${fixtures} does not exist`);
   const fixtureConfig = fixtures ? loadFixtureConfig(fixtures) : null;
@@ -537,6 +537,11 @@ export async function buildSanctionsIndex({ fixtures = null, outDir = DEFAULT_OU
     schemaVersion: INDEX_SCHEMA_VERSION,
     generator: "scripts/build-sanctions-index.mjs",
     mode,
+    /**
+     * When this snapshot was built. #806 serves it on every screen, so a buyer can tell which index
+     * bytes answered them; the source dates alone are the lists' dates, not the build's.
+     */
+    builtAt,
     sources,
     supersessions: [UK_SUPERSESSION],
     gaps,
@@ -574,12 +579,17 @@ async function main() {
   const args = process.argv.slice(2);
   const fixtures = option(args, "--fixtures");
   const outDir = option(args, "--out") ? resolve(option(args, "--out")) : DEFAULT_OUT;
+  const builtAt = option(args, "--built-at") ?? new Date().toISOString();
+  if (Number.isNaN(Date.parse(builtAt))) {
+    console.error(`sanctions-index: --built-at is not a parseable timestamp: ${builtAt}`);
+    process.exit(2);
+  }
   if (fixtures && !option(args, "--out")) {
     console.error("sanctions-index: --fixtures needs --out so an offline run cannot overwrite the committed index");
     process.exit(2);
   }
 
-  const result = await buildSanctionsIndex({ fixtures, outDir });
+  const result = await buildSanctionsIndex({ fixtures, outDir, builtAt });
   const { manifest, index } = result;
   console.log(`sanctions-index: ${manifest.totals.records.toLocaleString("en-US")} records from ${manifest.totals.ok}/${manifest.totals.sources} sources (${manifest.mode})`);
   for (const source of Object.values(manifest.sources)) {

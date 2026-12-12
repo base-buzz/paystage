@@ -298,6 +298,8 @@ export const PAYSTAGE_MANIFEST = {
     gleif_entity:
       "GET /v1/gleif/entity?name=<legal name> — one GLEIF Global LEI Index record ($0.05 per resolved entity); 404 not_found, 409 ambiguous with candidates and 503 upstream_unavailable answer before payment",
     openapi: "/openapi.json",
+    screen:
+      "POST /v1/screen — screen a name against the committed OFAC SDN, EU Consolidated and UK Sanctions index; a hit carries the list, list version, source URL and SHA-256, index build timestamp and record id, a clean name carries the versions checked, and 503 screen_index_unavailable is not a no-match",
     health: "/health",
     status: "/v1/public/status",
     chain: "/v1/public/chain.json",

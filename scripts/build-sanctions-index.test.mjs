@@ -69,6 +69,9 @@ test("the manifest records a sha256 and a date for every source", () => {
   assert.equal(run.status, 0, run.stderr);
 
   const manifest = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8"));
+  // #806: every screen reports this timestamp, so it must exist and be a parseable ISO instant.
+  assert.match(manifest.builtAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.equal(Number.isNaN(Date.parse(manifest.builtAt)), false, "builtAt is not a parseable timestamp");
   const sources = Object.values(manifest.sources);
   assert.equal(sources.length, 3, "OFAC, EU and UK must all be present, as data or as a declared gap");
 

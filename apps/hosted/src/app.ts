@@ -11,6 +11,7 @@ import { wellKnownRoutes } from "./routes/well-known.js";
 import { wellKnownMcpRoutes } from "./routes/well-known-mcp.js";
 import { wellKnownManifestRoutes } from "./routes/well-known-manifest.js";
 import { guardVerdictRoutes } from "./routes/guard-verdict.js";
+import { createScreenRoutes, type ScreenSource } from "./routes/screen.js";
 import { openapiRoutes } from "./routes/openapi.js";
 import { createRunsRoutes } from "./routes/runs.js";
 import { createWalletsRoutes } from "./routes/wallets.js";
@@ -213,6 +214,11 @@ export interface CreateAppOptions {
   gleifFetch?: GleifFetch;
   gleifNow?: () => number;
   /**
+   * Test/deployment seam for the sanctions screen (#806). Defaults to the committed
+   * `docs/state/sanctions/` index and manifest, loaded on the first screen.
+   */
+  screenSource?: ScreenSource;
+  /**
    * Test/deployment seam for the paid-path replay store (#978). Defaults to a per-app in-memory
    * store; a durable shared store is the follow-up, and this is the swap point.
    */
@@ -275,6 +281,10 @@ export function toolFromPath(path: string): string | null {
     // it out of telemetry would make the one endpoint the thesis is built on invisible.
     case "/v1/nz/entity":
       return "nz_entity";
+    // #806: a sanctioned-name screen is a product call; leaving it out would make the one surface a
+    // compliance buyer uses invisible in the funnel.
+    case "/v1/screen":
+      return "screen";
     default:
       return null;
   }
@@ -683,6 +693,12 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   app.route("/", wellKnownManifestRoutes);
   app.route("/", guardVerdictRoutes);
   app.route("/", openapiRoutes);
+  /**
+   * #806: name screening is a read of a committed snapshot, not a paid evaluation, so it is mounted
+   * before the payment gate. The route answers 503 when the snapshot is missing; it never converts
+   * an unreadable index into `no-match`.
+   */
+  app.route("/", createScreenRoutes({ ...(opts.screenSource ? { source: opts.screenSource } : {}) }));
   // Public and read-only: checking a past decision is not a new payment.
   const runsRoutes = createRunsRoutes(bundleStore);
   app.route("/", runsRoutes);
