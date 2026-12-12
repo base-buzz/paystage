@@ -314,6 +314,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-relative-imports.mjs",
     "check-migrations-private.mjs",
     "check-tests-read-tracked.mjs",
+    /* #980: a lane with commits and no remote branch is invisible to the mirror, check-closures and the merge queue
+       at once. A CI runner has no /work lane root, so this passes there; on a workstation it names the row and branch
+       that need pushing. Static and offline (it only reads local git refs). */
+    "check-unpushed-lanes.mjs",
     "check-workspace-pins.mjs",
     /**
      * In `ci.yml` but not in this list until 2026-11-26, which is how a new package (`@paystage/mandate`) reached main
@@ -413,6 +417,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
+  /* #980: a fresh unpushed lane is green, a stale one is red and names its row id, a fully pushed one is green, the
+     threshold moves the verdict, and an orphan directory is reported rather than thrown. Temp repos, no network. */
+  runFast("test scripts/check-unpushed-lanes", "node", ["--test", "scripts/check-unpushed-lanes.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
