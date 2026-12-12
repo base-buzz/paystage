@@ -120,14 +120,28 @@ export function controlledAddresses(market: MarketView | null): Map<string, Set<
   return byPayee;
 }
 
+/**
+ * The provenance of one settlement, derived from the two addresses, never from a motive.
+ *
+ * #734 split this out of `labelSettlement` so the live stream can label a decoded Transfer without first pretending it
+ * is an `events` row. The rule is unchanged and lives in exactly one place.
+ */
+export function labelAddresses(
+  payer: string | null | undefined,
+  payee: string,
+  controlled: Map<string, Set<string>>,
+): Provenance {
+  const from = payer ? payer.toLowerCase() : null;
+  if (!from) return "unknown";
+  const to = payee.toLowerCase();
+  if (from === to) return "self-funded";
+  if (controlled.get(to)?.has(from)) return "self-funded";
+  return "external";
+}
+
 /** The provenance of one settlement, derived from the payer, never from a motive. */
 export function labelSettlement(settlement: Settlement, controlled: Map<string, Set<string>>): Provenance {
-  const payer = settlement.payer ? settlement.payer.toLowerCase() : null;
-  if (!payer) return "unknown";
-  const payee = settlement.payee.toLowerCase();
-  if (payer === payee) return "self-funded";
-  if (controlled.get(payee)?.has(payer)) return "self-funded";
-  return "external";
+  return labelAddresses(settlement.payer, settlement.payee, controlled);
 }
 
 /** Payee → the market seller that owns it, so a settlement can be named without a second query. */

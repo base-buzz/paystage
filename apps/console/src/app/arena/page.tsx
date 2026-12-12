@@ -14,6 +14,7 @@ import {
   deriveStandings,
 } from "@/lib/arena";
 import { ArenaPulse } from "@/components/arena/ArenaPulse";
+import { ArenaLive } from "@/components/arena/ArenaLive";
 import { ArenaSocial } from "@/components/arena/ArenaSocialPanels";
 import {
   ArenaFooter,
@@ -86,6 +87,7 @@ export default async function ArenaPage() {
       <ArenaPulse />
       <ArenaHeader now={now} />
       <ArenaPurpose />
+      <ArenaLive />
       <div className="arena-grid">
         <CoinsPanel cards={cards} now={now} unavailable={unavailable} />
         <LedgerPanel
