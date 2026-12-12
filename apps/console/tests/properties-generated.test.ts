@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 // The page imports `server-only` through the properties query; the test needs neither a server nor a database.
 vi.mock("server-only", () => ({}));
 
-import { PropertiesTable } from "@/app/(admin)/properties/page";
+import { PropertiesTable } from "@/components/admin/PropertiesTable";
 import rawArtefact from "@/lib/properties.generated.json";
 import type { PropertyArtefact } from "@/lib/properties-query";
 
@@ -37,7 +37,7 @@ const ARTEFACT = rawArtefact as unknown as PropertyArtefact;
 const UNCONFIGURED = { state: "not_configured" } as const;
 
 function render(properties: readonly PropertyArtefact["properties"][number][]): string {
-  return renderToStaticMarkup(PropertiesTable({ properties, loop: UNCONFIGURED }));
+  return renderToStaticMarkup(PropertiesTable({ properties, loop: UNCONFIGURED, costNote: "not measured yet" }));
 }
 
 describe("the generated properties artefact (#992)", () => {
