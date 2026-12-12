@@ -11,6 +11,10 @@ import mcpPkg from "../../../../packages/mcp/package.json";
 import receiptVerifyPkg from "../../../../packages/receipt-verify/package.json";
 import mandatePkg from "../../../../packages/mandate/package.json";
 import channelPkg from "../../../../packages/channel/package.json";
+import passPkg from "../../../../packages/pass/package.json";
+import paymentPolicyPkg from "../../../../packages/payment-policy/package.json";
+import sessionKeyPkg from "../../../../packages/session-key/package.json";
+import agentkitProviderPkg from "../../../../packages/agentkit-provider/package.json";
 import authWatchPkg from "../../../../packages/auth-watch/package.json";
 import policyPkg from "../../../../packages/policy/package.json";
 import preflightPkg from "../../../../packages/preflight/package.json";
@@ -42,6 +46,10 @@ export const PACKAGE_VERSIONS: Record<string, string> = {
   "@paystage/receipt-verify": receiptVerifyPkg.version,
   "@paystage/channel": channelPkg.version,
   "@paystage/mandate": mandatePkg.version,
+  "@paystage/pass": passPkg.version,
+  "@paystage/payment-policy": paymentPolicyPkg.version,
+  "@paystage/session-key": sessionKeyPkg.version,
+  "@paystage/agentkit-provider": agentkitProviderPkg.version,
 };
 
 /**
