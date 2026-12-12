@@ -1,6 +1,6 @@
 import { BarChart } from "@/components/admin/BarChart";
 import { SignInModal } from "@/components/admin/SignInModal";
-import { Sparkline } from "@/components/admin/Sparkline";
+import { AreaLine } from "@/components/charts/AreaLine";
 import {
   readOverview,
   type Fire,
@@ -130,7 +130,15 @@ function KpiCard({ kpi, window }: { kpi: Kpi; window: OverviewWindow }) {
         {kpi.value === null && <span className="visually-hidden">not measured</span>}
         <DeltaBadge delta={kpi.delta_pct} />
       </div>
-      <Sparkline data={kpi.series} label={`${kpi.label} trend`} />
+      {/* Decoration over a number the card already prints: no axes, no tooltip (admin-dashboard-v2 §4). */}
+      <AreaLine
+        series={[{ name: kpi.label, data: kpi.series.map((value) => value ?? 0) }]}
+        categories={kpi.series.map((_, index) => `${index + 1}`)}
+        kind="area"
+        height={48}
+        decorative
+        ariaLabel={`${kpi.label} trend`}
+      />
       <div className="admin-meta" style={{ margin: 0 }}>
         {kpi.source} · {window} · computed {formatComputedAt(kpi.computed_at)}
       </div>

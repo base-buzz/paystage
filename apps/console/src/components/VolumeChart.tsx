@@ -1,21 +1,9 @@
 "use client";
 
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { AreaLine, type AreaLineSeries } from "@/components/charts/AreaLine";
+import { seriesColor, useApexTheme } from "@/components/charts/apex-theme";
 import type { VolumePoint } from "@/lib/types";
-import {
-  emptyProvenanceCounts,
-  PROVENANCE_COLORS,
-  PROVENANCE_LABELS,
-  PROVENANCE_TITLES,
-} from "@/lib/provenance";
+import { emptyProvenanceCounts, PROVENANCE_LABELS, PROVENANCE_TITLES } from "@/lib/provenance";
 
 /**
  * Call volume, one series per provenance label.
@@ -23,12 +11,24 @@ import {
  * The chart used to draw only two lines and call the green one "Not ours". `real` was the default for
  * an unlabelled call, so that line could not support the claim. All four labels are now drawn and
  * the totals under the heading repeat them, so the shape and the count are read from the same facts.
+ *
+ * Migrated to ApexCharts on 2026-12-12 (Master's single-library decision). The public
+ * props are unchanged, so `/console` and `/lab` do not know which library draws this. Colours come
+ * only from `apex-theme`; the totals above the plot keep the values readable in greyscale, and the
+ * legend swatch is the same palette entry as the series.
  */
 export function VolumeChart({ data }: { data: VolumePoint[] }) {
+  const tokens = useApexTheme();
+
   const totals = emptyProvenanceCounts();
   for (const point of data) {
     for (const label of PROVENANCE_LABELS) totals[label] += point[label];
   }
+
+  const series: AreaLineSeries[] = PROVENANCE_LABELS.map((label) => ({
+    name: label,
+    data: data.map((point) => point[label]),
+  }));
 
   return (
     <section className="panel" style={{ padding: 16 }}>
@@ -46,54 +46,21 @@ export function VolumeChart({ data }: { data: VolumePoint[] }) {
           Call volume · 24h
         </h2>
         <div style={{ display: "flex", gap: 12, fontSize: 12, flexWrap: "wrap" }}>
-          {PROVENANCE_LABELS.map((label) => (
-            <span key={label} title={PROVENANCE_TITLES[label]} style={{ color: PROVENANCE_COLORS[label] }}>
+          {PROVENANCE_LABELS.map((label, index) => (
+            <span key={label} title={PROVENANCE_TITLES[label]} style={{ color: seriesColor(index, tokens) }}>
               ● {label} {totals[label]}
             </span>
           ))}
         </div>
       </header>
-      <div style={{ width: "100%", height: 220 }}>
-        <ResponsiveContainer>
-          <AreaChart data={data} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-            <CartesianGrid stroke="#232733" strokeDasharray="3 3" vertical={false} />
-            <XAxis
-              dataKey="bucket"
-              tick={{ fill: "#8b90a0", fontSize: 11 }}
-              axisLine={{ stroke: "#232733" }}
-              tickLine={false}
-              interval={3}
-            />
-            <YAxis
-              tick={{ fill: "#8b90a0", fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-              allowDecimals={false}
-            />
-            <Tooltip
-              contentStyle={{
-                background: "#161922",
-                border: "1px solid #232733",
-                borderRadius: 8,
-                fontSize: 12,
-              }}
-              labelStyle={{ color: "#e6e8ee" }}
-            />
-            {PROVENANCE_LABELS.map((label) => (
-              <Area
-                key={label}
-                type="monotone"
-                dataKey={label}
-                stroke={PROVENANCE_COLORS[label]}
-                strokeWidth={2}
-                fill={PROVENANCE_COLORS[label]}
-                fillOpacity={0.12}
-                name={label}
-              />
-            ))}
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+      <AreaLine
+        series={series}
+        categories={data.map((point) => point.bucket)}
+        kind="area"
+        height={220}
+        unit="calls"
+        ariaLabel="Call volume over the last 24 hours, split by provenance label"
+      />
     </section>
   );
 }

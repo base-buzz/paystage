@@ -23,10 +23,11 @@
     "@x402/core": "^2.29.0",
     "@x402/evm": "^2.29.0",
     "@x402/fetch": "^2.29.0",
+    "apexcharts": "^8.10.0",
     "next": "15.5.29",
     "react": "19.0.0",
+    "react-apexcharts": "^2.2.1",
     "react-dom": "19.0.0",
-    "recharts": "2.15.0",
     "server-only": "^0.0.1",
     "viem": "^2.57.13"
   },
