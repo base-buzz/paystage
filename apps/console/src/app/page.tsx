@@ -6,6 +6,7 @@ import { CopyCommand } from "@/components/CopyCommand";
 import { LogoBanner } from "@/components/LogoBanner";
 import { AgentPrompt } from "@/components/AgentPrompt";
 import { PageviewBeacon } from "@/components/PageviewBeacon";
+import { ReferralLink } from "@/components/ReferralLink";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { CadencePanel } from "@/components/CadencePanel";
 import { LiveFeed } from "@/components/LiveFeed";
@@ -187,8 +188,9 @@ export default function LandingPage() {
       <div className="lp-grain" aria-hidden="true" />
       <ScrollReveal />
       {/* #407: the first-party page-view count. Renders nothing, sends one beacon per load, and is inert
-          under prefers-reduced-data. The seven-day agent share is computed from the rows it writes. */}
-      <PageviewBeacon enabled={process.env.NODE_ENV !== "test"} />
+          under prefers-reduced-data. The seven-day agent share is computed from the rows it writes.
+          #991: `referrer` is the property this page is on, declared here rather than read from a header. */}
+      <PageviewBeacon enabled={process.env.NODE_ENV !== "test"} referrer="paystage.xyz" />
         {listing ? (
         <p className="lp-hero-note" style={{ marginBottom: 12, opacity: 0.75 }}>
           {listing}
@@ -925,7 +927,11 @@ export default function LandingPage() {
               </a>
               <a href="/llms.txt">llms.txt</a>
               <a href="/console">Console</a>
-              <a href="/state-of-x402">State of x402</a> · <a href="/lists">Deny lists</a> · <a href="/unclaimed">Unclaimed screening</a> · <a href="/compare">Compare</a> · <a href="/glossary">Glossary</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a> · <a href="/contact">Contact</a>
+              <a href="/state-of-x402">State of x402</a> · <a href="/lists">Deny lists</a> · <a href="/unclaimed">Unclaimed screening</a> · <a href="/compare">Compare</a> · <a href="/glossary">Glossary</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a> · <a href="/contact">Contact</a> ·{" "}
+              {/* #991: the one cross-property link this page makes, labelled explicitly on the click. */}
+              <ReferralLink href="https://402board.com" referrer="paystage.xyz" destination="402board.com">
+                402board
+              </ReferralLink>
               <a href="https://github.com/base-buzz/paystage/security/advisories/new" rel="noopener">
                 Report a vulnerability
               </a>

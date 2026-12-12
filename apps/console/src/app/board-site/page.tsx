@@ -18,6 +18,7 @@ import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { BoardArena } from "@/components/board-site/BoardArena";
+import { PageviewBeacon } from "@/components/PageviewBeacon";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { latestSettlementAt, selectReplay } from "@/lib/board-arena";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
@@ -77,6 +78,8 @@ export default async function BoardSiteHome({
   if (!read.ok) {
     return (
       <main className="board bs-page">
+        {/* #991: 402board's landing view declares the property it is on; no request header is read. */}
+        <PageviewBeacon enabled={process.env.NODE_ENV !== "test"} referrer="402board.com" />
         <header className="board-top">
           <div className="board-brand">
             <span className="board-wordmark">402board</span>
@@ -110,6 +113,8 @@ export default async function BoardSiteHome({
 
   return (
     <main className="board bs-page">
+      {/* #991: 402board's landing view declares the property it is on; no request header is read. */}
+      <PageviewBeacon enabled={process.env.NODE_ENV !== "test"} referrer="402board.com" />
       <header className="board-top">
         <div className="board-brand">
           <h1 className="bs-board-title">The board</h1>

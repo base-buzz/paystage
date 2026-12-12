@@ -86,7 +86,7 @@ afterEach(() => {
 });
 
 describe("#360 telemetry PGRST204 retry", () => {
-  it.each(["payer", "channel", "caller_provenance"] as const)(
+  it.each(["payer", "channel", "caller_provenance", "referrer", "destination"] as const)(
     "a PGRST204 for %s drops only that column and a row still lands",
     async (field) => {
       const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -133,5 +133,42 @@ describe("#360 telemetry PGRST204 retry", () => {
     expect(rejected).toBeDefined();
     expect(String(rejected?.body ?? "")).toContain("tool_v2");
     expect(String(rejected?.body ?? "")).toContain("PGRST204");
+  });
+  /**
+   * #991 added two nullable columns in one release. A single-drop retry would remove the first, be rejected again for
+   * the second, and drop the event — the exact silent window the allowlist exists to prevent. The retry must repeat
+   * until PostgREST stops naming an allowlisted column, and the row must still land.
+   */
+  it("drops both of two missing columns and still lands the row", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const posts: Record<string, unknown>[] = [];
+    const rows: Record<string, unknown>[] = [];
+    const missingOrder = ["referrer", "destination"];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        posts.push(body);
+        const missing = missingOrder[posts.length - 1];
+        if (missing !== undefined) {
+          return new Response(postgrestMissingColumn(missing), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        rows.push(body);
+        return new Response(null, { status: 201 });
+      }),
+    );
+
+    await run();
+
+    expect(posts).toHaveLength(3);
+    expect(rows).toHaveLength(1);
+    expect(posts[2]).not.toHaveProperty("referrer");
+    expect(posts[2]).not.toHaveProperty("destination");
+
+    const drops = loggedLines(log).filter((line) => line.msg === "telemetry_field_dropped");
+    expect(drops.map((line) => line.field)).toEqual(["referrer", "destination"]);
   });
 });

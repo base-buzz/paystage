@@ -1,10 +1,18 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // `pageview.ts` is server-only; the unit tests import it directly, with the client guard dissolved.
 vi.mock("server-only", () => ({}));
 
-import { classifyUserAgent, isValidPageviewPath, recordPageview } from "@/lib/pageview";
+import {
+  DECLARED_PROPERTIES,
+  classifyUserAgent,
+  declaredProperty,
+  isValidPageviewPath,
+  recordPageview,
+} from "@/lib/pageview";
 import { POST } from "@/app/api/pageview/route";
+import { PROPERTIES } from "@/lib/properties-query";
 
 const REAL_AGENTS = [
   "curl/8.7.1",
@@ -67,10 +75,10 @@ describe("isValidPageviewPath", () => {
   });
 });
 
-function post(body: string, userAgent = "curl/8.7.1"): Request {
+function post(body: string, userAgent = "curl/8.7.1", extraHeaders: Record<string, string> = {}): Request {
   return new Request("https://paystage.xyz/api/pageview", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "User-Agent": userAgent },
+    headers: { "Content-Type": "application/json", "User-Agent": userAgent, ...extraHeaders },
     body,
   });
 }
@@ -153,5 +161,87 @@ describe("recordPageview", () => {
       () => Promise.reject(new Error("offline")),
     );
     expect(ok).toBe(false);
+  });
+});
+
+describe("declaredProperty (#991)", () => {
+  it("only accepts a property domain our own pages may declare", () => {
+    expect(declaredProperty("paystage.xyz")).toBe("paystage.xyz");
+    expect(declaredProperty("402board.com")).toBe("402board.com");
+    expect(declaredProperty(" 402BOARD.COM ")).toBe("402board.com");
+    expect(declaredProperty("https://402board.com")).toBeNull();
+    expect(declaredProperty("402board.com.evil")).toBeNull();
+    expect(declaredProperty("")).toBeNull();
+    expect(declaredProperty(null)).toBeNull();
+    expect(declaredProperty(42)).toBeNull();
+  });
+
+  it("every declarable label is one of the seven properties in PROPERTIES", () => {
+    const domains = new Set(PROPERTIES.map((property) => property.domain));
+    for (const label of DECLARED_PROPERTIES) expect(domains.has(label), label).toBe(true);
+  });
+});
+
+describe("#991 landing labels", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-key";
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(new Response(null, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    vi.unstubAllGlobals();
+  });
+
+  function writtenRow(): Record<string, unknown> {
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    return JSON.parse(String(init.body)) as Record<string, unknown>;
+  }
+
+  it("writes the referrer and destination the page declares", async () => {
+    await POST(post(JSON.stringify({ path: "/", referrer: "paystage.xyz", destination: "402board.com" })));
+    expect(writtenRow()).toMatchObject({ referrer: "paystage.xyz", destination: "402board.com" });
+  });
+
+  it("writes both as null when the page declares neither", async () => {
+    await POST(post(JSON.stringify({ path: "/" })));
+    const row = writtenRow();
+    expect(row).toHaveProperty("referrer", null);
+    expect(row).toHaveProperty("destination", null);
+  });
+
+  it("nulls a label outside the property allowlist instead of storing a caller string", async () => {
+    await POST(post(JSON.stringify({ path: "/", referrer: "https://evil.example/x", destination: "402board.com.evil" })));
+    expect(writtenRow()).toMatchObject({ referrer: null, destination: null });
+  });
+
+  /**
+   * The hard constraint: the Referer header is never consulted. A hostile value with a real 402board URL names
+   * nothing in the row, and the two modules contain no Referer reader. The only way these columns are filled is the
+   * explicit body values asserted above.
+   */
+  it("ignores a hostile Referer header — no field changes and no reader exists", async () => {
+    await POST(
+      post(JSON.stringify({ path: "/" }), "Mozilla/5.0", {
+        Referer: "https://402board.com/private?campaign=leak",
+        "X-Forwarded-Host": "402board.com",
+      }),
+    );
+    const row = writtenRow();
+    expect(row.referrer).toBeNull();
+    expect(row.destination).toBeNull();
+    expect(JSON.stringify(row)).not.toContain("402board.com");
+
+    for (const file of ["../src/app/api/pageview/route.ts", "../src/lib/pageview.ts"]) {
+      const source = readFileSync(new URL(file, import.meta.url), "utf8");
+      expect(source, file).not.toMatch(/\.header\(\s*["'`]referer["'`]/i);
+      expect(source, file).not.toMatch(/headers?\.get\(\s*["'`]referer["'`]/i);
+    }
   });
 });

@@ -79,6 +79,38 @@ root; run it through `/work/ops/bin/with-secret supabase …` so it can read the
 events table. If it cannot reach a live source it prints `unknown` and exits
 non-zero rather than inventing a number.
 
+## Cross-property referral (#991)
+
+A landing event may carry two **declared property labels**, both nullable:
+
+- `referrer` — the property the page is on, e.g. `paystage.xyz`;
+- `destination` — the property a declared outbound click leads to, e.g. `402board.com`; null on a page view.
+
+They are values our own landing pages pass explicitly in the event call
+(`apps/console/src/lib/pageview.ts`). Nothing is read from the browser's `Referer` header, a URL, an IP or a user
+agent, and a value outside the property allowlist is stored as `null`. A public caller can still send an allowed
+label — that is the same caller-claimed status as `source` and `channel`, not proof of a visit.
+
+The columns are nullable, so prior rows and every writer that does not declare them keep the existing row shape. The
+exact SQL to apply through the Supabase Management API (the route the 2026-11-30 `source` widening used) is:
+
+```sql
+alter table public.events add column if not exists referrer text;
+alter table public.events add column if not exists destination text;
+
+comment on column public.events.referrer is
+  'Property domain declared by our own page, for example paystage.xyz. Never read from a Referer header.';
+comment on column public.events.destination is
+  'Property domain a declared outbound click leads to, for example 402board.com. Null on a page view.';
+```
+
+Until that is applied, the writer drops the two fields (the same allowlisted PGRST204 retry as `payer` and `channel`)
+rather than silencing telemetry.
+
+The weekly question — "paystage → 402board per week" — is answered from the store by
+`apps/hosted/sql/events_cross_property_weekly.sql`, which groups on the event timestamp and filters exactly those two
+values.
+
 ## Schema / migrations
 
 Telemetry tables are created by migrations that are **deliberately not published in this repository** (operator decision, 2026-11-28): a
@@ -94,7 +126,8 @@ Tables:
 
 - `events` — one row per payment-path request (`ts`, `source`, `tool`,
   `decision`, `reason_codes`, `network`, `latency_ms`, `amount_usdc`,
-  `tx_hash`, `request_id`, `caller_provenance`, `error_class`).
+  `tx_hash`, `request_id`, `caller_provenance`, `error_class`, plus the nullable
+  `referrer` and `destination` labels above).
 - `incidents` — operator-authored incidents (`opened_at`, `closed_at`,
   `severity`, `title`, `summary`, `status`, `public`).
 

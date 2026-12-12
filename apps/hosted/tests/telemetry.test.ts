@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { recordEvent, sourceFromHeaders } from "../src/telemetry.js";
 
@@ -178,5 +179,77 @@ describe("recordEvent", () => {
         baseEvent,
       ),
     ).not.toThrow();
+  });
+  /**
+   * #991: the two cross-property labels are declared by our own pages and written only when present. A page view has
+   * no destination, so the null case is the common one and must stay a stored null rather than an absent key.
+   */
+  it("writes the declared referrer and destination when the caller sends them", async () => {
+    fetchSpy.mockResolvedValue(new Response(null, { status: 201 }));
+    const waitUntil = vi.fn();
+    recordEvent(
+      {
+        SUPABASE_URL: "https://example.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "service-key",
+      },
+      { ...baseEvent, referrer: "paystage.xyz", destination: "402board.com" },
+      waitUntil,
+    );
+    await waitUntil.mock.calls[0]?.[0];
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body.referrer).toBe("paystage.xyz");
+    expect(body.destination).toBe("402board.com");
+  });
+
+  it("writes referrer and destination as null when the caller declares neither", async () => {
+    fetchSpy.mockResolvedValue(new Response(null, { status: 201 }));
+    const waitUntil = vi.fn();
+    recordEvent(
+      {
+        SUPABASE_URL: "https://example.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "service-key",
+      },
+      baseEvent,
+      waitUntil,
+    );
+    await waitUntil.mock.calls[0]?.[0];
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body).toHaveProperty("referrer", null);
+    expect(body).toHaveProperty("destination", null);
+  });
+
+  /**
+   * The hard constraint, asserted two ways: a hostile `Referer` header exists in the same process as the write, and
+   * the write still stores nulls; and the module contains no `Referer` reader at all, so no future edit can quietly
+   * start one. The fields are labels our pages pass in, not request data.
+   */
+  it("never reads a Referer header — the row stays null and the module has no reader", async () => {
+    const hostile = new Request("https://paystage.xyz/", {
+      headers: { Referer: "https://402board.com/private?campaign=leak" },
+    });
+    expect(hostile.headers.get("referer")).toContain("402board.com");
+
+    fetchSpy.mockResolvedValue(new Response(null, { status: 201 }));
+    const waitUntil = vi.fn();
+    recordEvent(
+      {
+        SUPABASE_URL: "https://example.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "service-key",
+      },
+      baseEvent,
+      waitUntil,
+    );
+    await waitUntil.mock.calls[0]?.[0];
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body.referrer).toBeNull();
+    expect(body.destination).toBeNull();
+    expect(JSON.stringify(body)).not.toContain("402board.com");
+
+    const source = readFileSync(new URL("../src/telemetry.ts", import.meta.url), "utf8");
+    expect(source).not.toMatch(/\.header\(\s*["'`]referer["'`]/i);
+    expect(source).not.toMatch(/headers?\.get\(\s*["'`]referer["'`]/i);
   });
 });

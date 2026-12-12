@@ -4,6 +4,8 @@
 //   * No @supabase/supabase-js (edge bundle size).
 //   * Never throw to caller; all failures are logged and swallowed.
 //   * Never log secrets (URL/key) — only reason codes.
+//   * No request header is read for attribution. The `referrer` and `destination` columns (#991) are property labels
+//     our own landing pages declare in the event call; they are never inferred from a `Referer` header.
 
 /**
  * Who caused a call, recorded as a plain fact (AGENTS.md rule 3).
@@ -12,6 +14,9 @@
  * a call this project generated on purpose is work we did, not a fake one. `operator-agent` is a label
  * the caller sends; it is never inferred from an IP, user agent or referrer. `unknown-agent` is the
  * default when no label arrives — it is not a claim that the caller is external.
+ *
+ * The same rule covers `referrer`/`destination` below: our own pages pass them as explicit property
+ * labels, and no `Referer` header is read to fill them.
  *
  * `free-tier` is not provenance: it says what a call cost. That fact lives in `decision`.
  */
@@ -60,7 +65,8 @@ export function telemetryDrops(): { count: number; fields: string[]; last: strin
  *
  * Three ways traffic can be provably ours, and `unknown` for everything else. `unknown` is **not** "external":
  * it is the absence of a signed label, which includes our own callers before they sign and anyone who does not
- * send a header. Nothing here is inferred from an IP, user agent or referrer.
+ * send a header. Nothing here is inferred from an IP, user agent or referrer; `referrer`/`destination` are declared
+ * by our own pages, never read from a request header.
  */
 export type CallerProvenance = "own-ci" | "own-loadgen" | "own-probe" | "unknown";
 
@@ -200,8 +206,22 @@ export interface TelemetryEvent {
   /**
    * The listing token from `?from=<channel>` (#326), normalised by `channel.ts`. Null means unknown — never "direct"
    * and never a bucket. This is attribution to a directory, not to a person: no IP, user agent or referrer is read.
+   * (The `referrer`/`destination` pair below is a declared property label, not a request header.)
    */
   channel?: string | null;
+  /**
+   * Which of our properties the page or click was declared from (#991), e.g. `paystage.xyz`.
+   *
+   * Null for every writer that does not declare one, and null on rows written before the columns existed. The value
+   * is a label our own landing page passes in the event call — never the `Referer` header, a URL or an IP. Anything
+   * outside the declared property allowlist is stored as null rather than trusted.
+   */
+  referrer?: string | null;
+  /**
+   * Which of our properties a declared outbound click leads to (#991), e.g. `402board.com`. Null on a page view and
+   * for every writer that does not declare a destination. Declared by our own page, never inferred from a header.
+   */
+  destination?: string | null;
   /**
    * **The seller host an agent asked intel402 about (#662).** Null for every call that does not name one.
    *
@@ -238,6 +258,21 @@ const NEW_SOURCE_VALUES: ReadonlySet<string> = new Set([
 /** True for both vocabularies, so the old header keeps working for one release. */
 function isKnownSource(v: string | null | undefined): v is string {
   return typeof v === "string" && (NEW_SOURCE_VALUES.has(v) || v in LEGACY_SOURCE_ALIAS);
+}
+
+/**
+ * The column PostgREST says the table lacks, or `undefined` when the body names none.
+ *
+ * PGRST204 puts `code` before `message`, and the message is the only place the column is named. Capture the message
+ * form FIRST: the old alternation listed the bare `PGRST204` first, so it matched the code and returned before the
+ * capture group, leaving `field` undefined, `droppable` false, and the retry never fired (#360).
+ */
+function missingColumn(detail: string): string | undefined {
+  return (
+    /Could not find the '([a-z_]+)' column/i.exec(detail) ??
+    /column "([a-z_]+)"(?: of [^ ]+)? does not exist/i.exec(detail) ??
+    /PGRST204/i.exec(detail)
+  )?.[1];
 }
 
 /** Map either vocabulary onto the labels the code now writes. */
@@ -340,6 +375,8 @@ export function recordEvent(
     client_package: event.client_package ?? null,
     client_version: event.client_version ?? null,
     channel: event.channel ?? null,
+    referrer: event.referrer ?? null,
+    destination: event.destination ?? null,
     demand_host: event.demand_host ?? null,
     caller_provenance: event.caller_provenance ?? "unknown",
     facilitator_status: event.facilitator_status ?? null,
@@ -354,9 +391,11 @@ export function recordEvent(
    * environment has the column. `channel` was added 2026-11-21 for the same reason: its migration is
    * committed but not applied, and a field the table does not have must not silence telemetry for the
    * whole window between code and schema. `caller_provenance` was added 2026-11-25 for the same reason (#430).
+   * `referrer` and `destination` were added 2026-12-12 (#991) for the same reason: the columns are applied through the
+   * Management API and this writer must not silence telemetry in the window between the deploy and that apply.
    * Remove each entry once its column exists everywhere.
    */
-  const DROPPABLE_FIELDS = new Set(["payer", "channel", "caller_provenance"]);
+  const DROPPABLE_FIELDS = new Set(["payer", "channel", "caller_provenance", "referrer", "destination"]);
 
   const p: Promise<unknown> = (async () => {
     try {
@@ -385,41 +424,51 @@ export function recordEvent(
       let detail = "";
       if (res.status === 400) {
         detail = await res.text().catch(() => "");
-        // PGRST204 puts `code` before `message`, and the message is the only place the column is
-        // named. Capture the message form FIRST: the old alternation listed the bare `PGRST204`
-        // first, so it matched the code and returned before the capture group, leaving `field`
-        // undefined, `droppable` false, and the retry never fired (#360).
-        const missing =
-          /Could not find the '([a-z_]+)' column/i.exec(detail) ??
-          /column "([a-z_]+)"(?: of [^ ]+)? does not exist/i.exec(detail) ??
-          /PGRST204/i.exec(detail);
-        const field = missing?.[1];
+        const field = missingColumn(detail);
         // No captured name means we cannot say what is missing; dropping anything (especially a
         // default of `payer`) would be guessing with the field this project most needs.
         const droppable = field !== undefined && DROPPABLE_FIELDS.has(field);
         if (droppable) {
-          const { [field]: _dropped, ...rest } = row;
-          recordDroppedField(field);
-          console.log(
-            JSON.stringify({
-              level: "error",
-              msg: "telemetry_field_dropped",
-              field,
-              reason: "missing_migration",
-              note: `the events table has no '${field}' column, so the '${field}' migration is committed but not applied. Retrying without it; apply the migration and remove '${field}' from DROPPABLE_FIELDS.`,
-            }),
-          );
-          const retried = await fetch(endpoint, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              apikey: key,
-              Authorization: `Bearer ${key}`,
-              Prefer: "return=minimal",
-            },
-            body: JSON.stringify(rest),
-          });
-          if (!retried.ok) {
+          /**
+           * Drop the named columns and retry, one per PGRST204.
+           *
+           * Two fields can ship together (#991 added `referrer` and `destination` in one release): the first retry
+           * would name only the second missing column and fail, dropping the event. So the retry repeats while
+           * PostgREST names an allowlisted column that is still in the row, capped by the allowlist itself. Any other
+           * rejection ends the loop and is logged like the single-field failure always was.
+           */
+          let retryRow: Record<string, unknown> = row;
+          // A holder rather than a bare `let`: the loop condition narrows a variable to `string`, which then rejects
+          // assigning the next (possibly undefined) field back to it.
+          const drop: { field: string | undefined } = { field };
+          let retried: Response | null = null;
+          while (drop.field !== undefined && DROPPABLE_FIELDS.has(drop.field) && drop.field in retryRow) {
+            const fieldName = drop.field;
+            const { [fieldName]: _dropped, ...rest } = retryRow;
+            retryRow = rest;
+            recordDroppedField(fieldName);
+            console.log(
+              JSON.stringify({
+                level: "error",
+                msg: "telemetry_field_dropped",
+                field: fieldName,
+                reason: "missing_migration",
+                note: `the events table has no '${fieldName}' column, so the '${fieldName}' migration is committed but not applied. Retrying without it; apply the migration and remove '${fieldName}' from DROPPABLE_FIELDS.`,
+              }),
+            );
+            retried = await fetch(endpoint, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: key,
+                Authorization: `Bearer ${key}`,
+                Prefer: "return=minimal",
+              },
+              body: JSON.stringify(retryRow),
+            });
+            drop.field = retried.status === 400 ? missingColumn(await retried.clone().text().catch(() => "")) : undefined;
+          }
+          if (retried !== null && !retried.ok) {
             const retriedBody = await retried.text().catch(() => "");
             console.log(
               JSON.stringify({
@@ -431,7 +480,7 @@ export function recordEvent(
               }),
             );
           }
-          return retried;
+          return retried ?? res;
         }
       }
 

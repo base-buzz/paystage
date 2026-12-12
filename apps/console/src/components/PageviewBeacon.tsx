@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { sendPageview } from "@/lib/pageview-send";
 
 /**
  * The one page-view beacon (#407).
@@ -9,6 +10,10 @@ import { useEffect } from "react";
  * bfcache restore — with `navigator.sendBeacon` so a navigation cannot cancel it, and `fetch({ keepalive })`
  * when the beacon API is unavailable. It sends only the pathname (never the query string), and no cookie, IP or
  * identifier is involved.
+ *
+ * `referrer` and `destination` (#991) are **property labels the page declares**, not request headers: `referrer` is
+ * the property this page is on, and `destination` is left unset because a page view is not a click. Neither is read
+ * from the browser's `Referer`.
  *
  * It does nothing when:
  * - `prefers-reduced-data: reduce` is set — the visitor has asked for fewer requests, and a page view is a
@@ -22,7 +27,17 @@ import { useEffect } from "react";
  */
 let fired = false;
 
-export function PageviewBeacon({ enabled = true }: { enabled?: boolean }) {
+export function PageviewBeacon({
+  enabled = true,
+  referrer,
+  destination,
+}: {
+  enabled?: boolean;
+  /** Declared property this page is on (#991), e.g. `paystage.xyz`. */
+  referrer?: string;
+  /** Declared property an outbound click would lead to (#991). A page view normally omits it. */
+  destination?: string;
+}) {
   useEffect(() => {
     if (!enabled) return;
     if (fired) return;
@@ -36,26 +51,8 @@ export function PageviewBeacon({ enabled = true }: { enabled?: boolean }) {
       // A browser without matchMedia is not a reason to skip the measurement; the guard is additive.
     }
 
-    const body = JSON.stringify({ path: window.location.pathname });
-
-    try {
-      const blob = new Blob([body], { type: "application/json" });
-      if (navigator.sendBeacon?.("/api/pageview", blob) === true) return;
-    } catch {
-      // Fall through to fetch.
-    }
-
-    try {
-      void fetch("/api/pageview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body,
-        keepalive: true,
-      }).catch(() => undefined);
-    } catch {
-      // Nothing to do; the page must not care.
-    }
-  }, []);
+    sendPageview({ path: window.location.pathname, referrer, destination });
+  }, [enabled, referrer, destination]);
 
   return null;
 }
