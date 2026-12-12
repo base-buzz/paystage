@@ -110,6 +110,12 @@ jobs:
       # published state we cannot change; any other drift still fails.
       - run: node scripts/check-registry-namespace.mjs --accept-retired
       - run: node scripts/check-count-claims.mjs
+      # A number derived in CI cannot drift. Exit 2 (no `gh`, no network, rate limited) is a
+      # warning, never a pass: 'could not check' must not read as 'matches'.
+      - name: README merged-PR count is the live one
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-readme-pr-count.mjs || [ $? -eq 2 ]
       - run: node scripts/check-network-claims.mjs
       # Every curated drainer entry carries its own https citation and a read date inside 180 days (#362 A3).
       - run: node scripts/check-drainer-citations.mjs
