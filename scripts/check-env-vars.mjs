@@ -61,6 +61,13 @@ const INTERNAL = new Set([
   "FAKE_NPM_MODE",
   "FAKE_NPM_VERSION",
   "FAKE_TARBALL",
+  /**
+   * #980 lane-unpushed check overrides: `LANE_ROOT` points the check at a fixture tree (default `/work`) and
+   * `LANE_MAX_AGE_MINUTES` moves its 30-minute threshold. Both are test/ops knobs read only by
+   * `check-unpushed-lanes.mjs`; nothing deployed reads them and a reader cannot set them in production.
+   */
+  "LANE_ROOT",
+  "LANE_MAX_AGE_MINUTES",
 ]);
 
 function walk(dir, out = []) {
