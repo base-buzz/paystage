@@ -30,16 +30,31 @@ export interface PayeeMapRecord {
   distinctPayees: number;
   distinctPayeeStrings: number;
   caseOnlyDuplicates: number;
+  /** #976: rows the count refuses — a missing payee, or the zero address. Derived in `scripts/lib/census.mjs`. */
+  blankPayeeRows?: number;
+  zeroAddressRows?: number;
   sampleItems: number;
   distinctHosts: number;
   topByHosts: PayeeCatalogueRow[];
+}
+
+/** The two network buckets #941 counts out of the mainnet-only accepts headline. */
+export interface NetworkTotals {
+  all: number;
+  mainnet: number;
+  testnet: number;
+  unclassified: number;
 }
 
 interface CensusFile {
   at?: string;
   measuredAt?: string;
   snapshot?: string;
-  supply: { payeeMap: PayeeMapRecord };
+  supply: {
+    payeeMap: PayeeMapRecord;
+    networks?: number;
+    listingTotals?: NetworkTotals;
+  };
 }
 
 const census = CENSUS as unknown as CensusFile;
@@ -63,6 +78,172 @@ export function formatCount(value: number): string {
 export function shortPayee(payee: string): string {
   if (payee.length <= 16) return payee;
   return `${payee.slice(0, 8)}…${payee.slice(-4)}`;
+}
+
+/* ---------- #976: the seller count's population and exclusion rules, in one structure ---------- */
+
+/** What one exclusion rule removes from the population. `count` is always in `unit`, never a bare number. */
+export interface SellerExclusion {
+  /** Stable id. The JSON and the page copy compare by this, so a renamed rule fails the test. */
+  rule: string;
+  /** The phrase the page prints for this rule. */
+  label: string;
+  count: number;
+  /** What the count is a count of, so a payee-string rule is not read as a count of sellers. */
+  unit: "payee string" | "row";
+  /** Which committed artefact and which rule produced the count. No exclusion prints without one. */
+  basis: string;
+}
+
+/** The disclosure every published seller count carries: what it counts, when, and what it refuses. */
+export interface SellerCountDisclosure {
+  count: number;
+  countPopulation: string;
+  captureDate: string;
+  exclusions: SellerExclusion[];
+}
+
+const LISTING_TOTALS = census.supply.listingTotals as NetworkTotals;
+
+/**
+ * The exclusions behind the market's seller count (#976).
+ *
+ * The count is distinct **addresses**, so the only rule that changes the figure is casing: the capture's raw
+ * strings number 1,579 and its lower-cased addresses number 1,573. The blank and zero-address rules are
+ * printed at their real counts too, because a rule a reader cannot see is a rule nobody can check — both are
+ * zero in the 2026-12-05 capture, and the derivation (`scripts/lib/census.mjs`) counts them from the rows.
+ *
+ * Testnet and unclassified accepts are **inside** this count and deliberately not excluded from it: a payee is
+ * an address, not a listing, so subtracting a network's accepts would double-count an address that advertises
+ * on both. The mainnet-only accepts total excludes them separately (#941). `sellerCountPopulation()` says
+ * this in the copy so the two figures cannot be read as one.
+ */
+export function sellerExclusions(record: PayeeMapRecord = PAYEE_MAP, date: string = PAYEE_CAPTURE_DATE): SellerExclusion[] {
+  const casing = record.distinctPayeeStrings - record.distinctPayees;
+  return [
+    {
+      rule: "casing-duplicate-payee-strings",
+      label: "casing-duplicate payee strings",
+      count: casing,
+      unit: "payee string",
+      basis:
+        `census.generated.json supply.payeeMap: ${formatCount(record.distinctPayeeStrings)} distinct raw payee strings ` +
+        `− ${formatCount(record.distinctPayees)} lower-cased addresses; ${formatCount(casing)} EVM ` +
+        `address${casing === 1 ? "" : "es"} appear once in checksum casing and once in lower case, which is one ` +
+        `address written two ways, not two sellers`,
+    },
+    {
+      rule: "blank-payee-rows",
+      label: "rows with a blank payee",
+      count: record.blankPayeeRows ?? 0,
+      unit: "row",
+      basis:
+        `capture ${date}, supply.payeeMap.blankPayeeRows: rows whose trimmed payee string is empty, ` +
+        `re-derived from items[] by scripts/lib/census.mjs`,
+    },
+    {
+      rule: "zero-address-rows",
+      label: "rows publishing only the zero address",
+      count: record.zeroAddressRows ?? 0,
+      unit: "row",
+      basis:
+        `capture ${date}, supply.payeeMap.zeroAddressRows: rows whose only payee is 0x000…000, which is no ` +
+        `address and never a seller (R146), re-derived from items[] by scripts/lib/census.mjs`,
+    },
+  ];
+}
+
+/** The population sentence, stated once so the table, the page and the JSON cannot describe it differently. */
+export function sellerCountPopulation(record: PayeeMapRecord = PAYEE_MAP, date: string = PAYEE_CAPTURE_DATE): string {
+  const networks = census.supply.networks ?? LISTING_TOTALS.all;
+  return (
+    `distinct payee addresses with at least one item in the ${date} catalogue capture of ` +
+    `${formatCount(record.sampleItems)} items across ${formatCount(record.distinctHosts)} distinct hosts and ` +
+    `${formatCount(networks)} network labels (mainnet, testnet and unclassified alike)`
+  );
+}
+
+/** The whole disclosure — the shape the JSON route serves and the page renders. */
+export function sellerCountDisclosure(
+  record: PayeeMapRecord = PAYEE_MAP,
+  date: string = PAYEE_CAPTURE_DATE,
+): SellerCountDisclosure {
+  return {
+    count: record.distinctPayees,
+    countPopulation: sellerCountPopulation(record, date),
+    captureDate: date,
+    exclusions: sellerExclusions(record, date),
+  };
+}
+
+/**
+ * The exclusion list as the page prints it. It is derived from the same `SellerExclusion[]` the JSON serves, so
+ * the copy cannot carry a rule the payload has dropped.
+ */
+export function sellerExclusionSentence(disclosure: SellerCountDisclosure = sellerCountDisclosure()): string {
+  const excluded = disclosure.exclusions
+    .map((exclusion) => `${formatCount(exclusion.count)} ${exclusion.label}`)
+    .join("; ");
+  const casing = disclosure.exclusions.find((exclusion) => exclusion.rule === "casing-duplicate-payee-strings");
+  const testnet = LISTING_TOTALS.testnet ?? 0;
+  const unclassified = LISTING_TOTALS.unclassified ?? 0;
+  const networkNote =
+    `Testnet and unclassified accepts are not excluded from this count: a payee is an address, not a listing, ` +
+    `so the count spans all networks. The mainnet-only accepts total excludes ${formatCount(testnet)} testnet and ` +
+    `${formatCount(unclassified)} unclassified accepts separately.`;
+  return (
+    `${formatCount(disclosure.count)} distinct payees — ${disclosure.countPopulation}. ` +
+    `Excluded from the count: ${excluded}. ` +
+    (casing && casing.count > 0
+      ? `The ${formatCount(casing.count)} casing duplicates are one address written twice, not ${formatCount(casing.count)} sellers. `
+      : "") +
+    networkNote
+  );
+}
+
+/**
+ * Refuse a published seller count that has no population, no exclusions or no capture date (#976). The page,
+ * the JSON route and the test all call this, so a count cannot reach a reader as a bare numeral.
+ */
+export function assertSellerDisclosure(disclosure: SellerCountDisclosure): void {
+  if (!Number.isInteger(disclosure.count) || disclosure.count <= 0) {
+    throw new Error(`seller count: ${String(disclosure.count)} is not a positive integer`);
+  }
+  if (typeof disclosure.countPopulation !== "string" || disclosure.countPopulation.trim() === "") {
+    throw new Error("seller count: countPopulation is missing — a count with no population is a claim");
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(disclosure.captureDate)) {
+    throw new Error(`seller count: captureDate ${JSON.stringify(disclosure.captureDate)} is not a dated capture`);
+  }
+  if (!Array.isArray(disclosure.exclusions) || disclosure.exclusions.length === 0) {
+    throw new Error("seller count: exclusions are missing — a count with no exclusion rules is a claim");
+  }
+  for (const exclusion of disclosure.exclusions) {
+    if (typeof exclusion.rule !== "string" || exclusion.rule.trim() === "") {
+      throw new Error("seller count: an exclusion has no rule id");
+    }
+    if (!Number.isInteger(exclusion.count) || exclusion.count < 0) {
+      throw new Error(`seller count: exclusion ${exclusion.rule} has a non-integer count`);
+    }
+    if (typeof exclusion.basis !== "string" || exclusion.basis.trim() === "") {
+      throw new Error(`seller count: exclusion ${exclusion.rule} has no basis`);
+    }
+  }
+}
+
+/**
+ * Compare two exclusion lists by rule id and count. The page copy is `copy`, the JSON payload is `payload`;
+ * a dropped, renamed or re-counted rule throws, so the two cannot drift.
+ */
+export function assertExclusionsAgree(copy: SellerExclusion[], payload: SellerExclusion[]): void {
+  const key = (exclusion: SellerExclusion) => `${exclusion.rule}=${exclusion.count}`;
+  const copyKeys = copy.map(key).sort();
+  const payloadKeys = payload.map(key).sort();
+  if (copyKeys.join("|") !== payloadKeys.join("|")) {
+    throw new Error(
+      `seller count: the copy and the JSON disagree — copy [${copyKeys.join(", ")}], payload [${payloadKeys.join(", ")}]`,
+    );
+  }
 }
 
 /**
