@@ -121,7 +121,7 @@ jobs:
       - name: Typecheck the packages this release publishes
         run: |
           set -euo pipefail
-          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin"
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin mandate pass payment-policy session-key agentkit-provider"
           for pkg in $PKGS; do
             if node -e "process.exit(require('./packages/$pkg/package.json').scripts?.typecheck ? 0 : 1)"; then
               echo "--- typecheck @paystage/$pkg"
@@ -198,7 +198,7 @@ jobs:
           # order: the release would have died on it and taken x-evm, auth-watch, velocity, trade-preflight, skill and mcp with it, exactly
           # as eliza-plugin did on 2026-11-21. Its first publish is a manual bootstrap (`npm publish` with 2FA), then the Trusted Publisher
           # entry, then this list — three steps in that order. `scripts/check-release-list.mjs` now fails when a name here is not on npm.
-          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin"
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin mandate pass payment-policy session-key agentkit-provider"
 
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             echo "stable release from tag ${GITHUB_REF_NAME}"
@@ -312,7 +312,7 @@ jobs:
           # order: the release would have died on it and taken x-evm, auth-watch, velocity, trade-preflight, skill and mcp with it, exactly
           # as eliza-plugin did on 2026-11-21. Its first publish is a manual bootstrap (`npm publish` with 2FA), then the Trusted Publisher
           # entry, then this list — three steps in that order. `scripts/check-release-list.mjs` now fails when a name here is not on npm.
-          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin"
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin mandate pass payment-policy session-key agentkit-provider"
           for pkg in $PKGS; do
             echo "--- @paystage/$pkg"
             node scripts/assert-artifact.mjs "@paystage/$pkg" --latest --wait 420

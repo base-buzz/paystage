@@ -1,7 +1,7 @@
 {
   "name": "@paystage/payment-policy",
   "version": "0.1.0",
-  "private": true,
+  "private": false,
   "description": "Reference implementation of the draft x402 payment-policy extension: emit and parse the policy document, and evaluate a client's verdict against it. Depends on @paystage/policy rather than copying its vocabulary.",
   "license": "MIT",
   "type": "module",

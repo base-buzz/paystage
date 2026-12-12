@@ -462,13 +462,20 @@ frameworks, a policy schema and a skill — hence sixteen packages and ten tools
 | --- | --- | --- |
 | `@paystage/mcp` | umbrella MCP server — start here | [npm](https://www.npmjs.com/package/@paystage/mcp) |
 | `@paystage/x402-guard` | policy gate for x402 clients, before the wallet signs | [npm](https://www.npmjs.com/package/@paystage/x402-guard) |
-| `@paystage/x402-guarded-client` | the gate installed in @x402/fetch and @x402/axios, fail-closed before signing | in this repo — first publish pending |
+| `@paystage/x402-guarded-client` | the gate installed in @x402/fetch and @x402/axios, fail-closed before signing | [npm](https://www.npmjs.com/package/@paystage/x402-guarded-client) |
+| `@paystage/agentkit-provider` | guarded x402 action provider for @coinbase/agentkit | [npm](https://www.npmjs.com/package/@paystage/agentkit-provider) |
 | `@paystage/ai-sdk` | the same gate as Vercel AI SDK tools | [npm](https://www.npmjs.com/package/@paystage/ai-sdk) |
 | `@paystage/auth-watch` | outstanding ERC-20 / Permit2 / EIP-3009 authorisations | [npm](https://www.npmjs.com/package/@paystage/auth-watch) |
 | `@paystage/channel` | read-only x402 deposit-channel state | [npm](https://www.npmjs.com/package/@paystage/channel) |
+| `@paystage/eliza-plugin` | the gate as an elizaOS action | [npm](https://www.npmjs.com/package/@paystage/eliza-plugin) |
+| `@paystage/mandate` | a signed, scoped, revocable authority a seller can verify before serving | [npm](https://www.npmjs.com/package/@paystage/mandate) |
+| `@paystage/n8n` | the gate as an n8n community node | [npm](https://www.npmjs.com/package/@paystage/n8n) |
+| `@paystage/pass` | a Vouch spending pass generated from a signed mandate | [npm](https://www.npmjs.com/package/@paystage/pass) |
+| `@paystage/payment-policy` | reference implementation of the draft x402 payment-policy extension | [npm](https://www.npmjs.com/package/@paystage/payment-policy) |
 | `@paystage/policy` | policy schema and loader | [npm](https://www.npmjs.com/package/@paystage/policy) |
 | `@paystage/preflight` | x402 payment preflight (the evaluator) | [npm](https://www.npmjs.com/package/@paystage/preflight) |
 | `@paystage/receipt-verify` | verify a signed receipt without the server | [npm](https://www.npmjs.com/package/@paystage/receipt-verify) |
+| `@paystage/session-key` | the policy an ERC-4337 session key carries, and its refusal rules | [npm](https://www.npmjs.com/package/@paystage/session-key) |
 | `@paystage/skill` | agent skill manifest | [npm](https://www.npmjs.com/package/@paystage/skill) |
 | `@paystage/trade-preflight` | HIP-3 / trade.xyz order preflight | [npm](https://www.npmjs.com/package/@paystage/trade-preflight) |
 | `@paystage/velocity` | rate and spend-pattern checks | [npm](https://www.npmjs.com/package/@paystage/velocity) |

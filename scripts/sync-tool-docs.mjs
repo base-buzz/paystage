@@ -66,13 +66,23 @@ const PACKAGE_ROLES = {
   "@paystage/receipt-verify": "verify a signed receipt without the server",
   "@paystage/mandate": "issue, verify and evaluate a scoped, revocable authority",
   "@paystage/channel": "read-only x402 deposit-channel state",
+  "@paystage/mandate": "a signed, scoped, revocable authority a seller can verify before serving",
+  "@paystage/pass": "a Vouch spending pass generated from a signed mandate",
+  "@paystage/payment-policy": "reference implementation of the draft x402 payment-policy extension",
+  "@paystage/session-key": "the policy an ERC-4337 session key carries, and its refusal rules",
+  "@paystage/agentkit-provider": "guarded x402 action provider for @coinbase/agentkit",
   "@paystage/x402-guarded-client": "the gate installed in @x402/fetch and @x402/axios, fail-closed before signing",
 };
 
 /**
  * Packages that exist in the repo but not yet on npm. Emptying this list is the publish step for #88 and #89.
  */
-const PENDING_PUBLISH = new Set(["@paystage/n8n", "@paystage/eliza-plugin", "@paystage/mandate", "@paystage/x402-guarded-client"]);
+/**
+ * Empty as of 2026-12-13: every name in this repo now exists on npm. `n8n` and `eliza-plugin` were bootstrapped by
+ * `npm stage publish` plus an operator approval, and `mandate` and `x402-guarded-client` followed the same path the
+ * same night. A name re-added here must be staged first, or the table will claim a package a reader cannot install.
+ */
+const PENDING_PUBLISH = new Set();
 
 const PKG_START = "<!-- packages:table:start -->";
 const PKG_END = "<!-- packages:table:end -->";
