@@ -121,7 +121,7 @@ jobs:
       - name: Typecheck the packages this release publishes
         run: |
           set -euo pipefail
-          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel"
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin"
           for pkg in $PKGS; do
             if node -e "process.exit(require('./packages/$pkg/package.json').scripts?.typecheck ? 0 : 1)"; then
               echo "--- typecheck @paystage/$pkg"
@@ -184,10 +184,11 @@ jobs:
               attempt=$((attempt + 1))
             done
           }
-          # `eliza-plugin` and `n8n` are deliberately absent: their names are not claimed on npm and have no Trusted
-          # Publisher configured, so publishing them fails with E404 and takes the whole release down with it — which is what
-          # happened on the 2026-11-21 21:30Z tag, where preflight 0.5.4 never got published because the job died on
-          # @paystage/eliza-plugin@0.1.0. Add them back only after their pending publishers exist on npm.
+          # `eliza-plugin` and `n8n` **joined the list on 2026-12-13**, at the end on purpose. Both were bootstrapped by `npm stage publish` plus an operator approval and
+          # both now exist on npm with a Trusted Publisher, so the E404 that killed the 2026-11-21 tag cannot recur. They sit last because the ordering rule still holds:
+          # a package that fails takes every package after it with it, and these two are integrations — nothing depends on them in dependency order.
+          # `npm trust list` needs an OTP we cannot supply here, so the first canary run is the proof that the publisher is attached; if it fails on these two, only
+          # they fail.
           # `mandate` is deliberately absent until it exists on npm. A brand-new scoped package cannot be published by
           # a Trusted Publisher, because there is nothing for npm to attach the publisher to yet: the first publish has
           # to be a manual bootstrap, then the publisher entry, then this list. On 2026-11-26 the 02:31Z release died on
@@ -197,7 +198,7 @@ jobs:
           # order: the release would have died on it and taken x-evm, auth-watch, velocity, trade-preflight, skill and mcp with it, exactly
           # as eliza-plugin did on 2026-11-21. Its first publish is a manual bootstrap (`npm publish` with 2FA), then the Trusted Publisher
           # entry, then this list — three steps in that order. `scripts/check-release-list.mjs` now fails when a name here is not on npm.
-          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel"
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin"
 
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             echo "stable release from tag ${GITHUB_REF_NAME}"
@@ -306,10 +307,7 @@ jobs:
         if: github.ref_type == 'tag'
         run: |
           set -euo pipefail
-          # `eliza-plugin` and `n8n` are deliberately absent: their names are not claimed on npm and have no Trusted
-          # Publisher configured, so publishing them fails with E404 and takes the whole release down with it — which is what
-          # happened on the 2026-11-21 21:30Z tag, where preflight 0.5.4 never got published because the job died on
-          # @paystage/eliza-plugin@0.1.0. Add them back only after their pending publishers exist on npm.
+          # `eliza-plugin` and `n8n` joined on 2026-12-13 after a staged bootstrap and a Trusted Publisher each, so they are asserted like every other package now.
           # `x402-guarded-client` is absent on 2026-12-02 because it is **not on npm** (registry 404) and sits before `x-evm` in dependency
           # order: the release would have died on it and taken x-evm, auth-watch, velocity, trade-preflight, skill and mcp with it, exactly
           # as eliza-plugin did on 2026-11-21. Its first publish is a manual bootstrap (`npm publish` with 2FA), then the Trusted Publisher
