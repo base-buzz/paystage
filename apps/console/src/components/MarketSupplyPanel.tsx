@@ -9,6 +9,7 @@ import {
   topPayees,
 } from "@/lib/market-series";
 import type { MarketSupplyRow } from "@/lib/market-demand";
+import { formatPopulation, populationFigure } from "@/lib/population-figure";
 
 /**
  * Supply's top-10 payees table and concentration line (#322).
@@ -83,6 +84,18 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
   const payeeDelta = buildPayeeDelta(rows, row);
   const accepts = Number(row.accepts);
   const runDate = String(row.run_date);
+  /**
+   * #1033 — the panel runs inside `/lab`, so its population counts go through `PopulationFigure` too. The source is
+   * the `market_supply` row for `runDate`; `top_payees[]` is the per-payee split of the same catalogue read.
+   */
+  const acceptsFigure = Number.isFinite(accepts)
+    ? populationFigure({
+        count: accepts,
+        population: "accepts",
+        source: { file: "market_supply", field: "accepts" },
+        date: runDate,
+      })
+    : null;
 
   return (
     <>
@@ -115,7 +128,26 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
             </tr>
           </thead>
           <tbody>
-            {top.map((payee, index) => (
+            {top.map((payee, index) => {
+              const acceptsRow = populationFigure({
+                count: payee.accepts,
+                population: "accepts",
+                source: { file: "market_supply", field: "top_payees[].accepts" },
+                date: runDate,
+              });
+              const resourcesRow = populationFigure({
+                count: payee.resources,
+                population: "resources",
+                source: { file: "market_supply", field: "top_payees[].resources" },
+                date: runDate,
+              });
+              const hostsRow = populationFigure({
+                count: payee.hosts,
+                population: "hostnames",
+                source: { file: "market_supply", field: "top_payees[].hosts" },
+                date: runDate,
+              });
+              return (
               <tr key={payee.payee} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}>
                 <td style={{ padding: "6px 8px", opacity: 0.55 }}>{index + 1}</td>
                 <td
@@ -124,11 +156,12 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
                 >
                   {shortAddress(payee.payee)}
                 </td>
-                <td style={{ padding: "6px 8px", textAlign: "right" }}>{payee.accepts.toLocaleString("en-US")}</td>
-                <td style={{ padding: "6px 8px", textAlign: "right" }}>{payee.resources.toLocaleString("en-US")}</td>
-                <td style={{ padding: "6px 8px", textAlign: "right" }}>{payee.hosts.toLocaleString("en-US")}</td>
+                <td style={{ padding: "6px 8px", textAlign: "right" }}>{formatPopulation(acceptsRow)}</td>
+                <td style={{ padding: "6px 8px", textAlign: "right" }}>{formatPopulation(resourcesRow)}</td>
+                <td style={{ padding: "6px 8px", textAlign: "right" }}>{formatPopulation(hostsRow)}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       )}
@@ -157,7 +190,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
       </div>
 
       <p style={{ marginTop: 8, fontSize: 11.5, opacity: 0.55, lineHeight: 1.5 }}>
-        Read {runDate}; {Number.isFinite(accepts) ? accepts.toLocaleString("en-US") : "?"} accepts in the catalogue
+        Read {runDate}; {acceptsFigure === null ? "?" : formatPopulation(acceptsFigure)} accepts in the catalogue
         that day. A payee is an address the catalogue lists, not an identified seller. A listing is a seller&apos;s
         claim; we have not paid these endpoints.
       </p>
