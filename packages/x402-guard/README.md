@@ -143,6 +143,31 @@ client.onBeforePaymentCreation(paystageClientHook({ policy }));
 Same policy, same verdicts, same reason codes as every other surface. A refusal aborts payload creation, so
 nothing is signed and the reason travels with it.
 
+## Answering a step-up with a pre-signed allowance
+
+When the policy's `step_up` names `pre_signed_allowance`, present the envelope `@paystage/mandate`'s
+`issue()` returned and the keys it should be checked against:
+
+```ts
+client.onBeforePaymentCreation(
+  paystageClientHook({
+    policy,
+    mandate: envelope,        // every signed field, unmodified
+    mandateKeys: publishedJwks.keys, // selected by the envelope's kid
+    // Optional: signed revocations, and payments already settled inside the window.
+    mandateRevocations: revocations,
+    mandateSpend: settledThisWindow,
+  }),
+);
+```
+
+The guard verifies the ES256 signature, then checks the challenge's payee and amount against the mandate's
+scope and its asset and network against the policy that named the step-up (mandate v1 has no asset or network
+field — see `packages/mandate/src/types.ts`). A mismatch, an expired envelope, a tampered signature or a
+missing mandate is a refusal with a reason code (`paystage_mandate_*`), never a fall-through to `onReview`.
+`@paystage/mandate` is an optional peer while it is not yet on npm: without it the answer is
+`paystage_mandate_unverifiable`, which is also a refusal.
+
 ## The signer boundary: `@paystage/x402-guard/signer`
 
 The hooks above decide whether a payment **should** be built. They cannot stop an agent that skips

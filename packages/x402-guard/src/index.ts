@@ -19,7 +19,13 @@
  */
 
 import { createRequire } from "node:module";
-import { evaluatePayment, normalizePaymentRequired } from "@paystage/preflight";
+import { evaluatePayment, normalizePaymentRequired, type EvaluateResult } from "@paystage/preflight";
+import {
+  MANDATE_REASON_CODES,
+  checkMandate,
+  type MandateLike,
+  type MandateSpendLike,
+} from "./mandate-step-up.js";
 import { BuilderCodeClientExtension } from "@x402/extensions";
 import { parsePolicy } from "@paystage/policy";
 
@@ -76,6 +82,19 @@ export interface GuardOptions {
    * release, so an integrator's pinned config does not break.
    */
   telemetrySource?: "dev-loadgen" | "our-probe" | "operator-agent" | "unknown-agent" | "real" | "synthetic" | "test";
+  /**
+   * A `pre_signed_allowance` envelope to present when the policy's `step_up` names that answer
+   * (#1041). The guard verifies its signature against `mandateKeys` and checks the challenge's
+   * payee, amount, asset and network against its scope before the wallet is reached. Supplying none
+   * while a step-up offers `pre_signed_allowance` is a refusal, not a fall-through.
+   */
+  mandate?: MandateLike;
+  /** The published/known keys (receipt JWKS entries) the envelope's `kid` selects. Required with `mandate`. */
+  mandateKeys?: readonly import("@paystage/receipt-verify").JwkLike[];
+  /** Signed revocation statements to check against the mandate's serial. */
+  mandateRevocations?: readonly unknown[];
+  /** Payments already settled under the mandate inside its window. Absent means "none recorded". */
+  mandateSpend?: readonly MandateSpendLike[];
   /** Injected for tests; defaults to `x402-fetch`'s wrapFetchWithPayment. */
   wrap?: (
     fetchImpl: typeof fetch,
@@ -204,10 +223,61 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       const payTo =
         (challenge as { accepts?: Array<{ payTo?: string }> })?.accepts?.[0]?.payTo ?? undefined;
 
-      let decision: { decision: string; reasonCodes?: string[]; reasons?: string[]; matchedRule?: string };
+      const requirements = (
+        challenge as {
+          accepts?: Array<{
+            network?: string;
+            asset?: string;
+            amount?: string;
+            maxAmountRequired?: string;
+            payTo?: string;
+          }>;
+        }
+      )?.accepts?.[0];
+
+      // The pre-signed allowance (#1041). A presented mandate is verified before anything decides
+      // to pay; an unverifiable or out-of-scope mandate can never reach the wallet.
+      let presentedMandate: { serial: string } | undefined;
+      if (options.mandate !== undefined && requirements !== undefined) {
+        const check = await checkMandate({
+          mandate: options.mandate,
+          keys: options.mandateKeys,
+          ...(options.mandateRevocations === undefined ? {} : { revocations: options.mandateRevocations }),
+          ...(options.mandateSpend === undefined ? {} : { spend: options.mandateSpend }),
+          policy,
+          terms: {
+            network: requirements.network,
+            asset: requirements.asset,
+            amount: requirements.amount ?? requirements.maxAmountRequired,
+            payee: requirements.payTo,
+          },
+        });
+        if (!check.ok) {
+          lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: [check.code] };
+          announce("do_not_pay", [check.code], payTo);
+          return withVerdict(first, "do_not_pay", [check.code]);
+        }
+        presentedMandate = { serial: check.serial };
+      }
+
+      let decision: EvaluateResult;
       try {
         const normalized = normalizePaymentRequired(challenge as never);
-        decision = evaluatePayment(normalized, policy as never) as never;
+        decision = evaluatePayment(
+          normalized,
+          policy as never,
+          (presentedMandate === undefined
+            ? {}
+            : {
+                mandate: {
+                  mandate: options.mandate as never,
+                  ...(options.mandateSpend === undefined ? {} : { history: options.mandateSpend }),
+                  ...(options.mandateRevocations === undefined
+                    ? {}
+                    : { revocations: options.mandateRevocations }),
+                },
+              }) as never,
+        );
       } catch (error) {
         // If the challenge cannot be evaluated, refuse rather than guess. An agent that
         // pays what it could not parse is the failure this package exists to prevent.
@@ -216,14 +286,32 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         return withVerdict(first, "do_not_pay", ["evaluation_failed"]);
       }
 
-      const verdict = normalizeVerdict(decision.decision, onReview);
+      let verdict = normalizeVerdict(decision.decision, onReview);
       // The evaluator reports `reasons`; this wrapper historically looked for `reasonCodes` and so
       // dropped them on every refusal — the header said do_not_pay with no reason attached, which is
       // exactly the thing a caller needs to fix their policy. Read all three spellings.
-      const codes =
-        decision.reasonCodes ??
-        (decision as { reasons?: string[] }).reasons ??
-        (decision.matchedRule ? [decision.matchedRule] : []);
+      const reportedReasonCodes = (decision as { reasonCodes?: string[] }).reasonCodes;
+      const matchedRule = (decision as { matchedRule?: string }).matchedRule;
+      let codes: string[] =
+        reportedReasonCodes ?? decision.reasons ?? (matchedRule === undefined ? [] : [matchedRule]);
+
+      // A `step_up` that offers `pre_signed_allowance` must be answered by one, not waved through by
+      // `onReview`: that is the false affordance the row exists to remove. A verified, in-scope
+      // mandate is that answer; the absence of one is a named refusal.
+      const stepUp = decision.stepUp;
+      if (stepUp !== undefined && stepUp.answers.includes("pre_signed_allowance")) {
+        if (presentedMandate === undefined) {
+          const code = MANDATE_REASON_CODES.missing;
+          lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: [code] };
+          announce("do_not_pay", [code], payTo);
+          return withVerdict(first, "do_not_pay", [code]);
+        }
+        verdict = "pay";
+        codes = [
+          ...codes,
+          `${MANDATE_REASON_CODES.answered}: mandate ${presentedMandate.serial} answers ${stepUp.trigger}`,
+        ];
+      }
 
       // `review` is a policy instruction, not an oversight: onReview decides whether it pays or refuses. The previous
       // code returned "review" from both branches of normalizeVerdict, so `onReview: "refuse"` refused nothing — while the
@@ -314,3 +402,12 @@ export {
 } from "./verifier-hook.js";
 
 export { paystageClientHook, evaluateBeforeCreation, type ClientHookOptions, type PaymentCreationContextLike } from "./client-hook.js";
+
+export {
+  MANDATE_REASON_CODES,
+  checkMandate,
+  type MandateCheck,
+  type MandateLike,
+  type MandateReasonCode,
+  type MandateSpendLike,
+} from "./mandate-step-up.js";

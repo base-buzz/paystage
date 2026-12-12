@@ -72,13 +72,17 @@
   },
   "peerDependencies": {
     "viem": ">=2.21.0",
-    "x402-fetch": ">=1.0.0"
+    "x402-fetch": ">=1.0.0",
+    "@paystage/mandate": "0.1.0"
   },
   "peerDependenciesMeta": {
     "viem": {
       "optional": true
     },
     "x402-fetch": {
+      "optional": true
+    },
+    "@paystage/mandate": {
       "optional": true
     }
   },
@@ -91,7 +95,8 @@
     "x402-fetch": "^0.8.0",
     "@x402/core": "^2.29.0",
     "@x402/evm": "^2.29.0",
-    "viem": "^2.21.0"
+    "viem": "^2.21.0",
+    "@paystage/mandate": "0.1.0"
   },
   "mcpName": "io.github.base-buzz/x402-guard"
 }
