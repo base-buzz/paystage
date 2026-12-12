@@ -5,7 +5,7 @@ import { headers, cookies } from "next/headers";
 import "../../landing.css";
 import { BarChart } from "@/components/admin/BarChart";
 import { SignInModal } from "@/components/admin/SignInModal";
-import { Sparkline } from "@/components/admin/Sparkline";
+import { AreaLine } from "@/components/charts/AreaLine";
 import {
   OVERVIEW_WINDOWS,
   parseWindow,
@@ -194,7 +194,13 @@ function KpiCard({ kpi, window }: { kpi: Kpi; window: OverviewWindow }) {
         {kpi.value === null && <span className="visually-hidden">not measured</span>}
         <DeltaBadge delta={kpi.delta_pct} />
       </div>
-      <Sparkline data={kpi.series} label={`${kpi.label} trend`} />
+      <AreaLine
+        series={[{ name: kpi.label, data: kpi.series }]}
+        categories={kpi.series.map((_, index) => String(index + 1))}
+        kind="line"
+        height={40}
+        decorative
+      />
       <div className="admin-meta" style={{ margin: 0 }}>
         {kpi.source} · {window} · computed {formatComputedAt(kpi.computed_at)}
       </div>
