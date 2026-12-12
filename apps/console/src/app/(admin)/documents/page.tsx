@@ -6,23 +6,30 @@ import "../../landing.css";
 import {
   DOCUMENT_SECTIONS,
   DOCUMENTS_NOT_CONFIGURED,
+  countDocumentsBySection,
   listDocuments,
+  matchesSection,
+  parseSearch,
+  parseSection,
+  parseSort,
   type DocumentListResult,
   type DocumentSection,
+  type DocumentSort,
   type DocumentSummary,
 } from "@/lib/documents-query";
 
 /**
  * `/documents` — the reading surface over the loop's strategy documents.
  *
- * The operator's words (2026-12-12): "surface as much as makes sense in admin so I can read search filter sort it." So the list is
- * server-rendered and the controls are a plain GET form: search (`q`) and section (`section`) are passed to the loop API, which does the
- * matching in Postgres, and sort (`sort`) is applied to the rows the API returns. That is the honest split — a 182-row list is small
- * enough to sort on the page, and a full body is never shipped for a table that shows titles.
+ * The operator's words (2026-12-12): "surface as much as makes sense in admin so I can read search filter sort it." So the index is
+ * server-rendered and every control is a link or a plain GET form: section (`section`), search (`q`) and sort (`sort`) are URL params,
+ * not client state, and an unknown value is read as All rather than passed through.
  *
- * The default order is updated-descending, which is the API's own order. Title and bytes are re-sorted here. A whole row is the click
- * target (`stretched link`: the title's anchor covers the row), the same behaviour as the prospects table, so there is no rank column and
- * no pagination.
+ * The corpus is fetched once, search-filtered by Postgres; the section counts and the filtered rows come from that one answer, so a
+ * label can say "Research 180" without a request per section. Metadata only — a body is fetched when a document is opened.
+ *
+ * The store decides what a document says (`docs/plan/doc-taxonomy.md`: a file may mirror the store, never decide it). This page reads
+ * `loop.documents`; it never reads the working tree and never writes a file back, so deleting a markdown copy changes nothing here.
  *
  * Every state is named: an unconfigured deployment says so rather than rendering 0 documents, a failed read carries the reason, and an
  * empty answer from a working API is distinguished from both.
@@ -33,23 +40,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-const SORTS = ["updated", "title", "bytes"] as const;
-type SortKey = (typeof SORTS)[number];
-
-function parseSort(value: string | string[] | undefined): SortKey {
-  const candidate = (Array.isArray(value) ? value[0] : value) ?? "";
-  return (SORTS as readonly string[]).includes(candidate) ? (candidate as SortKey) : "updated";
-}
-
-function first(value: string | string[] | undefined): string {
-  return (Array.isArray(value) ? value[0] : value) ?? "";
-}
-
-function parseSection(value: string | string[] | undefined): DocumentSection {
-  const candidate = first(value).trim();
-  return (DOCUMENT_SECTIONS.some((section) => section.value === candidate) ? candidate : "") as DocumentSection;
-}
 
 /** New Zealand local time, with the zone named (NZDT/NZST) — the operator reads every time in NZ, not UTC. */
 const NZ_TIME = new Intl.DateTimeFormat("en-NZ", {
@@ -75,16 +65,11 @@ function timeValue(iso: string | null): number {
   return Number.isFinite(ms) ? ms : -Infinity;
 }
 
-/**
- * The API returns updated-descending. Title is alphabetical and bytes is largest-first; `slug` breaks every tie so two reloads of the same
- * query never reorder equal rows.
- */
-function sortDocuments(documents: readonly DocumentSummary[], sort: SortKey): DocumentSummary[] {
+/** Updated is newest-first; title is A–Z; `slug` breaks every tie so two reloads of one query never reorder equal rows. */
+function sortDocuments(documents: readonly DocumentSummary[], sort: DocumentSort): DocumentSummary[] {
   const rows = [...documents];
   if (sort === "title") {
     rows.sort((a, b) => a.title.localeCompare(b.title, "en-NZ") || a.slug.localeCompare(b.slug, "en-NZ"));
-  } else if (sort === "bytes") {
-    rows.sort((a, b) => (b.bytes ?? -1) - (a.bytes ?? -1) || a.slug.localeCompare(b.slug, "en-NZ"));
   } else {
     rows.sort((a, b) => timeValue(b.updatedAt) - timeValue(a.updatedAt) || a.slug.localeCompare(b.slug, "en-NZ"));
   }
@@ -94,8 +79,9 @@ function sortDocuments(documents: readonly DocumentSummary[], sort: SortKey): Do
 /** `decisions.md` is the decisions document, not a section called "decisions.md". */
 const SECTION_LABELS: Readonly<Record<string, string>> = {
   decisions: "Decisions",
-  plan: "Plans",
+  plan: "Plan",
   research: "Research",
+  specs: "Specs",
   state: "State",
 };
 
@@ -104,47 +90,18 @@ function sectionLabel(section: string): string {
   return SECTION_LABELS[key] ?? (key || "Other");
 }
 
-/** The select's own values are prefixes, so the filter line names the choice a reader made rather than the raw prefix. */
-const SECTION_FILTER_LABELS: Readonly<Record<string, string>> = {
-  "docs/": "Decisions",
-  "docs/plan": "Plans",
-  "docs/research": "Research",
-  "docs/state": "State",
-};
-
-function filterLabel(section: DocumentSection): string {
-  return SECTION_FILTER_LABELS[section] ?? section;
+function sectionName(section: DocumentSection): string {
+  return DOCUMENT_SECTIONS.find((entry) => entry.value === section)?.label ?? "All";
 }
 
-function sortHref(sort: SortKey, q: string, section: DocumentSection): string {
+/** One href builder for every control, so the chosen search, section and sort survive each other. */
+function documentsHref(next: { q: string; section: DocumentSection; sort: DocumentSort }): string {
   const params = new URLSearchParams();
-  if (q) params.set("q", q);
-  if (section) params.set("section", section);
-  params.set("sort", sort);
-  return `/documents?${params.toString()}`;
-}
-
-function SortHeader({
-  sort,
-  label,
-  active,
-  q,
-  section,
-}: {
-  sort: SortKey;
-  label: string;
-  active: SortKey;
-  q: string;
-  section: DocumentSection;
-}) {
-  const isActive = sort === active;
-  // Each key has one order: updated newest-first, bytes largest-first, title A–Z. The arrow shows which way the active column runs.
-  const arrow = isActive ? (sort === "title" ? " ↑" : " ↓") : "";
-  return (
-    <th scope="col" aria-sort={isActive ? (sort === "title" ? "ascending" : "descending") : "none"}>
-      <Link href={sortHref(sort, q, section)}>{`${label}${arrow}`}</Link>
-    </th>
-  );
+  if (next.q) params.set("q", next.q);
+  if (next.section) params.set("section", next.section);
+  if (next.sort !== "updated") params.set("sort", next.sort);
+  const search = params.toString();
+  return search ? `/documents?${search}` : "/documents";
 }
 
 function StateNote({ state, title, children }: { state: string; title: string; children: ReactNode }) {
@@ -160,8 +117,13 @@ function StateNote({ state, title, children }: { state: string; title: string; c
   );
 }
 
-function Table({ result, sort, q, section }: { result: Extract<DocumentListResult, { state: "rows" }>; sort: SortKey; q: string; section: DocumentSection }) {
-  const rows = sortDocuments(result.documents, sort);
+function Table({ rows, sort, q, section, generatedAt }: {
+  rows: DocumentSummary[];
+  sort: DocumentSort;
+  q: string;
+  section: DocumentSection;
+  generatedAt: string | null;
+}) {
   return (
     <>
       <p className="admin-meta">
@@ -175,10 +137,11 @@ function Table({ result, sort, q, section }: { result: Extract<DocumentListResul
         {section && (
           <>
             {" "}
-            in <strong>{filterLabel(section)}</strong>
+            in <strong>{sectionName(section)}</strong>
           </>
         )}
-        {result.generatedAt && <> · index generated {formatTime(result.generatedAt)}</>}
+        {" · "}source: <code>loop.documents</code> via the host API
+        {generatedAt && <> · index generated {formatTime(generatedAt)}</>}
       </p>
 
       <section className="admin-card" style={{ overflowX: "auto" }}>
@@ -188,11 +151,17 @@ function Table({ result, sort, q, section }: { result: Extract<DocumentListResul
           </caption>
           <thead>
             <tr>
-              <SortHeader sort="title" label="Title" active={sort} q={q} section={section} />
+              <th scope="col" aria-sort={sort === "title" ? "ascending" : "none"}>
+                <Link href={documentsHref({ q, section, sort: "title" })}>Title{sort === "title" ? " ↑" : ""}</Link>
+              </th>
               <th scope="col">Section</th>
-              <SortHeader sort="bytes" label="Bytes" active={sort} q={q} section={section} />
+              <th scope="col">Bytes</th>
               <th scope="col">Revisions</th>
-              <SortHeader sort="updated" label="Updated" active={sort} q={q} section={section} />
+              <th scope="col" aria-sort={sort === "updated" ? "descending" : "none"}>
+                <Link href={documentsHref({ q, section, sort: "updated" })}>
+                  Updated{sort === "updated" ? " ↓" : ""}
+                </Link>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -228,11 +197,18 @@ export default async function DocumentsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const q = first(params.q).trim();
+  const q = parseSearch(params.q);
   const section = parseSection(params.section);
   const sort = parseSort(params.sort);
 
-  const result = await listDocuments({ q, section });
+  // One search-filtered read: the counts and the rows must come from the same answer, or a label can disagree with the table.
+  const result = await listDocuments({ q });
+  const documents = result.state === "rows" ? result.documents : [];
+  const counts = result.state === "rows" || result.state === "empty" ? countDocumentsBySection(documents) : null;
+  const visible = sortDocuments(
+    section ? documents.filter((document) => matchesSection(document.slug, section)) : documents,
+    sort,
+  );
 
   const note =
     result.state === "rows"
@@ -249,12 +225,29 @@ export default async function DocumentsPage({
         Documents <span className="admin-title-note">{note}</span>
       </h1>
       <p className="admin-lead">
-        The strategy documents in the loop store. Search and filter the index, sort it, then open one to read its raw text.
+        The strategy documents in the loop store. Search and filter the index, sort it, then open one to read its text with its links
+        resolved.
       </p>
       <p className="admin-meta">
-        The list is metadata from the loop API; a document&apos;s body is fetched only when it is opened. The reader shows the stored text
-        verbatim — preformatted, not re-rendered.
+        Source: <code>loop.documents</code> through the host API (<code>GET /documents</code>) · a document&apos;s body is fetched only when
+        it is opened · the reader shows the stored text as preformatted text, with headings and links added around it — not re-rendered
+        markdown · the store decides the content; a markdown file in the tree is a mirror, not the source.
       </p>
+
+      <nav aria-label="Sections" className="admin-chips">
+        {DOCUMENT_SECTIONS.map((entry) => (
+          <Link
+            key={entry.value || "all"}
+            href={documentsHref({ q, section: entry.value, sort })}
+            className="admin-chip"
+            aria-current={entry.value === section ? "page" : undefined}
+            style={entry.value === section ? { borderColor: "var(--admin-ring)", color: "var(--text)" } : undefined}
+          >
+            {entry.label}
+            {counts && <> {counts[entry.value].toLocaleString("en-NZ")}</>}
+          </Link>
+        ))}
+      </nav>
 
       <form method="get" action="/documents" className="admin-toolbar" role="search">
         <input
@@ -265,37 +258,66 @@ export default async function DocumentsPage({
           placeholder="Search title and body"
           aria-label="Search title and body"
         />
-        <select className="admin-input" name="section" defaultValue={section} aria-label="Section">
-          {DOCUMENT_SECTIONS.map((option) => (
-            <option key={option.value || "all"} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <input type="hidden" name="section" value={section} />
+        <input type="hidden" name="sort" value={sort} />
         <button className="admin-button" type="submit">
           Search
         </button>
-        <input type="hidden" name="sort" value={sort} />
-        {(q || section) && (
+        {(q || section || sort !== "updated") && (
           <Link className="admin-button" href="/documents">
             Clear
           </Link>
         )}
       </form>
 
-      {result.state === "rows" && <Table result={result} sort={sort} q={q} section={section} />}
+      <nav aria-label="Sort" className="admin-chips" style={{ marginBottom: "var(--admin-gap-3)" }}>
+        {(
+          [
+            { value: "updated", label: "Newest updated" },
+            { value: "title", label: "Title A–Z" },
+          ] as const
+        ).map((option) => (
+          <Link
+            key={option.value}
+            href={documentsHref({ q, section, sort: option.value })}
+            className="admin-chip"
+            aria-current={option.value === sort ? "page" : undefined}
+            style={option.value === sort ? { borderColor: "var(--admin-ring)", color: "var(--text)" } : undefined}
+          >
+            {option.label}
+          </Link>
+        ))}
+      </nav>
+
+      {result.state === "rows" && visible.length > 0 && (
+        <Table rows={visible} sort={sort} q={q} section={section} generatedAt={result.generatedAt} />
+      )}
+
+      {result.state === "rows" && visible.length === 0 && (
+        <StateNote state="empty" title={`No documents in ${sectionName(section)}`}>
+          The store has documents, but none of them sit in <strong>{sectionName(section)}</strong>
+          {q && (
+            <>
+              {" "}
+              and match <strong>{q}</strong>
+            </>
+          )}
+          . The section counts above come from the same read.
+        </StateNote>
+      )}
 
       {result.state === "not_configured" && (
         <StateNote state="not_configured" title={DOCUMENTS_NOT_CONFIGURED}>
           <code>LOOP_API_URL</code> and <code>LOOP_API_TOKEN</code> are not set on this deployment, so the document store cannot be read.
-          This is not an empty store — nothing was read, and no rows are shown rather than a table that would read as &ldquo;no
-          documents&rdquo;.
+          This is not an empty store — nothing was read, and no counts or rows are shown rather than a table that would read as &ldquo;no
+          documents&rdquo;. Nothing here was updated, and no update time is available.
         </StateNote>
       )}
 
       {result.state === "failed" && (
         <StateNote state="failed" title="The document API did not answer">
-          {result.reason}. Nothing is shown rather than a table of zeros: a failed read and an empty store are different facts.
+          {result.reason}. Nothing is shown rather than a table of zeros: a failed read and an empty store are different facts. No update
+          time is available from this read.
         </StateNote>
       )}
 
@@ -308,20 +330,15 @@ export default async function DocumentsPage({
               for <strong>{q}</strong>
             </>
           )}
-          {section && (
-            <>
-              {" "}
-              in <strong>{filterLabel(section)}</strong>
-            </>
-          )}
-          {result.generatedAt ? <> at {formatTime(result.generatedAt)}</> : null}. That is an empty answer from a working API, not a failed
-          read.
+          {result.generatedAt ? <> at {formatTime(result.generatedAt)}</> : null}. That is an empty answer from a working API, not a
+          failed read.
         </StateNote>
       )}
 
       <p className="admin-meta" style={{ marginTop: "var(--admin-gap-3)" }}>
-        Sections: Decisions are the documents directly in <code>docs/</code>; Plans, Research and State are the <code>docs/plan</code>,{" "}
-        <code>docs/research</code> and <code>docs/state</code> folders.
+        Sections: Decisions are the documents directly in <code>docs/</code>; Plan, Research, Specs and State are the{" "}
+        <code>docs/plan</code>, <code>docs/research</code>, <code>docs/specs</code> and <code>docs/state</code> folders. Counts are for the
+        current search.
       </p>
     </main>
   );

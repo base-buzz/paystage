@@ -626,3 +626,37 @@ html[data-admin] select:focus-visible {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ── document reader: links, anchors and the table of contents ──────────────────────────────────── */
+.admin-doc-toc {
+  margin-top: var(--admin-gap-3);
+}
+
+.admin-doc-toc-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  columns: 2;
+  column-gap: var(--admin-gap-6);
+  font-size: var(--admin-fs-table);
+}
+
+.admin-doc-toc-list li {
+  break-inside: avoid;
+  margin: 0 0 var(--admin-gap-1);
+}
+
+/* The heading's target sits inside preformatted text, so the scroll offset is set on the anchor itself. */
+.admin-doc-anchor {
+  scroll-margin-top: 5rem;
+}
+
+/* A link target that is not in the store keeps its label and loses its link: text plus a named marker. */
+.admin-doc-miss {
+  font-size: var(--admin-fs-label);
+  font-weight: 600;
+  letter-spacing: var(--admin-track-label);
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px dashed var(--border);
+  white-space: nowrap;
+}
