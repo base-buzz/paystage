@@ -57,6 +57,13 @@ export default function PrivacyPage() {
           &quot;direct&quot;.
         </li>
         <li>
+          <strong>referrer</strong> and <strong>destination</strong> — two short property labels, for example{" "}
+          <code>board</code> or <code>intel402</code>, written only when one of our own pages declares them as it sends
+          the request: which of our properties the call came from, and which one it was addressed to. They are not a URL
+          and not a browser <code>referer</code> header — no path, no query string and no person — and a call that
+          declares neither is stored as null.
+        </li>
+        <li>
           <strong>demand host</strong> — when a paid intel402 call names a seller with <code>?host=</code>, that hostname is
           recorded so we can tell which sellers agents look for and do not find. It is the hostname the caller typed,
           which is public by definition (it is the site being asked about); no person, IP address or user-agent string is
@@ -142,8 +149,11 @@ export default function PrivacyPage() {
           written to the database.
         </li>
         <li>
-          <strong>No referrer URL.</strong> The page that sent you is never read or logged. A publisher can attribute a
-          visit only by putting <code>?from=&lt;channel&gt;</code> on a URL that points at PayStage.
+          <strong>No referrer URL.</strong> The page that sent you is never read or logged: no <code>referer</code>{" "}
+          header is inspected and no URL is stored. Our own pages may declare the short <strong>referrer</strong> and{" "}
+          <strong>destination</strong> property labels described above so cross-property traffic can be counted without
+          naming anyone. A publisher can attribute a visit only by putting <code>?from=&lt;channel&gt;</code> on a URL
+          that points at PayStage.
         </li>
         <li>
           <strong>No request bodies.</strong> We record the payment being judged, never the content of your request
