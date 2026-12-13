@@ -193,7 +193,10 @@ async function insertChanges(config, changes) {
   if (changes.length === 0) return;
   await rest(config, "competitor_changes", {
     method: "POST",
-    headers: { Prefer: "return=minimal" },
+    // The unique (competitor_id, field, snapshot_sha) makes a retried run idempotent. Changes are
+    // written BEFORE the snapshot row on purpose: a crash between the two then re-plans and re-emits
+    // (deduped) instead of marking the sha seen and losing the event forever.
+    headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
     body: JSON.stringify(changes),
   });
 }
@@ -270,8 +273,8 @@ async function main() {
 
   if (!args.dry) {
     await syncRegistry(config, registry);
-    await insertSnapshots(config, plan.snapshots);
     await insertChanges(config, plan.changes);
+    await insertSnapshots(config, plan.snapshots);
   }
 
   const summary = {
