@@ -40,6 +40,11 @@ test("the download route is the Apple MIME type with an attachment filename", ()
 });
 
 test("the route refuses an anonymous session before it touches the store", () => {
-  assert.match(HANDLER, /if \(!session\) return text\(401/);
-  assert.match(HANDLER, /if \(result\.reason === "not-found"\) return text\(404/);
+  // An API client gets the machine-readable refusal...
+  assert.match(HANDLER, /Sign in to download this pass/);
+  assert.match(HANDLER, /text\(404, /);
+  // ...and a browser download link gets a page instead of a failed file, which is what "Unknown server error" in Safari's
+  // download list actually was: a 401 on an attachment.
+  assert.match(HANDLER, /wantsHtml/);
+  assert.match(HANDLER, /status: 303/);
 });

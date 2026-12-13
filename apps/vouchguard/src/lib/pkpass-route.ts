@@ -44,22 +44,48 @@ function safeFilename(filename: string): string {
   return cleaned || "pass.pkpass";
 }
 
+/**
+ * **A refused download is a page, not a broken file (2026-12-13).** The operator clicked the pass link, Safari opened its download list, and the card failed with "Unknown server
+ * error" — because this route answered a *browser navigation* with `401 text/plain`, and iOS turns any non-2xx attachment into a generic failed download with no cause. The refusal
+ * was correct; the shape was not. A request that says it can render HTML now gets a 303 to the sign-in page carrying `next`, so a stale session is a sign-in prompt. An API client
+ * (no `Accept: text/html`) still gets the machine-readable status it can assert on.
+ */
+function wantsHtml(request?: Request): boolean {
+  const accept = request?.headers.get("accept") ?? "";
+  return accept.includes("text/html");
+}
+
 export async function handlePkpassRequest(
   serial: string,
   deps: PkpassRouteDeps = DEFAULT_DEPS,
+  request?: Request,
 ): Promise<Response> {
   const session = await deps.session();
-  if (!session) return text(401, "Sign in to download this pass.");
+  if (!session) {
+    if (wantsHtml(request)) {
+      const next = `/dashboard/passes/${encodeURIComponent(serial)}`;
+      return new Response(null, { status: 303, headers: { Location: `/signin?next=${encodeURIComponent(next)}`, "Cache-Control": NO_STORE } });
+    }
+    return text(401, "Sign in to download this pass.");
+  }
 
   const result = await deps.getPass(session, serial);
   if (!result.ok) {
     // Ownership and existence are one answer on purpose.
-    if (result.reason === "not-found") return text(404, "No such pass belongs to this session.");
+    if (result.reason === "not-found") {
+      if (wantsHtml(request)) return new Response(null, { status: 303, headers: { Location: "/dashboard?reason=no-such-pass", "Cache-Control": NO_STORE } });
+      return text(404, "No such pass belongs to this session.");
+    }
+    if (wantsHtml(request)) return new Response(null, { status: 303, headers: { Location: `/dashboard?reason=${encodeURIComponent(result.reason ?? "unavailable")}`, "Cache-Control": NO_STORE } });
     return text(503, result.message);
   }
 
   const built = await deps.build(result.pass);
-  if (!built.ok) return text(503, built.reason);
+  if (!built.ok) {
+    // The signing secrets are the deployment's, not the visitor's: say so on a page rather than failing an invisible download.
+    if (wantsHtml(request)) return new Response(null, { status: 303, headers: { Location: `/dashboard/passes/${encodeURIComponent(serial)}?card=unavailable`, "Cache-Control": NO_STORE } });
+    return text(503, built.reason);
+  }
 
   const bytes = built.bytes instanceof Uint8Array ? built.bytes : new Uint8Array(built.bytes);
   return new Response(bytes, {
