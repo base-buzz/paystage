@@ -341,7 +341,7 @@ const transfers = decoded
   })
   .sort((a, b) => (a.block - b.block) || (a.logIndex - b.logIndex));
 
-const counts = { transfers: transfers.length, ours: 0, external: 0, unattributed: 0 };
+const counts = { transfers30d: transfers.length, ours: 0, external: 0, unattributed: 0 };
 const payerMap = new Map();
 let totalAtomic = 0n;
 for (const transfer of transfers) {
@@ -353,12 +353,12 @@ for (const transfer of transfers) {
     payer: transfer.payer,
     bucket: transfer.bucket,
     label: transfer.oursLabel,
-    transfers: 0,
+    transfers30d: 0,
     amountAtomic: 0n,
     firstAt: transfer.at,
     lastAt: transfer.at,
   };
-  existing.transfers += 1;
+  existing.transfers30d += 1;
   if (transfer.amountAtomic !== null) existing.amountAtomic += BigInt(transfer.amountAtomic);
   if (transfer.at < existing.firstAt) existing.firstAt = transfer.at;
   if (transfer.at > existing.lastAt) existing.lastAt = transfer.at;
@@ -366,7 +366,7 @@ for (const transfer of transfers) {
 }
 const payers = [...payerMap.values()]
   .map((payer) => ({ ...payer, amountAtomic: payer.amountAtomic.toString(), amountUsdc: usdc(payer.amountAtomic) }))
-  .sort((a, b) => b.transfers - a.transfers || a.payer.localeCompare(b.payer));
+  .sort((a, b) => b.transfers30d - a.transfers30d || a.payer.localeCompare(b.payer));
 counts.distinctPayers = new Set(transfers.map((row) => row.payer).filter(Boolean)).size;
 
 const externalTransfers = transfers.filter((row) => row.bucket === "external");
@@ -398,14 +398,14 @@ const snapshot = {
   lastExternal: lastExternal ? { date: lastExternal.at.slice(0, 10), at: lastExternal.at, tx: lastExternal.tx, payer: lastExternal.payer } : null,
   knownPayers: known.addresses,
   knownPayersSource: "data/payments/known-payers.json",
-  payers,
-  transfers,
+  payers30d: payers,
+  transfers30d: transfers,
 };
 
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, `${JSON.stringify(snapshot, null, 2)}\n`);
 
-console.log(`payments-incoming: ${counts.transfers} USDC Transfer(s) to ${PAY_TO} in the last ${days} days`);
+console.log(`payments-incoming: ${counts.transfers30d} USDC Transfer(s) to ${PAY_TO} in the last ${days} days`);
 console.log(`  window: ${window.start} .. ${window.end} (blocks ${window.fromBlock}..${window.toBlock})`);
 console.log(`  total: ${snapshot.totals.amountUsdc} USDC across ${counts.distinctPayers} distinct payer(s)`);
 console.log(`  ours ${counts.ours} · external ${counts.external} (${counts.unattributed} with no readable payer)`);

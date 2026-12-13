@@ -201,6 +201,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
+       records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
+       sum this project has already published once. Static, no network. */
+    "check-window-fields.mjs",
     /* #981: the board's closure count and witness floor re-derive from two store artefacts with two different
        measurement dates. The check fails, naming the field, when a published figure moves, when a figure loses
        its date, when the two dates collapse into one, and when a date postdates its source; a measurement date
@@ -476,6 +480,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #690: the network-coverage guard's negative cases — a lost label, a reattached Base claim,
      an off-Base x402 share and a drifted split amount must each turn it red. */
   runFast("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], ROOT);
+  /* #1118: the window-field guard's contract is its exit code — 0 clean, 1 a bare count key, 2 an
+     unparseable artefact — proven on temporary fixtures, plus a clean run over the committed tree. */
+  runFast("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], ROOT);
   /* #691: the split's arithmetic and its refusals — a multi-chain seller may not carry a per-chain number,
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
@@ -672,6 +679,7 @@ try {
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
+  run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
@@ -789,6 +797,10 @@ try {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
+       records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
+       sum this project has already published once. Static, no network. */
+    "check-window-fields.mjs",
     /* #981: the board's two figures re-derive from the loop store's snapshot and closures baseline, each with
        its own measurement date. A moved figure, a missing date, two dates collapsed into one, or a date that
        postdates its source is red; a date lagging a re-taken store is a dated measurement, as in the fast pass.

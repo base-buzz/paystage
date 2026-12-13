@@ -198,7 +198,7 @@ export function BoardLivePipeline({ initial, onArrival }: { initial?: Payload | 
         <dl className="board-pipeline-counts" aria-label="Snapshot totals in the pipeline window">
           <div>
             <dt>transfers</dt>
-            <dd>{count(totals.transfers)}</dd>
+            <dd>{count(totals.transfers1h)}</dd>
           </div>
           <div>
             <dt>cards</dt>

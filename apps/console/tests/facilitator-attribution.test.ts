@@ -160,9 +160,9 @@ describe("summariseAttribution", () => {
     const splitAtomic = summary.split.reduce((total, row) => total + BigInt(row.atomic), 0n);
     expect(splitAtomic + BigInt(summary.unattributed.atomic)).toBe(BigInt(summary.totals.atomic));
     expect(summary.split.reduce((total, row) => total + row.transfers, 0) + summary.unattributed.transfers).toBe(
-      summary.totals.transfers,
+      summary.totals.transfers7d,
     );
-    expect(summary.totals.transfers).toBe(3);
+    expect(summary.totals.transfers7d).toBe(3);
   });
 
   it("reports a zero remainder explicitly when every transfer is attributed", () => {
@@ -174,7 +174,7 @@ describe("summariseAttribution", () => {
 
   it("reports null shares rather than NaN when the window held nothing", () => {
     const summary = summariseAttribution([], MAP);
-    expect(summary.totals.transfers).toBe(0);
+    expect(summary.totals.transfers7d).toBe(0);
     expect(summary.unattributed.shareOfTransfers).toBeNull();
     expect(summary.coverage.attributedShareOfTransfers).toBeNull();
   });
@@ -269,17 +269,17 @@ describe("attributionProblems", () => {
   it("accepts the committed generated file — the output the page would publish", () => {
     expect(attributionProblems(generated)).toEqual([]);
     expect(generated.split).toHaveLength(3);
-    expect(generated.unattributed.transfers).toBe(generated.totals.transfers - generated.split.reduce((total, row) => total + row.transfers, 0));
+    expect(generated.unattributed.transfers7d).toBe(generated.totals.transfers7d - generated.split.reduce((total, row) => total + row.transfers, 0));
   });
 
   it("rejects a settler-activity diagnostic whose counts do not add up", () => {
     const file = valid() as ReturnType<typeof valid> & { facilitatorActivity?: unknown };
     file.facilitatorActivity = {
-      totals: { transfers: 3, atomic: "3" },
-      toKnownSellers: { transfers: 1, atomic: "1" },
-      outsideSellerSet: { transfers: 2, atomic: "2" },
+      totals: { transfers7d: 3, atomic: "3" },
+      toKnownSellers: { transfers7d: 1, atomic: "1" },
+      outsideSellerSet: { transfers7d: 2, atomic: "2" },
       perOperator: [
-        { operator: "Meridian", transfers: 2, atomic: "2", toKnownSellerTransfers: 1, toKnownSellerAtomic: "1" },
+        { operator: "Meridian", transfers7d: 2, atomic: "2", toKnownSellerTransfers: 1, toKnownSellerAtomic: "1" },
         { operator: "FluxA", transfers: 1, atomic: "1", toKnownSellerTransfers: 0, toKnownSellerAtomic: "0" },
       ],
     };

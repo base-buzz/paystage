@@ -229,7 +229,7 @@ export function noAddressSentence(record: PayeeMarketRecord = PAYEE_MARKET): str
 /** The market's own totals, after the no-address block has left them. */
 export function marketTotalsSentence(record: PayeeMarketRecord = PAYEE_MARKET): string {
   return (
-    `The market is a reported ${formatCount(record.totals.transfers)} de-duplicated transfers and ` +
+    `The market is a reported ${formatCount(record.totals.transfers7d)} de-duplicated transfers and ` +
     `${formatUsd(record.totals.incomeUsd)} of income across ${formatCount(record.totals.payees)} payees — ${TRANSFERS_INDEX_LABEL}, ` +
     `not settled value: an on-chain sample of the top payees runs about 5.8× lower than the field implies (R169). ` +
     `Income is the payee's total, repeated on each of its hosts — it is not one figure per host, and it is never ` +

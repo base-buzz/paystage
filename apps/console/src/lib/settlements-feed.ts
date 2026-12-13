@@ -135,7 +135,7 @@ export interface FeedCard {
 }
 
 export interface FeedTotals {
-  transfers: number;
+  transfers1h: number;
   cards: number;
   usdc: number;
   addresses: number;
@@ -356,7 +356,7 @@ export function feedTotals(transfers: FeedTransfer[], cards: FeedCard[]): FeedTo
   const buyers = new Set(transfers.map((transfer) => transfer.from));
   let usdc = 0;
   for (const transfer of transfers) usdc += transfer.amountUsdc;
-  return { transfers: transfers.length, cards: cards.length, usdc, addresses: addresses.size, buyers: buyers.size };
+  return { transfers1h: transfers.length, cards: cards.length, usdc, addresses: addresses.size, buyers: buyers.size };
 }
 
 /** Build the live feed from decoded+joined transfers. */

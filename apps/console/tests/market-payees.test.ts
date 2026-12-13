@@ -80,7 +80,7 @@ describe("#809 the market is counted per distinct payee", () => {
   it("re-derives the payee count, the host count and the transfer total from the raw inputs", () => {
     expect(derived.payees).toBe(PAYEE_MARKET.totals.payees);
     expect(derived.hosts).toBe(PAYEE_MARKET.totals.hosts);
-    expect(derived.transfers).toBe(PAYEE_MARKET.totals.transfers);
+    expect(derived.transfers7d).toBe(PAYEE_MARKET.totals.transfers7d);
     expect(PAYEE_MARKET.totals.payees).toBeLessThan(PAYEE_SWEEP.summary.distinctPayees);
     expect(PAYEE_MARKET.join.closed).toBe(true);
     expect(PAYEE_MARKET.join.joinedHosts + PAYEE_MARKET.join.noAddressHosts).toBe(PAYEE_MARKET.join.hostsWithVolume);
