@@ -59,6 +59,7 @@ function settlement(minutesAgo: number, payee: string, amount: number, seed: str
     at: NOW - minutesAgo * MIN,
     payee,
     payer: "0x9999999999999999999999999999999999999999",
+    amountExact: amount.toFixed(6),
     amountUsd: amount,
     provenance: source === "synthetic" ? ("dev-loadgen" as const) : source === "test" ? ("our-probe" as const) : ("unknown-agent" as const),
   };

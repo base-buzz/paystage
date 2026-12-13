@@ -41,6 +41,7 @@ function row(rank: number, host: string): BoardRow {
     priceBand: "$0.01",
     settlements: 20 - rank,
     buyers: 2,
+    usdExact: ((20 - rank) * 0.01).toFixed(6),
     usd: (20 - rank) * 0.01,
     lastAt: START,
     lastTx: `0x${String(rank).padStart(64, "0")}`,
@@ -135,6 +136,7 @@ describe("the top ten is the board's ranking, not a second one", () => {
       at: START + DAY - index * 60_000,
       payee: payee(index),
       payer: null,
+      amountExact: "0.010000",
       amountUsd: 0.01,
       provenance: "unknown-agent",
     }));
@@ -145,6 +147,7 @@ describe("the top ten is the board's ranking, not a second one", () => {
         rank: entry.rank,
         host: entry.host,
         settlements: entry.settlements,
+        usdExact: entry.usdExact,
         usd: entry.usd,
         lastTx: entry.lastTx,
       })),

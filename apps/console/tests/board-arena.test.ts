@@ -34,6 +34,7 @@ function settlement(at: number, seed: string, amountUsd = 0.01): Settlement {
     at,
     payee: `0x${seed.repeat(40).slice(0, 40)}`,
     payer: `0x${"9".repeat(40)}`,
+    amountExact: amountUsd.toFixed(6),
     amountUsd,
     provenance: "unknown-agent",
   };

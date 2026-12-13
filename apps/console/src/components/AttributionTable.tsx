@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { decimalToMinorOrNull, formatMinor } from "@/lib/minor-units";
 
 /**
  * Per-seller attribution, computed **in the browser from the same CSV the index publishes** (#653).
@@ -14,6 +15,13 @@ interface Row {
   settled_at: string;
   amount_usdc: string;
   pay_to: string;
+}
+
+/** A seller's total, in integer micro-USDC. The rendered figure is `formatMinor` of this, never a float. */
+interface SellerTotal {
+  count: number;
+  minor: bigint;
+  last: string;
 }
 
 export function AttributionTable() {
@@ -52,12 +60,17 @@ export function AttributionTable() {
   }
   if (!rows) return <p className="mt-4 text-sm text-ink/50">Reading the transfer list…</p>;
 
-  const bySeller = new Map<string, { count: number; usdc: number; last: string }>();
+  const bySeller = new Map<string, SellerTotal>();
+  let unpriced = 0;
   for (const row of rows) {
     const key = row.pay_to.toLowerCase();
-    const entry = bySeller.get(key) ?? { count: 0, usdc: 0, last: row.settled_at };
+    const entry: SellerTotal = bySeller.get(key) ?? { count: 0, minor: 0n, last: row.settled_at };
     entry.count += 1;
-    entry.usdc += Number(row.amount_usdc) || 0;
+    // The CSV carries the exact decimal string the database holds, so this is the same integer decode the
+    // statement and the accrual use — `0.002 × 41` is exactly `82000n` micro-USDC, not `0.08199999999999999`.
+    const minor = decimalToMinorOrNull(row.amount_usdc);
+    if (minor === null) unpriced += 1;
+    else entry.minor += minor;
     if (row.settled_at > entry.last) entry.last = row.settled_at;
     bySeller.set(key, entry);
   }
@@ -70,7 +83,11 @@ export function AttributionTable() {
   return (
     <>
       <p className="mt-3 text-xs text-ink/50">
-        {rows.length} counted transfer{rows.length === 1 ? "" : "s"} across {sellers.length} payee{sellers.length === 1 ? "" : "s"}, from the same CSV this page links.
+        {rows.length} counted transfer{rows.length === 1 ? "" : "s"} across {sellers.length} payee{sellers.length === 1 ? "" : "s"
+        }, from the same CSV this page links.
+        {unpriced === 0
+          ? ""
+          : ` ${unpriced} of them carry no readable amount; they are counted, and contribute nothing to the USDC column.`}
       </p>
       <table className="mt-4 w-full border-collapse text-sm">
         <thead>
@@ -90,7 +107,7 @@ export function AttributionTable() {
                 </a>
               </td>
               <td className="py-2 pr-4 tabular-nums">{entry.count}</td>
-              <td className="py-2 pr-4 tabular-nums">{entry.usdc.toFixed(6)}</td>
+              <td className="py-2 pr-4 tabular-nums">{formatMinor(entry.minor)}</td>
               <td className="py-2 tabular-nums opacity-70">{entry.last.replace("T", " ").slice(0, 16)} UTC</td>
             </tr>
           ))}

@@ -27,8 +27,13 @@ import { countRows, selectRowsStrict } from "@/lib/supabase";
  */
 export const SETTLEMENTS_LIMIT = 5000;
 
+/**
+ * `amount_usdc::text` is deliberate (#1106): PostgREST decodes `numeric` as a JSON float otherwise, and the
+ * board sums its figures in integer micro-USDC. The cast is what lets `normalizeSettlements` parse the exact
+ * decimal string with `decimalToMinor` instead of a float that has already lost the value.
+ */
 export const SETTLEMENTS_QUERY =
-  "select=tx_hash,ts,pay_to,payer,amount_usdc,source" +
+  "select=tx_hash,ts,pay_to,payer,amount_usdc::text,source" +
   "&network=eq.eip155:8453" +
   "&tx_hash=not.is.null" +
   "&pay_to=not.is.null" +

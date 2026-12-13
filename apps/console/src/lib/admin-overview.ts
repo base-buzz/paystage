@@ -1,6 +1,7 @@
 import "server-only";
 
 import { countRows, selectRowsStrict } from "@/lib/supabase";
+import { decimalToMinorOrNull } from "@/lib/minor-units";
 
 /**
  * The dashboard's opening question and its four numbers, from one server-side read.
@@ -144,9 +145,17 @@ function roundSix(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
 
+/**
+ * One exact decode, then the single conversion this dashboard's chart arithmetic needs (#1106).
+ *
+ * `amount_usdc` is selected as text, so there is no float decode of the column anywhere: the value is
+ * parsed to integer micro-USDC and divided once. The chart's own sums are dollars and rounded to six
+ * places for display, which is why this returns a number at all — the statement, the accrual and the
+ * board never do.
+ */
 function amountOf(row: EventRow): number {
-  const value = typeof row.amount_usdc === "string" ? Number(row.amount_usdc) : row.amount_usdc;
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  const minor = decimalToMinorOrNull(row.amount_usdc);
+  return minor === null ? 0 : Number(minor) / 1_000_000;
 }
 
 function timestampOf(value: string | null | undefined): number | null {

@@ -8,10 +8,11 @@ import {
   BASESCAN_TX,
   STATUS,
   formatAgo,
-  formatUsd,
+  formatUsdExact,
   formatUtc,
   priceBand,
   sellersFromDirectory,
+  settlementsTotalExact,
   shortAddress,
   type Settlement,
   type Seller,
@@ -86,7 +87,8 @@ export default async function SellerPage({ params }: PageProps) {
     ? settlements.filter((settlement) => seller.prices.some((price) => Math.abs(price - settlement.amountUsd) < 1e-9))
     : [];
   const buyers = new Set(settlements.map((settlement) => settlement.payer).filter(Boolean));
-  const usd = settlements.reduce((total, settlement) => total + settlement.amountUsd, 0);
+  // Exact total in integer micro-USDC (#1106): the rendered figure is a decimal string, never a float sum.
+  const usdExact = settlementsTotalExact(settlements);
   const routes = seller ? DIRECTORY.rows.filter((row) => row.host === seller.host) : [];
   const ranked = read.ok ? read.board.rows.find((row) => row.host === seller?.host) ?? null : null;
   const shown = settlements.slice(0, 100);
@@ -184,7 +186,7 @@ export default async function SellerPage({ params }: PageProps) {
                   "unavailable — the index could not be read, which is not the same as zero"
                 ) : (
                   <>
-                    {settlements.length} total · {last24h.length} in the last 24h · {formatUsd(usd)} · {buyers.size}{" "}
+                    {settlements.length} total · {last24h.length} in the last 24h · {formatUsdExact(usdExact)} · {buyers.size}{" "}
                     distinct payer wallets
                     {settlements[0]
                       ? ` · last ${formatUtc(settlements[0].at)} (${formatAgo(now, settlements[0].at)})`
@@ -249,7 +251,7 @@ export default async function SellerPage({ params }: PageProps) {
                         <br />
                         {formatUtc(settlement.at)} · {formatAgo(now, settlement.at)}
                       </td>
-                      <td className="bs-num">{formatUsd(settlement.amountUsd)}</td>
+                      <td className="bs-num">{formatUsdExact(settlement.amountExact)}</td>
                       <td>{settlement.payer ? shortAddress(settlement.payer) : "unreadable"}</td>
                       <td>{evidenceFor(settlement, seller)}</td>
                     </tr>

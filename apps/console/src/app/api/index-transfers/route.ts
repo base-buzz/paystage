@@ -24,7 +24,20 @@ export const dynamic = "force-dynamic";
  * and the route reported it as "unreachable" — a 400 dressed up as an outage, which is exactly how a real outage gets missed. The alias is `settled_at:ts`, so the CSV
  * keeps the name a reader understands while the query names the column that exists.
  */
-const COLUMNS = ["tx_hash", "settled_at:ts", "network", "amount_usdc", "pay_to", "source", "facilitator_status"] as const;
+/**
+ * `amount_usdc::text` (#1106): PostgREST answers a cast column under the plain column name, so the CSV carries
+ * the exact decimal string the database holds and the header stays `amount_usdc` (`split(":")[0]` below).
+ * The same cast the accrual reads, so the browser-side table decodes the same bytes the statement sums.
+ */
+const COLUMNS = [
+  "tx_hash",
+  "settled_at:ts",
+  "network",
+  "amount_usdc::text",
+  "pay_to",
+  "source",
+  "facilitator_status",
+] as const;
 const FAILURE_STATUS = 503;
 
 const escape = (value: unknown) => {

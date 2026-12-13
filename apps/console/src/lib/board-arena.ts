@@ -208,7 +208,7 @@ export function replayLabelFor(date: string): string {
   return `REPLAY ${date}`;
 }
 
-export type ReplayEvent = Pick<Settlement, "tx" | "at" | "payee" | "payer" | "amountUsd">;
+export type ReplayEvent = Pick<Settlement, "tx" | "at" | "payee" | "payer" | "amountExact" | "amountUsd">;
 
 export interface ReplaySelection {
   /** UTC calendar day, `YYYY-MM-DD`, of the events being replayed. */
@@ -241,7 +241,7 @@ export function selectReplay(settlements: readonly Settlement[], now: number, li
     .filter((settlement) => utcDate(settlement.at) === date)
     .sort((a, b) => b.at - a.at)
     .slice(0, Math.max(0, limit))
-    .map(({ tx, at, payee, payer, amountUsd }) => ({ tx, at, payee, payer, amountUsd }));
+    .map(({ tx, at, payee, payer, amountExact, amountUsd }) => ({ tx, at, payee, payer, amountExact, amountUsd }));
 
   return events.length === 0 ? null : { date, events };
 }

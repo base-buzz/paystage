@@ -28,6 +28,7 @@ import { summariseOperators } from "./market-operators";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
 import { EXCLUDED_ADDRESSES } from "@/lib/market-organic";
+import { decimalToMinorOrNull, formatMinor, nonNegativeDifference } from "@/lib/minor-units";
 
 /** The one-line summary above the board. Load-bearing: it says settlements, not calls. */
 export const BOARD_METHOD_SUMMARY =
@@ -87,6 +88,17 @@ export interface Settlement {
   at: number;
   payee: string;
   payer: string | null;
+  /**
+   * The exact amount as six-decimal USDC — the value the board renders.
+   *
+   * It comes from `amount_usdc::text` through `decimalToMinor` (#1106), never from a float decode of the
+   * column, so `usdExact` on a row is the sum of these strings and not a sum of doubles.
+   */
+  amountExact: string;
+  /**
+   * The same amount as a number, kept only for the arithmetic that is not money: the price-match tolerance
+   * and the hourly ordering tie-break. No rendered figure reads it.
+   */
   amountUsd: number;
   provenance: ProvenanceLabel;
 }
@@ -120,6 +132,9 @@ export interface BoardRow {
   priceBand: string;
   settlements: number;
   buyers: number;
+  /** Exact six-decimal USDC, summed in integer micro-units. The rendered money column. */
+  usdExact: string;
+  /** The same total as a number, used only for ordering. Never rendered. */
   usd: number;
   lastAt: number;
   /** The hash of the row's most recent settlement. The row links to it; a row that cannot is not on the board. */
@@ -141,6 +156,9 @@ export interface KingView {
   status: typeof STATUS.verified | typeof STATUS.unverified;
   settlementsInHour: number;
   buyersInHour: number;
+  /** Exact six-decimal USDC for the last hour. The rendered figure. */
+  usdInHourExact: string;
+  /** The same total as a number, used only for ordering. Never rendered. */
   usdInHour: number;
   /** The settlement time at which the current leader last took the lead; the reign clock counts from here. */
   reignStart: number;
@@ -148,8 +166,11 @@ export interface KingView {
   runnerUp: {
     host: string;
     settlementsInHour: number;
+    usdInHourExact: string;
     usdInHour: number;
     gapSettlements: number;
+    /** The exact dollar gap, from integer micro-units. The rendered figure. */
+    gapUsdExact: string;
     gapUsd: number;
     /** How full the dethrone bar is: the runner-up's hourly count as a share of the leader's. */
     share: number;
@@ -161,6 +182,7 @@ export interface SprintRow {
   host: string;
   settlements: number;
   buyers: number;
+  usdExact: string;
   usd: number;
 }
 
@@ -194,6 +216,7 @@ export interface SeasonStanding {
   rank: number;
   host: string;
   settlements: number;
+  usdExact: string;
   usd: number;
   lastTx: string;
 }
@@ -231,6 +254,9 @@ export interface TickerLine {
   at: number;
   payer: string | null;
   payee: string;
+  /** Exact six-decimal USDC. The rendered figure. */
+  amountExact: string;
+  /** The same amount as a number, kept for ordering only. Never rendered. */
   amountUsd: number;
   provenance: ProvenanceLabel;
   /** The seller this settlement was attributed to, or null when no probed listing matched the payee. */
@@ -362,15 +388,27 @@ export function normalizeSettlements(rows: SettlementRow[]): { settlements: Sett
     const tx = (row.tx_hash ?? "").trim();
     const payee = (row.pay_to ?? "").trim().toLowerCase();
     const at = Date.parse(row.ts ?? "");
-    const amount = Number(row.amount_usdc);
-    if (!TX_HASH.test(tx) || !EVM_ADDRESS.test(payee) || !Number.isFinite(at) || !Number.isFinite(amount) || amount <= 0) {
+    // `amount_usdc` is selected as text (#1106) and decoded exactly: no float ever reads the column. A row
+    // whose amount is missing or unparseable is dropped like any other row a click could not resolve, so a
+    // malformed value reports itself in `dropped` instead of becoming a rounded figure on the board.
+    const minor = decimalToMinorOrNull(row.amount_usdc);
+    if (!TX_HASH.test(tx) || !EVM_ADDRESS.test(payee) || !Number.isFinite(at) || minor === null || minor <= 0n) {
       dropped += 1;
       continue;
     }
     const key = tx.toLowerCase();
     const existing = seen.get(key);
     if (existing && existing.at >= at) continue;
-    seen.set(key, { tx, at, payee, payer: row.payer ? row.payer.toLowerCase() : null, amountUsd: amount, provenance: normalizeSource(row.source) });
+    seen.set(key, {
+      tx,
+      at,
+      payee,
+      payer: row.payer ? row.payer.toLowerCase() : null,
+      amountExact: formatMinor(minor),
+      // Derived once for the two non-money uses (price tolerance, tie-break ordering); nothing renders it.
+      amountUsd: Number(minor) / 1_000_000,
+      provenance: normalizeSource(row.source),
+    });
   }
   const settlements = [...seen.values()].sort((a, b) => b.at - a.at);
   return { settlements, dropped };
@@ -387,10 +425,10 @@ function groupBySettlements(
   since: number,
   until: number,
   now: number,
-): Array<{ seller: Seller; settlements: number; usd: number; lastAt: number; lastTx: string; buyers: number; hourly: number }> {
+): Array<{ seller: Seller; settlements: number; usdExact: string; usd: number; lastAt: number; lastTx: string; buyers: number; hourly: number }> {
   const groups = new Map<
     string,
-    { seller: Seller; settlements: number; usd: number; lastAt: number; lastTx: string; buyers: Set<string>; hourly: number }
+    { seller: Seller; settlements: number; usdMinor: bigint; lastAt: number; lastTx: string; buyers: Set<string>; hourly: number }
   >();
   for (const settlement of settlements) {
     if (settlement.at < since || settlement.at > until) continue;
@@ -399,14 +437,15 @@ function groupBySettlements(
     const group = groups.get(seller.host) ?? {
       seller,
       settlements: 0,
-      usd: 0,
+      usdMinor: 0n,
       lastAt: 0,
       lastTx: settlement.tx,
       buyers: new Set<string>(),
       hourly: 0,
     };
     group.settlements += 1;
-    group.usd += settlement.amountUsd;
+    // Integer micro-units, formatted once on the way out: the total is exact by construction.
+    group.usdMinor += decimalToMinorOrNull(settlement.amountExact) ?? 0n;
     if (settlement.at > group.lastAt) {
       group.lastAt = settlement.at;
       group.lastTx = settlement.tx;
@@ -418,7 +457,9 @@ function groupBySettlements(
   return [...groups.values()].map((group) => ({
     seller: group.seller,
     settlements: group.settlements,
-    usd: group.usd,
+    usdExact: formatMinor(group.usdMinor),
+    // Derived once for the ordering tie-break only; nothing renders it.
+    usd: Number(group.usdMinor) / 1_000_000,
     lastAt: group.lastAt,
     lastTx: group.lastTx,
     buyers: group.buyers.size,
@@ -447,11 +488,11 @@ function leaderAt(
   windowSettlements: Settlement[],
   match: (settlement: Settlement) => Seller | null,
   at: number,
-): { host: string; count: number; usd: number } | null {
+): { host: string; count: number; usdExact: string; usd: number } | null {
   const counts = groupBySettlements(windowSettlements, match, at - HOUR_MS, at, at);
   if (counts.length === 0) return null;
   counts.sort((a, b) => b.settlements - a.settlements || b.usd - a.usd || a.seller.host.localeCompare(b.seller.host));
-  return { host: counts[0].seller.host, count: counts[0].settlements, usd: counts[0].usd };
+  return { host: counts[0].seller.host, count: counts[0].settlements, usdExact: counts[0].usdExact, usd: counts[0].usd };
 }
 
 /**
@@ -495,6 +536,7 @@ export function deriveSeason(config: SeasonConfig, rows: readonly BoardRow[], no
     rank: row.rank,
     host: row.host,
     settlements: row.settlements,
+    usdExact: row.usdExact,
     usd: row.usd,
     lastTx: row.lastTx,
   }));
@@ -576,6 +618,7 @@ export function deriveBoard(
     priceBand: priceBand(group.seller),
     settlements: group.settlements,
     buyers: group.buyers,
+    usdExact: group.usdExact,
     usd: group.usd,
     lastAt: group.lastAt,
     lastTx: group.lastTx,
@@ -613,6 +656,7 @@ export function deriveBoard(
       status: seller?.probeStatus ?? STATUS.verified,
       settlementsInHour: leaderStats?.settlements ?? currentLeader.count,
       buyersInHour: leaderStats?.buyers ?? 0,
+      usdInHourExact: leaderStats?.usdExact ?? currentLeader.usdExact,
       usdInHour: leaderStats?.usd ?? currentLeader.usd,
       reignStart,
       reignMs: Math.max(0, now - reignStart),
@@ -620,8 +664,12 @@ export function deriveBoard(
         ? {
             host: runnerGroup.seller.host,
             settlementsInHour: runnerGroup.settlements,
+            usdInHourExact: runnerGroup.usdExact,
             usdInHour: runnerGroup.usd,
             gapSettlements: Math.max(0, (leaderStats?.settlements ?? 0) - runnerGroup.settlements),
+            gapUsdExact: formatMinor(
+              nonNegativeDifference(leaderStats?.usdExact ?? currentLeader.usdExact, runnerGroup.usdExact),
+            ),
             gapUsd: Math.max(0, (leaderStats?.usd ?? 0) - runnerGroup.usd),
             share:
               (leaderStats?.settlements ?? 0) > 0
@@ -639,6 +687,7 @@ export function deriveBoard(
     host: group.seller.host,
     settlements: group.settlements,
     buyers: group.buyers,
+    usdExact: group.usdExact,
     usd: group.usd,
   }));
 
@@ -656,6 +705,7 @@ export function deriveBoard(
       at: settlement.at,
       payer: settlement.payer,
       payee: settlement.payee,
+      amountExact: settlement.amountExact,
       amountUsd: settlement.amountUsd,
       provenance: settlement.provenance,
       seller: seller?.host ?? null,
@@ -1068,6 +1118,13 @@ export function formatCountdown(ms: number): string {
   return `${PAD(Math.floor(total / 3600))}:${PAD(Math.floor((total % 3600) / 60))}:${PAD(total % 60)}`;
 }
 
+/** The exact total of a settlement list, in six-decimal USDC. Integer micro-units, formatted once. */
+export function settlementsTotalExact(settlements: readonly Settlement[]): string {
+  let total = 0n;
+  for (const settlement of settlements) total += decimalToMinorOrNull(settlement.amountExact) ?? 0n;
+  return formatMinor(total);
+}
+
 /**
  * `1d 05h 43m 12s` — the season countdown.
  *
@@ -1088,6 +1145,17 @@ export function formatLongCountdown(ms: number): string {
 /** `$0.1620` — four decimals, because settlement amounts on x402 live at the sub-cent end. */
 export function formatUsd(value: number): string {
   return `$${value.toFixed(4)}`;
+}
+
+/**
+ * `$0.082000` — the exact six-decimal string, with no float formatter in the path (#1106).
+ *
+ * The board's money figures call this with the `*Exact` field of the model, which is `formatMinor` of an
+ * integer micro-USDC sum. `formatUsd` above stays for the inputs that are already numbers by contract
+ * (a quoted price from the directory snapshot), never for a settlement total.
+ */
+export function formatUsdExact(exact: string): string {
+  return `$${exact}`;
 }
 
 /** `0xc64a…43bc`. */

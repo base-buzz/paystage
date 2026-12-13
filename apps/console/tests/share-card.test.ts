@@ -38,6 +38,7 @@ function readWith(settlementsIn24h: number): BoardRead {
     at: NOW - (index + 1) * MIN,
     payee: PAYEE,
     payer: "0x9999999999999999999999999999999999999999",
+    amountExact: "0.001000",
     amountUsd: 0.001,
     provenance: "unknown-agent" as const,
   }));

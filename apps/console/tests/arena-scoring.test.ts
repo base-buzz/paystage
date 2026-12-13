@@ -70,6 +70,7 @@ function settlement(over: Partial<Settlement> = {}): Settlement {
     at: NOW - HOUR,
     payee: PAYEE,
     payer: "0x3333333333333333333333333333333333333333",
+    amountExact: "1.000000",
     amountUsd: 1,
     provenance: "unknown-agent",
     ...over,

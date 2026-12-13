@@ -55,6 +55,15 @@
  * de-duplicated, because a duplicate would mean the same decision was counted twice.
  */
 
+import { decimalToMinor } from "./minor-units";
+
+/**
+ * The decoder and formatter live in `./minor-units` (#1106): the board, the statement route and the
+ * attribution table read the same column, and one implementation is the only way they cannot drift.
+ * Re-exported here because this module's public API is the accrual's, not the decoder's.
+ */
+export { MINOR_UNIT_SCALE, decimalToMinor, formatMinor } from "./minor-units";
+
 /** The exact column order for CSV. JSON uses the same names. */
 export const ACCRUAL_COLUMNS = [
   "period",
@@ -86,9 +95,6 @@ export type AccrualRow = {
 
 /** The only network whose settled payments are money. Base mainnet. */
 export const PRODUCTION_NETWORK = "eip155:8453";
-/** Six decimal places, because `amount_usdc` is `numeric(18,6)`. */
-export const MINOR_UNIT_SCALE = 6;
-const MINOR_UNITS_PER_USDC = 1_000_000n;
 export const ACCRUAL_CURRENCY = "USDC";
 /** `pay_to` is empty. A bucket, never a vendor. */
 export const VENDOR_NOT_RECORDED = "vendor_not_recorded";
@@ -183,34 +189,6 @@ export function vendorOf(payTo: string | null | undefined): string {
 export function costCentreFor(vendor: string, map: CostCentreMap): string {
   if (vendor === VENDOR_NOT_RECORDED) return map.default;
   return map.vendors[vendor] ?? map.default;
-}
-
-/**
- * A whole-USDC decimal string to integer micro-USDC.
- *
- * `null`/`undefined`/`""` means "not recorded" and returns null. Anything else must be a plain
- * non-negative decimal with at most six fraction digits. No float, no rounding, no exponent.
- */
-export function decimalToMinor(value: unknown): bigint | null {
-  if (value === null || value === undefined) return null;
-  const text = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
-  if (text === "") return null;
-  const match = /^(\d+)(?:\.(\d{1,6}))?$/.exec(text);
-  if (match === null) {
-    throw new Error(`amount is not a non-negative decimal with at most 6 places: ${text}`);
-  }
-  const fraction = (match[2] ?? "").padEnd(MINOR_UNIT_SCALE, "0");
-  return BigInt(match[1]) * MINOR_UNITS_PER_USDC + BigInt(fraction === "" ? "0" : fraction);
-}
-
-/** Micro-USDC to a display string, still without floats. `82000n` -> `"0.082000"`. */
-export function formatMinor(total: bigint | number): string {
-  const value = typeof total === "bigint" ? total : BigInt(total);
-  const negative = value < 0n;
-  const digits = (negative ? -value : value).toString().padStart(MINOR_UNIT_SCALE + 1, "0");
-  const whole = digits.slice(0, -MINOR_UNIT_SCALE);
-  const fraction = digits.slice(-MINOR_UNIT_SCALE);
-  return `${negative ? "-" : ""}${whole}.${fraction}`;
 }
 
 /** UTC calendar month of an ISO timestamp, or a refusal to place the row. */

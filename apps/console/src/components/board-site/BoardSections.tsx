@@ -9,7 +9,7 @@ import {
   formatCountdown,
   formatDuration,
   formatLongCountdown,
-  formatUsd,
+  formatUsdExact,
   formatUtc,
   shortAddress,
   type BoardView,
@@ -92,7 +92,7 @@ export function KingCard({ board }: { board: BoardView }) {
         <span>{king.priceBand}</span>
         <span>
           {king.settlementsInHour} {king.settlementsInHour === 1 ? "settlement" : "settlements"} ·{" "}
-          {formatUsd(king.usdInHour)} · {king.buyersInHour} {king.buyersInHour === 1 ? "wallet" : "wallets"}
+          {formatUsdExact(king.usdInHourExact)} · {king.buyersInHour} {king.buyersInHour === 1 ? "wallet" : "wallets"}
         </span>
       </p>
       <div className="board-reign">
@@ -115,7 +115,7 @@ export function KingCard({ board }: { board: BoardView }) {
         {runnerUp
           ? `#2 ${runnerUp.host} needs ${runnerUp.gapSettlements + 1} more ${
               runnerUp.gapSettlements + 1 === 1 ? "settlement" : "settlements"
-            } and ${formatUsd(runnerUp.gapUsd)} to pass.`
+            } and ${formatUsdExact(runnerUp.gapUsdExact)} to pass.`
           : "No other seller settled in the last hour, so the throne is uncontested."}
       </p>
     </section>
@@ -145,7 +145,7 @@ export function SprintCard({ board }: { board: BoardView }) {
               <span className="board-sprint-rank">{row.rank}</span>
               <span className="board-sprint-seller">{row.host}</span>
               <span className="board-sprint-num">
-                {row.settlements} · {formatUsd(row.usd)} · {row.buyers} {row.buyers === 1 ? "wallet" : "wallets"}
+                {row.settlements} · {formatUsdExact(row.usdExact)} · {row.buyers} {row.buyers === 1 ? "wallet" : "wallets"}
               </span>
             </li>
           ))}
@@ -215,7 +215,7 @@ export function SeasonCard({ board }: { board: BoardView }) {
                   {row.host}
                 </a>
                 <span className="board-season-num">
-                  {row.settlements} {row.settlements === 1 ? "settlement" : "settlements"} · {formatUsd(row.usd)}
+                  {row.settlements} {row.settlements === 1 ? "settlement" : "settlements"} · {formatUsdExact(row.usdExact)}
                 </span>
               </li>
             ))}
@@ -393,7 +393,7 @@ function TickerItem({ line, now }: { line: TickerLine; now: number }) {
       </span>
       <span className="board-ticker-payer">{line.payer ? shortAddress(line.payer) : "unreadable payer"}</span>
       <span className="board-ticker-verb">paid</span>
-      <span className="board-ticker-amount">{formatUsd(line.amountUsd)}</span>
+      <span className="board-ticker-amount">{formatUsdExact(line.amountExact)}</span>
       <span className="board-ticker-verb">to</span>
       <span className="board-ticker-payee">
         {line.seller ? (

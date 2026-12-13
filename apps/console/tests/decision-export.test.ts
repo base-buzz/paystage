@@ -212,8 +212,9 @@ describe("GET /lab/refusals/export", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
 
     const query = String(selectRowsStrict.mock.calls[0]?.[1]);
+    // `amount_usdc::text` (#1106): the export carries the exact decimal string, never PostgREST's float.
     expect(query).toContain(
-      "select=id,ts,decision,reason_codes,payer,amount_usdc,pay_to,tx_hash,source,tool",
+      "select=id,ts,decision,reason_codes,payer,amount_usdc::text,pay_to,tx_hash,source,tool",
     );
     expect(query).toContain("order=ts.asc,id.asc");
     expect(query).not.toContain("decision=eq");
