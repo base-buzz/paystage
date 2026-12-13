@@ -29,6 +29,8 @@ import {
 } from "@/lib/observatory-freshness";
 import { PricedHostsTable } from "@/components/PricedHostsTable";
 import { TailPopulationsPanel } from "@/components/TailPopulationsPanel";
+import { PricePopulationsPanel } from "@/components/PricePopulationsPanel";
+import { PAYEE_POPULATION, hostListingPopulation, percentileLabel } from "@/lib/price-population";
 import {
   UNVISITED_POPULATION,
   UNVISITED_PROBE,
@@ -56,7 +58,7 @@ export const dynamic = "force-dynamic";
  *
  *  - **it can** publish the market's aggregate series — providers, settlements, attributed income, concentration — from the daily capture, with its capture count;
  *  - **it cannot yet** publish a *time series* of per-category percentiles, because the daily capture records totals and a concentration share, not percentiles
- *    (the observatory snapshot says so in its own `median.reason`). Per-category median and p90 exist only for the current snapshot.
+ *    (the observatory snapshot says so in its own reason field). Per-category 50th and 90th percentiles exist only for the current snapshot.
  *
  * The honest version of a price index on day two is therefore: the aggregate series over time, the percentile shape for now, and a caption that separates them.
  */
@@ -64,7 +66,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "The x402 price index — what a call costs, and how that is moving",
   description:
-    "Median and p90 call price by category, and the market's daily series: providers, attributed settlements and concentration. Every figure states its window and its population.",
+    "The 50th and 90th percentile cheapest advertised call over priced host listings, and the market's daily series: providers, attributed settlements and concentration. Every figure states its window and its population.",
   alternates: { canonical: "https://paystage.xyz/index" },
 };
 
@@ -96,6 +98,8 @@ export default function PriceIndexPage() {
   const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
   const pricesSentence = priceDateSentence();
   const incomeProvenance = (observatory as { income?: { provenance?: string | null } }).income?.provenance ?? null;
+  /** #1116: the one population this page can publish, and the label every percentile of it carries. */
+  const hostPopulation = hostListingPopulation(PROVIDER_RESOURCES.distribution.pricedSellers);
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -132,11 +136,17 @@ export default function PriceIndexPage() {
                 </th>
                 <th className="py-2 pr-4 font-normal">with a settlement</th>
                 <th className="py-2 pr-4 font-normal">attributed income</th>
-                <th className="py-2 pr-4 font-normal" title="median cheapest advertised call across the priced sellers, dated by the capture it was read in">
-                  median call (priced hosts)
+                <th
+                  className="py-2 pr-4 font-normal"
+                  title="the 50th percentile of the cheapest advertised call across that capture's priced host listings — the population and its count are named in each row"
+                >
+                  cheapest call · 50th percentile of priced host listings, per row
                 </th>
-                <th className="py-2 pr-4 font-normal" title="p90 cheapest advertised call across the priced sellers, dated by the capture it was read in">
-                  p90 call (priced hosts)
+                <th
+                  className="py-2 pr-4 font-normal"
+                  title="the 90th percentile of the cheapest advertised call across that capture's priced host listings — the population and its count are named in each row"
+                >
+                  cheapest call · 90th percentile of priced host listings, per row
                 </th>
                 <th className="py-2 font-normal">naive total</th>
               </tr>
@@ -154,6 +164,9 @@ export default function PriceIndexPage() {
                     ) : (
                       <>
                         {usdLabelWithSettlement(capture.prices.p50Usd)}
+                        <span className="block text-xs font-normal text-ink/40">
+                          {percentileLabel("p50", hostListingPopulation(capture.prices.pricedSellers))}
+                        </span>
                         <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
                       </>
                     )}
@@ -164,6 +177,9 @@ export default function PriceIndexPage() {
                     ) : (
                       <>
                         {usdLabelWithSettlement(capture.prices.p90Usd)}
+                        <span className="block text-xs font-normal text-ink/40">
+                          {percentileLabel("p90", hostListingPopulation(capture.prices.pricedSellers))}
+                        </span>
                         <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
                       </>
                     )}
@@ -183,8 +199,8 @@ export default function PriceIndexPage() {
           <strong>{seriesPriceDateSentence()}</strong>
         </p>
         <p className="mt-3 text-xs leading-relaxed text-ink/50">
-          <strong>The median and p90 columns</strong> are the percentiles of the **cheapest advertised call per seller**, over the priced sellers in each capture —
-          **never an average**, because one operator holds 15% of all transfers and would pull it far above the median of the same hosts — so the median is the figure shown
+          <strong>The two percentile columns</strong> are the percentiles of the **cheapest advertised call per seller**, over the priced host listings in each capture —
+          **never an average**, because one operator holds 15% of all transfers and would pull it far above the 50th percentile of the same hosts — so the 50th percentile is the figure shown
           and no average is published here. A capture that predates the field reads{" "}
           <em>not captured</em> rather than showing a number it did not measure.
         </p>
@@ -220,17 +236,43 @@ export default function PriceIndexPage() {
           list it was joined to was captured on {PROVIDER_RESOURCES.source.capturedOn ?? "an unrecorded date"}. The
           capture date is not the price&apos;s date.
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          Across those {number(PROVIDER_RESOURCES.distribution.pricedSellers)} priced hosts the <strong>median cheapest call is{" "}
-          {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p50Usd)}</strong>, p90 is <strong>{usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p90Usd)}</strong>,
-          quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}, and{" "}
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-host-listing-distribution>
+          Across <strong>{number(PROVIDER_RESOURCES.distribution.pricedSellers)} host listings</strong>, the{" "}
+          <strong>{percentileLabel("p50", hostPopulation)}</strong> price is{" "}
+          {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p50Usd)} and the{" "}
+          <strong>{percentileLabel("p90", hostPopulation)}</strong> price is{" "}
+          {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p90Usd)}, quoted on{" "}
+          {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}, and{" "}
           <strong>{underCentPercent()}</strong> are under a cent ({number(PROVIDER_RESOURCES.distribution.underCent)} of{" "}
-          {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.minUsd)} to{" "}
-          {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.maxUsd)}. The percentiles are
-          nearest-rank over quoted prices, so each is a price a seller actually asks, never an interpolation between two
-          quotes. {number(PROVIDER_RESOURCES.population.unresolved)} providers could not be given a path — their detail
-          answered a 404 or published no priced endpoint — and are counted in the record as unresolved rather than dropped.
+          {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from{" "}
+          {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.minUsd)} to{" "}
+          {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.maxUsd)}. The percentiles are nearest-rank over
+          quoted prices, so each is a price a seller actually asks, never an interpolation between two quotes.{" "}
+          {number(PROVIDER_RESOURCES.population.unresolved)} providers could not be given a path — their detail
+          answered a 404 or published no priced endpoint — and are counted in the record as unresolved rather than
+          dropped.
         </p>
+        <PricePopulationsPanel
+          distributions={[
+            {
+              id: "host-listings",
+              heading: "Host listings",
+              counts: `One row per observatory host with a priced endpoint — a payee that lists many hosts is counted many times. ${number(PROVIDER_RESOURCES.distribution.pricedSellers)} host listings in this record.`,
+              population: hostPopulation,
+              p50Usd: PROVIDER_RESOURCES.distribution.p50Usd,
+              p90Usd: PROVIDER_RESOURCES.distribution.p90Usd,
+            },
+            {
+              id: "payee-groups",
+              heading: "Payee groups",
+              counts:
+                "One row per distinct payee, keyed on the payout address. Not computable from the committed bytes — no artefact carries a payout address, so no payee figure is shown.",
+              population: PAYEE_POPULATION,
+              p50Usd: null,
+              p90Usd: null,
+            },
+          ]}
+        />
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-2 text-left text-xs text-ink/50">

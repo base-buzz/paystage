@@ -247,7 +247,7 @@ export function seriesPriceFreshness(): SeriesPriceFreshness {
 }
 
 /**
- * The series' median and p90 columns are dated by the capture they were read in — the date in the
+ * The series' percentile columns are dated by the capture they were read in — the date in the
  * first column — because that is when the price was observed. The row's `checkedAt` is not used, and
  * this says why: it did not move across the four held captures while the price did.
  */
@@ -257,7 +257,7 @@ export function seriesPriceDateSentence(
   comparison: ObservatoryMovement = OBSERVATORY_MOVEMENT,
 ): string {
   if (series.latestPriceDate === null) {
-    return "No capture carries a prices block, so the median and p90 columns, over the priced hosts in each capture, cannot say which day their prices belong to.";
+    return "No capture carries a prices block, so the percentile columns, over the priced host listings in each capture, cannot say which day their prices belong to.";
   }
   const price = comparison.fields.cheapestUsd;
   const checked = comparison.fields.checkedAt;
@@ -266,7 +266,7 @@ export function seriesPriceDateSentence(
       ? `${series.firstPriceDate} to ${series.latestPriceDate}`
       : series.latestPriceDate;
   return (
-    `Each median and p90 above is dated by the capture it was read in — ${span}, ${series.capturesWithPrices} ` +
+    `Each percentile above is a percentile of the cheapest advertised call over the priced host listings in its capture, and is dated by the capture it was read in — ${span}, ${series.capturesWithPrices} ` +
     `capture${series.capturesWithPrices === 1 ? "" : "s"} — because the price is observed at capture time, and the date ` +
     `advances whenever a capture records a price. The per-row checkedAt (${freshness.rowDate ?? "no single date"}) is the ` +
     `observatory's last check and moved on ${number.format(checked.moved)} of ${number.format(checked.comparable)} hosts ` +

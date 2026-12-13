@@ -126,6 +126,52 @@ if (page && /cheapestUsd\s*[:=]\s*["']?0\./.test(page)) fail("the page types a p
 if (lib && !/provider-resources\.generated\.json/.test(lib)) fail("the typed module does not import the committed record");
 if (route && !/provider-resources/.test(route)) fail("the JSON route does not serve the provider-resource record");
 
+/**
+ * #1116: a percentile without its population is a defect, not a style issue. Every `p50`/`p90` the price index can
+ * render must be spelled by `percentileLabel`, which carries the population; a literal percentile token anywhere
+ * else in the page or the panel fails the build. The payee distribution is also guarded separately: it may not
+ * borrow the host-listing count, so the page's payee row must use the not-computable population and no figure.
+ */
+const panel = read(join(ROOT, "apps/console/src/components/PricePopulationsPanel.tsx"), "price-population panel");
+const populationLib = read(join(ROOT, "apps/console/src/lib/price-population.ts"), "price-population module");
+
+if (page && !/percentileLabel/.test(page)) fail("the price-index page does not label its percentiles with their population");
+if (page && !/PricePopulationsPanel/.test(page)) fail("the price-index page does not publish the population panel");
+if (panel && !/percentileLabel/.test(panel)) fail("the population panel does not label its percentiles with their population");
+if (populationLib && !/export function percentileLabel/.test(populationLib)) fail("price-population does not define percentileLabel");
+if (populationLib && !/PAYEE_POPULATION:\s*UncomputablePopulation/.test(populationLib)) fail("the payee population is not declared not computable");
+if (page && !/population:\s*PAYEE_POPULATION/.test(page)) fail("the payee distribution does not use the payee population");
+if (page && !/id:\s*"payee-groups"[\s\S]{0,400}?p50Usd:\s*null/.test(page)) fail("the payee distribution carries a percentile figure");
+
+/** A percentile token is labelled only when it is the first argument of `percentileLabel(`. */
+const barePercentile = (source) => {
+  const found = [];
+  for (const match of source.matchAll(/\bp(50|90)\b/g)) {
+    const before = source.slice(Math.max(0, match.index - 24), match.index);
+    if (!/percentileLabel\("$/.test(before)) found.push({ token: match[0], at: match.index });
+  }
+  return found;
+};
+for (const [source, label] of [
+  [page, "price-index page"],
+  [panel, "price-population panel"],
+]) {
+  for (const bare of barePercentile(source)) {
+    fail(`${label}: ${bare.token} at offset ${bare.at} is not inside percentileLabel(...) — a percentile without its population is a defect`);
+  }
+}
+
+/** The payee row may not publish a host-listing count as its own. */
+const payeeStart = page.indexOf('id: "payee-groups"');
+if (payeeStart === -1) {
+  if (page) fail("the price-index page publishes no payee distribution row");
+} else {
+  const payeeBlock = page.slice(payeeStart, payeeStart + 400);
+  if (/pricedSellers|distribution\.p50Usd|distribution\.p90Usd/.test(payeeBlock)) {
+    fail("the payee distribution reuses a host-listing count or figure");
+  }
+}
+
 /** A committed verification block, when present, must be about these records. */
 if (existsSync(FILES.verify)) {
   let verify = null;
