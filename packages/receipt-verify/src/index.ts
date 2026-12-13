@@ -30,10 +30,12 @@ export {
   settledAmount,
   verifyChain,
   verifyLifecycleEvent,
+  verifySettlement,
 } from "./lifecycle.js";
 export type {
   ChainFailureStatus,
   ChainPayment,
+  ChainReader,
   ChainVerification,
   IssueLifecycleInput,
   IssueLifecycleOptions,
@@ -43,6 +45,11 @@ export type {
   LifecycleEventVerification,
   LifecycleKeyOptions,
   LifecycleState,
+  OnChainPayment,
   RefundInput,
+  SettlementField,
+  SettlementStatus,
+  SettlementVerification,
   VerifyChainOptions,
+  VerifySettlementOptions,
 } from "./lifecycle.js";
