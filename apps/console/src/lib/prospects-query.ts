@@ -144,6 +144,8 @@ export async function prospectByHost(host: string): Promise<ProspectRow | null> 
 /** Aggregates for the entry page's charts: one read of the columns that group, then counted in memory (106 rows, not 106k). */
 export interface ProspectStats {
   total: number;
+  /** The newest `generated_on` among the rows, or null when the table was not read. */
+  asOf: string | null;
   byCategory: readonly { key: string; count: number }[];
   byRegion: readonly { key: string; count: number }[];
   byVerdict: readonly { key: string; count: number }[];
@@ -160,9 +162,10 @@ export async function prospectStats(): Promise<ProspectStats> {
     ease: string | null;
     domain_payers_7d: number | null;
     monetise_class: string | null;
+    generated_on: string | null;
   }
-  const rows = await selectRows<StatRow>("prospects", "select=category,region,verdict,ease,domain_payers_7d,monetise_class");
-  if (!rows) return { total: 0, byCategory: [], byRegion: [], byVerdict: [], byEase: [], byMonetise: [], demandBuckets: [] };
+  const rows = await selectRows<StatRow>("prospects", "select=category,region,verdict,ease,domain_payers_7d,monetise_class,generated_on");
+  if (!rows) return { total: 0, asOf: null, byCategory: [], byRegion: [], byVerdict: [], byEase: [], byMonetise: [], demandBuckets: [] };
   const count = (key: (r: StatRow) => string) => {
     const m = new Map<string, number>();
     for (const r of rows) {
@@ -171,8 +174,14 @@ export async function prospectStats(): Promise<ProspectStats> {
     }
     return [...m.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count);
   };
+  let newest = Number.NEGATIVE_INFINITY;
+  for (const row of rows) {
+    const at = row.generated_on ? Date.parse(row.generated_on) : Number.NaN;
+    if (Number.isFinite(at) && at > newest) newest = at;
+  }
   return {
     total: rows.length,
+    asOf: Number.isFinite(newest) ? new Date(newest).toISOString() : null,
     byCategory: count((r) => r.category),
     byRegion: count((r) => r.region ?? "not researched"),
     byVerdict: count((r) => r.verdict ?? "unreviewed"),

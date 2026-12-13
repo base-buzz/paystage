@@ -4,11 +4,17 @@ import { headers, cookies } from "next/headers";
 
 import "../../landing.css";
 import { NowSignedOut, NowTab } from "@/components/admin/NowTab";
-import { TabBar } from "@/components/admin/TabBar";
-import { TabPlaceholder } from "@/components/admin/TabPlaceholder";
+import { TabBar, type TabBadges } from "@/components/admin/TabBar";
+import { MachineTab } from "@/components/admin/tabs/MachineTab";
+import { MarketTab } from "@/components/admin/tabs/MarketTab";
+import { MoneyTab } from "@/components/admin/tabs/MoneyTab";
+import { QueueTab } from "@/components/admin/tabs/QueueTab";
+import { ResearchTab } from "@/components/admin/tabs/ResearchTab";
+import { SignedOutTab } from "@/components/admin/tabs/SignedOutTab";
 import { OVERVIEW_WINDOWS, parseWindow, type OverviewWindow } from "@/lib/admin-overview";
+import { readQueueOpenCount } from "@/lib/admin-queue";
 import { authorizeSiftRequest } from "@/lib/sift-auth";
-import { TABS, parseTab } from "@/lib/tabs";
+import { TABS, parseTab, type TabId } from "@/lib/tabs";
 
 /**
  * The dashboard shell: one page, six URL-addressable tabs (insight-catalog plan §6).
@@ -17,16 +23,20 @@ import { TABS, parseTab } from "@/lib/tabs";
  * into a message. The window picker sits above the tabs and persists across them because a window is a
  * property of the reader, not of the tab.
  *
- * **Only the active tab queries.** The server parses `searchParams`, then renders exactly one tab. The five
- * unbuilt tabs render a placeholder card and make no read at all; the `now` tab is the existing overview,
- * extracted to `NowTab.tsx` so this shell stays a router rather than a wall of data access.
+ * **Only the active tab queries its panels.** The server parses `searchParams`, then renders exactly one
+ * tab; the five inactive tabs cost no aggregate read. Signed out, none of the tab readers is called at
+ * all and the page draws the same frame with a sign-in dialog — no figure, no source line, nothing to
+ * read out of the page source.
+ *
+ * **The one read the shell itself makes is the tab bar's badge** (`queue_open`, from `backlog_rows`),
+ * and only while signed in. It is a `HEAD` count, not a panel read; a failure simply omits the badge
+ * rather than printing a zero. That exception is named here so "only the active tab queries" stays a
+ * true statement about data panels.
  *
  * It lives at `/dashboard` rather than a route-group `/` because a group cannot own a path: `app/page.tsx`
  * is the public landing page, so `(admin)/page.tsx` was dead code and `admin.paystage.xyz/` was quietly
  * serving the marketing page for the whole of 2026-12-11. The middleware rewrites the admin host's `/`
- * to this route, so both addresses reach this shell. Signed out, the `now` tab draws the same frame with
- * empty panels and a sign-in dialog over it — `readOverview()` is not called at all until the session
- * exists: no query, no numbers in the HTML, nothing to read out of the page source.
+ * to this route, so both addresses reach this shell.
  */
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -76,6 +86,26 @@ function WindowSwitcher({ current, params }: { current: OverviewWindow; params: 
   );
 }
 
+/** The active tab's panel component. Exactly one branch runs per request, so the others cost no read. */
+function TabPanels({ tab, window }: { tab: TabId; window: OverviewWindow }) {
+  switch (tab) {
+    case "now":
+      return <NowTab window={window} />;
+    case "queue":
+      return <QueueTab window={window} />;
+    case "machine":
+      return <MachineTab />;
+    case "research":
+      return <ResearchTab window={window} />;
+    case "market":
+      return <MarketTab />;
+    case "money":
+      return <MoneyTab window={window} />;
+    default:
+      return null;
+  }
+}
+
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   // Both controls are validated: `?tab=bogus&window=bogus` renders now/24h instead of throwing.
@@ -84,6 +114,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const activeLabel = TABS.find((tab) => tab.id === active)?.label ?? active;
 
   const signedIn = await sessionOk();
+  // Signed out: no badge read either. A failed count omits the badge rather than showing 0.
+  const badges: TabBadges = {};
+  if (signedIn) {
+    const open = await readQueueOpenCount();
+    if (open !== null) badges.queue_open = open;
+  }
 
   return (
     <main>
@@ -112,16 +148,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </span>
       </div>
 
-      <TabBar active={active} window={window} />
+      <TabBar active={active} window={window} badges={badges} />
 
-      {active === "now" ? (
-        signedIn ? (
-          <NowTab window={window} />
-        ) : (
-          <NowSignedOut />
-        )
+      {signedIn ? (
+        <TabPanels tab={active} window={window} />
+      ) : active === "now" ? (
+        <NowSignedOut />
       ) : (
-        <TabPlaceholder tab={active} />
+        <SignedOutTab tab={active} />
       )}
     </main>
   );

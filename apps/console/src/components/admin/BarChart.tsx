@@ -5,14 +5,29 @@
  * comparison, not the axes. Bars are proportional to the largest count and every row prints its own number, so the chart is readable in
  * greyscale and to a screen reader.
  */
-export function BarChart({ title, data, max = 0 }: { title: string; data: readonly { key: string; count: number }[]; max?: number }) {
+export function BarChart({
+  title,
+  data,
+  max = 0,
+  bare = false,
+  emptyText = "No rows.",
+}: {
+  title: string;
+  data: readonly { key: string; count: number }[];
+  max?: number;
+  /** Render only the bars, for a caller that already supplies the card frame (and its as-of/window/n). */
+  bare?: boolean;
+  emptyText?: string;
+}) {
   const top = max || Math.max(1, ...data.map((d) => d.count));
-  return (
-    <section className="admin-card admin-card-pad">
-      <h2 className="admin-section" style={{ marginTop: 0 }}>
-        {title}
-      </h2>
-      {data.length === 0 && <p className="admin-meta">No rows.</p>}
+  const body = (
+    <>
+      {!bare && (
+        <h2 className="admin-section" style={{ marginTop: 0 }}>
+          {title}
+        </h2>
+      )}
+      {data.length === 0 && <p className="admin-meta">{emptyText}</p>}
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
         {data.map((d) => (
           <li key={d.key} style={{ display: "grid", gridTemplateColumns: "minmax(6rem, 10rem) 1fr auto", gap: 8, alignItems: "center" }}>
@@ -30,10 +45,14 @@ export function BarChart({ title, data, max = 0 }: { title: string; data: readon
                 border: "1px solid var(--admin-ring)",
               }}
             />
-            <span style={{ fontSize: "var(--admin-fs-label)", color: "var(--muted)", textAlign: "right" }}>{d.count}</span>
+            <span data-figure data-value={d.count} style={{ fontSize: "var(--admin-fs-label)", color: "var(--muted)", textAlign: "right" }}>
+              {d.count}
+            </span>
           </li>
         ))}
       </ul>
-    </section>
+    </>
   );
+  if (bare) return body;
+  return <section className="admin-card admin-card-pad">{body}</section>;
 }
