@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readBoard } from "@/lib/board";
 import { ARENA_WINDOW_DAYS, deriveLedger } from "@/lib/arena";
+import { FEED_COUNT_BASIS } from "@/lib/arena-feed";
 
 /**
  * The arena's tape, for the five-second pulse.
@@ -21,7 +22,12 @@ export async function GET() {
       ok: read.ok,
       windowDays: ARENA_WINDOW_DAYS,
       settlements: ledger.settlements,
+      // #1070: the tape is settlements, and it says so in the JSON a program reads — never a bare count.
+      counts: "settlements",
+      basis: FEED_COUNT_BASIS,
       tape: ledger.tape,
+      // The cursor feed is the additive endpoint; this JSON stays the page's five-second sample.
+      feed: "/arena/feed",
     },
     {
       headers: {

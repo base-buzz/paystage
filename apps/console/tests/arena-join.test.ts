@@ -30,6 +30,9 @@ type StoredRow = BeaconRow & {
   nonce: string;
   issued_at?: string;
   signature?: string;
+  agent_key?: string;
+  wallet?: string;
+  created_at?: string;
 };
 
 const SECRET_URL = "https://supabase.invalid";
@@ -74,11 +77,18 @@ beforeAll(async () => {
           (row) => row.player === body.player && (row.nonce === body.nonce || row.day === body.day),
         );
         if (duplicate) return new Response(null, { status: 409 });
-        rows.push(body);
+        rows.push({ ...body, created_at: body.created_at ?? new Date().toISOString() });
         return new Response(null, { status: 201 });
       }
-      // The GET route reads the whole ladder (a rank is relative); the test table is small.
-      return new Response(JSON.stringify(rows), {
+      // The join route first counts the entries this key already used (#1070), then reads the whole ladder.
+      const agentKey = url.searchParams.get("agent_key")?.replace(/^eq\./, "");
+      const since = url.searchParams.get("created_at")?.replace(/^gte\./, "");
+      const filtered = rows.filter((row) => {
+        if (agentKey && row.agent_key !== agentKey) return false;
+        if (since && row.created_at && row.created_at < since) return false;
+        return true;
+      });
+      return new Response(JSON.stringify(filtered), {
         status: 200,
         headers: { "content-type": "application/json" },
       });

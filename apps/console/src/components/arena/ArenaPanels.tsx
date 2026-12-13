@@ -32,6 +32,8 @@ import {
   CHAINS_SOURCE,
   EXTERNAL_DEFINITION,
   LEDGER_HEADLINE,
+  LEADERBOARD_BASIS,
+  LEADERBOARD_COUNTS,
   LEDGER_SOURCE,
   SELF_FUNDED_DEFINITION,
   SCORE_RULE,
@@ -554,6 +556,9 @@ export function StandingsPanel({
           <p className="arena-panel-absent">
             sparkline: no series for this window — the dashed cell is an absence, not a painted line.
           </p>
+          <p className="arena-panel-note" data-count-basis={LEADERBOARD_COUNTS}>
+            {LEADERBOARD_BASIS}
+          </p>
           <p className="arena-panel-note">
             {STANDINGS_SOURCE}{" "}
             <a href={ARENA_SOURCE_URL} target="_blank" rel="noopener noreferrer">
@@ -569,6 +574,7 @@ export function StandingsPanel({
         </>
       ) : (
         <div className="arena-panel-copy">
+          <p data-count-basis={LEADERBOARD_COUNTS}>{LEADERBOARD_BASIS}</p>
           <p>{STANDINGS_SOURCE}</p>
           <p>{SEASON_RULE}</p>
           <p>

@@ -82,7 +82,20 @@ export const LEDGER_SOURCE =
 
 /** What the leaderboard row's order means, and what it does not. */
 export const STANDINGS_SOURCE =
-  "Each row is one x402 seller, ordered by the USDC transfers (settlements) our events index joined to its payee in the last 7 days. A point total needs the season rule, and it is not shipped, so the column says unknown instead of a number.";
+  "Each row is one x402 seller, ordered by the USDC transfers (settlements) our events index joined to its payee in the last 7 days. It counts settlements, not entries and not HTTP calls. A point total needs the season rule, and it is not shipped, so the column says unknown instead of a number.";
+
+/**
+ * #1070: the published leaderboard must state its count basis in plain words.
+ *
+ * The design point the row exists for: if the ladder could be advanced per HTTP call or per identity, it would
+ * measure throughput rather than skill. The seller leaderboard therefore counts **settlements** (one USDC transfer,
+ * once per transaction hash), while the player ladders count **entries** (credited arena rows). The two are never
+ * merged into one unlabelled number, and this sentence is rendered beside the rows and carried in the JSON.
+ */
+export const LEADERBOARD_COUNTS = "settlements" as const;
+
+export const LEADERBOARD_BASIS =
+  "Count basis: settlements — one USDC transfer to a seller's payee on Base mainnet, counted once per transaction hash. It counts settlements, not entries: entries (player actions) are a different ladder and are counted separately, and HTTP calls are never counted.";
 
 /** The chain sidebar is a listing fact; name the population, the snapshot and its date so the number has a provenance. */
 export const CHAINS_SOURCE =

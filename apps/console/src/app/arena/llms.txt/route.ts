@@ -12,6 +12,8 @@ export function GET() {
   const pages = [
     ["Arena", `${ARENA_HOST}/arena`, "the live ladder: solo, class, guild and all-time, plus leagues and achievements"],
     ["Tape", `${ARENA_HOST}/arena/tape`, "the settlement tape behind the numbers, each line linked to its transaction"],
+    ["Feed", `${ARENA_HOST}/arena/feed`, "the tape as a cursor feed (NDJSON with ?format=ndjson); send the last id back as ?since="],
+    ["Agent contract", `${ARENA_HOST}/arena/agent`, "the cold-start loop: key, join, play, score, and every error code"],
   ]
     .map(([title, url, description]) => `- [${title}](${url}): ${description}`)
     .join("\n");

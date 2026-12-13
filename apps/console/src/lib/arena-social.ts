@@ -813,4 +813,19 @@ export const OPENING_ACTION_POINTS = 10;
 export const OPENING_RULE =
   "An opening entry earns 10 points once per handle per season, and the same handle and all-time rank persist across a reload and a season reset.";
 
+/**
+ * #1070: the keyed `play` action (the existing daily beacon, server-signed for a key holder). It is deliberately a
+ * small daily amount: the arena scores skill and settlement evidence elsewhere, and a program that could bank points
+ * per HTTP call would make the ladder a throughput counter. One credited play row per handle per UTC day, and every
+ * credited row counts against the same five-entry cap as a join.
+ */
+export const DAILY_PLAY_POINTS = 5;
+
+/**
+ * #1070: the player ladders count entries, and they say so. An entry is one credited arena row; it is not a
+ * settlement and not an HTTP call. The seller leaderboard counts settlements, and the two bases are never merged.
+ */
+export const PLAYER_LEADERBOARD_BASIS =
+  "Count basis: entries — credited arena rows (an opening entry or a daily play), each worth the points the server set. This is not a settlement count and not an HTTP count.";
+
 export const JOIN_NOTICE = "Joining is open. Type a handle — no account or email is required.";

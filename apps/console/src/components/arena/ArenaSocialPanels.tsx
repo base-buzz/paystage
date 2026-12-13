@@ -12,6 +12,7 @@ import {
   CROWN_CONSIDERATION,
   CROWN_RULE,
   LEAGUE_RULE,
+  PLAYER_LEADERBOARD_BASIS,
   SOCIAL_RULE,
   achievementBadges,
   allTimeLadder,
@@ -346,6 +347,9 @@ export function ArenaSocial({
           <p className="arena-social-kicker">
             Three volume leagues score the same points. A class ladder ranks inside its class, a guild scores the sum
             of its members, and a finite discovery is a badge.
+          </p>
+          <p className="arena-social-kicker" data-count-basis="entries">
+            {PLAYER_LEADERBOARD_BASIS}
           </p>
         </div>
         <span className="arena-chip arena-chip-season">{seasonLabel} · points</span>
