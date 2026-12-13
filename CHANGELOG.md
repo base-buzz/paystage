@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13
+- **`v2026.12.13-x402-guard-0.5.2`** — the tag the drift needed. The version was bumped and committed in `9df68985` but never tagged, so
+  npm stayed at 0.5.1 while `cadence` reported *"npm latest is 0.5.1; the repo is 0.5.2"* on every run: the requirement-relative guard
+  and the fail-closed Permit2 spender checks were published bytes short of the repo. Tagging the commit that carries the change is the
+  release path `release.yml` expects, and the publish job took it — **npm now serves 0.5.2**. No code changed in this entry: it records
+  the release, not a fix.
+
 ## 2026-12-11
 - `@paystage/x402-guard@0.5.2` — **the version catches up with the bytes.** The published 0.5.1 tarball differed from a fresh build of
   `main` in four files — `dist/index.js`/`.d.ts` (the telemetry default is `unknown-agent`, not `test`) and
