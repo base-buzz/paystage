@@ -204,7 +204,7 @@ function compareVersions(a, b) {
 }
 
 async function readNamespace(prefix) {
-  const url = `https://registry.modelcontextprotocol.io/v0/servers?search=${encodeURIComponent(prefix)}&limit=100`;
+  const url = `https://registry.modelcontextprotocol.io/v0/servers?search=${encodeURIComponent(prefix)}&limit=100&include_deleted=true`;
   const response = await fetch(url, {
     signal: AbortSignal.timeout(15_000),
     headers: { accept: "application/json", "user-agent": "PayStage-registry-namespace/1.0" },
