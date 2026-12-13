@@ -226,7 +226,7 @@ function selectKey(keyId: string, options: LifecycleKeyOptions): JwkLike | undef
     return options.jwk;
   }
   const keys = options.keys ?? [];
-  return keys.find((key) => key.kid === keyId) ?? (keys.length === 1 && keys[0].kid === undefined ? keys[0] : undefined);
+  return keys.find((key) => key.kid === keyId) ?? (keys.length === 1 && keys[0]?.kid === undefined ? keys[0] : undefined);
 }
 
 export type LifecycleEventStatus = "unsigned" | "tampered" | "malformed";
@@ -549,5 +549,170 @@ export async function verifyChain(
     refunded: refunded.toString(),
     remaining: (captured - refunded).toString(),
     state,
+  };
+}
+
+/**
+ * Batch-settlement verification (#1052).
+ *
+ * A `batch-settlement` payment has no per-call transaction. The settle response's `transaction` is
+ * the batch transaction that contains the claim, and the per-call ceiling lives in the payer's
+ * off-chain signed voucher. Two honest outcomes exist here, and neither is "settled on chain":
+ *
+ *  - **no channel read**: the verifier cannot check the voucher against the batch contract, so it
+ *    says so exactly: `batch — voucher check not implemented`. It never reports the batch hash as a
+ *    per-call settlement.
+ *  - **with a channel read**: the batch contract's `totalClaimed` for the channel is the claim we
+ *    can check. A voucher whose cumulative amount exceeds it is a mismatch; otherwise the voucher is
+ *    claimed in the batch transaction and the output names that transaction.
+ *
+ * The read is passed in structurally so this package keeps its zero-runtime-dependency rule and a
+ * caller can use `readChannel()` from `@paystage/channel` (or any equivalent) without this module
+ * importing an RPC client.
+ */
+
+/** The minimum a batch-contract read must expose for the voucher check. */
+export interface BatchChannelReadLike {
+  /** The bytes32 channel id the read covers, when the reader knows it. */
+  channelId?: string;
+  /** The CAIP-2 network the read covers, when the reader knows it. */
+  network?: string;
+  /** `channels(channelId).totalClaimed` in atomic token units. `null` means the read could not resolve it. */
+  totalClaimed?: bigint | string | number | null;
+}
+
+export type BatchSettlementFailureStatus =
+  | "not-batch-settlement"
+  | "malformed"
+  | "voucher-check-not-implemented"
+  | "voucher-mismatch";
+
+export type BatchSettlementVerification =
+  | {
+      ok: true;
+      status: "voucher-claimed";
+      /** Exactly `batch — voucher claimed in tx <T>`. */
+      label: string;
+      transaction: string;
+      channelId: string;
+      cumulativeAmount: string;
+      claimed: string;
+    }
+  | {
+      ok: false;
+      status: BatchSettlementFailureStatus;
+      label: string;
+      reason: string;
+    };
+
+/** The exact label a batch receipt without a channel read must emit. */
+export const BATCH_VOUCHER_CHECK_NOT_IMPLEMENTED = "batch — voucher check not implemented";
+
+const BATCH_ATOMIC_RE = /^[0-9]+$/;
+const BATCH_BYTES32_RE = /^0x[0-9a-fA-F]{64}$/;
+
+function atomic(value: unknown): bigint | null {
+  if (typeof value === "bigint") return value >= 0n ? value : null;
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value >= 0 ? BigInt(value) : null;
+  }
+  if (typeof value === "string" && BATCH_ATOMIC_RE.test(value.trim())) return BigInt(value.trim());
+  return null;
+}
+
+/**
+ * Check a captured statement that claims `batch-settlement`.
+ *
+ * Pure: no fetch, no RPC. The caller supplies the channel read, or does not and gets the honest
+ * refusal label. Never throws; a malformed statement is reported, never treated as settled.
+ */
+export function verifyBatchSettlement(
+  statement: unknown,
+  options: { channelRead?: BatchChannelReadLike | null } = {},
+): BatchSettlementVerification {
+  if (!isRecord(statement)) {
+    return {
+      ok: false,
+      status: "malformed",
+      label: "batch — statement is not an object",
+      reason: "batch statement is not an object",
+    };
+  }
+  if (statement.scheme !== "batch-settlement") {
+    return {
+      ok: false,
+      status: "not-batch-settlement",
+      label: `batch — statement scheme is ${JSON.stringify(statement.scheme)}, not batch-settlement`,
+      reason: "this check only applies to a batch-settlement statement",
+    };
+  }
+  if (!isRecord(statement.batch)) {
+    return {
+      ok: false,
+      status: "malformed",
+      label: "batch — statement carries no batch fields",
+      reason: "a batch-settlement statement must carry channelId, voucher, transaction and network",
+    };
+  }
+
+  const batch = statement.batch;
+  const channelId = typeof batch.channelId === "string" ? batch.channelId : null;
+  const transaction = typeof batch.transaction === "string" ? batch.transaction : null;
+  const voucher = isRecord(batch.voucher) ? batch.voucher : null;
+  const cumulativeRaw = voucher?.cumulativeAmount;
+  const cumulative = atomic(cumulativeRaw);
+  if (
+    channelId === null ||
+    !BATCH_BYTES32_RE.test(channelId) ||
+    transaction === null ||
+    !BATCH_BYTES32_RE.test(transaction) ||
+    cumulative === null
+  ) {
+    return {
+      ok: false,
+      status: "malformed",
+      label: "batch — statement has an unreadable channelId, voucher cumulativeAmount or batch transaction",
+      reason: "the batch fields are not the bytes32/atomic-unit shapes this verifier checks",
+    };
+  }
+
+  const channelRead = options.channelRead;
+  const claimed = channelRead === null || channelRead === undefined ? null : atomic(channelRead.totalClaimed);
+  if (channelRead === null || channelRead === undefined || claimed === null) {
+    return {
+      ok: false,
+      status: "voucher-check-not-implemented",
+      label: BATCH_VOUCHER_CHECK_NOT_IMPLEMENTED,
+      reason:
+        "no batch-contract read is available, so the voucher's cumulative claim cannot be checked; this verifier does not report the batch transaction as a per-call settlement",
+    };
+  }
+
+  if (typeof channelRead.channelId === "string" && channelRead.channelId.toLowerCase() !== channelId.toLowerCase()) {
+    return {
+      ok: false,
+      status: "voucher-mismatch",
+      label: `batch — voucher mismatch: channel ${channelId} is not the channel the read covers (${channelRead.channelId})`,
+      reason: "the supplied channel read is for a different channel",
+    };
+  }
+
+  if (cumulative > claimed) {
+    return {
+      ok: false,
+      status: "voucher-mismatch",
+      label: `batch — voucher mismatch: cumulative amount ${cumulative.toString()} exceeds the batch claim ${claimed.toString()} in tx ${transaction}`,
+      reason: "the voucher claims more than the batch contract records as claimed",
+    };
+  }
+
+  return {
+    ok: true,
+    status: "voucher-claimed",
+    label: `batch — voucher claimed in tx ${transaction}`,
+    transaction,
+    channelId,
+    cumulativeAmount: cumulative.toString(),
+    claimed: claimed.toString(),
   };
 }
