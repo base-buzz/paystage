@@ -13,6 +13,11 @@ const TABS: DeckTab[] = [
   { id: "networks", label: "Networks" },
 ];
 
+/** A money figure the read did not give is `unknown`, never `0.00`: the same rule every other panel follows. */
+function money(value: number | null): string {
+  return value === null ? "unknown" : `${value.toFixed(2)} USDC`;
+}
+
 /** The LIVE state is a freshness fact, never a decoration: it is bound to the newest settlement's age. */
 export const LIVE_WINDOW_MS = 10 * 60 * 1000;
 
@@ -73,20 +78,42 @@ export function StocksColumn({ ledger, now, unavailable }: StocksColumnProps) {
             : "no USDC settlement in the window"}
         </p>
       ) : (
-        <ol className="deck-row-list" aria-label="Recent USDC settlements">
-          {rows.map((line) => (
-            <DeckRow
-              key={line.tx}
-              href={BASESCAN_TX(line.tx)}
-              avatar={line.host ?? line.payee}
-              shape="square"
-              primary={`${line.amountUsd.toFixed(2)} USDC`}
-              secondary={`Base · ${line.provenance}${line.host ? ` · ${line.host}` : ""}`}
-              figures={[{ value: nzClock(line.at), figure: "settlement-time" }]}
-              label={`${line.amountUsd.toFixed(2)} USDC on Base, ${line.provenance}, settled ${nzStamp(line.at)}`}
-            />
-          ))}
-        </ol>
+        <>
+          <ol className="deck-row-list" aria-label="Recent USDC settlements">
+            {rows.map((line) => (
+              <DeckRow
+                key={line.tx}
+                href={BASESCAN_TX(line.tx)}
+                avatar={line.host ?? line.payee}
+                shape="square"
+                primary={`${line.amountUsd.toFixed(2)} USDC`}
+                secondary={`Base · ${line.provenance}${line.host ? ` · ${line.host}` : ""}`}
+                figures={[{ value: nzClock(line.at), figure: "settlement-time" }]}
+                label={`${line.amountUsd.toFixed(2)} USDC on Base, ${line.provenance}, settled ${nzStamp(line.at)}`}
+              />
+            ))}
+          </ol>
+          {/*
+            The tape ends here, and the panel says so instead of leaving a void. A short tape (three settlements is a
+            real week) used to leave ~600px of nothing beside three dense columns, which reads as a broken panel. This
+            plate fills the remaining height with the window's own figures — the population the tape is the tail of —
+            so the emptiness is an ending with a number in it, not an absence.
+          */}
+          <div className="deck-tape-tail" data-tape-tail>
+            <div className="deck-tape-end">
+              <p className="deck-tape-end-label">End of tape</p>
+              <p className="deck-tape-end-line">
+                {rows.length}
+                {typeof ledger.settlements === "number" ? ` of ${ledger.settlements}` : ""} settlements ·{" "}
+                {money(ledger.grossUsd)} gross
+              </p>
+              <p className="deck-tape-end-line deck-tape-end-split">
+                external {money(ledger.externalUsd)} · self-funded {money(ledger.selfFundedUsd)}
+              </p>
+              <p className="deck-tape-end-note">newest first · Base mainnet · 7-day window</p>
+            </div>
+          </div>
+        </>
       )}
     </DeckColumn>
   );
