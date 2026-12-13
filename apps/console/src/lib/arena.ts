@@ -231,7 +231,7 @@ export function deriveLedger(
     const label = labelSettlement(s, controlled);
     gross += s.amountUsd;
     byLabel[label] += s.amountUsd;
-    if (tape.length < 8) {
+    if (tape.length < 24) {
       tape.push({
         at: s.at,
         host: hosts.get(s.payee.toLowerCase()) ?? null,
