@@ -28,6 +28,7 @@ import { HeaderClientsPanel } from "@/components/HeaderClientsPanel";
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
+import { Permit2Panel } from "@/components/Permit2Panel";
 import { groupByChannel } from "@/lib/channel-counts";
 import {
   CATALOGUE_PAYEES,
@@ -37,6 +38,7 @@ import {
 } from "@/lib/payee-figures";
 import { buildDemandView, type MarketDemandRow, type MarketSupplyRow } from "@/lib/market-demand";
 import { buildMarketSeries } from "@/lib/market-series";
+import { PERMIT2_VIEW } from "@/lib/lab-market";
 import { selectRowsStrict } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -616,6 +618,23 @@ export default async function LabPage() {
         <DemandSourcesPanel view={demandView} bazaar={BAZAAR_DEMAND} />
         <MarketMovementPanel series={marketSeries} reason={marketSeriesReason} />
         <MarketDemandPanel view={demandView} />
+      </section>
+
+      {/* ---- permit2: what a buyer could sign, and what the market actually signs (#1023) ---- */}
+      <section
+        data-lab-permit2
+        style={{ marginTop: 28, padding: 18, borderRadius: 12, border: "1px solid var(--lp-line, #6b7280)" }}
+      >
+        <h2 style={{ fontSize: 15, margin: 0, textTransform: "uppercase", letterSpacing: "0.1em", opacity: 0.65 }}>
+          Permit2 exposure, measured
+        </h2>
+        <p style={{ marginTop: 10, fontSize: 13, lineHeight: 1.6, opacity: 0.85 }}>
+          A Permit2 authorisation can outlive the payment that needed it, so the question is not only whether x402
+          buyers use the proxies but what the market-wide permits look like. Both figures below are read from the
+          committed scan file; each carries the block window it was counted over and the scan date, and a missing
+          field reads <strong>not scanned</strong> rather than <strong>0</strong>.
+        </p>
+        <Permit2Panel view={PERMIT2_VIEW} />
       </section>
 
       {/* ---- payer alert: has a payment settled from somebody who is not us (#561) ---- */}

@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+ "topic0": "0xc6a377bfc4eb120024a8ac08eef205be16b817020812c73223e81d1bdb9708ec",
+ "chunkBlocks": 50000,
+ "firstCodeBlock": 56029754,
+ "lastScannedBlock": 56279753,
+ "tipAtLastScan": 69698576,
+ "proxies": {
+  "0x4020a4f3b7b90cca423b9fabcc0ce57c6c240002": {
+   "id": "upto",
+   "firstCodeBlock": 56029754,
+   "permitCount": 0
+  },
+  "0x402085c248eea27d92e8b30b2c58ed07f9e20001": {
+   "id": "exact",
+   "firstCodeBlock": 56029775,
+   "permitCount": 0
+  }
+ },
+ "permitCount": 0,
+ "hits": [],
+ "control": {
+  "fromBlock": 69654167,
+  "toBlock": 69704166,
+  "permits": 576,
+  "distinctSpenders": 15,
+  "usdcPermits": 82,
+  "usdcUnlimited": 58,
+  "usdcAboveOneUsdc": 68,
+  "checkedAt": "2026-12-13T03:06:49.926Z"
+ },
+ "baseline": {
+  "establishedAt": "2026-12-13T02:47:34.145Z",
+  "atBlock": 56029753,
+  "firstHitSeen": false,
+  "note": "watch baseline: zero Permit events to either x402 proxy since these proxies gained code"
+ },
+ "updatedAt": "2026-12-13T03:06:49.926Z"
+}
