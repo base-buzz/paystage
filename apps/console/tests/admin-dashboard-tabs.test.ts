@@ -11,12 +11,15 @@ import { MachineView } from "@/components/admin/tabs/MachineTab";
 import { ResearchView } from "@/components/admin/tabs/ResearchTab";
 import { MarketView } from "@/components/admin/tabs/MarketTab";
 import { MoneyView } from "@/components/admin/tabs/MoneyTab";
+import { CompetitorsView } from "@/components/admin/tabs/CompetitorsTab";
 import { SignedOutTab, SIGNED_OUT_TABS } from "@/components/admin/tabs/SignedOutTab";
 import { NowTab } from "@/components/admin/NowTab";
 import { buildMarket } from "@/lib/admin-market";
 import { summariseMoney, type MoneyData } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
 import type { QueueData } from "@/lib/admin-queue";
+import type { ChangeRow } from "@/lib/competitors";
+import type { CompetitorsData } from "@/lib/competitors-read";
 import type { MachineData } from "@/lib/admin-machine";
 import type { Seed } from "@/lib/seeds";
 import { TABS } from "@/lib/tabs";
@@ -120,17 +123,60 @@ function moneyData(rows = [{ ts: "2026-12-13T12:00:00.000Z", amountUsdc: 0.002, 
   );
 }
 
+function competitorsData(rows: ChangeRow[] = [
+  {
+    id: 1,
+    competitor_id: "coinbase",
+    field: "dependency",
+    before: null,
+    after: "@x402/core@2.29.0 | @x402/evm@2.29.0",
+    classification: "A",
+    evidence_url: "https://www.coinbase.com/developer-platform/products/x402",
+    snapshot_sha: "a".repeat(64),
+    seen_at: "2026-12-12T09:00:00.000Z",
+  },
+  {
+    id: 2,
+    competitor_id: "coinbase",
+    field: "pricing",
+    before: "$0.01 per call",
+    after: "$0.02 per call",
+    classification: "B",
+    evidence_url: "https://www.coinbase.com/developer-platform/products/x402",
+    snapshot_sha: "b".repeat(64),
+    seen_at: "2026-12-11T09:00:00.000Z",
+  },
+  {
+    id: 3,
+    competitor_id: "foundation-circle",
+    field: "membership:Circle",
+    before: "not listed",
+    after: "listed",
+    classification: "C",
+    evidence_url: "https://www.linuxfoundation.org/press/x402",
+    snapshot_sha: "c".repeat(64),
+    seen_at: "2026-12-10T09:00:00.000Z",
+  },
+]): CompetitorsData {
+  return {
+    feed: { state: "ok", value: rows },
+    snapshots: { state: "ok", value: { count: 27, asOf: "2026-12-13T10:00:00.000Z" } },
+    readAt: "2026-12-13T18:00:00.000Z",
+  };
+}
+
 const VIEWS = [
   ["queue", () => createElement(QueueView, { data: queueData() })],
   ["machine", () => createElement(MachineView, { data: machineData() })],
   ["research", () => createElement(ResearchView, { data: researchData([seed()]) })],
   ["market", () => createElement(MarketView, { data: buildMarket(NOW) })],
   ["money", () => createElement(MoneyView, { data: moneyData() })],
+  ["competitors", () => createElement(CompetitorsView, { data: competitorsData() })],
 ] as const;
 
 describe("signed out, a tab draws names and no figures", () => {
-  it("covers all five tabs and none of them carries a figure or an as-of", () => {
-    expect(SIGNED_OUT_TABS).toEqual(["queue", "machine", "research", "market", "money"]);
+  it("covers all six tabs and none of them carries a figure or an as-of", () => {
+    expect(SIGNED_OUT_TABS).toEqual(["queue", "machine", "research", "market", "money", "competitors"]);
     for (const tab of SIGNED_OUT_TABS) {
       const markup = renderToStaticMarkup(createElement(SignedOutTab, { tab }));
       expect(markup, tab).toContain(`data-signed-out="${tab}"`);
@@ -226,10 +272,10 @@ describe("the placeholder is gone", () => {
   it("the shell does not reference TabPlaceholder and every tab is wired", () => {
     const page = readFileSync(new URL("../src/app/(admin)/dashboard/page.tsx", import.meta.url), "utf8");
     expect(page).not.toContain("TabPlaceholder");
-    for (const tab of ["NowTab", "QueueTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab"]) {
+    for (const tab of ["NowTab", "QueueTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab", "CompetitorsTab"]) {
       expect(page, `${tab} is not wired`).toContain(tab);
     }
-    expect(TABS).toHaveLength(6);
+    expect(TABS).toHaveLength(7);
   });
 });
 

@@ -1,5 +1,5 @@
 /**
- * The six dashboard tabs (insight-catalog plan §6, decided 2026-12-12).
+ * The seven dashboard tabs (insight-catalog plan §6, decided 2026-12-12; competitors added by #1182).
  *
  * A tab is a **router**, not decoration: the id lives in the URL (`?tab=machine`), so a tab is linkable,
  * survives refresh, and can be pasted into a message. The id is a stable string and never an index —
@@ -12,7 +12,7 @@
  * `badgeKey` is the semantic key into `TabBar`'s badge map. A tab without news simply has no key.
  */
 
-export const TAB_IDS = ["now", "machine", "queue", "research", "market", "money"] as const;
+export const TAB_IDS = ["now", "machine", "queue", "research", "market", "money", "competitors"] as const;
 
 export type TabId = (typeof TAB_IDS)[number];
 
@@ -34,6 +34,7 @@ export const TABS: readonly Tab[] = [
   { id: "research", label: "Research", href: "?tab=research" },
   { id: "market", label: "Market", href: "?tab=market" },
   { id: "money", label: "Money", href: "?tab=money" },
+  { id: "competitors", label: "Competitors", href: "?tab=competitors" },
 ];
 
 /**
