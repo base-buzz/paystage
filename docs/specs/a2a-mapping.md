@@ -52,3 +52,13 @@ round-trip.
 
 **What would change this:** if `a2a-x402` adds a pre-payment verdict slot (a `payment-refused-by-policy` status or a `verdict` key), the
 `do_not_pay` mapping moves inside their vocabulary and `review` gets a home. That is an upstream ask, not a local change.
+
+## `batch-settlement`: the receipt cannot name the voucher
+
+Added 2026-12-13 after decoding the batch-settlement contract's logs on Base (`0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003`; 3,041 events in blocks 69,624,009–69,824,008; the two dominant topics are `Claimed` 2,589 and `Settled` 438).
+
+For `batch-settlement` there is no per-call transaction. The contract splits the call in two: `Claimed(channelId, sender, claimAmount, newTotalClaimed)` applies a payer-signed voucher and **does not emit the voucher hash**, while `Settled(receiver, token, sender, amount)` moves the money and **names no `channelId`**. Their `x402.payment.receipts` is an array of `SettleResponse`, which has `transaction`, `network`, `payer`, `amount` and no channel or voucher field.
+
+A real example measured on 2026-12-13: tx `0x19cead24…` settled 0.001 USDC to `api.onesource.io` (`receiver 0x52e2…`) through this contract, and its logs are only an ERC-20 `Transfer` and `Settled` — the claim that authorized it is a different transaction (`0x6573c9e7…`), and the voucher digest (`0xcecd304f…`) exists only in that claim's calldata. So mapping our batch receipt into their `receipts` today would either drop the channel/voucher or assert a link the response cannot support.
+
+**What we carry instead:** a `paystage.batch` extension with `channelId`, `authorizationHash` and the claim `transaction`, beside `x402.payment.receipts`. **What we ask upstream for:** the same three fields on `SettleResponse` for `batch-settlement` only, unsigned. Draft and evidence: [the proposal](../proposals/x402-settle-batch-fields.md). If upstream adds them, this extension collapses into their vocabulary; until then we never write a batch claim into a key whose meaning cannot carry it.

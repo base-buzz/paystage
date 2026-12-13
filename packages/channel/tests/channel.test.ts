@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 import {
   readChannel,
+  decodeChannelLog,
   BATCH_SETTLEMENT_ADDRESS,
+  CHANNEL_EVENT_TOPICS,
   CHANNELS_SELECTOR,
   PENDING_WITHDRAWALS_SELECTOR,
   type JsonRpcClient,
@@ -12,7 +14,10 @@ import {
 import {
   RECORDED_CHANNEL_ID,
   RECORDED_CHANNELS_HEX,
+  RECORDED_CHANNEL_CREATED_LOG,
+  RECORDED_CLAIMED_LOG,
   RECORDED_PENDING_WITHDRAWALS_HEX,
+  RECORDED_SETTLED_LOG,
   SYNTHETIC_PENDING_WITHDRAWALS_HEX,
   VOUCHER_SIGNED_MAX_CLAIMABLE,
 } from "./fixtures.js";
@@ -216,5 +221,104 @@ describe("no write path", () => {
       readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"),
     ) as { dependencies?: Record<string, string> };
     expect(pkg.dependencies ?? {}).toEqual({});
+  });
+});
+
+/**
+ * The decoder is the read-only half of the batch-settlement proposal: a third
+ * party must be able to take a transaction's logs, find the channel and the
+ * claim amount, and check them without trusting the facilitator.
+ */
+describe("decodeChannelLog against recorded Base logs", () => {
+  it("decodes ChannelCreated into the full channel config", () => {
+    const event = decodeChannelLog(RECORDED_CHANNEL_CREATED_LOG);
+    expect(event).not.toBeNull();
+    if (event?.type !== "ChannelCreated") throw new Error("wrong event type");
+    expect(event.channelId).toBe(
+      "0xc55b3c2707fc7459048b6296b6f967aed7e9c3a7ec5e975ea47cbf64809150a3",
+    );
+    expect(event.config.receiver).toBe(
+      "0x52e29e0d2aa49bfbfc548c0a9f2196f4aa51f3ea",
+    );
+    expect(event.config.receiverAuthorizer).toBe(
+      "0x11df9f6280632ab8f12926b3f569e493eaecf81b",
+    );
+    expect(event.config.token).toBe(
+      "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    );
+    expect(event.config.withdrawDelay).toBe(86_400);
+    expect(event.blockNumber).toBe(67_033_349);
+    expect(event.transactionHash).toBe(
+      "0xf6015e53499066dc8cbec949d387c2ef010ca29a4bd35dec658b20f34e1e7184",
+    );
+  });
+
+  it("decodes Claimed into channelId, sender and cumulative amounts", () => {
+    const event = decodeChannelLog(RECORDED_CLAIMED_LOG);
+    expect(event).not.toBeNull();
+    if (event?.type !== "Claimed") throw new Error("wrong event type");
+    expect(event.channelId).toBe(
+      "0xc55b3c2707fc7459048b6296b6f967aed7e9c3a7ec5e975ea47cbf64809150a3",
+    );
+    expect(event.sender).toBe("0xca5e87f82b3fa093800e6ad67d621a427d79c70d");
+    expect(event.claimAmount).toBe(1000n);
+    expect(event.newTotalClaimed).toBe(1000n);
+    expect(event.blockNumber).toBe(67_033_359);
+  });
+
+  it("decodes Settled into receiver, token, sender and amount", () => {
+    const event = decodeChannelLog(RECORDED_SETTLED_LOG);
+    expect(event).not.toBeNull();
+    if (event?.type !== "Settled") throw new Error("wrong event type");
+    expect(event.receiver).toBe(
+      "0x52e29e0d2aa49bfbfc548c0a9f2196f4aa51f3ea",
+    );
+    expect(event.token).toBe(
+      "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    );
+    expect(event.sender).toBe("0x772003a2e9c2ccc8af956870a37a66f64f8cec38");
+    expect(event.amount).toBe(1000n);
+    expect(event.blockNumber).toBe(67_033_362);
+  });
+
+  it("returns null for a log from another contract event instead of guessing", () => {
+    expect(
+      decodeChannelLog({
+        address: BATCH_SETTLEMENT_ADDRESS,
+        topics: [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+        ],
+        data: "0x",
+      }),
+    ).toBeNull();
+  });
+
+  it("rejects a log whose topics or data are short", () => {
+    expect(() =>
+      decodeChannelLog({
+        address: BATCH_SETTLEMENT_ADDRESS,
+        topics: [CHANNEL_EVENT_TOPICS.Settled],
+        data: "0x",
+      }),
+    ).toThrow(/missing indexed topic/);
+    expect(() =>
+      decodeChannelLog({
+        address: BATCH_SETTLEMENT_ADDRESS,
+        topics: [
+          CHANNEL_EVENT_TOPICS.Claimed,
+          RECORDED_CHANNEL_ID,
+          "0x000000000000000000000000ca5e87f82b3fa093800e6ad67d621a427d79c70d",
+        ],
+        data: "0x",
+      }),
+    ).toThrow(/data word/);
+  });
+
+  it("covers every topic the constants expose", () => {
+    for (const topic of Object.values(CHANNEL_EVENT_TOPICS)) {
+      expect(typeof topic).toBe("string");
+      expect(topic).toMatch(/^0x[0-9a-f]{64}$/);
+    }
+    expect(Object.keys(CHANNEL_EVENT_TOPICS)).toHaveLength(8);
   });
 });

@@ -77,3 +77,30 @@ When an npm Trusted Publisher exists for `@paystage/channel`, do **all** of:
 5. add it to the root `build`/`test` lists if it is not already there.
 
 Nothing in this package pushes, publishes or tags.
+
+## Decoding the contract's events
+
+`decodeChannelLog` turns one `eth_getLogs` entry into a typed event, with no
+network call and no key. The two dominant topics are the two halves of batch
+settlement:
+
+| topic0 | event |
+|---|---|
+| `0x36bd546b…` | `Claimed(channelId, sender, claimAmount, newTotalClaimed)` — a voucher applied |
+| `0x7337b438…` | `Settled(receiver, token, sender, amount)` — claimed funds transferred |
+
+```ts
+import { decodeChannelLog } from "@paystage/channel";
+
+const event = decodeChannelLog(log); // null for any other event
+if (event?.type === "Claimed") {
+  event.channelId;        // bytes32
+  event.claimAmount;      // bigint
+  event.newTotalClaimed;  // bigint
+}
+```
+
+`Claimed` emits the `channelId` but **not the voucher hash**, and `Settled`
+names no channel. That is why a batch settlement is readable but a single call
+is not linkable from the logs alone; the
+[proposal](../../docs/proposals/x402-settle-batch-fields.md) states the missing fields.
