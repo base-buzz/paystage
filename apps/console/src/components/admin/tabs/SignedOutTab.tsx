@@ -1,4 +1,5 @@
 import { SignInModal } from "@/components/admin/SignInModal";
+import { PanelGrid } from "@/components/admin/tabs/parts";
 import { TABS, type TabId } from "@/lib/tabs";
 
 /**
@@ -16,8 +17,8 @@ const PANELS: Record<Exclude<TabId, "now">, readonly string[]> = {
   queue: ["Open items by state", "Blocked by gate", "Closures per day", "Time to merge p50", "Five oldest claimable rows"],
   machine: ["Recent CI runs", "Deploy sha", "Canary version", "Loop scheduler"],
   research: ["Subjects by status", "Subjects opened per week", "Subjects closed per week", "Findings with rows vs rows filed", "Oldest open subject"],
-  market: ["Sellers measured", "Hosts serving a 402", "Median price", "The observatory's window line", "Capture dates"],
-  money: ["Settlements in the window", "Unique payers", "Per-network split", "Last five settlements"],
+  market: ["Sellers measured", "Hosts serving a 402", "Median price", "Settlement coverage", "Capture dates"],
+  money: ["Settlements in the window", "Unique payers", "Per-network split", "What the aggregate includes", "Last five settlements"],
 };
 
 export function SignedOutTab({ tab }: { tab: TabId }) {
@@ -38,7 +39,7 @@ export function SignedOutTab({ tab }: { tab: TabId }) {
         </p>
       </section>
 
-      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
+      <PanelGrid>
         {panels.map((title) => (
           <section key={title} className="admin-card admin-card-pad">
             <h2 className="admin-section" style={{ marginTop: 0 }}>
@@ -54,7 +55,7 @@ export function SignedOutTab({ tab }: { tab: TabId }) {
             </p>
           </section>
         ))}
-      </div>
+      </PanelGrid>
 
       <SignInModal />
     </>

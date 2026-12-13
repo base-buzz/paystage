@@ -1,6 +1,7 @@
-import { AdminTable, Figure, FigureGrid, Panel } from "@/components/admin/tabs/parts";
+import { AdminTable, Figure, FigureGrid, Panel, PanelGrid, TextCell } from "@/components/admin/tabs/parts";
 import { formatDay, formatInteger, formatUsdc } from "@/lib/admin-format";
 import { buildMarket, readMarket, sellerSourceLine, type MarketData } from "@/lib/admin-market";
+import { adminFixtureMode, fixtureMarket } from "@/lib/admin-fixtures";
 
 /**
  * `?tab=market` — the four market facts the console already publishes, on one screen.
@@ -17,16 +18,17 @@ import { buildMarket, readMarket, sellerSourceLine, type MarketData } from "@/li
 
 export function MarketView({ data }: { data: MarketData }) {
   return (
-    <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
+    <PanelGrid>
       <Panel
         id="market-sellers"
         title="Sellers measured"
+        meaning="Distinct payout payees the payee sweep found across joined hosts."
         source="market-payees.generated.json"
         meta={{ asOf: data.sellers.asOf, window: "distinct payout payees (no time window)", n: data.sellers.n, nLabel: "joined hosts" }}
         note={sellerSourceLine()}
       >
         {data.sellers.value === null ? (
-          <p className="admin-meta" data-absence style={{ margin: 0 }}>
+          <p className="admin-meta" style={{ margin: 0 }}>
             the payee artefact reports no distinct-payee count
           </p>
         ) : (
@@ -37,12 +39,13 @@ export function MarketView({ data }: { data: MarketData }) {
       <Panel
         id="market-hosts-402"
         title="Hosts serving a 402"
+        meaning="Priced hosts in the provider capture — a host count, not a call count."
         source="provider-resources.generated.json"
         meta={{ asOf: data.hosts402.asOf, window: "priced hosts (no time window)", n: data.hosts402.n, nLabel: "hosts measured" }}
-        note="A priced host is one with at least one priced endpoint in the observatory's per-provider detail; this is a host count, not a call count."
+        note="A priced host is one with at least one priced endpoint in the observatory's per-provider detail."
       >
         {data.hosts402.value === null ? (
-          <p className="admin-meta" data-absence style={{ margin: 0 }}>
+          <p className="admin-meta" style={{ margin: 0 }}>
             the provider-resources artefact reports no priced-host count
           </p>
         ) : (
@@ -53,12 +56,13 @@ export function MarketView({ data }: { data: MarketData }) {
       <Panel
         id="market-median-price"
         title="Median price"
+        meaning="The middle cheapest advertised call, with p90 beside it."
         source="provider-resources.generated.json · distribution"
         meta={{ asOf: data.median.asOf, window: "priced hosts (no time window)", n: data.median.n, nLabel: "priced hosts" }}
         note="Median of the cheapest advertised call per priced host, nearest-rank (never interpolated); p90 is printed beside it so one operator cannot be mistaken for the market."
       >
         {data.median.p50Usd === null ? (
-          <p className="admin-meta" data-absence style={{ margin: 0 }}>
+          <p className="admin-meta" style={{ margin: 0 }}>
             the artefact states no p50 for this population
           </p>
         ) : (
@@ -74,40 +78,44 @@ export function MarketView({ data }: { data: MarketData }) {
 
       <Panel
         id="market-window-spread"
-        title="The observatory's window line"
+        title="Settlement coverage"
+        meaning="The observatory's own line for how many hosts settled in its capture window."
         source="market-observatory.generated.json · the market tab's own derivation"
         meta={{ asOf: data.windowSpread.asOf, window: data.windowSpread.window, n: data.windowSpread.n, nLabel: "hosts in the capture" }}
       >
-        <p style={{ margin: 0 }}>{data.windowSpread.statement}</p>
+        <p className="admin-statement" style={{ margin: 0 }}>
+          {data.windowSpread.statement}
+        </p>
       </Panel>
 
       <Panel
         id="market-captures"
         title="Capture dates"
+        meaning="The date each figure above was captured — not a claim that the market moved today."
         source="the three artifacts above"
         meta={{ asOf: data.readAt, window: "as read", n: 3, nLabel: "captures" }}
-        note="A figure is only as fresh as its capture. These are the dates the tab read, not a claim that the market moved today."
       >
         <AdminTable head={["Figure", "Capture"]}>
           <tr>
-            <td>distinct payees</td>
-            <td>{formatDay(data.sellers.asOf)}</td>
+            <TextCell label="Figure" value="distinct payees" />
+            <TextCell label="Capture" value={formatDay(data.sellers.asOf)} />
           </tr>
           <tr>
-            <td>priced hosts</td>
-            <td>{formatDay(data.hosts402.asOf)}</td>
+            <TextCell label="Figure" value="priced hosts" />
+            <TextCell label="Capture" value={formatDay(data.hosts402.asOf)} />
           </tr>
           <tr>
-            <td>observatory window line</td>
-            <td>{formatDay(data.windowSpread.asOf)}</td>
+            <TextCell label="Figure" value="observatory window line" />
+            <TextCell label="Capture" value={formatDay(data.windowSpread.asOf)} />
           </tr>
         </AdminTable>
       </Panel>
-    </div>
+    </PanelGrid>
   );
 }
 
 export async function MarketTab() {
+  if (adminFixtureMode()) return <MarketView data={fixtureMarket()} />;
   const data = await readMarket();
   return <MarketView data={data} />;
 }

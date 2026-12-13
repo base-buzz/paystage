@@ -55,7 +55,7 @@ export type LoopTelemetryRead =
     }
   | { ok: false; reason: "not_configured" | "forbidden" | "unreachable" };
 
-export const LOOP_NOT_CONFIGURED = "the loop API is not configured on this deployment (LOOP_API_URL / LOOP_API_TOKEN are unset)";
+export const LOOP_NOT_CONFIGURED = "the loop API is not configured on this deployment (LOOP_API_URL and LOOP_API_TOKEN are unset)";
 
 function numberOrNull(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;

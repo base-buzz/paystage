@@ -1,131 +1,157 @@
-import { AdminTable, Figure, FigureGrid, Panel } from "@/components/admin/tabs/parts";
+import { AbsenceBanner, AdminTable, Cell, EnumChip, Figure, FigureGrid, Panel, PanelGrid, TextCell } from "@/components/admin/tabs/parts";
 import { formatInteger, formatNzt } from "@/lib/admin-format";
 import { readMachine, type MachineData } from "@/lib/admin-machine";
+import { adminFixtureMode, fixtureMachine } from "@/lib/admin-fixtures";
 
 /**
  * `?tab=machine` — the build machine, not the product.
  *
- * No health score, no invented percentage. Four panels, each either the fact its probe returned or the
- * name of the probe that is missing. A green CI conclusion is a run's conclusion, not a deploy; the
- * deploy panel says separately what sha this console build carries.
+ * No health score, no invented percentage. Each source is either the fact its probe returned or **one
+ * banner naming the probe that is missing**; its cards are not drawn. A green CI conclusion is a run's
+ * conclusion, not a deploy; the deploy panel says separately what sha this console build carries.
  */
 
 const CI_WINDOW = "latest 10 workflow runs (not time-windowed)";
 
+export interface MachineBanner {
+  source: string;
+  what: string;
+}
+
+export function machineBanners(data: MachineData): MachineBanner[] {
+  const banners: MachineBanner[] = [];
+  if (data.ci.state !== "ok") {
+    banners.push({
+      source: "GitHub Actions · workflow runs",
+      what: `${data.ci.note}. Recent CI runs would be filled from it.`,
+    });
+  }
+  if (data.canary.state === "unreachable") {
+    banners.push({
+      source: "npm registry · @paystage/mcp",
+      what: "The npm registry did not answer, so no canary version was read. The canary version panel would be filled from it.",
+    });
+  }
+  if (data.scheduler.state !== "ok") {
+    banners.push({
+      source: "Loop API · /telemetry",
+      what:
+        data.scheduler.state === "not_configured"
+          ? "The loop API is not configured on this deployment (LOOP_API_URL / LOOP_API_TOKEN are unset). The newest hourly rollup and live-session count would be filled from it."
+          : "The loop API did not answer. The newest hourly rollup and live-session count would be filled from it.",
+    });
+  }
+  if (data.deploy.console === null) {
+    banners.push({
+      source: "Build stamp · build-info.generated.ts",
+      what: `${data.deploy.absent ?? "This build carries no stamp"}. The deploy sha panel would be filled from it.`,
+    });
+  }
+  return banners;
+}
+
 export function MachineView({ data }: { data: MachineData }) {
   const { ci, deploy, canary, scheduler } = data;
-  return (
-    <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
-      <Panel
-        id="machine-ci"
-        title="Recent CI runs"
-        source={`GitHub Actions · ${ci.token ? "authenticated (GITHUB_TOKEN)" : "unauthenticated (no GITHUB_TOKEN)"}`}
-        meta={{ asOf: data.readAt, window: CI_WINDOW, n: ci.state === "ok" ? ci.n : null, nLabel: "runs" }}
-        note={ci.token ? undefined : "no GITHUB_TOKEN is configured; this read shares the Worker egress IP's 60-requests/hour GitHub allowance."}
-        absence={ci.state === "ok" ? null : ci.note}
-      >
-        {ci.state === "ok" && ci.runs.length === 0 ? (
-          <p className="admin-meta" data-absence style={{ margin: 0 }}>
-            GitHub returned no workflow runs for this repository
-          </p>
-        ) : ci.state === "ok" ? (
-          <AdminTable head={["Workflow", "Conclusion", "Started", "Commit"]}>
-            {ci.runs.map((run) => (
-              <tr key={`${run.createdAt}-${run.sha ?? run.name}`}>
-                <td>
-                  {run.url ? (
-                    <a href={run.url} rel="noreferrer noopener">
-                      {run.name}
-                    </a>
-                  ) : (
-                    run.name
-                  )}
-                </td>
-                <td>{run.conclusion ?? run.status}</td>
-                <td>{formatNzt(run.createdAt)}</td>
-                <td>{run.sha ? run.sha.slice(0, 7) : "—"}</td>
-              </tr>
-            ))}
-          </AdminTable>
-        ) : null}
-      </Panel>
+  const banners = machineBanners(data);
 
-      <Panel
-        id="machine-deploys"
-        title="Deploy sha"
-        source="build-info.generated.ts (this build) + docs/state/deploys.jsonl (not reachable)"
-        meta={{ asOf: deploy.console?.builtAt ?? null, window: "current deployment", n: deploy.console ? 1 : null, nLabel: "build stamp" }}
-        absence={deploy.console === null ? deploy.absent : null}
-      >
+  return (
+    <>
+      {banners.map((banner) => (
+        <AbsenceBanner key={banner.source} source={banner.source} what={banner.what} />
+      ))}
+
+      <PanelGrid>
+        {ci.state === "ok" && (
+          <Panel
+            id="machine-ci"
+            title="Recent CI runs"
+            meaning="The last workflow runs, and whether each one passed."
+            source={`GitHub Actions · ${ci.token ? "authenticated (GITHUB_TOKEN)" : "unauthenticated (no GITHUB_TOKEN)"}`}
+            meta={{ asOf: data.readAt, window: CI_WINDOW, n: ci.n, nLabel: "runs" }}
+            note={ci.token ? undefined : "no GITHUB_TOKEN is configured; this read shares the Worker egress IP's 60-requests/hour GitHub allowance."}
+          >
+            {ci.runs.length === 0 ? (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                GitHub returned no workflow runs for this repository
+              </p>
+            ) : (
+              <AdminTable head={["Workflow", "Conclusion", "Started", "Commit"]}>
+                {ci.runs.map((run) => (
+                  <tr key={`${run.createdAt}-${run.sha ?? run.name}`}>
+                    <TextCell
+                      label="Workflow"
+                      value={run.name}
+                      title={run.url ? `${run.name} — ${run.url}` : run.name}
+                    />
+                    <Cell label="Conclusion">
+                      <EnumChip kind="status" value={run.conclusion ?? run.status} />
+                    </Cell>
+                    <TextCell label="Started" value={formatNzt(run.createdAt)} />
+                    <TextCell label="Commit" value={run.sha ? run.sha.slice(0, 7) : "—"} mono />
+                  </tr>
+                ))}
+              </AdminTable>
+            )}
+          </Panel>
+        )}
+
         {deploy.console && (
-          <>
+          <Panel
+            id="machine-deploys"
+            title="Deploy sha"
+            meaning="The commit this console build was compiled from."
+            source="build-info.generated.ts"
+            meta={{ asOf: deploy.console.builtAt, window: "current deployment", n: 1, nLabel: "build stamp" }}
+            note={deploy.absent ?? undefined}
+          >
             <Figure value={deploy.console.sha.slice(0, 12)} label={`this console build, compiled ${formatNzt(deploy.console.builtAt)}`} />
-            {deploy.absent && (
-              <p className="admin-meta" data-absence style={{ margin: 0 }}>
-                {deploy.absent}
+          </Panel>
+        )}
+
+        {canary.state !== "unreachable" && (
+          <Panel
+            id="machine-canary"
+            title="Canary version"
+            meaning="The version behind npm's canary dist-tag, and when it was published."
+            source="@paystage/mcp · npm dist-tags.canary"
+            meta={{ asOf: canary.publishedAt ?? data.readAt, window: "latest canary tag", n: canary.version ? 1 : null, nLabel: "tag" }}
+          >
+            {canary.version ? (
+              <Figure value={canary.version} label={`published ${formatNzt(canary.publishedAt)}`} />
+            ) : (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                npm has no <code>canary</code> dist-tag for @paystage/mcp, so no canary version was read (an absence, not a failed
+                publish)
               </p>
             )}
-          </>
+          </Panel>
         )}
-      </Panel>
 
-      <Panel
-        id="machine-canary"
-        title="Canary version"
-        source="@paystage/mcp · npm dist-tags.canary"
-        meta={{
-          asOf: canary.publishedAt ?? data.readAt,
-          window: "latest canary tag",
-          n: canary.version ? 1 : null,
-          nLabel: "tag",
-        }}
-        absence={
-          canary.state === "ok"
-            ? null
-            : canary.state === "no_canary_tag"
-              ? "npm has no `canary` dist-tag for @paystage/mcp, so no canary version was read (this is an absence, not a failed publish)"
-              : "the npm registry did not answer, so no canary version was read"
-        }
-      >
-        {canary.version && (
-          <Figure value={canary.version} label={`published ${formatNzt(canary.publishedAt)}`} />
-        )}
-      </Panel>
-
-      <Panel
-        id="machine-scheduler"
-        title="Loop scheduler"
-        source="loop API /telemetry · hours[0], sessions"
-        meta={{
-          asOf: scheduler.generatedAt,
-          window: "newest hourly rollup",
-          n: scheduler.sessionCount,
-          nLabel: "live sessions",
-        }}
-        note="There is no scheduler-tick probe: the loop API exposes hourly rollups and live sessions, not a tick timestamp. The newest hourly row is the closest fact, and it is not the same as 'the scheduler ran at…'."
-        absence={
-          scheduler.state === "ok"
-            ? null
-            : scheduler.state === "not_configured"
-              ? "the loop API is not configured on this deployment (LOOP_API_URL / LOOP_API_TOKEN are unset), so the last scheduler tick cannot be read"
-              : "the loop API did not answer, so the last scheduler tick cannot be read"
-        }
-      >
         {scheduler.state === "ok" && (
-          <FigureGrid>
-            <Figure
-              value={scheduler.newestHour ? formatNzt(scheduler.newestHour) : "not reported"}
-              label="newest hourly rollup the loop API reported"
-            />
-            <Figure value={scheduler.sessionCount === null ? "not reported" : formatInteger(scheduler.sessionCount)} label="live sessions" />
-          </FigureGrid>
+          <Panel
+            id="machine-scheduler"
+            title="Loop scheduler"
+            meaning="The newest hourly rollup and how many operator sessions are live."
+            source="loop API /telemetry · hours[0], sessions"
+            meta={{ asOf: scheduler.generatedAt, window: "newest hourly rollup", n: scheduler.sessionCount, nLabel: "live sessions" }}
+            note="There is no scheduler-tick probe: the loop API exposes hourly rollups and live sessions, not a tick timestamp. The newest hourly row is the closest fact, and it is not the same as 'the scheduler ran at…'."
+          >
+            <FigureGrid>
+              <Figure
+                value={scheduler.newestHour ? formatNzt(scheduler.newestHour) : "not reported"}
+                label="newest hourly rollup the loop API reported"
+              />
+              <Figure value={scheduler.sessionCount === null ? "not reported" : formatInteger(scheduler.sessionCount)} label="live sessions" />
+            </FigureGrid>
+          </Panel>
         )}
-      </Panel>
-    </div>
+      </PanelGrid>
+    </>
   );
 }
 
 export async function MachineTab() {
+  if (adminFixtureMode()) return <MachineView data={fixtureMachine()} />;
   const data = await readMachine();
   return <MachineView data={data} />;
 }
