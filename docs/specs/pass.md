@@ -26,7 +26,9 @@ The archive is written in this order, and the order is asserted by a test:
    carries the mandate id and a seller can verify it independently. Fields: `UP TO` per payment,
    `PRINCIPAL`, `EXPIRES`, `WINDOW`, `SERIAL`; back fields repeat the serial as
    `MANDATE ID`, carry the verification URL, the short code (`altText`), the combined limits and the
-   revocation caveat.
+   revocation caveat. When the mandate's `scope.allowed_networks` is present and non-empty, a
+   `NETWORKS` header field prints the labels from the shared CAIP-2 module; with no list the field is
+   absent — the pass never invents a default chain (`#1037`).
 2. `icon.png` (29×29), `logo.png` (160×50), `strip.png` (375×123) — Apple's sizes. `icon` and
    `strip` are the rendered Vouch assets from
    [`apps/console/public/pass/`](../../apps/console/public/pass/) and a test compares them byte-for-byte

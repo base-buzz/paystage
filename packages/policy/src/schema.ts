@@ -1,4 +1,5 @@
 import type { Policy } from "./types.js";
+import { NETWORK_ID } from "./networks.js";
 import {
   createSink,
   parseNode,
@@ -18,11 +19,12 @@ export type { PolicyIssue } from "./guards.js";
  * explains the engine and why it exists; this file is only the shape of v1.
  *
  * The regexes are the schema: an address is an address because it matches one of them, and the
- * pattern is repeated into the error message, so changing one changes the user-facing text.
+ * pattern is repeated into the error message, so changing one changes the user-facing text. The
+ * network-id pattern lives in `networks.ts` beside the labels, so one chain id validates and prints
+ * from the same source.
  */
 const EVM_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
 const VM_ADDRESS = /^(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/;
-const NETWORK_ID = /^(eip155:\d+|solana:\*|solana:[1-9A-HJ-NP-Za-km-z]{32,44})$/;
 const AMOUNT_VALUE = /^\d+(?:\.\d+)?$/;
 
 const evmAddress: Schema = {

@@ -49,6 +49,17 @@ export interface MandateScope {
    * which is a real widening and must be visible in the object rather than inferred.
    */
   allowed_payees?: string[];
+  /**
+   * Optional CAIP-2 network allow-list (#1037). Omitted means the mandate states no network
+   * restriction; the seller still confirms the settlement network it expects. An empty array is
+   * refused: "no networks" is a restriction nobody can satisfy, and silently reading it as
+   * "unrestricted" is the widening this field exists to make visible.
+   *
+   * Ids are validated with the policy package's `NETWORK_ID`, so a mandate and a policy cannot
+   * disagree about what a network id looks like. The *label* for an id is a display concern; see
+   * `@paystage/policy`'s `networkLabel`.
+   */
+  allowed_networks?: string[];
 }
 
 /** The signed mandate. */

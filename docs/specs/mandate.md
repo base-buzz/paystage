@@ -20,7 +20,8 @@ one key set, not two.
     "per_payment": "2.00",
     "window_amount": "20.00",
     "window_seconds": 86400,
-    "allowed_payees": ["0x2096…287C"]
+    "allowed_payees": ["0x2096…287C"],
+    "allowed_networks": ["eip155:8453"]
   },
   "issued_at": "2026-11-01T00:00:00.000Z",
   "expires_at": "2026-12-01T00:00:00.000Z",
@@ -38,15 +39,20 @@ one key set, not two.
 - **`scope.window_seconds`** is a rolling window: settled payments newer than
   `now − window_seconds` count toward `window_amount`.
 - **`scope.allowed_payees`** is optional. Omitted means any payee.
+- **`scope.allowed_networks`** (`#1037`) is optional. Each entry is a CAIP-2 id validated with the
+  policy schema's `NETWORK_ID` (`eip155:8453`, `solana:…`). Omitted means the mandate states no network
+  restriction; an empty array is refused rather than read as "unrestricted". The list narrows where
+  the authority applies — it is not a record of where a payment settled.
 - **`revocable`** says whether the principal offers a revocation path before expiry. It is information
   for the seller, not a switch the seller controls.
 - **`signature`** is an ES256 signature over every other field except `kid` and `signature` —
   canonical JSON with sorted keys, base64url WebCrypto `r||s`. This is the receipt scheme
   ([`apps/hosted/src/receipt.ts`](../../apps/hosted/src/receipt.ts),
   [`packages/receipt-verify`](../../packages/receipt-verify)), not a second one.
-- **There is no asset or chain field in v1.** The seller supplies the asset's decimals when checking
-  the scope and must separately confirm the asset and network it expects. See "What it does not
-  prove".
+- **There is no asset field in v1.** The seller supplies the asset's decimals when checking the
+  scope and must separately confirm the asset it expects. An optional `allowed_networks` list can
+  narrow the chains the authority covers, but it is not a settlement record and does not replace the
+  seller's own network check. See "What it does not prove".
 
 ## How to verify it
 
@@ -197,8 +203,9 @@ this record or `/verify`. Only the statement above does.
    with the payment amount in atomic units, the payee and the asset's decimals. Feed it the payments
    already settled inside the window. A refusal names the rule that failed — `per-payment`, `window`,
    `payee`, `expiry` or `revoked` — and quotes the numbers, so it is actionable.
-5. **The asset and network.** The mandate does not name them. A "2.00" cap is meaningless if you
-   read it against a token with different decimals or a different asset.
+5. **The asset and network.** The mandate does not name the asset, and `allowed_networks` is a
+   restriction rather than a settlement record. A "2.00" cap is meaningless if you read it against a
+   token with different decimals or a different asset; confirm the network you actually accept.
 6. **A revocation feed, when `revocable` is true.** If you never look, a revoked mandate looks active.
 
 The hosted lookup (`GET /v1/mandate/:serial`) answers `unknown` for a serial nobody has minted; the

@@ -73,6 +73,8 @@ function genericObject(face: PassFace, classId: string, id: string) {
       textModule("expires", "EXPIRES", face.expiryLabel),
       textModule("serial", "SERIAL", face.serial),
       textModule("mandate", "MANDATE ID", face.serial),
+      /** #1037: no module at all when the mandate names no networks — never a default chain. */
+      ...(face.networkLine === null ? [] : [textModule("networks", "NETWORKS", face.networkLine)]),
     ],
     barcode: {
       type: "QR_CODE",

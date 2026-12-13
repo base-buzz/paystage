@@ -7,6 +7,7 @@
  */
 
 import type { Mandate, Revocation } from "@paystage/mandate";
+import { networkLine } from "@paystage/policy";
 import { InvalidMandateError } from "./errors.js";
 
 /** The public page a pass QR points at. #423/#436 own the answer behind it. */
@@ -141,6 +142,12 @@ export interface PassFace {
   agentVia: string;
   /** How the mandate is funded, printed on the pass because provenance is the product's argument. */
   fundedFrom: string;
+  /**
+   * The readable network line (#1037): `Base · Arbitrum One`, or `null` when the mandate carries no
+   * network list. `null` means the pass prints **no line at all** — there is no default network and
+   * no "any" placeholder, because a chain the authority did not name must not appear on the card.
+   */
+  networkLine: string | null;
   windowSeconds: number;
   windowLabel: string;
   expiresAt: string;
@@ -166,6 +173,11 @@ export interface PassRecord {
   issuedAt: string;
   expiresAt: string;
   fundedFrom?: string;
+  /**
+   * The CAIP-2 networks the record's authority is limited to. Optional and not backed by a column
+   * today, so an absent or empty value prints nothing; the pass never invents a chain.
+   */
+  allowedNetworks?: readonly string[];
 }
 
 /** All pass surfaces read this object, so Apple and Google cannot disagree about a number. */
@@ -182,6 +194,7 @@ export function passFaceFromRecord(record: PassRecord): PassFace {
     agent: String(record.agent ?? "").toUpperCase() || "AGENT",
     agentVia: `via ${record.agent || "an agent"}`,
     fundedFrom: record.fundedFrom ?? "test credits",
+    networkLine: networkLine(record.allowedNetworks),
     windowSeconds: record.windowSeconds,
     windowLabel: `per ${formatWindow(record.windowSeconds).replace(/^per /, "")}`,
     expiresAt: record.expiresAt,
@@ -201,5 +214,19 @@ export function passFace(mandate: Mandate): PassFace {
     windowSeconds: mandate.scope.window_seconds,
     issuedAt: mandate.issued_at,
     expiresAt: mandate.expires_at,
+    allowedNetworks: mandateNetworks(mandate),
   });
+}
+
+/**
+ * The mandate's network list, read structurally.
+ *
+ * A pass is generated from a signed object that may have been decoded from JSON, and the field is
+ * optional in every version of the mandate. Anything that is not an array of strings is treated as
+ * absent — the pass prints no line rather than guessing a chain from a malformed value.
+ */
+function mandateNetworks(mandate: Mandate): string[] | undefined {
+  const networks = (mandate.scope as { allowed_networks?: unknown }).allowed_networks;
+  if (!Array.isArray(networks)) return undefined;
+  return networks.filter((network): network is string => typeof network === "string");
 }

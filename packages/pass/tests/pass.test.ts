@@ -45,14 +45,16 @@ async function keypair() {
   return { privateKey: pair.privateKey, jwk: { ...jwk, kid: "k-test", use: "sig", alg: "ES256" } };
 }
 
-async function signedMandate(overrides: Partial<{ expires_at: string; serial: string }> = {}) {
+async function signedMandate(
+  overrides: Partial<{ expires_at: string; serial: string; scope: MandateScope }> = {},
+) {
   const keys = await keypair();
   const mandate = await issue(
     {
       principal: "Northwind Ltd",
       agent: "shopping-agent-7",
       serial: overrides.serial ?? "vch_0123456789abcdefghijkl",
-      scope: SCOPE,
+      scope: overrides.scope ?? SCOPE,
       issued_at: ISSUED,
       expires_at: overrides.expires_at ?? EXPIRES,
     },
@@ -660,5 +662,69 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
         voided: true,
       }),
     ).resolves.toMatchObject({ face: { serial: mandate.serial } });
+  });
+});
+
+describe("@paystage/pass — the network line (#1037)", () => {
+  it("prints Base for [\"eip155:8453\"] and prints nothing for an empty array", async () => {
+    const { mandate } = await signedMandate({ scope: { ...SCOPE, allowed_networks: ["eip155:8453"] } });
+    const artifact = await buildApplePass(mandate, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    expect(pass.storeCard.headerFields).toEqual([
+      { key: "networks", label: "NETWORKS", value: "Base" },
+    ]);
+
+    // Google reads the same face, so the two artefacts cannot spell the chain differently.
+    const google = buildGoogleWalletPass(mandate, { issuerId: "3388000000022222222", now: NOW });
+    const networks = google.object.textModulesData.find((module: { id: string }) => module.id === "networks");
+    expect(networks).toEqual({ id: "networks", header: "NETWORKS", body: "Base" });
+
+    // An empty array is a line with nothing to say: no field and no default chain.
+    const empty = await buildStoredApplePass(
+      {
+        serial: "4c9f7d99-d5a6-4dce-a828-cc8834a69ae7",
+        principal: "this account",
+        agent: "your agent",
+        perPayment: "0.50",
+        windowAmount: "5.00",
+        windowSeconds: 86_400,
+        issuedAt: "2026-12-13T00:00:00.000Z",
+        expiresAt: "2027-01-12T00:00:00.000Z",
+        allowedNetworks: [],
+      },
+      { certificatePath: fixture.path, certificatePassword: fixture.password, now: NOW },
+    );
+    const emptyPass = JSON.parse(empty.passJson.toString("utf8"));
+    expect(emptyPass.storeCard.headerFields).toEqual([]);
+    expect(JSON.stringify(emptyPass)).not.toContain("NETWORKS");
+  });
+
+  it("prints no line at all for an absent list, and no default chain", async () => {
+    const { mandate } = await signedMandate();
+    const artifact = await buildApplePass(mandate, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    expect(pass.storeCard.headerFields).toEqual([]);
+    expect(JSON.stringify(pass)).not.toContain("NETWORKS");
+  });
+
+  it("marks an unknown id as unrecognised instead of presenting it as a label", async () => {
+    const { mandate } = await signedMandate({ scope: { ...SCOPE, allowed_networks: ["eip155:1"] } });
+    const artifact = await buildApplePass(mandate, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    expect(pass.storeCard.headerFields).toEqual([
+      { key: "networks", label: "NETWORKS", value: "Unrecognised network (eip155:1)" },
+    ]);
   });
 });

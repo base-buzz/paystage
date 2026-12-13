@@ -177,7 +177,12 @@ function passJson(
     /** A revoked row becomes a voided pass, never a fresh-looking one. */
     ...(options.voided ? { voided: true } : {}),
     storeCard: {
-      headerFields: [],
+      /**
+       * #1037: the network line is visible and data-driven. When the mandate carries no network list
+       * this is empty — no default chain, no placeholder. When it does, the label comes from the
+       * shared CAIP-2 module, so the pass cannot spell a chain differently from the console.
+       */
+      headerFields: face.networkLine === null ? [] : [field("networks", "NETWORKS", face.networkLine)],
       /** StoreCard allows one primary field; the limit is the one a holder needs first. */
       primaryFields: [field("limit", "UP TO", face.perPayment)],
       secondaryFields: [
