@@ -204,11 +204,20 @@ export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono
     if (!(await authenticatePassRequest(c.req.header("authorization"), options.secret ?? "", passTypeIdentifier, serialNumber))) {
       return unauthorized(c);
     }
+    const artifact = options.artifacts === undefined
+      ? null
+      : await Promise.resolve(options.artifacts.get(passTypeIdentifier, serialNumber));
+    if (artifact === null) {
+      // 404 for a serial this service has no pass for; the body says why so an operator can tell the
+      // signer gap from a typo. Wallet sees only the code. Nothing is counted: a pass that was not
+      // served was not used, and a retry loop for a deleted serial must not inflate `passes_used`.
+      return c.json({ error: "pass_not_stored", detail: "This deployment has no signed pass for that serial.", is_retriable: false }, 404, CACHE);
+    }
     /**
-     * A pass has authenticated and is being served — the one point in the pass-auth path where a pass is used (#1008).
-     * The conversion is fire-and-forget with `waitUntil`: a counter must never delay or fail Wallet's fetch, and the
-     * pass response is the contract. The console's writer is imported rather than copied so the two apps cannot drift
-     * on the row shape; it is dependency-free for exactly that reason.
+     * A pass has authenticated and its artifact is about to be served — the one point in the pass-auth path where a
+     * pass is used (#1008). The conversion is fire-and-forget with `waitUntil`: a counter must never delay or fail
+     * Wallet's fetch, and the pass response is the contract. The console's writer is imported rather than copied so
+     * the two apps cannot drift on the row shape; it is dependency-free for exactly that reason.
      */
     const conversion = recordConversion(
       {
@@ -228,14 +237,6 @@ export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono
     } catch {
       // Not running on a Worker (tests, Node): the promise still settles and never rejects.
       void conversion;
-    }
-    const artifact = options.artifacts === undefined
-      ? null
-      : await Promise.resolve(options.artifacts.get(passTypeIdentifier, serialNumber));
-    if (artifact === null) {
-      // 404 for a serial this service has no pass for; the body says why so an operator can tell the
-      // signer gap from a typo. Wallet sees only the code.
-      return c.json({ error: "pass_not_stored", detail: "This deployment has no signed pass for that serial.", is_retriable: false }, 404, CACHE);
     }
 
     const lastModifiedMs = Date.parse(artifact.lastModified);
