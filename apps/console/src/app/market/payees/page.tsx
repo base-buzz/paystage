@@ -256,7 +256,7 @@ export default function PayeeMarketPage() {
                     {shortAddress(row.address)}
                   </td>
                   <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
-                  <td className="py-2 pr-4">{formatCount(row.transfers)}</td>
+                  <td className="py-2 pr-4">{formatCount(row.transfers7d)}</td>
                   <td className="py-2 pr-4" title={incomeRepeatSentence(row.hosts)}>
                     {formatUsd(row.incomeUsd)}
                   </td>
@@ -302,7 +302,7 @@ export default function PayeeMarketPage() {
                     {shortAddress(row.address)}
                   </td>
                   <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
-                  <td className="py-2 pr-4">{formatCount(row.transfers)}</td>
+                  <td className="py-2 pr-4">{formatCount(row.transfers7d)}</td>
                   <td className="py-2 pr-4">{formatShare(row.transfers7d / market.totals.transfers7d)}</td>
                   <td className="py-2" title={incomeRepeatSentence(row.hosts)}>
                     {formatUsd(row.incomeUsd)}

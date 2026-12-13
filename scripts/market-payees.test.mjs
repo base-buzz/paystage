@@ -85,7 +85,7 @@ test("one host contributes once to its primary payTo, and an alias is not extra 
   const market = derivePayeeMarket(sweep, volume);
   assert.equal(market.payees.length, 1);
   assert.equal(market.payees[0].hosts, 2, "the host count keeps both hostnames");
-  assert.equal(market.payees[0].transfers, 500, "identical observations collapse to one");
+  assert.equal(market.payees[0].transfers7d, 500, "identical observations collapse to one");
   assert.equal(market.payees[0].incomeUsd, 20);
   assert.equal(observationKey({ transfers7d: 500, income7dUsd: 20, payers7d: 1 }), "500|20|1");
 

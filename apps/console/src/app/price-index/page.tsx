@@ -95,7 +95,7 @@ export default function PriceIndexPage() {
   const earliest = captures[0] ?? null;
   const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
   const pricesSentence = priceDateSentence();
-  const incomeProvenance = (observatory as { income?: { provenance?: string | null } }).income?.provenance ?? null;
+  const incomeProvenance = (observatory as { income7dUsd?: { provenance?: string | null } }).income7dUsd?.provenance ?? null;
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">

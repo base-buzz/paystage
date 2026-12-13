@@ -405,7 +405,7 @@ export function coldFeed(reason: string): SettlementsFeed {
     reason,
     window: null,
     cards: [],
-    totals: { transfers: 0, cards: 0, usdc: 0, addresses: 0, buyers: 0 },
+    totals: { transfers1h: 0, cards: 0, usdc: 0, addresses: 0, buyers: 0 },
     replay: null,
     partial: false,
     endpoint: null,

@@ -75,7 +75,7 @@ describe("#939 the market tab's four counted numbers", () => {
     }
     // Each figure is the artefact's own value, not a number typed into the component.
     expect(coverageText).toContain(CENSUS.supply.accepts.toLocaleString("en-US"));
-    expect(coverageText).toContain(SNAPSHOT.income.validity.countedTransfers.toLocaleString("en-US"));
+    expect(coverageText).toContain(SNAPSHOT.income7dUsd.validity.countedTransfers.toLocaleString("en-US"));
     expect(coverageText).toContain(`${((1200 / 3787) * 100).toFixed(1)}%`);
     expect(coverageText).toContain(`${(CENSUS.supply.topTenShare * 100).toFixed(1)}%`);
   });

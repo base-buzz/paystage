@@ -27,7 +27,7 @@ export interface PayeeIncomeRankRow {
   rank: number;
   address: string;
   hosts: number;
-  transfers: number;
+  transfers7d: number;
   incomeUsd: number;
   shareOfIncome: number;
   /** Where the payee's highest-income host sat in a host-level income ordering. */
@@ -44,14 +44,14 @@ export interface PayeeIncomeRanking {
 export interface PayeeMarketRow {
   address: string;
   hosts: number;
-  transfers: number;
+  transfers7d: number;
   incomeUsd: number;
 }
 
 export interface PayeeMarketFigure {
   address: string;
   hosts: number;
-  transfers: number;
+  transfers7d: number;
   incomeUsd: number;
   share: number;
 }
@@ -90,25 +90,25 @@ export interface PayeeMarketRecord {
   totals: {
     payees: number;
     hosts: number;
-    transfers: number;
+    transfers7d: number;
     incomeUsd: number;
     hostsPerPayee: number | null;
   };
   concentration: {
     largest: PayeeMarketFigure | null;
     second: PayeeMarketFigure | null;
-    topTwo: { addresses: string[]; transfers: number; share: number } | null;
+    topTwo: { addresses: string[]; transfers7d: number; share: number } | null;
   };
   noAddress: {
     hostsWithVolume: number;
-    transfers: number;
+    transfers7d: number;
     incomeUsd: number;
     causes: Record<string, number>;
     zeroAddress: {
       address: string;
       hosts: number;
-      hostnames: { host: string; transfers: number; incomeUsd: number }[];
-      transfers: number;
+      hostnames: { host: string; transfers7d: number; incomeUsd: number }[];
+      transfers7d: number;
       incomeUsd: number;
     };
   };
@@ -210,7 +210,7 @@ export function zeroAddressSentence(record: PayeeMarketRecord = PAYEE_MARKET): s
   const names = zero.hostnames.map((row) => row.host).join(", ");
   return (
     `${formatCount(zero.hosts)} host${zero.hosts === 1 ? "" : "s"} published only the zero address (${names}): ` +
-    `${formatUsd(zero.incomeUsd)} of income and ${formatCount(zero.transfers)} transfers. ` +
+    `${formatUsd(zero.incomeUsd)} of income and ${formatCount(zero.transfers7d)} transfers. ` +
     `That is no address, not a seller, so it is in no payee total and no top-earner line — the zero address cannot appear as a payee.`
   );
 }
@@ -268,13 +268,13 @@ export function incomeRankingSentence(record: PayeeMarketRecord = PAYEE_MARKET):
 /** The market's order, before the re-rank: the income ranking compared with the transfer order. */
 export function incomeVersusTransfersSentence(record: PayeeMarketRecord = PAYEE_MARKET): string {
   const top = record.incomeRanking.top;
-  const busiest = [...record.payees].sort((a, b) => b.transfers - a.transfers || a.address.localeCompare(b.address))[0];
+  const busiest = [...record.payees].sort((a, b) => b.transfers7d - a.transfers7d || a.address.localeCompare(b.address))[0];
   if (!busiest || top.length === 0) return "No payee could be compared across orderings.";
   const ranked = top.find((row) => row.address === busiest.address);
   const place = ranked ? `rank ${formatCount(ranked.rank)} by income` : "outside the top ten by income";
   return (
     `Income and transfers do not agree on the order: ${shortAddress(busiest.address)} leads the transfer ordering ` +
-    `(${formatCount(busiest.transfers)} de-duplicated transfers) and sits ${place}, on ${formatUsd(busiest.incomeUsd)}.`
+    `(${formatCount(busiest.transfers7d)} de-duplicated transfers) and sits ${place}, on ${formatUsd(busiest.incomeUsd)}.`
   );
 }
 

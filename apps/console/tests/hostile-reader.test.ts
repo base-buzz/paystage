@@ -127,8 +127,8 @@ function derivePayeeSweep(rows: readonly PayeeSweepRow[]): { distinctPayees: num
 function deriveDistinctPayers(): number {
   const payers = new Set<string>();
   for (const app of PAYER_CONCENTRATION.apps) {
-    if (app.status !== "measured" || app.payers === null) continue;
-    for (const address of Object.keys(app.payers)) payers.add(address.toLowerCase());
+    if (app.status !== "measured" || app.payers6h === null) continue;
+    for (const address of Object.keys(app.payers6h)) payers.add(address.toLowerCase());
   }
   return payers.size;
 }

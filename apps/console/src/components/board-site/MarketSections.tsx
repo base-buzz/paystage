@@ -128,7 +128,7 @@ export function RaceStrip({ market }: { market: MarketView }) {
 
 /** The page's reported/organic pair, read from the committed capture — never fetched at request time (#671). */
 const COMMITTED_ORGANIC: OrganicFigures = organicForCommittedCapture(
-  (SNAPSHOT as { income: { countedUsd: number } }).income.countedUsd,
+  (SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd,
   Number((SNAPSHOT as { window?: string }).window?.match(/\d+/)?.[0] ?? 7),
 );
 
@@ -384,7 +384,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         <div data-metric="payee-transfers" data-capture={SNAPSHOT.at}>
           <dt>Payee transfers</dt>
           <dd>
-            <strong>{count(SNAPSHOT.income.validity.countedTransfers)}</strong> settled transfers to payout
+            <strong>{count(SNAPSHOT.income7dUsd.validity.countedTransfers)}</strong> settled transfers to payout
             addresses in the observatory&apos;s 7-day all-networks window, after its exclusions · capture{" "}
             {SNAPSHOT.at}
           </dd>

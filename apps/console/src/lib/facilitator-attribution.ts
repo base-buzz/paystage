@@ -434,10 +434,10 @@ export function attributionProblems(file: unknown): string[] {
 
   const activity = candidate.facilitatorActivity as
     | {
-        totals?: { transfers?: number; atomic?: string };
-        toKnownSellers?: { transfers?: number; atomic?: string };
-        outsideSellerSet?: { transfers?: number; atomic?: string };
-        perOperator?: Array<{ operator?: string; transfers?: number; atomic?: string; toKnownSellerTransfers?: number; toKnownSellerAtomic?: string }>;
+        totals?: { transfers7d?: number; atomic?: string };
+        toKnownSellers?: { transfers7d?: number; atomic?: string };
+        outsideSellerSet?: { transfers7d?: number; atomic?: string };
+        perOperator?: Array<{ operator?: string; transfers7d?: number; atomic?: string; toKnownSellerTransfers?: number; toKnownSellerAtomic?: string }>;
       }
     | undefined;
   if (activity !== undefined) {

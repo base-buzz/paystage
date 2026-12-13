@@ -423,7 +423,7 @@ if (counts.unattributed > 0) {
 }
 
 if (PRINT_JSON) console.log(JSON.stringify(snapshot, null, 2));
-if (counts.transfers === 0) {
+if (counts.transfers30d === 0) {
   console.log("payments-incoming: the window contained no transfers (exit 10 — an empty measurement, not a failure)");
   process.exit(10);
 }
