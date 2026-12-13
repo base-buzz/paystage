@@ -91,6 +91,8 @@ export interface DeckColumnProps {
   defaultTab?: string;
   /** The strip's right-hand slot: window control, count chip, as-of stamp. */
   aside?: ReactNode;
+  /** Lane A's `sample` chip. A panel reading real data passes false. */
+  sample?: boolean;
   onTab?: (id: string) => void;
   /** A right-pointing chevron on the title is the only "more" affordance; there is no collapse chevron. */
   children: ReactNode;
@@ -103,7 +105,7 @@ export interface DeckColumnProps {
  * 28px ghost buttons with 8px gaps, 24px tab gaps at 14/20 600, and no collapse chevron anywhere — the reference has
  * expand and close, not collapse.
  */
-export function DeckColumn({ id, title, controls, tabs, defaultTab, aside, onTab, children }: DeckColumnProps) {
+export function DeckColumn({ id, title, controls, tabs, defaultTab, aside, sample = true, onTab, children }: DeckColumnProps) {
   const [active, setActive] = useState(defaultTab ?? tabs[0]?.id ?? "");
   const bodyId = `${useId()}-body`;
   const titleId = `${useId()}-title`;
@@ -123,9 +125,11 @@ export function DeckColumn({ id, title, controls, tabs, defaultTab, aside, onTab
             <path d="M6 3.5L10.5 8 6 12.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-        <span className="deck-sample" data-mock="true" title="Sample layout data — the live read lands in Lane B">
-          sample
-        </span>
+        {sample ? (
+          <span className="deck-sample" data-mock="true" title="Sample layout data — the live read lands in Lane B">
+            sample
+          </span>
+        ) : null}
         <div className="deck-column-controls">
           {controls.map((control) => (
             <button

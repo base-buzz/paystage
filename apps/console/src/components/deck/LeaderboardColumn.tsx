@@ -46,8 +46,10 @@ export function LeaderboardColumn() {
           <span className="deck-live-dot" aria-hidden="true" />
           Live
         </span>
-        <p className="deck-boost-label">Season 1 points</p>
-        <p className="deck-boost-total">{SEASON_POINTS_TOTAL}</p>
+        <div className="deck-boost-head">
+          <p className="deck-boost-label">Season 1 points</p>
+          <p className="deck-boost-total">{SEASON_POINTS_TOTAL}</p>
+        </div>
         <div className="deck-counters">
           {LEADERBOARD_COUNTERS.map((counter) => (
             <span className="deck-counter" key={counter.label}>
@@ -56,12 +58,14 @@ export function LeaderboardColumn() {
             </span>
           ))}
         </div>
-        <a className="deck-join" href="#join">
-          Join with a handle
-        </a>
-        <p className="deck-terms">
-          Points only. No token, no prize pool, no payout. <a href="/terms">Terms</a>
-        </p>
+        <div className="deck-boost-foot">
+          <a className="deck-join" href="#join">
+            Join with a handle
+          </a>
+          <p className="deck-terms">
+            Points only. No token, no prize pool, no payout. <a href="/terms">Terms</a>
+          </p>
+        </div>
       </section>
 
       <p className="deck-standings-label">
@@ -81,6 +85,7 @@ export function LeaderboardColumn() {
               { value: `#${row.rank}`, tone: row.direction === "down" ? "down" : "flat", figure: "standing-rank" },
             ]}
             badge={`rank ${row.rank}`}
+            shape="circle"
             label={`${row.host} — sample rank ${row.rank}, ${row.figure}`}
           />
         ))}

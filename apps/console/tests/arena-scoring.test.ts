@@ -119,15 +119,16 @@ describe("the settlement query is the only score input", () => {
     }
   });
 
-  it("keeps the shell lane free of any score input, real or invented", () => {
-    // Lane A renders sample rows behind data-mock; it does not read a settlement and therefore cannot pass one to a
-    // score function. The read.settlements -> derive* wiring is asserted again when Lane B lands it, so this guard can
-    // never pass on a page that quietly derives points from a request count.
+  it("feeds the settlement rail without inventing a score", () => {
+    // #1151 fidelity pass: the fourth panel reads the same settlement tape as the board, so the page may derive the
+    // ledger. It must not derive standings, cards or points — those would turn a sample shell into a scoreclaim — and
+    // it must not pass a request count into any of them.
     const page = read("app/arena/page.tsx");
-    expect(page).not.toContain("read.settlements");
-    expect(page).not.toMatch(/deriveStandings|deriveLedger|deriveCards/);
-    expect(page).toContain("<SellersColumn");
-    expect(page).toContain("<LeaderboardColumn");
+    expect(page).toContain("readBoard");
+    expect(page).toContain("deriveLedger");
+    expect(page).not.toMatch(/deriveStandings|deriveCards/);
+    expect(page).not.toContain("request");
+    expect(page).toContain("ArenaDeck");
   });
 });
 

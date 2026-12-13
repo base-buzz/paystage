@@ -11,7 +11,7 @@ Lane B is split into rows, the ids go in the third column and this file changes 
 
 | # | Mocked element | Where | Replaced by |
 |---|---|---|---|
-| 1 | `sample` chip in the column header | all three columns | removed when the column's read is live — **#1151-B1/B2/B3** |
+| 1 | `sample` chip in the column header | the three sample columns | removed when the column's read is live — **#1151-B1/B2/B3** |
 | 2 | Seller rows ×12 (host, rank, external/self-funded, transfers index, 7d change, `no token` badge) | `SellersColumn` | board settlement snapshot read — **#1151-B1** |
 | 3 | Seller tab count `n 12` | Sellers tab strip | derived row count — **#1151-B1** |
 | 4 | Sellers `as of sample · 20:31 NZDT` | Sellers tab strip | request-time as-of stamp — **#1151-B1** |
@@ -44,6 +44,9 @@ than marked.
 
 ## What is **not** mocked
 
+- The fourth column, `StocksColumn`: it reads the settlement tape through `readBoard()` / `deriveLedger()` and renders
+  recent USDC settlements with their network and time. Its `LIVE` chip is bound to the newest settlement's age
+  (`LIVE_WINDOW_MS = 10 minutes`), never a timer, and an unreadable read renders the absence, not zero rows.
 - The ticker band: it renders the existing live Base feed (`ArenaLive`), including its cursor, flash-on-diff and
   committed-capture fallback.
 - The shell: 64px top bar, 32px ticker, the `360 / 450 / 360` flex deck, 45px header and tab strip, 56px rows, 33px

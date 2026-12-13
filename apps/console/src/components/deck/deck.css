@@ -33,6 +33,7 @@
 
   /* §1 measured geometry. */
   --deck-radius: 12px;
+  --deck-promo-height: 36px;
   --deck-topbar-height: 64px;
   --deck-ticker-height: 32px;
   --deck-footer-height: 33px;
@@ -88,6 +89,36 @@
   border: 0;
 }
 
+/* ---- promo bar: 36px, full width, above the top bar -------------------------------------------------- */
+
+.deck-promo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: var(--deck-promo-height);
+  padding: 0 16px;
+  background: var(--deck-panel);
+  border-bottom: 1px solid var(--deck-border);
+  color: var(--deck-text-2);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.deck-promo a {
+  color: var(--deck-text-2);
+  text-decoration: none;
+  transition: color var(--deck-hover) ease;
+}
+
+.deck-promo a:hover,
+.deck-promo a:focus-visible {
+  color: var(--deck-text);
+  text-decoration: underline;
+}
+
 /* ---- top bar: 64px, 1px bottom border ---------------------------------------------------------------- */
 
 .deck-topbar {
@@ -105,24 +136,19 @@
 .deck-logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
   flex: none;
+  width: 32px;
+  height: 32px;
+  color: #ebebeb;
   text-decoration: none;
 }
 
-.deck-mark {
+.deck-logo-icon {
   display: block;
   width: 32px;
   height: 32px;
   flex: none;
-}
-
-.deck-wordmark {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--deck-text);
 }
 
 .deck-season {
@@ -283,24 +309,48 @@
 }
 
 .deck-mint {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
   flex: none;
-  height: 36px;
-  padding: 0 12px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border: 1px solid var(--deck-border);
   border-radius: 8px;
   color: var(--deck-text);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
   text-decoration: none;
   transition: background-color var(--deck-hover) ease;
 }
 
-.deck-mint:hover {
+.deck-mint:hover,
+.deck-mint:focus-visible {
   background: var(--deck-panel-raised);
+}
+
+.deck-tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  padding: 4px 8px;
+  border: 1px solid var(--deck-border);
+  border-radius: 6px;
+  background: var(--deck-panel);
+  color: var(--deck-text-2);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--deck-hover) ease;
+}
+
+.deck-mint:hover .deck-tooltip,
+.deck-mint:focus-visible .deck-tooltip {
+  opacity: 1;
 }
 
 /* ---- ticker band: 32px, one line, 12/16, marquee with a pause ---------------------------------------- */
@@ -481,6 +531,10 @@
   flex-basis: 360px;
 }
 
+.deck-column--stocks {
+  flex-basis: 360px;
+}
+
 /* ---- column chrome: 44px + 1px header, 45px tabs ---------------------------------------------------- */
 
 .deck-column-header {
@@ -565,6 +619,7 @@
 .deck-tab-list {
   display: flex;
   align-items: center;
+  flex: none;
   gap: 24px;
   height: 100%;
 }
@@ -582,6 +637,7 @@
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: color var(--deck-hover) ease;
 }
@@ -730,13 +786,21 @@
   flex: none;
   width: var(--deck-avatar);
   height: var(--deck-avatar);
-  border-radius: 9999px;
   box-shadow: inset 0 0 0 1px var(--deck-border);
   color: rgba(10, 11, 13, 0.78);
   font-size: 10px;
   line-height: 1;
   font-weight: 700;
   letter-spacing: 0.02em;
+}
+
+/* The reference differs per panel on purpose: Sellers and Stocks are squares, Callouts and Standings are circles. */
+.deck-avatar--circle {
+  border-radius: 9999px;
+}
+
+.deck-avatar--square {
+  border-radius: 8px;
 }
 
 .deck-row-main {
@@ -961,8 +1025,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: space-between;
+  aspect-ratio: 3 / 4;
   margin: 12px 12px 8px;
-  padding: 24px;
+  padding: 20px 24px;
   overflow: hidden;
   background: var(--deck-panel);
   border: 1px solid var(--deck-border);
@@ -1004,6 +1070,21 @@
   text-transform: uppercase;
 }
 
+.deck-stale-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--deck-border);
+  border-radius: 999px;
+  color: var(--deck-text-3);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .deck-live-dot {
   display: inline-block;
   width: 6px;
@@ -1014,7 +1095,6 @@
 }
 
 .deck-boost-label {
-  margin-top: 12px;
   color: var(--deck-text-2);
   font-size: 12px;
   line-height: 16px;
@@ -1032,12 +1112,26 @@
   font-variant-numeric: tabular-nums;
 }
 
+.deck-boost-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-boost-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
 .deck-counters {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   width: 100%;
-  margin-top: 20px;
 }
 
 .deck-counter {
@@ -1070,7 +1164,6 @@
   justify-content: center;
   width: 100%;
   height: 44px;
-  margin-top: 20px;
   border-radius: 8px;
   background: var(--deck-accent);
   color: var(--deck-page);
@@ -1086,7 +1179,6 @@
 }
 
 .deck-terms {
-  margin-top: 8px;
   color: var(--deck-text-4);
   font-size: 11px;
   line-height: 16px;
@@ -1130,6 +1222,62 @@
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
+}
+
+/* ---- /mobile: the promo bar's landing page, in the deck's own colours and type ----------------------- */
+
+.deck-mobile {
+  display: flex;
+  height: auto;
+  min-height: 100dvh;
+  overflow: auto;
+}
+
+.deck-mobile-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.deck-mobile-title {
+  margin: 0;
+  color: var(--deck-text);
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.deck-mobile-copy {
+  margin: 20px 0 0;
+  color: var(--deck-text-2);
+  font-size: 16px;
+  line-height: 26px;
+}
+
+.deck-mobile-copy a {
+  color: var(--deck-accent);
+  text-decoration: underline;
+}
+
+.deck-mobile-back {
+  margin-top: 32px;
+  color: var(--deck-text-2);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.deck-mobile-back:hover,
+.deck-mobile-back:focus-visible {
+  color: var(--deck-text);
 }
 
 /* ---- §6 motion, defined now and applied by Lane C ---------------------------------------------------- */
