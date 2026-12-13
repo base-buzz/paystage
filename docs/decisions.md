@@ -3,6 +3,14 @@
 > One entry per decision, newest first, with the alternative, the reason, and the reversal cost.
 > Row #436 starts this file; older decisions live in the operations tree.
 
+## 2026-12-13 — a count field names its window, or records why it cannot (#1118)
+
+**Decided:** every committed artefact key named exactly `transfers`, `payers`, `income`, `uptime` or `calls` names its window (`transfers7d`, `transfers24h`, `payers10d`, `income7dUsd`, `transfers1h`), taken from the artefact's own `window`/`window.days`/`from`–`to` metadata, never guessed. A new bare key fails `scripts/check-window-fields.mjs` (exit 1). The one field that keeps a bare name — `facilitator-disclosure.json`'s `rows[].uptime`, a disclosure status (`published` / `not published` / `unknown`), not a measurement — records why in a root-level `windowless` map **inside the artefact**, keyed by path pattern (`rows[].uptime`). The block is also the machine-readable form the check reads, so the exception sits beside the field it explains.
+
+**Alternative:** a central allowlist file next to the check, or extending `check-provider-resources.mjs`. Rejected: a central list can be appended to without the artefact's context, and no existing check reads all fourteen artefacts — extending one would have made that check red on files it does not own. `income7dUsd` was chosen over `income7d` because it matches the row's example and the existing scalar `income7dUsd` fields in the same data family.
+
+**Reversal cost:** renaming back is a find-and-replace plus regenerating four offline artefacts (around an hour); the guard and its tests are three files to delete. Under a day, so it was decided here rather than raised.
+
 ## 2026-12-12 — a signed mandate is replaced, never edited (#436)
 
 **Decided:** a change to the limit, the payees or the expiry is a **mint with replacement**: the issuer signs a new envelope carrying the changed terms, records it through the existing `POST /v1/mandate`, and the mint's new serial supersedes the old one. No edit route is added. The old mandate is **not** revoked automatically — revocation is a separate signed statement sent to `POST /v1/mandate/:serial/revoke`, gated by a service token and destructive, so the page says so rather than performing it.
