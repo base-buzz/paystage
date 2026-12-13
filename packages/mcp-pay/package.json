@@ -1,0 +1,71 @@
+{
+  "name": "@paystage/mcp-pay",
+  "version": "0.1.0",
+  "description": "A stdio MCP proxy for x402-paid remote MCP servers: pays one challenge under a spend policy, mirrors the remote tools, and refuses over-cap, unknown-payee and velocity violations before a signature exists.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "mcp-pay": "dist/cli.js",
+    "paystage-mcp-pay": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "paystage",
+    "x402",
+    "mcp",
+    "model-context-protocol",
+    "agent-payments",
+    "spend-limits",
+    "payment-safety",
+    "proxy",
+    "stdio",
+    "streamable-http",
+    "base",
+    "usdc"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/base-buzz/paystage.git",
+    "directory": "packages/mcp-pay"
+  },
+  "bugs": {
+    "url": "https://github.com/base-buzz/paystage/issues"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "~2.4.0",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@paystage/policy": "0.4.1",
+    "@paystage/velocity": "0.2.4",
+    "@x402/evm": "^2.29.0",
+    "@x402/fetch": "^2.32.0",
+    "viem": "^2.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4",
+    "vitest": "^4.1.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
