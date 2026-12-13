@@ -230,5 +230,3 @@ describe("the arena owns the shell and the marketing header stays off it", () =>
   });
 });
 
-====
- lane/1151-deck-shell
