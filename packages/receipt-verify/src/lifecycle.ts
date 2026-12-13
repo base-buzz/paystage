@@ -551,3 +551,95 @@ export async function verifyChain(
     state,
   };
 }
+
+/**
+ * Batch-settlement verification (#1052).
+ *
+ * A `batch-settlement` payment has no per-call transaction. The settle response's `transaction` is
+ * the batch transaction that contains the claim, and the per-call ceiling lives in the payer's
+ * off-chain signed voucher (`authorizationHash` / cumulative `cumulativeAmount`) under a
+ * `channelId`. None of that is checked here: this module has no batch-contract read, no voucher
+ * signature verifier, and no way to prove that a particular call is one of the calls in the batch
+ * transaction. Comparing the voucher's cumulative amount to a contract read would still not prove
+ * that *this* call settled, so this verifier does not pretend that it does.
+ *
+ * The honest output is therefore the named status
+ * `batch — voucher check not implemented`, with `ok: false`. It is never `ok`, and the batch hash
+ * is never reported as a per-call settlement. A caller that later gains a real voucher check adds a
+ * new status; it must not widen this one.
+ */
+
+/** The exact label a batch-settlement statement must emit until a voucher check exists. */
+export const BATCH_VOUCHER_CHECK_NOT_IMPLEMENTED = "batch — voucher check not implemented";
+
+/** Why a batch-settlement statement could not be checked. `ok` is never true for this verifier. */
+export type BatchSettlementFailureStatus =
+  | "not-batch-settlement"
+  | "malformed"
+  | "voucher-check-not-implemented";
+
+export interface BatchSettlementVerification {
+  /** Always false: this verifier cannot prove a batch settlement, so it never reports a pass. */
+  ok: false;
+  status: BatchSettlementFailureStatus;
+  /** Human-readable line. For a batch statement this is exactly `batch — voucher check not implemented`. */
+  label: string;
+  reason: string;
+  /** The batch fields the statement itself recorded as absent, when it said why. */
+  unavailable: string[];
+}
+
+const BATCH_FIELDS = ["channelId", "authorizationHash", "cumulativeAmount", "transaction", "network"] as const;
+
+/**
+ * Check a captured statement that claims `batch-settlement`.
+ *
+ * Pure and fail-closed: there is no option that can turn it into an acceptance, because no voucher
+ * check exists yet. Never throws; a malformed statement is reported, never treated as settled.
+ */
+export function verifyBatchSettlement(statement: unknown): BatchSettlementVerification {
+  if (!isRecord(statement)) {
+    return {
+      ok: false,
+      status: "malformed",
+      label: "batch — statement is not an object",
+      reason: "the captured statement is not an object, so nothing about its batch fields can be read",
+      unavailable: [],
+    };
+  }
+  if (statement.scheme !== "batch-settlement") {
+    return {
+      ok: false,
+      status: "not-batch-settlement",
+      label: `batch — statement scheme is ${JSON.stringify(statement.scheme)}, not batch-settlement`,
+      reason: "this verifier only covers a batch-settlement statement; it does not check an exact/upto capture",
+      unavailable: [],
+    };
+  }
+
+  const batch = isRecord(statement.batch) ? statement.batch : null;
+  const unavailable: string[] = [];
+  if (batch === null) {
+    unavailable.push("batch: the statement carries no batch block, so there is no channelId, voucher or batch transaction to read");
+  } else if (Array.isArray(batch.unavailable)) {
+    for (const reason of batch.unavailable) {
+      if (typeof reason === "string" && reason.trim() !== "") unavailable.push(reason);
+    }
+  }
+
+  const missing =
+    batch === null
+      ? [...BATCH_FIELDS]
+      : BATCH_FIELDS.filter((field) => batch[field] === undefined || batch[field] === null);
+  const missingText = missing.length === 0 ? "" : `; absent: ${missing.join(", ")}`;
+
+  return {
+    ok: false,
+    status: "voucher-check-not-implemented",
+    label: BATCH_VOUCHER_CHECK_NOT_IMPLEMENTED,
+    reason:
+      "this verifier cannot check the signed voucher against the batch contract, and cannot prove this call is in the batch transaction, so it does not report the batch hash as a per-call settlement" +
+      missingText,
+    unavailable,
+  };
+}

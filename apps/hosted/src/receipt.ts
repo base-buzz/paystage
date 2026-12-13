@@ -89,6 +89,33 @@ function base64Url(bytes: ArrayBuffer): string {
 }
 
 /**
+ * The batch-settlement anchor, when the receipt's payment is a batch capture (#1052).
+ *
+ * It is a separate block on purpose. Under `batch-settlement` the settle response's `transaction`
+ * is the batch transaction, not a per-call anchor, and the cumulative ceiling is in the payer's
+ * off-chain signed voucher. A reader that only knows the exact/upto fields must not be able to
+ * mistake a cumulative batch figure for a per-call amount, so these members live here and nowhere
+ * else. Mirrors `BatchSettlementCapture` in `@paystage/mandate` structurally, without adding a
+ * runtime dependency on the package just for a type.
+ *
+ * A member is `null` when the capture did not carry it, and `unavailable` says why. It is never
+ * defaulted to `0`, the per-call amount, the per-call transaction or the per-call network.
+ */
+export interface ReceiptBatchPayment {
+  channelId: string | null;
+  /** The voucher's authorisation hash (`bytes32`). */
+  authorizationHash: string | null;
+  /** The voucher's cumulative ceiling in atomic units. Never a per-call amount. */
+  cumulativeAmount: string | null;
+  /** The batch transaction. Not a per-call transaction. */
+  transaction: string | null;
+  /** The CAIP-2 network the batch settled on. */
+  network: string | null;
+  /** One entry per absent member, naming the field and the reason. Empty means complete. */
+  unavailable?: string[];
+}
+
+/**
  * The payment a receipt is about.
  *
  * A receipt used to say "a verdict was issued over this request digest". That is true and it is weaker than
@@ -103,6 +130,11 @@ export interface ReceiptPayment {
   /** Atomic units as a string: 1000000 is 1.00 USDC at 6 decimals. */
   amount: string;
   payee: string;
+  /**
+   * Present only for a `batch-settlement` capture. Carried through untouched into the signed payload;
+   * the top-level `network`/`amount` keep their exact-scheme meaning and are never used to fill it.
+   */
+  batch?: ReceiptBatchPayment;
 }
 
 export interface ReceiptPayload {
