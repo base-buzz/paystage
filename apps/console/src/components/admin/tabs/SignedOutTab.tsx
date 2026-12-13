@@ -22,6 +22,7 @@ const PANELS: Record<Exclude<TabId, "now">, readonly string[]> = {
   money: ["Settlements in the window", "Unique payers", "Per-network split", "What the aggregate includes", "Last five settlements"],
   spend: ["Spend today", "Last 7 days, day by day", "By model", "What the total includes"],
   properties: ["Property performance"],
+  competitors: ["Last seven days of changes", "Snapshot store", "Rail pressure and safety coverage"],
 };
 
 export function SignedOutTab({ tab }: { tab: TabId }) {

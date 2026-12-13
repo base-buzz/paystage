@@ -58,6 +58,8 @@ create table if not exists public.competitor_changes (
   before         text,
   after          text,
   classification text        not null check (classification in ('A', 'B', 'C')),
+  -- C is a third party's statement: stored explicitly unverified so no reader has to infer it from the grade.
+  unverified     boolean     generated always as (classification = 'C') stored,
   evidence_url   text        not null,
   snapshot_sha   text        not null check (snapshot_sha ~ '^[0-9a-f]{64}$'),
   seen_at        timestamptz not null,
