@@ -68,6 +68,17 @@ export function rowProblems(row) {
     if (!isFiniteNumber(row[field])) problems.push(`\`${field}\` is not a finite number`);
   }
 
+  /**
+   * **A typed window is a number or it is absent (#1059).** The label `window` is display prose and is never parsed;
+   * a row that stores `"21600"` or `"6 hours"` in `window_seconds` would reintroduce the defect this field removed.
+   * `null` is allowed and means the upstream supplied no machine-readable window.
+   */
+  if (row.window_seconds !== undefined && row.window_seconds !== null) {
+    if (!isFiniteNumber(row.window_seconds) || row.window_seconds <= 0) {
+      problems.push("`window_seconds` is present but is not a positive number — a label must not be stored as the typed window");
+    }
+  }
+
   if (!Array.isArray(row.excludedProviders)) {
     problems.push("`excludedProviders` is not an array");
     return problems;
@@ -160,6 +171,15 @@ export function deriveObservatory(row, validity = null) {
     schema: 1,
     at: row.at,
     window: row.window ?? null,
+    /**
+     * **The measurement window is typed (#1059).** It is copied only when the upstream row carries a positive
+     * number; a display label such as `"6 hours"` is never parsed, and an absent field is stored as `null` so the
+     * panel can say `window unknown` instead of deriving a cut from prose.
+     */
+    window_seconds:
+      typeof row.window_seconds === "number" && Number.isFinite(row.window_seconds) && row.window_seconds > 0
+        ? row.window_seconds
+        : null,
     source: row.source,
     providers: row.providers,
     withTransfer: row.withTransfer,

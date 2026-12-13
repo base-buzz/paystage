@@ -106,6 +106,20 @@ test("negative: a residual wider than the stated tolerance fails the guard", () 
   );
 });
 
+test("#1059: a row whose typed window is a label string fails the guard", () => {
+  const doctored = structuredClone(row);
+  doctored.window_seconds = "6 hours";
+  const problems = rowProblems(doctored);
+  assert.ok(
+    problems.some((problem) => /window_seconds/.test(problem)),
+    `expected the typed-window guard to fire, got: ${problems.join("; ")}`,
+  );
+
+  const absent = structuredClone(row);
+  delete absent.window_seconds;
+  assert.deepEqual(rowProblems(absent), [], "an absent window_seconds is allowed and must not be inferred");
+});
+
 test("negative: --check exits 10 on a row whose counted total equals the naive total", () => {
   const dir = mkdtempSync(join(tmpdir(), "market-observatory-"));
   try {

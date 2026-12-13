@@ -10,8 +10,8 @@ import { MARKET_NOTE, marketCounts } from "@/lib/listings";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
-import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
-import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
+import { organicForCommittedCapture, windowSecondsOf } from "@/lib/market-organic";
+import { OrganicWindowUnknown, ReportedOrganicFigures, type MarketObservatorySnapshot } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
@@ -126,13 +126,23 @@ export function RaceStrip({ market }: { market: MarketView }) {
   );
 }
 
-/** The page's reported/organic pair, read from the committed capture — never fetched at request time (#671). */
-const COMMITTED_ORGANIC: OrganicFigures = organicForCommittedCapture(
-  (SNAPSHOT as { income: { countedUsd: number } }).income.countedUsd,
-  Number((SNAPSHOT as { window?: string }).window?.match(/\d+/)?.[0] ?? 7),
-);
-
-export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
+/**
+ * The page's reported/organic pair, read from the committed capture — never fetched at request time (#671).
+ *
+ * **A label is not a window (#1059).** The pair is derived only when the snapshot carries a numeric
+ * `window_seconds`; an absent field renders `window unknown`, never a `?? 7` fallback.
+ */
+export function MarketTable({
+  market,
+  order = "settlements",
+  snapshot = SNAPSHOT as MarketObservatorySnapshot,
+}: {
+  market: MarketView;
+  order?: "settlements" | "networks";
+  snapshot?: MarketObservatorySnapshot;
+}) {
+  const windowSeconds = windowSecondsOf(snapshot);
+  const organic = windowSeconds === null ? null : organicForCommittedCapture(snapshot.income.countedUsd, windowSeconds);
   const rows =
     order === "networks"
       ? [...market.rows].sort((a, b) => b.networks.length - a.networks.length || (b.settlements7d ?? 0) - (a.settlements7d ?? 0)).slice(0, 25)
@@ -187,7 +197,11 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
       </p>
-      <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
+      {organic ? (
+        <ReportedOrganicFigures figures={organic} />
+      ) : (
+        <OrganicWindowUnknown reportedUsd={snapshot.income.countedUsd} windowLabel={snapshot.window ?? null} />
+      )}
       <X402ShareFigure />
       <div className="board-table-wrap">
         <table className="board-table">

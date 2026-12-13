@@ -158,7 +158,10 @@ export interface RemovedAddress {
 }
 
 export interface OrganicFigures {
-  windowDays: number;
+  /** The measurement window in seconds, from the capture's typed field — never parsed from a label. */
+  windowSeconds: number;
+  /** The same window as a reader-facing duration (`7 days`, `6 hours`). */
+  windowLabel: string;
   reportedUsd: number;
   /** `reported − removed`, never below zero. */
   organicUsd: number;
@@ -217,7 +220,7 @@ export const HOSTS_WITH_ADDRESS = (watchlist as { coverage?: { matchedHosts?: nu
  */
 export function computeOrganic(params: {
   reportedUsd: number;
-  windowDays: number;
+  windowSeconds: number;
   entries?: readonly FacilitatorExclusionEntry[];
   incomeByAddress?: ReadonlyMap<string, number | { incomeUsd: number; host: string }>;
 }): OrganicFigures {
@@ -247,7 +250,8 @@ export function computeOrganic(params: {
   const organicUsd = Math.max(0, reportedUsd - removedUsd);
 
   return {
-    windowDays: params.windowDays,
+    windowSeconds: params.windowSeconds,
+    windowLabel: formatWindowSeconds(params.windowSeconds),
     reportedUsd,
     organicUsd,
     removedUsd,
@@ -269,9 +273,32 @@ function presentCount(rows: readonly RemovedAddress[]): number {
   return rows.reduce((count, row) => count + (row.present ? 1 : 0), 0);
 }
 
+/**
+ * **The window is a typed number, not a label (#1059).**
+ *
+ * `window_seconds` is the only accepted source. A display label such as `"6 hours"` is prose: parsing the first
+ * integer out of it read six hours as six days, and an absent label silently became seven days. Both are the same
+ * defect — a measurement window inferred instead of read. A missing field returns `null` and the caller must render
+ * `window unknown`, not derive a cut.
+ */
+export function windowSecondsOf(snapshot: { window_seconds?: unknown } | null | undefined): number | null {
+  const value = snapshot?.window_seconds;
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** `604800 → "7 days"`, `21600 → "6 hours"` — a duration, so a label is never the source of the number. */
+export function formatWindowSeconds(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "window unknown";
+  const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? "" : "s"}`;
+  if (seconds % 86_400 === 0) return plural(seconds / 86_400, "day");
+  if (seconds % 3_600 === 0) return plural(seconds / 3_600, "hour");
+  if (seconds % 60 === 0) return plural(Math.round(seconds / 60), "minute");
+  return plural(Math.round(seconds), "second");
+}
+
 /** The committed capture's organic block. Reported is the observatory's counted income; nothing is fetched. */
-export function organicForCommittedCapture(reportedUsd: number, windowDays: number): OrganicFigures {
-  return computeOrganic({ reportedUsd, windowDays });
+export function organicForCommittedCapture(reportedUsd: number, windowSeconds: number): OrganicFigures {
+  return computeOrganic({ reportedUsd, windowSeconds });
 }
 
 /** A compact, reader-facing list of the addresses and whether this capture could remove them. */

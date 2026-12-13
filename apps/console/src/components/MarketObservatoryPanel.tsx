@@ -18,7 +18,10 @@ import {
   ORGANIC_DEFINITION,
   REPORTED_DEFINITION,
   HOSTS_WITH_ADDRESS,
+  PROVIDERS_IN_CAPTURE,
+  formatWindowSeconds,
   organicForCommittedCapture,
+  windowSecondsOf,
   type OrganicFigures,
 } from "@/lib/market-organic";
 
@@ -40,7 +43,10 @@ import {
 
 export type MarketObservatorySnapshot = {
   at: string;
+  /** The display label. It is never parsed into a number: `window_seconds` is the measurement window (#1059). */
   window?: string;
+  /** The machine-readable window in seconds. `null` when the capture carried no typed field. */
+  window_seconds?: number | null;
   source: string;
   providers: number;
   withTransfer: number;
@@ -55,6 +61,7 @@ export type MarketObservatorySnapshot = {
   history?: {
     at: string;
     window: string | null;
+    window_seconds: number | null;
     providers: number | null;
     withTransfer: number | null;
     incomeCountedUsd: number | null;
@@ -117,6 +124,34 @@ const usd = (value: number) => `$${value.toLocaleString("en-US")}`;
 const share = (value: number) => `${(value * 100).toFixed(1)}%`;
 
 /**
+ * The population and refresh-variance notes are properties of the capture, not of the organic subtraction, so they
+ * render whether or not the window is typed (#1059). Keeping them inside the organic block hid them whenever the
+ * window was unknown, which made a missing window look like a missing capture.
+ */
+function MarketStabilityNotes() {
+  return (
+    <>
+      <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.8 }} data-market-stability>
+        <strong>What moves, and over what window.</strong> Over an hour the provider set does not move and the counted total moves about{" "}
+        <strong>0.13%</strong> — two fetches an hour apart on 2026-12-03 found no provider added or gone. Across a day the population does
+        move: the 2026-12-01 snapshot held <strong>125 more providers</strong> than its own series line. So every figure here is quoted with
+        the population it was measured over — <strong>{PROVIDERS_IN_CAPTURE.toLocaleString("en-US")} providers</strong> in this
+        capture — and the re-derivation check tolerates a provider movement of up to {PROVIDER_TOLERANCE} on the same day while demanding
+        that every derived figure match exactly.{" "}
+        <span data-market-refresh-variance>
+          Between two captures of the same day the counted income moved <strong>1.7%</strong> (5,073 providers against the recorded 4,948 on
+          2026-12-01) — that is the size of our own refresh variance, and it is why a line is only trusted when it re-derives from the
+          snapshot stored with it. <strong>The series began 2026-11-30.</strong>
+        </span>
+      </p>
+      <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.85 }}>
+        <strong>Population, counted three ways:</strong> {populationSentence(pop)}. {rankingUnitSentence(pop)}
+      </p>
+    </>
+  );
+}
+
+/**
  * **One figure invites the question; two figures answer it (#671).**
  *
  * The page used to publish only `reported`, so a reader could take facilitator settlement throughput for
@@ -136,13 +171,13 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
     >
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
         <div>
-          <div style={LABEL_STYLE}>Reported · {figures.windowDays} days</div>
+          <div style={LABEL_STYLE}>Reported · {figures.windowLabel}</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(figures.reportedUsd)}</div>
           <CoverageLabel id="observatory.reported" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{REPORTED_DEFINITION}</p>
         </div>
         <div>
-          <div style={LABEL_STYLE}>Organic · {figures.windowDays} days</div>
+          <div style={LABEL_STYLE}>Organic · {figures.windowLabel}</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(figures.organicUsd)}</div>
           <CoverageLabel id="observatory.organic" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{ORGANIC_DEFINITION}</p>
@@ -151,22 +186,7 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
           </p>
         </div>
       </div>
-      <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.8 }} data-market-stability>
-        <strong>What moves, and over what window.</strong> Over an hour the provider set does not move and the counted total moves about{" "}
-        <strong>0.13%</strong> — two fetches an hour apart on 2026-12-03 found no provider added or gone. Across a day the population does
-        move: the 2026-12-01 snapshot held <strong>125 more providers</strong> than its own series line. So every figure here is quoted with
-        the population it was measured over — <strong>{figures.coverage.providersInCapture.toLocaleString("en-US")} providers</strong> in this
-        capture — and the re-derivation check tolerates a provider movement of up to {PROVIDER_TOLERANCE} on the same day while demanding
-        that every derived figure match exactly.{" "}
-        <span data-market-refresh-variance>
-          Between two captures of the same day the counted income moved <strong>1.7%</strong> (5,073 providers against the recorded 4,948 on
-          2026-12-01) — that is the size of our own refresh variance, and it is why a line is only trusted when it re-derives from the
-          snapshot stored with it. <strong>The series began 2026-11-30.</strong>
-        </span>
-      </p>
-      <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.85 }}>
-        <strong>Population, counted three ways:</strong> {populationSentence(pop)}. {rankingUnitSentence(pop)}
-      </p>
+      <MarketStabilityNotes />
       <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.8 }}>
         <strong>Exclusion list:</strong> <code style={{ fontSize: 11.5 }}>{figures.exclusionList.path}</code> v
         {figures.exclusionList.version}, read {figures.exclusionList.readOn} — {figures.coverage.addresses} address
@@ -194,11 +214,44 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
   );
 }
 
+/**
+ * **A label is not a measurement window (#1059).** When the capture carries no `window_seconds`, the panel prints
+ * `window unknown` and derives no organic cut. It does not parse `"6 hours"` into `6`, and it does not fall back to
+ * seven days — either would publish a figure the bytes do not support.
+ */
+export function OrganicWindowUnknown({ reportedUsd, windowLabel }: { reportedUsd: number; windowLabel: string | null }) {
+  return (
+    <div
+      data-reported-organic="true"
+      data-window-unknown="true"
+      style={{ marginTop: 14, padding: "10px 12px", border: "1px solid rgba(128,128,128,0.3)", borderRadius: 6 }}
+    >
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+        <div>
+          <div style={LABEL_STYLE}>Reported · {windowLabel ?? "window unknown"}</div>
+          <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(reportedUsd)}</div>
+          <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{REPORTED_DEFINITION}</p>
+        </div>
+        <div>
+          <div style={LABEL_STYLE}>Organic · window unknown</div>
+          <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.8 }} data-organic-window-unknown>
+            No organic cut is derived: this capture carries no <code style={{ fontSize: 11.5 }}>window_seconds</code>, and the
+            display label {windowLabel ? `“${windowLabel}”` : "is absent"} is prose, not a measurement window. The reported
+            figure stands as captured; the subtraction waits for a typed window.
+          </p>
+        </div>
+      </div>
+      <MarketStabilityNotes />
+    </div>
+  );
+}
+
 export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: MarketObservatorySnapshot }) {
   const { income, history } = snapshot;
   const unreproducibleDays = (history ?? []).filter((day) => day.unreproducible !== null && day.unreproducible !== undefined);
-  const windowDays = Number(snapshot.window?.match(/\d+/)?.[0] ?? history?.[0]?.window?.match(/\d+/)?.[0] ?? 7);
-  const organic = organicForCommittedCapture(income.countedUsd, windowDays);
+  const windowSeconds = windowSecondsOf(snapshot);
+  const windowLabel = windowSeconds === null ? (snapshot.window ?? null) : formatWindowSeconds(windowSeconds);
+  const organic = windowSeconds === null ? null : organicForCommittedCapture(income.countedUsd, windowSeconds);
   const identity = `${usd(income.countedUsd)} counted + ${usd(income.excludedUsd)} excluded + ${usd(income.unattributedUsd)} unattributed = ${usd(income.naiveUsd)} naive`;
 
   return (
@@ -314,7 +367,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           ) : null}
           <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.75 }}>
             Each row is a <strong>multi-chain: all networks</strong> capture of the observatory&apos;s{" "}
-            <strong>{history[0]?.window ?? "7"} day</strong> window — the capture publishes no per-chain split — and every one excludes{" "}
+            <strong>{history[0]?.window ?? "unknown"}</strong> window — the capture publishes no per-chain split — and every one excludes{" "}
             {history.flatMap((day) => day.excluded.map((x) => x.host)).filter((host, i, all) => all.indexOf(host) === i).join(", ")} under the same rule as
             the totals above — displayed, never summed. {history.length < 7 ? `${history.length} capture${history.length === 1 ? "" : "s"} so far; the window is comparable after seven.` : null}
           </p>
@@ -322,7 +375,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
       ) : null}
 
       <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
-        <strong>Income, {windowDays} days to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
+        <strong>Income, {windowLabel ?? "window unknown"} to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
         <strong>{usd(income.countedUsd)}</strong> counted of a naive <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
         {income.excluded.map((provider) => (
           <span key={provider.host}>
@@ -393,7 +446,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         <strong>Per-chain split.</strong> {splitSentence()}
       </p>
 
-      <ReportedOrganicFigures figures={organic} />
+      {organic ? <ReportedOrganicFigures figures={organic} /> : <OrganicWindowUnknown reportedUsd={income.countedUsd} windowLabel={snapshot.window ?? null} />}
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }}>
         <strong>Network coverage of the x402 share.</strong> The share below is <strong>{COMMITTED_X402_COVERAGE.label}</strong> — {COMMITTED_X402_COVERAGE.statement}.

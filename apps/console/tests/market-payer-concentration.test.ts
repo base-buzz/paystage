@@ -53,6 +53,7 @@ describe("per-payer concentration", () => {
   it("publishes a committed sample whose shares all re-derive and stay within the total", () => {
     expect(PAYER_CONCENTRATION.schema).toBe("paystage-market-payer-concentration/v1");
     expect(PAYER_CONCENTRATION.window.seconds).toBeGreaterThan(0);
+    expect(PAYER_CONCENTRATION.window_seconds).toBe(PAYER_CONCENTRATION.window.seconds);
     expect(PAYER_CONCENTRATION.apps.length).toBeGreaterThan(0);
     for (const app of PAYER_CONCENTRATION.apps) {
       if (app.status === "not measured") {

@@ -77,6 +77,8 @@ try {
     .map((r) => ({
       at: r.at,
       window: r.window ?? null,
+      window_seconds:
+        typeof r.window_seconds === "number" && Number.isFinite(r.window_seconds) && r.window_seconds > 0 ? r.window_seconds : null,
       providers: r.providers ?? null,
       withTransfer: r.withTransfer ?? null,
       incomeCountedUsd: r.income7dCounted ?? null,
@@ -183,6 +185,12 @@ for (const line of sourceRows) {
 }
 
 const snapshot = { ...deriveObservatory(row, validity), history };
+if (snapshot.window_seconds === null) {
+  console.warn(
+    `market-observatory: the latest row carries the label ${JSON.stringify(row.window ?? null)} but no numeric window_seconds; ` +
+      'the snapshot stores null and the panel renders "window unknown" rather than parse the label',
+  );
+}
 /**
  * #745: the proof describes the observatory capture behind the latest line. `snapshotRows` is the
  * capture's own row count when it recorded one; `providers` is what was summed. A short read is

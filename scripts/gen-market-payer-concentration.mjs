@@ -480,6 +480,8 @@ const block = {
   generatedAt: now.toISOString(),
   capture: latestWeek.capture.used,
   window: payerWindows(windowSeconds, now),
+  /** The same window as a plain number beside the label, so a reader never has to parse prose (#1059). */
+  window_seconds: windowSeconds,
   method: {
     source: "public RPC eth_getLogs, Transfer topic filtered to topics[2] = the app's committed payout address; topics[1] is the payer",
     unit: "transfers per payer address; a payer is a wallet, not a buyer",

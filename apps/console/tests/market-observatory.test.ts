@@ -92,7 +92,7 @@ describe("the series, not just today (#618)", () => {
   });
 
   it("names the window and the excluded host in the caption", () => {
-    expect(html).toContain("day</strong> window");
+    expect(html).toContain("</strong> window — the capture publishes no per-chain split");
     expect(html).toContain("api.cleave.fi");
   });
 });
