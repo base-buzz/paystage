@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { DeckColumn, type DeckControlId, type DeckTab } from "./DeckColumn";
 import { DeckRow } from "./DeckRow";
-import { SELLER_SAMPLES } from "./mocks";
+import { SAMPLE_AS_OF_SHORT, SELLER_SAMPLES } from "./mocks";
 
 const CONTROLS: DeckControlId[] = ["legend", "filters", "split-down", "split-right", "expand", "close", "kebab"];
 
@@ -51,7 +51,7 @@ export function SellersColumn() {
           <span className="deck-count-chip" data-window="7d" data-mock="true">
             n {rows.length}
           </span>
-          <span className="deck-asof" data-mock="true">as of sample · 20:31 NZDT</span>
+          <span className="deck-asof" data-mock="true">{SAMPLE_AS_OF_SHORT}</span>
         </>
       }
     >

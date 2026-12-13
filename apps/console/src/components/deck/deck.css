@@ -609,7 +609,10 @@
 .deck-tabs {
   display: flex;
   align-items: center;
-  gap: 24px;
+  /* 16px, not 24: this gap is the breathing space between the tab list and the right-hand data, while the 24px
+     rhythm inside the tab list is the measured reference value and is unchanged. The 371px sellers strip needs the
+     8px this frees for `as of 20:31 NZDT` (measured: tab list 212.28px + 16px + 96.22px caption = 324.5px of 331px). */
+  gap: 16px;
   flex: none;
   height: var(--deck-tabs-height);
   padding: 0 20px;
@@ -665,13 +668,23 @@
 .deck-tab-aside {
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* The caption is the first thing that moves. When the tab list, the window control and the count chip leave no room,
+     the aside wraps *inside* the fixed 45px strip instead of being clipped by the column's `overflow: hidden`:
+     two 16px lines + a 4px row gap = 36px, which still fits the strip. Nothing here may clip mid-word, so the children
+     keep `white-space: nowrap` and wrap as whole items. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 8px;
   margin-left: auto;
   min-width: 0;
   color: var(--deck-text-3);
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
+}
+
+.deck-tab-aside > * {
+  flex: none;
 }
 
 .deck-window {
@@ -805,6 +818,7 @@
 
 .deck-row-main {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
 }
@@ -834,7 +848,9 @@
   flex-direction: column;
   align-items: flex-end;
   flex: none;
-  margin-left: auto;
+  /* No `margin-left: auto`: an auto margin eats the free space before `flex-grow` can, which left the name column at
+     its content width (137px) while the row had ~45px more. `.deck-row-main` grows into it instead, so the host has the
+     width the figures do not need. */
   font-variant-numeric: tabular-nums;
 }
 
@@ -1012,10 +1028,71 @@
 }
 
 .deck-empty {
+  max-width: 32ch;
+  margin: auto;
   padding: 24px 20px;
   color: var(--deck-text-2);
   font-size: 14px;
   line-height: 20px;
+  text-align: center;
+}
+
+/* The Stocks rail is a tape, and this is where it ends. A short tape (three settlements is a real week) used to leave
+   ~600px of blank panel next to three dense columns, which reads as broken. The tail takes every pixel the rows leave
+   and centres a plate on it: dashed, because it is an ending and not a card, and numbered from the ledger, because an
+   empty panel with a decorative line in it is still an empty panel. */
+.deck-column--stocks .deck-column-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.deck-tape-tail {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  padding: 20px var(--deck-row-edge);
+}
+
+.deck-tape-end {
+  width: 100%;
+  max-width: 300px;
+  padding: 16px;
+  border: 1px dashed var(--deck-border);
+  border-radius: var(--deck-radius);
+  text-align: center;
+}
+
+.deck-tape-end-label {
+  color: var(--deck-text-2);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.deck-tape-end-line {
+  margin-top: 6px;
+  color: var(--deck-text-2);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-tape-end-split {
+  margin-top: 2px;
+  color: var(--deck-text-3);
+  font-size: 11px;
+}
+
+.deck-tape-end-note {
+  margin-top: 10px;
+  color: var(--deck-text-4);
+  font-size: 10px;
+  line-height: 14px;
+  letter-spacing: 0.04em;
 }
 
 /* ---- leaderboard top card + standings --------------------------------------------------------------- */
@@ -1104,12 +1181,33 @@
 }
 
 .deck-boost-total {
+  max-width: 100%;
   color: var(--deck-text);
-  font-size: 56px;
+  font-size: 50px;
   line-height: 1;
   font-weight: 800;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  /*
+   * One line, always. A wrapped total is the defect: `12,480 pts` at 56px is 319px in a 297px card and broke after the
+   * comma. The size steps down by the figure's digit count (`data-total-size`), measured against the 297px inner width:
+   * 5 digits 283px, 6 digits 263px, 7 digits 258px, 8+ digits 230px. `nowrap` is the guard the test can assert; the
+   * steps are what make it true.
+   */
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+.deck-boost-total[data-total-size="md"] {
+  font-size: 42px;
+}
+
+.deck-boost-total[data-total-size="sm"] {
+  font-size: 36px;
+}
+
+.deck-boost-total[data-total-size="xs"] {
+  font-size: 30px;
 }
 
 .deck-boost-head {
@@ -1210,8 +1308,11 @@
 
 .deck-footer {
   display: flex;
+  /* Left text and right-hand data share one baseline and one margin: the groups are the only children, both are 16px
+     line boxes in a 33px centred bar, and `space-between` pins them to the same 16px left and right edge. */
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 16px;
   flex: none;
   height: var(--deck-footer-height);
   padding: 0 16px;
@@ -1222,6 +1323,21 @@
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
+}
+
+.deck-footer-left,
+.deck-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.deck-footer-right {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- /mobile: the promo bar's landing page, in the deck's own colours and type ----------------------- */

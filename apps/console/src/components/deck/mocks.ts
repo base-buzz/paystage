@@ -138,5 +138,11 @@ export const LEADERBOARD_COUNTERS = [
 /** The headline is the season's points total, not a prize. */
 export const SEASON_POINTS_TOTAL = "12,480 pts";
 
+/** The sample clock, as a time only: the strip has room for `as of 20:31 NZDT`, not the whole sentence. */
+export const SAMPLE_CLOCK = "20:31 NZDT";
+
+/** The strip caption every sample panel shares. Short on purpose: the 371px sellers strip cannot hold `as of sample · 20:31 NZDT`. */
+export const SAMPLE_AS_OF_SHORT = `as of ${SAMPLE_CLOCK}`;
+
 /** The newest settlement's age drives the Live / Stale chip; sample says how old the sample is. */
 export const SAMPLE_AS_OF = "sample · 20:31 NZDT";

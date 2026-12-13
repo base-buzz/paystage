@@ -44,7 +44,14 @@ export function DeckRow({ href, avatar, primary, secondary, figures, badge, rank
       {rank ? <span className={`deck-rank${rank === "1" || rank === "2" || rank === "3" ? " deck-rank-top" : ""}`}>{rank}</span> : null}
       <DeckAvatar seed={avatar} shape={shape} />
       <span className="deck-row-main">
-        <span className="deck-row-primary">{primary}</span>
+        {/*
+          A host longer than the 371px row's name column truncates with an ellipsis, and the ellipsis alone hides the
+          rest. The `title` is the honest half of that form: the full name is still one hover away, and the accessible
+          name on the cover link already carries it in full.
+        */}
+        <span className="deck-row-primary" title={primary}>
+          {primary}
+        </span>
         <span className="deck-row-secondary">{secondary}</span>
       </span>
       <span className="deck-row-figures">
