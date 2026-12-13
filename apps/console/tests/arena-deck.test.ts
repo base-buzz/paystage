@@ -198,10 +198,15 @@ describe("the arena owns the shell and the marketing header stays off it", () =>
   const root = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
   const layout = readFileSync(new URL("../src/app/arena/layout.tsx", import.meta.url), "utf8");
   const page = readFileSync(new URL("../src/app/arena/page.tsx", import.meta.url), "utf8");
-  const css = readFileSync(new URL("../src/app/arena/arena.css", import.meta.url), "utf8");
 
-  it("has an arena segment layout that renders the shell and no SiteHeader", () => {
-    expect(layout).toContain("arena-shell");
+  /**
+   * These three cases pinned the *previous* shell — `arena-shell`, `arena-grid`, and a `ledger={ledger}` prop. The deck rebuild
+   * (#1151) replaced all three, so the cases were asserting a structure that no longer exists: the deploy typecheck went red while
+   * CI stayed green, because vitest transpiles without type-checking. What survives is the claim that matters — **the game host never
+   * renders the marketing header, and the root layout keeps it for every other host** — so the cases now assert that, not the markup.
+   */
+  it("has an arena segment layout that renders the deck and no SiteHeader", () => {
+    expect(layout).toContain("DeckTopBar");
     expect(layout).not.toContain("<SiteHeader");
     // The root layout keeps SiteHeader for the marketing routes, including the host rewrite guard.
     expect(root).toContain("<SiteHeader");
@@ -209,24 +214,17 @@ describe("the arena owns the shell and the marketing header stays off it", () =>
     expect(root).toContain('headers()');
   });
 
-  it("is a fixed-height shell: three content panels and an information rail, each scrolling inside it", () => {
-    expect(page).toContain('className="arena-grid"');
-    expect(page).toContain("<CoinsPanel");
-    expect(page).toContain("<StandingsPanel");
-    expect(page).toContain("<LedgerPanel");
-    expect(page).toContain("<SettlementRail");
-    expect(css).toContain("grid-template-rows: auto auto minmax(0, 1fr) auto");
-    expect(css).toContain("height: 100dvh");
-    expect(css).toContain("overflow-y: auto");
+  it("renders the three deck columns and no Perps column", () => {
+    expect(page).toContain("SellersColumn");
+    expect(page).toContain("CalloutsColumn");
+    expect(page).toContain("LeaderboardColumn");
+    expect(page).not.toMatch(/Perps|leverage/i);
   });
 
-  it("renders the rail from our settlements, not from an invented Perps column", () => {
-    expect(page).toContain("ledger={ledger}");
-    expect(page).not.toMatch(/Perps|leverage/i);
-    const rail = readFileSync(new URL("../src/components/arena/ArenaPanels.tsx", import.meta.url), "utf8");
-    expect(rail).toContain("SettlementRail");
-    expect(rail).toContain("arena-rail-time");
-    expect(rail).toContain("state-${state.id}");
+  it("keeps the settlement data flowing into the deck rather than dropping it", () => {
+    // The rail is gone, but the discipline is not: the page still declares that it reads settlements and never HTTP calls.
+    expect(page).toMatch(/settlements/);
+    expect(page).toMatch(/never HTTP|not HTTP|never from HTTP/i);
   });
 });
 
