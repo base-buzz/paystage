@@ -8,7 +8,7 @@ import { handlePkpassRequest } from "@/lib/pkpass-route";
  */
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ serial: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ serial: string }> }) {
   const { serial } = await params;
-  return handlePkpassRequest(serial);
+  return handlePkpassRequest(serial, undefined, request);
 }
