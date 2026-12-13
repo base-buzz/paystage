@@ -46,8 +46,6 @@ import {
 import { nzClock, nzStamp, nzZone } from "@/lib/arena-time";
 import { BASESCAN_TX, shortAddress } from "@/lib/board-model";
 
-import { ArenaSearch } from "./ArenaSearch";
-import { ArenaLive } from "./ArenaLive";
 
 /** The three avatar tints are decorative only; the figure beside them is the fact. */
 const TINTS = ["#60A5FA", "#FB923C", "#F472B6", "#C084FC", "#66FF99", "#FFE666"];
@@ -239,55 +237,6 @@ export function SellerCoinField({ host, registry }: { host: string | null; regis
 function initials(host: string): string {
   const head = host.replace(/^https?:\/\//, "").split(".")[0] ?? host;
   return head.slice(0, 2).toUpperCase();
-}
-
-/**
- * The deck shell (#1098): 64 px top bar, the reference's nav slots mapped onto destinations we actually serve, a search
- * with a working ⌘K hint, and a sign-in affordance in our words. Perps, Predict and Packs are omitted — there is no route
- * behind them here, and a dead nav item is a worse copy than a shorter list.
- */
-export function ArenaHeader({ now }: { now: number }) {
-  return (
-    <header className="arena-deck">
-      <div className="arena-deck-topbar">
-        <a className="arena-deck-logo" href="/" aria-label={`${ARENA_NAME} home`}>
-          <span className="arena-deck-mark" aria-hidden="true">
-            402
-          </span>
-          <span className="arena-wordmark">{ARENA_NAME}</span>
-          <span className="arena-deck-season">{ARENA_SEASON}</span>
-        </a>
-        <nav className="arena-deck-nav" aria-label="Primary">
-          <a href="/">Home</a>
-          <a href="#coins">Coins</a>
-          <a href="#leaderboard">Leaderboard</a>
-          <a href="#tape">Ledger</a>
-          <details className="arena-deck-more">
-            <summary>More</summary>
-            <div className="arena-deck-moremenu">
-              <a href="#social">Social</a>
-              <a href="/terms">Terms</a>
-            </div>
-          </details>
-        </nav>
-        <ArenaSearch />
-        <a
-          className="arena-signin arena-account"
-          href="#social"
-          data-account="join"
-          aria-label="Account — join the season with a handle, no email required"
-          title="Join the season: type a handle, no account or email required"
-        >
-          <span className="arena-account-mark" aria-hidden="true">
-            ◍
-          </span>
-          <span className="arena-account-label">join with a handle</span>
-        </a>
-      </div>
-      <ArenaLive />
-      <span className="arena-visually-hidden" data-arena-rendered-at={nzStamp(now)} />
-    </header>
-  );
 }
 
 /**

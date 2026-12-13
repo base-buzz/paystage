@@ -1,44 +1,24 @@
 import type { Metadata } from "next";
-import { readBoard, unavailableReason } from "@/lib/board";
-import { currentSeasonId } from "@/lib/arena-social";
-import { readArenaSocial } from "@/lib/arena-social-source";
-import { ARENA_ACHIEVEMENT_AWARDS } from "@/lib/arena-achievements";
-import {
-  ARENA_HOST,
-  ARENA_NAME,
-  ARENA_SEASON,
-  deriveCards,
-  deriveChains,
-  deriveLedger,
-  deriveStandings,
-} from "@/lib/arena";
-import { ArenaPulse } from "@/components/arena/ArenaPulse";
-import { ArenaSocial } from "@/components/arena/ArenaSocialPanels";
-import {
-  ArenaFooter,
-  ArenaHeader,
-  ArenaPurpose,
-  CoinsPanel,
-  LedgerPanel,
-  SettlementRail,
-  StandingsPanel,
-} from "@/components/arena/ArenaPanels";
+
+import { CalloutsColumn } from "@/components/deck/CalloutsColumn";
+import { LeaderboardColumn } from "@/components/deck/LeaderboardColumn";
+import { SellersColumn } from "@/components/deck/SellersColumn";
+import { ARENA_HOST, ARENA_NAME, ARENA_SEASON } from "@/lib/arena";
 
 /**
- * the402pump — the arena. **Not PayStage and not 402board.**
+ * the402pump — the deck.
  *
- * The operator split the properties on 2026-12-02: `402board.com` is the index of sellers, and the game lives on
- * `the402pump.fun` alone. So this route is host-scoped (see `middleware.ts` and the `the402pump.fun` rewrite in
- * `next.config.ts`), every canonical URL below is on the game's own host, and nothing on the page links to another
- * property's home.
+ * Three columns with the reference's chrome, in the reference's order: Sellers (the `Coins` slot), Callouts, and the
+ * Leaderboard. The shell around them — top bar, ticker, footer — is `app/arena/layout.tsx`.
  *
- * The layout is the point: full-bleed, the deck's three columns (our rows, the state board, the secondary list), a
- * 4 px gutter and 1 px chrome on `#0e0f11` — no centred column anywhere. The measured values come from
- * `docs/plan/pumpfun-deck.md`; our rows keep our content, and every panel keeps its as-of, window and n.
+ * **This lane is the shell, not the data.** Every row and card is sample content behind `data-mock="true"`, listed in
+ * `app/arena/MOCKS.md` with the work package that replaces it. Nothing here reads a settlement, and nothing here
+ * presents a sample number as a measured one: each column's header says `sample` and its tab strip carries the window
+ * and as-of the real read will use. Lane B swaps the reads in and empties the manifest.
  *
- * Data discipline: the page reads settlements. It never counts HTTP calls, and a figure it cannot derive reads
- * `unknown` rather than `0` — an unreadable index is not an empty one. Season 1 is points only: the bounty catalogue
- * pays points and the page renders no prize pool or payout, so there is no money UI here to get wrong.
+ * Data discipline for that lane, restated so the shell cannot quietly lose it: the page reads settlements, never HTTP
+ * calls; a figure it cannot derive reads `unknown` rather than `0`; every aggregate carries as-of, window and n; and
+ * Season 1 is points only — no prize pool, no payout and no countdown, so there is no money UI here to get wrong.
  */
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -61,54 +41,12 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default async function ArenaPage() {
-  const read = await readBoard();
-  const now = Date.now();
-  const market = read.ok ? read.market : null;
-  const settlements = read.ok ? read.settlements : null;
-  const unavailable = !read.ok;
-
-  const cards = deriveCards(market, settlements, now);
-  const ledger = deriveLedger(settlements, market, now);
-  const standings = deriveStandings(settlements, market, now);
-  const chains = deriveChains(market);
-  // #677: the crown is read from the same settlement window as the ladders, on every request.
-  const today = new Date(now).toISOString().slice(0, 10);
-  const social = await readArenaSocial(today);
-  const seasons = social.ok ? social.seasons : [];
-  const seasonId = currentSeasonId(seasons, today);
-  const socialReason = social.ok ? null : social.reason;
-  const crown = social.ok ? social.crown : null;
-
+export default function ArenaPage() {
   return (
-    <main className="arena" data-arena="pump">
-      <ArenaPulse />
-      <ArenaHeader now={now} />
-      <ArenaPurpose />
-      <div className="arena-grid">
-        <CoinsPanel cards={cards} now={now} unavailable={unavailable} />
-        <StandingsPanel standings={standings} now={now} unavailable={unavailable} ledger={ledger} />
-        <LedgerPanel
-          ledger={ledger}
-          now={now}
-          unavailable={unavailable}
-          reason={read.ok ? null : unavailableReason(read.reason)}
-          chains={chains}
-          sellersTotal={market?.rows.length ?? null}
-        />
-        <SettlementRail ledger={ledger} now={now}>
-          <ArenaSocial
-            seasons={seasons}
-            currentSeasonId={seasonId}
-            unavailable={!social.ok}
-            reason={socialReason}
-            crown={crown}
-            awards={ARENA_ACHIEVEMENT_AWARDS}
-            now={now}
-          />
-        </SettlementRail>
-      </div>
-      <ArenaFooter now={now} />
-    </main>
+    <>
+      <SellersColumn />
+      <CalloutsColumn />
+      <LeaderboardColumn />
+    </>
   );
 }
