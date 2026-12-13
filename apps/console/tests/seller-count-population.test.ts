@@ -73,7 +73,7 @@ function render(element: Parameters<typeof renderToStaticMarkup>[0]): string {
 const BOARD: BoardView = {
   now: Date.parse("2026-12-10T00:00:00Z"),
   window: { dayStart: 0, hourStart: 0, sprintStart: 0, nextSprint: 0 },
-  summary: { attributed24h: 0, unattributed24h: 0, sellersRanked: 0, settlements24h: 0 },
+  summary: { attributed24h: 0, unattributed24h: 0, sellersRanked: 0, settlements24h: 0, settledUsdMinor: 0n },
   rows: [],
   king: null,
   sprint: { count: 0, rows: [], resetsInMs: 0 },

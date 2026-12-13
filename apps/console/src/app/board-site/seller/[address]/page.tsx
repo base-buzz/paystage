@@ -8,9 +8,10 @@ import {
   BASESCAN_TX,
   STATUS,
   formatAgo,
-  formatUsd,
+  formatUsdMinor,
   formatUtc,
   priceBand,
+  quotedPriceMatches,
   sellersFromDirectory,
   shortAddress,
   type Settlement,
@@ -65,8 +66,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /** Why a settlement was or was not attributed, in the model's terms — the evidence, one row per transfer. */
 function evidenceFor(settlement: Settlement, seller: Seller | null): string {
   if (!seller) return "payee is not in our probe — counted, not attributed";
-  return seller.prices.some((price) => Math.abs(price - settlement.amountUsd) < 1e-9)
-    ? `amount matches a quoted price (${formatPrice(settlement.amountUsd)})`
+  return seller.prices.some((price) => quotedPriceMatches(price, settlement.amountMinor))
+    ? `amount matches a quoted price (${formatUsdMinor(settlement.amountMinor)})`
     : "amount matches no quoted price — counted, not attributed";
 }
 
@@ -83,10 +84,10 @@ export default async function SellerPage({ params }: PageProps) {
   const dayAgo = now - 86_400_000;
   const last24h = settlements.filter((settlement) => settlement.at >= dayAgo);
   const attributed = seller
-    ? settlements.filter((settlement) => seller.prices.some((price) => Math.abs(price - settlement.amountUsd) < 1e-9))
+    ? settlements.filter((settlement) => seller.prices.some((price) => quotedPriceMatches(price, settlement.amountMinor)))
     : [];
   const buyers = new Set(settlements.map((settlement) => settlement.payer).filter(Boolean));
-  const usd = settlements.reduce((total, settlement) => total + settlement.amountUsd, 0);
+  const usdMinor = settlements.reduce((total, settlement) => total + settlement.amountMinor, 0n);
   const routes = seller ? DIRECTORY.rows.filter((row) => row.host === seller.host) : [];
   const ranked = read.ok ? read.board.rows.find((row) => row.host === seller?.host) ?? null : null;
   const shown = settlements.slice(0, 100);
@@ -184,7 +185,7 @@ export default async function SellerPage({ params }: PageProps) {
                   "unavailable — the index could not be read, which is not the same as zero"
                 ) : (
                   <>
-                    {settlements.length} total · {last24h.length} in the last 24h · {formatUsd(usd)} · {buyers.size}{" "}
+                    {settlements.length} total · {last24h.length} in the last 24h · {formatUsdMinor(usdMinor)} · {buyers.size}{" "}
                     distinct payer wallets
                     {settlements[0]
                       ? ` · last ${formatUtc(settlements[0].at)} (${formatAgo(now, settlements[0].at)})`
@@ -249,7 +250,7 @@ export default async function SellerPage({ params }: PageProps) {
                         <br />
                         {formatUtc(settlement.at)} · {formatAgo(now, settlement.at)}
                       </td>
-                      <td className="bs-num">{formatUsd(settlement.amountUsd)}</td>
+                      <td className="bs-num">{formatUsdMinor(settlement.amountMinor)}</td>
                       <td>{settlement.payer ? shortAddress(settlement.payer) : "unreadable"}</td>
                       <td>{evidenceFor(settlement, seller)}</td>
                     </tr>

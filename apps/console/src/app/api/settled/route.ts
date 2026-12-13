@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { decimalToMinor, formatMinor } from "@/lib/accrual";
 import { selectRows, isSupabaseConfigured } from "@/lib/supabase";
 import {
   emptyProvenanceCounts,
@@ -23,7 +24,7 @@ import {
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type Row = { amount_usdc: number | string | null; ts: string; source: string };
+type Row = { amount_usdc: string | null; ts: string; source: string };
 
 export async function GET() {
   if (!isSupabaseConfigured()) {
@@ -32,14 +33,23 @@ export async function GET() {
 
   const rows = await selectRows<Row>(
     "events",
-    "select=amount_usdc,ts,source&decision=eq.settled&order=ts.desc&limit=500",
+    "select=amount_usdc::text,ts,source&decision=eq.settled&order=ts.desc&limit=500",
   );
 
   if (rows === null) {
     return NextResponse.json({ configured: true, error: "unreadable" }, { status: 503, headers: { "cache-control": "no-store" } });
   }
 
-  const total = rows.reduce((sum, r) => sum + Number(r.amount_usdc ?? 0), 0);
+  // The column is selected `::text` and summed as integer micro-USDC; a float never touches the total.
+  let totalMinor = 0n;
+  for (const row of rows) {
+    if (row.amount_usdc === null || row.amount_usdc === undefined) continue;
+    try {
+      totalMinor += decimalToMinor(row.amount_usdc) ?? 0n;
+    } catch {
+      // A shape this column should never hold is not an amount; it is already counted as unpriced below.
+    }
+  }
   const priced = rows.filter((r) => r.amount_usdc !== null && r.amount_usdc !== undefined).length;
   // Old rows still store `real`/`synthetic`/`test`; map both vocabularies before counting. // provenance-wording: stored-value
   const provenance = emptyProvenanceCounts();
@@ -53,7 +63,8 @@ export async function GET() {
     {
       configured: true,
       settled: rows.length,
-      totalUsdc: Number(total.toFixed(4)),
+      // Exact decimal string, not a float: 6 places because `amount_usdc` is `numeric(18,6)`.
+      totalUsdc: formatMinor(totalMinor),
       // Rows written before 2026-11-17 carry no amount (#131). Summing them as zero made "35 settled,
       // 0.002 USDC" look like a measured total when it was one priced row and 34 unknowns — so the
       // count of unpriced rows is part of the answer, not a footnote.

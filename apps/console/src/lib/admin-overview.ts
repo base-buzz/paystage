@@ -1,5 +1,6 @@
 import "server-only";
 
+import { decimalToMinor } from "@/lib/accrual";
 import { countRows, selectRowsStrict } from "@/lib/supabase";
 
 /**
@@ -142,9 +143,13 @@ function roundSix(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
 
-function amountOf(row: EventRow): number {
-  const value = typeof row.amount_usdc === "string" ? Number(row.amount_usdc) : row.amount_usdc;
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+/** The exact micro-USDC amount, or `0n` for a row the column cannot price. Never a float. */
+function amountMinorOf(row: EventRow): bigint {
+  try {
+    return decimalToMinor(row.amount_usdc) ?? 0n;
+  } catch {
+    return 0n;
+  }
 }
 
 function timestampOf(value: string | null | undefined): number | null {
@@ -170,6 +175,10 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
     usdcSettled: Array.from({ length: count }, () => 0),
     refusals: Array.from({ length: count }, () => 0),
   };
+  // The money series is summed in integer micro-USDC and converted to a display number once, at the end.
+  let totalMinor = 0n;
+  let previousMinor = 0n;
+  const seriesMinor = Array.from({ length: count }, () => 0n);
 
   for (const row of rows) {
     const at = timestampOf(row.ts);
@@ -179,7 +188,7 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
     if (!inCurrent && !inPrevious) continue;
 
     const decision = (row.decision ?? "").trim();
-    const money = amountOf(row);
+    const money = amountMinorOf(row);
     const bucket = inCurrent ? Math.min(count - 1, Math.max(0, Math.floor((at - bounds.start) / width))) : null;
 
     if (decision === "pay") {
@@ -191,10 +200,10 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
       }
     } else if (decision === "settled") {
       if (inCurrent) {
-        totals.usdcSettled += money;
-        series.usdcSettled[bucket as number] += money;
+        totalMinor += money;
+        seriesMinor[bucket as number] += money;
       } else {
-        previous.usdcSettled += money;
+        previousMinor += money;
       }
     } else if (decision === "do_not_pay") {
       if (inCurrent) {
@@ -206,9 +215,10 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
     }
   }
 
-  totals.usdcSettled = roundSix(totals.usdcSettled);
-  previous.usdcSettled = roundSix(previous.usdcSettled);
-  series.usdcSettled = series.usdcSettled.map(roundSix);
+  const microToUsd = (minor: bigint) => roundSix(Number(minor) / 1_000_000);
+  totals.usdcSettled = microToUsd(totalMinor);
+  previous.usdcSettled = microToUsd(previousMinor);
+  series.usdcSettled = seriesMinor.map(microToUsd);
   return { totals, previous, series };
 }
 

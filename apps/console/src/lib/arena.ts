@@ -224,19 +224,21 @@ export function deriveLedger(
   if (window.length === 0) {
     return { settlements: 0, grossUsd: 0, externalUsd: 0, selfFundedUsd: 0, unknownUsd: 0, tape: [] };
   }
-  let gross = 0;
-  const byLabel: Record<Provenance, number> = { external: 0, "self-funded": 0, unknown: 0 };
+  // Exact integer micro-USDC internally; the arena's wire shape is a number, so it converts once at the boundary.
+  const toUsd = (minor: bigint) => Number(minor) / 1_000_000;
+  let grossMinor = 0n;
+  const byLabel: Record<Provenance, bigint> = { external: 0n, "self-funded": 0n, unknown: 0n };
   const tape: LedgerLine[] = [];
   for (const s of window) {
     const label = labelSettlement(s, controlled);
-    gross += s.amountUsd;
-    byLabel[label] += s.amountUsd;
+    grossMinor += s.amountMinor;
+    byLabel[label] += s.amountMinor;
     if (tape.length < 8) {
       tape.push({
         at: s.at,
         host: hosts.get(s.payee.toLowerCase()) ?? null,
         payee: s.payee,
-        amountUsd: s.amountUsd,
+        amountUsd: toUsd(s.amountMinor),
         provenance: label,
         tx: s.tx,
       });
@@ -244,10 +246,10 @@ export function deriveLedger(
   }
   return {
     settlements: window.length,
-    grossUsd: gross,
-    externalUsd: byLabel.external,
-    selfFundedUsd: byLabel["self-funded"],
-    unknownUsd: byLabel.unknown,
+    grossUsd: toUsd(grossMinor),
+    externalUsd: toUsd(byLabel.external),
+    selfFundedUsd: toUsd(byLabel["self-funded"]),
+    unknownUsd: toUsd(byLabel.unknown),
     tape,
   };
 }

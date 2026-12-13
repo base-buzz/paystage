@@ -15,7 +15,7 @@ import {
   shouldReplay,
   type ReplaySelection,
 } from "@/lib/board-arena";
-import { BASESCAN_TX, formatUsd, shortAddress } from "@/lib/board-model";
+import { BASESCAN_TX, formatUsdMinor, shortAddress } from "@/lib/board-model";
 
 import { BoardLivePipeline } from "./BoardLivePipeline";
 
@@ -223,7 +223,7 @@ function ReplayPanel({ selection }: { selection: ReplaySelection }) {
         {selection.events.map((event) => (
           <li key={`${event.tx}:${event.at}`} className="board-pipeline-card board-replay-card">
             <span className="board-replay-label">{label}</span>
-            <span className="board-pipeline-amount">{formatUsd(event.amountUsd)}</span>
+            <span className="board-pipeline-amount">{formatUsdMinor(event.amountMinor)}</span>
             <span className="board-pipeline-seller">
               to {shortAddress(event.payee)}
               {event.payer ? <span className="board-pipeline-buyer"> from {shortAddress(event.payer)}</span> : null}

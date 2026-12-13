@@ -24,6 +24,7 @@ import {
   type DirectorySnapshot,
 } from "@/lib/directory";
 import { withSettlementCost } from "@/lib/settlement-cost";
+import { decimalToMinor, formatMinor } from "@/lib/accrual";
 import { summariseOperators } from "./market-operators";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
@@ -87,7 +88,11 @@ export interface Settlement {
   at: number;
   payee: string;
   payer: string | null;
-  amountUsd: number;
+  /**
+   * The amount in integer micro-USDC, parsed from the exact decimal string with `decimalToMinor`.
+   * Every board total is a `bigint` sum of this value; `Number` never touches it.
+   */
+  amountMinor: bigint;
   provenance: ProvenanceLabel;
 }
 
@@ -120,7 +125,8 @@ export interface BoardRow {
   priceBand: string;
   settlements: number;
   buyers: number;
-  usd: number;
+  /** Attributed value in integer micro-USDC. Rendered with `formatUsdMinor`, never through a float. */
+  usdMinor: bigint;
   lastAt: number;
   /** The hash of the row's most recent settlement. The row links to it; a row that cannot is not on the board. */
   lastTx: string;
@@ -141,16 +147,16 @@ export interface KingView {
   status: typeof STATUS.verified | typeof STATUS.unverified;
   settlementsInHour: number;
   buyersInHour: number;
-  usdInHour: number;
+  usdInHourMinor: bigint;
   /** The settlement time at which the current leader last took the lead; the reign clock counts from here. */
   reignStart: number;
   reignMs: number;
   runnerUp: {
     host: string;
     settlementsInHour: number;
-    usdInHour: number;
+    usdInHourMinor: bigint;
     gapSettlements: number;
-    gapUsd: number;
+    gapUsdMinor: bigint;
     /** How full the dethrone bar is: the runner-up's hourly count as a share of the leader's. */
     share: number;
   } | null;
@@ -161,7 +167,7 @@ export interface SprintRow {
   host: string;
   settlements: number;
   buyers: number;
-  usd: number;
+  usdMinor: bigint;
 }
 
 /* ---------- Season 1 (#633): a 7-day race whose prize is the featured slot, not cash ---------- */
@@ -194,7 +200,7 @@ export interface SeasonStanding {
   rank: number;
   host: string;
   settlements: number;
-  usd: number;
+  usdMinor: bigint;
   lastTx: string;
 }
 
@@ -231,7 +237,7 @@ export interface TickerLine {
   at: number;
   payer: string | null;
   payee: string;
-  amountUsd: number;
+  amountMinor: bigint;
   provenance: ProvenanceLabel;
   /** The seller this settlement was attributed to, or null when no probed listing matched the payee. */
   seller: string | null;
@@ -242,7 +248,7 @@ export interface TickerLine {
 export interface UnmatchedPayee {
   payee: string;
   settlements: number;
-  usd: number;
+  usdMinor: bigint;
   lastAt: number;
 }
 
@@ -270,6 +276,11 @@ export interface BoardView {
     sellersRanked: number;
     /** Settlements in the 24h window that carry a tx hash and a payee (attributed + unattributed). */
     settlements24h: number;
+    /**
+     * Every settlement in the 24h window, in integer micro-USDC. This is the board's own total, and it
+     * is summed with `BigInt` so it can be compared to the statement/accrual/rollup without rounding.
+     */
+    settledUsdMinor: bigint;
   };
   rows: BoardRow[];
   king: KingView | null;
@@ -362,15 +373,28 @@ export function normalizeSettlements(rows: SettlementRow[]): { settlements: Sett
     const tx = (row.tx_hash ?? "").trim();
     const payee = (row.pay_to ?? "").trim().toLowerCase();
     const at = Date.parse(row.ts ?? "");
-    const amount = Number(row.amount_usdc);
-    if (!TX_HASH.test(tx) || !EVM_ADDRESS.test(payee) || !Number.isFinite(at) || !Number.isFinite(amount) || amount <= 0) {
+    let amountMinor: bigint | null = null;
+    try {
+      amountMinor = decimalToMinor(row.amount_usdc);
+    } catch {
+      // A shape the column should never hold is a dropped row, exactly as a non-numeric amount was before.
+      amountMinor = null;
+    }
+    if (!TX_HASH.test(tx) || !EVM_ADDRESS.test(payee) || !Number.isFinite(at) || amountMinor === null || amountMinor <= 0n) {
       dropped += 1;
       continue;
     }
     const key = tx.toLowerCase();
     const existing = seen.get(key);
     if (existing && existing.at >= at) continue;
-    seen.set(key, { tx, at, payee, payer: row.payer ? row.payer.toLowerCase() : null, amountUsd: amount, provenance: normalizeSource(row.source) });
+    seen.set(key, {
+      tx,
+      at,
+      payee,
+      payer: row.payer ? row.payer.toLowerCase() : null,
+      amountMinor,
+      provenance: normalizeSource(row.source),
+    });
   }
   const settlements = [...seen.values()].sort((a, b) => b.at - a.at);
   return { settlements, dropped };
@@ -387,10 +411,10 @@ function groupBySettlements(
   since: number,
   until: number,
   now: number,
-): Array<{ seller: Seller; settlements: number; usd: number; lastAt: number; lastTx: string; buyers: number; hourly: number }> {
+): Array<{ seller: Seller; settlements: number; usdMinor: bigint; lastAt: number; lastTx: string; buyers: number; hourly: number }> {
   const groups = new Map<
     string,
-    { seller: Seller; settlements: number; usd: number; lastAt: number; lastTx: string; buyers: Set<string>; hourly: number }
+    { seller: Seller; settlements: number; usdMinor: bigint; lastAt: number; lastTx: string; buyers: Set<string>; hourly: number }
   >();
   for (const settlement of settlements) {
     if (settlement.at < since || settlement.at > until) continue;
@@ -399,14 +423,14 @@ function groupBySettlements(
     const group = groups.get(seller.host) ?? {
       seller,
       settlements: 0,
-      usd: 0,
+      usdMinor: 0n,
       lastAt: 0,
       lastTx: settlement.tx,
       buyers: new Set<string>(),
       hourly: 0,
     };
     group.settlements += 1;
-    group.usd += settlement.amountUsd;
+    group.usdMinor += settlement.amountMinor;
     if (settlement.at > group.lastAt) {
       group.lastAt = settlement.at;
       group.lastTx = settlement.tx;
@@ -418,7 +442,7 @@ function groupBySettlements(
   return [...groups.values()].map((group) => ({
     seller: group.seller,
     settlements: group.settlements,
-    usd: group.usd,
+    usdMinor: group.usdMinor,
     lastAt: group.lastAt,
     lastTx: group.lastTx,
     buyers: group.buyers.size,
@@ -447,11 +471,11 @@ function leaderAt(
   windowSettlements: Settlement[],
   match: (settlement: Settlement) => Seller | null,
   at: number,
-): { host: string; count: number; usd: number } | null {
+): { host: string; count: number; usdMinor: bigint } | null {
   const counts = groupBySettlements(windowSettlements, match, at - HOUR_MS, at, at);
   if (counts.length === 0) return null;
-  counts.sort((a, b) => b.settlements - a.settlements || b.usd - a.usd || a.seller.host.localeCompare(b.seller.host));
-  return { host: counts[0].seller.host, count: counts[0].settlements, usd: counts[0].usd };
+  counts.sort((a, b) => b.settlements - a.settlements || compareMinorDesc(a.usdMinor, b.usdMinor) || a.seller.host.localeCompare(b.seller.host));
+  return { host: counts[0].seller.host, count: counts[0].settlements, usdMinor: counts[0].usdMinor };
 }
 
 /**
@@ -495,7 +519,7 @@ export function deriveSeason(config: SeasonConfig, rows: readonly BoardRow[], no
     rank: row.rank,
     host: row.host,
     settlements: row.settlements,
-    usd: row.usd,
+    usdMinor: row.usdMinor,
     lastTx: row.lastTx,
   }));
   const leader = topTen[0] ?? null;
@@ -558,7 +582,7 @@ export function deriveBoard(
   const match = (settlement: Settlement): Seller | null => {
     const seller = byPayee.get(settlement.payee);
     if (!seller) return null;
-    return seller.prices.some((price) => Math.abs(price - settlement.amountUsd) < 1e-9) ? seller : null;
+    return seller.prices.some((price) => quotedPriceMatches(price, settlement.amountMinor)) ? seller : null;
   };
 
   const daySettlements = byTime.filter((settlement) => settlement.at >= dayStart && settlement.at <= now);
@@ -566,7 +590,13 @@ export function deriveBoard(
   const sprintSettlements = byTime.filter((settlement) => settlement.at >= sprintStart && settlement.at <= now);
 
   const dayGroups = groupBySettlements(daySettlements, match, dayStart, now, now);
-  dayGroups.sort((a, b) => b.settlements - a.settlements || b.usd - a.usd || b.lastAt - a.lastAt || a.seller.host.localeCompare(b.seller.host));
+  dayGroups.sort(
+    (a, b) =>
+      b.settlements - a.settlements ||
+      compareMinorDesc(a.usdMinor, b.usdMinor) ||
+      b.lastAt - a.lastAt ||
+      a.seller.host.localeCompare(b.seller.host),
+  );
 
   const rows: BoardRow[] = dayGroups.map((group, index) => ({
     rank: index + 1,
@@ -576,7 +606,7 @@ export function deriveBoard(
     priceBand: priceBand(group.seller),
     settlements: group.settlements,
     buyers: group.buyers,
-    usd: group.usd,
+    usdMinor: group.usdMinor,
     lastAt: group.lastAt,
     lastTx: group.lastTx,
     status: group.seller.probeStatus,
@@ -613,16 +643,19 @@ export function deriveBoard(
       status: seller?.probeStatus ?? STATUS.verified,
       settlementsInHour: leaderStats?.settlements ?? currentLeader.count,
       buyersInHour: leaderStats?.buyers ?? 0,
-      usdInHour: leaderStats?.usd ?? currentLeader.usd,
+      usdInHourMinor: leaderStats?.usdMinor ?? currentLeader.usdMinor,
       reignStart,
       reignMs: Math.max(0, now - reignStart),
       runnerUp: runnerGroup
         ? {
             host: runnerGroup.seller.host,
             settlementsInHour: runnerGroup.settlements,
-            usdInHour: runnerGroup.usd,
+            usdInHourMinor: runnerGroup.usdMinor,
             gapSettlements: Math.max(0, (leaderStats?.settlements ?? 0) - runnerGroup.settlements),
-            gapUsd: Math.max(0, (leaderStats?.usd ?? 0) - runnerGroup.usd),
+            gapUsdMinor:
+              (leaderStats?.usdMinor ?? 0n) > runnerGroup.usdMinor
+                ? (leaderStats?.usdMinor ?? 0n) - runnerGroup.usdMinor
+                : 0n,
             share:
               (leaderStats?.settlements ?? 0) > 0
                 ? Math.min(1, runnerGroup.settlements / (leaderStats?.settlements ?? 1))
@@ -633,13 +666,15 @@ export function deriveBoard(
   }
 
   const sprintGroups = groupBySettlements(sprintSettlements, match, sprintStart, now, now);
-  sprintGroups.sort((a, b) => b.settlements - a.settlements || b.usd - a.usd || a.seller.host.localeCompare(b.seller.host));
+  sprintGroups.sort(
+    (a, b) => b.settlements - a.settlements || compareMinorDesc(a.usdMinor, b.usdMinor) || a.seller.host.localeCompare(b.seller.host),
+  );
   const sprintRows: SprintRow[] = sprintGroups.map((group, index) => ({
     rank: index + 1,
     host: group.seller.host,
     settlements: group.settlements,
     buyers: group.buyers,
-    usd: group.usd,
+    usdMinor: group.usdMinor,
   }));
 
   // First Blood: for each payee we have ever recorded, the earliest settlement. The banner belongs on that line.
@@ -656,7 +691,7 @@ export function deriveBoard(
       at: settlement.at,
       payer: settlement.payer,
       payee: settlement.payee,
-      amountUsd: settlement.amountUsd,
+      amountMinor: settlement.amountMinor,
       provenance: settlement.provenance,
       seller: seller?.host ?? null,
       firstBlood: !truncated && firstSeen.get(settlement.payee) === settlement.at,
@@ -687,11 +722,11 @@ export function deriveBoard(
     const entry = unmatchedGroups.get(settlement.payee) ?? {
       payee: settlement.payee,
       settlements: 0,
-      usd: 0,
+      usdMinor: 0n,
       lastAt: settlement.at,
     };
     entry.settlements += 1;
-    entry.usd += settlement.amountUsd;
+    entry.usdMinor += settlement.amountMinor;
     entry.lastAt = Math.max(entry.lastAt, settlement.at);
     unmatchedGroups.set(settlement.payee, entry);
   }
@@ -710,6 +745,7 @@ export function deriveBoard(
       unattributed24h: daySettlements.length - attributed24h,
       sellersRanked: rows.length,
       settlements24h: daySettlements.length,
+      settledUsdMinor: daySettlements.reduce((total, settlement) => total + settlement.amountMinor, 0n),
     },
     rows,
     king,
@@ -1088,6 +1124,37 @@ export function formatLongCountdown(ms: number): string {
 /** `$0.1620` — four decimals, because settlement amounts on x402 live at the sub-cent end. */
 export function formatUsd(value: number): string {
   return `$${value.toFixed(4)}`;
+}
+
+/**
+ * `$0.002000` — the exact decimal string of an integer micro-USDC amount, with no float anywhere.
+ *
+ * Board totals are `bigint` sums of `Settlement.amountMinor`; this formatter is the only way one
+ * reaches the page. Six decimals are kept because the column is `numeric(18,6)` and hiding the
+ * last two would be a display choice made on top of an exact value.
+ */
+export function formatUsdMinor(minor: bigint): string {
+  return `$${formatMinor(minor)}`;
+}
+
+/** Descending `bigint` comparator for `.sort`, which requires a number back. */
+function compareMinorDesc(a: bigint, b: bigint): number {
+  return a === b ? 0 : a > b ? -1 : 1;
+}
+
+/**
+ * Does a quoted price (a float in the committed probe snapshot) equal this exact amount?
+ *
+ * The price is turned into an exact minor-unit integer before comparing; the settlement amount is
+ * never turned into a float. A price that is not a plain six-place decimal matches nothing.
+ */
+export function quotedPriceMatches(price: number, amountMinor: bigint): boolean {
+  if (!Number.isFinite(price) || price < 0) return false;
+  try {
+    return decimalToMinor(String(price)) === amountMinor;
+  } catch {
+    return false;
+  }
 }
 
 /** `0xc64a…43bc`. */

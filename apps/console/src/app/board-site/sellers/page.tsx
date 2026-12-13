@@ -6,7 +6,7 @@ import {
   BASESCAN_TX,
   PROBE_SNAPSHOT_DATE,
   STATUS,
-  formatUsd,
+  formatUsdMinor,
   probePopulationLabel,
   sellersFromDirectory,
   priceBand,
@@ -110,7 +110,7 @@ export default async function SellersPage() {
                   {row ? (
                     <>
                       <span className="bs-seller-num">
-                        {row.settlements} settlement{row.settlements === 1 ? "" : "s"} · {formatUsd(row.usd)} ·{" "}
+                        {row.settlements} settlement{row.settlements === 1 ? "" : "s"} · {formatUsdMinor(row.usdMinor)} ·{" "}
                         {row.buyers} wallet{row.buyers === 1 ? "" : "s"}
                       </span>
                       <span className="bs-seller-links">

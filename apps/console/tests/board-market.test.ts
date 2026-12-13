@@ -52,7 +52,7 @@ function settlement(minutesAgo: number, payee: string, seed: string): Settlement
     at: NOW - minutesAgo * 60_000,
     payee,
     payer: null,
-    amountUsd: 0.001,
+    amountMinor: 1_000n,
     provenance: "unknown-agent",
   };
 }

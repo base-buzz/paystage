@@ -59,7 +59,7 @@ function settlement(over: Partial<Settlement> = {}): Settlement {
     at: NOW - HOUR,
     payee: SELLER_PAYEE,
     payer: null,
-    amountUsd: 1.5,
+    amountMinor: 1_500_000n,
     provenance: "unknown-agent",
     ...over,
   };
@@ -89,7 +89,7 @@ describe("the provenance split", () => {
   });
 
   it("keeps an unrecorded payer unknown instead of guessing a side", () => {
-    const ledger = deriveLedger([settlement({ payer: null, amountUsd: 2 })], market(), NOW);
+    const ledger = deriveLedger([settlement({ payer: null, amountMinor: 2_000_000n })], market(), NOW);
     expect(ledger.unknownUsd).toBe(2);
     expect(ledger.externalUsd).toBe(0);
     expect(ledger.selfFundedUsd).toBe(0);

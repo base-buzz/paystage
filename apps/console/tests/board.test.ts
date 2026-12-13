@@ -59,7 +59,7 @@ function settlement(minutesAgo: number, payee: string, amount: number, seed: str
     at: NOW - minutesAgo * MIN,
     payee,
     payer: "0x9999999999999999999999999999999999999999",
-    amountUsd: amount,
+    amountMinor: BigInt(Math.round(amount * 1_000_000)),
     provenance: source === "synthetic" ? ("dev-loadgen" as const) : source === "test" ? ("our-probe" as const) : ("unknown-agent" as const),
   };
 }
@@ -194,7 +194,7 @@ describe("King of the Hill", () => {
   it("states the dethrone gap in settlements and dollars", () => {
     expect(board.king?.runnerUp?.host).toBe("alpha.test");
     expect(board.king?.runnerUp?.gapSettlements).toBe(1); // needs 2 more to pass 3
-    expect(board.king?.runnerUp?.gapUsd).toBeCloseTo(0.028, 6);
+    expect(board.king?.runnerUp?.gapUsdMinor).toBe(28_000n);
     expect(board.king?.runnerUp?.share).toBeCloseTo(2 / 3, 6);
   });
 

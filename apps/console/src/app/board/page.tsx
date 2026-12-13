@@ -24,7 +24,7 @@ import {
   formatAgo,
   formatCountdown,
   formatDuration,
-  formatUsd,
+  formatUsdMinor,
   formatUtc,
   shortAddress,
   type BoardRow,
@@ -131,7 +131,7 @@ function KingCard({ board }: { board: BoardView }) {
         <StatusBadge status={king.status} verifiedOn={null} />
         <span>{king.priceBand}</span>
         <span>
-          {king.settlementsInHour} {king.settlementsInHour === 1 ? "settlement" : "settlements"} · {formatUsd(king.usdInHour)} ·{" "}
+          {king.settlementsInHour} {king.settlementsInHour === 1 ? "settlement" : "settlements"} · {formatUsdMinor(king.usdInHourMinor)} ·{" "}
           {king.buyersInHour} {king.buyersInHour === 1 ? "wallet" : "wallets"}
         </span>
       </p>
@@ -155,7 +155,7 @@ function KingCard({ board }: { board: BoardView }) {
         {runnerUp
           ? `#2 ${runnerUp.host} needs ${runnerUp.gapSettlements + 1} more ${
               runnerUp.gapSettlements + 1 === 1 ? "settlement" : "settlements"
-            } and ${formatUsd(runnerUp.gapUsd)} to pass.`
+            } and ${formatUsdMinor(runnerUp.gapUsdMinor)} to pass.`
           : "No other seller settled in the last hour, so the throne is uncontested."}
       </p>
     </section>
@@ -185,7 +185,7 @@ function SprintCard({ board }: { board: BoardView }) {
               <span className="board-sprint-rank">{row.rank}</span>
               <span className="board-sprint-seller">{row.host}</span>
               <span className="board-sprint-num">
-                {row.settlements} · {formatUsd(row.usd)} · {row.buyers} {row.buyers === 1 ? "wallet" : "wallets"}
+                {row.settlements} · {formatUsdMinor(row.usdMinor)} · {row.buyers} {row.buyers === 1 ? "wallet" : "wallets"}
               </span>
             </li>
           ))}
@@ -316,7 +316,7 @@ function TickerItem({ line, now }: { line: TickerLine; now: number }) {
       </span>
       <span className="board-ticker-payer">{line.payer ? shortAddress(line.payer) : "unreadable payer"}</span>
       <span className="board-ticker-verb">paid</span>
-      <span className="board-ticker-amount">{formatUsd(line.amountUsd)}</span>
+      <span className="board-ticker-amount">{formatUsdMinor(line.amountMinor)}</span>
       <span className="board-ticker-verb">to</span>
       <span className="board-ticker-payee">
         {line.seller ? (

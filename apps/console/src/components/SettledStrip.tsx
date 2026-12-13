@@ -16,7 +16,8 @@ import { useEffect, useState } from "react";
 type Totals = {
   configured?: boolean;
   settled?: number;
-  totalUsdc?: number;
+  /** Exact decimal string from integer micro-USDC — the API never sends a float. */
+  totalUsdc?: string;
   provenance?: Record<string, number>;
   external?: number;
   ours?: number;
@@ -64,7 +65,7 @@ export function SettledStrip() {
         settled on this endpoint <strong>{data.settled}</strong>
       </span>
       <span className="lp-settled-item">
-        <strong>{(data.totalUsdc ?? 0).toFixed(3)}</strong> USDC
+        <strong>{data.totalUsdc ?? "0.000000"}</strong> USDC
       </span>
       <span className="lp-settled-item">
         not labelled ours <strong>{external}</strong>

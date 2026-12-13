@@ -213,7 +213,7 @@ describe("GET /lab/refusals/export", () => {
 
     const query = String(selectRowsStrict.mock.calls[0]?.[1]);
     expect(query).toContain(
-      "select=id,ts,decision,reason_codes,payer,amount_usdc,pay_to,tx_hash,source,tool",
+      "select=id,ts,decision,reason_codes,payer,amount_usdc::text,pay_to,tx_hash,source,tool",
     );
     expect(query).toContain("order=ts.asc,id.asc");
     expect(query).not.toContain("decision=eq");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { decimalToMinor, formatMinor } from "@/lib/accrual";
 
 /**
  * Per-seller attribution, computed **in the browser from the same CSV the index publishes** (#653).
@@ -12,6 +13,7 @@ import { useEffect, useState } from "react";
 interface Row {
   tx_hash: string;
   settled_at: string;
+  /** The exact decimal string from the CSV, never converted to a number. */
   amount_usdc: string;
   pay_to: string;
 }
@@ -52,12 +54,17 @@ export function AttributionTable() {
   }
   if (!rows) return <p className="mt-4 text-sm text-ink/50">Reading the transfer list…</p>;
 
-  const bySeller = new Map<string, { count: number; usdc: number; last: string }>();
+  const bySeller = new Map<string, { count: number; usdcMinor: bigint; last: string }>();
   for (const row of rows) {
     const key = row.pay_to.toLowerCase();
-    const entry = bySeller.get(key) ?? { count: 0, usdc: 0, last: row.settled_at };
+    const entry = bySeller.get(key) ?? { count: 0, usdcMinor: 0n, last: row.settled_at };
     entry.count += 1;
-    entry.usdc += Number(row.amount_usdc) || 0;
+    // Integer micro-USDC from the exact decimal string; `formatMinor` is the only formatter.
+    try {
+      entry.usdcMinor += decimalToMinor(row.amount_usdc) ?? 0n;
+    } catch {
+      // A malformed cell contributes nothing, as the previous `Number(...) || 0` did.
+    }
     if (row.settled_at > entry.last) entry.last = row.settled_at;
     bySeller.set(key, entry);
   }
@@ -90,7 +97,7 @@ export function AttributionTable() {
                 </a>
               </td>
               <td className="py-2 pr-4 tabular-nums">{entry.count}</td>
-              <td className="py-2 pr-4 tabular-nums">{entry.usdc.toFixed(6)}</td>
+              <td className="py-2 pr-4 tabular-nums">{formatMinor(entry.usdcMinor)}</td>
               <td className="py-2 tabular-nums opacity-70">{entry.last.replace("T", " ").slice(0, 16)} UTC</td>
             </tr>
           ))}

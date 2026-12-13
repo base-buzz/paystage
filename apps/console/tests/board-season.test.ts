@@ -41,7 +41,7 @@ function row(rank: number, host: string): BoardRow {
     priceBand: "$0.01",
     settlements: 20 - rank,
     buyers: 2,
-    usd: (20 - rank) * 0.01,
+    usdMinor: BigInt((20 - rank) * 10_000),
     lastAt: START,
     lastTx: `0x${String(rank).padStart(64, "0")}`,
     status: "verified",
@@ -135,7 +135,7 @@ describe("the top ten is the board's ranking, not a second one", () => {
       at: START + DAY - index * 60_000,
       payee: payee(index),
       payer: null,
-      amountUsd: 0.01,
+      amountMinor: 10_000n,
       provenance: "unknown-agent",
     }));
     const board = deriveBoard(settlements, sellers, START + DAY, false, CONFIG);
@@ -145,7 +145,7 @@ describe("the top ten is the board's ranking, not a second one", () => {
         rank: entry.rank,
         host: entry.host,
         settlements: entry.settlements,
-        usd: entry.usd,
+        usdMinor: entry.usdMinor,
         lastTx: entry.lastTx,
       })),
     );
