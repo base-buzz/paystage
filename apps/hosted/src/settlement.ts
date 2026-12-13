@@ -17,6 +17,9 @@
  */
 
 import type { MiddlewareHandler } from "hono";
+import { issueLifecycle, type LifecycleEvent, type ReceiptLike } from "@paystage/receipt-verify";
+import { BUNDLE_STORE_VAR, type BundleStore } from "./bundle-store.js";
+import { RECEIPT_KEY_ID } from "./receipt.js";
 import {
   provenanceFromHeaders,
   provenanceKeyFrom,
@@ -261,6 +264,93 @@ export function settlementEvent(input: {
   };
 }
 
+/**
+ * The atomic amount the facilitator says settled, or null when it did not say.
+ *
+ * #1026: under `upto` this is the only number that says what was charged; the receipt's amount is
+ * the signed maximum. A missing amount is null — never the receipt's ceiling.
+ */
+export function settledAtomic(receipt: SettlementReceipt): string | null {
+  const raw = receipt.amount;
+  const text = typeof raw === "string" ? raw.trim() : typeof raw === "number" ? String(raw) : null;
+  if (text === null || !/^\d+$/.test(text)) return null;
+  if (BigInt(text) <= 0n) return null;
+  return text;
+}
+
+/** The settlement transaction hash, or null when the facilitator named none. */
+export function settlementTxHash(receipt: SettlementReceipt): string | null {
+  if (typeof receipt.transaction === "string" && receipt.transaction.trim() !== "") {
+    return receipt.transaction.trim();
+  }
+  if (typeof receipt.txHash === "string" && receipt.txHash.trim() !== "") return receipt.txHash.trim();
+  return null;
+}
+
+export interface CapturedStatementInput {
+  /** The receipt the evaluation issued, exactly as served. */
+  receipt: ReceiptLike;
+  /** The decoded `PAYMENT-RESPONSE` that follows settlement. */
+  settlement: SettlementReceipt;
+  signingKeyPkcs8B64?: string;
+  /** The same key id the receipt carries, so `verifyChain` can select the published key. */
+  kid?: string;
+  at?: string | Date;
+  now?: Date;
+  /** Test seam, as `issueLifecycle` accepts. */
+  privateKey?: CryptoKey;
+}
+
+/**
+ * Sign the `captured` lifecycle statement for a settled payment (#1026).
+ *
+ * The statement names the receipt digest (inside `issueLifecycle`), the **settled** atomic amount
+ * and the transaction hash. It returns null rather than inventing any of those: a statement that
+ * guessed a tx or fell back to the receipt's ceiling would be worse than no statement.
+ */
+export async function buildCapturedStatement(
+  input: CapturedStatementInput,
+): Promise<LifecycleEvent | null> {
+  if (input.signingKeyPkcs8B64 === undefined && input.privateKey === undefined) return null;
+  if (input.settlement.success === false) return null;
+  const amount = settledAtomic(input.settlement);
+  const tx = settlementTxHash(input.settlement);
+  if (amount === null || tx === null) return null;
+  try {
+    return await issueLifecycle(
+      input.receipt,
+      {
+        state: "captured",
+        amount,
+        tx,
+        ...(input.at === undefined ? {} : { at: input.at }),
+      },
+      {
+        ...(input.signingKeyPkcs8B64 === undefined ? {} : { signingKeyPkcs8B64: input.signingKeyPkcs8B64 }),
+        ...(input.privateKey === undefined ? {} : { privateKey: input.privateKey }),
+        ...(input.kid === undefined ? {} : { kid: input.kid }),
+        ...(input.now === undefined ? {} : { now: input.now }),
+      },
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** Names used by callers that think of this as "sign" or "issue" rather than "build". */
+export const issueCapturedStatement = buildCapturedStatement;
+export const signCapturedStatement = buildCapturedStatement;
+
+/** The response body of an evaluation: the fields settlement capture reads back. */
+interface EvaluationResponseBody {
+  receipt?: unknown;
+  bundle_id?: unknown;
+}
+
+function isReceipt(value: unknown): value is ReceiptLike {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 export function settlementCaptureMiddleware(): MiddlewareHandler {
   return async (c, next) => {
     await next();
@@ -303,6 +393,47 @@ export function settlementCaptureMiddleware(): MiddlewareHandler {
     } catch (error) {
       // Telemetry must never fail a payment that already succeeded.
       console.log(JSON.stringify({ level: "warn", msg: "settlement_capture_failed", detail: String(error) }));
+    }
+
+    /**
+     * #1026: sign the settled half and attach it to the stored bundle, so `/runs/:id?format=receipt`
+     * serves receipt + captured statement. The receipt is read back from the response the handler
+     * just produced — it is the same signed object the caller got — and the statement names its
+     * digest, the settled atomic amount and the tx hash.
+     *
+     * Everything here is best-effort after the payment already succeeded: a missing key, a response
+     * with no receipt, or a storage failure leaves the receipt exactly as it was. The failure that
+     * matters is inventing a settled amount, and that is refused by returning nothing.
+     */
+    try {
+      const env = c.env as
+        | { RECEIPT_SIGNING_KEY_PKCS8?: string; RECEIPT_SIGNING_KEY_ID?: string }
+        | undefined;
+      if (env?.RECEIPT_SIGNING_KEY_PKCS8 === undefined) return;
+      const body = (await c.res.clone().json()) as EvaluationResponseBody;
+      if (!isReceipt(body.receipt)) return;
+      const captured = await buildCapturedStatement({
+        receipt: body.receipt,
+        settlement: receipt,
+        signingKeyPkcs8B64: env.RECEIPT_SIGNING_KEY_PKCS8,
+        kid: env.RECEIPT_SIGNING_KEY_ID ?? RECEIPT_KEY_ID,
+      });
+      if (captured === null) return;
+      const bundleId = typeof body.bundle_id === "string" ? body.bundle_id : null;
+      if (bundleId === null) return;
+      const store = (c as unknown as { get(key: string): BundleStore | undefined }).get(BUNDLE_STORE_VAR);
+      if (store === undefined) return;
+      const row = await store.get(bundleId);
+      if (row === null) return;
+      await store.put({ ...row, lifecycle: JSON.stringify([captured]) });
+    } catch (error) {
+      console.log(
+        JSON.stringify({
+          level: "warn",
+          msg: "settlement_lifecycle_capture_failed",
+          detail: error instanceof Error ? error.message : String(error),
+        }),
+      );
     }
   };
 }

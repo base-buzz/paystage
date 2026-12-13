@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
 import { PROBLEMS } from "../problem.js";
-import { buildReceipt } from "../receipt.js";
+import { amountKindForScheme, buildReceipt } from "../receipt.js";
 import {
   buildEvidenceBundle,
   evaluateWithChallengeIdempotency,
@@ -417,6 +417,8 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
         : typeof chosenExtra.depositAmount === "string"
           ? chosenExtra.depositAmount
           : undefined;
+    // #1026: label the amount so "authorised up to X" (upto) cannot be read as "charged X" (exact).
+    const amountKind = amountKindForScheme(chosen?.scheme);
     const receipt = await buildReceipt({
       decision,
       request: normalized,
@@ -428,6 +430,7 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
               network: chosen.network ?? "",
               asset: chosen.asset ?? "",
               amount: chosen.amount ?? chosen.maxAmountRequired ?? "",
+              ...(amountKind === undefined ? {} : { amount_kind: amountKind }),
               payee: chosen.payTo ?? "",
               ...(chosen.scheme === "batch-settlement"
                 ? {
@@ -440,6 +443,8 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
           }
         : {}),
       signingKeyPkcs8B64: (c.env as { RECEIPT_SIGNING_KEY_PKCS8?: string } | undefined)?.RECEIPT_SIGNING_KEY_PKCS8,
+      // Keep the lifecycle statements on the same key id as the receipt they name.
+      keyId: (c.env as { RECEIPT_SIGNING_KEY_ID?: string } | undefined)?.RECEIPT_SIGNING_KEY_ID,
       // Which build produced this verdict. Unset means the receipt says "unknown" rather
       // than advertising a placeholder version as provenance.
       serviceVersion: (c.env as { PAYSTAGE_SERVICE_VERSION?: string } | undefined)?.PAYSTAGE_SERVICE_VERSION,
