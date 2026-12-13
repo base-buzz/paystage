@@ -28,6 +28,10 @@ const LABEL_ATTRIBUTE = (id) => {
   return new RegExp(`(?:data-network-coverage|CoverageLabel\\s+id)=["']${escaped}["']`);
 };
 
+/** A figure id on a number: `data-figure="<id>"`, or the R309 shape `figureId="<id>"`. */
+const FIGURE_ATTRIBUTE = /(?:data-figure|figureId)=["']([^"']+)["']/g;
+const figureIdsIn = (text) => [...text.matchAll(FIGURE_ATTRIBUTE)].map((match) => match[1]);
+
 /**
  * @param {object} files
  * @param {string} files.observatoryJson  committed observatory snapshot
@@ -80,6 +84,41 @@ export function auditNetworkCoverage(files) {
     for (const id of ids) {
       if (!LABEL_ATTRIBUTE(id).test(surfaces[surface])) {
         fail(`${surface}: figure "${id}" has no data-network-coverage label`);
+      }
+    }
+  }
+
+  // 3b. The figures register (#1101): every coverage figure has a data-figure placement, and
+  // every data-figure on the market surfaces resolves to a register entry. intel402 is a separate
+  // static app with no page data file, so it is outside the register's scanned surfaces.
+  let register;
+  try {
+    register = JSON.parse(files.figureRegister);
+  } catch {
+    fail("the figures register is missing or not valid JSON — run `node scripts/gen-figure-register.mjs`");
+  }
+  if (register) {
+    const registerIds = new Set((register.figures ?? []).map((entry) => entry.id));
+    const marketSurfaces = { lab: files.lab, board: files.board };
+    const placedBySurface = Object.fromEntries(
+      Object.entries(marketSurfaces).map(([surface, text]) => [surface, figureIdsIn(text)]),
+    );
+    for (const [surface, ids] of Object.entries(REQUIRED_FIGURES)) {
+      if (surface === "intel402") continue;
+      for (const id of ids) {
+        const matches = placedBySurface[surface].filter((placed) => placed === id || placed.startsWith(id));
+        if (matches.length === 0) {
+          fail(`${surface}: figure "${id}" has no data-figure placement (§#1101)`);
+          continue;
+        }
+        for (const placed of matches) {
+          if (!registerIds.has(placed)) fail(`${surface}: data-figure "${placed}" is not in the figures register`);
+        }
+      }
+    }
+    for (const [surface, placed] of Object.entries(placedBySurface)) {
+      for (const id of placed) {
+        if (!registerIds.has(id)) fail(`${surface}: data-figure "${id}" is not in the figures register`);
       }
     }
   }

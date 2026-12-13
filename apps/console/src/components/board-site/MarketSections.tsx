@@ -162,7 +162,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           ) : (
             <>
               ranked by settlements in {market.source.windowDays} days · capture {market.source.capturedOn} ·{" "}
-              {market.summary.marketSellers.toLocaleString("en-US")} settled host listings
+              <span data-figure="board.settledListings">{market.summary.marketSellers.toLocaleString("en-US")} settled host listings</span>
               {market.summary.excludedFromRanking ? (
                 <>
                   {" "}
@@ -195,13 +195,13 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             <tr>
               <th scope="col">#</th>
               <th scope="col">Host listing</th>
-              <th scope="col" title="The observatory's USDC transfers to payout addresses, all networks — multi-chain, with no per-chain split.">
+              <th scope="col" data-figure="board.settlements7d" title="The observatory's USDC transfers to payout addresses, all networks — multi-chain, with no per-chain split.">
                 Settlements 7d
               </th>
-              <th scope="col" title="Distinct payer wallets in the observatory's all-networks 7-day window; a wallet is not a buyer.">
+              <th scope="col" data-figure="board.wallets7d" title="Distinct payer wallets in the observatory's all-networks 7-day window; a wallet is not a buyer.">
                 Wallets 7d
               </th>
-              <th scope="col" title="The observatory's all-networks income count, not a Base-only measure." data-network-coverage="board.income" data-coverage-kind="multi-chain">
+              <th scope="col" data-figure="board.income7d" title="The observatory's all-networks income count, not a Base-only measure." data-network-coverage="board.income" data-coverage-kind="multi-chain">
                 Income 7d
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
@@ -210,6 +210,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               <th
                 scope="col"
                 title="Settlements in our own Base-mainnet events index in the same 7 days, joined by lower-cased payee. unknown means we have no payee for this host."
+                data-figure="board.index7d"
                 data-network-coverage="board.index"
                 data-coverage-kind="base-only"
               >
@@ -232,7 +233,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
 
 function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
   return (
-    <tr>
+    <tr data-row-key={row.host}>
       <td className="board-rank">{row.rank}</td>
       <td>
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
