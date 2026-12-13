@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import "./arena.css";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { currentSeasonId } from "@/lib/arena-social";
 import { readArenaSocial } from "@/lib/arena-social-source";
@@ -21,6 +20,7 @@ import {
   ArenaPurpose,
   CoinsPanel,
   LedgerPanel,
+  SettlementRail,
   StandingsPanel,
 } from "@/components/arena/ArenaPanels";
 
@@ -96,16 +96,18 @@ export default async function ArenaPage() {
           chains={chains}
           sellersTotal={market?.rows.length ?? null}
         />
+        <SettlementRail ledger={ledger} now={now}>
+          <ArenaSocial
+            seasons={seasons}
+            currentSeasonId={seasonId}
+            unavailable={!social.ok}
+            reason={socialReason}
+            crown={crown}
+            awards={ARENA_ACHIEVEMENT_AWARDS}
+            now={now}
+          />
+        </SettlementRail>
       </div>
-      <ArenaSocial
-        seasons={seasons}
-        currentSeasonId={seasonId}
-        unavailable={!social.ok}
-        reason={socialReason}
-        crown={crown}
-        awards={ARENA_ACHIEVEMENT_AWARDS}
-        now={now}
-      />
       <ArenaFooter now={now} />
     </main>
   );
