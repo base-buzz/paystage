@@ -51,8 +51,11 @@ const BOARD_HOSTS = new Set(["402board.com", "www.402board.com", "402board.xyz",
  */
 const PUMP_HOSTS = new Set(["the402pump.fun", "www.the402pump.fun"]);
 
+/** The seller funnel's host (#923). Its apex is rewritten to `/mint` in `next.config.ts`. */
+const MINT_HOSTS = new Set(["mint402.xyz", "www.mint402.xyz"]);
+
 /** Every host this Worker answers on except the game's own. A game path on one of these is a 404, not a page. */
-const FOREIGN_HOSTS = new Set(["paystage.xyz", "www.paystage.xyz", ...BOARD_HOSTS]);
+const FOREIGN_HOSTS = new Set(["paystage.xyz", "www.paystage.xyz", ...BOARD_HOSTS, ...MINT_HOSTS]);
 
 /** The pages the game owns. `/arena/tape` is under the same prefix, so one check covers the route and its feed. */
 const ARENA_PREFIX = "/arena";
@@ -168,6 +171,13 @@ export async function middleware(request: NextRequest) {
    * answers. `www` gets a permanent redirect; `llms.txt` and `sitemap.xml` on the game host get the game's inventory rather
    * than PayStage's, which is what a host-blind Worker was serving before.
    */
+  if (host === "www.mint402.xyz") {
+    // One name for the funnel. The apex is canonical; the www name exists only to be redirected.
+    const url = request.nextUrl.clone();
+    url.host = "mint402.xyz";
+    url.protocol = "https:";
+    return NextResponse.redirect(url, 301);
+  }
   if (host === "www.the402pump.fun") {
     const url = request.nextUrl.clone();
     url.host = "the402pump.fun";

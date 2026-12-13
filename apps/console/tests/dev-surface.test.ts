@@ -67,6 +67,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/index-transfers",
   "/api/try",
   "/api/hosted",
+  /** #923: the mint funnel's inspect and mint endpoints are the public page's own backend. */
+  "/api/mint",
   "/api/board",
   "/api/arena",
   "/api/sift",

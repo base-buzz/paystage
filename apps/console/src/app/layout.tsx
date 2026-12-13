@@ -58,13 +58,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
    */
   const host = ((await headers()).get("host") ?? "").split(":")[0].toLowerCase();
   const onGameHost = host === "the402pump.fun";
+  // The marketing header stays on mint402.xyz; only its links and wordmark change (see `SiteHeader`).
+  const onMintHost = host === "mint402.xyz" || host === "www.mint402.xyz";
 
   return (
     <html lang="en">
       <body>
         <ThemeScript />
         {/* Kept in the root layout for every marketing route. The arena's own segment layout owns that shell. */}
-        {onGameHost ? null : <SiteHeader />}
+        {onGameHost ? null : <SiteHeader property={onMintHost ? "mint402" : "paystage"} />}
         {children}
       </body>
     </html>
