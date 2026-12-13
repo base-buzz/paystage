@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -6,7 +7,6 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { TabBar } from "@/components/admin/TabBar";
-import { TabPlaceholder } from "@/components/admin/TabPlaceholder";
 import { parseWindow } from "@/lib/admin-overview";
 import { DEFAULT_TAB, TABS, TAB_IDS, parseTab, tabHref } from "@/lib/tabs";
 
@@ -79,27 +79,20 @@ describe("the tab bar is links, not client state", () => {
   });
 });
 
-describe("unbuilt tabs say so explicitly", () => {
-  const cases = [
-    ["machine", "lane utilisation (trend)", "jam hours · merge p50 · bounce rate", "sessions, by last activity"],
-    ["queue", "backlog by state (trend)", "open age p50 · stale · closed/24h", "open rows, sortable by blocked-by"],
-    ["research", "research→row conversion (rate)", "queue depth by lever · findings/week", "subjects with their rows"],
-    ["market", "prospect funnel (funnel)", "verdict mix · evidence freshness", "prospects, by ease×payoff"],
-    ["money", "calls & refusals (trend)", "latency p50 · payer concentration · client mix", "recent refusals with reason codes"],
-  ] as const;
+describe("every tab is built and the placeholder is gone", () => {
+  it("keeps the placeholder component out of the tree", () => {
+    // The five tabs used to render `TabPlaceholder`. It was deleted rather than left as dead
+    // code: a placeholder that still compiles is a tab someone can quietly restore.
+    expect(readFileSync(new URL("../src/app/(admin)/dashboard/page.tsx", import.meta.url), "utf8")).not.toContain(
+      "TabPlaceholder",
+    );
+  });
 
-  const html = (text: string) => text.replace(/&/g, "&amp;");
-
-  for (const [tab, hero, tiles, table] of cases) {
-    it(`${tab} quotes the plan and is not an empty chart`, () => {
-      const markup = renderToStaticMarkup(createElement(TabPlaceholder, { tab }));
-      expect(markup).toContain(`data-tab-placeholder="${tab}"`);
-      expect(markup).toContain(html(hero));
-      expect(markup).toContain(html(tiles));
-      expect(markup).toContain(html(table));
-      expect(markup.toLowerCase()).toContain("not built yet");
-      expect(markup).not.toContain("<svg");
-      expect(markup).not.toContain("No rows");
-    });
-  }
+  it("routes each of the six ids to a real panel component", () => {
+    const page = readFileSync(new URL("../src/app/(admin)/dashboard/page.tsx", import.meta.url), "utf8");
+    for (const tab of ["QueueTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab"]) {
+      expect(page, `${tab} is not wired into the dashboard shell`).toContain(tab);
+    }
+    expect(page).toContain("NowTab");
+  });
 });

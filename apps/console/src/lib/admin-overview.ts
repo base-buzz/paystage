@@ -91,6 +91,8 @@ export interface Kpi {
   series: number[];
   source: string;
   computed_at: string | null;
+  /** Records the figure was computed from in the current window; null when the source did not answer. */
+  n: number | null;
   note?: string;
 }
 
@@ -157,6 +159,8 @@ export interface EventSummary {
   totals: { paidCalls: number; usdcSettled: number; refusals: number };
   previous: { paidCalls: number; usdcSettled: number; refusals: number };
   series: { paidCalls: number[]; usdcSettled: number[]; refusals: number[] };
+  /** Rows in each window, the sample size behind the totals (not the sum of the three decisions). */
+  n: { current: number; previous: number };
 }
 
 /** The pure grouping behind the three event cards. Exported so the window and bucket arithmetic can be tested without a database. */
@@ -165,6 +169,7 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
   const width = (bounds.end - bounds.start) / count;
   const totals = { paidCalls: 0, usdcSettled: 0, refusals: 0 };
   const previous = { paidCalls: 0, usdcSettled: 0, refusals: 0 };
+  const n = { current: 0, previous: 0 };
   const series = {
     paidCalls: Array.from({ length: count }, () => 0),
     usdcSettled: Array.from({ length: count }, () => 0),
@@ -177,6 +182,9 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
     const inCurrent = at >= bounds.start && at < bounds.end;
     const inPrevious = at >= bounds.previousStart && at < bounds.previousEnd;
     if (!inCurrent && !inPrevious) continue;
+
+    if (inCurrent) n.current += 1;
+    else n.previous += 1;
 
     const decision = (row.decision ?? "").trim();
     const money = amountOf(row);
@@ -209,7 +217,7 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
   totals.usdcSettled = roundSix(totals.usdcSettled);
   previous.usdcSettled = roundSix(previous.usdcSettled);
   series.usdcSettled = series.usdcSettled.map(roundSix);
-  return { totals, previous, series };
+  return { totals, previous, series, n };
 }
 
 function eventFailureNote(reason: ReadFailureReason): string {
@@ -228,7 +236,7 @@ function eventFailureNote(reason: ReadFailureReason): string {
 }
 
 function emptyKpi(key: string, label: string, source: string, note: string): Kpi {
-  return { key, label, value: null, delta_pct: null, series: [], source, computed_at: null, note };
+  return { key, label, value: null, delta_pct: null, series: [], source, computed_at: null, n: null, note };
 }
 
 function eventKpis(state: ReadState<EventRow[]>, window: OverviewWindow, bounds: WindowBounds): Kpi[] {
@@ -251,6 +259,7 @@ function eventKpis(state: ReadState<EventRow[]>, window: OverviewWindow, bounds:
       series: summary.series.paidCalls,
       source: "events",
       computed_at: state.computedAt,
+      n: summary.n.current,
     },
     {
       key: "usdc_settled",
@@ -260,6 +269,7 @@ function eventKpis(state: ReadState<EventRow[]>, window: OverviewWindow, bounds:
       series: summary.series.usdcSettled,
       source: "events",
       computed_at: state.computedAt,
+      n: summary.n.current,
     },
     {
       key: "guard_refusals",
@@ -269,6 +279,7 @@ function eventKpis(state: ReadState<EventRow[]>, window: OverviewWindow, bounds:
       series: summary.series.refusals,
       source: "events",
       computed_at: state.computedAt,
+      n: summary.n.current,
     },
   ];
 }
@@ -322,6 +333,7 @@ function loopKpi(state: ReadState<LoopTelemetry>, window: OverviewWindow, bounds
     series: current.map((hour) => hour.closed_total),
     source: "loop.telemetry",
     computed_at: state.value.generated_at ?? state.computedAt,
+    n: current.length,
     ...(notes.length > 0 ? { note: notes.join("; ") } : {}),
   };
 }

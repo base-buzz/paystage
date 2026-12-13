@@ -1,5 +1,6 @@
 import { BarChart } from "@/components/admin/BarChart";
 import { SignInModal } from "@/components/admin/SignInModal";
+import { Panel } from "@/components/admin/tabs/parts";
 import { AreaLine } from "@/components/charts/AreaLine";
 import {
   readOverview,
@@ -29,6 +30,26 @@ const CHART_SLOTS = [
   "Demand proxy (paying agents / 7d)",
   "Verdict",
 ] as const;
+
+/** The four KPI cards, by name, so the signed-out frame shows the real instruments rather than "KPI". */
+const KPI_SLOTS = [
+  { key: "paid_calls", label: "Paid calls" },
+  { key: "usdc_settled", label: "USDC settled" },
+  { key: "loop_closures", label: "Loop closures" },
+  { key: "guard_refusals", label: "Guard refusals" },
+] as const;
+
+/** One line per card: what the number is, not what it feels like. */
+const KPI_COPY: Record<string, string> = {
+  paid_calls: "calls the guard approved for payment in this window",
+  usdc_settled: "USDC value of settled calls in this window",
+  loop_closures: "backlog rows the loop closed, as the loop API reports them",
+  guard_refusals: "calls the guard refused before signing in this window",
+};
+
+function kpiCopy(key: string): string {
+  return KPI_COPY[key] ?? "a measurement from the overview read";
+}
 
 const NZ_TIME = new Intl.DateTimeFormat("en-NZ", {
   hour: "2-digit",
@@ -113,10 +134,20 @@ function DeltaBadge({ delta }: { delta: number | null }) {
 
 function KpiCard({ kpi, window }: { kpi: Kpi; window: OverviewWindow }) {
   return (
-    <article className="admin-card admin-card-pad" data-kpi={kpi.key} style={{ display: "grid", gap: "var(--admin-gap-2)" }}>
+    <article
+      className="admin-card admin-card-pad"
+      data-kpi={kpi.key}
+      data-panel={`now-${kpi.key}`}
+      data-as-of={kpi.computed_at ?? "unknown"}
+      data-window={window}
+      data-n={kpi.n === null ? "unknown" : String(kpi.n)}
+      style={{ display: "grid", gap: "var(--admin-gap-2)" }}
+    >
       <div className="admin-label">{kpi.label}</div>
       <div style={{ display: "flex", alignItems: "baseline", gap: "var(--admin-gap-2)", flexWrap: "wrap" }}>
         <strong
+          data-figure
+          data-value={formatValue(kpi)}
           style={{
             fontSize: 30,
             lineHeight: 1.1,
@@ -139,8 +170,9 @@ function KpiCard({ kpi, window }: { kpi: Kpi; window: OverviewWindow }) {
         decorative
         ariaLabel={`${kpi.label} trend`}
       />
+      <p style={{ margin: 0, fontSize: "var(--admin-fs-body)" }}>{kpiCopy(kpi.key)}</p>
       <div className="admin-meta" style={{ margin: 0 }}>
-        {kpi.source} · {window} · computed {formatComputedAt(kpi.computed_at)}
+        {kpi.source} · {window} · n {kpi.n === null ? "not reported" : kpi.n} · as of {formatComputedAt(kpi.computed_at)}
       </div>
       {kpi.note && (
         <div className="admin-meta" style={{ margin: 0 }}>
@@ -179,9 +211,9 @@ export function NowSignedOut() {
       </section>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4" style={{ marginBottom: "var(--admin-gap-4)" }}>
-        {[0, 1, 2, 3].map((slot) => (
-          <section key={slot} className="admin-card admin-card-pad">
-            <div className="admin-label">KPI</div>
+        {KPI_SLOTS.map((slot) => (
+          <section key={slot.key} className="admin-card admin-card-pad">
+            <div className="admin-label">{slot.label}</div>
             <div style={{ height: 30, width: "55%", background: "var(--panel-2)", borderRadius: 3, margin: "6px 0" }} />
             <div style={{ height: 40, width: "100%", background: "var(--panel-2)", borderRadius: 3 }} />
             <p className="admin-meta" style={{ margin: "8px 0 0" }}>
@@ -232,14 +264,30 @@ export async function NowTab({ window }: { window: OverviewWindow }) {
       </div>
 
       <h2 className="admin-section">
-        Researched targets <span className="admin-title-note">{stats.total} prospects</span>
+        Researched targets{" "}
+        <span className="admin-title-note">
+          {stats.asOf === null ? "not read" : `${stats.total} prospects`}
+        </span>
       </h2>
       <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-        <BarChart title={CHART_SLOTS[0]} data={stats.byCategory} />
-        <BarChart title={CHART_SLOTS[1]} data={stats.byRegion.slice(0, 10)} />
-        <BarChart title={CHART_SLOTS[2]} data={stats.byMonetise} />
-        <BarChart title={CHART_SLOTS[3]} data={stats.demandBuckets} />
-        <BarChart title={CHART_SLOTS[4]} data={stats.byVerdict} />
+        {[
+          { title: CHART_SLOTS[0], data: stats.byCategory },
+          { title: CHART_SLOTS[1], data: stats.byRegion.slice(0, 10) },
+          { title: CHART_SLOTS[2], data: stats.byMonetise },
+          { title: CHART_SLOTS[3], data: stats.demandBuckets },
+          { title: CHART_SLOTS[4], data: stats.byVerdict },
+        ].map((chart) => (
+          <Panel
+            key={chart.title}
+            id={`now-${chart.title}`}
+            title={chart.title}
+            source="prospects"
+            meta={{ asOf: stats.asOf, window: "all prospects (snapshot; the time control does not apply)", n: stats.total, nLabel: "prospects" }}
+            absence={stats.asOf === null ? "the prospects table was not read, so this distribution is not measured" : null}
+          >
+            <BarChart title={chart.title} bare data={chart.data} emptyText="no prospect in the table falls in this panel" />
+          </Panel>
+        ))}
       </div>
     </>
   );
