@@ -11,7 +11,8 @@
     "pages:dev": "npx wrangler pages dev",
     "test": "vitest run",
     "measure:arena-frames": "node --no-warnings scripts/measure-arena-frames.mjs",
-    "deploy:prod": "npx opennextjs-cloudflare build && npx wrangler deploy"
+    "deploy:prod": "npx opennextjs-cloudflare build && npx wrangler deploy",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@paystage/auth-watch": "file:../../packages/auth-watch",
