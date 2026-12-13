@@ -205,6 +205,15 @@ The hosted lookup (`GET /v1/mandate/:serial`) answers `unknown` for a serial nob
 mint route is the only creator and the revoke route the only state change, and `unknown` means do not
 trust the pass. Offline verification of a mandate you were handed does not depend on that endpoint.
 
+The lookup also carries a `charges` field. It is **deliberately not an array today**:
+`public.events` has no `mandate_serial` column, so neither a settled payment nor a refusal can be
+joined to a serial. The answer is the literal string `not joinable — events carry no mandate_serial`
+— an empty array would read as "no attempt happened" and `$0 spent` as a measured total, and both
+would be claims the table cannot support. Once the migration adds that column, the field becomes
+per-attempt rows (`amount`, `request_id`/`tx_id`, `allowed`/`refused`, and the `rule` that refused
+it), and a serial with no rows answers the literal `no charges recorded`. Neither form carries a
+payer or an aggregate spend total.
+
 ## What a verified mandate does not prove
 
 A verified mandate does not prove that the seller will deliver, that the caps are enforced on-chain

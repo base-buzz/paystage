@@ -22,9 +22,22 @@
  *
  * **Never cache.** `cache-control: no-store, max-age=0` because a cached "active" would outlive a
  * revocation, and instant server-side revocation is the whole point of the QR.
+ *
+ * **`charges` is present but not joinable today (#1031).** The done-when asks this answer to carry the
+ * pass's per-attempt charge rows for the window. It cannot: `public.events` has no `mandate_serial`
+ * column (see `rollup-store.ts`), so neither a settled payment nor a refusal can be tied to a serial.
+ * An empty array would read as "no attempt happened" and `$0 spent` would read as a measured total;
+ * both are lies against an unjoinable table. The route therefore answers the explicit string
+ * `not joinable — events carry no mandate_serial`. The optional `MandateSource.charges` seam is the
+ * forward-compatible half: once a migration adds `events.mandate_serial`, a store implements it, an
+ * empty result becomes the literal `no charges recorded`, and a non-empty result is projected to
+ * `amount` / `request_id` / `tx_id` / `verdict` / `rule` only. This route has no caller identity, so
+ * every caller is a non-owner: the projection never carries a payer, a payee list or an aggregate
+ * spend total.
  */
 
 import { Hono } from "hono";
+import type { MandateRule } from "@paystage/mandate";
 import { PROBLEMS } from "../problem.js";
 
 export type MandateStatus = "active" | "revoked" | "expired" | "unknown";
@@ -52,13 +65,61 @@ export interface MandateRecord {
   principal: MandatePrincipal;
 }
 
+/** The literal answer for a mandate whose window contains no attempts. Never an empty array. */
+export const MANDATE_CHARGES_NONE = "no charges recorded";
+
+/**
+ * The literal answer when the schema cannot tie an attempt to a serial.
+ *
+ * Deliberately a sentence, not `[]`: an empty array is indistinguishable from "no attempt happened",
+ * and on a table with no `mandate_serial` column that is a claim the store cannot support.
+ */
+export const MANDATE_CHARGES_NOT_JOINABLE =
+  "not joinable — events carry no mandate_serial";
+
+/** One attempt inside the mandate's rolling window. There is no payer and no window total here. */
+export interface MandateCharge {
+  /** This attempt's amount in whole USDC as a decimal string, e.g. "1.50". Never a sum. */
+  amount: string;
+  /** The request the attempt belongs to, when the event carried one. */
+  request_id: string | null;
+  /** The settlement transaction hash for an allowed attempt; null for a refusal. */
+  tx_id: string | null;
+  verdict: "allowed" | "refused";
+  /** The mandate rule that refused this attempt; null when it was allowed. */
+  rule: MandateRule | null;
+}
+
+/**
+ * `charge rows`, the honest no-charges marker, or the honest unjoinable marker. A future store that
+ * can read `events.mandate_serial` returns the array/`no charges recorded` arm without a contract
+ * change; today's stores return the unjoinable arm.
+ */
+export type MandateCharges =
+  | readonly MandateCharge[]
+  | typeof MANDATE_CHARGES_NONE
+  | typeof MANDATE_CHARGES_NOT_JOINABLE;
+
 /**
  * The read-only seam a future mandate writer would satisfy. Implementations must return `null` for a
  * serial they do not know and throw only for an outage — "not found" and "could not read" are
  * different answers and must not collapse into the same one.
+ *
+ * `charges` is optional because no deployment can satisfy it before the `events.mandate_serial`
+ * migration exists. A source that omits it is not broken; it is telling the route the join is
+ * impossible, and the route says so instead of inventing an empty ledger.
  */
 export interface MandateSource {
   get(serial: string): Promise<MandateRecord | null> | MandateRecord | null;
+  /**
+   * Attempts for one serial inside `[asOf - window.seconds, asOf]`. Required to be bounded by the
+   * caller's window; the route does not re-filter (rows carry no timestamp in the public answer).
+   * Implementations must throw for an outage rather than return `[]`.
+   */
+  charges?(
+    serial: string,
+    window: { seconds: number; asOf: string },
+  ): Promise<readonly MandateCharge[]> | readonly MandateCharge[];
 }
 
 /**
@@ -81,20 +142,51 @@ export interface MandateResponse {
   } | null;
   principal: MandatePrincipal | null;
   verdict_for_seller: SellerVerdict;
+  /**
+   * Per-attempt rows for the rolling window, or a sentence explaining why there are none to show.
+   * Never an empty array and never a spend total; see the header note and `MANDATE_CHARGES_*`.
+   */
+  charges: MandateCharges;
   /** When this answer was computed. In the body so a verifier can tell live from stale even without headers. */
   as_of: string;
 }
 
 /** A serial we do not know is still a complete answer: unknown status, unknown verdict, no scope. */
-export function unknownMandate(serial: string, asOf: string): MandateResponse {
+export function unknownMandate(
+  serial: string,
+  asOf: string,
+  charges: MandateCharges = MANDATE_CHARGES_NOT_JOINABLE,
+): MandateResponse {
   return {
     serial,
     status: "unknown",
     scope: null,
     principal: null,
     verdict_for_seller: "unknown",
+    charges,
     as_of: asOf,
   };
+}
+
+/**
+ * Keep only the five public charge fields.
+ *
+ * The store is a trust boundary, but the route is the last place a widened selection could leak:
+ * mapping field by field means a future `select=*` cannot put a payer or a running total on the
+ * answer. An allowed row cannot carry a refusal rule, and a refusal cannot carry a tx hash — those
+ * contradictions are normalized rather than returned.
+ */
+export function publicCharges(rows: readonly MandateCharge[]): MandateCharge[] {
+  return rows.map((row) => {
+    const verdict: "allowed" | "refused" = row.verdict === "allowed" ? "allowed" : "refused";
+    return {
+      amount: row.amount,
+      request_id: typeof row.request_id === "string" && row.request_id !== "" ? row.request_id : null,
+      tx_id: verdict === "allowed" && typeof row.tx_id === "string" && row.tx_id !== "" ? row.tx_id : null,
+      verdict,
+      rule: verdict === "refused" ? (row.rule ?? "malformed") : null,
+    };
+  });
 }
 
 /**
@@ -104,7 +196,11 @@ export function unknownMandate(serial: string, asOf: string): MandateResponse {
  * has passed is `expired`, and a malformed expiry fails closed to `expired` rather than reading as
  * live. Revocation outranks expiry — a revoked mandate stays revoked after it expires.
  */
-export function mandateResponse(record: MandateRecord, asOf: string): MandateResponse {
+export function mandateResponse(
+  record: MandateRecord,
+  asOf: string,
+  charges: MandateCharges = MANDATE_CHARGES_NOT_JOINABLE,
+): MandateResponse {
   const expiresAtMs = Date.parse(record.expires_at);
   const expired =
     record.status === "expired" || !Number.isFinite(expiresAtMs) || expiresAtMs <= Date.parse(asOf);
@@ -122,6 +218,7 @@ export function mandateResponse(record: MandateRecord, asOf: string): MandateRes
     },
     principal: record.principal,
     verdict_for_seller: status === "active" ? "trust" : "do_not_trust",
+    charges,
     as_of: asOf,
   };
 }
@@ -164,7 +261,33 @@ export function createMandateRoutes(source: MandateSource | undefined): Hono {
       return c.json(unknownMandate(serial, asOf), 200, { "cache-control": "no-store, max-age=0" });
     }
 
-    return c.json(mandateResponse(record, asOf), 200, {
+    /**
+     * Charges are a separate, optional read. No production source implements it today because
+     * `public.events` has no `mandate_serial`; when one does, the route already projects and maps
+     * the rows. A read failure is a 503 like the mandate read: "could not check" must not become
+     * the sentence "no charges recorded".
+     */
+    let charges: MandateCharges = MANDATE_CHARGES_NOT_JOINABLE;
+    if (source.charges !== undefined) {
+      try {
+        const rows = await source.charges(record.serial, {
+          seconds: record.window_seconds,
+          asOf,
+        });
+        charges = rows.length === 0 ? MANDATE_CHARGES_NONE : publicCharges(rows);
+      } catch (error) {
+        console.log(
+          JSON.stringify({
+            level: "error",
+            msg: "mandate_charges_read_failed",
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
+        return c.json(PROBLEMS.mandateSourceUnavailable(), 503);
+      }
+    }
+
+    return c.json(mandateResponse(record, asOf, charges), 200, {
       "cache-control": "no-store, max-age=0",
     });
   });

@@ -11,8 +11,10 @@
  *  2. **The public read is a projection, not a row.** A serial is a capability — anyone holding it can
  *     read the record — so this adapter never selects `agent`, never returns `scope.allowed_payees`,
  *     and has no spend-history column to leak. The endpoint's contract is the reason for the strip:
- *     no payee list, no spend history, no agent address on the public answer. Stripping happens here,
- *     not in the route, so a future route change cannot widen the answer by accident.
+ *     no payee list, no aggregate spend total, no payer, no agent address on the public answer.
+ *     Per-attempt charge rows are a separate projection (#1031): the route may carry them once a
+ *     source can join them, but it never carries the total or a payer identity. Stripping happens
+ *     here, not in the route, so a future route change cannot widen the answer by accident.
  *
  *  3. **The envelope is the record.** The writer verifies the signature with `@paystage/mandate.verify`
  *     before inserting, and stores the verified object verbatim. Revocation is a second signed
@@ -178,7 +180,15 @@ function toPublicRecord(row: unknown): MandateRecord {
   };
 }
 
-/** A Supabase REST-backed store, or undefined when this deployment has no storage configured. */
+/**
+ * A Supabase REST-backed store, or undefined when this deployment has no storage configured.
+ *
+ * **There is no `charges` method here (#1031), on purpose.** `public.events` has no `mandate_serial`
+ * column, so a settled payment or a refusal cannot be joined to this serial. Implementing the seam
+ * today could only return `[]`, which the endpoint must not read as "no charges recorded". Add the
+ * method in the same migration that adds `events.mandate_serial`, with a select list that omits
+ * `payer` and never produces a sum.
+ */
 export function supabaseMandateStore(env: MandateStorageEnv): MandateStore | undefined {
   const rawUrl = env.SUPABASE_URL;
   const key = env.SUPABASE_SERVICE_ROLE_KEY;

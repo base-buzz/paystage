@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
-import type { MandateRecord, MandateSource } from "../src/routes/mandate.js";
+import {
+  MANDATE_CHARGES_NONE,
+  MANDATE_CHARGES_NOT_JOINABLE,
+  type MandateCharge,
+  type MandateRecord,
+  type MandateSource,
+} from "../src/routes/mandate.js";
 
 const baseEnv = {
   PAYSTAGE_PAYTO: "0x000000000000000000000000000000000000dEaD",
@@ -50,6 +56,7 @@ describe("GET /v1/mandate/:serial", () => {
     const body = (await res.json()) as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual([
       "as_of",
+      "charges",
       "principal",
       "scope",
       "serial",
@@ -66,6 +73,10 @@ describe("GET /v1/mandate/:serial", () => {
       expires_at: "2027-01-31T23:59:59Z",
     });
     expect(body.principal).toEqual({ display: "Northwind Ltd", assertion: "self" });
+    // No source here can join `events` to a serial, so the answer is a sentence, not `[]`.
+    expect(body.charges).toBe(MANDATE_CHARGES_NOT_JOINABLE);
+    expect(body.charges).not.toEqual([]);
+    expect(JSON.stringify(body)).not.toContain("$0 spent");
     expect(typeof body.as_of).toBe("string");
     expect(Number.isFinite(Date.parse(body.as_of as string))).toBe(true);
     expect(source.calls).toEqual(["vch-7F3"]);
@@ -84,6 +95,7 @@ describe("GET /v1/mandate/:serial", () => {
     expect(body.scope).toBeNull();
     expect(body.principal).toBeNull();
     expect(body.serial).toBe("vch-Z9Z");
+    expect(body.charges).toBe(MANDATE_CHARGES_NOT_JOINABLE);
     expect(Number.isFinite(Date.parse(body.as_of as string))).toBe(true);
   });
 
@@ -98,6 +110,82 @@ describe("GET /v1/mandate/:serial", () => {
     expect(body.verdict_for_seller).toBe("unknown");
     expect(body.scope).toBeNull();
     expect(body.principal).toBeNull();
+  });
+
+  it("projects allowed and refused attempt rows, dropping a payer or a total a store might add", async () => {
+    const payer = "0x1111111111111111111111111111111111111111";
+    const rawRows = [
+      { amount: "1.50", request_id: "req_allowed", tx_id: "0xabc123", verdict: "allowed", rule: null },
+      { amount: "25.00", request_id: "req_refused", tx_id: null, verdict: "refused", rule: "per-payment" },
+      // Deliberately present in a store row and selected by nothing: a leak here would be the route's.
+      { amount: "0.50", request_id: null, tx_id: "0xdead", verdict: "refused", rule: "window", payer, spend_total: "26.50" },
+    ];
+    let seenWindow: { seconds: number; asOf: string } | undefined;
+    const source: MandateSource = {
+      get: sourceOf([mandate()]).get,
+      charges(_serial, window) {
+        seenWindow = window;
+        return rawRows as unknown as MandateCharge[];
+      },
+    };
+    const app = appWith(source);
+
+    const res = await app.request("/v1/mandate/vch-7F3");
+    expect(res.status).toBe(200);
+
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.charges).toEqual([
+      { amount: "1.50", request_id: "req_allowed", tx_id: "0xabc123", verdict: "allowed", rule: null },
+      { amount: "25.00", request_id: "req_refused", tx_id: null, verdict: "refused", rule: "per-payment" },
+      { amount: "0.50", request_id: null, tx_id: null, verdict: "refused", rule: "window" },
+    ]);
+    expect(seenWindow?.seconds).toBe(86_400);
+    expect(Number.isFinite(Date.parse(seenWindow?.asOf ?? ""))).toBe(true);
+
+    const wire = JSON.stringify(body);
+    expect(wire).not.toContain(payer);
+    expect(wire).not.toContain("spend_total");
+    expect(wire).not.toContain("26.50");
+    expect(wire).not.toContain("$0 spent");
+    expect(body).not.toHaveProperty("spend_total");
+    expect(body).not.toHaveProperty("total_spent");
+  });
+
+  it("answers `no charges recorded` when a charge-capable source returns no rows", async () => {
+    const source: MandateSource = {
+      get: sourceOf([mandate()]).get,
+      charges() {
+        return [];
+      },
+    };
+    const app = appWith(source);
+
+    const res = await app.request("/v1/mandate/vch-7F3");
+    expect(res.status).toBe(200);
+
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.charges).toBe(MANDATE_CHARGES_NONE);
+    expect(body.charges).not.toEqual([]);
+    expect(JSON.stringify(body)).not.toContain("$0 spent");
+  });
+
+  it("does not invent `no charges recorded` when the charge read is unjoinable or fails", async () => {
+    // No `charges` method: the route reports the missing join, not an empty history.
+    const unjoinable = appWith(sourceOf([mandate()]));
+    const first = (await (await unjoinable.request("/v1/mandate/vch-7F3")).json()) as Record<string, unknown>;
+    expect(first.charges).toBe(MANDATE_CHARGES_NOT_JOINABLE);
+
+    const failing: MandateSource = {
+      get: sourceOf([mandate()]).get,
+      charges() {
+        throw new Error("events read failed");
+      },
+    };
+    const res = await appWith(failing).request("/v1/mandate/vch-7F3");
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.error).toBe("mandate_source_unavailable");
+    expect(JSON.stringify(body)).not.toContain(MANDATE_CHARGES_NONE);
   });
 
   it("returns 400 naming the serial problem for a malformed serial", async () => {

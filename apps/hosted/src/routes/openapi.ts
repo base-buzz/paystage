@@ -348,9 +348,37 @@ const MANDATE_SERIAL_SCHEMA = {
     "The short code a pass face renders (`vch-` plus exactly three alphanumerics), or the full serial (`vch_` plus 22–64 URL-safe characters). Anything else is a 400.",
 };
 
+const MANDATE_CHARGE_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["amount", "request_id", "tx_id", "verdict", "rule"],
+  properties: {
+    amount: { type: "string", description: "This attempt's amount in whole USDC, e.g. `1.50`. Never a sum." },
+    request_id: { type: ["string", "null"], description: "The request this attempt belongs to, when recorded." },
+    tx_id: { type: ["string", "null"], description: "The settlement transaction hash for an allowed attempt; null for a refusal." },
+    verdict: { type: "string", enum: ["allowed", "refused"] },
+    rule: {
+      type: ["string", "null"],
+      enum: ["per-payment", "window", "payee", "expiry", "revoked", "malformed", null],
+      description: "The mandate rule that refused the attempt; null when allowed.",
+    },
+  },
+} as const;
+
+const MANDATE_CHARGES_SCHEMA = {
+  oneOf: [
+    { type: "array", items: MANDATE_CHARGE_SCHEMA },
+    { type: "string", enum: ["no charges recorded", "not joinable — events carry no mandate_serial"] },
+  ],
+  description:
+    "Per-attempt charge rows in the mandate's rolling window, or an explicit sentence. Never an empty array and never `$0 spent`. " +
+    "Today every deployment answers the not-joinable marker because `public.events` has no `mandate_serial` column; " +
+    "`no charges recorded` is reserved for a store that can join and found zero rows.",
+} as const;
+
 const MANDATE_SCHEMA = {
   type: "object",
-  required: ["serial", "status", "scope", "principal", "verdict_for_seller", "as_of"],
+  required: ["serial", "status", "scope", "principal", "verdict_for_seller", "charges", "as_of"],
   properties: {
     serial: { type: "string" },
     status: { type: "string", enum: ["active", "revoked", "expired", "unknown"], description: "Expiry is recomputed at read time; a revoked record stays revoked after expiry." },
@@ -373,6 +401,7 @@ const MANDATE_SCHEMA = {
       },
     },
     verdict_for_seller: { type: "string", enum: ["trust", "do_not_trust", "unknown"] },
+    charges: MANDATE_CHARGES_SCHEMA,
     as_of: { type: "string", format: "date-time", description: "When this answer was computed, so a verifier can tell live from stale without headers." },
   },
 } as const;
