@@ -140,6 +140,11 @@ jobs:
       - run: node scripts/check-registry-probe.mjs
       - run: node scripts/check-changelog.mjs
       - run: node scripts/check-route-styles.mjs
+      # #1139: docs/plan/admin-table-guide.md §4 — only the allowlisted table classes, admin-title + admin-lead
+      # on every table page, no page=/pageSize= paging or infinite-scroll sentinel, and an aria-label on every
+      # filter. Static, no network; the four fixtures prove each rule trips and the dated allowlist stays visible.
+      - run: node scripts/check-admin-tables.mjs
+      - run: node --test scripts/check-admin-tables.test.mjs
       # #922: glass is for actions, never for data. Red when it lands in a data route, a server component,
       # or the402pump.fun — the one property that stays plain. The fixtures prove each failure separately.
       - run: node bin/check-glass.mjs
