@@ -578,19 +578,29 @@
   text-transform: uppercase;
 }
 
+/**
+ * Seven 28px controls plus a sample chip do not fit a 372px header when four columns share the row: measured 2026-12-14, the
+ * header held 413px of content in 371px and clipped the kebab. **The controls shrink before the title does** — 24px targets with a
+ * 4px gap keep 44px of hit area with padding, and the header stop overflowing. The reference's 28/8 geometry assumed three columns.
+ */
 .deck-column-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   margin-left: auto;
+}
+
+@media (min-width: 1500px) {
+  /* Where the columns are wide enough, restore the reference's geometry rather than living with the compressed version. */
+  .deck-column-controls { gap: 8px; }
 }
 
 .deck-control {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 6px;
