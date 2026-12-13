@@ -23,6 +23,7 @@ interface Seller {
 interface DiscoveryDocument {
   version?: number;
   resources?: string[];
+  freeResources?: Array<{ resource: string; method: string; free: boolean; x402Challenge: boolean; reason: string }>;
   instructions?: string;
   sellersSchema?: string;
   generatedAt?: string;
@@ -46,10 +47,20 @@ describe("GET /.well-known/x402", () => {
       expect.arrayContaining([
         "https://api.paystage.xyz/v1/evaluate_mcp_payment",
         "https://api.paystage.xyz/v1/evaluate_outstanding_auths",
-        "https://api.paystage.xyz/mcp",
         "https://api.paystage.xyz/v1/intel402/seller",
         "https://api.paystage.xyz/v1/intel402/category",
         "https://api.paystage.xyz/v1/intel402/cost",
+      ]),
+    );
+    // `/mcp` is free (#1015): it is advertised under freeResources with its reason, never as payable.
+    expect(body.resources).not.toContain("https://api.paystage.xyz/mcp");
+    expect(body.freeResources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          resource: "https://api.paystage.xyz/mcp",
+          free: true,
+          x402Challenge: false,
+        }),
       ]),
     );
     expect(body.instructions).toMatch(/Payment-Required/);

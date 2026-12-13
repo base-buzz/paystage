@@ -337,7 +337,7 @@ export function evaluateX402SourceParity(read) {
 }
 
 /** The fields that make two x402 documents the same document. `ownershipProofs` is host-local. */
-const X402_PARITY_FIELDS = ["version", "resources", "instructions", "sellersSchema", "generatedAt", "count", "cap", "sellers"];
+const X402_PARITY_FIELDS = ["version", "resources", "freeResources", "instructions", "sellersSchema", "generatedAt", "count", "cap", "sellers"];
 
 /** Compare the API host's document with the apex's; returns one sentence per field that differs. */
 export function x402DocumentMismatches(api, apex) {
