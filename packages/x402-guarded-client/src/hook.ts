@@ -19,7 +19,7 @@
  * no signature**.
  */
 
-import { paystageClientHook } from "@paystage/x402-guard";
+import { paystageClientHook, type SettlementAccounting } from "@paystage/x402-guard";
 
 /** The part of `PaymentCreationContext` this gate reads. Structural on purpose, so it needs no core import. */
 export interface PaymentCreationContextLike {
@@ -37,7 +37,7 @@ export interface PaymentRequirementsLike {
   maxTimeoutSeconds?: number;
 }
 
-export interface VerdictLike {
+export interface VerdictLike extends SettlementAccounting {
   verdict: string;
   reasonCodes: string[];
   payTo?: string;
@@ -67,6 +67,15 @@ export interface GuardDecisionOptions {
    * nonsense — the three states a network-backed evaluator actually has. Not a policy hook.
    */
   check?: (context: PaymentCreationContextLike) => Promise<unknown>;
+  /**
+   * Internal seam for `guardedFetch`: hold an allow record until the final response is available,
+   * so the one record the caller sees carries the settled amount from `PAYMENT-RESPONSE` instead
+   * of an early `settled: unknown`. Refusals are delivered immediately because there is no
+   * response to wait for.
+   *
+   * @internal
+   */
+  deferAllowTo?: (record: VerdictLike) => void;
 }
 
 export const DEFAULT_TIMEOUT_MS = 10_000;
@@ -83,6 +92,44 @@ const describe = (error: unknown): string =>
 
 const reasonCodesOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((code): code is string => typeof code === "string") : [];
+
+/** The same permission rule as `interpretOutcome`, named so the deferred path cannot drift from it. */
+function isAllowedVerdict(verdict: string | undefined, onReview: "pay" | "refuse"): boolean {
+  return verdict === "pay" || (verdict === "review" && onReview === "pay");
+}
+
+/**
+ * Copy the accounting half of the inner verdict without inventing a value.
+ *
+ * The inner hook always sends the three amount fields, but a custom `check` may not; defaults are
+ * explicit `"unknown"` / `null` with a reason, never a number.
+ */
+function buildRecord(verdict: string | undefined, inner: VerdictLike | undefined): VerdictLike {
+  const ceilingAtomic = inner?.ceilingAtomic ?? "unknown";
+  const settledAtomic = inner?.settledAtomic ?? "unknown";
+  const deltaAtomic = inner?.deltaAtomic ?? null;
+  const record: VerdictLike = {
+    verdict: verdict ?? "unknown",
+    reasonCodes: reasonCodesOf(inner?.reasonCodes),
+    payTo: inner?.payTo,
+    at: inner?.at ?? new Date().toISOString(),
+    ceilingAtomic,
+    settledAtomic,
+    deltaAtomic,
+  };
+  const settledReason =
+    inner?.settledReason ?? (settledAtomic === "unknown" ? "settlement_pending" : undefined);
+  const deltaReason =
+    inner?.deltaReason ??
+    (deltaAtomic === null
+      ? ceilingAtomic === "unknown"
+        ? "ceiling_unknown"
+        : "settled_unknown"
+      : undefined);
+  if (settledReason !== undefined) record.settledReason = settledReason;
+  if (deltaReason !== undefined) record.deltaReason = deltaReason;
+  return record;
+}
 
 /**
  * Build the hook to register with `client.onBeforePaymentCreation(...)`.
@@ -105,13 +152,16 @@ export function failClosedHook(options: GuardDecisionOptions) {
       onReview,
       onVerdict: (verdict) => {
         lastVerdict = typeof verdict?.verdict === "string" ? verdict.verdict : undefined;
+        const record = buildRecord(lastVerdict, verdict);
+        // An allow only becomes final after the response: that is where `PAYMENT-RESPONSE` lives.
+        // When the wrapper asked to hold it, report once with the settled amount included rather
+        // than twice or with `settled: unknown` while the answer is still in flight.
+        if (options.deferAllowTo && isAllowedVerdict(record.verdict, onReview)) {
+          options.deferAllowTo(record);
+          return;
+        }
         try {
-          options.onVerdict?.({
-            verdict: lastVerdict ?? "unknown",
-            reasonCodes: reasonCodesOf(verdict?.reasonCodes),
-            payTo: verdict?.payTo,
-            at: verdict?.at ?? new Date().toISOString(),
-          });
+          options.onVerdict?.(record);
         } catch {
           // A caller's logger must never decide whether a payment is allowed.
         }
@@ -188,6 +238,47 @@ export interface HookableClient {
  * rather than a wrapper that silently signs.
  */
 export function installGate<T extends object>(client: T, options: GuardDecisionOptions): T {
+  hookableClient(client).onBeforePaymentCreation(failClosedHook(options));
+  return client;
+}
+
+/** The gate plus the one-place hand-off for a verdict that needs the final response to be complete. */
+export interface InstalledGate<T> {
+  client: T;
+  /** Take the held allow verdict, if one is waiting. Clears it so it cannot be reported twice. */
+  takePendingVerdict: () => VerdictLike | undefined;
+}
+
+/**
+ * Install the gate and hold the allow verdict until the caller has the final response.
+ *
+ * `guardedFetch` uses this so its one `onVerdict` record carries `settledAtomic` from
+ * `PAYMENT-RESPONSE`. Refusals are not held: there is no response to wait for.
+ */
+export function installGateWithRecorder<T extends object>(
+  client: T,
+  options: GuardDecisionOptions,
+): InstalledGate<T> {
+  const hookable = hookableClient(client);
+  // A queue, not a single slot: one runner can be called more than once, and an allow held for a
+  // response must never be overwritten by a later call before its own response arrives.
+  const pending: VerdictLike[] = [];
+  hookable.onBeforePaymentCreation(
+    failClosedHook({
+      ...options,
+      deferAllowTo: (record) => {
+        pending.push(record);
+      },
+    }),
+  );
+  return {
+    client,
+    takePendingVerdict: () => pending.shift(),
+  };
+}
+
+/** The seam check in one place: a client that cannot register the hook is not a gate. */
+function hookableClient(client: object): HookableClient {
   const hookable = client as unknown as Partial<HookableClient>;
   if (typeof hookable?.onBeforePaymentCreation !== "function") {
     throw new Error(
@@ -196,6 +287,5 @@ export function installGate<T extends object>(client: T, options: GuardDecisionO
         "x402HTTPClient, and not a config that the upstream helper turns into a client internally).",
     );
   }
-  hookable.onBeforePaymentCreation(failClosedHook(options));
-  return client;
+  return hookable as HookableClient;
 }

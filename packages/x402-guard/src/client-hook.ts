@@ -22,6 +22,11 @@
  */
 
 import { evaluatePayment } from "@paystage/preflight";
+import {
+  settlementAccounting,
+  type SettlementAccounting,
+  type SettlementReason,
+} from "./amounts.js";
 
 export interface PaymentRequirementsLike {
   scheme?: string;
@@ -82,8 +87,21 @@ export interface ClientHookOptions {
   policy: unknown;
   /** `pay` lets a `review` verdict proceed; anything else treats it as a refusal. Default `pay`. */
   onReview?: "pay" | "refuse";
-  /** Called with every decision, mirroring guardFetch's `onVerdict`. */
-  onVerdict?: (v: { verdict: string; reasonCodes: string[]; payTo?: string; at: string }) => void;
+  /**
+   * Called with every decision, mirroring guardFetch's `onVerdict`.
+   *
+   * The record always names the signed `ceilingAtomic` from `selectedRequirements`. This hook runs
+   * before the signature exists, so `settledAtomic` is `"unknown"` here with
+   * `settledReason: "settlement_pending"` for an allow (or `"settlement_not_attempted"` for a
+   * refusal); the final response's `PAYMENT-RESPONSE` is applied by the caller that owns it — see
+   * `@paystage/x402-guarded-client`'s `guardedFetch`.
+   */
+  onVerdict?: (v: {
+    verdict: string;
+    reasonCodes: string[];
+    payTo?: string;
+    at: string;
+  } & SettlementAccounting) => void;
 }
 
 export type ClientHookOutcome = void | { abort: true; reason: string };
@@ -251,6 +269,27 @@ export async function evaluateBeforeCreation(
     return { abort: true, reason: "paystage_no_requirements" };
   }
 
+  // The maximum the payer is about to sign for, read where the requirement carries it. x402 v2
+  // names it `amount`; the v1 spelling `maxAmountRequired` still appears in older fixtures.
+  const ceilingAtomic = requirements.amount ?? requirements.maxAmountRequired;
+
+  // Every decision names the ceiling. Settlement is a fact about the final response, which does
+  // not exist yet, so it is explicitly unknown — never copied from the ceiling.
+  const report = (
+    verdict: string,
+    reasonCodes: string[],
+    payTo: string | undefined,
+    settledReason: SettlementReason,
+  ) => {
+    options.onVerdict?.({
+      verdict,
+      reasonCodes,
+      payTo,
+      at: new Date().toISOString(),
+      ...settlementAccounting(ceilingAtomic, { settledAtomic: null, settledReason }),
+    });
+  };
+
   // Requirement-relative check, before the policy check. Policy answers the weaker question ("allowed
   // payee, under the cap"); this answers "are these the facts the requirement asked for?".
   const asked = requirements;
@@ -258,12 +297,7 @@ export async function evaluateBeforeCreation(
   if (payload !== undefined) {
     const facts = signedFacts(payload);
     if (facts === null) {
-      options.onVerdict?.({
-        verdict: "do_not_pay",
-        reasonCodes: ["requirement_unreadable"],
-        payTo: asked.payTo,
-        at: new Date().toISOString(),
-      });
+      report("do_not_pay", ["requirement_unreadable"], asked.payTo, "settlement_not_attempted");
       return {
         abort: true,
         reason:
@@ -273,12 +307,7 @@ export async function evaluateBeforeCreation(
     const permit2 = Boolean(payload.payload?.permit2Authorization);
     const failure = checkRequirementRelative(facts, asked, permit2);
     if (failure !== null) {
-      options.onVerdict?.({
-        verdict: "do_not_pay",
-        reasonCodes: ["requirement_mismatch"],
-        payTo: asked.payTo,
-        at: new Date().toISOString(),
-      });
+      report("do_not_pay", ["requirement_mismatch"], asked.payTo, "settlement_not_attempted");
       return { abort: true, reason: `paystage_requirement_mismatch: ${failure.detail}` };
     }
   } else if (context.selectedRequirements && context.paymentRequired?.accepts?.length) {
@@ -298,12 +327,7 @@ export async function evaluateBeforeCreation(
     );
     if (!named) {
       const selected = context.selectedRequirements;
-      options.onVerdict?.({
-        verdict: "do_not_pay",
-        reasonCodes: ["requirement_mismatch"],
-        payTo: selected.payTo,
-        at: new Date().toISOString(),
-      });
+      report("do_not_pay", ["requirement_mismatch"], selected.payTo, "settlement_not_attempted");
       return {
         abort: true,
         reason: `paystage_requirement_mismatch: selectedRequirements (payTo ${JSON.stringify(
@@ -317,7 +341,7 @@ export async function evaluateBeforeCreation(
   const value = amount && /^\d+$/.test(amount) ? (Number(amount) / 1e6).toFixed(6) : null;
   if (value === null) {
     // Unpriceable is not permission. A payment we cannot read is a payment we cannot judge.
-    options.onVerdict?.({ verdict: "do_not_pay", reasonCodes: ["unreadable_amount"], at: new Date().toISOString() });
+    report("do_not_pay", ["unreadable_amount"], requirements.payTo, "settlement_not_attempted");
     return { abort: true, reason: "paystage_unreadable_amount" };
   }
 
@@ -341,15 +365,19 @@ export async function evaluateBeforeCreation(
 
     const verdict = result.decision;
     const reasonCodes = result.reasons ?? [];
-    options.onVerdict?.({ verdict, reasonCodes, payTo: requirements.payTo, at: new Date().toISOString() });
-
     const refuse = verdict === "do_not_pay" || (verdict === "review" && options.onReview === "refuse");
+    report(
+      verdict,
+      reasonCodes,
+      requirements.payTo,
+      refuse ? "settlement_not_attempted" : "settlement_pending",
+    );
     if (!refuse) return;
     return { abort: true, reason: reasonCodes[0] ?? `paystage_${verdict}` };
   } catch (error) {
     // Fail closed, and name why.
     const message = error instanceof Error ? error.message : String(error);
-    options.onVerdict?.({ verdict: "do_not_pay", reasonCodes: ["evaluation_failed"], at: new Date().toISOString() });
+    report("do_not_pay", ["evaluation_failed"], requirements.payTo, "settlement_not_attempted");
     return { abort: true, reason: `paystage_evaluation_failed: ${message}` };
   }
 }

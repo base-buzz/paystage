@@ -145,3 +145,78 @@ describe("guardFetch", () => {
     expect(decoded.x402Version).toBe(2);
   });
 });
+
+describe("guardFetch settlement accounting", () => {
+  const receipt = (amount?: string) =>
+    new Response("paid", {
+      status: 200,
+      headers: {
+        "PAYMENT-RESPONSE": btoa(
+          JSON.stringify({
+            success: true,
+            transaction: "0xsettled",
+            network: "eip155:8453",
+            ...(amount === undefined ? {} : { amount }),
+          }),
+        ),
+      },
+    });
+
+  it("records the signed ceiling, the settled amount and the delta", async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const guarded = guardFetch(async () => challenge("10000") as never, {
+      policy,
+      wrap: (() => async () => receipt("1000")) as never,
+      onVerdict: (v) => seen.push(v as unknown as Record<string, unknown>),
+    });
+
+    await guarded("https://api.example.com/paid");
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      verdict: "pay",
+      ceilingAtomic: "10000",
+      settledAtomic: "1000",
+      deltaAtomic: "9000",
+    });
+  });
+
+  it("labels the settled amount unknown when the response has no settlement header", async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const guarded = guardFetch(async () => challenge("10000") as never, {
+      policy,
+      wrap: (() => async () => paidOk()) as never,
+      onVerdict: (v) => seen.push(v as unknown as Record<string, unknown>),
+    });
+
+    await guarded("https://api.example.com/paid");
+
+    expect(seen[0]).toMatchObject({
+      ceilingAtomic: "10000",
+      settledAtomic: "unknown",
+      deltaAtomic: null,
+      settledReason: "payment_response_missing",
+      deltaReason: "settled_unknown",
+    });
+  });
+
+  it("refuses a settlement above the signed ceiling with the named reason", async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const guarded = guardFetch(async () => challenge("10000") as never, {
+      policy,
+      wrap: (() => async () => receipt("20000")) as never,
+      onVerdict: (v) => seen.push(v as unknown as Record<string, unknown>),
+    });
+
+    await expect(guarded("https://api.example.com/paid")).rejects.toThrow(
+      /^paystage_settlement_over_ceiling:/,
+    );
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      verdict: "do_not_pay",
+      settledAtomic: "20000",
+      deltaAtomic: "-10000",
+    });
+    expect(seen[0]?.reasonCodes).toContain("paystage_settlement_over_ceiling");
+  });
+});

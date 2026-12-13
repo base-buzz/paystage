@@ -22,6 +22,15 @@ import { createRequire } from "node:module";
 import { evaluatePayment, normalizePaymentRequired } from "@paystage/preflight";
 import { BuilderCodeClientExtension } from "@x402/extensions";
 import { parsePolicy } from "@paystage/policy";
+import {
+  decodeSettlement,
+  exceedsCeiling,
+  settlementAccounting,
+  SETTLEMENT_OVER_CEILING,
+  SettlementOverCeilingError,
+  type SettlementAccounting,
+  type SettlementDecode,
+} from "./amounts.js";
 
 export type Verdict = "pay" | "review" | "do_not_pay";
 
@@ -84,12 +93,28 @@ export interface GuardOptions {
   ) => (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 }
 
-export interface GuardVerdict {
+export interface GuardVerdict extends SettlementAccounting {
   verdict: Verdict;
   reasonCodes: string[];
   payTo?: string;
   at: string;
 }
+
+export {
+  atomicAmount,
+  applySettlement,
+  decodeSettlement,
+  exceedsCeiling,
+  settlementAccounting,
+  SETTLEMENT_OVER_CEILING,
+  SettlementOverCeilingError,
+  UNKNOWN,
+  type AtomicAmount,
+  type DeltaReason,
+  type SettlementAccounting,
+  type SettlementDecode,
+  type SettlementReason,
+} from "./amounts.js";
 
 export interface GuardResult {
   response: Response;
@@ -152,8 +177,26 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
     }
   }
 
-  const announce = (verdict: Verdict, reasonCodes: string[], payTo?: string) => {
-    const record: GuardVerdict = { verdict, reasonCodes, payTo, at: new Date().toISOString() };
+  const announce = (
+    verdict: Verdict,
+    reasonCodes: string[],
+    payTo?: string,
+    ceiling?: unknown,
+    settled?: SettlementDecode,
+  ): GuardVerdict => {
+    const record: GuardVerdict = {
+      verdict,
+      reasonCodes,
+      payTo,
+      at: new Date().toISOString(),
+      // A refusal has a ceiling and no settlement; a paid call has both. `settledAtomic` is
+      // `"unknown"` whenever the final response carried no readable amount — never the ceiling
+      // and never zero.
+      ...settlementAccounting(
+        ceiling,
+        settled ?? { settledAtomic: null, settledReason: "settlement_not_attempted" },
+      ),
+    };
     try {
       options.onVerdict?.(record);
     } catch {
@@ -171,6 +214,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         // Telemetry is not on the payment path; a failed POST must not fail the call.
       });
     }
+    return record;
   };
 
   const onReview = options.onReview ?? "pay";
@@ -199,10 +243,16 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         return withVerdict(first, "review", ["unreadable_challenge"]);
       }
 
-      // The payee is on the challenge; keep it for the verdict record so a denial names who it was
-      // about. Absent is fine — a challenge with no payee is its own finding.
-      const payTo =
-        (challenge as { accepts?: Array<{ payTo?: string }> })?.accepts?.[0]?.payTo ?? undefined;
+      // The payee and the signed maximum are on the challenge; keep both for the verdict record so
+      // a denial names who it was about and what the caller was authorised to spend. The maximum is
+      // `amount` in x402 v2 and `maxAmountRequired` in v1; read both rather than assuming one.
+      const accepted = (
+        challenge as {
+          accepts?: Array<{ payTo?: string; amount?: string; maxAmountRequired?: string }>;
+        }
+      )?.accepts?.[0];
+      const payTo = accepted?.payTo ?? undefined;
+      const ceilingAtomic = accepted?.amount ?? accepted?.maxAmountRequired;
 
       let decision: { decision: string; reasonCodes?: string[]; reasons?: string[]; matchedRule?: string };
       try {
@@ -212,7 +262,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         // If the challenge cannot be evaluated, refuse rather than guess. An agent that
         // pays what it could not parse is the failure this package exists to prevent.
         lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: ["evaluation_failed"] };
-      announce("do_not_pay", ["evaluation_failed"]);
+        announce("do_not_pay", ["evaluation_failed"], payTo, ceilingAtomic);
         return withVerdict(first, "do_not_pay", ["evaluation_failed"]);
       }
 
@@ -232,7 +282,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       const blocked = verdict === "do_not_pay" || (verdict === "review" && onReview === "refuse");
       if (blocked) {
         lastResult.current = { response: first, verdict, reasonCodes: codes };
-        announce(verdict, codes, payTo);
+        announce(verdict, codes, payTo, ceilingAtomic);
         return withVerdict(first, verdict, codes);
       }
 
@@ -255,8 +305,29 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         );
       }
       const paid = await wrap(fetchImpl, options.walletClient, options.maxValue)(input, init);
+      const settled = decodeSettlement(
+        paid.headers.get("PAYMENT-RESPONSE") ??
+          paid.headers.get("payment-response") ??
+          paid.headers.get("X-PAYMENT-RESPONSE"),
+      );
+      const accounting = settlementAccounting(ceilingAtomic, settled);
+
+      // A seller that settles above the signed maximum is a violation, not a log line. Record the
+      // named refusal and raise the named error rather than returning a response that reads as a
+      // clean paid call.
+      if (exceedsCeiling(accounting)) {
+        const refusalCodes = [...codes, SETTLEMENT_OVER_CEILING];
+        lastResult.current = { response: paid, verdict: "do_not_pay", reasonCodes: refusalCodes };
+        announce("do_not_pay", refusalCodes, payTo, ceilingAtomic, settled);
+        throw new SettlementOverCeilingError(
+          accounting.ceilingAtomic,
+          accounting.settledAtomic,
+          accounting.deltaAtomic ?? "0",
+        );
+      }
+
       lastResult.current = { response: paid, verdict, reasonCodes: codes };
-      announce(verdict, codes, payTo);
+      announce(verdict, codes, payTo, ceilingAtomic, settled);
       return withVerdict(paid, verdict, codes);
     },
     { lastResult },

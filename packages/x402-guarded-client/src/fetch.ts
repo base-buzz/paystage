@@ -14,7 +14,19 @@
 
 import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
 import type { x402Client as X402ClientInstance, x402ClientConfig } from "@x402/fetch";
-import { installGate, type GuardDecisionOptions } from "./hook.js";
+import {
+  applySettlement,
+  decodeSettlement,
+  exceedsCeiling,
+  SETTLEMENT_OVER_CEILING,
+  SettlementOverCeilingError,
+  type SettlementDecode,
+} from "@paystage/x402-guard";
+import {
+  installGateWithRecorder,
+  type GuardDecisionOptions,
+  type VerdictLike,
+} from "./hook.js";
 
 export type GuardedFetchRunner = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -29,13 +41,87 @@ export interface GuardedFetchOptions extends GuardDecisionOptions {
 export type GuardedFetchInit = RequestInit & GuardedFetchOptions;
 
 /**
+ * The settled amount from the final response's `PAYMENT-RESPONSE`.
+ *
+ * Absent, undecodable, unsuccessful or amount-less receipts all decode to
+ * `settledAtomic: "unknown"` with a reason — never the ceiling, never zero.
+ */
+function settlementFromResponse(response: Response): SettlementDecode {
+  return decodeSettlement(
+    response.headers.get("PAYMENT-RESPONSE") ??
+      response.headers.get("payment-response") ??
+      response.headers.get("X-PAYMENT-RESPONSE"),
+  );
+}
+
+/** Deliver the one record for a call; a throw from the caller's logger never changes the result. */
+function deliver(onVerdict: GuardDecisionOptions["onVerdict"], record: VerdictLike): void {
+  try {
+    onVerdict?.(record);
+  } catch {
+    // A caller's logger must never decide whether a payment is allowed.
+  }
+}
+
+/**
  * Wrap a fetch with the gate installed — the replacement for `wrapFetchWithPayment(fetch, client)`.
  *
  * Refuses at construction time if `client` cannot register the hook.
+ *
+ * The allow verdict is reported once, after the paid response arrives, so its `settledAtomic` is
+ * the amount in that response's `PAYMENT-RESPONSE` — not the ceiling the client signed for. A
+ * response with no header reports `settledAtomic: "unknown"`; the ceiling is never substituted.
+ *
+ * A seller that settles **above** the signed ceiling is a violation: the record names
+ * `paystage_settlement_over_ceiling` and the call rejects with `SettlementOverCeilingError`
+ * instead of returning a response that reads as a clean paid call.
  */
 export function createGuardedFetch(options: GuardedFetchOptions): GuardedFetchRunner {
   const { client, fetchImpl = globalThis.fetch, ...guard } = options;
-  return wrapFetchWithPayment(fetchImpl, installGate(client, guard));
+  const { client: gated, takePendingVerdict } = installGateWithRecorder(client, guard);
+  const run = wrapFetchWithPayment(fetchImpl, gated);
+
+  return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    let response: Response;
+    try {
+      response = await run(input, init);
+    } catch (error) {
+      // The gate allowed the payment but a later step failed: still report the decision, with the
+      // settlement honestly unknown because no final response exists.
+      const pending = takePendingVerdict();
+      if (pending) {
+        deliver(
+          guard.onVerdict,
+          applySettlement(pending, {
+            settledAtomic: null,
+            settledReason: "settlement_outcome_unknown",
+          }),
+        );
+      }
+      throw error;
+    }
+
+    const pending = takePendingVerdict();
+    if (!pending) return response;
+
+    const record = applySettlement(pending, settlementFromResponse(response));
+    if (exceedsCeiling(record)) {
+      const refusal: VerdictLike = {
+        ...record,
+        verdict: "do_not_pay",
+        reasonCodes: [...record.reasonCodes, SETTLEMENT_OVER_CEILING],
+      };
+      deliver(guard.onVerdict, refusal);
+      throw new SettlementOverCeilingError(
+        record.ceilingAtomic,
+        record.settledAtomic,
+        record.deltaAtomic ?? "0",
+      );
+    }
+
+    deliver(guard.onVerdict, record);
+    return response;
+  };
 }
 
 /**

@@ -76,8 +76,12 @@ All functions take the policy and these optional settings:
 |---|---|
 | `policy` | Policy document or pre-parsed policy, same schema as `@paystage/policy`. |
 | `onReview` | `"pay"` (default) or `"refuse"` — what a `review` verdict means here. |
-| `onVerdict` | Called with every decision. A throw from it never changes the verdict. |
+| `onVerdict` | Called once per paid call, after the final response. Carries the signed `ceilingAtomic` (atomic units), the `settledAtomic` decoded from `PAYMENT-RESPONSE`, and `deltaAtomic` when both are known. Unknown is the literal `"unknown"` with a reason — never `0`, never the ceiling. A throw from it never changes the verdict. |
 | `timeoutMs` | How long the check may take before the payment is refused. Default `10_000`. |
+
+A seller that settles above the signed ceiling is a violation: the record is `do_not_pay` with reason
+`paystage_settlement_over_ceiling`, and the call rejects with `SettlementOverCeilingError` (exported by
+`@paystage/x402-guard`) rather than returning a response that reads as a clean paid call.
 
 ## What this does not do
 
