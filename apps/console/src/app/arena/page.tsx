@@ -14,13 +14,11 @@ import {
   deriveStandings,
 } from "@/lib/arena";
 import { ArenaPulse } from "@/components/arena/ArenaPulse";
-import { ArenaLive } from "@/components/arena/ArenaLive";
 import { ArenaSocial } from "@/components/arena/ArenaSocialPanels";
 import {
   ArenaFooter,
   ArenaHeader,
   ArenaPurpose,
-  ChainsPanel,
   CoinsPanel,
   LedgerPanel,
   StandingsPanel,
@@ -34,13 +32,13 @@ import {
  * `next.config.ts`), every canonical URL below is on the game's own host, and nothing on the page links to another
  * property's home.
  *
- * The layout is the point: full-bleed, four equal panels, 8px gutters, 1px borders — no centred column anywhere. The
- * tokens, the four type sizes and the motion inventory come from `docs/plan/pumpfun-reference.md` as measured on the
- * live page, and `docs/specs/arena-spec.json` is the machine-readable half of the same document.
+ * The layout is the point: full-bleed, the deck's three columns (our rows, the state board, the secondary list), a
+ * 4 px gutter and 1 px chrome on `#0e0f11` — no centred column anywhere. The measured values come from
+ * `docs/plan/pumpfun-deck.md`; our rows keep our content, and every panel keeps its as-of, window and n.
  *
  * Data discipline: the page reads settlements. It never counts HTTP calls, and a figure it cannot derive reads
- * `unknown` rather than `0` — an unreadable index is not an empty one. Season 1 is points only, with no prize pool and
- * no payout, so there is no bounty or prize UI here to get wrong.
+ * `unknown` rather than `0` — an unreadable index is not an empty one. Season 1 is points only: the bounty catalogue
+ * pays points and the page renders no prize pool or payout, so there is no money UI here to get wrong.
  */
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -87,17 +85,17 @@ export default async function ArenaPage() {
       <ArenaPulse />
       <ArenaHeader now={now} />
       <ArenaPurpose />
-      <ArenaLive />
       <div className="arena-grid">
         <CoinsPanel cards={cards} now={now} unavailable={unavailable} />
+        <StandingsPanel standings={standings} now={now} unavailable={unavailable} ledger={ledger} />
         <LedgerPanel
           ledger={ledger}
           now={now}
           unavailable={unavailable}
           reason={read.ok ? null : unavailableReason(read.reason)}
+          chains={chains}
+          sellersTotal={market?.rows.length ?? null}
         />
-        <StandingsPanel standings={standings} now={now} unavailable={unavailable} />
-        <ChainsPanel chains={chains} now={now} />
       </div>
       <ArenaSocial
         seasons={seasons}
@@ -106,6 +104,7 @@ export default async function ArenaPage() {
         reason={socialReason}
         crown={crown}
         awards={ARENA_ACHIEVEMENT_AWARDS}
+        now={now}
       />
       <ArenaFooter now={now} />
     </main>
