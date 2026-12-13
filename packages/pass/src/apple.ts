@@ -101,7 +101,19 @@ function backFields(face: PassFace, live: boolean, signed: boolean) {
       "Merchants: scan the code or open the verify link before charging. Owner: open the link and press Manage to change or revoke.",
     ),
     field("mandate", signed ? "MANDATE ID" : "PASS ID", face.serial),
-    field("limits", "LIMITS", `${face.perPayment} per purchase; ${face.windowAmount} ${face.windowLabel}; expires ${face.expiryLabel}`),
+    field(
+      "limits",
+      "LIMITS",
+      [
+        `${face.perPayment} per purchase`,
+        `${face.windowAmount} ${face.windowLabel}`,
+        ...(face.totalCapLabel === null ? [] : [face.totalCapLabel]),
+        `expires ${face.expiryLabel}`,
+      ].join("; "),
+    ),
+    ...(face.payees.length === 0
+      ? []
+      : [field("payees", "ALLOWED PAYEES", face.payees.join(", "))]),
     /**
      * #719: the back says which kind of pass this is. A pass with `webServiceURL` can be updated by a
      * push; one without it is a signed snapshot (#503). The two sentences must not both appear, because
@@ -177,12 +189,21 @@ function passJson(
     /** A revoked row becomes a voided pass, never a fresh-looking one. */
     ...(options.voided ? { voided: true } : {}),
     storeCard: {
-      headerFields: [],
+      /**
+       * #1079: the network is a native field when the record names one. A record that names no network
+       * prints no line — there is no default chain and no "any" placeholder.
+       */
+      headerFields: face.networkLine === null ? [] : [field("networks", "NETWORKS", face.networkLine)],
       /** StoreCard allows one primary field; the limit is the one a holder needs first. */
       primaryFields: [field("limit", "UP TO", face.perPayment)],
       secondaryFields: [
         field("percall", "PER PURCHASE", face.perPayment),
         field("dailycap", "DAILY CAP", face.windowAmount),
+        /**
+         * #1079: the lifetime cap is its own lane. A stored pass with `max_total_usdc` prints it; a
+         * signed mandate with only one rolling window leaves it out rather than re-labelling that window.
+         */
+        ...(face.totalCapLabel === null ? [] : [field("totalcap", "LIFETIME CAP", face.totalCapLabel)]),
         field("expires", "EXPIRES", face.expiryLabel),
         field("actingfor", "ACTING FOR", face.principal),
       ],

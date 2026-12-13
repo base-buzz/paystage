@@ -10,6 +10,7 @@ import {
 } from "@paystage/preflight";
 import { BUNDLE_STORE_VAR, type BundleStore } from "../bundle-store.js";
 import type { MandateSource } from "./mandate.js";
+import type { VouchguardPassSource } from "../vouchguard-pass-store.js";
 import { parsePolicyCached } from "../policy-cache.js";
 import { checkAddressRisk } from "../address-risk.js";
 import { checkHostReputation, youngestSignal, YOUNG_DOMAIN_DAYS } from "../host-reputation.js";
@@ -21,7 +22,7 @@ import {
 } from "@paystage/auth-watch";
 
 export function createEvaluateRoutes(
-  options: { mandateSource?: MandateSource } = {},
+  options: { mandateSource?: MandateSource; vouchguardPassSource?: VouchguardPassSource } = {},
 ): Hono<{ Variables: { bundleStore: BundleStore | undefined } }> {
   const routes = new Hono<{ Variables: { bundleStore: BundleStore | undefined } }>();
 
@@ -79,6 +80,8 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
     policy?: unknown;
     agent_id?: unknown;
     mandate?: unknown;
+    /** #1079: the VouchGuard pass this payment attempts to spend under. Optional. */
+    vouchguard_pass?: unknown;
   };
   if (!b || typeof b !== "object" || b.payment_required == null) {
     return c.json(PROBLEMS.missingPaymentRequired(), 400);
@@ -158,6 +161,76 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
               detail,
             });
           }
+        }
+      }
+    }
+
+    /**
+     * #1079 — the issuer's pass record, when the caller names one.
+     *
+     * A VouchGuard pass is not a signed mandate, so the evaluator cannot verify it offline. It can read
+     * the issuer's own `vouchguard_passes` row: a revoked pass refuses the **next** payment, and the
+     * reason names the revocation and when it happened. An unreadable store is `review`, never `pay`:
+     * "could not check" and "checked, it is active" must not produce the same verdict.
+     *
+     * The check runs even when no mandate is supplied, because the pass is the authority the caller is
+     * spending under. No source configured (a deployment without the VouchGuard bindings) skips it.
+     */
+    const passId = typeof b.vouchguard_pass === "string" && /^[0-9a-fA-F-]{36}$/.test(b.vouchguard_pass)
+      ? b.vouchguard_pass
+      : null;
+    if (passId !== null && options.vouchguardPassSource !== undefined) {
+      try {
+        const pass = await options.vouchguardPassSource.get(passId);
+        if (pass === null) {
+          if (decision.decision === "pay") {
+            const detail = `vouchguard.pass.unknown: no VouchGuard pass with id ${passId}`;
+            decision.decision = "review";
+            decision.reasons = [detail, ...decision.reasons];
+            decision.steps.push({
+              seq: decision.steps.length + 1,
+              rule: "accept.vouchguard_pass.unknown",
+              scope: "accept",
+              outcome: "fail",
+              detail,
+            });
+          }
+        } else if (pass.revokedAt !== null) {
+          const detail = `vouchguard pass ${pass.id} was revoked at ${pass.revokedAt}`;
+          decision.decision = "do_not_pay";
+          decision.reasons = [`vouchguard.pass.revoked: ${detail}`, ...decision.reasons];
+          decision.steps.push({
+            seq: decision.steps.length + 1,
+            rule: "accept.vouchguard_pass.revoked",
+            scope: "accept",
+            outcome: "fail",
+            detail,
+          });
+        } else if (pass.expiresAt !== null && Number.isFinite(Date.parse(pass.expiresAt)) && Date.parse(pass.expiresAt) <= evaluatedAt.getTime()) {
+          const detail = `vouchguard pass ${pass.id} expired at ${pass.expiresAt}`;
+          decision.decision = "do_not_pay";
+          decision.reasons = [`vouchguard.pass.expired: ${detail}`, ...decision.reasons];
+          decision.steps.push({
+            seq: decision.steps.length + 1,
+            rule: "accept.vouchguard_pass.expired",
+            scope: "accept",
+            outcome: "fail",
+            detail,
+          });
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (decision.decision === "pay") {
+          const detail = `vouchguard pass state could not be read: ${message}`;
+          decision.decision = "review";
+          decision.reasons = [detail, ...decision.reasons];
+          decision.steps.push({
+            seq: decision.steps.length + 1,
+            rule: "accept.vouchguard_pass.unreadable",
+            scope: "accept",
+            outcome: "fail",
+            detail,
+          });
         }
       }
     }

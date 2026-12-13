@@ -624,6 +624,39 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
     expect(JSON.stringify(pass).toLowerCase()).not.toContain("signed mandate");
   });
 
+  it("prints the lifetime cap, the 24h window, the network and the named payees as native fields", async () => {
+    const withEnvelope = {
+      ...record,
+      totalCap: "50.00",
+      totalWindowDays: 30,
+      payees: ["0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae", "0x209693bc6afc0c5328ba36faf03c514ef312287c"],
+      allowedNetworks: ["eip155:8453"],
+    };
+    const artifact = await buildStoredApplePass(withEnvelope, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    const back = Object.fromEntries(
+      pass.storeCard.backFields.map((field: { key: string; value: string }) => [field.key, field.value]),
+    );
+    expect(pass.storeCard.headerFields).toEqual([
+      expect.objectContaining({ key: "networks", label: "NETWORKS", value: "Base" }),
+    ]);
+    expect(pass.storeCard.secondaryFields).toEqual([
+      expect.objectContaining({ key: "percall", value: "$0.50" }),
+      expect.objectContaining({ key: "dailycap", value: "$5.00" }),
+      expect.objectContaining({ key: "totalcap", label: "LIFETIME CAP", value: "$50.00 per 30d" }),
+      expect.objectContaining({ key: "expires", value: "12 Jan 2027" }),
+      expect.objectContaining({ key: "actingfor", value: "this account" }),
+    ]);
+    expect(back.limits).toContain("$50.00 per 30d");
+    expect(back.payees).toContain("0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae");
+    expect(artifact.face.networkLine).toBe("Base");
+    expect(artifact.face.payees).toHaveLength(2);
+  });
+
   it("marks a revoked stored pass voided instead of refusing or looking fresh", async () => {
     const artifact = await buildStoredApplePass(record, {
       certificatePath: fixture.path,

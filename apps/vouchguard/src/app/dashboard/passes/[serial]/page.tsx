@@ -7,6 +7,8 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import {
   Table,
@@ -16,11 +18,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { lowerPassCapAction, revokePassAction } from "@/app/dashboard/actions";
 import { getSession } from "@/lib/auth";
 import { DEMO_PASSES, activityForSerial, passBySerial, type Verdict } from "@/lib/demo-data";
 import { getLivePasses } from "@/lib/live-passes";
+import { passLimits } from "@/lib/pass-limits";
 import { getPass, pkpassReadiness, type OwnedPass } from "@/lib/passes";
 import { runtimeEnv } from "@/lib/runtime-env";
+import { getPassUsage, type PassUsage } from "@/lib/settlements";
 
 /**
  * Live serials are not known at build time — they are configured in `brand.json` and can change without a deploy of the
@@ -48,11 +53,14 @@ export async function generateMetadata({ params }: { params: Promise<{ serial: s
 function StoredPassDetail({
   pass,
   readiness,
+  usage,
 }: {
   pass: OwnedPass;
   readiness: { ready: true } | { ready: false; reason: string };
+  usage: PassUsage;
 }) {
   const download = `/dashboard/passes/${encodeURIComponent(pass.id)}/pkpass`;
+  const limits = passLimits(pass);
   return (
     <div className="space-y-6">
       <div>
@@ -102,23 +110,30 @@ function StoredPassDetail({
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Limits</CardTitle>
-            <CardDescription>The stored row, which is also what the card carries as native fields.</CardDescription>
+            <CardDescription>
+              The stored row, read through the same function the card uses. The card and this page cannot disagree.
+            </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Per purchase</p>
-              <p className="mt-1 text-2xl font-bold text-ink">${pass.maxPerCallUsdc}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Per call</p>
+              <p className="mt-1 text-2xl font-bold text-ink">{limits.perCallLabel}</p>
             </div>
             <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Per 24h window</p>
-              <p className="mt-1 text-2xl font-bold text-ink">
-                ${pass.maxPerDayUsdc}
-                <span className="ml-1 text-xs font-medium text-muted">per 24h</span>
-              </p>
+              <p className="mt-1 text-2xl font-bold text-ink">{limits.per24hLabel}</p>
+            </div>
+            <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Lifetime cap</p>
+              <p className="mt-1 text-2xl font-bold text-ink">{limits.totalCapLabel ?? "none"}</p>
+            </div>
+            <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Network</p>
+              <p className="mt-1 text-lg font-semibold text-ink">{limits.networkLine ?? "—"}</p>
             </div>
             <div>
               <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Expires</dt>
-              <dd className="mt-0.5 text-ink">{pass.expiresAt}</dd>
+              <dd className="mt-0.5 text-ink">{limits.expiryLabel}</dd>
             </div>
             <div>
               <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Issued</dt>
@@ -127,7 +142,7 @@ function StoredPassDetail({
             <div className="sm:col-span-2">
               <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Allowed payees</dt>
               <dd className="mt-2 flex flex-wrap gap-1.5">
-                {pass.payees.map((payee) => (
+                {limits.payees.map((payee) => (
                   <Badge key={payee} variant="outline" className="font-mono text-[10px] font-medium">
                     {payee}
                   </Badge>
@@ -140,6 +155,98 @@ function StoredPassDetail({
                 <dd className="mt-0.5 text-ink">{pass.revokedAt}</dd>
               </div>
             ) : null}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Spent from settlements</CardTitle>
+          <CardDescription>
+            Computed on the server from {usage.source}. {usage.limitation}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-3">
+          {usage.available ? (
+            <>
+              <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Spent, total</p>
+                <p className="mt-1 text-2xl font-bold text-ink">${usage.spentTotalUsdc}</p>
+                <p className="mt-1 text-[11px] text-muted">${usage.spent24hUsdc} in the last 24h</p>
+              </div>
+              <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Settled calls</p>
+                <p className="mt-1 text-2xl font-bold text-ink">{usage.settledCalls}</p>
+                <p className="mt-1 text-[11px] text-muted">counted from settled events</p>
+              </div>
+              <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Remaining headroom</p>
+                <p className="mt-1 text-2xl font-bold text-ink">
+                  {usage.headroomUsdc === null ? "—" : `$${usage.headroomUsdc}`}
+                </p>
+                <p className="mt-1 text-[11px] text-muted">
+                  {usage.totalRemainingUsdc === null ? "" : `$${usage.totalRemainingUsdc} under the cap`}
+                  {usage.dailyRemainingUsdc === null ? "" : ` · $${usage.dailyRemainingUsdc} in the 24h window`}
+                </p>
+              </div>
+            </>
+          ) : (
+            <p className="sm:col-span-3 rounded-md border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-ink">
+              <strong>Spend not shown.</strong> {usage.reason}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Lower the lifetime cap</CardTitle>
+            <CardDescription>
+              The next read and the next card build use the new number; nothing is cached. This is an explicit
+              write, not a client-side adjustment.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form action={lowerPassCapAction} className="flex flex-wrap items-end gap-3">
+              <input type="hidden" name="id" value={pass.id} />
+              <div className="space-y-1.5">
+                <Label htmlFor="max_total_usdc">New lifetime cap (USD)</Label>
+                <Input
+                  id="max_total_usdc"
+                  name="max_total_usdc"
+                  inputMode="decimal"
+                  defaultValue={limits.totalCapUsdc ?? ""}
+                  required
+                />
+              </div>
+              <Button type="submit" variant="outline">Lower cap</Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card className="border-red/20">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Ban aria-hidden="true" className="h-4 w-4 text-red" />
+              <CardTitle className="text-base">Revoke this pass</CardTitle>
+            </div>
+            <CardDescription>
+              Revocation is a state write, not a UI toggle. The next payment attempt that names this pass returns
+              <span className="font-mono"> do_not_pay</span> with the revocation in its reason.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {pass.revokedAt ? (
+              <p className="rounded-md border border-red/30 bg-red/5 px-3 py-2 text-sm text-ink">
+                Revoked at {pass.revokedAt}. This is terminal.
+              </p>
+            ) : (
+              <form action={revokePassAction}>
+                <input type="hidden" name="id" value={pass.id} />
+                <Button type="submit" variant="destructive">Revoke pass</Button>
+              </form>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -166,7 +273,8 @@ export default async function PassDetailPage({ params }: { params: Promise<{ ser
       const stored = await getPass(session, serial);
       if (stored.ok) {
         const readiness = pkpassReadiness(await runtimeEnv());
-        return <StoredPassDetail pass={stored.pass} readiness={readiness} />;
+        const usage = await getPassUsage(session, stored.pass);
+        return <StoredPassDetail pass={stored.pass} readiness={readiness} usage={usage} />;
       }
     }
     const { passes, fetchedAt, error } = await getLivePasses();
