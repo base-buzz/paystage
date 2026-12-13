@@ -304,6 +304,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1101: the figures register re-derives from the pages' data files, and no label may name two
+       definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
+    "gen-figure-register.mjs --check",
+    "check-figure-labels.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
@@ -484,6 +488,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #690: the network-coverage guard's negative cases — a lost label, a reattached Base claim,
      an off-Base x402 share and a drifted split amount must each turn it red. */
   runFast("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], ROOT);
+  /* #1101: a reused label with a different tuple, a figure with no id and an id with no entry each
+     exit 10, and the committed register re-derives from the data files. Offline. */
+  runFast("test apps/console figure-register", "npx", ["vitest", "run", "tests/figure-register.test.ts"], join(ROOT, "apps", "console"));
   /* #1118: the window-field guard's contract is its exit code — 0 clean, 1 a bare count key, 2 an
      unparseable artefact — proven on temporary fixtures, plus a clean run over the committed tree. */
   runFast("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], ROOT);
@@ -904,6 +911,10 @@ try {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1101: the figures register re-derives from the pages' data files, and no label may name two
+       definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
+    "gen-figure-register.mjs --check",
+    "check-figure-labels.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",

@@ -32,6 +32,7 @@ function realFiles() {
       .map((name) => read(`apps/intel402/${name}`))
       .join("\n"),
     research: read("docs/research/r57-chain-coverage.md"),
+    figureRegister: read("apps/console/src/lib/figure-register.generated.json"),
     listings: read("apps/console/src/lib/listings.ts"),
     organic: read("apps/console/src/lib/market-organic.ts"),
     pricedIntel402Pages: ["seller.html", "category.html", "cost.html", "pricing.html", "quickstart.html"],
@@ -89,4 +90,18 @@ test("an unreadable source fails rather than passing", () => {
   files.board = undefined;
   const problems = auditNetworkCoverage(files);
   assert.ok(problems.some((p) => p.includes("board is unreadable")), problems.join("\n"));
+});
+
+test("a figure that loses its data-figure fails the register check (#1101)", () => {
+  const files = realFiles();
+  files.lab = files.lab.replace(' data-figure="observatory.income"', "");
+  const problems = auditNetworkCoverage(files);
+  assert.ok(problems.some((p) => p.includes("observatory.income") && p.includes("data-figure")), problems.join("\n"));
+});
+
+test("a data-figure that is not in the register fails (#1101)", () => {
+  const files = realFiles();
+  files.board = files.board.replace('data-figure="board.index7d"', 'data-figure="board.unregistered"');
+  const problems = auditNetworkCoverage(files);
+  assert.ok(problems.some((p) => p.includes("board.unregistered") && p.includes("not in the figures register")), problems.join("\n"));
 });

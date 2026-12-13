@@ -80,6 +80,7 @@ export default function PayeeMarketPage() {
             className="mt-1 text-3xl font-bold text-ink"
             data-market-payee-total={MARKET_PAYEES.count}
             data-market-payee-total-date={MARKET_PAYEES.date}
+            data-figure="market.payees.count"
           >
             {formatCount(MARKET_PAYEES.count)}
           </p>
@@ -92,14 +93,14 @@ export default function PayeeMarketPage() {
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
           <p className="text-xs uppercase tracking-wide text-ink/40">{TRANSFERS_INDEX_LABEL}</p>
-          <p className="mt-1 text-3xl font-bold text-ink">{formatCount(market.totals.transfers7d)}</p>
+          <p className="mt-1 text-3xl font-bold text-ink" data-figure="market.payees.transfers7d">{formatCount(market.totals.transfers7d)}</p>
           <p className="mt-1 text-xs text-ink/55">
             de-duplicated per payee, 7-day observatory window · {TRANSFERS_INDEX_RANGE}; {TRANSFERS_INDEX_UNIT}
           </p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
           <p className="text-xs uppercase tracking-wide text-ink/40">reported income · relative index</p>
-          <p className="mt-1 text-3xl font-bold text-ink">{formatUsd(market.totals.incomeUsd)}</p>
+          <p className="mt-1 text-3xl font-bold text-ink" data-figure="market.payees.income">{formatUsd(market.totals.incomeUsd)}</p>
           <p className="mt-1 text-xs text-ink/55">after the no-address block leaves the total</p>
         </div>
       </section>
@@ -138,7 +139,7 @@ export default function PayeeMarketPage() {
 
       <section className="mt-10 rounded border border-ink/15 bg-ink/[0.03] p-5" data-payee-market-concentration>
         <h2 className="text-sm font-bold text-ink">The concentration, stated explicitly</h2>
-        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-ink/70" data-top-two>
+        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-ink/70" data-top-two data-figure="market.payees.concentration.topTwo">
           {topTwoSentence()}
         </p>
         <p className="mt-3 max-w-4xl border-l-2 border-ink/20 pl-4 text-base font-semibold leading-relaxed text-ink" data-largest-payee>
@@ -178,12 +179,12 @@ export default function PayeeMarketPage() {
                 <th className="py-2 pr-4 font-normal">payee cut</th>
                 <th className="py-2 pr-4 font-normal">payees</th>
                 <th className="py-2 pr-4 font-normal">accepts</th>
-                <th className="py-2 font-normal">share of accepts</th>
+                <th className="py-2 font-normal" data-figure="market.payees.catalogue.concentration">share of accepts</th>
               </tr>
             </thead>
             <tbody>
               {PAYEE_VIEW.concentration.cuts.map((cut) => (
-                <tr key={cut.requested} className="border-t border-ink/10" data-payee-view-cut={cut.requested}>
+                <tr key={cut.requested} className="border-t border-ink/10" data-payee-view-cut={cut.requested} data-row-key={cut.requested}>
                   <td className="py-2 pr-4">top {formatCount(cut.requested)}</td>
                   <td className="py-2 pr-4">{formatCount(cut.payees)}</td>
                   <td className="py-2 pr-4">{formatCount(cut.accepts)}</td>
