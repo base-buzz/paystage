@@ -44,6 +44,9 @@ SUPABASE_SERVICE_ROLE_KEY=<server-only-key>
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
 # optional override for public status flags:
 NEXT_PUBLIC_STATUS_URL=https://sepolia.api.paystage.xyz/v1/public/status
+# server-to-server bearer for POST/GET /api/property/conversion (#1008).
+# Unset fails closed with a named 503 rather than accepting anonymous conversions.
+PROPERTY_CONVERSION_TOKEN=<server-to-server-token>
 ```
 
 If Supabase env is missing, the dashboard still renders with a

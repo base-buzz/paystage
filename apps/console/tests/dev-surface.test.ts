@@ -80,6 +80,12 @@ const PUBLIC_API_PREFIXES = [
   "/api/history",
   /** #960: the seller-facing endpoint registry — a public write path and its public schema. */
   "/api/endpoints",
+  /**
+   * #1008: the conversion writer and its per-property read. Public in middleware terms (a pass-auth producer in
+   * another Worker has no SIWE cookie), but not open: `PROPERTY_CONVERSION_TOKEN` is a server-to-server bearer
+   * checked inside the route, and an unset token refuses every request with a named 503.
+   */
+  "/api/property",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {
