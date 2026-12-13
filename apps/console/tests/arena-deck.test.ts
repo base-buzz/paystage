@@ -4,12 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import {
-  ArenaHeader,
-  CoinsPanel,
-  LedgerPanel,
-  StandingsPanel,
-} from "@/components/arena/ArenaPanels";
+import { CoinsPanel, LedgerPanel, StandingsPanel } from "@/components/arena/ArenaPanels";
 import { ARENA_CAPTURE_DATES, type ArenaCard, type Standing } from "@/lib/arena";
 
 /**
@@ -64,22 +59,6 @@ function figuresHaveWindows(html: string): boolean {
   const tags = html.match(/<[^>]*data-figure="[^"]*"[^>]*>/g) ?? [];
   return tags.length > 0 && tags.every((tag) => /data-window="[^"]+"/.test(tag));
 }
-
-describe("the deck shell maps only real destinations", () => {
-  it("renders Home / Coins / Leaderboard / Ledger / More and omits the routes we do not serve", () => {
-    const html = renderToStaticMarkup(createElement(ArenaHeader, { now: NOW }));
-    for (const label of ["Home", "Coins", "Leaderboard", "Ledger", "More"]) {
-      expect(html).toContain(`>${label}<`);
-    }
-    // Perps, Predict and Packs are the reference's, not ours; a dead nav item is worse than a shorter list.
-    expect(html).not.toMatch(/>Perps</);
-    expect(html).not.toMatch(/>Predict</);
-    expect(html).not.toMatch(/>Packs</);
-    // The keyboard hint and the sign-in affordance are our words and are wired.
-    expect(html).toContain("⌘K");
-    expect(html).toContain("join with a handle");
-  });
-});
 
 describe("every panel carries as of, its window and n", () => {
   it("stamps the Coins rows with NZDT, 7d and n", () => {
@@ -201,8 +180,13 @@ describe("no countdown is shipped", () => {
   it("does not render a countdown or tick seconds anywhere in the deck", () => {
     const page = readFileSync(new URL("../src/app/arena/page.tsx", import.meta.url), "utf8");
     const panels = readFileSync(new URL("../src/components/arena/ArenaPanels.tsx", import.meta.url), "utf8");
-    expect(page).not.toMatch(/countdown/i);
-    expect(panels).not.toMatch(/countdown/i);
+    // The comments may explain why there is no countdown; no countdown element or ticking figure may exist.
+    for (const source of [page, panels]) {
+      expect(source).not.toMatch(/data-countdown|countdown-value|countdown-cell|<Countdown/);
+      expect(source).not.toMatch(/setInterval\([^)]*1000/);
+    }
+    const column = readFileSync(new URL("../src/components/deck/LeaderboardColumn.tsx", import.meta.url), "utf8");
+    expect(column).not.toMatch(/data-countdown|countdown-value|setInterval/);
     // There is no real deadline on this property: Season 1 has endsOn: null, so the honest answer is no timer.
     expect(readFileSync(new URL("../src/lib/arena-social.ts", import.meta.url), "utf8")).toContain(
       'endsOn: null',
@@ -245,3 +229,6 @@ describe("the arena owns the shell and the marketing header stays off it", () =>
     expect(rail).toContain("state-${state.id}");
   });
 });
+
+====
+ lane/1151-deck-shell

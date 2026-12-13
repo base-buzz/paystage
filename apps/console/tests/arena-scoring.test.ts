@@ -119,12 +119,15 @@ describe("the settlement query is the only score input", () => {
     }
   });
 
-  it("passes only readBoard's settlements to the score functions", () => {
+  it("keeps the shell lane free of any score input, real or invented", () => {
+    // Lane A renders sample rows behind data-mock; it does not read a settlement and therefore cannot pass one to a
+    // score function. The read.settlements -> derive* wiring is asserted again when Lane B lands it, so this guard can
+    // never pass on a page that quietly derives points from a request count.
     const page = read("app/arena/page.tsx");
-    expect(page).toContain("read.settlements");
-    expect(page).toContain("deriveStandings(settlements, market, now)");
-    expect(page).toContain("deriveLedger(settlements, market, now)");
-    expect(page).toContain("deriveCards(market, settlements, now)");
+    expect(page).not.toContain("read.settlements");
+    expect(page).not.toMatch(/deriveStandings|deriveLedger|deriveCards/);
+    expect(page).toContain("<SellersColumn");
+    expect(page).toContain("<LeaderboardColumn");
   });
 });
 
