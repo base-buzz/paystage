@@ -1,0 +1,80 @@
+# #1099 — the scheduled npm-registry sync for the `installs` conversion counter, plus the ledger-driven
+# `external_citations` pass.
+#
+# Why a schedule and not a request path: an install is not a page view. npm owns the download count
+# (`api.npmjs.org/downloads`), and the honest producer is a daily read of that series. The route the
+# script calls is where the `events` credential lives, so this runner holds only the producer token.
+#
+# Why the daily run writes nothing most of the time: a row is a conversion, not a heartbeat. The sync
+# compares the day's total with the last recorded value and returns `skipped` when nothing moved, so a
+# quiet day is a report of no change rather than a manufactured observation (rules 3 and 18).
+#
+# No `npm ci`: the script imports only `node:` builtins and global fetch. That is deliberate — a daily
+# job should not fail because a lockfile moved.
+
+name: property-conversions-sync
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # 19:17 NZDT (winter: 18:17 NZST)
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Run only one producer (installs or citations); default both"
+        type: choice
+        choices: ["", "installs", "citations"]
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: property-conversions-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Sync the conversion producers
+        env:
+          # A producer credential, never echoed. Unset means the route fails closed with 503, and the
+          # script exits 2 before making a request.
+          PROPERTY_CONVERSION_TOKEN: ${{ secrets.PROPERTY_CONVERSION_TOKEN }}
+          # The run id is the `evidence` on every installs row, so a published number can be traced to
+          # the job that observed it.
+          SYNC_RUN_ID: ${{ github.run_id }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          set +e
+          if [ -n "$ONLY" ]; then
+            node scripts/sync-property-conversions.mjs --only "$ONLY"
+          else
+            node scripts/sync-property-conversions.mjs
+          fi
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+        id: sync
+        continue-on-error: true
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Property conversion producers"
+            echo "run: \`${{ github.run_id }}\`"
+            echo '```'
+            echo "exit: ${{ steps.sync.outputs.exit }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail when a producer refused
+        if: steps.sync.outputs.exit != '0'
+        run: exit 1

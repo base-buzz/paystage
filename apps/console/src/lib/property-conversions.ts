@@ -422,3 +422,92 @@ export async function readConversionCounts(
     return { ok: false, reason: "read_failed", detail: "events could not be reached; no count was returned" };
   }
 }
+
+/**
+ * One raw conversion row, as much of it as a producer needs to decide whether anything changed.
+ *
+ * `evidence` is deliberately part of the read: the citations producer uses it as the citing URL, which is how a
+ * re-run knows a citation is already recorded. Nothing here is rendered; this is the read side of the counter.
+ */
+export interface ConversionRecord {
+  property?: unknown;
+  metric?: unknown;
+  value?: unknown;
+  evidence?: unknown;
+  ts?: unknown;
+}
+
+export interface ConversionRecordRead {
+  rows: ConversionRecord[];
+  /** True when the read hit its page limit; a caller that decides "no change" from a truncated read is wrong. */
+  truncated: boolean;
+}
+
+/**
+ * Read the raw conversion rows for one metric, newest first.
+ *
+ * `readConversionCounts` answers "how many in a window"; a producer needs "what did the last run write", so it reads
+ * the rows themselves. The same missing-column refusal applies: an empty list would say "no conversions yet", which
+ * is a different fact from "the schema cannot store one".
+ */
+export async function readConversionRows(
+  metric: ConversionMetric,
+  env: ConversionEnv = {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  },
+  fetchImpl: typeof fetch = fetch,
+): Promise<({ ok: true } & ConversionRecordRead) | ConversionRefusal> {
+  const url = (env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  if (url === "" || key === "") {
+    return {
+      ok: false,
+      reason: "not_configured",
+      detail:
+        "events is not configured on this deployment (NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required)",
+    };
+  }
+
+  const query =
+    `select=property,metric,value,evidence,ts&tool=eq.conversion&metric=eq.${encodeURIComponent(metric)}` +
+    `&order=ts.desc&limit=${READ_LIMIT}`;
+
+  try {
+    const res = await fetchImpl(`${url}/rest/v1/events?${query}`, {
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      if (res.status === 400) {
+        const body = await res.text().catch(() => "");
+        const field = missingColumn(body);
+        if (field !== null) {
+          return {
+            ok: false,
+            reason: "events_missing_column",
+            detail: `the events table has no '${field}' column: the property-dimension migration must add it before a producer can compare counts (#991/#1008). Nothing was read.`,
+            status: res.status,
+          };
+        }
+      }
+      return {
+        ok: false,
+        reason: "read_failed",
+        detail: `events refused the conversion read (HTTP ${res.status})`,
+        status: res.status,
+      };
+    }
+
+    const body: unknown = await res.json();
+    const rows = Array.isArray(body) ? (body as ConversionRecord[]) : [];
+    return { ok: true, rows, truncated: rows.length >= READ_LIMIT };
+  } catch {
+    return { ok: false, reason: "read_failed", detail: "events could not be reached; no rows were returned" };
+  }
+}

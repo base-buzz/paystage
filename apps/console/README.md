@@ -44,10 +44,29 @@ SUPABASE_SERVICE_ROLE_KEY=<server-only-key>
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
 # optional override for public status flags:
 NEXT_PUBLIC_STATUS_URL=https://sepolia.api.paystage.xyz/v1/public/status
-# server-to-server bearer for POST/GET /api/property/conversion (#1008).
+# server-to-server bearer for POST/GET /api/property/conversion (#1008) and the
+# producer routes POST /api/property/installs and POST /api/property/citations (#1099).
 # Unset fails closed with a named 503 rather than accepting anonymous conversions.
 PROPERTY_CONVERSION_TOKEN=<server-to-server-token>
 ```
+
+### Conversion producers (#1099)
+
+`recordConversion` is the one writer; two producers feed it:
+
+- **installs** — `POST /api/property/installs` reads npm's `last-day` series for the packages in
+  `src/lib/property-producers.ts`, sums them by property, and writes one row per property whose
+  day total changed. The scheduled job is `.github/workflows/property-conversions-sync.yml`
+  (daily, 06:17 UTC), which runs `scripts/sync-property-conversions.mjs` and holds only
+  `PROPERTY_CONVERSION_TOKEN`; the Worker holds the `events` key. A run with no change writes
+  nothing and says which property was skipped and why.
+- **external_citations** — `POST /api/property/citations` reads the citations ledger at
+  `src/lib/citations.ledger.json` and writes one row per citing URL not already in `events`,
+  with that URL as `evidence`. Idempotent by URL, so re-reading the ledger writes nothing.
+
+With the events table still missing the property dimension (`#991`), both routes answer
+`503 events_missing_column` and write nothing; the moment the migration lands the same calls
+write the rows with no code change.
 
 If Supabase env is missing, the dashboard still renders with a
 "Telemetry not configured" banner and empty states. Public status flags

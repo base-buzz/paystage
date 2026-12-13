@@ -1,0 +1,4 @@
+{
+  "$comment": "The external-citations ledger (#1099). This is the first store that records a citation of a property from outside the project: one entry per citing URL, with the property it cites, the date the page was read and the sentence quoted. It exists because #1007 (the /citations page) has not been built, so there was no ledger to read; it is deliberately a file, not a new table, and the conversion producer reads it rather than inventing a second place where a citation is recorded. An empty list is the honest state: no external citation has been recorded yet, which is a fact about the project, not a zero to publish.",
+  "citations": []
+}
