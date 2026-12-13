@@ -63,6 +63,31 @@ const chain = await verifyChain({ receipt }, refundStatements, { keys: published
 if (!chain.ok) console.log(chain.status, chain.reason); // never throws
 ```
 
+## The issuer attested; the chain may confirm
+
+A captured statement is signed by the issuer, so verifying it proves **the issuer said** a
+transaction settled — not that the transaction did. `verifySettlement(receipt, captured)` reports
+that distinction directly. By default it is offline and returns `attestation: "issuer"` with
+`settlement: "unchecked"`: no RPC, no explorer, nothing beyond the signature check. Pass an injected
+`chain` reader to escalate — it reads the statement's `tx` and compares the **amount** with the
+captured figure and the **asset** and **payee** with the receipt's payment terms, returning
+`settlement: "confirmed"`, `"mismatch"` (with `mismatched` naming each field), or `"unverified"` when
+the RPC cannot answer. The chain read is opt-in, and no RPC is bundled or called without a reader; a
+failed read is `unverified`, never `valid`.
+
+```js
+import { verifySettlement } from "@paystage/receipt-verify";
+const settlement = await verifySettlement(receipt, captured, {
+  keys: publishedJwks.keys,
+  // Optional escalation: any function that returns { amount, asset, payee } for a tx hash.
+  chain: async (transaction) => readTransaction(transaction),
+});
+if (settlement.settlement === "confirmed") console.log("the chain agrees");
+```
+
+If you have no keyless RPC for the chain, do not guess: print `https://basescan.org/tx/<tx>` (Base)
+or the matching explorer and check the three fields by hand.
+
 ## Tests
 
 ```sh

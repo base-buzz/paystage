@@ -645,3 +645,201 @@ export async function verifyChain(
 export function settledAmount(verification: ChainVerification): string {
   return verification.ok ? verification.settled : "not captured";
 }
+
+/**
+ * #1051 — the issuer attested, the chain may confirm.
+ *
+ * An x402 v2 settle result carries `success`, `transaction`, `payer`, `network` and (for `upto`) an
+ * `amount`, and **no signature**. A captured statement (#1026) is therefore evidence that the issuer
+ * *said* a transaction settled; it is not evidence that the transaction did. The check that closes
+ * that gap is a chain read, and it is deliberately an **escalation, not the default**: the mandate
+ * spec sells offline verification, so a caller who supplies no `chain` reader makes no network call
+ * and gets `settlement: "unchecked"` beside `attestation: "issuer"`.
+ *
+ * The reader is injected rather than bundled. This package has no RPC dependency and no default
+ * endpoint; a caller who has only a block explorer can print `https://basescan.org/tx/<tx>` and check
+ * the three fields by hand, which is what the README documents.
+ */
+
+/** What the chain reports about one transaction. Only these three fields are compared. */
+export interface OnChainPayment {
+  /** Atomic units as a decimal string — the same unit as `LifecycleEvent.amount`. */
+  amount: string;
+  /** Asset identifier: an EVM token address (compared case-insensitively) or an exact symbol. */
+  asset: string;
+  /** Payee identifier: an EVM address (compared case-insensitively) or an exact opaque id. */
+  payee: string;
+}
+
+/**
+ * Read one transaction from a chain. Injected by the caller: throw or reject when the RPC is
+ * unreachable, and this verifier reports `unverified` rather than falling back to the statement.
+ */
+export type ChainReader = (transaction: string) => Promise<OnChainPayment>;
+
+/** `unchecked` never means confirmed; `unverified` is the answer when a check was asked for and failed. */
+export type SettlementStatus = "unchecked" | "confirmed" | "mismatch" | "unverified";
+
+/** The field that disagreed, named so a caller can log it without parsing prose. */
+export type SettlementField = "amount" | "asset" | "payee";
+
+export interface SettlementVerification {
+  /**
+   * True only when the statement verifies and, when `chain` was supplied, the chain agrees. An
+   * unreachable reader is `ok: false`, so no caller can mistake "not checked" for "valid".
+   */
+  ok: boolean;
+  /** `issuer` after a valid signature: the issuer said it. `none` when the statement did not verify. */
+  attestation: "issuer" | "none";
+  settlement: SettlementStatus;
+  /** The settlement transaction the statement names, when it has one. */
+  transaction?: string;
+  /** Populated on `mismatch`, in `amount`, `asset`, `payee` order. */
+  mismatched?: SettlementField[];
+  /** What the chain reported, when it answered. */
+  onChain?: OnChainPayment;
+  reason?: string;
+}
+
+export interface VerifySettlementOptions extends LifecycleKeyOptions {
+  /**
+   * Opt-in chain read. Omitted means offline only: `settlement: "unchecked"` and no network call.
+   * Supplied but failing means `unverified`, never `confirmed`.
+   */
+  chain?: ChainReader;
+}
+
+function sameAmount(expected: unknown, actual: unknown): boolean {
+  if (typeof expected !== "string" || typeof actual !== "string") return false;
+  if (ATOMIC_RE.test(expected) && ATOMIC_RE.test(actual)) return BigInt(expected) === BigInt(actual);
+  return expected === actual;
+}
+
+function sameIdentifier(expected: unknown, actual: unknown): boolean {
+  if (typeof expected !== "string" || typeof actual !== "string") return false;
+  const normalize = (value: string): string => {
+    const trimmed = value.trim();
+    return /^0x[0-9a-fA-F]{40}$/.test(trimmed) ? trimmed.toLowerCase() : trimmed;
+  };
+  return normalize(expected) === normalize(actual);
+}
+
+function readOnChain(value: unknown): OnChainPayment | null {
+  if (!isRecord(value)) return null;
+  const { amount, asset, payee } = value;
+  if (typeof amount !== "string" || amount.trim() === "") return null;
+  if (typeof asset !== "string" || asset.trim() === "") return null;
+  if (typeof payee !== "string" || payee.trim() === "") return null;
+  return { amount, asset, payee };
+}
+
+/**
+ * Verify a captured statement and, when asked, whether the chain agrees with it.
+ *
+ * Offline and by default: verify the statement's signature, that it is a `captured` statement, and
+ * that it names the supplied receipt. The result reports `attestation: "issuer"` and
+ * `settlement: "unchecked"`. With `options.chain`, the named transaction is read and compared with
+ * the captured amount and the receipt's asset and payee:
+ *
+ * - all three agree → `settlement: "confirmed"`, `ok: true`
+ * - any disagree → `settlement: "mismatch"`, `ok: false`, `mismatched` names each field
+ * - reader throws, returns nothing usable, or the statement/receipt is missing a field → `unverified`
+ *
+ * Never throws: "I could not check" is an outcome, not an exception. `confirmed` is the only value
+ * that means the chain agreed, and it is reachable only through a reader that answered. This checks
+ * the chain against the statement and payment terms; the authorised-limit and refund arithmetic stay
+ * in `verifyChain()`.
+ */
+export async function verifySettlement(
+  receipt: ReceiptLike,
+  captured: unknown,
+  options: VerifySettlementOptions = {},
+): Promise<SettlementVerification> {
+  if (!isRecord(receipt)) {
+    return { ok: false, attestation: "none", settlement: "unverified", reason: "no original receipt was supplied, so there is nothing to check the statement against" };
+  }
+  const checked = await verifyLifecycleEvent(captured, options);
+  if (!checked.ok) {
+    return { ok: false, attestation: "none", settlement: "unverified", reason: checked.reason };
+  }
+  const event = checked.event;
+  const base = {
+    attestation: "issuer" as const,
+    ...(event.tx === undefined ? {} : { transaction: event.tx }),
+  };
+  if (event.state !== "captured") {
+    return { ok: false, ...base, settlement: "unverified", reason: `the statement records ${event.state}, not a captured settlement` };
+  }
+  const original = await receiptDigest(receipt);
+  if (event.receipt !== original) {
+    return {
+      ok: false,
+      ...base,
+      settlement: "unverified",
+      reason: `the statement points at receipt ${event.receipt}, not the supplied receipt ${original}`,
+    };
+  }
+  // The default: the signature proves the issuer said it settled. Nothing is read from the chain.
+  if (options.chain === undefined) {
+    return { ok: true, ...base, settlement: "unchecked" };
+  }
+  if (event.tx === undefined) {
+    return {
+      ok: false,
+      ...base,
+      settlement: "unverified",
+      reason: "the captured statement names no transaction, so a chain check was asked for but cannot be performed",
+    };
+  }
+  let raw: unknown;
+  try {
+    raw = await options.chain(event.tx);
+  } catch (error) {
+    return {
+      ok: false,
+      ...base,
+      settlement: "unverified",
+      reason: `the chain read failed for ${event.tx}: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+  const onChain = readOnChain(raw);
+  if (onChain === null) {
+    return {
+      ok: false,
+      ...base,
+      settlement: "unverified",
+      reason: "the chain reader returned no usable amount/asset/payee, so nothing could be compared",
+    };
+  }
+  const payment = receipt.payment;
+  if (payment === undefined) {
+    return { ok: false, ...base, settlement: "unverified", reason: "the receipt carries no payment terms, so asset and payee cannot be compared" };
+  }
+  if (typeof event.amount !== "string") {
+    return { ok: false, ...base, settlement: "unverified", reason: "the captured statement names no settled amount, so there is nothing to compare" };
+  }
+  const missing = (["asset", "payee"] as const).filter((field) => typeof payment[field] !== "string");
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      ...base,
+      settlement: "unverified",
+      reason: `the receipt does not name ${missing.join(" and ")}, so a chain check cannot be completed`,
+    };
+  }
+  const mismatched: SettlementField[] = [];
+  if (!sameAmount(event.amount, onChain.amount)) mismatched.push("amount");
+  if (!sameIdentifier(payment.asset, onChain.asset)) mismatched.push("asset");
+  if (!sameIdentifier(payment.payee, onChain.payee)) mismatched.push("payee");
+  if (mismatched.length > 0) {
+    return {
+      ok: false,
+      ...base,
+      settlement: "mismatch",
+      mismatched,
+      onChain,
+      reason: `the chain does not match the captured statement on ${mismatched.join(", ")}`,
+    };
+  }
+  return { ok: true, ...base, settlement: "confirmed", onChain };
+}
