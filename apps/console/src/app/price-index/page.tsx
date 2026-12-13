@@ -6,6 +6,17 @@ import pricing from "@/lib/pricing.generated.json";
 import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, underCentPercent } from "@/lib/provider-resources";
 import { priceLabelWithSettlement, usdLabelWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
+import {
+  FACILITATOR_COSTS,
+  MULTIPLIERS,
+  breakEvenUsd,
+  feeUsd,
+  freeTierUsd,
+  marginTable,
+  percentOne,
+  providersBelowBreakEven,
+  usdAmount,
+} from "@/lib/facilitator-costs";
 import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices } from "@/lib/page-path-liveness";
 import { PROVIDER_PATHS, challengePriceRows, challengePriceSentence, disagreementRows, hostsWithoutChallenge, providerPathsSentence } from "@/lib/provider-paths";
 import {
@@ -95,6 +106,17 @@ export default function PriceIndexPage() {
   const earliest = captures[0] ?? null;
   const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
   const pricesSentence = priceDateSentence();
+  /**
+   * #1097: the facilitator cost is derived from the dated inputs on every render. The one figure the page states as
+   * a correction — the fee as a share of a 2¢ call — is computed here rather than typed, so a gas or ETH move updates
+   * the sentence and cannot leave a stale "30%" behind.
+   */
+  const facilitatorOne = feeUsd(FACILITATOR_COSTS, { percentile: 50, multiplier: 1 });
+  const facilitatorShareOfTwoCents = (facilitatorOne / 0.02) * 100;
+  const facilitatorBelow = providersBelowBreakEven(FACILITATOR_COSTS);
+  const facilitatorMargins = marginTable(FACILITATOR_COSTS);
+  /** Counts are formatted on the page, not in a lib module, so the hostile-reader count registry stays honest. */
+  const wei = (value: number) => `${value.toLocaleString("en-US")} wei`;
   const incomeProvenance = (observatory as { income7dUsd?: { provenance?: string | null } }).income7dUsd?.provenance ?? null;
 
   return (
@@ -328,6 +350,222 @@ export default function PriceIndexPage() {
         <p className="mt-3 rounded border border-ink/10 bg-ink/[0.02] p-4 text-sm leading-relaxed text-ink/80" data-pass-cap>
           <strong>Pass cap.</strong> The demo pass authorises <strong>{pricing.passCap.perPaymentText}</strong> per payment and{" "}
           <strong>{pricing.passCap.windowAmountText}</strong> per {pricing.passCap.windowLabel}. {pricing.passCap.provenanceLine}
+        </p>
+      </section>
+
+      <section className="mt-12" data-facilitator-costs>
+        <h2 className="text-xl font-bold tracking-tight text-ink">
+          What the facilitator charges: gas &times; 1.3, never 30% of the call
+        </h2>
+        {FACILITATOR_COSTS.unverified ? (
+          <p className="mt-3 rounded border border-amber-500/50 bg-amber-500/10 p-3 text-sm leading-relaxed text-ink/80" data-facilitator-unverified>
+            <strong>Unverified.</strong> This block was generated from fixtures because the network was unavailable when
+            it was built. The inputs are labelled with their intended sources and dates, but they were not re-fetched.
+          </p>
+        ) : null}
+        <p className="mt-2 rounded border border-ink/10 bg-ink/[0.02] p-4 text-sm leading-relaxed text-ink/80" data-facilitator-correction>
+          <strong>Correction.</strong> An earlier reading in this record described the facilitator&apos;s 30% as a share of
+          the call price. It is a share of the <strong>on-chain gas</strong>. At the inputs below the fee is{" "}
+          <strong>{usdAmount(facilitatorOne)}</strong> per settlement — <strong>{percentOne(facilitatorShareOfTwoCents)}</strong>{" "}
+          of a 2&cent; call, not 30%. The sentence says it plainly: <em>gas plus 30%</em>, so the fee is gas &times; 1.3.
+        </p>
+        <figure className="mt-4 border-l-2 border-ink/20 pl-4">
+          <blockquote className="text-sm italic leading-relaxed text-ink/80" data-facilitator-quote>
+            &ldquo;{FACILITATOR_COSTS.quote.text}&rdquo;
+          </blockquote>
+          <figcaption className="mt-2 text-xs leading-relaxed text-ink/50">
+            Quoted verbatim from{" "}
+            <a className="text-deep hover:underline" href={FACILITATOR_COSTS.quote.url} rel="noopener noreferrer">
+              {FACILITATOR_COSTS.quote.url}
+            </a>{" "}
+            and read on {FACILITATOR_COSTS.quote.readOn}. The generator asserts this sentence and exits 10 when it changes.
+          </figcaption>
+        </figure>
+
+        <p className="mt-4 text-sm leading-relaxed text-ink/70">
+          <strong>The formula.</strong>{" "}
+          <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">
+            fee = gasUsed &times; gasPriceWei &times; ETH/USD &times; 1.3
+          </code>
+          . The first <strong>{FACILITATOR_COSTS.feeFormula.freeSettlementsPerReceivingWallet.toLocaleString("en-US")}</strong>{" "}
+          settlements per receiving wallet are free — worth <strong>{usdAmount(freeTierUsd())}</strong> at $
+          {FACILITATOR_COSTS.feeFormula.creditUsd} per credit, where $1 buys{" "}
+          {FACILITATOR_COSTS.feeFormula.creditsPerUsd.toLocaleString("en-US")} credits. The 30% is applied to the gas cost,
+          not to the amount the API charges.
+        </p>
+
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm" data-facilitator-inputs>
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              Every input carries the URL it was read from and the date it was read. No constant enters this block without
+              both; <code>scripts/gen-facilitator-costs.mjs --check</code> fails the record if one loses either.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">input</th>
+                <th className="py-2 pr-4 font-normal">value</th>
+                <th className="py-2 pr-4 font-normal">source</th>
+                <th className="py-2 font-normal">date read</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              <tr className="border-t border-ink/10">
+                <td className="py-2 pr-4">facilitator sentence</td>
+                <td className="py-2 pr-4">verbatim above</td>
+                <td className="py-2 pr-4 break-all">
+                  <a className="text-deep hover:underline" href={FACILITATOR_COSTS.quote.url} rel="noopener noreferrer">
+                    {FACILITATOR_COSTS.quote.url}
+                  </a>
+                </td>
+                <td className="py-2">{FACILITATOR_COSTS.quote.readOn}</td>
+              </tr>
+              <tr className="border-t border-ink/10">
+                <td className="py-2 pr-4">Base gas price, spot (<code className="rounded bg-ink/5 px-1 py-0.5 text-xs">eth_gasPrice</code>)</td>
+                <td className="py-2 pr-4 tabular-nums">{wei(FACILITATOR_COSTS.gas.spotWei)}</td>
+                <td className="py-2 pr-4 break-all">
+                  <a className="text-deep hover:underline" href={FACILITATOR_COSTS.gas.url} rel="noopener noreferrer">
+                    {FACILITATOR_COSTS.gas.url}
+                  </a>
+                </td>
+                <td className="py-2">{FACILITATOR_COSTS.gas.readOn}</td>
+              </tr>
+              <tr className="border-t border-ink/10">
+                <td className="py-2 pr-4">
+                  Base gas price, p50 / p95 (<code className="rounded bg-ink/5 px-1 py-0.5 text-xs">eth_feeHistory</code>, {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}{" "}
+                  blocks)
+                </td>
+                <td className="py-2 pr-4 tabular-nums">
+                  {wei(FACILITATOR_COSTS.gas.p50Wei)} / {wei(FACILITATOR_COSTS.gas.p95Wei)}
+                </td>
+                <td className="py-2 pr-4 break-all">
+                  <a className="text-deep hover:underline" href={FACILITATOR_COSTS.gas.url} rel="noopener noreferrer">
+                    {FACILITATOR_COSTS.gas.url}
+                  </a>
+                </td>
+                <td className="py-2">{FACILITATOR_COSTS.gas.readOn}</td>
+              </tr>
+              <tr className="border-t border-ink/10">
+                <td className="py-2 pr-4">ETH/USD, spot</td>
+                <td className="py-2 pr-4 tabular-nums">${FACILITATOR_COSTS.ethUsd.value.toLocaleString("en-US")}</td>
+                <td className="py-2 pr-4 break-all">
+                  <a className="text-deep hover:underline" href={FACILITATOR_COSTS.ethUsd.url} rel="noopener noreferrer">
+                    {FACILITATOR_COSTS.ethUsd.url}
+                  </a>
+                </td>
+                <td className="py-2">{FACILITATOR_COSTS.ethUsd.readOn}</td>
+              </tr>
+              <tr className="border-t border-ink/10">
+                <td className="py-2 pr-4">gas per settlement (planning figure)</td>
+                <td className="py-2 pr-4 tabular-nums">
+                  {FACILITATOR_COSTS.gasPerSettlement.value.toLocaleString("en-US")} gas
+                  <span className="block text-xs text-ink/40">
+                    rounded up from {FACILITATOR_COSTS.gasPerSettlement.measuredGasUsed.toLocaleString("en-US")} gas measured
+                    in a USDC transfer
+                  </span>
+                </td>
+                <td className="py-2 pr-4 break-all">
+                  <a className="text-deep hover:underline" href={FACILITATOR_COSTS.gasPerSettlement.url} rel="noopener noreferrer">
+                    {FACILITATOR_COSTS.gasPerSettlement.url}
+                  </a>
+                  <a
+                    className="block text-xs text-deep hover:underline"
+                    href={`https://basescan.org/tx/${FACILITATOR_COSTS.gasPerSettlement.sampleTxHash}`}
+                    rel="noopener noreferrer"
+                  >
+                    sample tx {FACILITATOR_COSTS.gasPerSettlement.sampleTxHash.slice(0, 10)}&hellip;
+                  </a>
+                </td>
+                <td className="py-2">{FACILITATOR_COSTS.gasPerSettlement.readOn}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 className="mt-8 text-lg font-bold tracking-tight text-ink">Break-even, with the percentile and multiplier named</h3>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          The break-even price is the fee itself: a call priced there returns zero before any provider margin. At the{" "}
+          <strong>p50</strong> of the {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}-block sample and a{" "}
+          <strong>1&times;</strong> multiplier, it is <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { percentile: 50, multiplier: 1 }))}</strong>.
+          The p95 of the same sample is {wei(FACILITATOR_COSTS.gas.p95Wei)}, a break-even of{" "}
+          <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { percentile: 95, multiplier: 1 }))}</strong> at 1&times;. The
+          multipliers below are stress cases, not a spot quote: the model carries the percentile and the multiplier so a
+          later gas spike cannot be mistaken for the fee.
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm" data-facilitator-break-even>
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              Break-even at the p50 of the same sample under four multipliers. “Providers below” compares the{" "}
+              {facilitatorBelow.rows[0]?.total.toLocaleString("en-US")} priced providers quoted on{" "}
+              {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"} — a dated price population, not a current
+              claim about who is losing money.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">percentile</th>
+                <th className="py-2 pr-4 font-normal">multiplier</th>
+                <th className="py-2 pr-4 font-normal">gas price</th>
+                <th className="py-2 pr-4 font-normal">break-even price</th>
+                <th className="py-2 font-normal">priced providers below</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              {facilitatorBelow.rows.map((row) => (
+                <tr key={row.multiplier} className="border-t border-ink/10">
+                  <td className="py-2 pr-4">p50</td>
+                  <td className="py-2 pr-4 tabular-nums">{row.multiplier}&times;</td>
+                  <td className="py-2 pr-4 tabular-nums">{wei(FACILITATOR_COSTS.gas.p50Wei)}</td>
+                  <td className="py-2 pr-4 tabular-nums font-semibold">{usdAmount(row.threshold)}</td>
+                  <td className="py-2 tabular-nums">
+                    {row.below.toLocaleString("en-US")} of {row.total.toLocaleString("en-US")} (
+                    {row.share === null ? "—" : `${(row.share * 100).toFixed(2)}%`})
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h3 className="mt-8 text-lg font-bold tracking-tight text-ink">The fee against the call, 0.1&cent; to 5&cent;</h3>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          Margin is the call price minus the fee at the p50 gas price. A negative margin means the fee is larger than the
+          call. The <strong>1&times;</strong> column is the quoted fee; <strong>10&times;</strong>, <strong>30&times;</strong>{" "}
+          and <strong>100&times;</strong> are the same gas move applied, which is why the low end of the price index turns
+          negative first.
+        </p>
+        <div className="mt-4 max-h-[32rem] overflow-auto">
+          <table className="w-full border-collapse text-sm" data-facilitator-margin-table>
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              Rows are call prices from 0.1&cent; to 5&cent;; columns are the margin at each multiplier. All values derive
+              from the inputs above, rounded for display.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">call price</th>
+                <th className="py-2 pr-4 font-normal">fee at 1&times;</th>
+                <th className="py-2 pr-4 font-normal">margin at 1&times;</th>
+                <th className="py-2 pr-4 font-normal">margin at 10&times;</th>
+                <th className="py-2 pr-4 font-normal">margin at 30&times;</th>
+                <th className="py-2 font-normal">margin at 100&times;</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              {facilitatorMargins.map((row) => (
+                <tr key={row.priceUsd} className="border-t border-ink/10">
+                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.priceUsd, 4)}</td>
+                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.feeOne)}</td>
+                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.marginOne)}</td>
+                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.marginTen)}</td>
+                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.marginThirty)}</td>
+                  <td className="py-1.5 tabular-nums">{usdAmount(row.marginHundred)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50">
+          <strong>The correction is the point.</strong> The same arithmetic at 2&cent; gives a fee of{" "}
+          {usdAmount(facilitatorOne)} — {percentOne(facilitatorShareOfTwoCents)} of the call. A model that applied the 30% to the call price
+          would read {usdAmount(0.006)} and would be wrong by roughly an order of magnitude; the 30% belongs to gas.
         </p>
       </section>
 
