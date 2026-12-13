@@ -1,15 +1,17 @@
 import { BarChart } from "@/components/admin/BarChart";
 import { SignInModal } from "@/components/admin/SignInModal";
-import { Panel } from "@/components/admin/tabs/parts";
+import { AbsenceBanner, EmptyTab, Panel, PanelGrid } from "@/components/admin/tabs/parts";
 import { AreaLine } from "@/components/charts/AreaLine";
 import {
   readOverview,
   type Fire,
   type Kpi,
+  type OverviewPayload,
   type OverviewWindow,
   type ZeroState,
 } from "@/lib/admin-overview";
-import { prospectStats } from "@/lib/prospects-query";
+import { adminFixtureMode, fixtureOverview, fixtureProspects } from "@/lib/admin-fixtures";
+import { prospectStats, type ProspectStats } from "@/lib/prospects-query";
 
 /**
  * The `now` tab: the operator's first ninety seconds (operator, 2026-12-12).
@@ -24,11 +26,11 @@ import { prospectStats } from "@/lib/prospects-query";
 
 /** The chart grid's shape, so the signed-out frame is the same page and not a different one. */
 const CHART_SLOTS = [
-  "By dataset type",
-  "By state or jurisdiction",
-  "Time to monetise",
-  "Demand proxy (paying agents / 7d)",
-  "Verdict",
+  { title: "By dataset type", meaning: "How the researched targets split by the kind of data they sell." },
+  { title: "By state or jurisdiction", meaning: "Where the targets are registered or based." },
+  { title: "Time to monetise", meaning: "How long each target would take to turn into a paying surface." },
+  { title: "Demand proxy (paying agents / 7d)", meaning: "Observed paying agents per target over the last seven days." },
+  { title: "Verdict", meaning: "The research verdict recorded for each target." },
 ] as const;
 
 /** The four KPI cards, by name, so the signed-out frame shows the real instruments rather than "KPI". */
@@ -75,7 +77,7 @@ function formatValue(kpi: Kpi): string {
   return new Intl.NumberFormat("en-NZ", { maximumFractionDigits: 0 }).format(kpi.value);
 }
 
-function FireBanner({ fire }: { fire: Fire }) {
+function FireBanner({ fire, reasons = fire.reasons }: { fire: Fire; reasons?: string[] }) {
   const tone =
     fire.status === "ok" ? "var(--lp-mint)" : fire.status === "attention" ? "var(--lp-amber)" : "var(--muted)";
   const label = fire.status === "ok" ? "OK" : fire.status === "attention" ? "ATTENTION" : "UNKNOWN";
@@ -98,9 +100,9 @@ function FireBanner({ fire }: { fire: Fire }) {
           {label}
         </span>
         <strong style={{ fontSize: "var(--admin-fs-body)" }}>{headline}</strong>
-        {fire.reasons.length > 0 && (
+        {reasons.length > 0 && (
           <span className="admin-meta" style={{ margin: 0, flex: "1 1 28ch" }}>
-            {fire.reasons.join(" · ")}
+            {reasons.join(" · ")}
           </span>
         )}
       </div>
@@ -158,20 +160,31 @@ function KpiCard({ kpi, window }: { kpi: Kpi; window: OverviewWindow }) {
         >
           {formatValue(kpi)}
         </strong>
-        {kpi.value === null && <span className="visually-hidden">not measured</span>}
-        <DeltaBadge delta={kpi.delta_pct} />
+        {kpi.value === null ? (
+          <span className="admin-meta" style={{ margin: 0 }} data-kpi-unread="true">
+            not measured — the source did not answer
+          </span>
+        ) : (
+          <DeltaBadge delta={kpi.delta_pct} />
+        )}
       </div>
-      {/* Decoration over a number the card already prints: no axes, no tooltip (admin-dashboard-v2 §4). */}
-      <AreaLine
-        series={[{ name: kpi.label, data: kpi.series.map((value) => value ?? 0) }]}
-        categories={kpi.series.map((_, index) => `${index + 1}`)}
-        kind="area"
-        height={48}
-        decorative
-        ariaLabel={`${kpi.label} trend`}
-      />
-      <p style={{ margin: 0, fontSize: "var(--admin-fs-body)" }}>{kpiCopy(kpi.key)}</p>
-      <div className="admin-meta" style={{ margin: 0 }}>
+      {/* Decoration over a number the card already prints: no axes, no tooltip (admin-dashboard-v2 §4).
+          An unread KPI draws no trend: a flat zero line would be a measurement this card did not make.
+          The sparkline's fixed height is kept so the card's meta line does not jump between cards. */}
+      <div style={{ height: 48 }} aria-hidden={kpi.value === null}>
+        {kpi.value !== null && (
+          <AreaLine
+            series={[{ name: kpi.label, data: kpi.series.map((value) => value ?? 0) }]}
+            categories={kpi.series.map((_, index) => `${index + 1}`)}
+            kind="area"
+            height={48}
+            decorative
+            ariaLabel={`${kpi.label} trend`}
+          />
+        )}
+      </div>
+      <p style={{ margin: 0, fontSize: "var(--admin-fs-body)" }} data-panel-meaning="true">{kpiCopy(kpi.key)}</p>
+      <div className="admin-meta" style={{ margin: 0 }} data-panel-meta="true">
         {kpi.source} · {window} · n {kpi.n === null ? "not reported" : kpi.n} · as of {formatComputedAt(kpi.computed_at)}
       </div>
       {kpi.note && (
@@ -210,7 +223,7 @@ export function NowSignedOut() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4" style={{ marginBottom: "var(--admin-gap-4)" }}>
+      <div className="admin-panel-grid" style={{ marginBottom: "var(--admin-gap-4)" }}>
         {KPI_SLOTS.map((slot) => (
           <section key={slot.key} className="admin-card admin-card-pad">
             <div className="admin-label">{slot.label}</div>
@@ -223,11 +236,11 @@ export function NowSignedOut() {
         ))}
       </div>
 
-      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-        {CHART_SLOTS.map((title) => (
-          <section key={title} className="admin-card admin-card-pad">
+      <PanelGrid>
+        {CHART_SLOTS.map((slot) => (
+          <section key={slot.title} className="admin-card admin-card-pad">
             <h2 className="admin-section" style={{ marginTop: 0 }}>
-              {title}
+              {slot.title}
             </h2>
             <ul aria-hidden style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
               {[70, 52, 38, 26].map((width) => (
@@ -239,56 +252,110 @@ export function NowSignedOut() {
             </p>
           </section>
         ))}
-      </div>
+      </PanelGrid>
       <SignInModal />
+    </>
+  );
+}
+
+/** The signed-in `now` tab, rendered from one overview read and one target read. */
+/** Which source an unread KPI belongs to, so its card can be replaced by that source's banner. */
+function kpiSourceGroup(source: string): string {
+  return source.startsWith("loop") ? "Loop API · /telemetry" : "Events overview · events";
+}
+
+export function NowView({ overview, stats }: { overview: OverviewPayload; stats: ProspectStats }) {
+  // A KPI whose source did not answer is not an empty card: its source gets one banner naming the cards
+  // it replaces, and those cards are not drawn. Grouped by source, so three event KPIs are one banner.
+  const unreadBySource = new Map<string, { labels: string[]; notes: string[] }>();
+  for (const kpi of overview.kpis) {
+    if (kpi.value !== null) continue;
+    const source = kpiSourceGroup(kpi.source);
+    const entry = unreadBySource.get(source) ?? { labels: [], notes: [] };
+    entry.labels.push(kpi.label);
+    if (kpi.note) entry.notes.push(kpi.note);
+    unreadBySource.set(source, entry);
+  }
+  // The fire banner is a status line, not a second absence banner: a source already named above is not
+  // repeated in its reasons. Its other reasons (an incident, a stale surface) still print.
+  const fireReasons = overview.fire.reasons.filter((reason) =>
+    unreadBySource.has("Loop API · /telemetry") ? !reason.startsWith("the loop API") : true,
+  );
+  const prospectsMissing = stats.asOf === null;
+  const prospectsEmpty = !prospectsMissing && stats.total === 0;
+  const charts = [
+    { title: CHART_SLOTS[0].title, meaning: CHART_SLOTS[0].meaning, data: stats.byCategory },
+    { title: CHART_SLOTS[1].title, meaning: CHART_SLOTS[1].meaning, data: stats.byRegion.slice(0, 10) },
+    { title: CHART_SLOTS[2].title, meaning: CHART_SLOTS[2].meaning, data: stats.byMonetise },
+    { title: CHART_SLOTS[3].title, meaning: CHART_SLOTS[3].meaning, data: stats.demandBuckets },
+    { title: CHART_SLOTS[4].title, meaning: CHART_SLOTS[4].meaning, data: stats.byVerdict },
+  ];
+
+  return (
+    <>
+      {[...unreadBySource.entries()].map(([source, entry]) => (
+        <AbsenceBanner
+          key={source}
+          source={source}
+          what={`${entry.labels.join(", ")} ${entry.labels.length === 1 ? "is" : "are"} not measured because this source did not answer${entry.notes.length > 0 ? ` (${entry.notes.join("; ")})` : ""}. ${entry.labels.length === 1 ? "Its card is" : "Their cards are"} not drawn.`}
+        />
+      ))}
+
+      <FireBanner fire={overview.fire} reasons={fireReasons} />
+
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "var(--admin-gap-3)" }}>
+        <ZeroPills states={overview.zero_states} />
+      </div>
+
+      <div className="admin-panel-grid" aria-label="Key measurements">
+        {overview.kpis
+          .filter((kpi) => kpi.value !== null)
+          .map((kpi) => (
+            <KpiCard key={kpi.key} kpi={kpi} window={overview.window} />
+          ))}
+      </div>
+
+      <h2 className="admin-section">
+        Researched targets{" "}
+        <span className="admin-title-note">
+          {prospectsMissing ? "not read" : `${stats.total} prospects`}
+        </span>
+      </h2>
+
+      {prospectsMissing ? (
+        <AbsenceBanner
+          source="Prospects · prospects table"
+          what="The prospects table was not read, so the five target distributions and their counts are not measured."
+        />
+      ) : prospectsEmpty ? (
+        <EmptyTab
+          id="now-prospects-empty"
+          title="No researched targets"
+          meaning="The prospects table answered with no rows, so there is no category, region, monetise, demand or verdict distribution to show."
+        />
+      ) : (
+        <PanelGrid>
+          {charts.map((chart) => (
+            <Panel
+              key={chart.title}
+              id={`now-${chart.title}`}
+              title={chart.title}
+              meaning={chart.meaning}
+              source="prospects"
+              meta={{ asOf: stats.asOf, window: "all prospects (snapshot; the time control does not apply)", n: stats.total, nLabel: "prospects" }}
+            >
+              <BarChart title={chart.title} bare data={chart.data} emptyText="no prospect in the table falls in this panel" />
+            </Panel>
+          ))}
+        </PanelGrid>
+      )}
     </>
   );
 }
 
 /** The signed-in `now` tab. One overview read and the existing target chart read, together. */
 export async function NowTab({ window }: { window: OverviewWindow }) {
+  if (adminFixtureMode()) return <NowView overview={fixtureOverview()} stats={fixtureProspects()} />;
   const [overview, stats] = await Promise.all([readOverview(window), prospectStats()]);
-
-  return (
-    <>
-      <FireBanner fire={overview.fire} />
-
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "var(--admin-gap-3)" }}>
-        <ZeroPills states={overview.zero_states} />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4" aria-label="Key measurements">
-        {overview.kpis.map((kpi) => (
-          <KpiCard key={kpi.key} kpi={kpi} window={overview.window} />
-        ))}
-      </div>
-
-      <h2 className="admin-section">
-        Researched targets{" "}
-        <span className="admin-title-note">
-          {stats.asOf === null ? "not read" : `${stats.total} prospects`}
-        </span>
-      </h2>
-      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-        {[
-          { title: CHART_SLOTS[0], data: stats.byCategory },
-          { title: CHART_SLOTS[1], data: stats.byRegion.slice(0, 10) },
-          { title: CHART_SLOTS[2], data: stats.byMonetise },
-          { title: CHART_SLOTS[3], data: stats.demandBuckets },
-          { title: CHART_SLOTS[4], data: stats.byVerdict },
-        ].map((chart) => (
-          <Panel
-            key={chart.title}
-            id={`now-${chart.title}`}
-            title={chart.title}
-            source="prospects"
-            meta={{ asOf: stats.asOf, window: "all prospects (snapshot; the time control does not apply)", n: stats.total, nLabel: "prospects" }}
-            absence={stats.asOf === null ? "the prospects table was not read, so this distribution is not measured" : null}
-          >
-            <BarChart title={chart.title} bare data={chart.data} emptyText="no prospect in the table falls in this panel" />
-          </Panel>
-        ))}
-      </div>
-    </>
-  );
+  return <NowView overview={overview} stats={stats} />;
 }

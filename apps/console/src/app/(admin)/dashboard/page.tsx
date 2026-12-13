@@ -15,6 +15,7 @@ import { OVERVIEW_WINDOWS, parseWindow, type OverviewWindow } from "@/lib/admin-
 import { readQueueOpenCount } from "@/lib/admin-queue";
 import { authorizeSiftRequest } from "@/lib/sift-auth";
 import { TABS, parseTab, type TabId } from "@/lib/tabs";
+import { adminFixtureMode } from "@/lib/admin-fixtures";
 
 /**
  * The dashboard shell: one page, six URL-addressable tabs (insight-catalog plan §6).
@@ -48,6 +49,8 @@ export const dynamic = "force-dynamic";
 type SearchParams = Record<string, string | string[] | undefined>;
 
 async function sessionOk(): Promise<boolean> {
+  // Local screenshot mode only: a production build cannot set this flag (see admin-fixtures).
+  if (adminFixtureMode()) return true;
   const h = await headers();
   const jar = await cookies();
   const auth = await authorizeSiftRequest(
@@ -117,7 +120,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // Signed out: no badge read either. A failed count omits the badge rather than showing 0.
   const badges: TabBadges = {};
   if (signedIn) {
-    const open = await readQueueOpenCount();
+    const open = adminFixtureMode() ? 84 : await readQueueOpenCount();
     if (open !== null) badges.queue_open = open;
   }
 

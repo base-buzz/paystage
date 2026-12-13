@@ -12,7 +12,8 @@ import { ResearchView } from "@/components/admin/tabs/ResearchTab";
 import { MarketView } from "@/components/admin/tabs/MarketTab";
 import { MoneyView } from "@/components/admin/tabs/MoneyTab";
 import { SignedOutTab, SIGNED_OUT_TABS } from "@/components/admin/tabs/SignedOutTab";
-import { NowTab } from "@/components/admin/NowTab";
+import { NowTab, NowView } from "@/components/admin/NowTab";
+import { fixtureOverview, fixtureProspects } from "@/lib/admin-fixtures";
 import { buildMarket } from "@/lib/admin-market";
 import { summariseMoney, type MoneyData } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
@@ -185,17 +186,19 @@ describe("an empty or unread source renders words, not zeros", () => {
     expect(markup).not.toContain('data-value="0"');
   });
 
-  it("research: an empty seed table is words, not zero subjects opened and closed", () => {
+  it("research: an empty seed table is one empty state, not five empty charts", () => {
     const markup = renderToStaticMarkup(createElement(ResearchView, { data: researchData([]) }));
-    expect(markup).toContain("no subjects in the research seed table");
-    expect(markup).toContain("no subject was opened in this window");
-    expect(markup).toContain("no subject was closed in this window");
+    expect(markup).toContain('data-empty-tab="research-empty"');
+    expect(markup.match(/data-empty-tab=/g)).toHaveLength(1);
+    expect(markup).not.toContain("data-panel=");
     expect(markup).not.toContain('data-value="0"');
   });
 
-  it("money: an empty window says so, and an unread table says not instrumented", () => {
+  it("money: an empty window says so once, and an unread table is one banner", () => {
     const empty = renderToStaticMarkup(createElement(MoneyView, { data: moneyData([]) }));
-    expect(empty).toContain("no settlements in this window");
+    expect(empty).toContain("No settlements in this window");
+    expect(empty.match(/No settlements in this window/g)).toHaveLength(1);
+    expect(empty).not.toContain("data-panel=");
     expect(empty).not.toContain('data-value="0"');
 
     const failed = summariseMoney(
@@ -204,7 +207,9 @@ describe("an empty or unread source renders words, not zeros", () => {
       NOW,
     );
     const unread = renderToStaticMarkup(createElement(MoneyView, { data: failed }));
-    expect(unread).toContain("not instrumented");
+    expect(unread).toContain("needs a service key");
+    expect(unread.match(/data-absence-banner=/g)).toHaveLength(1);
+    expect(unread).not.toContain("data-panel=");
     expect(unread).not.toContain('data-value="0"');
   });
 
@@ -216,8 +221,9 @@ describe("an empty or unread source renders words, not zeros", () => {
     });
     const markup = renderToStaticMarkup(createElement(MachineView, { data }));
     expect(markup).toContain("GitHub allowance is exhausted");
-    expect(markup).toContain("no `canary` dist-tag");
-    expect(markup).toContain("LOOP_API_URL");
+    expect(markup).toContain("dist-tag for @paystage/mcp");
+    expect(markup.match(/LOOP_API_URL/g)).toHaveLength(1);
+    expect(markup.match(/data-absence-banner=/g)).toHaveLength(2);
     expect(markup).not.toContain('data-value="0"');
   });
 });
@@ -233,21 +239,30 @@ describe("the placeholder is gone", () => {
   });
 });
 
-describe("the Now tab's KPI cards also state as-of, window and n", () => {
-  it("every KPI figure sits on an article carrying all three fields", async () => {
-    // No Supabase or loop API is configured in the test environment, so readOverview returns the
-    // explicit-failure states: every KPI value is null and n/as-of render as "unknown" — which is
-    // exactly the honest shape this test pins. It proves the attributes exist even when unread.
-    const markup = renderToStaticMarkup(await NowTab({ window: "7d" }));
+describe("the Now tab collapses an unread overview and keeps the KPI contract when it is read", () => {
+  it("every KPI figure sits on an article carrying all three fields", () => {
+    const markup = renderToStaticMarkup(
+      createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects() }),
+    );
     const chunks = markup.split(/<article\b/).slice(1);
     const withFigures = chunks.filter((chunk) => chunk.includes("data-figure"));
     expect(withFigures.length).toBe(4);
     for (const chunk of withFigures) {
       expect(chunk).toMatch(/data-panel="[^"]+"/);
       expect(chunk).toMatch(/data-as-of="[^"]+"/);
-      expect(chunk).toMatch(/data-window="7d"/);
+      expect(chunk).toMatch(/data-window="[^"]+"/);
       expect(chunk).toMatch(/data-n="[^"]+"/);
     }
     expect(markup).not.toMatch(/>KPI</);
+  });
+
+  it("unread KPIs are banners, not empty cards", async () => {
+    // No Supabase or loop API is configured in the test environment, so readOverview returns the
+    // explicit-failure states: every KPI value is null.
+    const markup = renderToStaticMarkup(await NowTab({ window: "7d" }));
+    // The event KPIs and the loop KPI are separate sources; the prospects table is a third.
+    expect(markup.match(/data-absence-banner=/g)).toHaveLength(3);
+    expect(markup).not.toContain("data-kpi=");
+    expect(markup).not.toContain('data-value="0"');
   });
 });

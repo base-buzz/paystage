@@ -1,16 +1,18 @@
 import { BarChart } from "@/components/admin/BarChart";
-import { AdminTable, Figure, FigureGrid, Panel } from "@/components/admin/tabs/parts";
+import { AbsenceBanner, AdminTable, Cell, EnumChip, Figure, FigureGrid, Panel, PanelGrid, TextCell } from "@/components/admin/tabs/parts";
 import type { OverviewWindow } from "@/lib/admin-overview";
 import { formatNzt } from "@/lib/admin-format";
 import { loopFailureSentence, readQueue, type QueueData } from "@/lib/admin-queue";
+import { adminFixtureMode, fixtureQueue } from "@/lib/admin-fixtures";
 
 /**
  * `?tab=queue` — what is open, what is blocked, what closed.
  *
  * Two live reads, each named on its panel: the loop API's `/telemetry` (queue states, daily closures,
  * the hourly merge median) and `backlog_rows` (gate counts, the oldest row per gate, the five oldest
- * claimable rows). The tab **never prints a zero for an unread source**; each panel passes `absence`
- * words instead.
+ * claimable rows). **A source that cannot be read becomes one banner at the top of the tab and its
+ * panels are not rendered** — the loop sentence used to appear in three separate cards, which is the
+ * rendering bug #1222 is about.
  *
  * The source is the loop API, not `loop.items`: the loop schema is deliberately unexposed, so item
  * rows cannot be read from the Worker. `blocked by gate` therefore has counts and the oldest **id**,
@@ -18,146 +20,184 @@ import { loopFailureSentence, readQueue, type QueueData } from "@/lib/admin-queu
  */
 
 const BACKLOG_FAILURE: Record<string, string> = {
-  not_configured: "the backlog index is not configured on this deployment (NEXT_PUBLIC_SUPABASE_URL is unset)",
-  no_service_key: "the backlog index needs a service key the Worker does not have",
-  forbidden: "the backlog index refused the read (401/403)",
-  unreachable: "the backlog index did not answer",
+  not_configured: "The backlog index is not configured on this deployment (NEXT_PUBLIC_SUPABASE_URL is unset)",
+  no_service_key: "The backlog index needs a service key the Worker does not have",
+  forbidden: "The backlog index refused the read (401/403)",
+  unreachable: "The backlog index did not answer",
 };
 
-const BACKLOG_QUERY =
-  "select=id,title,gate,claimed_by,lease_expires_at&status=eq.open&order=id.asc";
+export interface TabBanner {
+  source: string;
+  what: string;
+}
+
+export function queueBanners(data: QueueData): TabBanner[] {
+  const banners: TabBanner[] = [];
+  if (data.telemetry.state !== "ok") {
+    banners.push({
+      source: "Loop API · /telemetry",
+      what: `${loopFailureSentence(data.telemetry.state)}. Open items by state, closures per day and time-to-merge p50 would be filled from it.`,
+    });
+  }
+  if (data.backlog.state !== "ok") {
+    banners.push({
+      source: "Backlog index · backlog_rows",
+      what: `${BACKLOG_FAILURE[data.backlog.state] ?? BACKLOG_FAILURE.unreachable}. Blocked by gate and the five oldest claimable rows would be filled from it.`,
+    });
+  }
+  return banners;
+}
 
 export function QueueView({ data }: { data: QueueData }) {
   const { telemetry, backlog, window } = data;
-  const loopAbsence = telemetry.state === "ok" ? null : loopFailureSentence(telemetry.state);
-  const backlogAbsence = backlog.state === "ok" ? null : (BACKLOG_FAILURE[backlog.state] ?? BACKLOG_FAILURE.unreachable);
-  const openTotal = telemetry.state === "ok" ? telemetry.byState.reduce((sum, row) => sum + row.count, 0) : null;
+  const banners = queueBanners(data);
+  const loopOk = telemetry.state === "ok";
+  const backlogOk = backlog.state === "ok";
+  const openTotal = loopOk ? telemetry.byState.reduce((sum, row) => sum + row.count, 0) : null;
 
   return (
-    <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
-      <Panel
-        id="queue-open-by-state"
-        title="Open items by state"
-        source="loop API /telemetry · loop.items aggregate"
-        meta={{ asOf: telemetry.generatedAt, window, n: openTotal, nLabel: "items" }}
-        absence={loopAbsence}
-      >
-        {telemetry.byState.length === 0 ? (
-          <p className="admin-meta" data-absence style={{ margin: 0 }}>
-            the loop API reported no item states in this window
-          </p>
-        ) : (
-          <FigureGrid>
-            {telemetry.byState.map((row) => (
-              <Figure key={row.key} value={String(row.count)} label={row.key} />
-            ))}
-          </FigureGrid>
-        )}
-      </Panel>
+    <>
+      {banners.map((banner) => (
+        <AbsenceBanner key={banner.source} source={banner.source} what={banner.what} />
+      ))}
 
-      <Panel
-        id="queue-blocked-by-gate"
-        title="Blocked by gate"
-        source={`backlog_rows (${BACKLOG_QUERY})`}
-        meta={{ asOf: data.readAt, window, n: backlog.n, nLabel: "open rows" }}
-        note="Age is not instrumented: `backlog_rows` carries no filed/created timestamp, so the oldest row is named by row number, not by how long it has waited."
-        absence={backlogAbsence}
-      >
-        {backlog.openByGate.length === 0 ? (
-          <p className="admin-meta" data-absence style={{ margin: 0 }}>
-            no open row is blocked by a gate in the backlog index
-          </p>
-        ) : (
-          <AdminTable head={["Gate", "Open", "Oldest row"]}>
-            {backlog.openByGate.map((row) => {
-              const oldest = backlog.oldestByGate.find((entry) => entry.gate === row.key);
-              return (
-                <tr key={row.key}>
-                  <td>{row.key}</td>
-                  <td>{row.count}</td>
-                  <td>{oldest ? `#${oldest.id} ${oldest.title}` : "—"}</td>
-                </tr>
-              );
-            })}
-          </AdminTable>
+      <PanelGrid>
+        {loopOk && (
+          <Panel
+            id="queue-open-by-state"
+            title="Open items by state"
+            meaning="How many loop items sit in each queue state right now."
+            source="loop API /telemetry · loop.items aggregate"
+            meta={{ asOf: telemetry.generatedAt, window, n: openTotal, nLabel: "items" }}
+          >
+            {telemetry.byState.length === 0 ? (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                the loop API reported no item states in this window
+              </p>
+            ) : (
+              <FigureGrid>
+                {telemetry.byState.map((row) => (
+                  <div key={row.key} className="admin-figure">
+                    <strong data-figure data-value={String(row.count)} className="admin-figure-value">
+                      {row.count}
+                    </strong>
+                    <EnumChip kind="state" value={row.key} />
+                  </div>
+                ))}
+              </FigureGrid>
+            )}
+          </Panel>
         )}
-      </Panel>
 
-      <Panel
-        id="queue-closures-per-day"
-        title="Closures per day"
-        source="loop API /telemetry · hours[].closed_total"
-        meta={{
-          asOf: telemetry.generatedAt,
-          window,
-          n: telemetry.hoursCovered,
-          nLabel: "hourly rows reported",
-        }}
-        note={
-          telemetry.state === "ok" && telemetry.hoursCovered !== null && telemetry.hoursCovered < (window === "24h" ? 24 : window === "7d" ? 168 : 720)
-            ? `the loop API reported ${telemetry.hoursCovered}h of this ${window} window; the bars count only those hours`
-            : undefined
-        }
-        absence={loopAbsence}
-      >
-        <BarChart
-          title="Closures per day"
-          bare
-          data={telemetry.closures}
-          emptyText="the loop API reported no closure hours in this window"
-        />
-      </Panel>
-
-      <Panel
-        id="queue-time-to-close"
-        title="Time to merge p50"
-        source="loop API /telemetry · hours[].median_minutes_to_merge"
-        meta={{
-          asOf: telemetry.p50Merge?.hour ?? telemetry.generatedAt,
-          window,
-          n: telemetry.p50Sample,
-          nLabel: "hourly medians",
-        }}
-        note="This is the loop's time to **merge** (the hourly rollup's own median), not an item's open→close duration; item-level close time is not exposed."
-        absence={telemetry.p50Merge === null ? loopAbsence ?? "the loop API reported no merge median for this window" : null}
-      >
-        {telemetry.p50Merge && (
-          <Figure
-            value={String(telemetry.p50Merge.minutes)}
-            label={`median minutes, newest hourly row at ${formatNzt(telemetry.p50Merge.hour)}`}
-          />
+        {backlogOk && (
+          <Panel
+            id="queue-blocked-by-gate"
+            title="Blocked by gate"
+            meaning="Open rows per blocking gate, and the lowest-numbered row waiting on each."
+            source="backlog_rows · status=open"
+            meta={{ asOf: data.readAt, window, n: backlog.n, nLabel: "open rows" }}
+            note="Age is not instrumented: backlog_rows carries no filed/created timestamp, so the oldest row is named by row number, not by how long it has waited."
+          >
+            {backlog.openByGate.length === 0 ? (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                no open row is blocked by a gate in the backlog index
+              </p>
+            ) : (
+              <AdminTable head={["Gate", "Open", "Oldest row"]}>
+                {backlog.openByGate.map((row) => {
+                  const oldest = backlog.oldestByGate.find((entry) => entry.gate === row.key);
+                  return (
+                    <tr key={row.key}>
+                      <Cell label="Gate">
+                        <EnumChip kind="gate" value={row.key} />
+                      </Cell>
+                      <TextCell label="Open" value={String(row.count)} />
+                      <TextCell
+                        label="Oldest row"
+                        value={oldest ? `#${oldest.id}` : "—"}
+                        title={oldest ? `#${oldest.id} ${oldest.title}` : "no row recorded for this gate"}
+                      />
+                    </tr>
+                  );
+                })}
+              </AdminTable>
+            )}
+          </Panel>
         )}
-      </Panel>
 
-      <Panel
-        id="queue-oldest-claimable"
-        title="Five oldest claimable rows"
-        source={`backlog_rows (${BACKLOG_QUERY} + claim lease)`}
-        meta={{ asOf: data.readAt, window, n: backlog.claimableN, nLabel: "claimable rows" }}
-        note="Claimable means no claim, or a lease that has expired. Oldest is the lowest row number — the table has no filed timestamp."
-        absence={backlogAbsence}
-      >
-        {backlog.claimable.length === 0 ? (
-          <p className="admin-meta" data-absence style={{ margin: 0 }}>
-            no row is claimable in the backlog index
-          </p>
-        ) : (
-          <AdminTable head={["Row", "Title", "Gate"]}>
-            {backlog.claimable.map((row) => (
-              <tr key={row.id}>
-                <td>#{row.id}</td>
-                <td>{row.title}</td>
-                <td>{row.gate && row.gate.toLowerCase() !== "none" ? row.gate : "none"}</td>
-              </tr>
-            ))}
-          </AdminTable>
+        {loopOk && (
+          <Panel
+            id="queue-closures-per-day"
+            title="Closures per day"
+            meaning="Rows the loop closed on each day of the window."
+            source="loop API /telemetry · hours[].closed_total"
+            meta={{ asOf: telemetry.generatedAt, window, n: telemetry.hoursCovered, nLabel: "hourly rows reported" }}
+            note={
+              telemetry.hoursCovered !== null && telemetry.hoursCovered < (window === "24h" ? 24 : window === "7d" ? 168 : 720)
+                ? `the loop API reported ${telemetry.hoursCovered}h of this ${window} window; the bars count only those hours`
+                : undefined
+            }
+          >
+            <BarChart
+              title="Closures per day"
+              bare
+              data={telemetry.closures}
+              emptyText="the loop API reported no closure hours in this window"
+            />
+          </Panel>
         )}
-      </Panel>
-    </div>
+
+        {loopOk && telemetry.p50Merge && (
+          <Panel
+            id="queue-time-to-close"
+            title="Time to merge p50"
+            meaning="The newest hourly median minutes from claim to merge."
+            source="loop API /telemetry · hours[].median_minutes_to_merge"
+            meta={{ asOf: telemetry.p50Merge.hour, window, n: telemetry.p50Sample, nLabel: "hourly medians" }}
+            note="This is the loop's time to merge (the hourly rollup's own median), not an item's open→close duration; item-level close time is not exposed."
+          >
+            <Figure
+              value={String(telemetry.p50Merge.minutes)}
+              label={`median minutes, newest hourly row at ${formatNzt(telemetry.p50Merge.hour)}`}
+            />
+          </Panel>
+        )}
+
+        {backlogOk && (
+          <Panel
+            id="queue-oldest-claimable"
+            title="Five oldest claimable rows"
+            meaning="The lowest-numbered open rows nobody currently holds."
+            source="backlog_rows · status=open + claim lease"
+            meta={{ asOf: data.readAt, window, n: backlog.claimableN, nLabel: "claimable rows" }}
+            note="Claimable means no claim, or a lease that has expired. Oldest is the lowest row number — the table has no filed timestamp."
+          >
+            {backlog.claimable.length === 0 ? (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                no row is claimable in the backlog index
+              </p>
+            ) : (
+              <AdminTable head={["Row", "Title", "Gate"]}>
+                {backlog.claimable.map((row) => (
+                  <tr key={row.id}>
+                    <TextCell label="Row" value={`#${row.id}`} />
+                    <TextCell label="Title" value={row.title} />
+                    <Cell label="Gate">
+                      <EnumChip kind="gate" value={row.gate} />
+                    </Cell>
+                  </tr>
+                ))}
+              </AdminTable>
+            )}
+          </Panel>
+        )}
+      </PanelGrid>
+    </>
   );
 }
 
 export async function QueueTab({ window }: { window: OverviewWindow }) {
+  if (adminFixtureMode()) return <QueueView data={{ ...fixtureQueue(), window }} />;
   const data = await readQueue(window);
   return <QueueView data={data} />;
 }
