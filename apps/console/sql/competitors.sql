@@ -63,7 +63,10 @@ create table if not exists public.competitor_changes (
   evidence_url   text        not null,
   snapshot_sha   text        not null check (snapshot_sha ~ '^[0-9a-f]{64}$'),
   seen_at        timestamptz not null,
-  created_at     timestamptz not null default now()
+  created_at     timestamptz not null default now(),
+  -- Re-running the same fetch must not append the same event twice. A later snapshot is a new sha,
+  -- so a genuine re-occurrence still appends.
+  constraint competitor_changes_identity unique (competitor_id, field, snapshot_sha)
 );
 
 comment on table public.competitor_changes is
