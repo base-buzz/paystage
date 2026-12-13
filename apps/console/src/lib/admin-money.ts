@@ -34,7 +34,7 @@ export interface Settlement {
   payer: string | null;
   network: string | null;
   txHash: string | null;
-  /** `events.source`: real / synthetic / test — carried so the aggregate can state what it includes. */
+  /** `events.source`: our loadgen / our probe / operator agent / unknown agent — carried so the aggregate can state what it includes. */
   source: string | null;
 }
 
@@ -58,7 +58,7 @@ export interface MoneyData {
   volumeUsdc: number | null;
   uniquePayers: number | null;
   byNetwork: Bucket[];
-  /** `events.source` — `real` / `synthetic` / `test` — so an aggregate states what it includes. */
+  /** `events.source` — who caused the call, never a judgement of it — so an aggregate states what it includes. */
   bySource: Bucket[];
   lastFive: Settlement[];
 }

@@ -106,7 +106,7 @@ export function MoneyView({ data }: { data: MoneyData }) {
         title="What the aggregate includes (events.source)"
         source={source}
         meta={{ asOf: data.read.asOf, window, n, nLabel: "settled rows" }}
-        note="A settlement is not filtered by `events.source`: the split says which share was real, our own test traffic, or loadgen, so the aggregate states what it includes instead of implying it is all demand."
+        note="A settlement is not filtered by `events.source`: the split names who caused each call — our loadgen, our probe, an operator agent, an unknown agent, or a test — so the aggregate states what it includes instead of implying every call was an outside payer."
         absence={absence ?? (empty ? EMPTY : null)}
       >
         {data.bySource.length === 0 ? (
