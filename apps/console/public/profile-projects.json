@@ -1,89 +1,65 @@
 {
   "schema": "profile-projects/1",
-  "generatedAt": "2026-12-05T03:11:03.796Z",
-  "sourceHash": "ac76d249e9a6b148",
-  "count": 7,
+  "generatedAt": "2026-12-13T03:27:07.262Z",
+  "sourceHash": "e7b0278129ac4b78",
+  "count": 5,
   "live": 5,
   "properties": [
     {
       "domain": "402board.com",
-      "hash": "5f0271dafac71ec0",
+      "hash": "d847f51a77fb6da8",
       "state": "live",
       "audience": "buyers and curious devs checking whether a seller is real",
       "oneSentence": "The number a stranger quotes about this market, with the method attached.",
       "nextRow": {
-        "id": 632,
-        "title": "402board: live pipeline and per-event cards, so the board moves when reality moves"
+        "id": 1007,
+        "title": "A citations page for 402board, because \"cited outside the project\" is its success sentence"
       },
       "blocking": [],
-      "openRows": 1
+      "openRows": 7
     },
     {
       "domain": "intel402.xyz",
-      "hash": "75945a49dda917ac",
+      "hash": "f8c193730db7bcc4",
       "state": "live",
       "audience": "agents, at the moment before a payment decision",
       "oneSentence": "One call answers \"is this seller real, and has anyone paid them\".",
       "nextRow": {
         "id": 696,
-        "title": "Deploy intel402 and fill `events.demand_host`, so the missing-API ranking can be ordered b"
+        "title": "Deploy intel402 and fill events.demandhost, so the missing-API ranking can be ordered by r"
       },
       "blocking": [],
-      "openRows": 1
-    },
-    {
-      "domain": "mint402.xyz",
-      "hash": "f6c31cf6779f8e47",
-      "state": "registered",
-      "audience": "a business that owns data — often one that does not yet know it does",
-      "oneSentence": "A business with data runs `mint`, reviews the result, and is live and paid per call.",
-      "nextRow": null,
-      "blocking": [
-        "registered"
-      ],
-      "openRows": 0
+      "openRows": 4
     },
     {
       "domain": "paystage.xyz",
-      "hash": "9e258c3f2ef3b8b8",
+      "hash": "adc5b77dbb9e18e8",
       "state": "live",
       "audience": "devs building agents that pay; anyone who needs a guard, a pass or a receipt verified",
       "oneSentence": "A builder lands here, trusts the tooling, and installs one thing.",
       "nextRow": {
-        "id": 89,
-        "title": "n8n community node package"
+        "id": 980,
+        "title": "Serve a machine-readable changelog of the loop's closed rows, one line per closure with it"
       },
       "blocking": [],
-      "openRows": 1
-    },
-    {
-      "domain": "sift402.com",
-      "hash": "c5516493c89b5b1d",
-      "state": "planned",
-      "audience": "the operator only — private, behind a login",
-      "oneSentence": "The operator can see what is being prospected, what the ETL is doing, and where every record came from.",
-      "nextRow": null,
-      "blocking": [
-        "planned"
-      ],
-      "openRows": 0
+      "openRows": 51
     },
     {
       "domain": "the402pump.fun",
-      "hash": "a898b1dac406d1fe",
+      "hash": "e50f5620324d6621",
       "state": "live",
       "audience": "devs who own or can launch an endpoint",
       "oneSentence": "A dev opens it, sees a living thing, and tells their agent to compete — which generates real x402 traffic.",
       "nextRow": {
-        "id": 633,
-        "title": "402board: Season 1 — a 7-day seller race, prize is the featured slot, not cash"
+        "id": 998,
+        "title": "Put the settlements behind each the402pump leaderboard row"
       },
       "blocking": [],
-      "openRows": 5
+      "openRows": 2
     },
     {
       "domain": "vouchguard.app",
-      "hash": "9bdf325b15aaa51c",
+      "hash": "60c590a09ab67612",
       "state": "live",
       "audience": "the person paying — the operator of an agent, not the agent",
       "oneSentence": "An agent buys under a cap, without a human approving each payment.",
@@ -92,7 +68,7 @@
         "title": "Make the data endpoints pass-payable and list them as VouchGuard approved payees"
       },
       "blocking": [],
-      "openRows": 1
+      "openRows": 10
     }
   ],
   "publishedFrom": "docs/state/profile-projects.json"
