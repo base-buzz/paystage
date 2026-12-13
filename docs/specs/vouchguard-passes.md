@@ -22,8 +22,12 @@ create table if not exists public.vouchguard_passes (
   owner_email_hash  text not null,
   max_per_call_usdc numeric(20, 6),
   max_per_day_usdc  numeric(20, 6),
+  -- #1079: the operator envelope's lifetime / 30-day cap.
+  max_total_usdc    numeric(20, 6),
   expires_at        timestamptz,
   payees            text[],
+  -- #1079: CAIP-2 ids, e.g. {eip155:8453}.
+  allowed_networks  text[],
   created_at        timestamptz not null default now(),
   revoked_at        timestamptz
 );
@@ -36,8 +40,9 @@ create index if not exists vouchguard_passes_owner_created_idx
 
 The Worker uses the **anon key plus the user's access token** — never a service-role key on a public path (the app
 refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read and insert
-their own rows, and nothing else. There is no update or delete policy yet: revoke is a signed statement that this lane
-does not implement, and a blanket update policy would let a revoked row be un-revoked by its owner.
+their own rows, and nothing else. There is no delete policy. An update policy is owner-scoped: it lets the owner lower the cap and
+revoke, and it cannot change `owner_id`. The #1079 DDL is `apps/vouchguard/sql/pass_limits.sql`;
+apply it once by hand, like the hosted pass-registration DDL.
 
 ```sql
 alter table public.vouchguard_passes enable row level security;
@@ -52,9 +57,19 @@ create policy "vouchguard_passes_insert_own"
   to authenticated
   with check (owner_id = (select auth.uid()));
 
+-- #1079: the owner may lower a cap or set revoked_at. The policy's USING and WITH CHECK both
+-- name the session, so an update cannot move a row to another owner.
+drop policy if exists "vouchguard_passes_update_own" on public.vouchguard_passes;
+create policy "vouchguard_passes_update_own"
+  on public.vouchguard_passes for update
+  to authenticated
+  using (owner_id = (select auth.uid()))
+  with check (owner_id = (select auth.uid()));
+
 -- No policy for anon: signed-out reads and writes get zero rows, not an error that could be mistaken for an empty list.
 revoke all on public.vouchguard_passes from anon;
 grant select, insert on public.vouchguard_passes to authenticated;
+grant update on public.vouchguard_passes to authenticated;
 ```
 
 ### Why the app filters twice anyway
@@ -120,8 +135,46 @@ exact `wrangler secret put` / `.dev.vars` names are in `apps/vouchguard/README.m
 embedded in the package (public certificate, pinned fingerprints), not set as a secret. If any secret is absent the route
 answers `503` naming it and the page keeps saying `card=unavailable` with that reason.
 
+## The operator envelope (#1079)
+
+The dashboard's issue form is prefilled from `apps/vouchguard/src/lib/operator-envelope.ts`:
+**50.00 USD lifetime / 30 days, 5.00 USD per call, 10.00 USD per 24h, expires 2027-01-12, revocable, payees limited to
+the treasury and x402 settlement addresses, network `eip155:8453`**. The numbers are the operator's decision; tests pin
+them, and code must not widen them.
+
+`apps/vouchguard/src/lib/pass-limits.ts` is the **single conversion** from a row to the numbers a surface renders.
+`storedPassToRecord()` (which builds the `.pkpass` face) and the dashboard both call `passLimits()`, so the card and the
+dashboard cannot disagree about a cap, a window, the expiry, the payees or the network. The Apple pass prints the lifetime
+cap, the 24h window, the expiry, the network and the payees as native fields.
+
+### Spend and headroom
+
+The dashboard computes, on the server, from `public.events` (`apps/vouchguard/src/lib/settlements.ts`):
+
+- **spend total** — the sum of `amount_usdc` on `decision = settled`, `network = eip155:8453`, `pay_to` in the pass's EVM
+  payees, since the pass was created;
+- **settled calls** — the number of those rows;
+- **remaining headroom** — `min(cap − spent, per-24h − spent in the last 24h)`, floored at zero.
+
+`public.events` has **no `mandate_serial` column in this base** (#1046 is separate), so the source is the pass's EVM
+payees, and the dashboard labels that limitation. A pass with no EVM payee shows "spend not attributable", not `$0.00`; a
+failed read shows no number. There is no caller-supplied spend, cap or headroom in the computation.
+
+Lowering the cap uses `setPassCap()`, an owner-scoped PATCH; the next `listPasses()` read and the next `.pkpass` build use
+the new value (both are `no-store`).
+
+### Revocation
+
+`revokePass()` writes `revoked_at`. The hosted evaluator accepts an optional `vouchguard_pass` body field and reads the
+row through `VOUCHGUARD_SUPABASE_URL` / `VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY` (a small projection: id, revoked_at,
+expires_at). A revoked pass refuses the next payment with `do_not_pay` and the reason
+`vouchguard.pass.revoked: vouchguard pass <id> was revoked at <iso>`; `reason_codes` carries
+`accept.vouchguard_pass.revoked`. An unreadable store is `review`, never `pay`.
+
 ## What this block does not do
 
 - It does not create the Supabase project, enable email auth, or set an SMTP sender; those already exist.
-- It does not implement revoke or refresh of a stored card; `revoked_at` exists and a revoked row downloads as a voided
-  pass, but there is no PassKit web service pushing an update to an already-installed card (#1038 owns that decision).
+- It does not push a card update to an already-installed phone; a revoked row still downloads as a voided pass, but
+  Wallet is not told. The PassKit web service is #1038's decision; until it is on, the verification link and the
+  dashboard are the live view.
+- It does not apply the #1079 SQL; the operator applies it by hand.

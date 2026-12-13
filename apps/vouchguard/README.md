@@ -137,8 +137,20 @@ npx wrangler secret put APPLE_TEAM_ID
 build the chain without a file on the Worker. The package's tests pin its SHA-256 and SHA-1 fingerprints.
 
 The pass content is a `storeCard`: the serial is the row id, the QR is `https://paystage.xyz/m/<serial>` and
-`altText` is the same serial, the limits are `max_per_call_usdc` / `max_per_day_usdc`, `expirationDate` is the
-row's `expires_at`, and a row with `revoked_at` is emitted with `voided: true` rather than presented as fresh.
+`altText` is the same serial, `expirationDate` is the row's `expires_at`, and a row with `revoked_at` is emitted
+with `voided: true` rather than presented as fresh. The native fields are `max_per_call_usdc`,
+`max_per_day_usdc`, `max_total_usdc` (the lifetime cap, when present), `expires_at`, `allowed_networks` and
+the named payees — all formatted by `src/lib/pass-limits.ts`, the same function the dashboard uses.
+
+Issue the operator envelope (#1079) with the dashboard form's defaults: **50.00 USD lifetime / 30 days, 5.00
+USD per call, 10.00 USD per 24h, expires 2027-01-12, revocable, treasury and x402 payees only, Base
+(`eip155:8453`)**. Apply `sql/pass_limits.sql` once before issuing so the two new columns and the
+owner-scoped update policy exist.
+
+The dashboard's spend total, settled-call count and remaining headroom are computed on the server from
+`public.events` (`src/lib/settlements.ts`). This base has no `events.mandate_serial`, so attribution is by
+the pass's EVM payees; the page says so. Revoking writes `revoked_at`, and a hosted payment attempt that
+names the pass (`vouchguard_pass`) returns `do_not_pay` with `accept.vouchguard_pass.revoked`.
 
 The app passes the pass images in as bytes from `src/lib/pass-assets.generated.ts` (generated from
 `packages/pass/assets/` by `scripts/gen-pass-assets.mjs`), because a Worker has no filesystem at request time.

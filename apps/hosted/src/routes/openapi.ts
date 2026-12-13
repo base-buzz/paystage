@@ -54,6 +54,12 @@ const PAYMENT_BODY = {
       },
       required: ["mandate"],
     },
+    vouchguard_pass: {
+      type: "string",
+      format: "uuid",
+      description:
+        "Optional VouchGuard pass id (#1079). The evaluator reads the issuer's `vouchguard_passes` row; a revoked pass refuses with `accept.vouchguard_pass.revoked` and a reason naming the revocation time.",
+    },
   },
 } as const;
 
