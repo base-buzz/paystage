@@ -220,7 +220,7 @@ describe("the arena owns the shell and the marketing header stays off it", () =>
     expect(layout).toContain("arena-shell");
     expect(layout).not.toContain("<SiteHeader");
     // The root layout keeps SiteHeader for the marketing routes, including the host rewrite guard.
-    expect(root).toContain("<SiteHeader />");
+    expect(root).toContain("<SiteHeader");
     expect(root).toContain("the402pump.fun");
     expect(root).toContain('headers()');
   });

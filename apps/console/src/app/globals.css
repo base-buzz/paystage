@@ -119,6 +119,14 @@ body {
   text-decoration: none;
   font-weight: 600;
 }
+.site-brand-text {
+  /* The funnel's wordmark. The PayStage lockup would be the wrong brand above a mint402 page. */
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
 .site-brand-lockup {
   /* 40 px tall is 121.5 px wide — the spec's 120 px lockup floor. Painted from the generated SVG as a mask so
      `currentColor` makes it ink on paper or paper on ink from the header's own text colour; no second drawing. */
