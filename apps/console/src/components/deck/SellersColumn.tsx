@@ -72,6 +72,7 @@ export function SellersColumn() {
               { value: row.change, tone: row.direction, figure: "seller-change-7d" },
             ]}
             badge={row.hasToken ? null : "no token"}
+            shape="square"
             label={`${row.host} — sample seller row, ${row.transfers} reported transfers, ${row.change} over 7 days`}
           />
         ))}

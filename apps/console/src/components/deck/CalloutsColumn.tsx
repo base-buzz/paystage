@@ -1,6 +1,7 @@
 "use client";
 
 import { DeckColumn, type DeckControlId, type DeckTab } from "./DeckColumn";
+import { DeckAvatar } from "./DeckAvatar";
 import { CALLOUT_SAMPLES, type CalloutSample } from "./mocks";
 
 const CONTROLS: DeckControlId[] = ["filters", "split-down", "split-right", "expand", "close", "kebab"];
@@ -49,9 +50,7 @@ function ActionIcon({ kind }: { kind: "heart" | "comment" | "share" }) {
 function CalloutCard({ callout }: { callout: CalloutSample }) {
   return (
     <article className="deck-callout" data-mock="true" data-row-id={callout.rowId}>
-      <span className="deck-avatar" style={{ backgroundColor: "#60A5FA" }} aria-hidden="true">
-        {callout.handle.slice(0, 2).toUpperCase()}
-      </span>
+      <DeckAvatar seed={callout.handle} shape="circle" tint="#60A5FA" />
       <div className="deck-callout-main">
         <div className="deck-callout-head">
           <span className="deck-callout-handle">{callout.handle}</span>

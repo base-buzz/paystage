@@ -91,6 +91,13 @@ export function SiteHeader({ property = "paystage" }: { property?: "paystage" | 
    */
   if (pathname?.startsWith("/arena")) return null;
 
+  /**
+   * `/mobile` is the deck promo bar's landing page: it carries the deck's own colours and type, not the marketing
+   * header. The game host hides this header in the root layout already; this rule covers the same page on localhost
+   * and on any host that is not the game's.
+   */
+  if (pathname === "/mobile") return null;
+
   if (isArena) return null;
 
   /**

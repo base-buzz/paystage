@@ -5,8 +5,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import ArenaLayout from "@/app/arena/layout";
-import ArenaPage from "@/app/arena/page";
+import { ArenaDeck } from "@/components/deck/ArenaDeck";
 import { bindSearchShortcut, type ShortcutEvent } from "@/components/deck/search-shortcut";
+import { isSettlementLive, LIVE_WINDOW_MS } from "@/components/deck/StocksColumn";
+import type { ArenaLedger } from "@/lib/arena";
 
 /**
  * Lane A — the shell's non-negotiables, asserted at the markup and stylesheet level.
@@ -20,8 +22,29 @@ import { bindSearchShortcut, type ShortcutEvent } from "@/components/deck/search
 const CSS = readFileSync(new URL("../src/components/deck/deck.css", import.meta.url), "utf8");
 const MOCKS = readFileSync(new URL("../src/app/arena/MOCKS.md", import.meta.url), "utf8");
 
+const NOW = Date.now();
+const LEDGER: ArenaLedger = {
+  settlements: 1,
+  grossUsd: 1.5,
+  externalUsd: 1.5,
+  selfFundedUsd: 0,
+  unknownUsd: 0,
+  tape: [
+    {
+      at: NOW - 60_000,
+      host: "one.example",
+      payee: "0x1111111111111111111111111111111111111111",
+      amountUsd: 1.5,
+      provenance: "external",
+      tx: `0x${"a".repeat(64)}`,
+    },
+  ],
+};
+
 function renderedShell(): string {
-  return renderToStaticMarkup(createElement(ArenaLayout, null, createElement(ArenaPage)));
+  return renderToStaticMarkup(
+    createElement(ArenaLayout, null, createElement(ArenaDeck, { ledger: LEDGER, now: NOW, unavailable: false })),
+  );
 }
 
 describe("the rendered shell is the deck, not the old list page", () => {
@@ -38,10 +61,18 @@ describe("the rendered shell is the deck, not the old list page", () => {
     expect(html).toContain("Sign in");
   });
 
-  it("renders exactly three columns, in the reference's order", () => {
+  it("renders exactly four columns, in the reference's order", () => {
     const columns = [...html.matchAll(/data-deck-column="([^"]+)"/g)].map((match) => match[1]);
-    expect(columns).toEqual(["sellers", "callouts", "leaderboard"]);
+    expect(columns).toEqual(["sellers", "callouts", "leaderboard", "stocks"]);
     expect(html).toContain("data-deck-container");
+  });
+
+  it("renders the 36px promo bar above the top bar, linking to /mobile", () => {
+    expect(html).toContain("data-deck-promo");
+    expect(html).toContain('href="/mobile"');
+    expect(html).toContain("Trade faster. the402pump is better on mobile.");
+    expect(html.indexOf("data-deck-promo")).toBeLessThan(html.indexOf("data-deck-topbar"));
+    expect(CSS).toContain("--deck-promo-height: 36px");
   });
 
   it("has no arena-deck-topbar and no old single-column grid markup", () => {
@@ -51,15 +82,39 @@ describe("the rendered shell is the deck, not the old list page", () => {
     expect(html).not.toContain("data-arena-purpose");
   });
 
-  it("uses our mark and wordmark, not a pill logo or a vendor asset", () => {
-    expect(html).toContain("/brand/402-mark.svg");
-    expect(html).toContain("the402pump");
+  it("uses the fingerprint icon alone, with no wordmark and no 402-mark image", () => {
+    expect(html).toContain("deck-logo-icon");
+    expect(html).toMatch(/class="deck-logo" href="\/" aria-label="the402pump"/);
+    expect(html).not.toContain("deck-wordmark");
+    expect(html).not.toContain("/brand/402-mark.svg");
     expect(html).not.toContain("pump.fun/logo");
     expect(html).not.toMatch(/pill-logo|pump-logo/i);
   });
 
+  it("renders the search after the nav and before the icon-only + and Sign in", () => {
+    const nav = html.indexOf('class="deck-nav"');
+    const search = html.indexOf('class="deck-search"');
+    const mint = html.indexOf('class="deck-mint"');
+    const signin = html.indexOf('class="deck-signin"');
+    expect(nav).toBeGreaterThan(-1);
+    expect(nav).toBeLessThan(search);
+    expect(search).toBeLessThan(mint);
+    expect(mint).toBeLessThan(signin);
+    expect(CSS).toContain("margin-left: auto");
+  });
+
+  it("makes the + icon-only with an accessible name and a tooltip", () => {
+    expect(html).toContain('aria-label="Mint an endpoint"');
+    expect(html).toContain('class="deck-tooltip"');
+    expect(html).not.toContain("Mint +");
+    expect(html).not.toContain(">Mint <");
+    expect(html).toContain("mint402.xyz");
+    expect(CSS).toMatch(/\.deck-mint[\s\S]*?width: 30px;/);
+  });
+
   it("carries the measured geometry tokens the column boxes consume", () => {
     for (const token of [
+      "--deck-promo-height: 36px",
       "--deck-topbar-height: 64px",
       "--deck-ticker-height: 32px",
       "--deck-footer-height: 33px",
@@ -75,8 +130,34 @@ describe("the rendered shell is the deck, not the old list page", () => {
     // Flex, not grid: a grid gives visibly different widths once grow distributes the free space.
     expect(CSS).toContain("flex-basis: 360px");
     expect(CSS).toContain("flex-basis: 450px");
+    expect(CSS).toContain("flex-basis: 360px");
     expect(CSS).toContain("min-width: 360px");
     expect(CSS).toContain("gap: 4px");
+    expect(CSS).toContain(".deck-column--stocks");
+    // Four panels, flex-basis and grow — never a hard-coded pixel width on a column.
+    expect(CSS).not.toMatch(/\.deck-column\s*{[^}]*\n\s*width:\s*\d+px/);
+  });
+});
+
+describe("the settlement rail's LIVE state is a freshness fact", () => {
+  it("is on only while the newest settlement is under ten minutes old", () => {
+    expect(LIVE_WINDOW_MS).toBe(10 * 60 * 1000);
+    expect(isSettlementLive(NOW, NOW)).toBe(true);
+    expect(isSettlementLive(NOW - (LIVE_WINDOW_MS - 1), NOW)).toBe(true);
+    expect(isSettlementLive(NOW - LIVE_WINDOW_MS, NOW)).toBe(false);
+    expect(isSettlementLive(undefined, NOW)).toBe(false);
+  });
+});
+
+describe("/mobile is a real page, not a waitlist form", () => {
+  const page = readFileSync(new URL("../src/app/mobile/page.tsx", import.meta.url), "utf8");
+
+  it("says the build is coming soon, offers a mail link, and has a back link", () => {
+    expect(page).toContain("The mobile build is coming soon.");
+    expect(page).toContain("mailto:");
+    expect(page).toContain("Back to the deck");
+    expect(page).not.toContain("<form");
+    expect(page).not.toMatch(/type="email"|action=/);
   });
 });
 
@@ -136,6 +217,26 @@ describe("every mock row is marked, and the manifest names its replacement", () 
     expect(callouts.length).toBeGreaterThan(0);
     for (const tag of callouts) expect(tag).toContain('data-mock="true"');
     expect(html).toMatch(/<section class="deck-boost" data-mock="true"/);
+  });
+
+  it("passes the panel-specific avatar shape, and differs on purpose", () => {
+    const slice = (column: string) => {
+      const start = html.indexOf(`data-deck-column="${column}"`);
+      const end = html.indexOf("data-deck-column=", start + 1);
+      return html.slice(start, end === -1 ? undefined : end);
+    };
+    expect(slice("sellers")).toContain('data-avatar-shape="square"');
+    expect(slice("callouts")).toContain('data-avatar-shape="circle"');
+    expect(slice("leaderboard")).toContain('data-avatar-shape="circle"');
+    expect(slice("stocks")).toContain('data-avatar-shape="square"');
+    expect(slice("stocks")).not.toContain("deck-sample");
+    expect(CSS).toContain(".deck-avatar--square {\n  border-radius: 8px;\n}");
+    expect(CSS).toContain(".deck-avatar--circle {\n  border-radius: 9999px;\n}");
+  });
+
+  it("gives the comp card a 3:4 portrait ratio that fills the column height", () => {
+    expect(CSS).toMatch(/\.deck-boost\s*{[^}]*aspect-ratio:\s*3 \/ 4;/);
+    expect(CSS).toMatch(/\.deck-boost\s*{[^}]*justify-content:\s*space-between;/);
   });
 
   it("lists the replacement work packages in MOCKS.md", () => {

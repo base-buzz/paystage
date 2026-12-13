@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
 
-import { CalloutsColumn } from "@/components/deck/CalloutsColumn";
-import { LeaderboardColumn } from "@/components/deck/LeaderboardColumn";
-import { SellersColumn } from "@/components/deck/SellersColumn";
-import { ARENA_HOST, ARENA_NAME, ARENA_SEASON } from "@/lib/arena";
+import { ArenaDeck } from "@/components/deck/ArenaDeck";
+import { ARENA_HOST, ARENA_NAME, ARENA_SEASON, deriveLedger } from "@/lib/arena";
+import { readBoard } from "@/lib/board";
 
 /**
  * the402pump — the deck.
  *
- * Three columns with the reference's chrome, in the reference's order: Sellers (the `Coins` slot), Callouts, and the
- * Leaderboard. The shell around them — top bar, ticker, footer — is `app/arena/layout.tsx`.
+ * Four columns with the reference's chrome, in the reference's order: Sellers (the `Coins` slot), Callouts, the
+ * Leaderboard, and the Stocks settlement rail. The shell around them — promo bar, top bar, ticker, footer — is
+ * `app/arena/layout.tsx`.
  *
- * **This lane is the shell, not the data.** Every row and card is sample content behind `data-mock="true"`, listed in
- * `app/arena/MOCKS.md` with the work package that replaces it. Nothing here reads a settlement, and nothing here
- * presents a sample number as a measured one: each column's header says `sample` and its tab strip carries the window
- * and as-of the real read will use. Lane B swaps the reads in and empties the manifest.
+ * **The rail is real; the other three panels are still Lane A samples.** This page reads the settlement tape through
+ * the same cached `readBoard()` the board and `/arena/tape` use, derives the ledger, and passes it to the fourth panel.
+ * The seller rows, callouts and standings remain sample content behind `data-mock="true"`, listed in
+ * `app/arena/MOCKS.md` with the work package that replaces them.
  *
- * Data discipline for that lane, restated so the shell cannot quietly lose it: the page reads settlements, never HTTP
- * calls; a figure it cannot derive reads `unknown` rather than `0`; every aggregate carries as-of, window and n; and
- * Season 1 is points only — no prize pool, no payout and no countdown, so there is no money UI here to get wrong.
+ * Data discipline, restated so the shell cannot quietly lose it: the page reads settlements, never HTTP calls; a
+ * figure it cannot derive reads `unknown` rather than `0`; every aggregate carries as-of, window and n; and Season 1
+ * is points only — no prize pool, no payout and no countdown, so there is no money UI here to get wrong.
  */
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -41,12 +41,10 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function ArenaPage() {
-  return (
-    <>
-      <SellersColumn />
-      <CalloutsColumn />
-      <LeaderboardColumn />
-    </>
-  );
+export default async function ArenaPage() {
+  const now = Date.now();
+  const read = await readBoard(now);
+  const ledger = deriveLedger(read.ok ? read.settlements : null, read.ok ? read.market : null, now);
+
+  return <ArenaDeck ledger={ledger} now={now} unavailable={!read.ok} />;
 }

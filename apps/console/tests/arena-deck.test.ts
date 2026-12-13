@@ -198,6 +198,7 @@ describe("the arena owns the shell and the marketing header stays off it", () =>
   const root = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
   const layout = readFileSync(new URL("../src/app/arena/layout.tsx", import.meta.url), "utf8");
   const page = readFileSync(new URL("../src/app/arena/page.tsx", import.meta.url), "utf8");
+  const deck = readFileSync(new URL("../src/components/deck/ArenaDeck.tsx", import.meta.url), "utf8");
 
   /**
    * These three cases pinned the *previous* shell — `arena-shell`, `arena-grid`, and a `ledger={ledger}` prop. The deck rebuild
@@ -214,16 +215,18 @@ describe("the arena owns the shell and the marketing header stays off it", () =>
     expect(root).toContain('headers()');
   });
 
-  it("renders the three deck columns and no Perps column", () => {
-    expect(page).toContain("SellersColumn");
-    expect(page).toContain("CalloutsColumn");
-    expect(page).toContain("LeaderboardColumn");
-    expect(page).not.toMatch(/Perps|leverage/i);
+  it("renders the four deck columns and no Perps column", () => {
+    expect(deck).toContain("SellersColumn");
+    expect(deck).toContain("CalloutsColumn");
+    expect(deck).toContain("LeaderboardColumn");
+    expect(deck).toContain("StocksColumn");
+    expect(deck).not.toMatch(/Perps|leverage/i);
   });
 
   it("keeps the settlement data flowing into the deck rather than dropping it", () => {
-    // The rail is gone, but the discipline is not: the page still declares that it reads settlements and never HTTP calls.
-    expect(page).toMatch(/settlements/);
+    // The fourth panel is fed real settlements, and the page still declares that it never counts HTTP calls.
+    expect(page).toContain("readBoard");
+    expect(page).toContain("deriveLedger");
     expect(page).toMatch(/never HTTP|not HTTP|never from HTTP/i);
   });
 });
