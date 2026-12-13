@@ -138,6 +138,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-copy.mjs",
     "check-doc-links.mjs",
     "check-count-claims.mjs",
+    /* #1060: a rendered figure must not be parsed back into a number. Four sites are allowed by
+       name with a reason each; a fifth is red. Static, no network. */
+    "check-display-numbers.mjs",
     "check-claims.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
