@@ -164,22 +164,6 @@ function PanelChrome({
         <span className="arena-panel-n" data-arena-n={n === null ? "unknown" : String(n)}>
           n {n === null ? "unknown" : n}
         </span>
-        {tabs && tabs.length > 0 ? (
-          <div className="arena-tabs" role="tablist" aria-label={`${title} views`}>
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`arena-tab${activeTab === tab.id ? " arena-tab-active" : ""}`}
-                onClick={() => onTab?.(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
         <div className="arena-panel-actions">
           <button
             type="button"
@@ -204,6 +188,23 @@ function PanelChrome({
           </button>
         </div>
       </header>
+      {tabs && tabs.length > 0 ? (
+        <div className="arena-panel-tabs" role="tablist" aria-label={`${title} views`}>
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-controls={bodyId}
+              className={`arena-tab${activeTab === tab.id ? " arena-tab-active" : ""}`}
+              onClick={() => onTab?.(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="arena-panel-body" id={bodyId} hidden={collapsed} key={activeTab ?? "static"}>
         {children}
       </div>
@@ -270,8 +271,17 @@ export function ArenaHeader({ now }: { now: number }) {
           </details>
         </nav>
         <ArenaSearch />
-        <a className="arena-signin" href="#social" title="Join the season: type a handle, no account or email required">
-          join with a handle
+        <a
+          className="arena-signin arena-account"
+          href="#social"
+          data-account="join"
+          aria-label="Account — join the season with a handle, no email required"
+          title="Join the season: type a handle, no account or email required"
+        >
+          <span className="arena-account-mark" aria-hidden="true">
+            ◍
+          </span>
+          <span className="arena-account-label">join with a handle</span>
         </a>
       </div>
       <ArenaLive />
@@ -517,9 +527,26 @@ export function StandingsPanel({
           </div>
           <ol className="arena-standings" aria-label="Leaderboard rows">
             {standings.length === 0 ? (
-              <li className="arena-standing arena-standing-empty">
-                <span>{unavailable ? "No standings read." : "No seller has a labelled settlement in the window."}</span>
-              </li>
+              <>
+                <li className="arena-standing arena-standing-empty">
+                  <span>{unavailable ? "No standings read." : "No seller has a labelled settlement in the window."}</span>
+                </li>
+                {Array.from({ length: 12 }, (_, slot) => (
+                  <li
+                    className="arena-standing arena-standing-slot"
+                    key={`standing-slot-${slot}`}
+                    data-row-id="—"
+                    aria-hidden="true"
+                  >
+                    <span className="arena-rank">#—</span>
+                    <span className="arena-avatar arena-avatar-sm arena-avatar-empty" />
+                    <span className="arena-standing-host">unread slot</span>
+                    <span className="arena-standing-delta">—</span>
+                    <span className="arena-standing-spark" />
+                    <span className="arena-standing-points">unknown</span>
+                  </li>
+                ))}
+              </>
             ) : (
               standings.map((row, index) => <StandingRow key={row.host} row={row} index={index} />)
             )}
@@ -834,6 +861,130 @@ export function ChainsPanel({ chains, now }: { chains: ChainRow[]; now: number }
         <AsOf now={now} window="listings snapshot" stale={false} />
       </div>
     </section>
+  );
+}
+
+/**
+ * The right-hand information rail.
+ *
+ * The reference's fourth column is Perps, which returned a Cloudflare 403 and is unverified, so this rail is built
+ * from the data this page actually has: the settlement states in the same 7-day window, the newest rows with their
+ * timestamps, and the tx link each row came from. The social layer continues underneath it in the same scroll area,
+ * so the application shell keeps three content columns and the rail carries the density without inventing a ticker.
+ */
+export function SettlementRail({
+  ledger,
+  now,
+  children,
+}: {
+  ledger: ArenaLedger;
+  now: number;
+  children?: ReactNode;
+}) {
+  const stale = ledger.settlements === null;
+  const states: Array<{ id: "external" | "self-funded" | "unknown"; label: string; amount: number | null }> = [
+    { id: "external", label: "external", amount: ledger.externalUsd },
+    { id: "self-funded", label: "self-funded", amount: ledger.selfFundedUsd },
+    { id: "unknown", label: "unattributed", amount: ledger.unknownUsd },
+  ];
+  return (
+    <aside
+      className="arena-rail"
+      data-panel="rail"
+      data-window="7d"
+      data-stale={stale ? "true" : "false"}
+      data-arena-n={ledger.settlements === null ? "unknown" : String(ledger.settlements)}
+      aria-label="Settlement information rail"
+    >
+      <header className="arena-rail-head">
+        <span className="arena-panel-icon" aria-hidden="true">
+          ≡
+        </span>
+        <h2 className="arena-panel-title">Settlements</h2>
+        <span className="arena-panel-window">7d</span>
+        <span className="arena-panel-n">n {ledger.settlements === null ? "unknown" : ledger.settlements}</span>
+      </header>
+      <div className="arena-rail-scroll">
+        <section className="arena-rail-states" aria-label="Settlement states">
+          <h3 className="arena-rail-kicker">state · window 7d</h3>
+          <ul className="arena-rail-state-list">
+            {states.map((state) => (
+              <li className={`arena-rail-state arena-rail-state-${state.id}`} key={state.id}>
+                <span className="arena-rail-dot" aria-hidden="true" />
+                <span className="arena-rail-state-label">{state.label}</span>
+                <b className="arena-rail-state-value" data-figure={`state-${state.id}`} data-window="7d">
+                  {state.amount === null ? "unknown" : usd(state.amount)}
+                </b>
+              </li>
+            ))}
+          </ul>
+          <p className="arena-rail-rule">
+            Every settlement is labelled by the payer it recorded; a missing payer stays unattributed, never folded
+            into either side.
+          </p>
+        </section>
+
+        <section className="arena-rail-rows" aria-label="Newest settlements">
+          <h3 className="arena-rail-kicker">
+            newest rows · {ledger.tape.length === 0 ? "none" : ledger.tape.length} shown
+          </h3>
+          {ledger.tape.length === 0 ? (
+            <>
+              <p className="arena-rail-empty">
+                {stale ? "No tape read; the rail says unknown rather than empty." : "No settlement in the window."} The
+                slots below are placeholders, not rows.
+              </p>
+              <ol className="arena-rail-list" aria-hidden="true">
+                {Array.from({ length: 8 }, (_, slot) => (
+                  <li className="arena-rail-row arena-rail-row-slot" key={`rail-slot-${slot}`}>
+                    <span className="arena-rail-time">—</span>
+                    <span className="arena-rail-host">unread slot</span>
+                    <span className="arena-rail-amount">unknown</span>
+                    <span className="arena-rail-prov arena-rail-prov-unknown">unknown</span>
+                    <span className="arena-rail-tx">—</span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <ol className="arena-rail-list">
+              {ledger.tape.map((line) => (
+                <li className="arena-rail-row" key={`${line.at}-${line.payee}-${line.tx}`} data-window="7d">
+                  <time
+                    className="arena-rail-time"
+                    dateTime={new Date(line.at).toISOString()}
+                    title={`${nzStamp(line.at)} — settlement time`}
+                  >
+                    {nzClock(line.at)}
+                  </time>
+                  <span className="arena-rail-host" title={line.host ?? line.payee}>
+                    {line.host ?? "unattributed payee"}
+                  </span>
+                  <span className="arena-rail-amount" data-figure="settlement-usd" data-window="7d">
+                    {line.amountUsd.toFixed(2)} USDC
+                  </span>
+                  <span className={`arena-rail-prov arena-rail-prov-${line.provenance}`}>{line.provenance}</span>
+                  <a
+                    className="arena-rail-tx"
+                    href={BASESCAN_TX(line.tx)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`${line.tx} — open on Basescan`}
+                  >
+                    tx {shortAddress(line.tx)} ↗
+                  </a>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        {children}
+      </div>
+      <div className="arena-rail-foot">
+        <AsOf now={now} window="7d" stale={stale} />
+      </div>
+    </aside>
   );
 }
 
