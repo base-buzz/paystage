@@ -25,7 +25,9 @@ create table if not exists public.vouchguard_passes (
   expires_at        timestamptz,
   payees            text[],
   created_at        timestamptz not null default now(),
-  revoked_at        timestamptz
+  revoked_at        timestamptz,
+  -- #1038: minted by issuePass, read only by the hosted web service with the service role.
+  authentication_token text
 );
 
 create index if not exists vouchguard_passes_owner_created_idx
@@ -120,8 +122,27 @@ exact `wrangler secret put` / `.dev.vars` names are in `apps/vouchguard/README.m
 embedded in the package (public certificate, pinned fingerprints), not set as a secret. If any secret is absent the route
 answers `503` naming it and the page keeps saying `card=unavailable` with that reason.
 
+## The per-pass Wallet credential (#1038)
+
+`authentication_token` is additive and applied by hand from `apps/vouchguard/sql/pass_authentication_token.sql`.
+`issuePass` mints 32 random bytes (64 hex chars) per row; the dashboard's `SELECT_COLUMNS` deliberately omits
+it, and the hosted web service (`apps/hosted/src/pass-record-store.ts`) reads exactly `id`,
+`authentication_token` and `revoked_at` with the service role. The verifier refuses a null/short token with
+401, so the deployment is fail-closed until the migration is applied and a pass is reissued.
+
+`revoked_at` is also the web service's revocation signal: a non-null value is passed to the artifact source
+as `{ revoked: true }`, and the fetched card is Apple's `voided` pass. The `.pkpass` route in this app
+(`buildPkpass`) already maps the same column to `voided: true`.
+
+**The revocation record is this row, not `mandates.state`.** A hosted mandate has its own `state` column, but
+`vouchguard_passes` carries no mandate serial, so revoking a hosted mandate does not currently reach a pass.
+This row wires the pass row's own `revoked_at`; linking a pass to a mandate serial is a separate change and
+is not claimed here.
+
 ## What this block does not do
 
 - It does not create the Supabase project, enable email auth, or set an SMTP sender; those already exist.
-- It does not implement revoke or refresh of a stored card; `revoked_at` exists and a revoked row downloads as a voided
-  pass, but there is no PassKit web service pushing an update to an already-installed card (#1038 owns that decision).
+- It does not put `webServiceURL`/`authenticationToken` into the `.pkpass` yet: #1038 built the web service and
+  stores the token, but "fields on" is the step after it, once a device proof exists.
+- It does not push an update to an already-installed card: the web service's fetch/list path now honours
+  `revoked_at`, but APNs remains the `push_unavailable` boundary in `apps/hosted/src/pass-push.ts`.

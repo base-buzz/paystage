@@ -84,6 +84,18 @@ test("the route returns a non-empty .pkpass body with Apple's content type", asy
   assert.equal(response.headers.get("content-length"), String(body.byteLength));
 });
 
+test("the bundle does not advertise the web service yet: fields on remains a later step", async () => {
+  // #1038 builds the server half and stores the per-pass token, but a card that registers against an endpoint
+  // before the fields are proved on a device is the failure the row exists to avoid. This pins that decision.
+  const response = await handlePkpassRequest(SERIAL, deps());
+  assert.equal(response.status, 200);
+  const bytes = Buffer.from(new Uint8Array(await response.arrayBuffer()));
+  const { readZipEntry } = await import("@paystage/pass");
+  const passJson = JSON.parse(readZipEntry(bytes, "pass.json").toString("utf8"));
+  assert.equal("webServiceURL" in passJson, false);
+  assert.equal("authenticationToken" in passJson, false);
+});
+
 test("an unauthenticated request is refused, with no bytes", async () => {
   const response = await handlePkpassRequest(SERIAL, deps({ session: async () => null }));
 
@@ -130,6 +142,28 @@ test("readiness names one missing variable in the singular, and none when all fo
   assert.match(missing.ready === false ? missing.reason : "", /APPLE_TEAM_ID is not set/);
 
   assert.deepEqual(pkpassReadiness(SIGNING_ENV), { ready: true });
+});
+
+test("revoking the row makes the next fetch return a voided card", async () => {
+  // The revocation signal the app already records: `vouchguard_passes.revoked_at`. The first fetch is
+  // active; the row is then revoked and the *same* route, called again, must serve Apple's `voided: 1`.
+  let current = pass();
+  const live = deps({ getPass: async () => ({ ok: true, pass: current }) });
+
+  const first = await handlePkpassRequest(SERIAL, live);
+  assert.equal(first.status, 200);
+  const firstBytes = new Uint8Array(await first.arrayBuffer());
+  const { readZipEntry } = await import("@paystage/pass");
+  const firstJson = JSON.parse(readZipEntry(Buffer.from(firstBytes), "pass.json").toString("utf8"));
+  assert.equal(firstJson.voided, undefined);
+
+  current = pass({ status: "revoked", revokedAt: "2026-12-14T00:00:00.000Z" });
+  const next = await handlePkpassRequest(SERIAL, live);
+  assert.equal(next.status, 200);
+  const nextBytes = new Uint8Array(await next.arrayBuffer());
+  const nextJson = JSON.parse(readZipEntry(Buffer.from(nextBytes), "pass.json").toString("utf8"));
+  assert.equal(nextJson.voided, true);
+  assert.equal(nextJson.serialNumber, SERIAL);
 });
 
 test("a revoked stored pass is still downloadable, but the card is voided", async () => {

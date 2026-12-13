@@ -23,6 +23,7 @@
 import { buildStoredApplePass, type PassAssets } from "@paystage/pass";
 import { readAuthConfig, type AuthEnv, type Session } from "./auth.ts";
 import { passAssetBytes } from "./pass-assets.generated.ts";
+import { generatePassAuthenticationToken } from "./pass-token.ts";
 import { runtimeEnv } from "./runtime-env.ts";
 
 export const PASSES_TABLE = "vouchguard_passes";
@@ -38,6 +39,12 @@ export interface PassRow {
   payees: string[] | null;
   created_at: string;
   revoked_at: string | null;
+  /**
+   * The Apple Wallet web-service token (#1038), minted at issue time and read only by the service-role verifier
+   * in `apps/hosted`. It is deliberately **not** in `SELECT_COLUMNS`: a row read for the dashboard has no token
+   * on the wire at all, so a future page cannot render or log it by accident.
+   */
+  authentication_token?: string;
 }
 
 export type PassStatus = "active" | "revoked" | "expired";
@@ -147,7 +154,12 @@ export async function failureFromResponse(response: Response, reason: string): P
   };
 }
 
-/** Exactly the deployed columns — see the header. Asking for a column the table does not have is the bug this list fixes. */
+/**
+ * Exactly the deployed columns — see the header. Asking for a column the table does not have is the bug this list fixes.
+ *
+ * `authentication_token` (#1038) is intentionally absent even though the column exists: the dashboard has no use
+ * for a credential, and a read that never selects it cannot leak it into a page, a log line or a test fixture.
+ */
 const SELECT_COLUMNS = [
   "id",
   "owner_id",
@@ -306,6 +318,9 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     payees,
     created_at: now.toISOString(),
     revoked_at: null,
+    // The per-pass Wallet web-service credential (#1038). Minted with the row so every issued pass has one;
+    // it is stored, never echoed to the dashboard, and not put into the `.pkpass` until "fields on".
+    authentication_token: generatePassAuthenticationToken(),
   };
 
   const fetchImpl = options.fetchImpl ?? fetch;

@@ -79,6 +79,7 @@ import {
 } from "./routes/gleif.js";
 import { createPassWebServiceRoutes, type PassArtifactSource } from "./routes/pass-web-service.js";
 import { supabasePassRegistrationStore, type PassRegistrationStore } from "./pass-registration-store.js";
+import { supabasePassRecordStore, type PassRecordSource } from "./pass-record-store.js";
 
 export interface AppEnv {
   PAYSTAGE_PAYTO: string;
@@ -115,8 +116,6 @@ export interface AppEnv {
   MANDATE_REVOKE_TOKEN?: string;
   /** #455: the tenant every minted row belongs to. Deployment configuration, never a request field. */
   MANDATE_TENANT_ID?: string;
-  /** #719: HMAC key for the per-pass Wallet web-service token. Unset = the pass web service answers 503. */
-  PASS_AUTH_SECRET?: string;
   /** Free tier for callers with no payment and no account. Default on. */
   FREE_TIER_ENABLED?: string;
   /** `1`/`true` makes the intel402 routes free and metered (#intel402-free); default off. */
@@ -200,12 +199,12 @@ export interface CreateAppOptions {
    */
   nzEntityStore?: NzEntityStore | null;
   /**
-   * #719 test/deployment seams for the pass web service. The store defaults to Supabase; the secret
-   * to `PASS_AUTH_SECRET`; the artifact source is the issue path's signer output and is unset until
-   * the Pass Type ID signer is wired (#432).
+   * #719/#1038 test/deployment seams for the pass web service. The registration store and the per-pass
+   * pass-record store both default to Supabase; the artifact source is the issue path's signer output and
+   * is unset until the Pass Type ID signer is wired (#432).
    */
   passRegistrationStore?: PassRegistrationStore;
-  passAuthSecret?: string;
+  passRecordSource?: PassRecordSource;
   passArtifacts?: PassArtifactSource;
   /**
    * Test seam for the GLEIF name resolver. Tests pass a fixture fetch (and clock) so the suite
@@ -743,16 +742,23 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   app.route("/", mandateRevokeRoutes);
 
   /**
-   * #719: Apple Wallet's pass web service. Public and un-paywalled on purpose — Wallet is not an x402
-   * client and cannot pay for an update — and authenticated per pass serial with the token embedded in
-   * `pass.json`. Mounted before the payment middleware like the mandate reads.
+   * #719/#1038: Apple Wallet's pass web service. Public and un-paywalled on purpose — Wallet is not an x402
+   * client and cannot pay for an update — and authenticated with the per-pass token stored on
+   * `vouchguard_passes` (the bundle does not carry it yet; "fields on" is the step after this row). Mounted
+   * before the payment middleware like the mandate reads.
    */
   const passRegistrationStore = opts.passRegistrationStore ?? supabasePassRegistrationStore(env);
+  /**
+   * #1038: the per-pass credential lives on `vouchguard_passes`, read with the service role. The route
+   * refuses every caller with 401 when this store is configured but a row has no token, so the additive
+   * migration must be applied before a new pass can authenticate.
+   */
+  const passRecordSource = opts.passRecordSource ?? supabasePassRecordStore(env);
   app.route(
     "/",
     createPassWebServiceRoutes({
       store: passRegistrationStore,
-      secret: opts.passAuthSecret ?? env.PASS_AUTH_SECRET,
+      passes: passRecordSource,
       ...(opts.passArtifacts === undefined ? {} : { artifacts: opts.passArtifacts }),
     }),
   );

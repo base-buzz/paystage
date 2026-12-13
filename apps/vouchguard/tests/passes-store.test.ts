@@ -203,6 +203,8 @@ test("the request names the deployed columns, not the ones that produced 42703/P
   assert.match(select, /owner_email_hash/);
   assert.equal(select.includes("owner_email,"), false);
   assert.equal(select.includes("pass_bytes"), false);
+  // #1038: the credential is stored on the row but never selected on the dashboard's user-JWT path.
+  assert.equal(select.includes("authentication_token"), false);
 
   const writeFetch = store(() => Response.json([row()], { status: 201 }));
   await issuePass(
@@ -215,4 +217,7 @@ test("the request names the deployed columns, not the ones that produced 42703/P
   assert.equal("owner_email" in sent, false);
   assert.equal("pass_bytes" in sent, false);
   assert.equal(JSON.stringify(sent).includes("a@example.com"), false);
+  // #1038: every issued pass is minted with a per-pass Wallet web-service token, at or above the 16-char floor.
+  assert.equal(typeof sent.authentication_token, "string");
+  assert.ok(String(sent.authentication_token).length >= 16);
 });

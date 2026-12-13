@@ -169,24 +169,36 @@ buildApplePass(mandate, {
 
 - `webServiceURL` is where Wallet registers the device after install.
 - `authenticationToken` is the **per-pass** token Wallet echoes as `Authorization: ApplePass <token>`.
-  `apps/hosted/src/pass-auth.ts` derives it as HMAC-SHA-256(`PASS_AUTH_SECRET`, `v1\n<passType>\n<serial>`),
-  so a token minted for one serial is refused on another. The secret never enters the `.pkpass`.
+  Since #1038 it is **minted at issue time** (32 random bytes, 64 hex chars) and stored in
+  `vouchguard_passes.authentication_token`; `apps/hosted/src/pass-record-store.ts` reads it with the service
+  role and `apps/hosted/src/pass-auth.ts` compares it in constant time after hashing both sides. It is not
+  derived from a deployment secret, so rotating that secret cannot strand an installed card. The row's floor
+  is 16 characters and a shorter stored value is refused (401) rather than accepted.
 - Both keys are written together or neither is: a URL with no token makes Wallet register and be refused,
   and a token with no URL is never sent. When both are present the back fields say the pass updates; when
   they are absent the snapshot caveat from #503 stays, because it is still true.
+- **#1038 does not turn the fields on.** It builds the server half and stores the token; `buildPkpass` still
+  passes neither key, so the bundle remains a snapshot until the fields are added and proved on a device.
+  The additive column is `apps/vouchguard/sql/pass_authentication_token.sql` (apply by hand).
 
 The server half lives in `apps/hosted/src/routes/pass-web-service.ts`:
 
 | Call | Status |
 |---|---|
-| `POST /v1/passes/register` | 201 created · 200 already registered · 401 wrong token · 400 malformed · 503 not configured |
-| `DELETE /v1/passes/register` | 200 (idempotent) · 401 · 400 · 503 |
-| `GET /v1/passes/:passTypeId/:serial` | 200 pass + `Last-Modified` · 204 unchanged · 404 no signed pass · 401 · 503 |
+| `POST /v1/passes/register` | 201 created · 200 already registered · 401 unknown serial/wrong token · 400 malformed · 503 not configured |
+| `DELETE /v1/passes/register` | 200 (idempotent) · 401 unknown serial/wrong token · 400 · 503 |
+| `POST /v1/passes/log` | 200 accepted · 401 no serial/wrong token · 400 malformed · 503 |
+| `GET /v1/passes/:passTypeId/:serial` | 200 pass + `Last-Modified` · 204 unchanged · 401 unknown serial/wrong token · 404 serial exists but no signed pass · 503 |
 | `GET /v1/passes?deviceLibraryIdentifier=&passTypeIdentifier=` | 200 `{lastUpdated, serialNumbers}` · 204 nothing newer · 401 · 400 · 503 |
 
+An unknown serial is **401, not 404**, so the service does not reveal which serials exist. The fetch passes
+the pass row's `revoked_at` to the artifact source as `{ revoked: true }`, and a revoked pass is served as
+Apple's `voided` card; `docs/specs/vouchguard-passes.md` names the revocation signal.
+
 The registration store is `apps/hosted/src/pass-registration-store.ts`; its DDL is
-`apps/hosted/sql/pass_registrations.sql` (apply by hand). With no Supabase bindings the routes answer 503
-rather than keeping registrations in process memory.
+`apps/hosted/sql/pass_registrations.sql` (apply by hand). The per-pass credential is read by
+`apps/hosted/src/pass-record-store.ts` from `vouchguard_passes` with the service role. With no Supabase
+bindings the routes answer 503 rather than keeping registrations or credentials in process memory.
 
 **Push is not implemented here.** Wallet updates need an APNs authentication key and an HTTP/2 provider
 client, neither of which exists in this container. `apps/hosted/src/pass-push.ts` defines the
@@ -194,9 +206,11 @@ client, neither of which exists in this container. `apps/hosted/src/pass-push.ts
 credential; it never reports a fake success. `notifyPassUpdated()` still moves the updated tag, so a device
 that next fetches or lists will see the change even though no push was sent.
 
-**Not yet done:** the issue path that produces a signed `.pkpass` and the `PassArtifactSource` that serves it
-(#432). Until it lands, `GET /v1/passes/:passTypeId/:serial` answers 404 `pass_not_stored`; it never returns
-a synthetic pass.
+**Not yet done:** the production `PassArtifactSource` that serves a signed `.pkpass` from the web service
+(#432). Until it lands, a known serial with no injected artifact source answers 404 `pass_not_stored`; the
+route never returns a synthetic pass. The tests use a fake artifact source for the revoked→voided path; the
+real-builder proof lives in `apps/vouchguard/tests/pkpass-route.test.ts`, which drives the `.pkpass` route
+with the fixture certificate.
 
 ## Two style keys, on purpose (#447)
 

@@ -1,41 +1,44 @@
 /**
- * Apple Wallet's pass web service (#719), the minimal contract Wallet actually calls.
- *
- * Three surfaces, and the **status code is the contract**: Wallet re-registers on anything it does not
- * recognise, so a "helpful" 200 where Apple specifies 201 is a loop, and a 404 where Apple specifies 204
- * is a re-download on every wake. The codes implemented here are Apple's:
+ * Apple Wallet's pass web service (#1038, on the #719 routes). The **status code is the contract**: Wallet
+ * re-registers on anything it does not recognise, so a "helpful" 200 where Apple specifies 201 is a loop,
+ * and a 404 where Apple specifies 204 is a re-download on every wake.
  *
  * | Call | Code | Meaning |
  * |---|---|---|
  * | `POST /v1/passes/register` | 201 | registration created |
  * | `POST /v1/passes/register` | 200 | already registered (push token refreshed) |
  * | `DELETE /v1/passes/register` | 200 | unregistered (also when there was nothing to delete) |
+ * | `POST /v1/passes/log` | 200 | log messages accepted |
  * | `GET /v1/passes/:passTypeId/:serial` | 200 | the pass, and `Last-Modified` |
  * | `GET /v1/passes/:passTypeId/:serial` | 204 | unchanged since `If-Modified-Since` |
- * | `GET /v1/passes/:passTypeId/:serial` | 404 | no pass with that serial |
+ * | `GET /v1/passes/:passTypeId/:serial` | 404 | serial exists but no signed pass is stored yet |
  * | `GET /v1/passes` | 200 | `{ lastUpdated, serialNumbers }` |
  * | `GET /v1/passes` | 204 | no matching serials (or none newer than `passesUpdatedSince`) |
- * | any | 401 | missing/wrong `Authorization: ApplePass <token>` |
+ * | any | 401 | unknown serial, or missing/wrong `Authorization: ApplePass <token>` |
  * | any | 400 | malformed body/parameters |
- * | any | 503 | this deployment has no store or no auth secret |
+ * | any | 503 | this deployment has no registration store, pass store or pass records |
  *
- * Apple's canonical path is `/v1/devices/{device}/registrations/{passType}/{serial}`; this deployment
- * uses the flatter paths the row names, with the device and pass type in the body/query. The semantics
- * are the same and the codes are the ones Wallet branches on.
+ * Apple's canonical path is `/v1/devices/{device}/registrations/{passType}/{serial}`; this deployment uses
+ * the flatter paths the row names, with the device and pass type in the body/query. Apple's log call also has
+ * no serial in its path, while this deployment's token is per pass; `POST /v1/passes/log` therefore requires
+ * `serialNumber` (query or body) so the token can be checked against the pass it belongs to. That is the one
+ * deviation, and it fails closed: a log call with no serial is a 401.
  *
- * **Auth is per pass serial.** The token is derived (`pass-auth.ts`) from the pass type and serial, so a
- * token minted for serial A is rejected on serial B. The list call has no serial in its path, so it is
- * accepted only when the token matches one of the registrations the named device holds for the named
- * pass type — a token for another device's pass does not open the list.
+ * **Auth is per pass, from the pass row (#1038).** `authenticationToken` is minted at issue time and stored in
+ * `vouchguard_passes.authentication_token`; the web service reads it through `PassRecordSource` and compares
+ * it in constant time (`pass-auth.ts`). A token for serial A is refused on serial B. An unknown serial is
+ * **401**, not 404: the route must not reveal which serials exist. A row with no/short token refuses every
+ * caller until it is reissued (fail closed).
  *
- * **No pass bytes are invented.** `GET /v1/passes/:passTypeId/:serial` serves from an injected
- * `PassArtifactSource` (the signer's output). With none configured the route answers 404
- * `pass_not_stored`, which is the same code Apple specifies for a serial the service does not know and is
- * the truth until the signer is wired (#432). It never returns a pass that was never issued.
+ * **The fetch honours revocation.** A `revoked_at` on the pass row is passed to the artifact source as
+ * `{ revoked: true }`; the signer emits Apple's `voided` pass. The route never invents pass bytes: with no
+ * artifact source the fetch answers 404 `pass_not_stored`, which is the truth until the signer is wired
+ * (#432). It never returns a pass that was never issued.
  */
 
 import { Hono } from "hono";
-import { authenticatePassRequest } from "../pass-auth.js";
+import { authenticatePassToken } from "../pass-auth.js";
+import type { PassCredential, PassRecordSource } from "../pass-record-store.js";
 import type { PassRegistration, PassRegistrationStore } from "../pass-registration-store.js";
 
 /** The signed `.pkpass` for one serial, and the tag that becomes `Last-Modified`. */
@@ -46,16 +49,25 @@ export interface PassArtifact {
   contentType?: string;
 }
 
+/** What the signer needs to know besides the serial. `revoked` becomes Apple's `voided` in `pass.json`. */
+export interface PassArtifactState {
+  revoked: boolean;
+}
+
 /** The seam the issue path fills once a signer exists. */
 export interface PassArtifactSource {
-  get(passTypeIdentifier: string, serialNumber: string): Promise<PassArtifact | null> | PassArtifact | null;
+  get(
+    passTypeIdentifier: string,
+    serialNumber: string,
+    state: PassArtifactState,
+  ): Promise<PassArtifact | null> | PassArtifact | null;
 }
 
 export interface PassWebServiceOptions {
   /** `undefined` means this deployment cannot store registrations; every route answers 503. */
   store: PassRegistrationStore | undefined;
-  /** `PASS_AUTH_SECRET`. Unset/empty means tokens cannot be verified; every route answers 503. */
-  secret: string | undefined;
+  /** `undefined` means this deployment cannot authenticate a pass; every route answers 503. */
+  passes: PassRecordSource | undefined;
   /** Where the signed pass bytes come from. Unset means the fetch answers 404 `pass_not_stored`. */
   artifacts?: PassArtifactSource;
   /** Injectable clock, so a stale-tag comparison does not depend on wall time. */
@@ -70,6 +82,10 @@ interface RegistrationBody {
 }
 
 const CACHE = { "cache-control": "no-store, max-age=0" };
+
+/** Apple sends a handful of lines; cap what is accepted so one device cannot fill the log. */
+const MAX_LOGS = 20;
+const MAX_LOG_LENGTH = 2_000;
 
 function nonEmpty(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
@@ -100,20 +116,50 @@ function notConfigured(detail: string) {
   return { error: "pass_web_service_not_configured", detail, is_retriable: false };
 }
 
+/** A refused credential. The body never says whether the serial exists. */
+function unauthorizedBody() {
+  return { error: "unauthorized", detail: "Missing or wrong ApplePass token for this pass.", is_retriable: false };
+}
+
 export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono {
   const routes = new Hono();
 
-  const ready = (): boolean => options.store !== undefined && nonEmpty(options.secret);
+  const ready = (): boolean => options.store !== undefined && options.passes !== undefined;
 
   /** Every route does the same two checks first, in the same order, so a 401 never reveals a store shape. */
   const refuse = (c: { json: (body: unknown, status: number, headers: Record<string, string>) => Response }, detail: string) =>
     c.json(notConfigured(detail), 503, CACHE);
 
   const unauthorized = (c: { json: (body: unknown, status: number, headers: Record<string, string>) => Response }) =>
-    c.json({ error: "unauthorized", detail: "Missing or wrong ApplePass token for this pass.", is_retriable: false }, 401, CACHE);
+    c.json(unauthorizedBody(), 401, CACHE);
+
+  /**
+   * The pass row for a serial. A store failure is a 503 (this deployment cannot answer), a missing row is
+   * `credential: null` and becomes a 401 at the call site — never 404, per the row's contract.
+   */
+  const loadPass = async (
+    serialNumber: string,
+  ): Promise<{ ok: true; credential: PassCredential | null } | { ok: false }> => {
+    try {
+      return { ok: true, credential: await options.passes!.get(serialNumber) };
+    } catch (error) {
+      console.log(
+        JSON.stringify({
+          level: "error",
+          msg: "pass_record_read_failed",
+          error: String((error as Error)?.message ?? error).slice(0, 160),
+        }),
+      );
+      return { ok: false };
+    }
+  };
+
+  /** True only for the stored token on this serial; unknown, empty and short tokens all read false. */
+  const authorised = async (authorization: string | undefined, credential: PassCredential): Promise<boolean> =>
+    authenticatePassToken(authorization, credential.authenticationToken);
 
   routes.post("/v1/passes/register", async (c) => {
-    if (!ready()) return refuse(c, "This deployment has no pass registration store or pass auth secret.");
+    if (!ready()) return refuse(c, "This deployment has no pass registration store or pass record store.");
     let body: unknown;
     try {
       body = await c.req.json();
@@ -129,9 +175,15 @@ export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono
       );
     }
     const registration = parsed.registration;
-    if (!(await authenticatePassRequest(c.req.header("authorization"), options.secret ?? "", registration.passTypeIdentifier, registration.serialNumber))) {
-      return unauthorized(c);
+
+    const loaded = await loadPass(registration.serialNumber);
+    if (!loaded.ok) {
+      return c.json({ error: "store_unavailable", detail: "The pass store did not answer.", is_retriable: true }, 503, CACHE);
     }
+    // Unknown serial is 401: a device learns nothing about which serials exist.
+    if (loaded.credential === null) return unauthorized(c);
+    if (!(await authorised(c.req.header("authorization"), loaded.credential))) return unauthorized(c);
+
     const now = options.now?.() ?? new Date();
     const stored: PassRegistration = {
       ...registration,
@@ -149,7 +201,7 @@ export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono
   });
 
   routes.delete("/v1/passes/register", async (c) => {
-    if (!ready()) return refuse(c, "This deployment has no pass registration store or pass auth secret.");
+    if (!ready()) return refuse(c, "This deployment has no pass registration store or pass record store.");
 
     // Query parameters are the documented form; a JSON body is accepted for callers that prefer it.
     let input: Record<string, unknown> = {
@@ -179,9 +231,14 @@ export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono
       );
     }
     const key = parsed.registration;
-    if (!(await authenticatePassRequest(c.req.header("authorization"), options.secret ?? "", key.passTypeIdentifier, key.serialNumber))) {
-      return unauthorized(c);
+
+    const loaded = await loadPass(key.serialNumber);
+    if (!loaded.ok) {
+      return c.json({ error: "store_unavailable", detail: "The pass store did not answer.", is_retriable: true }, 503, CACHE);
     }
+    if (loaded.credential === null) return unauthorized(c);
+    if (!(await authorised(c.req.header("authorization"), loaded.credential))) return unauthorized(c);
+
     try {
       await options.store!.unregister({
         deviceLibraryIdentifier: key.deviceLibraryIdentifier,
@@ -196,19 +253,71 @@ export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono
     }
   });
 
+  /**
+   * Apple's log call. The messages are operational telemetry from the device, not a credential channel: they
+   * are truncated, capped and logged without the token (any accidental echo is replaced with `[redacted]`).
+   * The response is empty, as Wallet expects.
+   */
+  routes.post("/v1/passes/log", async (c) => {
+    if (!ready()) return refuse(c, "This deployment has no pass registration store or pass record store.");
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: "invalid_json", detail: "The body must be JSON.", is_retriable: false }, 400, CACHE);
+    }
+    if (!isRecord(body) || !Array.isArray(body.logs)) {
+      return c.json({ error: "invalid_log", detail: "The body must be `{ \"logs\": [\"…\"] }`.", is_retriable: false }, 400, CACHE);
+    }
+    const querySerial = c.req.query("serialNumber");
+    const bodySerial = body.serialNumber;
+    const serialNumber: string | null = nonEmpty(querySerial)
+      ? querySerial
+      : nonEmpty(bodySerial)
+        ? bodySerial
+        : null;
+    // The token is per pass, and Apple's log path carries no serial; without one there is nothing to check it
+    // against, so this fails closed as a 401 rather than accepting any well-formed token.
+    if (serialNumber === null) return unauthorized(c);
+
+    const loaded = await loadPass(serialNumber);
+    if (!loaded.ok) {
+      return c.json({ error: "store_unavailable", detail: "The pass store did not answer.", is_retriable: true }, 503, CACHE);
+    }
+    if (loaded.credential === null) return unauthorized(c);
+    if (!(await authorised(c.req.header("authorization"), loaded.credential))) return unauthorized(c);
+
+    const token = loaded.credential.authenticationToken;
+    const messages = body.logs
+      .slice(0, MAX_LOGS)
+      .map((entry) => String(entry).slice(0, MAX_LOG_LENGTH))
+      .map((message) => (token !== null && message.includes(token) ? message.split(token).join("[redacted]") : message));
+    for (const message of messages) {
+      console.log(JSON.stringify({ level: "info", msg: "pass_device_log", serial: serialNumber, message }));
+    }
+    return c.body(null, 200, CACHE);
+  });
+
   routes.get("/v1/passes/:passTypeId/:serial", async (c) => {
-    if (!ready()) return refuse(c, "This deployment has no pass registration store or pass auth secret.");
+    if (!ready()) return refuse(c, "This deployment has no pass registration store or pass record store.");
     const passTypeIdentifier = c.req.param("passTypeId");
     const serialNumber = c.req.param("serial");
-    if (!(await authenticatePassRequest(c.req.header("authorization"), options.secret ?? "", passTypeIdentifier, serialNumber))) {
-      return unauthorized(c);
+
+    const loaded = await loadPass(serialNumber);
+    if (!loaded.ok) {
+      return c.json({ error: "store_unavailable", detail: "The pass store did not answer.", is_retriable: true }, 503, CACHE);
     }
+    // 401 for an unknown serial (the row's contract), before the token is even considered.
+    if (loaded.credential === null) return unauthorized(c);
+    if (!(await authorised(c.req.header("authorization"), loaded.credential))) return unauthorized(c);
+
+    const state: PassArtifactState = { revoked: loaded.credential.revokedAt !== null };
     const artifact = options.artifacts === undefined
       ? null
-      : await Promise.resolve(options.artifacts.get(passTypeIdentifier, serialNumber));
+      : await Promise.resolve(options.artifacts.get(passTypeIdentifier, serialNumber, state));
     if (artifact === null) {
-      // 404 for a serial this service has no pass for; the body says why so an operator can tell the
-      // signer gap from a typo. Wallet sees only the code.
+      // 404 only for a serial that exists but has no signed card yet; the body says why so an operator can
+      // tell the signer gap from a typo. Wallet sees only the code.
       return c.json({ error: "pass_not_stored", detail: "This deployment has no signed pass for that serial.", is_retriable: false }, 404, CACHE);
     }
 
@@ -232,7 +341,7 @@ export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono
   });
 
   routes.get("/v1/passes", async (c) => {
-    if (!ready()) return refuse(c, "This deployment has no pass registration store or pass auth secret.");
+    if (!ready()) return refuse(c, "This deployment has no pass registration store or pass record store.");
     const deviceLibraryIdentifier = c.req.query("deviceLibraryIdentifier");
     const passTypeIdentifier = c.req.query("passTypeIdentifier");
     if (!nonEmpty(deviceLibraryIdentifier) || !nonEmpty(passTypeIdentifier)) {
@@ -257,17 +366,22 @@ export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono
     }
 
     /**
-     * The list has no serial in its path, so the token is checked against the rows the device holds.
-     * A token for another device's pass matches nothing here and is refused.
+     * The list has no serial in its path, so the token is checked against the pass rows this device holds.
+     * A token for another device's pass matches nothing here and is refused. A registration whose pass row is
+     * gone cannot authenticate anything and is skipped rather than widening the check.
      */
-    let authorised = false;
+    let authorisedCaller = false;
     for (const registration of registrations) {
-      if (await authenticatePassRequest(c.req.header("authorization"), options.secret ?? "", registration.passTypeIdentifier, registration.serialNumber)) {
-        authorised = true;
+      const loaded = await loadPass(registration.serialNumber);
+      if (!loaded.ok) {
+        return c.json({ error: "store_unavailable", detail: "The pass store did not answer.", is_retriable: true }, 503, CACHE);
+      }
+      if (loaded.credential !== null && (await authorised(c.req.header("authorization"), loaded.credential))) {
+        authorisedCaller = true;
         break;
       }
     }
-    if (!authorised) return unauthorized(c);
+    if (!authorisedCaller) return unauthorized(c);
     if (registrations.length === 0) return c.body(null, 204, CACHE);
 
     const lastUpdated = registrations.reduce(

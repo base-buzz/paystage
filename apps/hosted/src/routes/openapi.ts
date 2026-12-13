@@ -1573,8 +1573,8 @@ export const OPENAPI_DOCUMENT = {
           "200": { description: "This device was already registered; the push token and updated tag were refreshed." },
           "201": { description: "A new registration was stored." },
           "400": problem("The body is not JSON or a required field is missing/empty."),
-          "401": problem("The ApplePass token is missing or was minted for another pass serial."),
-          "503": problem("This deployment has no registration store or no pass auth secret."),
+          "401": problem("The serial is unknown, or the ApplePass token is missing or belongs to another pass."),
+          "503": problem("This deployment has no registration store or no pass record store."),
         },
       },
       delete: {
@@ -1586,8 +1586,43 @@ export const OPENAPI_DOCUMENT = {
         responses: {
           "200": { description: "The registration is gone (or never existed)." },
           "400": problem("A required identity field is missing."),
-          "401": problem("The ApplePass token is missing or was minted for another pass serial."),
-          "503": problem("This deployment has no registration store or no pass auth secret."),
+          "401": problem("The serial is unknown, or the ApplePass token is missing or belongs to another pass."),
+          "503": problem("This deployment has no registration store or no pass record store."),
+        },
+      },
+    },
+    "/v1/passes/log": {
+      post: {
+        summary: "Accept a device's PassKit log messages",
+        description:
+          "Wallet posts `{ \"logs\": [\"…\"] }`. The token is per pass and Apple's log path carries no serial, so this " +
+          "deployment also requires `serialNumber` as a query parameter or a body field; without one there is nothing " +
+          "to check the token against and the answer is 401. Messages are capped and logged without the token; the " +
+          "response body is empty.",
+        operationId: "post_pass_log",
+        parameters: [
+          { name: "serialNumber", in: "query", required: false, schema: { type: "string" } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["logs"],
+                properties: {
+                  logs: { type: "array", items: { type: "string" } },
+                  serialNumber: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "The messages were accepted." },
+          "400": problem("The body is not JSON, or it is not `{ logs: [...] }`."),
+          "401": problem("No serial was supplied, the serial is unknown, or the token is missing/wrong."),
+          "503": problem("This deployment has no registration store or no pass record store."),
         },
       },
     },
@@ -1616,7 +1651,7 @@ export const OPENAPI_DOCUMENT = {
           "204": { description: "No registered pass has changed since `passesUpdatedSince`." },
           "400": problem("`deviceLibraryIdentifier` or `passTypeIdentifier` is missing."),
           "401": problem("The ApplePass token matches none of this device's registrations."),
-          "503": problem("This deployment has no registration store or no pass auth secret."),
+          "503": problem("This deployment has no registration store or no pass record store."),
         },
       },
     },
@@ -1625,8 +1660,9 @@ export const OPENAPI_DOCUMENT = {
         summary: "Fetch the signed pass for a serial",
         description:
           "Returns the `.pkpass` bytes with `Last-Modified`. If the request's `If-Modified-Since` is at or after that " +
-          "tag, returns 204 with the header and no body — Apple's code for 'the pass has not changed'. 404 means this " +
-          "deployment has no signed pass for the serial, not that the serial is unknown to the mandate record.",
+          "tag, returns 204 with the header and no body — Apple's code for 'the pass has not changed'. An unknown " +
+          "serial is 401; 404 means the serial exists but this deployment has no signed pass for it yet. A pass " +
+          "whose row is revoked is served as Apple's `voided` card.",
         operationId: "get_pass",
         parameters: [
           { name: "passTypeId", in: "path", required: true, schema: { type: "string" } },
@@ -1636,9 +1672,9 @@ export const OPENAPI_DOCUMENT = {
         responses: {
           "200": { description: "The signed `.pkpass` bytes.", content: { "application/vnd.apple.pkpass": { schema: { type: "string", format: "binary" } } } },
           "204": { description: "The pass has not changed since `If-Modified-Since`; `Last-Modified` is still returned." },
-          "401": problem("The ApplePass token is missing or was minted for another pass serial."),
-          "404": problem("No signed pass is stored for this serial in this deployment."),
-          "503": problem("This deployment has no registration store or no pass auth secret."),
+          "401": problem("The serial is unknown, or the ApplePass token is missing or belongs to another pass."),
+          "404": problem("The serial exists but this deployment has no signed pass stored for it yet."),
+          "503": problem("This deployment has no registration store or no pass record store."),
         },
       },
     },
