@@ -64,6 +64,14 @@
       "label": "Income 7d",
       "population": "the observatory's all-networks income count for the host listing",
       "unit": "USD",
+      "unitId": "usd",
+      "rows": [
+        {
+          "key": "board.income7d",
+          "unitId": "usd",
+          "unit": "USD"
+        }
+      ],
       "window": "7 days",
       "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
       "page": "/board"
@@ -73,6 +81,14 @@
       "label": "Our index 7d · Base only",
       "population": "settlements in our own Base-mainnet events index, joined by lower-cased payee",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "board.index7d",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "7 days",
       "source": "our events index (Base mainnet, eip155:8453)",
       "page": "/board"
@@ -82,6 +98,14 @@
       "label": "Settled host listings",
       "population": "merged host listings with a settlement in the observatory's 7-day window",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "board.settledListings",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "listings snapshot 2026-11-30",
       "source": "the committed listings artefact",
       "page": "/board"
@@ -91,6 +115,14 @@
       "label": "Settlements 7d",
       "population": "host listings in the observatory's all-networks 7-day window",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "board.settlements7d",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "7 days",
       "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
       "page": "/board"
@@ -100,6 +132,14 @@
       "label": "Wallets 7d",
       "population": "distinct payer wallet addresses in the same 7-day window; a wallet is not a buyer",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "board.wallets7d",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "7 days",
       "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
       "page": "/board"
@@ -109,6 +149,14 @@
       "label": "Channel-attributed events · 7 days",
       "population": "events attributed to a listing channel, excluding our own probe and unknown-agent traffic",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "lab.channel.attribution",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "7 days",
       "source": "our events index",
       "page": "/lab"
@@ -118,6 +166,14 @@
       "label": "Demand sources · latest row",
       "population": "sources in the latest market_demand row",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "lab.demand.sources",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "the latest market_demand row",
       "source": "the market_demand table",
       "page": "/lab"
@@ -127,6 +183,14 @@
       "label": "Origins crawled for discovery surfaces",
       "population": "origins in the tools atlas crawl",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "lab.discovery.origins",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "crawl 2026-11-29",
       "source": "the committed tools atlas",
       "page": "/lab"
@@ -136,6 +200,14 @@
       "label": "Payment-Required header size",
       "population": "the generated Payment-Required header measured through five HTTP clients",
       "unit": "bytes",
+      "unitId": "bytes",
+      "rows": [
+        {
+          "key": "lab.header.bytes",
+          "unitId": "bytes",
+          "unit": "bytes"
+        }
+      ],
       "window": "measured 2026-11-30",
       "source": "the large-header client matrix",
       "page": "/lab"
@@ -145,6 +217,14 @@
       "label": "Top-10 concentration, movement series",
       "population": "top-10 payees' share of accepts, one point per series day",
       "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "lab.movement.concentration",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
       "window": "each series day",
       "source": "the market_supply series",
       "page": "/lab"
@@ -154,6 +234,14 @@
       "label": "Repeat vs one-off paying wallets (6 h on-chain)",
       "population": "payer wallets per seller in the 6-hour eth_getLogs sample",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "lab.repeat.payers",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "6 hours",
       "source": "market-payer-concentration.generated.json",
       "page": "/lab"
@@ -163,6 +251,14 @@
       "label": "Advertised accepts · catalogue",
       "population": "accepts in the advertised payee catalogue",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "lab.supply.accepts",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "catalogue capture 2026-12-05",
       "source": "https://facilitator.payai.network/discovery/resources",
       "page": "/lab"
@@ -172,6 +268,14 @@
       "label": "Top-10 share of advertised accepts",
       "population": "the ten largest payees' share of the catalogue's advertised accepts",
       "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "lab.supply.concentration",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
       "window": "catalogue capture 2026-12-05",
       "source": "https://facilitator.payai.network/discovery/resources",
       "page": "/lab"
@@ -181,6 +285,14 @@
       "label": "Counted income in the weekly per-chain split",
       "population": "the top-50 sellers whose only advertised chain lets the split count their income",
       "unit": "USD",
+      "unitId": "usd",
+      "rows": [
+        {
+          "key": "market.chainSplit.countedIncome",
+          "unitId": "usd",
+          "unit": "USD"
+        }
+      ],
       "window": "7 days",
       "source": "docs/state/market-snapshots/2026-12-05-041c1ec16198a169.json.gz",
       "page": "/market/chain-split"
@@ -190,6 +302,14 @@
       "label": "Share of income the split counts",
       "population": "the counted sellers' income as a share of the top-50 sellers' income",
       "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "market.chainSplit.countedShare",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
       "window": "7 days",
       "source": "docs/state/market-snapshots/2026-12-05-041c1ec16198a169.json.gz",
       "page": "/market/chain-split"
@@ -199,6 +319,14 @@
       "label": "Distinct payer wallets · 6-hour on-chain sample",
       "population": "payer wallet addresses in the 6-hour eth_getLogs sample",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "market.chainSplit.distinctPayers",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "6 hours",
       "source": "public RPC eth_getLogs over the apps' committed payout addresses",
       "page": "/market/chain-split"
@@ -208,6 +336,14 @@
       "label": "Payer concentration, top payer share (6 h on-chain)",
       "population": "distinct payer wallets per app over an eth_getLogs sample",
       "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "market.chainSplit.payerConcentration",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
       "window": "6 hours",
       "source": "public RPC eth_getLogs over the apps' committed payout addresses",
       "page": "/market/chain-split"
@@ -217,6 +353,14 @@
       "label": "Top-10 share of advertised accepts (catalogue)",
       "population": "the ten largest payees' share of the advertised catalogue's accepts",
       "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "market.payees.catalogue.concentration",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
       "window": "advertised catalogue capture 2026-12-05",
       "source": "https://facilitator.payai.network/discovery/resources",
       "page": "/market/payees"
@@ -226,6 +370,14 @@
       "label": "Top-two concentration (share of transfers)",
       "population": "the two largest payees' share of the 7-day market join's de-duplicated transfers",
       "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "market.payees.concentration.topTwo",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
       "window": "7-day market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees"
@@ -235,6 +387,14 @@
       "label": "Distinct payees with volume",
       "population": "payees with a joined 7-day volume, excluding the zero address",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "market.payees.count",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "7-day market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees"
@@ -244,6 +404,14 @@
       "label": "Reported income, relative index · 7 days",
       "population": "payee income after the no-address block leaves the total; a relative index, not settled value",
       "unit": "USD",
+      "unitId": "usd",
+      "rows": [
+        {
+          "key": "market.payees.income",
+          "unitId": "usd",
+          "unit": "USD"
+        }
+      ],
       "window": "7-day market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees"
@@ -253,6 +421,14 @@
       "label": "Transfers, de-duplicated per payee · 7 days",
       "population": "the observatory's 7-day transfers, counted once per payee",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "market.payees.transfers7d",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "7-day market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees"
@@ -262,6 +438,14 @@
       "label": "Income counted · 7 days",
       "population": "USDC transfers to payout addresses, all networks, after the exclusion rules",
       "unit": "USD",
+      "unitId": "usd",
+      "rows": [
+        {
+          "key": "observatory.income",
+          "unitId": "usd",
+          "unit": "USD"
+        }
+      ],
       "window": "7 days",
       "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
       "page": "/lab"
@@ -271,6 +455,14 @@
       "label": "Organic settlements · 7 days",
       "population": "reported settlements minus settlements to excluded facilitator addresses",
       "unit": "USD",
+      "unitId": "usd",
+      "rows": [
+        {
+          "key": "observatory.organic",
+          "unitId": "usd",
+          "unit": "USD"
+        }
+      ],
       "window": "7 days",
       "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
       "page": "/lab"
@@ -280,6 +472,14 @@
       "label": "Providers listed",
       "population": "providers in the observatory capture",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "observatory.providers",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "7 days",
       "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
       "page": "/lab"
@@ -289,6 +489,14 @@
       "label": "Reported settlements · 7 days",
       "population": "settlements to seller payees in the capture, before the organic subtraction",
       "unit": "USD",
+      "unitId": "usd",
+      "rows": [
+        {
+          "key": "observatory.reported",
+          "unitId": "usd",
+          "unit": "USD"
+        }
+      ],
       "window": "7 days",
       "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
       "page": "/lab"
@@ -298,6 +506,14 @@
       "label": "Top-10 share of transfers",
       "population": "the ten largest payees' share of the capture's USDC transfers",
       "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "observatory.top10Share",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
       "window": "7 days",
       "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
       "page": "/lab"
@@ -307,6 +523,14 @@
       "label": "With a transfer · 7 days",
       "population": "providers with at least one USDC transfer to their payout address",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "observatory.withTransfer",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "7 days",
       "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
       "page": "/lab"
@@ -316,6 +540,14 @@
       "label": "x402 share of Base USDC, by count",
       "population": "USDC transfers to known x402 payTo addresses, of all USDC transfers in the hour",
       "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "x402share.count",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
       "window": "1 hour",
       "source": "eth_getLogs over USDC on Base (eip155:8453)",
       "page": "/lab"
@@ -325,6 +557,14 @@
       "label": "x402 share of Base USDC, by value",
       "population": "USDC value to known x402 payTo addresses, of all USDC value in the hour",
       "unit": "USD",
+      "unitId": "usd",
+      "rows": [
+        {
+          "key": "x402share.value",
+          "unitId": "usd",
+          "unit": "USD"
+        }
+      ],
       "window": "1 hour",
       "source": "eth_getLogs over USDC on Base (eip155:8453)",
       "page": "/lab"
