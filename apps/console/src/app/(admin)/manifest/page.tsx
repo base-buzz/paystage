@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import "../landing.css";
+import "../../landing.css";
 import { ManifestTable, type ManifestRow } from "@/components/manifest-table";
 import { seedsQuery, type Seed } from "@/lib/seeds";
 import { selectRowsStrict } from "@/lib/supabase";

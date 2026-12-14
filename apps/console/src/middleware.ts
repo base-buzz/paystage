@@ -100,6 +100,24 @@ const ADMIN_ALLOWED_PREFIXES = [
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
 
 /**
+ * Static files the admin shell itself needs (the logo, the install icons the root metadata names). They are
+ * public files, so serving them on the admin name leaks nothing; without this the sidebar logo is a broken
+ * image because the host rule below answers 404 for every path it does not list (#1068).
+ */
+const ADMIN_STATIC_ASSETS = new Set([
+  "/favicon.svg",
+  "/favicon.ico",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/apple-touch-icon.png",
+  "/og.png",
+  "/wordmark.svg",
+  "/mark-lockup.svg",
+  "/mark-lockup-inverse.svg",
+  "/avatar-512.png",
+]);
+
+/**
  * Every known host on this Worker except the admin site. On these, the moved dev roots answer 404 — not 401 — so a marketing,
  * board, game or intel host never announces that an operator instrument exists there. Unknown hosts (localhost, a workers.dev
  * preview) fall through to the gate so the build stays checkable before DNS exists.
@@ -145,6 +163,7 @@ export async function middleware(request: NextRequest) {
      * broken. The rewrite keeps the URL `/` and gives the dashboard a real route (`/dashboard`) to render.
      */
     if (path === "/") return NextResponse.rewrite(new URL("/dashboard", request.url));
+    if (ADMIN_STATIC_ASSETS.has(path)) return NextResponse.next();
     const allowed = ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
     if (!allowed) return new NextResponse(null, { status: 404 });
   }

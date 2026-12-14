@@ -395,6 +395,13 @@ html[data-admin] .lp-wide {
   padding-top: 0;
 }
 
+/* #1068: the moved instruments keep their standalone page padding, which was written for the marketing header. The admin
+   shell already supplies the top bar, so the same 112-128px gap would push the first heading down an empty screen. */
+html[data-admin] .mocks-page,
+html[data-admin] .lp-prose {
+  padding-top: 0;
+}
+
 /* ── type: five steps, no others ─────────────────────────────────────────────────────────────────── */
 .admin-eyebrow,
 .admin-label {
