@@ -110,6 +110,24 @@ const nextConfig: NextConfig = {
       { source: "/board/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
       { source: "/board-site/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
 
+      /**
+       * #1157: the deny-list page is PayStage's guard evidence, not the board's index of sellers. It used to answer 200
+       * on 402board.com because the route also lives on PayStage and board hosts fall through the middleware. One domain
+       * has one job: the old board URL permanently redirects to the destination page instead of rendering a second copy.
+       */
+      {
+        source: "/lists",
+        has: [{ type: "host", value: BOARD_HOST }],
+        destination: "https://paystage.xyz/lists",
+        statusCode: 301,
+      },
+      {
+        source: "/lists/:path*",
+        has: [{ type: "host", value: BOARD_HOST }],
+        destination: "https://paystage.xyz/lists",
+        statusCode: 301,
+      },
+
       // `www` and the `.xyz` alias are the same site; the canonical host is 402board.com.
       {
         source: "/:path*",

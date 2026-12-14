@@ -71,7 +71,8 @@ export function loadSite(root = ROOT) {
   }
   const config = readFileSync(join(root, "apps/console/next.config.ts"), "utf8");
   const middleware = readFileSync(join(root, "apps/console/src/middleware.ts"), "utf8");
-  return { root, files, inventory, brand, config, middleware };
+  const listsPage = readFileSync(join(root, "apps/console/src/app/lists/page.tsx"), "utf8");
+  return { root, files, inventory, brand, config, middleware, listsPage };
 }
 
 /** Failures, as sentences a reader can act on. Pure over the loaded site. */
@@ -196,6 +197,35 @@ export function evaluate(site) {
   if (/\baction\s*=/.test(`${listPage}\n${listForm}`)) fail("/list has a form action — it must not post to a backend");
   if (/\bfetch\s*\(/.test(`${listPage}\n${listForm}`)) fail("/list calls fetch() — there is no backend");
   if (!/issueTemplate/.test(listForm)) fail("the list form does not prefill from the issue template constant");
+
+  // 5b. #1157: the deny-list page is PayStage's, not the board's. The board must not advertise or link it, the old
+  // board URL must permanently redirect to the page on paystage.xyz, and that destination must link back to the board.
+  if (declared.has("/lists")) fail("board-site.json still lists /lists — the deny-list page belongs on paystage.xyz");
+  for (const entry of inventory.pages) {
+    if (entry.path === "/lists" || (entry.navLabel && /\blists\b/i.test(entry.navLabel))) {
+      fail(`the board inventory still advertises /lists as ${entry.path} (${entry.navLabel ?? "unlabelled"})`);
+    }
+  }
+  for (const [rel, source] of site.files) {
+    if (/\.(?:tsx?|json)$/.test(rel) && /href=["']\/lists(?:[/"'])/.test(source)) {
+      fail(`${rel}: links to /lists, which now belongs on paystage.xyz`);
+    }
+  }
+  const listsRedirect = site.config.match(/source:\s*"\/lists"[\s\S]{0,400}?statusCode:\s*301/)?.[0] ?? "";
+  if (!listsRedirect) {
+    fail("next.config.ts has no 402board.com /lists redirect — the board host still renders the PayStage page");
+  } else {
+    if (!/has:\s*\[\s*\{\s*type:\s*"host",\s*value:\s*BOARD_HOST\s*\}\s*\]/.test(listsRedirect)) {
+      fail("the /lists redirect is not scoped to the 402board.com host");
+    }
+    if (!/destination:\s*"https:\/\/paystage\.xyz\/lists"/.test(listsRedirect)) {
+      fail("the /lists redirect does not point at https://paystage.xyz/lists");
+    }
+    if (!/statusCode:\s*301/.test(listsRedirect)) fail("the /lists redirect is not a 301");
+  }
+  if (!/href=["']https:\/\/402board\.com\/?"/.test(site.listsPage ?? "")) {
+    fail("paystage.xyz/lists does not link back to 402board.com");
+  }
 
   // 6. Machine files agree on one host and one page inventory.
   const robot = page("robots.txt/route.ts") ?? "";

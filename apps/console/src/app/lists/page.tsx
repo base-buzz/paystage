@@ -228,6 +228,10 @@ export default function ListsPage() {
         not mean is below. The figures are generated from the code that runs, so they cannot drift from what is shipped.
       </p>
       <p>
+        This is the guard&apos;s evidence on PayStage. The seller side — who sells this and whether they are real — lives
+        on <a href="https://402board.com">402board</a>.
+      </p>
+      <p>
         Circle&apos;s on-chain USDC <code>Blacklisted(address)</code> and <code>UnBlacklisted(address)</code> events on
         Base are enforced too: a payment on Base to an address whose <em>latest</em> event is a freeze is refused with
         the reason code <code>payee_blacklisted_onchain</code>, and an address Circle later unfroze is not refused on

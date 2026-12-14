@@ -49,3 +49,29 @@ test("a page removed from the inventory is caught even if its file exists", () =
   broken.inventory.pages = broken.inventory.pages.filter((page) => page.path !== "/terms");
   assert.match(evaluate(broken).join("\n"), /required page \/terms is not in board-site\.json/);
 });
+
+test("a board inventory that advertises /lists is caught", () => {
+  const broken = fresh();
+  broken.inventory.pages.push({
+    path: "/lists",
+    file: "../lists/page.tsx",
+    title: "Deny lists",
+    description: "Sanctions and drainer lists",
+    priority: "0.4",
+    changeFrequency: "daily",
+    navLabel: "Lists",
+  });
+  assert.match(evaluate(broken).join("\n"), /board-site\.json still lists \/lists/);
+});
+
+test("a missing board /lists redirect is caught", () => {
+  const broken = fresh();
+  broken.config = broken.config.replace(/\{\s*source: "\/lists[^"]*",[\s\S]*?statusCode: 301,\s*\},?/g, "");
+  assert.match(evaluate(broken).join("\n"), /no 402board\.com \/lists redirect/);
+});
+
+test("a destination page that loses its link back to the board is caught", () => {
+  const broken = fresh();
+  broken.listsPage = broken.listsPage.replace("https://402board.com", "https://example.com");
+  assert.match(evaluate(broken).join("\n"), /does not link back to 402board\.com/);
+});
