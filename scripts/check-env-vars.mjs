@@ -25,6 +25,18 @@ const INTERNAL = new Set([
   "CI", // set by the runner
   "GITHUB_ACTIONS", // set by the runner
   /**
+   * #1113 first-external-call alert: `GITHUB_TOKEN` and `GITHUB_REPOSITORY` are supplied by the Actions
+   * runner to open and search the one issue per package. They are not deployment configuration and a
+   * reader cannot set them on the deployed app.
+   */
+  "GITHUB_TOKEN",
+  "GITHUB_REPOSITORY",
+  /**
+   * #1113 admin screenshot/test override: `ADMIN_FIXTURES=1` makes `/admin/packages` render deterministic
+   * rows so the page can be checked without a database or the npm API. The deployed app never sets it.
+   */
+  "ADMIN_FIXTURES",
+  /**
    * #498 test/ops overrides: these point the census checker at a fixture or a different copy of a source file. They are
    * not production configuration — nothing in the deployed app reads them — and the test that spawns the checker is the
    * only caller that needs them, so documenting them as settings would claim a knob no reader can use.

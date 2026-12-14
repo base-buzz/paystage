@@ -21,6 +21,9 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm run test
+      # #1113: the first-external-call alert must fire once per package and record that it fired. The
+      # fixture proves a second call against the same recorded issue opens nothing. Offline.
+      - run: node --test scripts/package-first-call-alert.test.mjs
       # Copy drift, with the network check on: a README is what a stranger evaluates us on,
       # and a dead listing link or a stale version is invisible to every other test.
       - run: node scripts/check-copy.mjs --network

@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation";
 const ITEMS = [
   { href: "/prospects", label: "Prospects", hint: "targets, no API" },
   { href: "/sellers", label: "Sellers", hint: "the market, measured demand" },
+  { href: "/admin/packages", label: "Packages", hint: "real calls, not downloads" },
   { href: "/costs", label: "Costs", hint: "usage against free tiers" },
 ] as const;
 
