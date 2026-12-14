@@ -31,6 +31,7 @@ export function OperatorsView({ rows }: { rows: HostedEndpoint[] }) {
       {rows.map((row) => (
         <li
           key={row.slug}
+          id={`endpoint-${row.slug}`}
           data-endpoint={row.slug}
           className="rounded-lg border border-white/10 p-4"
         >
