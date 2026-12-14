@@ -126,7 +126,8 @@
 <section class="assay-section">
   <div class="section-head"><h2>Call it</h2></div>
   <p>Each route is a POST to <code>https://api.paystage.xyz/v1/intel402</code>. An unpaid call returns a <code>402</code> challenge; sign it and retry for the body.</p>
-  <div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"   # $0.02</code></div>
+  <div class="code"><code>curl -i -X POST \
+  "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"   # $0.02</code></div>
 </section>
 
 <section class="assay-section">
@@ -153,10 +154,13 @@
   <div class="section-head"><h2>Machine-readable</h2></div>
   <ul class="machine-list">
     <li><a href="/llms.txt">/llms.txt</a></li>
-    <li><a href="/status">/status</a></li>
+    <li><a href="/.well-known/x402">/.well-known/x402</a></li>
+    <li><a href="/openapi.json">/openapi.json</a></li>
     <li><a href="/sitemap.xml">/sitemap.xml</a></li>
+    <li><a href="/status">/status</a></li>
     <li><a href="/.well-known/security.txt">/.well-known/security.txt</a></li>
   </ul>
+  <p class="muted">Read the 402 challenge first: it is the only universal discovery surface. The four discovery files are optional metadata; this host publishes all four, x402 links the other three, and the <a href="/method">method page</a> states the read order.</p>
   <p class="muted">/llms.txt is the entry point for an agent; the routes are live at <code>https://api.paystage.xyz/v1/intel402</code> and the API's OpenAPI document is at <code>https://api.paystage.xyz/openapi.json</code>. <a href="/pricing">The three tiers and their limits</a>.</p>
   <div class="honesty"><strong>Honesty strip</strong><strong>0</strong> external callers as of 29 November 2026. This line is updated when the number changes, in both directions.</div>
 </section>

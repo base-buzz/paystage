@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getSession } from "@/lib/auth";
-import { buildPkpass, issuePass } from "@/lib/passes";
+import { issuePass, pkpassReadiness } from "@/lib/passes";
+import { runtimeEnv } from "@/lib/runtime-env";
 
 /**
  * The dashboard's only write (#607).
@@ -25,13 +26,17 @@ export async function issuePassAction(formData: FormData): Promise<void> {
   });
 
   if (!result.ok) {
-    redirect(`/dashboard?error=${encodeURIComponent(result.reason)}`);
+    // Carry the machine detail beside the fixed sentence, so the next failure names its own status and code.
+    const params = new URLSearchParams({ error: result.reason });
+    if (result.detail) params.set("detail", result.detail);
+    redirect(`/dashboard?${params.toString()}`);
   }
 
-  // The signer is a named stub today (see `buildPkpass`); the row is real either way, and the page says which half is.
-  const pkpass = buildPkpass(result.pass);
+  // Do not build the card just to decide whether one can be built: the four secrets answer that, and the
+  // download route builds on demand. The page shows the named reason when they are not all set.
+  const card = pkpassReadiness(await runtimeEnv());
   revalidatePath("/dashboard");
   redirect(
-    `/dashboard?issued=${encodeURIComponent(result.pass.id)}&card=${pkpass ? "ready" : "unavailable"}`,
+    `/dashboard?issued=${encodeURIComponent(result.pass.id)}&card=${card.ready ? "ready" : "unavailable"}`,
   );
 }

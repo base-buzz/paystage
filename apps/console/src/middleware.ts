@@ -52,8 +52,11 @@ const BOARD_HOSTS = new Set(["402board.com", "www.402board.com", "402board.xyz",
  */
 const PUMP_HOSTS = new Set(["the402pump.fun", "www.the402pump.fun"]);
 
+/** The seller funnel's host (#923). Its apex is rewritten to `/mint` in `next.config.ts`. */
+const MINT_HOSTS = new Set(["mint402.xyz", "www.mint402.xyz"]);
+
 /** Every host this Worker answers on except the game's own. A game path on one of these is a 404, not a page. */
-const FOREIGN_HOSTS = new Set(["paystage.xyz", "www.paystage.xyz", ...BOARD_HOSTS]);
+const FOREIGN_HOSTS = new Set(["paystage.xyz", "www.paystage.xyz", ...BOARD_HOSTS, ...MINT_HOSTS]);
 
 /** The pages the game owns. `/arena/tape` is under the same prefix, so one check covers the route and its feed. */
 const ARENA_PREFIX = "/arena";
@@ -81,7 +84,7 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/prospects", "/sellers", "/costs", "/api/siwe", "/api/prospects", "/api/sellers", "/signin"];
+const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/properties", "/documents", "/plan", "/prospects", "/sellers", "/costs", "/api/siwe", "/api/prospects", "/api/sellers", "/api/admin", "/signin"];
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
 
 function acceptsMarkdown(request: NextRequest): boolean {
@@ -109,8 +112,12 @@ export async function middleware(request: NextRequest) {
     if (path === "/sift" || path.startsWith("/sift/")) {
       return NextResponse.redirect(new URL(`/${path.slice("/sift/".length)}`, request.url), 308);
     }
-    // `/` is the door: the page itself decides between a sign-in card and the overview, so it must not be 404 and must not be a 401.
-    if (path === "/") return new NextResponse(null, { status: 200, headers: { "x-middleware-next": "1" } });
+    /**
+     * **`/` is the dashboard, and it has to be rewritten rather than passed through (2026-12-12).** A route group cannot own a path, so
+     * `(admin)/page.tsx` was dead code and the admin name was serving the public landing page at its root — a 200, which is why nothing looked
+     * broken. The rewrite keeps the URL `/` and gives the dashboard a real route (`/dashboard`) to render.
+     */
+    if (path === "/") return NextResponse.rewrite(new URL("/dashboard", request.url));
     const allowed = ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
     if (!allowed) return new NextResponse(null, { status: 404 });
   }
@@ -165,6 +172,13 @@ export async function middleware(request: NextRequest) {
    * answers. `www` gets a permanent redirect; `llms.txt` and `sitemap.xml` on the game host get the game's inventory rather
    * than PayStage's, which is what a host-blind Worker was serving before.
    */
+  if (host === "www.mint402.xyz") {
+    // One name for the funnel. The apex is canonical; the www name exists only to be redirected.
+    const url = request.nextUrl.clone();
+    url.host = "mint402.xyz";
+    url.protocol = "https:";
+    return NextResponse.redirect(url, 301);
+  }
   if (host === "www.the402pump.fun") {
     const url = request.nextUrl.clone();
     url.host = "the402pump.fun";

@@ -67,7 +67,7 @@ export type MarketObservatorySnapshot = {
      */
     unreproducible?: { reason: string; row: string | null } | null;
   }[];
-  income: {
+  income7dUsd: {
     countedUsd: number;
     naiveUsd: number;
     excludedUsd: number;
@@ -195,7 +195,7 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
 }
 
 export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: MarketObservatorySnapshot }) {
-  const { income, history } = snapshot;
+  const { income7dUsd: income, history } = snapshot;
   const unreproducibleDays = (history ?? []).filter((day) => day.unreproducible !== null && day.unreproducible !== undefined);
   const windowDays = Number(snapshot.window?.match(/\d+/)?.[0] ?? history?.[0]?.window?.match(/\d+/)?.[0] ?? 7);
   const organic = organicForCommittedCapture(income.countedUsd, windowDays);

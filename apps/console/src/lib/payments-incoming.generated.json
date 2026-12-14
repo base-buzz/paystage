@@ -25,7 +25,7 @@
     "logs": "https://base-rpc.publicnode.com"
   },
   "counts": {
-    "transfers": 205,
+    "transfers30d": 205,
     "ours": 205,
     "external": 0,
     "unattributed": 0,
@@ -108,12 +108,12 @@
     }
   ],
   "knownPayersSource": "data/payments/known-payers.json",
-  "payers": [
+  "payers30d": [
     {
       "payer": "0xb85d5a03d3467fb95866d7966834cc780e364e05",
       "bucket": "ours",
       "label": "loadgen-1-retired",
-      "transfers": 145,
+      "transfers30d": 145,
       "amountAtomic": "290000",
       "firstAt": "2026-11-01T06:33:53.000Z",
       "lastAt": "2026-11-11T01:45:22.000Z",
@@ -123,14 +123,14 @@
       "payer": "0xc64a71e150cd21ebc4b12695850bed6b067743bc",
       "bucket": "ours",
       "label": "loadgen-key-1",
-      "transfers": 60,
+      "transfers30d": 60,
       "amountAtomic": "120000",
       "firstAt": "2026-11-13T21:23:13.000Z",
       "lastAt": "2026-11-27T23:26:06.000Z",
       "amountUsdc": "0.120000"
     }
   ],
-  "transfers": [
+  "transfers30d": [
     {
       "tx": "0x2d58c81bf1bc132bccc1259ec1e12538bc8e21f1415e31e40a322c2ce2a8b88c",
       "block": 53362743,

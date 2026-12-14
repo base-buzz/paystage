@@ -43,6 +43,18 @@
   <p class="lead">A number on this site is only useful with the population beside it. This page states that population, how a paid call is attributed, and the limits.</p>
 </section>
 
+<h2>How to read a host: challenge first</h2>
+<p><strong>The 402 challenge is the only universal discovery surface.</strong> Every x402 seller answers a request with a <code>402</code> and a <code>PAYMENT-REQUIRED</code> challenge by definition; the discovery files are optional metadata that not every seller publishes. An agent that skips the challenge and relies on files misses sellers that publish none.</p>
+<p>Of the 20 largest x402 sellers by transfers, measured on 2026-12-13 (R344), 13 published at least one discovery file and 7 published none. <code>/openapi.json</code> was the most common (12 of 20 real), then <code>/llms.txt</code> (9), and both <code>/.well-known/x402</code> (7) and <code>/sitemap.xml</code> (7).</p>
+<ol>
+  <li><strong>The 402 challenge.</strong> Request the resource without paying and read <code>PAYMENT-REQUIRED</code> (or the body): it carries the scheme, network, asset, amount and <code>payTo</code>. This is the <strong>only universal surface</strong> and the one to read first.</li>
+  <li><strong><code>/.well-known/x402</code>.</strong> When it exists, the protocol-native manifest of the seller's x402 resources and prices.</li>
+  <li><strong><code>/openapi.json</code>.</strong> The API operations and schemas — the most common machine-readable file, and the one most likely to be current — but it does not replace the challenge's payee and price.</li>
+  <li><strong><code>/llms.txt</code>.</strong> Prose guidance for an agent. Useful for orientation, not for a price.</li>
+  <li><strong><code>/sitemap.xml</code>.</strong> The pages a site publishes, not its paid endpoints.</li>
+</ol>
+<p>So the read order is: <strong>402 challenge → <code>/.well-known/x402</code> → <code>/openapi.json</code> → <code>/llms.txt</code> → <code>/sitemap.xml</code></strong>. PayStage's own hosts publish all four: <a href="/llms.txt">/llms.txt</a>, <a href="/sitemap.xml">/sitemap.xml</a>, <a href="/.well-known/x402">/.well-known/x402</a> and <a href="/openapi.json">/openapi.json</a>, and the x402 document links the other three.</p>
+
 <h2>What a call is</h2>
 <p>One HTTP request to one route. A call with no key gets up to 20 free preview answers per day per IP, labelled <code>x-intel402-mode: free</code> and returning the real record without a settlement; past that cap, the route does not run until its x402 payment settles, so a paid call that returns an answer is also a settlement.</p>
 

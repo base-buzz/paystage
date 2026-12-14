@@ -169,6 +169,12 @@ jobs:
         run: npm run build
       - name: Install hosted dependencies
         run: npm ci
+      # #987: apps/hosted was never typechecked anywhere. The root `npm run typecheck` names `paystage-hosted`, but the root
+      # `workspaces` field is `packages/*` only, so that name matches no workspace and npm silently runs nothing for it.
+      # This is the job that actually ships apps/hosted, so the scoped typecheck belongs here, after the workspace packages
+      # it imports are built. It is the app's own `tsc --noEmit`, not the whole tree.
+      - name: Typecheck hosted app (scoped)
+        run: npm run typecheck
       - name: Test
         run: npx vitest run
       # Push the receipt signing key before deploying, so receipts are signed from
