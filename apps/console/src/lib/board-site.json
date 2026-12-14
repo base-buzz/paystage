@@ -21,8 +21,7 @@
       "description": "Every seller in the 402board probe: its routes, price band, settlements and attribution status. A seller with no attributed settlement says no settlement attributed.",
       "priority": "0.9",
       "changeFrequency": "hourly",
-      "navLabel": "Sellers",
-      "indexable": false
+      "navLabel": "Sellers"
     },
     {
       "path": "/method",

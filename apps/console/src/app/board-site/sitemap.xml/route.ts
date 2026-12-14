@@ -13,9 +13,9 @@ export const revalidate = 0;
 export async function GET() {
   const read = await readBoard();
   /**
-   * **A page behind auth is not a page a crawler should be invited to (2026-12-14).** `/sellers` answers 401 — it is the private Sift
-   * surface — while the sitemap listed it, so a search engine was handed a login wall and the one page the plan's audience needs sat
-   * behind it. `indexable: false` in `board-site.json` is the switch, and the same flag now drives `robots` per page.
+   * **A page behind auth is not a page a crawler should be invited to (2026-12-14).** `/sellers` was listed while it answered 401;
+   * #1159 un-gated it on the board hosts, so it is listed again. `indexable: false` in `board-site.json` stays the switch that filters
+   * any future private page from the sitemap and adds its `Disallow` to `robots.txt`.
    */
   const entries: Array<{ loc: string; lastmod?: string; changefreq: string; priority: string }> = BOARD_PAGES.filter((page) => page.indexable !== false).map(
     (page) => ({

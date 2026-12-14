@@ -5,9 +5,9 @@ export const dynamic = "force-static";
 /**
  * `/robots.txt` — every public page may be crawled, and the sitemap is the one declared here.
  *
- * **One page is not public (2026-12-14):** `/sellers` answers `401` — it is the private Sift surface — so it is disallowed here and
- * filtered out of `sitemap.xml` by the same `indexable: false` flag in `board-site.json`. Before this, a crawler was invited to a login
- * wall while the page the plan's own audience needs sat behind it.
+ * **A page behind auth is not a page a crawler should be invited to (2026-12-14).** `/sellers` was disallowed while it answered
+ * `401`; #1159 un-gated the board hosts' seller table, so it is public again and no page carries `indexable: false` today. The
+ * same flag still drives a `Disallow` in `robots.txt` and filters `sitemap.xml` if a private page is ever added.
  */
 export function GET() {
   const privatePages = BOARD_PAGES.filter((page) => page.indexable === false).map((page) => page.path);
