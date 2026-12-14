@@ -136,11 +136,12 @@ npx wrangler secret put APPLE_TEAM_ID
 <https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer>) and added to the PKCS#7 chain, so a phone can
 build the chain without a file on the Worker. The package's tests pin its SHA-256 and SHA-1 fingerprints.
 
-The pass content is a `storeCard`: the serial is the row id, the QR is `https://paystage.xyz/m/<serial>` and
-`altText` is the same serial, `expirationDate` is the row's `expires_at`, and a row with `revoked_at` is emitted
-with `voided: true` rather than presented as fresh. The native fields are `max_per_call_usdc`,
-`max_per_day_usdc`, `max_total_usdc` (the lifetime cap, when present), `expires_at`, `allowed_networks` and
-the named payees — all formatted by `src/lib/pass-limits.ts`, the same function the dashboard uses.
+The pass content is a `storeCard`: the serial is the row's `mandate_serial` when it has one (the `vch_…`
+verification id), otherwise the row id; the QR is `https://paystage.xyz/m/<serial>` and `altText` is the same
+serial, `expirationDate` is the row's `expires_at`, and a row with `revoked_at` is emitted with `voided: true`
+rather than presented as fresh. The native fields are `max_per_call_usdc`, `max_per_day_usdc`,
+`max_total_usdc` (the lifetime cap, when present), `expires_at`, `allowed_networks` and the named payees — all
+formatted by `src/lib/pass-limits.ts`, the same function the dashboard uses.
 
 Issue the operator envelope (#1079) with the dashboard form's defaults: **50.00 USD lifetime / 30 days, 5.00
 USD per call, 10.00 USD per 24h, expires 2027-01-12, revocable, treasury and x402 payees only, Base
