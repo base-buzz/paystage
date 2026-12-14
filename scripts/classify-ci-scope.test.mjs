@@ -35,3 +35,9 @@ test("no paths at all is heavy — absence of evidence is not a fast path", () =
 test("a spec change is heavy even though it lives under docs/", () => {
   assert.equal(classify(["docs/specs/loop-transition.sql"]).scope, "heavy");
 });
+
+test("a docs-only push is the case the fast path exists for, and a real one is in the diff history", () => {
+  // The queue's own text is the highest-volume change type: rows, the rendered file, and the state files beside them.
+  const v = classify(["docs/rows/1204.md", "docs/backlog.md", "docs/state/row-repo-labels.json", "docs/state/board.md"]);
+  assert.equal(v.scope, "fast");
+});
