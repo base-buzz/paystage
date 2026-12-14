@@ -38,9 +38,9 @@ export function checkIncomeValidity() {
   const sweep = read("apps/console/src/lib/payee-sweep.generated.json");
 
   const derived = deriveIncomeValidity({ providers: providers.rows, declarations, sweepRows: sweep.rows });
-  const published = generated.income?.validity;
+  const published = generated.income7dUsd?.validity;
   if (!published || typeof published !== "object") fail("the generated snapshot has no income.validity block — run `node scripts/gen-market-observatory.mjs`");
-  if (!generated.income.provenance) fail("the generated snapshot has no income.provenance line");
+  if (!generated.income7dUsd.provenance) fail("the generated snapshot has no income.provenance line");
 
   // 1. Every excluded host is named with its reasons, and the count is the captured count.
   if (published.excludedCount !== derived.excludedCount) {
@@ -57,15 +57,15 @@ export function checkIncomeValidity() {
   }
 
   // 2. The published total is the sum of payable rows.
-  if (Math.abs(generated.income.countedUsd - Math.round(derived.countedUsd)) > 1) {
-    fail(`published counted ${generated.income.countedUsd}, the payable rows sum to ${Math.round(derived.countedUsd)}`);
+  if (Math.abs(generated.income7dUsd.countedUsd - Math.round(derived.countedUsd)) > 1) {
+    fail(`published counted ${generated.income7dUsd.countedUsd}, the payable rows sum to ${Math.round(derived.countedUsd)}`);
   }
-  if (Math.round(generated.income.countedUsd + generated.income.excludedUsd) !== generated.income.naiveUsd) {
+  if (Math.round(generated.income7dUsd.countedUsd + generated.income7dUsd.excludedUsd) !== generated.income7dUsd.naiveUsd) {
     fail("counted + excluded does not equal naive");
   }
 
   // 3. Provenance names the population and the count, and is rendered where the number is published.
-  if (!published.excludedCount || !String(generated.income.provenance).includes(`${published.excludedCount} example/template or zero-payTo`)) {
+  if (!published.excludedCount || !String(generated.income7dUsd.provenance).includes(`${published.excludedCount} example/template or zero-payTo`)) {
     fail("the provenance sentence does not name the number of excluded entries");
   }
   for (const file of ["apps/console/src/components/MarketObservatoryPanel.tsx", "apps/console/src/app/price-index/page.tsx"]) {
@@ -87,7 +87,7 @@ export function checkIncomeValidity() {
   }
 
   return {
-    countedUsd: generated.income.countedUsd,
+    countedUsd: generated.income7dUsd.countedUsd,
     excludedCount: published.excludedCount,
     declarationCount: published.declarationCount,
     ceilingUsd: published.ceiling.valueUsd,

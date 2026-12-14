@@ -44,7 +44,8 @@ export class MissingPassCertificateError extends PassError {
     super(
       "MissingPassCertificateError",
       "missing-pass-certificate",
-      "no Apple pass signing certificate: set APPLE_PASS_CERT to the .p12 path and APPLE_PASS_CERT_PASSWORD to its password. " +
+      "no Apple pass signing certificate: set APPLE_PASS_P12_BASE64 to the base64 .p12 (or APPLE_PASS_CERT to its path) " +
+        "and APPLE_PASS_P12_PASSWORD to its password. " +
         "This generator will not emit an unsigned or self-signed .pkpass and call it a pass.",
     );
   }
@@ -56,7 +57,8 @@ export class MissingPassCertificatePasswordError extends PassError {
     super(
       "MissingPassCertificatePasswordError",
       "missing-pass-certificate-password",
-      "APPLE_PASS_CERT is set but APPLE_PASS_CERT_PASSWORD is not. The .p12 cannot be opened without it.",
+      "a .p12 was supplied but APPLE_PASS_P12_PASSWORD (or APPLE_PASS_CERT_PASSWORD for a path) is not set. " +
+        "The .p12 cannot be opened without it.",
     );
   }
 }

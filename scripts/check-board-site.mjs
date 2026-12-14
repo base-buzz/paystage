@@ -282,6 +282,11 @@ export function evaluate(site) {
   for (const token of ["KingCard", "SprintCard", "BoardTable", "Ticker", "BoardMethodNote", "Coverage"]) {
     if (!home.includes(token)) fail(`the board page does not render ${token}`);
   }
+  // #1158: the Season 1 header block closed with no ranked seller and was removed from the board; the game keeps its
+  // own host (the402pump.fun), so an empty season must not hold the board's most valuable space again.
+  if (/<SeasonCard\b/.test(home) || /\bboard-season\b/.test(home)) {
+    fail("the board page renders the season/arena block — the game lives on its own host");
+  }
   if (!/since 00:00 UTC/.test(sections)) fail("the Daily Sprint does not state its 00:00 UTC window");
   if (!/HEATING UP/.test(sections) || !/PARABOLIC/.test(sections)) fail("the heat badges are missing");
   if (!/BASESCAN_TX\(row\.lastTx\)/.test(sections)) fail("a ranked row is not linked to its own settlement on Basescan");

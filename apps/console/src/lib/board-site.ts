@@ -16,6 +16,11 @@ export interface BoardSitePage {
   changeFrequency: string;
   navLabel: string | null;
   cta?: boolean;
+  /**
+   * `false` means the page is real but must not be offered to a crawler — it answers 401, or it is a private surface. Absent means
+   * indexable. Added 2026-12-14 because `/sellers` (401, the private Sift view) was listed in `sitemap.xml`.
+   */
+  indexable?: boolean;
 }
 
 export interface BoardSite {

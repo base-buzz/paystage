@@ -270,7 +270,7 @@ async function scanPayers({ chain, chainName, address, assets, sizing, latestBlo
       address,
       asset: assets.join(","),
       status: "measured",
-      transfers,
+      transfers6h: transfers,
       valueAtomic: valueAtomic.toString(),
       valueUsd: Number(valueAtomic) / 10 ** 6,
       reason: null,
@@ -376,7 +376,7 @@ for (const seller of candidates) {
         address: addressForChain?.address ?? null,
         asset: addressForChain?.asset ?? null,
         status: "not measured",
-        transfers: null,
+        transfers6h: null,
         valueAtomic: null,
         valueUsd: null,
         reason: NON_EVM_REASON[chain] ?? `not measured — no public RPC endpoint configured for ${config?.name ?? chain}`,
@@ -390,7 +390,7 @@ for (const seller of candidates) {
         address: null,
         asset: null,
         status: "not measured",
-        transfers: null,
+        transfers6h: null,
         valueAtomic: null,
         valueUsd: null,
         reason: "not measured — no payout address in committed source",
@@ -405,7 +405,7 @@ for (const seller of candidates) {
         address: addressForChain.address,
         asset: addressForChain.asset,
         status: "not measured",
-        transfers: null,
+        transfers6h: null,
         valueAtomic: null,
         valueUsd: null,
         reason: sizing?.reason ?? `not measured — RPC refused ${config.name}`,
@@ -436,18 +436,18 @@ for (const seller of candidates) {
         address: addressForChain.address,
         asset: assets.join(","),
         status: "not measured",
-        transfers: null,
+        transfers6h: null,
         valueAtomic: null,
         valueUsd: null,
         reason: result.reason,
       });
     }
-    console.log(`  ${seller.host} ${config.name}: ${result.status === "measured" ? `${result.perChain.transfers} transfers, ${result.payers.size} payers` : result.reason}`);
+    console.log(`  ${seller.host} ${config.name}: ${result.status === "measured" ? `${result.perChain.transfers6h} transfers, ${result.payers.size} payers` : result.reason}`);
   }
   const measuredCells = perChain.filter((cell) => cell.status === "measured");
   const payerRecord = {};
   for (const [address, row] of [...payers.entries()].sort((a, b) => b[1].transfers - a[1].transfers || a[0].localeCompare(b[0]))) {
-    payerRecord[address] = { transfers: row.transfers, valueAtomic: row.valueAtomic.toString() };
+    payerRecord[address] = { transfers6h: row.transfers, valueAtomic: row.valueAtomic.toString() };
   }
   apps.push({
     rank: apps.length + 1,
@@ -459,7 +459,7 @@ for (const seller of candidates) {
     status: measuredCells.length > 0 ? "measured" : "not measured",
     reason: measuredCells.length > 0 ? null : perChain.map((cell) => cell.reason).filter(Boolean).join("; ") || "not measured — no chain was scanned",
     perChain,
-    payers: measuredCells.length > 0 ? payerRecord : null,
+    payers6h: measuredCells.length > 0 ? payerRecord : null,
     ...(measuredCells.length > 0 ? concentrationOf(payerRecord) : concentrationOf(null)),
   });
 }
@@ -473,7 +473,7 @@ if (!Number.isFinite(windowSeconds)) fail(3, "gen-market-payer-concentration: no
 const measuredApps = apps.filter((app) => app.status === "measured");
 const measuredChains = [...new Set(measuredApps.flatMap((app) => app.perChain.filter((cell) => cell.status === "measured").map((cell) => cell.chain)))].sort();
 const notMeasuredChains = [...new Set(apps.flatMap((app) => app.perChain.filter((cell) => cell.status !== "measured").map((cell) => cell.chain)))].sort();
-const distinctPayers = new Set(measuredApps.flatMap((app) => Object.keys(app.payers ?? {}))).size;
+const distinctPayers = new Set(measuredApps.flatMap((app) => Object.keys(app.payers6h ?? {}))).size;
 const now = new Date();
 const block = {
   schema: PAYER_SCHEMA,
@@ -493,7 +493,7 @@ const block = {
     measuredApps: measuredApps.length,
     notMeasuredApps: apps.length - measuredApps.length,
     distinctPayers,
-    transfers: measuredApps.reduce((sum, app) => sum + (app.transfers ?? 0), 0),
+    transfers6h: measuredApps.reduce((sum, app) => sum + (app.transfers6h ?? 0), 0),
     measuredChains,
     notMeasuredChains,
   },
@@ -508,5 +508,5 @@ if (problems.length > 0) {
 writeFileSync(OUT_JSON, `${JSON.stringify(block, null, 2)}\n`);
 console.log(
   `gen-market-payer-concentration: ${block.sample.measuredApps} of ${block.apps.length} apps measured, ` +
-    `${block.sample.distinctPayers.toLocaleString("en-US")} distinct payers, ${block.sample.transfers.toLocaleString("en-US")} transfers — window ${block.window.label}`,
+    `${block.sample.distinctPayers.toLocaleString("en-US")} distinct payers, ${block.sample.transfers6h.toLocaleString("en-US")} transfers — window ${block.window.label}`,
 );
