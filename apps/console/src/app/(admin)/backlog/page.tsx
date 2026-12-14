@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import "../landing.css";
+import "../../landing.css";
 import { readBacklogRows } from "@/lib/backlog-rows";
 import { IDEAS } from "@/lib/business-ideas";
 import { BacklogTable, type BacklogRow } from "@/components/backlog-table";

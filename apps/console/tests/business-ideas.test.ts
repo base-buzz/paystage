@@ -2,8 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import IdeaPage from "@/app/backlog/[idea]/page";
-import SourcesPage from "@/app/backlog/sources/page";
+import IdeaPage from "@/app/(admin)/backlog/[idea]/page";
+import SourcesPage from "@/app/(admin)/backlog/sources/page";
 import {
   IDEAS,
   SOURCES,
@@ -160,7 +160,7 @@ describe("the backlog index links to every idea page", () => {
     vi.doMock("@/lib/backlog-rows", () => ({
       readBacklogRows: async () => ({ ok: true as const, rows: [] }),
     }));
-    const { default: BacklogPage } = await import("@/app/backlog/page");
+    const { default: BacklogPage } = await import("@/app/(admin)/backlog/page");
     const html = renderToStaticMarkup(await BacklogPage());
     for (const idea of IDEAS) {
       expect(html).toContain(`href="/backlog/${idea.slug}"`);

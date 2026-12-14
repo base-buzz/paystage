@@ -53,8 +53,8 @@ export const DEV_NESTED_ROOTS = ["/lab", "/console"] as const;
  * Console data routes, enumerated from `apps/console/src/app/api` by what the console page's
  * components fetch and by what they expose. This is intentionally small: `/api/metrics` is the
  * landing page's public feed, `/api/seeds` is the manifest's deliberately public read half, and
- * `/api/build` is the deploy stamp a release check reads. Those are named in
- * `docs/plan/dev-surface-gate.md` rather than gated by accident.
+ * `/api/build` is the deploy stamp a release check reads. They are named here deliberately rather than
+ * gated by accident; the private gate notes live outside the public tree (MOAT.md §2).
  */
 export const CONSOLE_INTERNAL_ROUTES = [
   "/api/scenarios",

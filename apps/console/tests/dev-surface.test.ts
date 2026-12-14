@@ -390,6 +390,25 @@ describe("the middleware refuses before the page or data route renders", () => {
       expect(res.status, path).toBe(404);
     }
   });
+
+  /**
+   * #1068: the admin shell's own logo and install icons are public files under `public/`. The host rule 404s
+   * every path it does not list, so without an explicit allow the sidebar's `<img src="/favicon.svg">` is a
+   * broken image on the host the moved pages now live on.
+   */
+  it("serves the admin shell's static files but no other public asset", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+    const token = await seal(OPERATOR, 3600);
+
+    for (const path of ["/favicon.svg", "/icon-512.png", "/apple-touch-icon.png"]) {
+      const res = await middleware(request(path, undefined, ADMIN_HOST));
+      expect(res.status, path).toBe(200);
+    }
+    // A public JSON map is not a shell asset: the admin name still refuses it.
+    expect((await middleware(request("/mocks/index.json", token, ADMIN_HOST))).status).toBe(200);
+    expect((await middleware(request("/settlements-feed.json", token, ADMIN_HOST))).status).toBe(404);
+  });
 });
 
 describe("the published maps name no moved path", () => {
@@ -429,7 +448,13 @@ describe("the published maps name no moved path", () => {
           continue;
         }
         if (entry.name !== "page.tsx") continue;
-        const route = full.slice(app.length).replaceAll("\\", "/");
+        // Route groups are not URL segments: `(admin)/backlog/page.tsx` is `/backlog`, which is a moved page.
+        const route = full
+          .slice(app.length)
+          .replaceAll("\\", "/")
+          .split("/")
+          .filter((segment) => !/^\(.+\)$/.test(segment))
+          .join("/");
         if (MOVED_ROOTS.some((root) => route === `${root}/page.tsx` || route.startsWith(`${root}/`))) continue;
         const source = readFileSync(full, "utf8");
         for (const root of MOVED_ROOTS) {
