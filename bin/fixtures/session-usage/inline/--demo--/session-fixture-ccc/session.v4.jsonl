@@ -1,0 +1,5 @@
+{"type":"session","version":4,"id":"session-fixture-ccc","createdAt":1797217200000,"cwd":"/work/demo"}
+{"type":"step/start","seq":1,"time":1797217200000,"data":{"turn":1,"step":1}}
+{"type":"assistant/message","seq":2,"time":1797217203000,"data":{"turn":1,"step":1,"message":{"role":"assistant","content":[{"type":"text","text":"fourth"}],"source":{"kind":"model","provider":"opengateway","model":"google/gemini-3-flash-preview"}},"usage":{"inputTokens":700,"outputTokens":70,"totalTokens":770}}}
+{"type":"step/end","seq":3,"time":1797217203100,"data":{"turn":1,"step":1}}
+{"type":"usage","seq":4,"time":1797217203000,"data":{"at":"2026-12-14T03:00:03.000Z","session":"session-fixture-ccc","seq":2,"turn":1,"step":1,"provider":"opengateway","model":"google/gemini-3-flash-preview","prompt_tokens":700,"prompt_cache_hit_tokens":0,"prompt_cache_write_tokens":0,"completion_tokens":70,"total_tokens":770,"latency_ms":3000,"first_token_ms":null}}

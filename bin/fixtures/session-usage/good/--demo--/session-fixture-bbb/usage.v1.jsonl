@@ -1,0 +1,1 @@
+{"type":"usage","v":1,"at":"2026-12-14T02:00:01.500Z","session":"session-fixture-bbb","seq":2,"turn":1,"step":1,"provider":"opengateway","model":"z-ai/glm-5.3-flash-ultrafast","prompt_tokens":350,"prompt_cache_hit_tokens":0,"prompt_cache_write_tokens":50,"completion_tokens":50,"total_tokens":400,"latency_ms":1500,"first_token_ms":900}

@@ -1,0 +1,4 @@
+{"type":"session","version":4,"id":"session-fixture-bbb","createdAt":1797213600000,"cwd":"/work/demo"}
+{"type":"step/start","seq":1,"time":1797213600000,"data":{"turn":1,"step":1}}
+{"type":"assistant/message","seq":2,"time":1797213601500,"data":{"turn":1,"step":1,"message":{"role":"assistant","content":[{"type":"text","text":"third"}],"source":{"kind":"model","provider":"opengateway","model":"z-ai/glm-5.3-flash-ultrafast"}},"usage":{"inputTokens":300,"outputTokens":50,"totalTokens":400,"cacheReadTokens":0,"cacheWriteTokens":50},"stream":[{"type":"chunk","time":1797213600900,"chunk":{"type":"text","text":"third"}}]}}
+{"type":"step/end","seq":3,"time":1797213601600,"data":{"turn":1,"step":1}}

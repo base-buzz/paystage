@@ -205,6 +205,11 @@ jobs:
       # or the402pump.fun — the one property that stays plain. The fixtures prove each failure separately.
       - run: node bin/check-glass.mjs
       - run: node --test bin/check-glass.test.mjs
+      # #1109: a session that logs a model call carries one usage event per call. The live
+      # harness store is not a CI input; the committed fixtures prove the covered, uncovered
+      # and inline cases, and the test pins the exit codes.
+      - run: node bin/check-session-usage.mjs --fixtures bin/fixtures/session-usage/good
+      - run: node --test bin/session-usage.test.mjs
       # The six story routes and the machine-readable index share one source; a stale index, a fifth frame or an
       # image that does not exist is a failed claim, so it fails here.
       - run: node scripts/check-mocks-index.mjs
