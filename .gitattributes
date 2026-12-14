@@ -1,0 +1,3 @@
+# A unified diff represents a blank context line as a single space. That is the format, not trailing whitespace;
+# `git diff --check` should not fail a committed patch file for carrying it.
+docs/specs/*.patch -whitespace

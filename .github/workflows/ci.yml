@@ -100,6 +100,11 @@ jobs:
       # or the402pump.fun — the one property that stays plain. The fixtures prove each failure separately.
       - run: node bin/check-glass.mjs
       - run: node --test bin/check-glass.test.mjs
+      # #1224: the spend ledger is the money gate's meter. A row without a window, a zero that should be null,
+      # a usd that disagrees with its own rates, a day total that disagrees with the pulse, or a direct gateway
+      # fetch outside bin/paid-call.mjs fails here. The fixtures break each rule on purpose.
+      - run: node bin/check-spend-ledger.mjs
+      - run: node --test bin/spend-ledger.test.mjs
       # The six story routes and the machine-readable index share one source; a stale index, a fifth frame or an
       # image that does not exist is a failed claim, so it fails here.
       - run: node scripts/check-mocks-index.mjs

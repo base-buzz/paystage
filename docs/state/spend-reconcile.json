@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "at": "2026-12-14T07:06:35.556Z",
+  "source": "https://apis.opengateway.ai/v1/credits",
+  "currency": "USD",
+  "baseline": {
+    "at": "2026-12-14T07:06:35.556Z",
+    "balance_usd": 3.605123
+  },
+  "limitation": "The gateway serves no usage-history endpoint on 2026-12-14. A window where every row carries the response's usage.cost reconciles exactly; otherwise this falls back to the net balance delta, which cannot separate two consumers of the same key and can be masked by a credit or refund inside the 5% tolerance.",
+  "last_check": {
+    "at": "2026-12-14T07:06:51.765Z",
+    "after": {
+      "at": "2026-12-14T07:06:51.762Z",
+      "balance_usd": 3.601929
+    },
+    "provider_usd": 0.0002505,
+    "provider_source": "usage.cost",
+    "provider_rows": 1,
+    "provider_rows_with_cost": 1,
+    "ledger_usd": 0.0002505,
+    "ledger_rows": 1,
+    "ledger_priced": 1,
+    "diff_usd": 0,
+    "diff_pct": 0,
+    "tolerance_pct": 5,
+    "ok": true
+  }
+}

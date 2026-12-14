@@ -1,0 +1,38 @@
+--- a/bin/session-pulse.mjs
++++ b/bin/session-pulse.mjs
+@@ -41,23 +41,19 @@
+   lines.push(`Loop: n/a (${String(e.message).slice(0, 40)})`);
+ }
+ 
+-/* `Spend:` — today against the standing cap. There is no spend ledger yet, so it says so. */
+-const ledger = `${OPS}docs/state/spend.jsonl`;
+-let spent = null;
++/* `Spend:` — generated from the ledger by the paystage spend meter (#1224), so the line and the rows cannot drift.
++ * The ledger is the paystage tree's docs/state/spend.jsonl; the state block reads it through the meter. A missing or
++ * invalid ledger prints n/a, never $0.00, because "nothing spent" and "nobody wrote it down" are different claims. */
++const ledger = "/work/paystage/docs/state/spend.jsonl";
+ try {
+-  const { readFileSync, existsSync } = await import("node:fs");
+-  if (existsSync(ledger)) {
+-    const today = new Date().toISOString().slice(0, 10);
+-    let usd = 0;
+-    for (const line of readFileSync(ledger, "utf8").split("\n")) {
+-      if (!line.trim()) continue;
+-      const row = JSON.parse(line);
+-      if (String(row.at ?? "").slice(0, 10) === today) usd += Number(row.usd ?? 0);
+-    }
+-    spent = usd;
+-  }
+-} catch { /* unreadable is also n/a */ }
+-lines.push(spent === null ? "Spend: n/a (no spend ledger) · cap $20/mo" : `Spend: $${spent.toFixed(2)} today · cap $20/mo`);
++  const line = execFileSync(process.execPath, ["/work/paystage/bin/spend-pulse.mjs", "--ledger", ledger], {
++    encoding: "utf8",
++    timeout: 60_000,
++  }).trim().split(/\r?\n/).filter(Boolean).pop();
++  lines.push(line);
++} catch (e) {
++  lines.push(`Spend: n/a (${String(e.message).slice(0, 40)}) · cap $20/mo`);
++}
+ 
+ /* `Host:` — memory, disk and OOM pressure. The operator asked for host health on the card (2026-12-14): "ram
+  * pressure disk space - anything else?" The three that have actually bitten this project are memory, the tmpfs
