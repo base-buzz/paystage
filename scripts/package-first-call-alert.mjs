@@ -85,7 +85,7 @@ export function firstCalls(events) {
       byPackage.set(pkg, {
         package: pkg,
         firstCallAt: new Date(ts).toISOString(),
-        version: event.client_version ?? "version not sent",
+        version: String(event.client_version ?? "").trim() || "version not sent",
         provenance: eventProvenance(event),
         calls: 1,
       });
@@ -94,7 +94,7 @@ export function firstCalls(events) {
     current.calls += 1;
     if (ts < Date.parse(current.firstCallAt)) {
       current.firstCallAt = new Date(ts).toISOString();
-      current.version = event.client_version ?? "version not sent";
+      current.version = String(event.client_version ?? "").trim() || "version not sent";
       current.provenance = eventProvenance(event);
     }
   }
@@ -186,7 +186,10 @@ function githubContext() {
 
 async function githubFetch(path, init = {}) {
   const { token } = githubContext();
-  const res = await fetch(`https://api.github.com${path}`, {
+  // GitHub Actions already exports GITHUB_API_URL; honouring it also lets the test point the CLI at a
+  // local HTTP server so "records that it fired" is proved on both sides of the wire, not just in memory.
+  const base = (process.env.GITHUB_API_URL ?? "https://api.github.com").replace(/\/+$/, "");
+  const res = await fetch(`${base}${path}`, {
     ...init,
     headers: {
       accept: "application/vnd.github+json",

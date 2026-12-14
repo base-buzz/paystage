@@ -31,6 +31,7 @@ const INTERNAL = new Set([
    */
   "GITHUB_TOKEN",
   "GITHUB_REPOSITORY",
+  "GITHUB_API_URL", // set by the Actions runner; overridden in the alert's local HTTP fixture test
   /**
    * #1113 admin screenshot/test override: `ADMIN_FIXTURES=1` makes `/admin/packages` render deterministic
    * rows so the page can be checked without a database or the npm API. The deployed app never sets it.

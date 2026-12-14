@@ -640,6 +640,13 @@ html[data-admin] .lp-wide {
   overflow-wrap: anywhere;
 }
 
+/* Notes under a card value are secondary, not unreadable: darken them enough to read on the light card. */
+.admin-packages-card .admin-cell-sub {
+  margin-top: 2px;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--text) 72%, transparent);
+}
+
 /* A two-line note under a value needs its own breathing room, or the row below looks tight against it. */
 .admin-packages-table .admin-cell-sub {
   margin-top: 2px;

@@ -89,6 +89,23 @@ describe("/admin/packages", () => {
     expect(mcp).toContain("1,059 above");
   });
 
+  it("reports the window totals from the same rows it renders", async () => {
+    const html = await renderPage();
+    // Fixture rows in the 7d window: 6 attributed calls, 3 of them external (the fourth external row
+    // is 30 days old and must move "earliest", not the 7d count).
+    expect(html).toContain("6 attributed calls in 7d");
+    expect(html).toContain("3 external");
+    expect(html).not.toContain("4 external");
+  });
+
+  it("gives every published package a measured npm fixture number, not 'not in the published set'", async () => {
+    const html = await renderPage();
+    const channel = rowFor(html, "@paystage/channel");
+    expect(channel).toContain("1,190");
+    expect(channel).toContain("0 above floor");
+    expect(html).not.toContain("not in the published set");
+  });
+
   it("keeps a pre-window call as the earliest date even when the 7d count is zero", async () => {
     const html = await renderPage();
     const velocity = rowFor(html, "@paystage/velocity");

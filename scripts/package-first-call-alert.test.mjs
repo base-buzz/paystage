@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
@@ -146,4 +147,74 @@ test("the CLI prints an alert once, then stays quiet against the issue it would 
   );
   assert.equal(second.status, 0, second.stderr);
   assert.match(second.stdout, /no new package/);
+});
+
+function runScript(args, extraEnv) {
+  const child = spawn(process.execPath, [SCRIPT, ...args], {
+    env: { ...process.env, ...extraEnv },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let stdout = "";
+  let stderr = "";
+  child.stdout.on("data", (chunk) => (stdout += chunk));
+  child.stderr.on("data", (chunk) => (stderr += chunk));
+  return new Promise((resolve) => child.on("close", (status) => resolve({ status, stdout, stderr })));
+}
+
+test("a recorded issue suppresses the next real run, not just a dry run", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "package-first-call-live-"));
+  const eventFile = join(dir, "events.json");
+  writeFileSync(eventFile, JSON.stringify(events), "utf8");
+
+  const issues = [];
+  let created = 0;
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, "http://127.0.0.1");
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null;
+    res.setHeader("content-type", "application/json");
+    if (req.method === "GET" && url.pathname.endsWith("/issues")) {
+      res.statusCode = 200;
+      res.end(JSON.stringify(issues));
+      return;
+    }
+    if (req.method === "POST" && url.pathname.endsWith("/labels")) {
+      res.statusCode = 201;
+      res.end(JSON.stringify({ name: body?.name }));
+      return;
+    }
+    if (req.method === "POST" && url.pathname.endsWith("/issues")) {
+      created += 1;
+      const issue = { number: created, title: body.title, body: body.body, labels: body.labels, state: "open" };
+      issues.push(issue);
+      res.statusCode = 201;
+      res.end(JSON.stringify(issue));
+      return;
+    }
+    res.statusCode = 404;
+    res.end("{}");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const env = {
+    GITHUB_API_URL: `http://127.0.0.1:${port}`,
+    GITHUB_TOKEN: "fixture-token",
+    GITHUB_REPOSITORY: "base-buzz/paystage",
+  };
+
+  try {
+    const first = await runScript(["--fixture", eventFile], env);
+    assert.equal(first.status, 10, first.stderr);
+    assert.equal(created, 1);
+    assert.match(first.stdout, /first-external-call: @paystage\/mcp — 0\.8\.18 via unknown-agent, 2 call\(s\)/);
+    assert.match(issues[0].body, /@paystage\/mcp/);
+
+    const second = await runScript(["--fixture", eventFile], env);
+    assert.equal(second.status, 0, second.stderr);
+    assert.equal(created, 1);
+    assert.match(second.stdout, /no new package/);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

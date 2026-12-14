@@ -149,8 +149,10 @@ export async function readPackageCalls(
   const fixture = options.fixture ?? packagesFixturesEnabled();
 
   if (fixture) {
-    const view = buildPackageCallView(packageFixtures(now), { now });
-    return { ok: true, view: { ...view, attributedCalls: 6, externalCalls: 4, truncated: false } };
+    // The totals come from the same rows the table renders. They used to be hand-written beside the
+    // fixture (and said 4 external calls where the 7-day window held 3); a summary that disagrees with
+    // its own rows is worse than no summary.
+    return { ok: true, view: buildPackageCallView(packageFixtures(now), { now }) };
   }
 
   const result = await selectRowsStrict<PackageEventRow>(
@@ -219,11 +221,11 @@ export async function readNpmDownloads(
   if (fixture) {
     const out: Record<string, NpmDownload> = {};
     for (const name of packages) {
-      const week = FIXTURE_DOWNLOADS[name];
-      out[name] =
-        week === undefined
-          ? { state: "unknown", reason: "not_requested" }
-          : { state: "measured", week, aboveFloor: Math.max(0, week - NPM_CI_FLOOR_PER_WEEK) };
+      // Every published package gets a fixture number. Leaving some undefined rendered nine
+      // published packages as "unknown — not in the published set", which was both wrong and
+      // unlike production, where every published package is requested.
+      const week = FIXTURE_DOWNLOADS[name] ?? NPM_CI_FLOOR_PER_WEEK;
+      out[name] = { state: "measured", week, aboveFloor: Math.max(0, week - NPM_CI_FLOOR_PER_WEEK) };
     }
     return out;
   }

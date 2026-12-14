@@ -77,7 +77,7 @@ function npmCell(download: NpmDownload | undefined): { main: string; note: strin
       floor: null,
       note:
         download.reason === "not_requested"
-          ? "not in the published set"
+          ? "not requested for this package"
           : download.reason === "malformed"
             ? "npm answered an unreadable count"
             : "npm did not answer",

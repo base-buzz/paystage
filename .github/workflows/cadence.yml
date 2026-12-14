@@ -195,6 +195,10 @@ jobs:
     # #1113: the page shows the event; this makes it visible without opening the page. One issue per
     # package, searched by title and marker, so a second call is not a second alert. It needs the same
     # telemetry credentials the Worker has; when they are absent this says so rather than failing green.
+    # Serialize runs: two overlapping runs could both list before either opens the issue and alert twice.
+    concurrency:
+      group: first-external-call
+      cancel-in-progress: false
     permissions:
       contents: read
       issues: write
