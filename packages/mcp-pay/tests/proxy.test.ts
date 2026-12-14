@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import type { VelocityAction } from "@paystage/velocity";
 import { x402Client } from "@x402/fetch";
 import {
   PolicyRefusalError,
@@ -453,6 +454,47 @@ describe("mcp-pay proxy: refusals name the rule and never sign", () => {
     expect(error.rule).toBe("velocity");
     expect(error.message).toContain("rule=velocity");
     expect(error.message).toContain("exceeds max_count 1");
+  });
+
+  it("counts an allowed attempt that failed to sign, so the next one is refused", async () => {
+    // The proxy appends to history inside the creation hook, before the signature exists. A signer
+    // that throws therefore still consumes the window; this is the fail-closed direction, and a
+    // future refactor that moves the append after signing would break this test.
+    const server = await fixture();
+    const history: VelocityAction[] = [];
+    const windows = [{ window_seconds: 3600, max_count: 1 }];
+    const failingClient = new x402Client().setSpendControls(false).register(NETWORK, {
+      scheme: "exact",
+      async createPaymentPayload() {
+        throw new Error("signer offline");
+      },
+    } as never);
+    const first = createPayingFetch({
+      policy: policy({ velocity: { windows } }),
+      client: failingClient,
+      history,
+    });
+    await first(server.url, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: initializeBody(),
+    }).catch(() => undefined);
+    expect(history.length).toBeGreaterThanOrEqual(1);
+
+    const signCalls: unknown[] = [];
+    const second = createPayingFetch({
+      policy: policy({ velocity: { windows } }),
+      client: paidClient(signCalls),
+      history,
+    });
+    await expect(
+      second(server.url, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+        body: initializeBody(),
+      }),
+    ).rejects.toBeInstanceOf(PolicyRefusalError);
+    expect(signCalls).toHaveLength(0);
   });
 });
 

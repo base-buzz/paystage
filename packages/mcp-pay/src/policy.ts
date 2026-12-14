@@ -232,8 +232,9 @@ export async function loadPolicyFile(path: string): Promise<McpPayPolicy> {
 /**
  * Judge one challenge against the policy.
  *
- * `history` is the list of payments already signed in this process (the proposed payment is added by
- * `checkVelocity` itself, so it must not be in `history`).
+ * `history` is the list of payments this process already allowed (the proxy appends one before the
+ * signature is produced, so a failed signing still consumes the window). The proposed payment is
+ * added by `checkVelocity` itself, so it must not be in `history`.
  */
 export function evaluatePolicy(args: {
   policy: McpPayPolicy;

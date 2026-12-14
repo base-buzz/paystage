@@ -214,8 +214,9 @@ arguments or an invalid policy.
 - **Mirrored tools:** each remote `inputSchema`/`outputSchema` is wrapped with
   `@modelcontextprotocol/server`'s `fromJsonSchema`, so the host's `tools/list` shows the remote
   argument shape. Calls are forwarded with `tools/call` on the remote client.
-- **Velocity history:** payments signed by this process are appended to an in-memory history. The
-  history is not persisted; restarting the proxy resets the windows.
+- **Velocity history:** a payment the policy allows is appended to an in-memory history **before**
+  the signature is produced, so a signing or network failure still counts against the window (fail
+  closed). The history is not persisted; restarting the proxy resets the windows.
 - **One in-flight paid challenge is assumed.** The payment report slot is filled by the creation
   hook and consumed by the next returned response. The MCP handshake is the only paid exchange the
   fixture exercises; concurrent paid tool calls to a remote that charges beyond `initialize` are not

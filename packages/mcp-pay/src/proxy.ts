@@ -65,7 +65,7 @@ export interface PayingFetchOptions {
   decimals?: number;
   /** Clock for velocity checks. */
   now?: () => number;
-  /** Payments already signed in this process. Mutated as allowed payments are created. */
+  /** Payments this process already allowed. Appended when the policy allows a signature, before it is produced. */
   history?: VelocityAction[];
   /** Sink for the one-line payment report. Defaults to `process.stderr`. */
   onPayment?: (notice: PaymentNotice) => void;
