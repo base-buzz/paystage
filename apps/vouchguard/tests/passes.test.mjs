@@ -162,6 +162,34 @@ test("issuing writes the session's owner and only the salted hash of an address"
   assert.equal(sent.expires_at, "2027-01-01T23:59:59.999Z");
   assert.match(sent.id, /^[0-9a-f-]{36}$/);
   assert.equal(result.pass.status, "active");
+  assert.equal(sent.owner_wallet, undefined, "an email-only pass must not invent a wallet owner");
+});
+
+test("an owner wallet is stored as CAIP-10 beside the email owner, or refused by name", async () => {
+  const fetchImpl = fakeFetch([], { insert: (body) => [body] });
+  const result = await issuePass(
+    USER_A,
+    {
+      maxPerCallUsdc: "0.50",
+      maxPerDayUsdc: "5",
+      expiresAt: "2027-01-01",
+      payees: "api.vendor-a.example",
+      ownerWallet: "0xABCDEFabcdefABCDEFabcdefABCDEFabcdefABCD",
+    },
+    { env: ENV, fetchImpl, now: NOW },
+  );
+  assert.equal(result.ok, true);
+  const sent = JSON.parse(fetchImpl.calls[0].init.body);
+  assert.equal(sent.owner_id, USER_A.userId, "the email owner stays");
+  assert.equal(sent.owner_wallet, "eip155:8453:0xabcdefabcdefabcdefabcdefabcdefabcdefabcd");
+
+  const invalid = await issuePass(
+    USER_A,
+    { maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: "a.example", ownerWallet: "base:0x1234" },
+    { env: ENV, fetchImpl: fakeFetch([]), now: NOW },
+  );
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.reason, "invalid-owner-wallet");
 });
 
 test("invalid input is refused by name before anything is written", async () => {

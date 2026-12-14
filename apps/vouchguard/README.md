@@ -34,15 +34,23 @@ screenshots of these routes.
 The lander's pass face is labelled "Illustrative pass face"; it is product artwork, not a
 tenant.
 
-## Auth — next step, not implemented
+## Auth — two doors, one dashboard
 
-`/dashboard` is reachable without authentication on purpose: the domain is new and
-unlisted, and the operator knows. Authentication is the next step and depends on the
-mandate store (**#423 / #436**). Until then, the dashboard layout sets
-`robots: { index: false, follow: false, nocache: true }` and `robots.txt` disallows
+`/dashboard` is reachable without authentication on purpose: a stranger should be able to see the shape before making an
+account. Signed in, the page lists only the passes that identity owns. There are two doors:
+
+- **Email magic link** (`vg_session`) — Supabase Auth over REST; the address is only stored as a salted hash.
+- **Wallet (SIWE)** (`vg_siwe_session`) — a wallet that owns a pass signs a five-minute, single-use nonce. The message
+  must name this host and Base (chain id 8453); a wrong domain, an expired nonce, a replay or an invalid signature is
+  refused with a named reason. The owner is stored as CAIP-10 `eip155:8453:0x…` beside `owner_id`; the additive DDL and
+  the two `security definer` lookups are in [`docs/specs/vouchguard-passes.md`](../../docs/specs/vouchguard-passes.md).
+
+Wallet sign-in needs `VOUCHGUARD_SIWE_SESSION_SECRET` (a random string of at least 32 bytes is enough). Without it the
+wallet button is replaced by a named, closed state and the email link still works. The SIWE primitive is shared with the
+console (`@paystage/siwe`); only the cookie names and secret are VouchGuard's own.
+
+The dashboard layout sets `robots: { index: false, follow: false, nocache: true }` and `robots.txt` disallows
 `/dashboard`.
-
-The account chip in the top bar is fake but labelled: "Demo account / not signed in".
 
 ## Shared tokens and brand
 

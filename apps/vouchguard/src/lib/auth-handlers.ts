@@ -12,6 +12,7 @@
 
 import {
   clearedSessionCookie,
+  clearedWalletSessionCookie,
   normaliseEmail,
   requestMagicLink,
   serializeSessionCookie,
@@ -63,10 +64,12 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
 }
 
 /** A redirect whose `Set-Cookie` is set by us — `Response.redirect` headers are immutable in some runtimes. */
-function redirectWithCookie(location: string, cookie?: string): Response {
+function redirectWithCookie(location: string, cookie?: string | string[]): Response {
   const headers: Record<string, string> = { Location: location, "Cache-Control": "no-store" };
   const response = new Response(null, { status: 303, headers });
-  if (cookie) response.headers.append("Set-Cookie", cookie);
+  for (const value of Array.isArray(cookie) ? cookie : cookie ? [cookie] : []) {
+    response.headers.append("Set-Cookie", value);
+  }
   return response;
 }
 
@@ -201,12 +204,14 @@ export async function handleAuthFromFragment(request: Request, options: HandlerO
   );
 }
 
-/** `POST /api/auth/sign-out` — clears the cookie and returns to the dashboard. */export function handleSignOut(request: Request): Response {
+/** `POST /api/auth/sign-out` — clears both doors' cookies and returns to the dashboard. */
+export function handleSignOut(request: Request): Response {
   if (request.method !== "POST") {
     return json(405, { ok: false, error: "method-not-allowed", message: "Use POST." }, { Allow: "POST" });
   }
-  return redirectWithCookie(
-    absolute(request, "/dashboard"),
-    clearedSessionCookie(process.env.NODE_ENV === "production"),
-  );
+  const secure = process.env.NODE_ENV === "production";
+  return redirectWithCookie(absolute(request, "/dashboard"), [
+    clearedSessionCookie(secure),
+    clearedWalletSessionCookie(secure),
+  ]);
 }

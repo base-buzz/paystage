@@ -125,3 +125,93 @@ answers `503` naming it and the page keeps saying `card=unavailable` with that r
 - It does not create the Supabase project, enable email auth, or set an SMTP sender; those already exist.
 - It does not implement revoke or refresh of a stored card; `revoked_at` exists and a revoked row downloads as a voided
   pass, but there is no PassKit web service pushing an update to an already-installed card (#1038 owns that decision).
+
+- It does not issue a `.pkpass`. `apps/vouchguard` does not depend on `@paystage/pass` and has no Apple Pass Type ID
+  certificate, so `buildPkpass` in `lib/passes.ts` returns `null` and the dashboard says the row is real while the card
+  is not. Wiring it in means adding that package to this app and a certificate binding; no schema change is needed
+  (`pass_bytes` is already there).
+- It does not implement revoke or refresh of `pass_bytes`; `revoked_at` exists so a later revoke statement has a home.
+
+## Wallet owner binding and the SIWE lookup (#1091)
+
+SIWE signs an address in, and a session is only created for a wallet that **owns a pass**. That needs two facts the
+#607 schema did not have: which wallet owns a row, and a way for an unauthenticated sign-in route to ask "does this
+wallet own one?" without a service key or a public table read.
+
+The owner wallet is stored **beside** `owner_id`, not instead of it, as the row's decision records. A wallet owner is
+CAIP-10 on Base — `eip155:8453:0x…` — because the pass is Base-scoped and a bare address elsewhere could be ambiguous.
+`issuePass` widens a bare `0x…` from the form to that CAIP-10 id and omits the column when the form leaves it empty.
+
+**This is an additive migration and it has not been run.** Apply it to the project the Worker already talks to before
+turning wallet sign-in on. It does not change an existing row, so the magic-link path keeps working while it is pending:
+`issuePass` omits `owner_wallet` when the form leaves it empty, and the email pass list does not select the column.
+
+```sql
+-- The wallet that owns the pass. Null for email-only passes and for every row issued before this migration.
+alter table public.vouchguard_passes
+  add column if not exists owner_wallet text
+  check (owner_wallet is null or owner_wallet ~ '^eip155:8453:0x[0-9a-f]{40}$');
+
+create index if not exists vouchguard_passes_owner_wallet_idx
+  on public.vouchguard_passes (owner_wallet)
+  where owner_wallet is not null;
+
+-- The sign-in gate. One CAIP-10 account in, one boolean out: no row, no cap, no payee list.
+-- `security definer` because the caller is `anon` and has no JWT. `search_path` is pinned so the function cannot be
+-- redirected by a caller's schema. Only a live row counts: a revoked or expired pass is not a way in.
+create or replace function public.vouchguard_wallet_owns_pass(owner_wallet text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+    from public.vouchguard_passes p
+    where p.owner_wallet = lower(owner_wallet)
+      and p.revoked_at is null
+      and p.expires_at > now()
+  );
+$$;
+
+revoke all on function public.vouchguard_wallet_owns_pass(text) from public;
+grant execute on function public.vouchguard_wallet_owns_pass(text) to anon, authenticated;
+
+-- The wallet session's read. Returns only rows whose owner_wallet is the argument; the app filters again by the same
+-- CAIP-10 id, the same two-layer rule the email list applies to owner_id.
+create or replace function public.vouchguard_passes_for_owner_wallet(owner_wallet text)
+returns setof public.vouchguard_passes
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select *
+  from public.vouchguard_passes p
+  where p.owner_wallet = lower(owner_wallet)
+  order by p.created_at desc;
+$$;
+
+revoke all on function public.vouchguard_passes_for_owner_wallet(text) from public;
+grant execute on function public.vouchguard_passes_for_owner_wallet(text) to anon, authenticated;
+```
+
+**What the two functions disclose.** They answer "does this wallet own a live pass" and return that owner's own rows.
+That is the minimum a wallet door has to reveal in order to exist, and it is strictly less than granting `anon` `select`
+on the table. A wallet with no pass gets `false` and an explicit empty state, never a row.
+
+**What is still unverified.** The DDL above has not been applied or exercised against a live project from this lane, and
+the functions' grants have not been read back from `pg_proc`. The application side is tested against a fake PostgREST
+(a boolean for the gate, rows for the read); the SQL is a reviewed proposal for the operator, not a tested deployment.
+
+### Configuration for wallet sign-in
+
+| Value | Name | Behaviour when missing |
+|---|---|---|
+| Sealing key for the VouchGuard nonce and wallet session | `VOUCHGUARD_SIWE_SESSION_SECRET` | `/api/siwe/nonce` answers 503 `wallet-sign-in-not-configured`; the sign-in page hides the wallet door and says why. Magic link is unaffected. |
+
+VouchGuard's wallet cookies are its own names: `vg_siwe_nonce` (sealed, 300 s, cleared after one use) and
+`vg_siwe_session` (sealed, `Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`). The email door keeps `vg_session`. The two
+cookies cannot overwrite each other, sign-out clears both, and `lib/session-refresh.ts` never refreshes a wallet session
+because there is nothing to refresh and its lifetime is the cookie's.

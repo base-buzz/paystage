@@ -53,6 +53,7 @@ function pass(overrides: Partial<OwnedPass> = {}): OwnedPass {
     createdAt: "2026-12-13T00:00:00.000Z",
     revokedAt: null,
     status: "active",
+    ownerWallet: null,
     ...overrides,
   };
 }

@@ -244,13 +244,18 @@ test("a garbage or expired cookie is no session", () => {
   assert.equal(sessionFromCookieValue(cookie, true)?.userId, expired.userId);
 });
 
-test("sign-out clears the cookie with Max-Age=0", async () => {
+test("sign-out clears both doors' cookies with Max-Age=0", async () => {
   const response = await handleSignOut(
     new Request(`${ORIGIN}/api/auth/sign-out`, { method: "POST" }),
   );
   assert.equal(response.status, 303);
   assert.equal(response.headers.get("location"), `${ORIGIN}/dashboard`);
-  assert.match(response.headers.get("set-cookie"), /Max-Age=0/);
+  const cookies = response.headers.getSetCookie?.() ?? [response.headers.get("set-cookie") ?? ""];
+  assert.ok(cookies.some((header) => /^vg_session=;/.test(header) && /Max-Age=0/.test(header)), "email cookie cleared");
+  assert.ok(
+    cookies.some((header) => /^vg_siwe_session=;/.test(header) && /Max-Age=0/.test(header)),
+    "wallet cookie cleared",
+  );
   assert.match(clearedSessionCookie(false), /Max-Age=0/);
 });
 

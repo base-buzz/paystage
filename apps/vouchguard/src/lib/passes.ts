@@ -22,6 +22,7 @@
 
 import { buildStoredApplePass, type PassAssets } from "@paystage/pass";
 import { readAuthConfig, type AuthEnv, type Session } from "./auth.ts";
+import { HOLDER_PASSES_RPC, ownerWalletFor } from "./siwe/pass-holder.ts";
 import { passAssetBytes } from "./pass-assets.generated.ts";
 import { runtimeEnv } from "./runtime-env.ts";
 
@@ -32,6 +33,13 @@ export interface PassRow {
   id: string;
   owner_id: string;
   owner_email_hash: string | null;
+  /**
+   * The wallet owner (#1091), CAIP-10 `eip155:8453:0x…`, and null for every pass issued before SIWE. It sits **beside**
+   * `owner_id`, not instead of it: the email account remains the tenant key, and the wallet is a second identity that can
+   * read the same row. Optional in the type because a deployment that has not applied the additive migration still
+   * returns rows without it.
+   */
+  owner_wallet?: string | null;
   max_per_call_usdc: string | number;
   max_per_day_usdc: string | number;
   expires_at: string;
@@ -51,6 +59,8 @@ export interface OwnedPass {
   createdAt: string;
   revokedAt: string | null;
   status: PassStatus;
+  /** CAIP-10 wallet owner, or null for an email-only pass. */
+  ownerWallet: string | null;
 }
 
 /**
@@ -83,6 +93,8 @@ export const PASS_STORE_ERRORS: Record<string, string> = {
   "invalid-payees": "Add at least one allowed payee.",
   "email-hash-unavailable": "This deployment has no email-hash salt, so a pass cannot be recorded without storing an address in the clear. Set VOUCHGUARD_EMAIL_SALT (or SURVEY_IP_SALT) first.",
   "sign-in-required": "Sign in to issue a pass.",
+  "wallet-session-cannot-issue": "This is a wallet session. Passes are issued from the email account; sign in with the email link to issue one.",
+  "invalid-owner-wallet": "The owner wallet must be a 0x-prefixed 40-hex-character address or a Base CAIP-10 id (eip155:8453:0x…), or left empty.",
   "write-refused": "The pass store refused the write. Nothing was recorded.",
   "not-found": "No pass with that id belongs to this session.",
 };
@@ -177,6 +189,7 @@ export function toOwnedPass(row: PassRow, now = new Date()): OwnedPass {
     createdAt: row.created_at,
     revokedAt: row.revoked_at,
     status: passStatus(row, now),
+    ownerWallet: typeof row.owner_wallet === "string" ? row.owner_wallet : null,
   };
 }
 
@@ -196,6 +209,9 @@ export interface StoreCallOptions {
  * caller-supplied argument — and the result is filtered to that same id even when the store returns more.
  */
 export async function listPasses(session: Session, options: StoreCallOptions = {}): Promise<ListResult> {
+  // A wallet session has no Supabase JWT and no `owner_id`; its rows are the ones whose `owner_wallet` is the signed
+  // address, read through the one RPC that scopes to that address (#1091).
+  if (session?.walletAddress) return listPassesForOwnerWallet(session.walletAddress, options);
   if (!session?.userId || !session?.accessToken) return storeFailure("not-authorised");
   const env = options.env ?? (await runtimeEnv());
   const config = readAuthConfig(env);
@@ -220,6 +236,50 @@ export async function listPasses(session: Session, options: StoreCallOptions = {
     if (!Array.isArray(rows)) return storeFailure("invalid-response");
     const mine = (rows as PassRow[]).filter(
       (row) => row && typeof row === "object" && row.owner_id === session.userId && typeof row.id === "string",
+    );
+    const now = options.now ?? new Date();
+    return { ok: true, passes: mine.map((row) => toOwnedPass(row, now)) };
+  } catch {
+    return storeFailure("store-unreachable");
+  }
+}
+
+/**
+ * The passes a wallet owns (#1091), for a wallet session.
+ *
+ * `vouchguard_passes_for_owner_wallet` is a `security definer` function that returns only rows whose `owner_wallet`
+ * equals its argument; the client filters again by that CAIP-10 id, the same two-layer rule `listPasses` applies to
+ * `owner_id`.
+ */
+export async function listPassesForOwnerWallet(addressInput: string, options: StoreCallOptions = {}): Promise<ListResult> {
+  const ownerWallet = ownerWalletFor(addressInput);
+  if (!ownerWallet) return storeFailure("not-authorised");
+  const env = options.env ?? (await runtimeEnv());
+  const config = readAuthConfig(env);
+  if (!config) return storeFailure("auth-not-configured");
+  const fetchImpl = options.fetchImpl ?? fetch;
+  try {
+    const response = await fetchImpl(`${config.url}/rest/v1/rpc/${HOLDER_PASSES_RPC}`, {
+      method: "POST",
+      headers: {
+        apikey: config.key,
+        Authorization: `Bearer ${config.key}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ owner_wallet: ownerWallet }),
+      cache: "no-store",
+    });
+    if (!response.ok) return failureFromResponse(response, statusFor(response));
+    const rows = (await response.json()) as unknown;
+    if (!Array.isArray(rows)) return storeFailure("invalid-response");
+    const mine = (rows as PassRow[]).filter(
+      (row) =>
+        row &&
+        typeof row === "object" &&
+        typeof row.id === "string" &&
+        typeof row.owner_wallet === "string" &&
+        row.owner_wallet.toLowerCase() === ownerWallet,
     );
     const now = options.now ?? new Date();
     return { ok: true, passes: mine.map((row) => toOwnedPass(row, now)) };
@@ -270,6 +330,20 @@ export interface IssuePassInput {
   maxPerDayUsdc: unknown;
   expiresAt: unknown;
   payees: unknown;
+  /** Optional: the wallet that will own the pass and may later sign in with it (#1091). */
+  ownerWallet?: unknown;
+}
+
+/**
+ * A wallet owner is optional, but when present it is claimed exactly: lower-case CAIP-10 on Base. A bare `0x…` is
+ * accepted and widened to `eip155:8453:0x…`, because that is what a wallet hands the page. `false` is invalid.
+ */
+export function normaliseOwnerWallet(value: unknown): string | null | false {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") return false;
+  const text = value.trim().toLowerCase();
+  if (text === "") return null;
+  return ownerWalletFor(text) ?? false;
 }
 
 /**
@@ -279,6 +353,7 @@ export interface IssuePassInput {
  * email is hashed before it leaves this function; a deployment without a salt fails by name instead of storing it.
  */
 export async function issuePass(session: Session, input: IssuePassInput, options: StoreCallOptions = {}): Promise<IssueResult> {
+  if (session?.walletAddress) return storeFailure("wallet-session-cannot-issue");
   if (!session?.userId || !session?.accessToken) return storeFailure("sign-in-required");
   const env = options.env ?? (await runtimeEnv());
   const config = readAuthConfig(env);
@@ -292,6 +367,8 @@ export async function issuePass(session: Session, input: IssuePassInput, options
   if (!expiresAt) return storeFailure("invalid-expiry");
   const payees = normalisePayees(input?.payees);
   if (!payees) return storeFailure("invalid-payees");
+  const ownerWallet = normaliseOwnerWallet(input?.ownerWallet);
+  if (ownerWallet === false) return storeFailure("invalid-owner-wallet");
 
   const ownerEmail: string | null = session.emailHash;
   if (!ownerEmail) return storeFailure("email-hash-unavailable");
@@ -306,6 +383,9 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     payees,
     created_at: now.toISOString(),
     revoked_at: null,
+    // Omitted, not nulled, when the deployment has not applied the #1091 migration: a pass issued with no wallet owner
+    // keeps working against the pre-migration table, which is what "the email path is unchanged" means in practice.
+    ...(ownerWallet ? { owner_wallet: ownerWallet } : {}),
   };
 
   const fetchImpl = options.fetchImpl ?? fetch;

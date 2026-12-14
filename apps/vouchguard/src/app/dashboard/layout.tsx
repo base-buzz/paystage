@@ -20,7 +20,7 @@ import { brand } from "@/lib/brand-config";
  */
 export const metadata: Metadata = {
   title: { default: "Dashboard", template: `%s — ${brand.name}` },
-  description: `${brand.name} dashboard. Sign in with a one-use email link to issue a pass; signed out, the shell is a preview.`,
+  description: `${brand.name} dashboard. Sign in with a one-use email link or a wallet that owns a pass; signed out, the shell is a preview.`,
   robots: { index: false, follow: false, nocache: true },
 };
 
@@ -86,7 +86,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
           <footer className="border-t border-ink/10 px-5 py-5 text-xs text-muted sm:px-8">
             {signedIn
-              ? `${brand.name} dashboard · signed in with a one-use email link · only your own passes are read`
+              ? `${brand.name} dashboard · signed in · only the passes your identity owns are read`
               : `${brand.name} dashboard preview · not signed in · the rows shown are fixtures or configured serials, not a tenant`}
           </footer>
         </div>

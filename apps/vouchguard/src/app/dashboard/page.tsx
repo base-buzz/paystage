@@ -71,7 +71,7 @@ async function SignedOutPasses() {
         <div>
           <p className="text-sm font-semibold text-ink">Sign in to issue a pass</p>
           <p className="mt-0.5 text-xs text-ink/60">
-            A one-use email link. Signed in, this page lists only the passes your account owns.
+            An email link, or a wallet that already owns a pass. Signed in, this page lists only the passes that identity owns.
           </p>
         </div>
         <Button asChild variant="outline" className="mt-3 w-full sm:mt-0 sm:w-auto">
@@ -113,7 +113,7 @@ async function SignedOutPasses() {
       </div>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex-col items-start gap-2 space-y-0 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="text-base">All passes</CardTitle>
             <CardDescription>
@@ -139,7 +139,7 @@ async function SignedOutPasses() {
               <li key={pass.serial} className="px-4 py-4">
                 <Link href={`/dashboard/passes/${pass.serial}`} className="block no-underline">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-xs font-semibold text-deep">{pass.serial}</span>
+                    <span className="min-w-0 whitespace-nowrap font-mono text-[10px] font-semibold text-deep">{pass.serial}</span>
                     <StatusBadge status={pass.status} />
                   </div>
                   <p className="mt-1 text-sm font-medium text-ink">{pass.principal ?? "—"}</p>
@@ -169,7 +169,7 @@ async function SignedOutPasses() {
                   <TableRow key={pass.serial}>
                     <TableCell className="pl-6">
                       <Link href={`/dashboard/passes/${pass.serial}`} className="group block no-underline">
-                        <span className="block font-mono text-xs font-semibold text-deep group-hover:underline">
+                        <span className="block whitespace-nowrap font-mono text-[10px] font-semibold text-deep group-hover:underline">
                           {pass.serial}
                         </span>
                         <span className="mt-0.5 block text-sm font-medium text-ink">{pass.principal ?? "—"}</span>
@@ -232,8 +232,9 @@ async function SignedInPasses({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Passes</h1>
           <p className="mt-1 text-sm text-ink/60">
-            Passes your account owns. Another account&apos;s pass is not here — the store filters by owner, and this page
-            filters again.
+            {session.walletAddress
+              ? "Passes this wallet holds. Nothing else is read — the holder lookup is scoped to the address that signed."
+              : "Passes your account owns. Another account's pass is not here — the store filters by owner, and this page filters again."}
           </p>
         </div>
         <p className="text-[11px] text-muted">Signed in · your passes only</p>
@@ -274,7 +275,7 @@ async function SignedInPasses({
             <CardTitle className="text-3xl">{active}</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-xs text-muted">of {passes.length} pass(es) you own</p>
+            <p className="text-xs text-muted">of {passes.length} pass(es) {session.walletAddress ? "this wallet holds" : "you own"}</p>
           </CardContent>
         </Card>
         <Card>
@@ -289,14 +290,44 @@ async function SignedInPasses({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Owner</CardDescription>
-            <CardTitle className="font-mono text-sm">{session.userId.slice(0, 8)}…</CardTitle>
+            <CardTitle
+              className="whitespace-nowrap font-mono text-[11px] tracking-tight sm:text-xs"
+              title={session.walletAddress ?? session.userId}
+            >
+              {session.walletAddress
+                ? `${session.walletAddress.slice(0, 6)}…${session.walletAddress.slice(-4)}`
+                : `${session.userId.slice(0, 8)}…`}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-xs text-muted">your account id, never your address</p>
+            <p className="text-xs text-muted">
+              {session.walletAddress ? "the wallet that signed in" : "your account id, never your address"}
+            </p>
           </CardContent>
         </Card>
       </div>
 
+      {session.walletAddress ? (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Send aria-hidden="true" className="h-4 w-4 text-deep" />
+              <CardTitle className="text-base">Issuing is an email-session action</CardTitle>
+            </div>
+            <CardDescription>
+              This session is the wallet that signed in:
+              <span className="mt-1 block overflow-x-auto whitespace-nowrap rounded bg-ink/[0.04] px-2 py-1 font-mono text-[9px] text-ink/80">{session.walletAddress}</span>
+              Issuing writes an owner row, so it stays with the email account that signed up.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs leading-relaxed text-muted">
+              Sign out, then use the email link to issue another pass. Nothing about this wallet session is lost by doing
+              that — the pass is held by the address, not by the cookie.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
@@ -322,6 +353,19 @@ async function SignedInPasses({
               <Label htmlFor="expires_at">Expires</Label>
               <Input id="expires_at" name="expires_at" type="date" defaultValue={defaultExpiry} required />
             </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="owner_wallet">Owner wallet (optional)</Label>
+              <Input
+                id="owner_wallet"
+                name="owner_wallet"
+                placeholder="0x… or eip155:8453:0x…"
+                spellCheck={false}
+              />
+              <p className="text-[11px] text-muted">
+                A second owner beside this email account. That wallet may sign in and read this pass; leave empty for an
+                email-only pass.
+              </p>
+            </div>
             <div className="space-y-1.5 sm:row-span-2">
               <Label htmlFor="payees">Allowed payees</Label>
               <textarea
@@ -342,14 +386,17 @@ async function SignedInPasses({
           </form>
         </CardContent>
       </Card>
+      )}
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
-          <div>
+        <CardHeader className="flex-col items-start gap-2 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <CardTitle className="text-base">Your passes</CardTitle>
             <CardDescription>
               {result.ok
-                ? `Read from vouchguard_passes where owner_id is this session at ${new Date().toISOString().slice(11, 19)}Z.`
+                ? session.walletAddress
+                  ? `Read from the holder lookup for this wallet at ${new Date().toISOString().slice(11, 19)}Z.`
+                  : `Read from vouchguard_passes where owner_id is this session at ${new Date().toISOString().slice(11, 19)}Z.`
                 : "The store could not be read; no passes are shown rather than a stale list."}
             </CardDescription>
           </div>
@@ -384,10 +431,10 @@ async function SignedInPasses({
                     <div className="flex items-center justify-between gap-3">
                       <Link
                         href={card.ready ? `/dashboard/passes/${pass.id}/pkpass` : `/dashboard/passes/${pass.id}`}
-                        className="font-mono text-xs font-semibold text-deep hover:underline"
+                        className="min-w-0 whitespace-nowrap font-mono text-[10px] font-semibold text-deep hover:underline"
                         download={card.ready ? `${pass.id}.pkpass` : undefined}
                       >
-                        {pass.id.slice(0, 8)}…
+                        {pass.id}
                       </Link>
                       <StatusBadge status={pass.status} />
                     </div>
@@ -423,7 +470,7 @@ async function SignedInPasses({
                             download={card.ready ? `${pass.id}.pkpass` : undefined}
                             title={card.ready ? "Download the .pkpass" : "The card cannot be built on this deployment"}
                           >
-                            {pass.id.slice(0, 8)}…
+                            {pass.id}
                           </Link>
                           <Link
                             href={`/dashboard/passes/${pass.id}`}
