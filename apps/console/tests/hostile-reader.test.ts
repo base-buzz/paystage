@@ -43,6 +43,7 @@ import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
+import { DEMAND_GAPS } from "@/lib/demand-gaps";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -419,6 +420,51 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-payer-concentration.generated.json",
     derivation: "union of payer keys across measured apps",
     derive: deriveDistinctPayers,
+  },
+  /**
+   * #967's demand-gap section prints `matched of total` for three catalogue populations. The totals are the
+   * population sizes; `demand-gaps.test.ts` re-derives every `matched` from the same artefacts and the page
+   * states the name-scan limitation beside them. These three entries register the published population
+   * totals with the hostile reader; the zeros are checked by that unit test, not retyped here.
+   */
+  {
+    id: "demand-gaps.listings-population",
+    surface: "402board market tab — demand-gap supply scan, host listings",
+    module: "demand-gaps.ts",
+    value: 5705,
+    population: "host listings in the committed catalogue capture, scanned by advertised host and name",
+    captureDate: "2026-11-30",
+    exclusions:
+      "none — every listing row is scanned; a capability implemented under a name that does not say what it does is not matched, and the page states that limitation",
+    artefact: "apps/console/src/lib/demand-gaps.generated.json",
+    derivation: "DEMAND_GAPS.entries[0].supply.find(s => s.id === 'listings').total",
+    derive: () => DEMAND_GAPS.entries[0]!.supply.find((scan) => scan.id === "listings")!.total,
+  },
+  {
+    id: "demand-gaps.providers-population",
+    surface: "402board market tab — demand-gap supply scan, observatory providers",
+    module: "demand-gaps.ts",
+    value: 4723,
+    population: "observatory provider resources, one endpoint per provider, scanned by host, advertised name and path",
+    captureDate: "2026-12-04",
+    exclusions:
+      "none — every provider resource is scanned; a capability implemented under a name that does not say what it does is not matched, and the page states that limitation",
+    artefact: "apps/console/src/lib/demand-gaps.generated.json",
+    derivation: "DEMAND_GAPS.entries[0].supply.find(s => s.id === 'providers').total",
+    derive: () => DEMAND_GAPS.entries[0]!.supply.find((scan) => scan.id === "providers")!.total,
+  },
+  {
+    id: "demand-gaps.directory-population",
+    surface: "402board market tab — demand-gap supply scan, directory census",
+    module: "demand-gaps.ts",
+    value: 96,
+    population: "resources in the published directory census, scanned by host and resource name",
+    captureDate: "2026-11-27",
+    exclusions:
+      "none — every directory resource is scanned; a capability implemented under a name that does not say what it does is not matched, and the page states that limitation",
+    artefact: "apps/console/src/lib/demand-gaps.generated.json",
+    derivation: "DEMAND_GAPS.entries[0].supply.find(s => s.id === 'directory').total",
+    derive: () => DEMAND_GAPS.entries[0]!.supply.find((scan) => scan.id === "directory")!.total,
   },
 ];
 
