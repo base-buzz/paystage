@@ -221,6 +221,7 @@ export function renderSellerNote(seller, { captureAt = null } = {}) {
         ? `${top1.percent} of transfers (one payer wallet in the 7-day capture)`
         : `${top1.percent} of transfers (${windowLabel}, ${formatCount(top1.distinctPayers)} payer ${Number(top1.distinctPayers) === 1 ? "wallet" : "wallets"})`;
   const windowSentence = captureAt ? ` The capture window ends ${captureAt}.` : "";
+  const field = (label, value) => `  ${label.padEnd(24)}${value}`;
   const body = [
     "Hello,",
     "",
@@ -228,10 +229,10 @@ export function renderSellerNote(seller, { captureAt = null } = {}) {
     `We read your challenge for ${hostsPhrase(seller)} and joined that payee to the week's volume capture.${windowSentence}`,
     "",
     "What we can see about your business:",
-    `  Payee:                  ${seller.payee}`,
-    `  Transfers (7 days):     ${formatCount(seller.transfers7d)}`,
-    `  Distinct payer ${walletWord}:  ${formatCount(seller.payers7d)}`,
-    `  Top-1 payer share:      ${top1Line}`,
+    field("Payee:", seller.payee),
+    field("Transfers (7 days):", formatCount(seller.transfers7d)),
+    field(`Distinct payer ${walletWord}:`, formatCount(seller.payers7d)),
+    field("Top-1 payer share:", top1Line),
     "",
     "The number a seller cannot see from its own challenge is how many distinct payer wallets paid, and how concentrated they are.",
     "That is what this note is for, and there is no ask beyond a reply: does this match what you see, and is there a number you wish the board showed?",
