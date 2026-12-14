@@ -1,0 +1,66 @@
+{
+  "schema": "paystage-seller-outreach-reply-rate/v1",
+  "at": "2026-12-01T23:54:50.758Z",
+  "formula": "reply rate = replied / sent contacts; sent = unique contact records, replied = contact whose latest reply status is replied",
+  "batchSize": 50,
+  "current": {
+    "campaign": "seller-note-v1",
+    "sent": 0,
+    "replied": 0,
+    "bounced": 0,
+    "declined": 0,
+    "noReply": 0,
+    "replyRate": null,
+    "replyRatePct": "not measured",
+    "replyRateDenominator": "sent contacts",
+    "batches": []
+  },
+  "campaigns": [
+    {
+      "campaign": "correction-2026-12-01",
+      "sent": 4,
+      "replied": 0,
+      "bounced": 0,
+      "declined": 0,
+      "noReply": 4,
+      "replyRate": 0,
+      "replyRatePct": "0.0%",
+      "replyRateDenominator": "sent contacts",
+      "batches": [
+        {
+          "batch": 1,
+          "sent": 4,
+          "replied": 0,
+          "bounced": 0,
+          "declined": 0,
+          "noReply": 4,
+          "replyRate": 0,
+          "replyRatePct": "0.0%",
+          "replyRateDenominator": "sent contacts"
+        }
+      ]
+    },
+    {
+      "campaign": "seller-note-v1",
+      "sent": 0,
+      "replied": 0,
+      "bounced": 0,
+      "declined": 0,
+      "noReply": 0,
+      "replyRate": null,
+      "replyRatePct": "not measured",
+      "replyRateDenominator": "sent contacts",
+      "batches": []
+    }
+  ],
+  "overall": {
+    "sent": 4,
+    "replied": 0,
+    "bounced": 0,
+    "declined": 0,
+    "noReply": 4,
+    "replyRate": 0,
+    "replyRatePct": "0.0%",
+    "replyRateDenominator": "sent contacts"
+  }
+}

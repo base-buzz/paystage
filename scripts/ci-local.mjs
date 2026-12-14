@@ -225,6 +225,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
+    /* #1154: the seller outreach kit's top-50 notes and manual reply log re-derive from the committed
+       sweep + capture + payer-concentration sample; no seller is contacted twice and the reply rate is
+       recorded. Static, no network. */
+    "gen-seller-outreach.mjs --check",
+    "seller-outreach-log.mjs --check",
     /* #942: the catalogue payee view re-derives from the committed 2026-12-05 supply capture: the
        distinct-payee count, the row-based concentration cuts and the multi-host cohort, with the
        atomic-unit limit stated rather than divided by 1e6 into an invented dollar total. */
@@ -429,6 +434,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #809/R146: the zero address is no address, one row per distinct payee, and the top-two share
      re-derives from the payee rows and the committed sweep + volume capture. Offline. */
   runFast("test scripts/market-payees", "node", ["--test", "scripts/market-payees.test.mjs"], ROOT);
+  /* #1154: the outreach kit's pure rules — a seller is a payee, a batch is at most 50 uncontacted sellers,
+     the identity gate is required, a duplicate contact is refused, and reply rate re-derives per campaign/batch. */
+  runFast("test scripts/seller-outreach", "node", ["--test", "scripts/seller-outreach.test.mjs"], ROOT);
   /* #813/R148: a payee with several hosts contributes its income once, and a surface that prints a
      per-host figure without the repeat warning is caught. The wording, not the field name, is checked. */
   runFast("test scripts/check-income-per-payee", "node", ["--test", "scripts/check-income-per-payee.test.mjs"], ROOT);
@@ -657,6 +665,8 @@ try {
   run("test scripts/product-names", "node", ["--test", "scripts/product-names.test.mjs"], worktree);
   // #805: the sanctions index's byte-identical rebuild, manifest hashes and list versions, in the clean checkout too.
   run("test scripts/build-sanctions-index", "node", ["--test", "scripts/build-sanctions-index.test.mjs"], worktree);
+  // #1154: the seller outreach kit's derived notes, 50-cap, identity gate, duplicate refusal and reply rate, in the clean checkout too.
+  run("test scripts/seller-outreach", "node", ["--test", "scripts/seller-outreach.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
   run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
   // #726: the append guard's refusal on a diverging fixture, in the clean checkout too.
@@ -785,6 +795,11 @@ try {
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
+    /* #1154: the seller outreach kit's top-50 notes and manual reply log re-derive from the committed
+       sweep + capture + payer-concentration sample; no seller is contacted twice and the reply rate is
+       recorded. Static, no network. */
+    "gen-seller-outreach.mjs --check",
+    "seller-outreach-log.mjs --check",
     /* #942: the catalogue payee view re-derives from the committed 2026-12-05 supply capture: the
        distinct-payee count, the row-based concentration cuts and the multi-host cohort, with the
        atomic-unit limit stated rather than divided by 1e6 into an invented dollar total. */
