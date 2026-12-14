@@ -446,6 +446,7 @@ const EXCLUDED: Record<string, string> = {
   "board-model.ts": "labels the probed-host population the directory capture already registers under population.ts; the count re-derives from DIRECTORY.verifiedOn bytes rather than introducing a second source",
   "market-repeat-payers.ts": "a cohort split of the payer rows already covered by payee-transfers.wallets and market-payer-concentration (#720); it re-derives repeat vs one-off from the same committed bytes rather than introducing a new published count",
   "unclaimed-hit-rate.ts": "sample counts for a municipal-portal experiment, outside the market-count fixture",
+  "deck.ts": "formats the deck's display counts (integer, compact, as-of, window/n) from the settlement and market derivations already covered above; every aggregate on the deck states its as-of, window and n, and this module publishes no new population count of its own",
 };
 
 /** Every module in this registry is either covered by fixture entries or carries a stated exclusion reason. */

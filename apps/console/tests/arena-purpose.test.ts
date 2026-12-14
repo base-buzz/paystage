@@ -48,15 +48,17 @@ describe("the ten-second answer", () => {
     expect(paragraphs[0]).toBe(ARENA_PURPOSE);
   });
 
-  it("is rendered above the grid, immediately after the app bar", () => {
+  it("stays available to readers on the deck page as a screen-reader paragraph", () => {
     const page = read("app/arena/page.tsx");
-    const headerAt = page.indexOf("<ArenaHeader now={now} />");
-    const purposeAt = page.indexOf("<ArenaPurpose />");
-    expect(headerAt).toBeGreaterThan(-1);
-    expect(purposeAt).toBeGreaterThan(headerAt);
-    // Nothing but whitespace between the app bar and the purpose band: no other meaningful text can come first.
-    expect(page.slice(headerAt + "<ArenaHeader now={now} />".length, purposeAt).trim()).toBe("");
-    expect(purposeAt).toBeLessThan(page.indexOf('<div className="arena-grid">'));
+    expect(page).toContain("ARENA_PURPOSE");
+    expect(page).toContain('<p className="deck-sr-only">{ARENA_PURPOSE}</p>');
+    // #1151: the visible shell is the three-column deck, not the old single-column arena grid.
+    expect(page).toContain("<DeckTopBar />");
+    expect(page).toContain("<DeckTicker");
+    expect(page).toContain('<div className="deck-grid">');
+    expect(page).toContain("<DeckFooter now={now} />");
+    expect(page).not.toContain("ArenaHeader");
+    expect(page).not.toContain("arena-grid");
   });
 });
 
