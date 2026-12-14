@@ -46,6 +46,7 @@ function row(overrides: Partial<PassRow> = {}): PassRow {
     expires_at: "2027-01-12T23:59:59.999Z",
     payees: ["0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae"],
     allowed_networks: ["eip155:8453"],
+    mandate_serial: null,
     created_at: "2026-12-13T00:00:00.000Z",
     revoked_at: null,
     ...overrides,

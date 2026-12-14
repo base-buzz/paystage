@@ -270,6 +270,15 @@ describe("@paystage/pass — the Apple archive", () => {
       expect.objectContaining({ key: "issuedby", label: "ISSUED BY", value: "PayStage" }),
       expect.objectContaining({ key: "fundedby", label: "FUNDED BY" }),
     ]);
+    const auxiliary = Object.fromEntries(
+      pass.storeCard.auxiliaryFields.map((f: { key: string; value: string }) => [f.key, f.value]),
+    );
+    // #937: the visible VERIFY line must resolve to the same record as the QR. The old
+    // `vch-ABC` short code answers "malformed" on paystage.xyz/m, so it is not printed.
+    expect(auxiliary.verify).toBe(`paystage.xyz/m/${mandate.serial}`);
+    expect(auxiliary.pass).toBe(`#${mandate.serial}`);
+    expect(auxiliary.fundedby).toBe("account credits");
+    expect(back.chain).toContain(`${mandate.principal} authorises the agent`);
     const backLabels = pass.storeCard.backFields.map((f: { label: string }) => f.label);
     expect(backLabels).toContain("LIMITS");
     expect(backLabels).toContain("CAN BUY / CANNOT");
@@ -288,6 +297,54 @@ describe("@paystage/pass — the Apple archive", () => {
 
     // The visible copy is a spending pass: no "card" and no "credit" anywhere a holder can read.
     expect(stringValues(artifact.pass).join(" ")).not.toMatch(/\b(?:card|credit)\b/i);
+  });
+
+  it("prints the mandate's allowed payees and network on the back", async () => {
+    const keys = await keypair();
+    const mandate = await issue(
+      {
+        principal: "Northwind Ltd",
+        agent: "shopping-agent-7",
+        scope: {
+          ...SCOPE,
+          allowed_payees: ["0x209693Bc6afc0C5328bA36FaF03C514EF312287C"],
+        } as MandateScope,
+        issued_at: ISSUED,
+        expires_at: EXPIRES,
+      },
+      { privateKey: keys.privateKey, kid: keys.jwk.kid as string, now: new Date(ISSUED) },
+    );
+    const artifact = await buildApplePass(mandate, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    const back = Object.fromEntries(pass.storeCard.backFields.map((f: { key: string; value: string }) => [f.key, f.value]));
+    expect(back.payees).toContain("0x209693Bc6afc0C5328bA36FaF03C514EF312287C");
+  });
+
+  it("names the mandate's own principal on the back, not a fixture company", async () => {
+    const keys = await keypair();
+    const mandate = await issue(
+      {
+        principal: "A Different Principal Ltd",
+        agent: "shopping-agent-7",
+        scope: SCOPE,
+        issued_at: ISSUED,
+        expires_at: EXPIRES,
+      },
+      { privateKey: keys.privateKey, kid: keys.jwk.kid as string, now: new Date(ISSUED) },
+    );
+    const artifact = await buildApplePass(mandate, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    const back = Object.fromEntries(pass.storeCard.backFields.map((f: { key: string; value: string }) => [f.key, f.value]));
+    expect(back.chain).toContain("A Different Principal Ltd authorises the agent");
+    expect(back.chain).not.toContain("Northwind");
   });
 
   it("keeps the pass images at Apple's sizes and keeps the PayStage mark off the pass", async () => {

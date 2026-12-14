@@ -12,6 +12,8 @@ import {
   normaliseAmount,
   normalisePayees,
   pkpassReadiness,
+  storedPassToRecord,
+  toOwnedPass,
 } from "../src/lib/passes.ts";
 
 /**
@@ -159,6 +161,7 @@ test("issuing writes the session's owner and only the salted hash of an address"
   assert.equal(call.init.body.includes("a@example.com"), false);
   assert.equal(call.init.body.includes(USER_B.userId), false);
   assert.deepEqual(sent.payees, ["api.vendor-a.example"]);
+  assert.equal(sent.mandate_serial, null, "the dashboard form names no signed mandate");
   assert.equal(sent.expires_at, "2027-01-01T23:59:59.999Z");
   assert.match(sent.id, /^[0-9a-f-]{36}$/);
   assert.equal(result.pass.status, "active");
@@ -255,4 +258,22 @@ test("amounts and payees are normalised, not coerced", () => {
   assert.equal(normaliseAmount("1e3"), null);
   assert.deepEqual(normalisePayees("A.example\nb.example,A.example"), ["a.example", "b.example"]);
   assert.equal(normalisePayees(Array.from({ length: 21 }, (_, i) => `h${i}.example`)), null);
+});
+
+/**
+ * #937: a row that records a signed mandate must print that mandate's serial on the card.
+ * The old card printed the row's UUID, and `paystage.xyz/m/<uuid>` answers "malformed" — a
+ * verification link that cannot resolve is worse than no link.
+ */
+test("a mandate-backed row points its QR at the mandate serial, not the row id", () => {
+  const owned = toOwnedPass(row({ id: "row-uuid", mandate_serial: "vch_0123456789abcdefghijkl" }), NOW);
+  const record = storedPassToRecord(owned);
+  assert.equal(record.serial, "vch_0123456789abcdefghijkl");
+  assert.equal(owned.mandateSerial, "vch_0123456789abcdefghijkl");
+});
+
+test("a form-issued row keeps the row id and is honestly marked as having no mandate", () => {
+  const owned = toOwnedPass(row({ id: "row-uuid", mandate_serial: null }), NOW);
+  assert.equal(owned.mandateSerial, null);
+  assert.equal(storedPassToRecord(owned).serial, "row-uuid");
 });

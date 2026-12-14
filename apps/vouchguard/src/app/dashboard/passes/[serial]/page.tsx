@@ -94,8 +94,23 @@ function StoredPassDetail({
                   </a>
                 </Button>
                 <p className="text-[11px] leading-relaxed text-muted">
-                  The QR opens <span className="font-mono">https://paystage.xyz/m/{pass.id}</span>. Wallet shows the
-                  limits and expiry below; the verification page is the live answer.
+                  {pass.mandateSerial ? (
+                    <>
+                      The QR opens{" "}
+                      <Link
+                        href={`https://paystage.xyz/m/${encodeURIComponent(pass.mandateSerial)}`}
+                        className="break-all font-mono text-deep underline"
+                      >
+                        paystage.xyz/m/{pass.mandateSerial}
+                      </Link>
+                      . Wallet shows the limits and expiry below; the verification page is the live answer.
+                    </>
+                  ) : (
+                    <>
+                      This row was issued without a signed mandate, so it has no verification page. The card is a
+                      record of the limits below; a seller cannot check it independently.
+                    </>
+                  )}
                 </p>
               </>
             ) : (
@@ -143,7 +158,11 @@ function StoredPassDetail({
               <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Allowed payees</dt>
               <dd className="mt-2 flex flex-wrap gap-1.5">
                 {limits.payees.map((payee) => (
-                  <Badge key={payee} variant="outline" className="font-mono text-[10px] font-medium">
+                  <Badge
+                    key={payee}
+                    variant="outline"
+                    className="min-w-0 max-w-full whitespace-normal break-all text-left font-mono text-[10px] font-medium"
+                  >
                     {payee}
                   </Badge>
                 ))}

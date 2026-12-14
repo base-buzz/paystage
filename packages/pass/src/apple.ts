@@ -92,7 +92,7 @@ function backFields(face: PassFace, live: boolean, signed: boolean) {
       "chain",
       "WHO IS ACCOUNTABLE",
       signed
-        ? "Northwind Ltd authorises the agent; PayStage issues the pass and signs the mandate; the mandate names the caps."
+        ? `${face.principal} authorises the agent; PayStage issues the pass and signs the mandate; the mandate names the caps.`
         : "The account that issued this pass set its limits; PayStage issues the card. The verification link is the live check.",
     ),
     field(
@@ -208,10 +208,14 @@ function passJson(
         field("actingfor", "ACTING FOR", face.principal),
       ],
       auxiliaryFields: [
-        field("verify", "VERIFY", `paystage.xyz/m/${face.shortCode}`),
-        field("pass", "PASS", `#${face.shortCode}`),
+        /**
+         * The full serial, not the three-letter display code (#937). `paystage.xyz/m/vch-ZRW` answers
+         * "malformed" — a person typing what the card says must reach the same record the QR does.
+         */
+        field("verify", "VERIFY", `paystage.xyz/m/${face.serial}`),
+        field("pass", "PASS", `#${face.serial}`),
         field("issuedby", "ISSUED BY", "PayStage"),
-        field("fundedby", "FUNDED BY", face.fundedFrom ?? "test credits"),
+        field("fundedby", "FUNDED BY", face.fundedFrom ?? "account credits"),
       ],
       backFields: backFields(face, webService !== null, options.signed),
     },

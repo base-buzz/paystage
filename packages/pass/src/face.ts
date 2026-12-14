@@ -206,7 +206,7 @@ export function passFaceFromRecord(record: PassRecord): PassFace {
     remainingToday: null,
     agent: String(record.agent ?? "").toUpperCase() || "AGENT",
     agentVia: `via ${record.agent || "an agent"}`,
-    fundedFrom: record.fundedFrom ?? "test credits",
+    fundedFrom: record.fundedFrom ?? "account credits",
     totalCap,
     totalCapLabel: totalCap === null ? null : `${totalCap} per ${totalWindowDays}d`,
     payees: Array.isArray(record.payees) ? record.payees.filter((payee): payee is string => typeof payee === "string" && payee.trim() !== "") : [],
@@ -235,11 +235,18 @@ export function passFace(mandate: Mandate): PassFace {
 }
 
 /** A signed mandate's optional display fields, read structurally so an older object cannot break a face. */
-function mandateExtras(mandate: Mandate): Pick<PassRecord, "allowedNetworks"> {
-  const networks = (mandate.scope as { allowed_networks?: unknown }).allowed_networks;
-  if (!Array.isArray(networks)) return {};
-  const allowedNetworks = networks.filter((network): network is string => typeof network === "string");
-  return allowedNetworks.length === 0 ? {} : { allowedNetworks };
+function mandateExtras(mandate: Mandate): Pick<PassRecord, "allowedNetworks" | "payees"> {
+  const scope = mandate.scope as { allowed_networks?: unknown; allowed_payees?: unknown };
+  const out: Pick<PassRecord, "allowedNetworks" | "payees"> = {};
+  if (Array.isArray(scope.allowed_networks)) {
+    const allowedNetworks = scope.allowed_networks.filter((network): network is string => typeof network === "string");
+    if (allowedNetworks.length > 0) out.allowedNetworks = allowedNetworks;
+  }
+  if (Array.isArray(scope.allowed_payees)) {
+    const payees = scope.allowed_payees.filter((payee): payee is string => typeof payee === "string" && payee.trim() !== "");
+    if (payees.length > 0) out.payees = payees;
+  }
+  return out;
 }
 
 /**

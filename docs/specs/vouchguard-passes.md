@@ -1,6 +1,6 @@
 # `vouchguard_passes` (#607)
 
-**This file describes the deployed table, verified against project `dtfvyvhziduhkkazpblb` on 2026-12-12.** The lane does
+**This file describes the deployed table, verified against project `dtfvyvhziduhkkazpblb` on 2026-12-14.** The lane does
 not apply migrations; the operator applies the DDL to the project the Worker already talks to.
 
 One row is one pass issued by one signed-in user. The dashboard reads `where owner_id = <session user>` and does not link
@@ -28,6 +28,9 @@ create table if not exists public.vouchguard_passes (
   payees            text[],
   -- #1079: CAIP-2 ids, e.g. {eip155:8453}.
   allowed_networks  text[],
+  -- #937: the signed mandate this row records. Null for a row the dashboard form issued,
+  -- which is a local record and has no verification page.
+  mandate_serial    text,
   created_at        timestamptz not null default now(),
   revoked_at        timestamptz
 );
@@ -41,8 +44,8 @@ create index if not exists vouchguard_passes_owner_created_idx
 The Worker uses the **anon key plus the user's access token** — never a service-role key on a public path (the app
 refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read and insert
 their own rows, and nothing else. There is no delete policy. An update policy is owner-scoped: it lets the owner lower the cap and
-revoke, and it cannot change `owner_id`. The #1079 DDL is `apps/vouchguard/sql/pass_limits.sql`;
-apply it once by hand, like the hosted pass-registration DDL.
+revoke, and it cannot change `owner_id`. The #1079 DDL is `apps/vouchguard/sql/pass_limits.sql` and the #937 column is
+`apps/vouchguard/sql/pass_mandate.sql`; apply each once by hand, like the hosted pass-registration DDL.
 
 ```sql
 alter table public.vouchguard_passes enable row level security;
@@ -178,3 +181,19 @@ expires_at). A revoked pass refuses the next payment with `do_not_pay` and the r
   Wallet is not told. The PassKit web service is #1038's decision; until it is on, the verification link and the
   dashboard are the live view.
 - It does not apply the #1079 SQL; the operator applies it by hand.
+
+## The mandate link (#937)
+
+`mandate_serial` is the `vch_…` serial a pass was issued from. It is set only by the
+issuance pipeline (`scripts/issue-vouchguard-pass.mjs`), which signs a mandate with the
+issuer key, mints it through `POST /v1/mandate`, builds the `.pkpass` with the real Pass
+Type ID certificate, and then inserts this row. The row's limits, expiry and payees are
+copied from the signed mandate's scope, so the record and the card cannot disagree.
+
+A row with a `mandate_serial` prints that serial in the card's QR, its `altText` and its
+visible VERIFY line, and `https://paystage.xyz/m/<serial>` is the live answer. A row
+without one keeps the dashboard id and the detail page says plainly that it has no
+verification page. Revoking the mandate is a signed statement to
+`POST /v1/mandate/<serial>/revoke`; the pipeline then writes `revoked_at` on this row and
+can rebuild the card with `voided: true`. The installed card is a signed snapshot, so the
+VERIFY link and the hosted evaluator are the live answer; the card itself says so.

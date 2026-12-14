@@ -41,6 +41,12 @@ export interface PassRow {
   payees: string[] | null;
   /** CAIP-2 ids the pass is limited to (#1079); absent on a table that predates the column. */
   allowed_networks: string[] | null;
+  /**
+   * The serial of the signed mandate this pass records (#937). `null` on a row issued by the
+   * dashboard form, which is a local record and not a signed authority. When present, it is the
+   * serial the card's QR and the VERIFY link point at.
+   */
+  mandate_serial: string | null;
   created_at: string;
   revoked_at: string | null;
 }
@@ -56,6 +62,8 @@ export interface OwnedPass {
   expiresAt: string;
   payees: string[];
   allowedNetworks?: string[];
+  /** The signed mandate serial this pass records; absent on a locally-issued row (#937). */
+  mandateSerial?: string | null;
   createdAt: string;
   revokedAt: string | null;
   status: PassStatus;
@@ -168,6 +176,7 @@ const SELECT_COLUMNS = [
   "expires_at",
   "payees",
   "allowed_networks",
+  "mandate_serial",
   "created_at",
   "revoked_at",
 ].join(",");
@@ -217,6 +226,7 @@ export function toOwnedPass(row: PassRow, now = new Date()): OwnedPass {
     expiresAt: row.expires_at,
     payees: Array.isArray(row.payees) ? row.payees : [],
     allowedNetworks: Array.isArray(row.allowed_networks) ? row.allowed_networks : [],
+    mandateSerial: typeof row.mandate_serial === "string" && row.mandate_serial !== "" ? row.mandate_serial : null,
     createdAt: row.created_at,
     revokedAt: row.revoked_at,
     status: passStatus(row, now),
@@ -391,6 +401,8 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     expires_at: expiresAt,
     payees,
     allowed_networks: allowedNetworks,
+    // The dashboard's own form does not have a signed mandate to name (#937).
+    mandate_serial: null,
     created_at: now.toISOString(),
     revoked_at: null,
   };
@@ -601,7 +613,10 @@ function bundledPassAssets(): PassAssets {
 export function storedPassToRecord(pass: OwnedPass) {
   const limits: PassLimits = passLimits(pass);
   return {
-    serial: pass.id,
+    // A mandate-backed row prints the mandate's serial, because that is the page the QR opens
+    // (#937). A form-issued row has no mandate, so the legacy `pass.id` stays as the display serial;
+    // the detail page says plainly that such a row has no verification page.
+    serial: pass.mandateSerial ?? pass.id,
     principal: "this account",
     agent: "your agent",
     perPayment: limits.perCallUsdc,
