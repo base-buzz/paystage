@@ -15,11 +15,11 @@ import { DEFAULT_TAB, TABS, TAB_IDS, parseTab, tabHref } from "@/lib/tabs";
  * each unbuilt tab says so instead of drawing an empty chart.
  */
 
-describe("the seven tab ids are stable strings", () => {
-  it("names the seven tabs in plan order, never as indices", () => {
-    expect(TAB_IDS).toEqual(["now", "machine", "queue", "research", "market", "money", "spend"]);
+describe("the eight tab ids are stable strings", () => {
+  it("names the eight tabs in plan order, never as indices", () => {
+    expect(TAB_IDS).toEqual(["now", "traffic", "machine", "queue", "research", "market", "money", "spend"]);
     expect(TABS.map((tab) => tab.id)).toEqual([...TAB_IDS]);
-    expect(new Set(TAB_IDS).size).toBe(7);
+    expect(new Set(TAB_IDS).size).toBe(8);
     for (const tab of TABS) {
       expect(typeof tab.id).toBe("string");
       expect(tab.href).toBe(`?tab=${tab.id}`);
@@ -42,6 +42,7 @@ describe("param validation treats garbage as the default", () => {
     expect(parseTab(["bogus"])).toBe("now");
     expect(parseTab("market")).toBe("market");
     expect(parseTab("money")).toBe("money");
+    expect(parseTab("traffic")).toBe("traffic");
   });
 
   it("defaults both controls for the URL `?tab=bogus&window=bogus`", () => {
@@ -56,9 +57,10 @@ describe("the tab bar is links, not client state", () => {
     createElement(TabBar, { active: "machine", window: "7d", badges: { queue_open: 20 } }),
   );
 
-  it("renders seven anchors, each preserving the window", () => {
-    expect(markup.match(/<a /g)).toHaveLength(7);
+  it("renders eight anchors, each preserving the window", () => {
+    expect(markup.match(/<a /g)).toHaveLength(8);
     expect(markup).toContain('href="?tab=now&amp;window=7d"');
+    expect(markup).toContain('href="?tab=traffic&amp;window=7d"');
     expect(markup).toContain('href="?tab=machine&amp;window=7d"');
     expect(markup).toContain('href="?tab=money&amp;window=7d"');
     expect(markup).toContain('href="?tab=spend&amp;window=7d"');
@@ -76,7 +78,7 @@ describe("the tab bar is links, not client state", () => {
   });
 
   it("builds a shareable href with the window", () => {
-    expect(tabHref(TABS[2], "30d")).toBe("?tab=queue&window=30d");
+    expect(tabHref(TABS.find((tab) => tab.id === "queue")!, "30d")).toBe("?tab=queue&window=30d");
   });
 });
 
@@ -89,9 +91,9 @@ describe("every tab is built and the placeholder is gone", () => {
     );
   });
 
-  it("routes each of the seven ids to a real panel component", () => {
+  it("routes each of the eight ids to a real panel component", () => {
     const page = readFileSync(new URL("../src/app/(admin)/dashboard/page.tsx", import.meta.url), "utf8");
-    for (const tab of ["QueueTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab", "SpendTab"]) {
+    for (const tab of ["QueueTab", "TrafficTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab", "SpendTab"]) {
       expect(page, `${tab} is not wired into the dashboard shell`).toContain(tab);
     }
     expect(page).toContain("NowTab");

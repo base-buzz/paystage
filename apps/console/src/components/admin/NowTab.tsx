@@ -1,7 +1,7 @@
 import { BarChart } from "@/components/admin/BarChart";
 import { ReferralMatrix } from "@/components/admin/ReferralMatrix";
 import { SignInModal } from "@/components/admin/SignInModal";
-import { AbsenceBanner, EmptyTab, Panel, PanelGrid } from "@/components/admin/tabs/parts";
+import { AbsenceBanner, EmptyTab, Panel, PanelGrid, ProvenanceSplit, provenanceSplitRows } from "@/components/admin/tabs/parts";
 import { AreaLine } from "@/components/charts/AreaLine";
 import {
   readOverview,
@@ -14,6 +14,7 @@ import {
 import { adminFixtureMode, fixtureOverview, fixtureProspects, fixtureReferralMatrix } from "@/lib/admin-fixtures";
 import { EMPTY_REFERRAL_STATE, loadReferralMatrix, type ReferralMatrixState } from "@/lib/referral-matrix";
 import { prospectStats, type ProspectStats } from "@/lib/prospects-query";
+import { formatInteger, formatUsdc } from "@/lib/admin-format";
 
 /**
  * The `now` tab: the operator's first ninety seconds (operator, 2026-12-12).
@@ -170,6 +171,16 @@ function KpiCard({ kpi, window }: { kpi: Kpi; window: OverviewWindow }) {
           <DeltaBadge delta={kpi.delta_pct} />
         )}
       </div>
+      {kpi.provenance && (
+        <ProvenanceSplit
+          id={`now-${kpi.key}`}
+          rows={provenanceSplitRows(
+            kpi.provenance.values,
+            kpi.provenance.kind === "usdc" ? formatUsdc : formatInteger,
+          )}
+          label={`Provenance split for ${kpi.label}`}
+        />
+      )}
       {/* Decoration over a number the card already prints: no axes, no tooltip (admin-dashboard-v2 §4).
           An unread KPI draws no trend: a flat zero line would be a measurement this card did not make.
           The sparkline's fixed height is kept so the card's meta line does not jump between cards. */}

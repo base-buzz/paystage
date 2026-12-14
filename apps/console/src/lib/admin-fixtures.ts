@@ -2,7 +2,7 @@ import "server-only";
 
 import type { OverviewPayload } from "@/lib/admin-overview";
 import { buildMarket } from "@/lib/admin-market";
-import { summariseMoney, type Settlement } from "@/lib/admin-money";
+import { emptyPaidCallsRead, summariseMoney, type Settlement } from "@/lib/admin-money";
 import { buildResearch } from "@/lib/admin-research";
 import type { MachineData } from "@/lib/admin-machine";
 import type { QueueData } from "@/lib/admin-queue";
@@ -15,6 +15,14 @@ import {
 } from "@/lib/referral-matrix";
 import type { Seed } from "@/lib/seeds";
 import { summariseSpend, type SpendRow } from "@/lib/admin-spend";
+import {
+  NPM_PACKAGES,
+  summariseDownloads,
+  summariseTraffic,
+  type TrafficEventRow,
+  type TrafficEver,
+  type TrafficRead,
+} from "@/lib/admin-traffic";
 
 /**
  * Fixture mode: render the seven tabs against fixed data so they can be screenshotted without a wallet.
@@ -78,6 +86,14 @@ export function fixtureOverview(): OverviewPayload {
         source: "events where decision = pay",
         computed_at: eventsMissing ? null : ANSWERED,
         n: eventsMissing ? null : 9_812,
+        ...(eventsMissing
+          ? {}
+          : {
+              provenance: {
+                kind: "count" as const,
+                values: { "dev-loadgen": 40, "our-probe": 340, "operator-agent": 6, "unknown-agent": 26 },
+              },
+            }),
       },
       {
         key: "usdc_settled",
@@ -88,6 +104,14 @@ export function fixtureOverview(): OverviewPayload {
         source: "events where decision = settled",
         computed_at: eventsMissing ? null : ANSWERED,
         n: eventsMissing ? null : 18_444,
+        ...(eventsMissing
+          ? {}
+          : {
+              provenance: {
+                kind: "usdc" as const,
+                values: { "dev-loadgen": 0.512, "our-probe": 13.45, "operator-agent": 0.3, "unknown-agent": 0.022 },
+              },
+            }),
       },
       {
         key: "loop_closures",
@@ -480,11 +504,105 @@ export function fixtureMoney() {
       source: "test",
     }),
   ];
+  const paid = {
+    ...emptyPaidCallsRead("ok", 312),
+    asOf: ANSWERED,
+    counts: { "dev-loadgen": 40, "our-probe": 250, "operator-agent": 6, "unknown-agent": 16 },
+    usdc: { "dev-loadgen": 0.012, "our-probe": 4.25, "operator-agent": 0.4, "unknown-agent": 0.018 },
+  };
   return summariseMoney(
     { state: "ok", n: rows.length, asOf: ANSWERED, settlements: rows, truncated: false, payersMissing: 1 },
     "24h",
     NOW,
+    { paid, ever: { settled: true, payingAddress: true, paidCalls: true } },
   );
+}
+
+const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
+  {
+    ts: "2026-12-14T08:42:00.000Z",
+    source: "unknown-agent",
+    client_package: "@paystage/mcp",
+    payer: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    channel: "x402scan",
+  },
+  {
+    ts: "2026-12-14T08:10:00.000Z",
+    source: "unknown-agent",
+    client_package: "@paystage/mcp",
+    payer: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    channel: null,
+  },
+  {
+    ts: "2026-12-14T07:30:00.000Z",
+    source: "unknown-agent",
+    client_package: null,
+    payer: "0xcccccccccccccccccccccccccccccccccccccccc",
+    channel: "registry",
+  },
+  {
+    ts: "2026-12-14T07:00:00.000Z",
+    source: "dev-loadgen",
+    client_package: null,
+    payer: "0x1111111111111111111111111111111111111111",
+    channel: "landing",
+  },
+  {
+    ts: "2026-12-14T06:40:00.000Z",
+    source: "dev-loadgen",
+    client_package: "@paystage/x402-guard",
+    payer: null,
+    channel: null,
+  },
+  {
+    ts: "2026-12-14T06:20:00.000Z",
+    source: "our-probe",
+    client_package: "@paystage/mcp",
+    payer: null,
+    channel: null,
+  },
+  {
+    ts: "2026-12-14T06:05:00.000Z",
+    source: "test",
+    client_package: null,
+    payer: null,
+    channel: null,
+  },
+  {
+    ts: "2026-12-14T05:50:00.000Z",
+    source: "operator-agent",
+    client_package: "@paystage/mcp",
+    payer: "0xdddddddddddddddddddddddddddddddddddddddd",
+    channel: null,
+  },
+];
+
+export function fixtureTraffic() {
+  const missing = missingSources();
+  const eventsMissing = missing.has("supabase");
+  const npmMissing = missing.has("npm");
+  const downloads = npmMissing
+    ? summariseDownloads(
+        NPM_PACKAGES.map((name) => ({ name, state: "unreachable" as const, rawWeek: null })),
+        ANSWERED,
+      )
+    : summariseDownloads(
+        [
+          { name: "@paystage/mcp", state: "ok", rawWeek: 1_650 },
+          { name: "@paystage/x402-guard", state: "ok", rawWeek: 1_190 },
+          { name: "@paystage/ai-sdk", state: "ok", rawWeek: 1_240 },
+          { name: "@paystage/eliza-plugin", state: "ok", rawWeek: 1_300 },
+          { name: "@paystage/n8n", state: "ok", rawWeek: 900 },
+        ],
+        ANSWERED,
+      );
+  const read: TrafficRead = eventsMissing
+    ? { state: "no_service_key", n: null, asOf: null, truncated: false }
+    : { state: "ok", n: TRAFFIC_FIXTURE_ROWS.length, asOf: ANSWERED, truncated: false };
+  const ever: TrafficEver = eventsMissing
+    ? { events: null, externalCalls: null, externalPayers: null }
+    : { events: true, externalCalls: true, externalPayers: true };
+  return summariseTraffic(eventsMissing ? [] : TRAFFIC_FIXTURE_ROWS, "7d", NOW, read, ever, downloads);
 }
 
 

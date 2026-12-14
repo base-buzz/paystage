@@ -1,6 +1,8 @@
 import "server-only";
 
 import { countRows, selectRowsStrict } from "@/lib/supabase";
+import type { TabId } from "@/lib/tabs";
+import { emptyProvenanceCounts, normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 
 /**
  * The dashboard's opening question and its four numbers, from one server-side read.
@@ -59,6 +61,8 @@ export interface EventRow {
   ts: string;
   decision: string | null;
   amount_usdc: string | number | null;
+  /** `events.source`; optional so older fixtures can omit it and normalise to unknown-agent. */
+  source?: string | null;
 }
 
 export interface LoopHour {
@@ -83,6 +87,11 @@ export interface Fire {
   reasons: string[];
 }
 
+export interface KpiProvenance {
+  kind: "count" | "usdc";
+  values: Record<ProvenanceLabel, number>;
+}
+
 export interface Kpi {
   key: string;
   label: string;
@@ -94,6 +103,8 @@ export interface Kpi {
   /** Records the figure was computed from in the current window; null when the source did not answer. */
   n: number | null;
   note?: string;
+  /** The four-label provenance split a money figure must print beside its value. */
+  provenance?: KpiProvenance;
 }
 
 export interface ZeroState {
@@ -121,6 +132,17 @@ export interface WindowBounds {
 /** Unknown and absent windows both mean the default; the endpoint is a dashboard control, not an API contract to fail. */
 export function parseWindow(raw: string | null | undefined): OverviewWindow {
   return raw === "24h" || raw === "7d" || raw === "30d" ? raw : DEFAULT_OVERVIEW_WINDOW;
+}
+
+/** The founder questions are seven-day questions; Traffic and Money default to 7d when no window is in the URL. */
+const SEVEN_DAY_TABS: ReadonlySet<TabId> = new Set(["traffic", "money"]);
+
+export function resolveDashboardWindow(
+  tab: TabId,
+  raw: string | string[] | null | undefined,
+): OverviewWindow {
+  if (typeof raw === "string") return parseWindow(raw);
+  return SEVEN_DAY_TABS.has(tab) ? "7d" : DEFAULT_OVERVIEW_WINDOW;
 }
 
 export function windowBounds(window: OverviewWindow, now: number = Date.now()): WindowBounds {
@@ -161,6 +183,10 @@ export interface EventSummary {
   series: { paidCalls: number[]; usdcSettled: number[]; refusals: number[] };
   /** Rows in each window, the sample size behind the totals (not the sum of the three decisions). */
   n: { current: number; previous: number };
+  provenance: {
+    paidCalls: Record<ProvenanceLabel, number>;
+    usdcSettled: Record<ProvenanceLabel, number>;
+  };
 }
 
 /** The pure grouping behind the three event cards. Exported so the window and bucket arithmetic can be tested without a database. */
@@ -174,6 +200,10 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
     paidCalls: Array.from({ length: count }, () => 0),
     usdcSettled: Array.from({ length: count }, () => 0),
     refusals: Array.from({ length: count }, () => 0),
+  };
+  const provenance = {
+    paidCalls: emptyProvenanceCounts(),
+    usdcSettled: emptyProvenanceCounts(),
   };
 
   for (const row of rows) {
@@ -194,6 +224,7 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
       if (inCurrent) {
         totals.paidCalls += 1;
         series.paidCalls[bucket as number] += 1;
+        provenance.paidCalls[normalizeSource(row.source)] += 1;
       } else {
         previous.paidCalls += 1;
       }
@@ -201,6 +232,9 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
       if (inCurrent) {
         totals.usdcSettled += money;
         series.usdcSettled[bucket as number] += money;
+        provenance.usdcSettled[normalizeSource(row.source)] = roundSix(
+          provenance.usdcSettled[normalizeSource(row.source)] + money,
+        );
       } else {
         previous.usdcSettled += money;
       }
@@ -217,7 +251,10 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
   totals.usdcSettled = roundSix(totals.usdcSettled);
   previous.usdcSettled = roundSix(previous.usdcSettled);
   series.usdcSettled = series.usdcSettled.map(roundSix);
-  return { totals, previous, series, n };
+  for (const label of Object.keys(provenance.usdcSettled) as ProvenanceLabel[]) {
+    provenance.usdcSettled[label] = roundSix(provenance.usdcSettled[label]);
+  }
+  return { totals, previous, series, n, provenance };
 }
 
 function eventFailureNote(reason: ReadFailureReason): string {
@@ -260,6 +297,7 @@ function eventKpis(state: ReadState<EventRow[]>, window: OverviewWindow, bounds:
       source: "events",
       computed_at: state.computedAt,
       n: summary.n.current,
+      provenance: { kind: "count", values: summary.provenance.paidCalls },
     },
     {
       key: "usdc_settled",
@@ -270,6 +308,7 @@ function eventKpis(state: ReadState<EventRow[]>, window: OverviewWindow, bounds:
       source: "events",
       computed_at: state.computedAt,
       n: summary.n.current,
+      provenance: { kind: "usdc", values: summary.provenance.usdcSettled },
     },
     {
       key: "guard_refusals",
@@ -466,7 +505,7 @@ export function buildOverview(input: OverviewInput): OverviewPayload {
 
 export function eventsQuery(from: string, to: string, offset: number): string {
   return (
-    "select=ts,decision,amount_usdc::text" +
+    "select=ts,decision,amount_usdc::text,source" +
     `&decision=in.${EVENT_DECISIONS}` +
     `&ts=gte.${encodeURIComponent(from)}` +
     `&ts=lt.${encodeURIComponent(to)}` +

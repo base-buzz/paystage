@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { formatInteger, formatNzt } from "@/lib/admin-format";
+import { PROVENANCE_LABELS, PROVENANCE_TITLES, type ProvenanceLabel } from "@/lib/provenance";
 
 /**
  * The frame every dashboard tab uses. Three rules are encoded here rather than left to each card:
@@ -98,6 +99,7 @@ export function Panel({
   note,
   children,
   id,
+  wide = false,
 }: {
   title: string;
   /** One line saying what the card measures. A card without it is decoration. */
@@ -108,11 +110,13 @@ export function Panel({
   note?: string;
   children?: ReactNode;
   id?: string;
+  /** Span both columns at ≥1200px, for a table with more columns than half the grid can hold. */
+  wide?: boolean;
 }) {
   const nText = meta.n === null ? "n not reported" : `n ${formatInteger(meta.n)}${meta.nLabel ? ` ${meta.nLabel}` : ""}`;
   return (
     <section
-      className="admin-card admin-card-pad admin-panel"
+      className={`admin-card admin-card-pad admin-panel${wide ? " admin-panel-wide" : ""}`}
       data-panel={id ?? title}
       data-as-of={meta.asOf ?? "unknown"}
       data-window={meta.window}
@@ -170,11 +174,96 @@ export function EmptyTab({ id, title, meaning }: { id: string; title: string; me
   );
 }
 
-/** A number the panel is accountable for. `data-figure` is what the structural test looks for. */
-export function Figure({ value, label, children }: { value: string; label?: string; children?: ReactNode }) {
+
+/** One row of a four-label provenance split: the canonical label and its formatted value. */
+export interface ProvenanceSplitRow {
+  label: ProvenanceLabel;
+  value: string;
+}
+
+/**
+ * The four-label provenance split, always all four labels in canonical order (including zeros).
+ *
+ * `data-provenance-split` and `data-provenance-label` are structural: the money-figure test walks
+ * the rendered markup and fails if a `data-money-figure` is rendered without exactly these four labels.
+ */
+export function ProvenanceSplit({
+  id,
+  rows,
+  label = "Provenance split",
+}: {
+  id: string;
+  rows: readonly ProvenanceSplitRow[];
+  label?: string;
+}) {
+  const byLabel = new Map(rows.map((row) => [row.label, row.value]));
   return (
-    <div className="admin-figure">
+    <div className="admin-provenance-split" data-provenance-split={id} role="group" aria-label={label}>
+      {PROVENANCE_LABELS.map((item) => (
+        <span key={item} className="admin-chip" data-provenance-label={item} title={`${PROVENANCE_TITLES[item]}: ${byLabel.get(item) ?? "0"}`}>
+          <span>{PROVENANCE_TITLES[item]}</span> <strong>{byLabel.get(item) ?? "0"}</strong>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Turn a four-label record into ordered split rows with a formatter. */
+export function provenanceSplitRows(
+  values: Record<ProvenanceLabel, number>,
+  format: (value: number) => string,
+): ProvenanceSplitRow[] {
+  return (PROVENANCE_LABELS as readonly ProvenanceLabel[]).map((label) => ({ label, value: format(values[label]) }));
+}
+
+/**
+ * A money figure: a value, its label, and the four-label provenance split **in the same figure**.
+ * `split` is required by the type, so a new money figure cannot be added without a split; the
+ * rendered-markup guard in `tests/admin-money-provenance.test.ts` catches any figure that bypasses
+ * this component or renders an incomplete split.
+ */
+export function MoneyFigure({
+  id,
+  value,
+  label,
+  split,
+}: {
+  id: string;
+  value: string;
+  label: string;
+  split: readonly ProvenanceSplitRow[];
+}) {
+  return (
+    <figure className="admin-money-figure" data-money-figure={id}>
       <strong data-figure data-value={value} className="admin-figure-value">
+        {value}
+      </strong>
+      <figcaption className="admin-meta" style={{ margin: 0 }}>
+        {label}
+      </figcaption>
+      <ProvenanceSplit id={id} rows={split} label={`Provenance split for ${id}`} />
+    </figure>
+  );
+}
+
+/** A number the panel is accountable for. `data-figure` is what the structural test looks for. */
+export function Figure({
+  value,
+  label,
+  children,
+  state,
+  id,
+}: {
+  value: string;
+  label?: string;
+  children?: ReactNode;
+  /** For the `0` vs `never` distinction: `zero`, `never`, `positive` or `unknown`, in words beside the value. */
+  state?: "positive" | "zero" | "never" | "unknown";
+  id?: string;
+}) {
+  return (
+    <div className="admin-figure" data-count-id={id}>
+      <strong data-figure data-value={value} data-count-state={state} className="admin-figure-value">
         {children ?? value}
       </strong>
       {label && (

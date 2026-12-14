@@ -11,8 +11,9 @@ import { MoneyTab } from "@/components/admin/tabs/MoneyTab";
 import { QueueTab } from "@/components/admin/tabs/QueueTab";
 import { ResearchTab } from "@/components/admin/tabs/ResearchTab";
 import { SpendTab } from "@/components/admin/tabs/SpendTab";
+import { TrafficTab } from "@/components/admin/tabs/TrafficTab";
 import { SignedOutTab } from "@/components/admin/tabs/SignedOutTab";
-import { OVERVIEW_WINDOWS, parseWindow, type OverviewWindow } from "@/lib/admin-overview";
+import { OVERVIEW_WINDOWS, resolveDashboardWindow, type OverviewWindow } from "@/lib/admin-overview";
 import { readQueueOpenCount } from "@/lib/admin-queue";
 import { authorizeSiftRequest } from "@/lib/sift-auth";
 import { TABS, parseTab, type TabId } from "@/lib/tabs";
@@ -95,6 +96,8 @@ function TabPanels({ tab, window }: { tab: TabId; window: OverviewWindow }) {
   switch (tab) {
     case "now":
       return <NowTab window={window} />;
+    case "traffic":
+      return <TrafficTab window={window} />;
     case "queue":
       return <QueueTab window={window} />;
     case "machine":
@@ -115,8 +118,8 @@ function TabPanels({ tab, window }: { tab: TabId; window: OverviewWindow }) {
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   // Both controls are validated: `?tab=bogus&window=bogus` renders now/24h instead of throwing.
-  const window = parseWindow(typeof params.window === "string" ? params.window : null);
   const active = parseTab(params.tab);
+  const window = resolveDashboardWindow(active, params.window);
   const activeLabel = TABS.find((tab) => tab.id === active)?.label ?? active;
 
   const signedIn = await sessionOk();
