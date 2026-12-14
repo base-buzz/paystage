@@ -143,3 +143,21 @@ describe("the middleware refuses before the page renders", () => {
     expect(res.headers.get("x-middleware-next")).toBe("1");
   });
 });
+
+describe("the board host's public seller list is not the private dashboard", () => {
+  it("lets 402board.com/sellers through while gating /sellers on every other host", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    const board = await middleware(
+      new NextRequest("https://402board.com/sellers", { headers: { host: "402board.com" } }),
+    );
+    expect(board.status).toBe(200);
+    expect(board.headers.get("x-middleware-next")).toBe("1");
+
+    const paystage = await middleware(
+      new NextRequest("https://paystage.xyz/sellers", { headers: { host: "paystage.xyz" } }),
+    );
+    expect(paystage.status).toBe(401);
+  });
+});

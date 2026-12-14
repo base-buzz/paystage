@@ -263,6 +263,25 @@ export function evaluate(site) {
     fail("board-site.css has no narrow-screen blocks for the 375/768 widths");
   }
 
+  // 9. Every seller row shows the three discovery files, their separate price/payee facts, an explicit
+  //    "not published" state, and a payee source (#1165).
+  const sellersPage = page("sellers/page.tsx") ?? "";
+  const sellerCardPage = page(inventory.sellerFile ?? "") ?? "";
+  const discovery = page("SellerDiscovery.tsx") ?? "";
+  if (!/<\s*SellerDiscovery\b/.test(sellersPage) || !/sellerDiscovery\(/.test(sellersPage)) {
+    fail("the seller list does not render SellerDiscovery for each row");
+  }
+  if (!/not published/.test(sellersPage) || !/NOT_PUBLISHED_LABEL/.test(discovery)) {
+    fail("a missing discovery file is not shown as `not published`");
+  }
+  for (const token of ["numeric price:", "payee:", "Payee (source)"]) {
+    if (!discovery.includes(token)) fail(`SellerDiscovery.tsx is missing ${token}`);
+  }
+  if (!/SellerDiscovery/.test(sellerCardPage) || !/discovery-heading/.test(sellerCardPage)) {
+    fail("the seller card does not show the discovery files section");
+  }
+  if (!/\.bs-discovery/.test(stylesheet)) fail("board-site.css has no discovery-row styles");
+
   return problems;
 }
 
