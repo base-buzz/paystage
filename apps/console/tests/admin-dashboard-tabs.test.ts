@@ -135,7 +135,7 @@ const VIEWS = [
 
 describe("signed out, a tab draws names and no figures", () => {
   it("covers every data tab and none of them carries a figure or an as-of", () => {
-    expect(SIGNED_OUT_TABS).toEqual(["traffic", "queue", "machine", "research", "market", "money", "spend"]);
+    expect(SIGNED_OUT_TABS).toEqual(["traffic", "queue", "machine", "research", "market", "money", "spend", "properties"]);
     for (const tab of SIGNED_OUT_TABS) {
       const markup = renderToStaticMarkup(createElement(SignedOutTab, { tab }));
       expect(markup, tab).toContain(`data-signed-out="${tab}"`);
@@ -253,10 +253,10 @@ describe("the placeholder is gone", () => {
   it("the shell does not reference TabPlaceholder and every tab is wired", () => {
     const page = readFileSync(new URL("../src/app/(admin)/dashboard/page.tsx", import.meta.url), "utf8");
     expect(page).not.toContain("TabPlaceholder");
-    for (const tab of ["NowTab", "TrafficTab", "QueueTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab", "SpendTab"]) {
+    for (const tab of ["NowTab", "TrafficTab", "QueueTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab", "SpendTab", "PropertiesTab"]) {
       expect(page, `${tab} is not wired`).toContain(tab);
     }
-    expect(TABS).toHaveLength(8);
+    expect(TABS).toHaveLength(9);
   });
 });
 

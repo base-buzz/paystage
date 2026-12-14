@@ -9,6 +9,7 @@ vi.mock("server-only", () => ({}));
 import { MoneyView } from "@/components/admin/tabs/MoneyTab";
 import { TrafficView } from "@/components/admin/tabs/TrafficTab";
 import { SpendView } from "@/components/admin/tabs/SpendTab";
+import { PropertiesView } from "@/components/admin/tabs/PropertiesTab";
 import { MachineView } from "@/components/admin/tabs/MachineTab";
 import { MarketView } from "@/components/admin/tabs/MarketTab";
 import { QueueView } from "@/components/admin/tabs/QueueTab";
@@ -21,7 +22,7 @@ import { buildResearch, type ResearchData } from "@/lib/admin-research";
 import type { MachineData } from "@/lib/admin-machine";
 import type { QueueData } from "@/lib/admin-queue";
 import type { OverviewPayload } from "@/lib/admin-overview";
-import { fixtureMachine, fixtureOverview, fixtureProspects, fixtureQueue, fixtureResearchSeeds, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
+import { fixtureMachine, fixtureOverview, fixtureProspects, fixturePropertyPerformance, fixtureQueue, fixtureResearchSeeds, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
 import type { ProspectStats } from "@/lib/prospects-query";
 
 /**
@@ -114,6 +115,7 @@ const FULL_VIEWS = [
   ["traffic", () => render(createElement(TrafficView, { data: fixtureTraffic() }))],
   ["money", () => render(createElement(MoneyView, { data: fixtureMoneyForTest() }))],
   ["spend", () => render(createElement(SpendView, { data: fixtureSpend() }))],
+  ["properties", () => render(createElement(PropertiesView, { data: fixturePropertyPerformance() }))],
 ] as const;
 
 function fixtureMoneyForTest(): MoneyData {
@@ -320,6 +322,7 @@ describe("panels are two-up at ≥1200px and one-up below", () => {
     expect(render(createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects() }))).toContain(
       'class="admin-panel-grid"',
     );
+    expect(render(createElement(PropertiesView, { data: fixturePropertyPerformance() }))).toContain('class="admin-panel-grid"');
   });
 });
 
