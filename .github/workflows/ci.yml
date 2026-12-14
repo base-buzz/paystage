@@ -115,6 +115,10 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
+      # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
+      - run: node --test scripts/check-closure-pir.test.mjs
+      - run: node --test bin/close-shipped.test.mjs
       # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
       # numbers are worse than none, so a content change without regeneration fails here.
       - run: node scripts/check-provenance-table.mjs
