@@ -19,10 +19,12 @@ import {
   distributionPopulation,
   linkedProviders,
   sharePercent,
+  sharedPayeeFigureGroups,
   underCentPercent,
   usdLabel,
 } from "@/lib/provider-resources";
 import { priceLabelWithSettlement, settlementCostNote, usdLabelWithSettlement } from "@/lib/settlement-cost";
+import { PAYEE_SWEEP } from "@/lib/payee-sweep";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import {
   FACILITATOR_COSTS,
@@ -48,7 +50,7 @@ import {
 } from "@/lib/hit-rate-provenance";
 import { productClass } from "@/lib/product-names";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
-import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
+import { TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import { coverageSentence as pricedCoverageSentence, pricedHosts, visitStateSentence } from "@/lib/priced-hosts";
 import {
   LISTINGS_FRESHNESS,
@@ -144,6 +146,8 @@ export default function PriceIndexPage() {
   /** Counts are formatted on the page, not in a lib module, so the hostile-reader count registry stays honest. */
   const wei = (value: number) => `${value.toLocaleString("en-US")} wei`;
   const incomeProvenance = (observatory as { income7dUsd?: { provenance?: string | null } }).income7dUsd?.provenance ?? null;
+  const sharedPayeeGroups = sharedPayeeFigureGroups();
+  const sharedPayeeGroupsShown = sharedPayeeGroups.slice(0, 12);
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -157,7 +161,7 @@ export default function PriceIndexPage() {
         <Link href="/price-index/advertised" className="text-deep hover:underline">
           Browse the advertised accepts[] blocks →
         </Link>{" "}
-        — the undiscounted price each seller publishes in its own 402, parsed from real challenges and dated per row.
+        — the undiscounted price each host listing publishes in its own 402, parsed from real challenges and dated per row.
       </p>
 
       <MarketCountsPanel className="mt-10" />
@@ -212,7 +216,7 @@ export default function PriceIndexPage() {
                     ) : (
                       <span
                         data-percentile="p50"
-                        data-population={`priced sellers in the ${capture.at} capture (${number(capture.prices?.pricedSellers)})`}
+                        data-population={`priced host listings in the ${capture.at} capture (${number(capture.prices?.pricedSellers)})`}
                       >
                         {usdLabelWithSettlement(capture.prices.p50Usd)}
                         <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
@@ -225,7 +229,7 @@ export default function PriceIndexPage() {
                     ) : (
                       <span
                         data-percentile="p90"
-                        data-population={`priced sellers in the ${capture.at} capture (${number(capture.prices?.pricedSellers)})`}
+                        data-population={`priced host listings in the ${capture.at} capture (${number(capture.prices?.pricedSellers)})`}
                       >
                         {usdLabelWithSettlement(capture.prices.p90Usd)}
                         <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
@@ -246,7 +250,7 @@ export default function PriceIndexPage() {
         <p
           className="mt-3 text-xs leading-relaxed text-ink/70"
           data-series-price-date
-          data-population="priced sellers (priced hosts) in each dated capture"
+          data-population="priced host listings in each dated capture"
         >
           <strong>{seriesPriceDateSentence()}</strong>
         </p>
@@ -314,7 +318,7 @@ export default function PriceIndexPage() {
                 data-population="host listings and payee groups (identical-figures proxy)"
               >
                 Each row states its population and count; every percentile names the population it describes. Percentiles are
-                nearest-rank over quoted prices, so each is a price a seller actually asks, never an interpolation between two quotes.
+                nearest-rank over quoted prices, so each is a price a host listing actually asks, never an interpolation between two quotes.
               </caption>
               <colgroup>
                 <col style={{ width: "36%" }} />
@@ -399,7 +403,7 @@ export default function PriceIndexPage() {
             <strong>{underCentPercent()}</strong> are under a cent ({number(PROVIDER_RESOURCES.distribution.underCent)} of{" "}
             {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.minUsd)} to{" "}
             {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.maxUsd)}. The percentiles are
-            nearest-rank over quoted prices, so each is a price a seller actually asks, never an interpolation between two
+            nearest-rank over quoted prices, so each is a price a host listing actually asks, never an interpolation between two
             quotes. {number(PROVIDER_RESOURCES.population.unresolved)} providers could not be given a path — their detail
             answered a 404 or published no priced endpoint — and are counted in the record as unresolved rather than dropped.
           </p>
@@ -436,7 +440,63 @@ export default function PriceIndexPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-ink/50">
+        <div className="mt-8" data-shared-payee-figures>
+          <h3 className="text-base font-semibold tracking-tight text-ink">Shared-payee figures, one per payee</h3>
+          <p className="mt-1 text-xs leading-relaxed text-ink/60">
+            <strong>{number(sharedPayeeGroups.length)} figures</strong> in this record are repeated across two or more
+            host listings that carry the same payee address in the payee sweep ({PAYEE_SWEEP.sweepDate}): the
+            observatory reports the payee&apos;s 7-day total on every host listing behind it. Each is rendered once below
+            as a payee total — never added up across its host listings. The twelve groups with the most host listings
+            are shown; the full record carries every row, including each group&apos;s host listings.
+          </p>
+          <div className="mt-4 space-y-3 sm:hidden">
+            {sharedPayeeGroupsShown.map((group) => (
+              <article
+                key={`${group.payee}|${group.transfers7d}|${group.income7dUsd}`}
+                className="rounded border border-ink/10 p-3"
+                data-shared-payee-group={group.payee}
+                data-host-listings={group.hostListings}
+              >
+                <p className="text-xs font-semibold leading-snug" data-payee-total>
+                  {group.label}
+                </p>
+                <p className="mt-2 break-all font-mono text-[10px] text-ink/60">{group.payee}</p>
+              </article>
+            ))}
+          </div>
+          <div className="mt-3 hidden overflow-x-auto sm:block">
+            <table className="w-full table-fixed border-collapse text-sm" data-shared-payee-table>
+              <caption className="pb-2 text-left text-xs text-ink/50">
+                Each row is one payee total: the payee address its host listings share, and the figure once.{" "}
+                {TRANSFERS_INDEX_LABEL} applies to every transfer count here.
+              </caption>
+              <thead>
+                <tr className="text-left align-top text-ink/50">
+                  <th className="w-[56%] py-2 pr-4 align-top text-left font-normal">figure (payee total)</th>
+                  <th className="w-[44%] py-2 align-top text-left font-normal">payee address</th>
+                </tr>
+              </thead>
+              <tbody className="text-ink/75">
+                {sharedPayeeGroupsShown.map((group) => (
+                  <tr
+                    key={`${group.payee}|${group.transfers7d}|${group.income7dUsd}`}
+                    className="border-t border-ink/10 align-top"
+                    data-shared-payee-group={group.payee}
+                    data-host-listings={group.hostListings}
+                  >
+                    <td className="py-2 pr-4 align-top text-left font-semibold" data-payee-total>
+                      {group.label}
+                    </td>
+                    <td className="py-2 align-top text-left break-all font-mono text-[11px] text-ink/60" title={group.payee}>
+                      {group.payee}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p className="mt-4 text-xs leading-relaxed text-ink/50">
           <strong>The full record is downloadable:</strong>{" "}
           <a className="text-deep hover:underline" href="/api/provider-resources">
             /api/provider-resources
@@ -456,7 +516,7 @@ export default function PriceIndexPage() {
           Every tier counts two populations <strong>separately</strong>: <strong>{HOST_LISTINGS_LABEL}</strong> — one row per priced host
           listing in the provider record, never de-duplicated — and <strong>{PAYEE_GROUPS_LABEL}</strong> — matched host listings
           de-duplicated by identical 7-day figures (an identical-figure proxy for a shared payee, a lower bound on sharing and
-          not a seller count). Across the five tiers the populations close to {tierCountText(PRICE_TIERS.population.pricedHostListings)}{" "}
+          not a count of distinct payees). Across the five tiers the populations close to {tierCountText(PRICE_TIERS.population.pricedHostListings)}{" "}
           {HOST_LISTINGS_LABEL} and {tierCountText(PRICE_TIERS.population.payeeGroups)} {PAYEE_GROUPS_LABEL}.
         </p>
         <p className="mt-2 rounded border border-sky-500/40 bg-sky-500/5 p-3 text-sm leading-relaxed text-ink/80">
@@ -1073,8 +1133,8 @@ export default function PriceIndexPage() {
         <p className="mt-2 text-sm leading-relaxed text-ink/70" data-visit-states>
           {visitStateSentence()} The table below carries every priced row in the committed listings capture —{" "}
           <strong>nothing is filtered for its visit state</strong> — because a host that was visited at a listed path and
-          answered without a price is still a seller while its price is on the page, and a host with no visit is a gap in
-          the record rather than a verdict on the seller. The checked column is the observatory&apos;s own record date, not
+          answered without a price is still a host listing while its price is on the page, and a host with no visit is a gap in
+          the record rather than a verdict on the host listing. The checked column is the observatory&apos;s own record date, not
           today, and the price in the same row is dated by the capture that observed it, not by that check: a price beside
           an older visit is history, and the page says so rather than dropping the row.
         </p>
@@ -1114,7 +1174,7 @@ export default function PriceIndexPage() {
       </section>
 
       <p className="mt-12 text-sm text-ink/60">
-        How the numbers are built: <Link href="/board/method" className="text-deep hover:underline">the method page</Link> · Ask a question about one seller:{" "}
+        How the numbers are built: <Link href="/board/method" className="text-deep hover:underline">the method page</Link> · Ask a question about one host listing:{" "}
         <Link href="/directory" className="text-deep hover:underline">the directory</Link>
       </p>
     </main>

@@ -46,7 +46,7 @@ import X402STATS_CONCENTRATION_JSON from "@/lib/x402stats-concentration.generate
 import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { HOST_CENSUS } from "@/lib/host-census";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
-import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
+import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES, sharedPayeeFigureGroups } from "@/lib/provider-resources";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { ROUTE_LEADERBOARD } from "@/lib/route-leaderboard";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
@@ -1571,6 +1571,46 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/x402-list.generated.json",
     derivation: "X402_LIST.agreement.assessments.gradeA",
     derive: () => X402_LIST.agreement?.assessments?.gradeA ?? 0,
+  },
+  {
+    id: "provider-resources.shared-payee-groups",
+    surface: "price index — shared-payee figure groups",
+    module: "provider-resources.ts",
+    value: 333,
+    population: "shared-payee figure groups (same non-zero payee address and identical transfers7d + income7dUsd) across the 4,723 priced host listings",
+    captureDate: "2026-12-06",
+    exclusions: "hosts with no readable payee are excluded from grouping; hosts sharing a payee with different 7-day figures are not a repeated figure; counts are host listings, never sellers",
+    artefact: "apps/console/src/lib/payee-sweep.generated.json",
+    derivation: "sharedPayeeFigureGroups().length over provider-resources.generated.json joined to payee-sweep.generated.json",
+    derive: () => sharedPayeeFigureGroups().length,
+  },
+  {
+    id: "provider-resources.shared-payee-example-host-listings",
+    surface: "price index — fmf-x402 shared-payee group host listings",
+    module: "provider-resources.ts",
+    value: 68,
+    population: "host listings repeating one payee's identical 7-day figure (the 68 *.fmf-x402.workers.dev rows)",
+    captureDate: "2026-12-06",
+    exclusions: "none — all 68 host listings behind this payee's figure are in the group, and the group is counted once, not 68 times",
+    artefact: "apps/console/src/lib/payee-sweep.generated.json",
+    derivation: "hostListings of the shared-payee group containing the fmf-x402 host listings",
+    derive: () =>
+      sharedPayeeFigureGroups().find((group) => group.hosts.some((host) => host.endsWith("fmf-x402.workers.dev")))?.hostListings ??
+      Number.NaN,
+  },
+  {
+    id: "provider-resources.shared-payee-example-transfers",
+    surface: "price index — fmf-x402 shared-payee transfers (payee total)",
+    module: "provider-resources.ts",
+    value: 388,
+    population: "reported 7-day transfers for the one payee repeated across 68 fmf-x402 host listings",
+    captureDate: "2026-12-01",
+    exclusions: "none — the figure is the payee's total, not summed across host listings (68 × 388 would overcount 68×)",
+    artefact: "apps/console/src/lib/provider-resources.generated.json",
+    derivation: "transfers7d of the shared-payee group containing the fmf-x402 host listings",
+    derive: () =>
+      sharedPayeeFigureGroups().find((group) => group.hosts.some((host) => host.endsWith("fmf-x402.workers.dev")))?.transfers7d ??
+      Number.NaN,
   },
 ];
 
