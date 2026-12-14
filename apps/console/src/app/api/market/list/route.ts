@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { normalizeSubmitInput, submitMarketListing } from "@/lib/marketplace-submit";
+import { normalizeSubmitInput } from "@/lib/marketplace";
+import { submitMarketListing } from "@/lib/marketplace-submit";
 
 export const dynamic = "force-dynamic";
 

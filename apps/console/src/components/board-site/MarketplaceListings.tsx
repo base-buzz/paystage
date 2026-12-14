@@ -38,15 +38,18 @@ export function MarketplaceListings({ listings }: { listings: MarketListing[] })
             <div>
               <dt>Who takes the money</dt>
               <dd>
-                <strong>{listing.custody.whoTakesTheMoney}</strong> —{" "}
+                <strong>{listing.custody.whoTakesTheMoney}</strong>
                 <a
+                  className="bs-market-payee"
                   href={`https://basescan.org/address/${listing.payee}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <code>{listing.payee}</code>
                 </a>
-                . Paid directly over x402; 402board takes no custody, no escrow and no float.
+                <span className="bs-market-payee-note">
+                  Paid directly over x402; 402board takes no custody, no escrow and no float.
+                </span>
               </dd>
             </div>
             <div>

@@ -29,7 +29,7 @@ export default async function MarketPage() {
   const asOf = new Date().toISOString();
 
   return (
-    <main className="board bs-page">
+    <main className="board bs-page bs-market-page">
       <header className="bs-page-head">
         <p className="bs-eyebrow">
           <Link href="/">← 402board</Link>

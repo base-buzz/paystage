@@ -1,7 +1,7 @@
 import "server-only";
 
-import type { MarketDiscoveryFile, MarketListing, MarketProbeGate } from "@/lib/marketplace";
-import type { MarketProbeOutcome } from "@/lib/marketplace-probe";
+import type { MarketDiscoveryFile, MarketListing } from "@/lib/marketplace";
+import type { MarketProbeGate, MarketProbeOutcome } from "@/lib/marketplace-probe";
 import { inspectMarketSeller } from "@/lib/marketplace-probe";
 import { markMarketListingRefused, saveMarketListing } from "@/lib/marketplace-store";
 import { upsertRow } from "@/lib/supabase";
