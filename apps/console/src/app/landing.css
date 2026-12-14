@@ -124,6 +124,45 @@
   text-underline-offset: 2px;
 }
 
+/* #1161: the JSON endpoint callout on /lists. A bordered block with the URL on its own line on a
+   phone, so the long token never presses against the prose edge or wraps the last two letters. */
+.lp-list-api {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in oklab, currentColor 14%, transparent);
+  border-radius: 10px;
+  background: color-mix(in oklab, currentColor 4%, transparent);
+}
+
+.lp-list-api a {
+  text-decoration: none;
+}
+
+.lp-list-api a:hover code {
+  border-color: color-mix(in oklab, currentColor 45%, transparent);
+}
+
+.lp-list-api code {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in oklab, currentColor 22%, transparent);
+  background: color-mix(in oklab, currentColor 8%, transparent);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .lp-list-api {
+    padding: 12px;
+  }
+  .lp-list-api a {
+    display: block;
+    margin: 8px 0;
+  }
+  .lp-list-api code {
+    font-size: 0.74em;
+  }
+}
+
 /* Data tables: readable at 16px, ruled, and never wider than the column. A table of sources is the answer on the deny
    lists page, so it is styled rather than left as markup. */
 .lp-prose table {

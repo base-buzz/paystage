@@ -301,6 +301,9 @@ export const PAYSTAGE_MANIFEST = {
     health: "/health",
     status: "/v1/public/status",
     chain: "/v1/public/chain.json",
+    deny_list:
+      "GET /v1/deny-list — free, no key: every deny-list address with its list, source, retrievedAt and lastChangedAt, generatedAt and the stated rate limit; the /lists page shows the same rows",
+
     guard_verdict: "POST /v1/guard-verdict — turn a preflight verdict into a receipt-shaped response",
     evidence_bundle: "GET /runs/:id — the events.jsonl, proof, receipt and summary.md for one decision",
     payee_categories:
