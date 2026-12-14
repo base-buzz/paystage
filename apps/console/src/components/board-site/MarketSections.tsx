@@ -328,7 +328,7 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
   const showTestnet = typeof testnetSettled === "number" && testnetSettled > 0;
   return (
     <>
-      <p className="board-summary" data-market-scope>
+      <p className="board-summary" data-market-scope id="market-scope">
         This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
         {counts.total.toLocaleString("en-US")} merged host listings in our {market.source.capturedOn} listings snapshot,
         of which <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> came from the{" "}

@@ -13,8 +13,8 @@
   --lp-line: #1e222c;
   --lp-line-soft: #171a22;
   --lp-text: #eceef4;
-  --lp-dim: #9aa0b0;
-  --lp-faint: #7c8496;
+  --lp-dim: #b6bdcb;
+  --lp-faint: #9aa2b4;
   --lp-mint: #6ee7b7;
   --lp-mint-dim: #34d399;
   --lp-amber: #f5b544;
@@ -160,6 +160,145 @@ html {
 .bs-footer-links span {
   margin-left: auto;
   color: var(--lp-faint);
+}
+
+/* Existing board chrome reads a touch brighter on the dark site: the vision review flagged the
+   refresh metadata and small notes as below comfortable contrast (#1156). */
+.board-site .board-asof {
+  color: var(--lp-text);
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.board-site .board-asof-note {
+  color: var(--lp-faint);
+}
+
+.board-site .board-note,
+.board-site .board-section-sub {
+  color: var(--lp-faint);
+}
+
+/* ---------- the one quotable figure (#1156) ---------- */
+
+.board-headline {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 2px 0 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--lp-panel-2), var(--lp-panel));
+}
+
+.board-headline-kicker {
+  margin: 0;
+  color: var(--lp-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.board-headline-number {
+  margin: 4px 0 0;
+  color: var(--lp-text);
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-headline-label {
+  margin: 4px 0 0;
+  color: #c9d0dc;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.board-headline-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 18px;
+  margin: 12px 0 0;
+}
+
+.board-headline-facts > div {
+  min-width: 0;
+}
+
+.board-headline-facts > div:last-child {
+  grid-column: 1 / -1;
+}
+
+.board-headline-facts dt {
+  color: var(--lp-faint);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.board-headline-facts dd {
+  margin: 2px 0 0;
+  color: var(--lp-text);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-headline-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--lp-dim);
+  font-size: 12px;
+}
+
+.board-headline-network {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--lp-text);
+}
+
+.board-headline-caveat {
+  margin: 8px 0 0;
+  color: #d5dae4;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.board-headline-caveat a {
+  color: var(--lp-text);
+  font-weight: 600;
+  border-bottom: 1px solid var(--lp-line);
+}
+
+@media (max-width: 860px) {
+  .board-headline-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .board-headline {
+    padding: 12px 14px 14px;
+  }
+
+  .board-headline-facts {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .board-headline-facts > div:last-child {
+    grid-column: auto;
+  }
+
+  .board-site .board-top {
+    align-items: flex-start;
+  }
 }
 
 /* ---------- shared page shell ---------- */
