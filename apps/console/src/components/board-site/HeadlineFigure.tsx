@@ -109,7 +109,7 @@ export function HeadlineFigure({
           id="board.income"
           coverage={COMMITTED_OBSERVATORY_COVERAGE}
           compact
-          style={{ opacity: 1, color: "var(--lp-text)" }}
+          style={{ opacity: 1 }}
         />
       </p>
       <p className="board-headline-caveat">
