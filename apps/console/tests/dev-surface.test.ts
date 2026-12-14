@@ -170,7 +170,9 @@ function movedPath(path: string): boolean {
 
 /** Every occurrence of a moved dev root in a published map, with a path boundary so `/manifests` does not count. */
 function movedRootIn(text: string): string[] {
-  return MOVED_ROOTS.filter((root) => new RegExp(`(^|[\\s\`("'])${root}([/\\s\`)"'?]|$)`, "m").test(text));
+  return MOVED_ROOTS.filter((root) =>
+    new RegExp(`(^|[\\s\`("'=])(?:https?:\\/\\/[^\\s\`)"']*)?${root}([/\\s\`)"'?]|$)`, "m").test(text),
+  );
 }
 
 describe("the dev-surface path rule", () => {
@@ -431,7 +433,12 @@ describe("the published maps name no moved path", () => {
         if (MOVED_ROOTS.some((root) => route === `${root}/page.tsx` || route.startsWith(`${root}/`))) continue;
         const source = readFileSync(full, "utf8");
         for (const root of MOVED_ROOTS) {
-          if (source.includes(`href="${root}`) || source.includes(`href={\`${root}`)) {
+          if (
+            source.includes(`href="${root}`) ||
+            source.includes(`href={\`${root}`) ||
+            source.includes(`https://paystage.xyz${root}`) ||
+            source.includes(`https://www.paystage.xyz${root}`)
+          ) {
             offenders.push(`${route} -> ${root}`);
           }
         }
