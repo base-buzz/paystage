@@ -153,6 +153,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #714: the fan-out is priced in browser-minutes against a fetched hosting quote, the 12-state tranche is the most
        populous twelve, and the 47-state total stays an extrapolation. Static, no network; `--fetch` is the live half. */
     "check-unclaimed-fanout.mjs",
+    /* #1114: the pilot's portal classification carries the three classes with a per-state reason,
+       the probe date and the user agent, and no js-app per-name cost without the browser prerequisite.
+       Static, no network. */
+    "check-state-portals.mjs",
     /* #723: the municipal Socrata scan is a committed artefact. The guard re-derives every
        count from the hits, requires search_context on every query, and proves a hit from
        another jurisdiction stays foreign. Static, no network; `--scan` is the live half. */
@@ -480,6 +484,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #723: the federation trap — Austin's dataset must classify as foreign to Chicago, and a
      names-only or non-tabular hit must stay unusable. Offline fixtures only. */
   runFast("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], ROOT);
+  /* #1114: the portal-classification guard's negative fixtures — a missing reason/date/agent, a flattened
+     unreachable reason, and a numeric js-app per-name cost all fail. Offline. */
+  runFast("test scripts/state-portals", "node", ["--test", "scripts/state-portals.test.mjs"], ROOT);
   /* #724: the three classes, the manifest's cheque name, and the misuse rule's deliberate
      mismatch — offline; the same test runs in the clean checkout. */
   runFast("test scripts/product-names", "node", ["--test", "scripts/product-names.test.mjs"], ROOT);
@@ -651,6 +658,8 @@ try {
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
   run("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], worktree);
+  // #1114: the portal-classification guard's negative fixtures, in the clean checkout too.
+  run("test scripts/state-portals", "node", ["--test", "scripts/state-portals.test.mjs"], worktree);
   // #669: the ETL contract's refusal and byte-identical rebuild, in the clean checkout too.
   run("test scripts/etl-contract", "node", ["--test", "scripts/etl-contract.test.mjs"], worktree);
   // #724: the three product names and the misuse rule's negative case, in the clean checkout too.
@@ -699,6 +708,10 @@ try {
     /* #714: the fan-out is priced in browser-minutes against a fetched hosting quote, the 12-state tranche is the most
        populous twelve, and the 47-state total stays an extrapolation. Static, no network; `--fetch` is the live half. */
     "check-unclaimed-fanout.mjs",
+    /* #1114: the pilot's portal classification carries the three classes with a per-state reason,
+       the probe date and the user agent, and no js-app per-name cost without the browser prerequisite.
+       Static, no network. */
+    "check-state-portals.mjs",
     "check-client-manifests.mjs",
     /* #955: one canonical install config, generated from packages/mcp/package.json and rendered on README,
        the npm README, llms-install.md and both hosted /llms routes. The generated copy must be current and the

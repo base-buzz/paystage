@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "id": "#1114",
+  "topic": "the unclaimed-property pilot's state-portal classification",
+  "source": "R318 (2026-12-13) corrected the five-state table; R79 (2026-12-12) and R704 (2026-12-05) supply WI and OK; re-probed once on 2026-12-14 with the user agent recorded on every entry.",
+  "probeDate": "2026-12-14",
+  "probeMethod": "one plain GET per portal, redirects followed, no cookies, no browser, no retry, 15 s timeout",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "userAgentNote": "A WAF verdict is a statement about this network, this client and this date, not a property of the portal.",
+  "classes": [
+    "bulk-file",
+    "js-app",
+    "unreachable"
+  ],
+  "classDefinition": {
+    "bulk-file": "the state publishes a data file that can be read without a submit-and-read search, even when the page linking it is a JavaScript app",
+    "js-app": "a 200 response whose body is a JavaScript shell with no server-rendered form and no published file; a browser session is required before any per-name cost exists",
+    "unreachable": "no readable response from this client on the probe date: a WAF rejection page, an HTTP 403 after a redirect, or a DNS failure; each reason is recorded because they are debugged differently"
+  },
+  "accessOrder": [
+    "bulk-file",
+    "js-app",
+    "unreachable"
+  ],
+  "portals": [
+    {
+      "state": "WI",
+      "name": "Wisconsin",
+      "url": "https://www.revenue.wi.gov/Pages/UnclaimedProperty/Home.aspx",
+      "class": "bulk-file",
+      "reason": "publishes the owner-level HeirFinderCD.xlsx workbook; a published file, no submit-and-read",
+      "probeDate": "2026-12-14",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "probe": {
+        "status": 200,
+        "finalUrl": "https://www.revenue.wi.gov/Pages/UnclaimedProperty/Home.aspx",
+        "bytes": 102269,
+        "scripts": 44
+      }
+    },
+    {
+      "state": "OK",
+      "name": "Oklahoma",
+      "url": "https://yourmoney.ok.gov/app/Oklahoma-Unclaimed-Property-Data-Portal",
+      "class": "bulk-file",
+      "reason": "publishes the owner-level RegularFinderFile_20261029.csv (472,620,888 B; 2,000,784 rows; fetched 2026-12-05) via its data portal; the portal page itself is an Angular shell, so the published file is the access path, not a search form",
+      "probeDate": "2026-12-14",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "probe": {
+        "status": 200,
+        "finalUrl": "https://yourmoney.ok.gov/app/Oklahoma-Unclaimed-Property-Data-Portal",
+        "bytes": 2018,
+        "scripts": 6,
+        "spaMount": "angular (runtime/polyfills/main)"
+      },
+      "publishedFile": {
+        "url": "https://yourmoney.ok.gov/upd-property-records/RegularFinderFile_20261029.csv",
+        "publishedDate": "2026-10-29",
+        "bytes": 472620888,
+        "dataRows": 2000784,
+        "fetchedAt": "2026-12-05T07:55Z"
+      }
+    },
+    {
+      "state": "TX",
+      "name": "Texas",
+      "url": "https://www.claimittexas.gov/",
+      "class": "js-app",
+      "reason": "Angular shell (1,593 B, 4 scripts, R318: 0 inputs) with no server-rendered search form; a non-JS client gets no form and no data",
+      "probeDate": "2026-12-14",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "probe": {
+        "status": 200,
+        "finalUrl": "https://www.claimittexas.gov/",
+        "bytes": 1593,
+        "scripts": 4,
+        "spaMount": "angular (runtime/polyfills/main)"
+      },
+      "perNameCost": {
+        "status": "unmeasured",
+        "value": null,
+        "prerequisite": "a browser session on this host (headless Chromium) is a stated prerequisite; no per-name cost is recorded without one"
+      }
+    },
+    {
+      "state": "CA",
+      "name": "California",
+      "url": "https://claimit.ca.gov/",
+      "class": "js-app",
+      "reason": "Angular shell on claimit.ca.gov (1,598 B, 4 scripts, R318: 0 inputs) with no server-rendered form; corrected from blocked to js-app",
+      "probeDate": "2026-12-14",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "probe": {
+        "status": 200,
+        "finalUrl": "https://claimit.ca.gov/",
+        "bytes": 1598,
+        "scripts": 4,
+        "spaMount": "angular (runtime/polyfills/main)"
+      },
+      "perNameCost": {
+        "status": "unmeasured",
+        "value": null,
+        "prerequisite": "a browser session on this host (headless Chromium) is a stated prerequisite; no per-name cost is recorded without one"
+      }
+    },
+    {
+      "state": "FL",
+      "name": "Florida",
+      "url": "https://portal.claimyourcashfl.gov/ClaimSearch",
+      "class": "unreachable",
+      "reason": "WAF rejection page (HTTP 200, 245 B, title Request Rejected) — blocked to this client; a browser may still reach the portal",
+      "probeDate": "2026-12-14",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "probe": {
+        "status": 200,
+        "finalUrl": "https://portal.claimyourcashfl.gov/ClaimSearch",
+        "bytes": 245,
+        "wafMarker": "Request Rejected"
+      }
+    },
+    {
+      "state": "NY",
+      "name": "New York",
+      "url": "https://ouf.osc.state.ny.us/",
+      "class": "unreachable",
+      "reason": "301 redirect to https://www.osc.ny.gov/unclaimed-funds followed by HTTP 403",
+      "probeDate": "2026-12-14",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "probe": {
+        "status": 403,
+        "finalUrl": "https://www.osc.ny.gov/unclaimed-funds",
+        "bytes": 5384
+      }
+    },
+    {
+      "state": "OH",
+      "name": "Ohio",
+      "url": "https://unclaimed.ohio.gov/",
+      "class": "unreachable",
+      "reason": "Could not resolve host (ENOTFOUND) — a DNS failure, not a 403, and debugged differently",
+      "probeDate": "2026-12-14",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "probe": {
+        "status": 0,
+        "error": "ENOTFOUND"
+      }
+    }
+  ]
+}
