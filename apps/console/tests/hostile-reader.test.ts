@@ -79,6 +79,7 @@ interface CheckedCensus {
 interface ObservatoryArtefact {
   at: string;
   providers: number;
+  withTransfer: number;
   history: { at: string; providers: number }[];
 }
 
@@ -127,8 +128,8 @@ function derivePayeeSweep(rows: readonly PayeeSweepRow[]): { distinctPayees: num
 function deriveDistinctPayers(): number {
   const payers = new Set<string>();
   for (const app of PAYER_CONCENTRATION.apps) {
-    if (app.status !== "measured" || app.payers === null) continue;
-    for (const address of Object.keys(app.payers)) payers.add(address.toLowerCase());
+    if (app.status !== "measured" || app.payers6h === null) continue;
+    for (const address of Object.keys(app.payers6h)) payers.add(address.toLowerCase());
   }
   return payers.size;
 }
@@ -237,13 +238,14 @@ const FIXTURE: readonly CountFixture[] = [
     id: "listings.settled-host-listings",
     surface: "market tab label — host listings with a 7d transfer",
     module: "listings.ts",
-    value: 3787,
-    population: "host listings whose settled flag is true in the 7-day observatory window",
-    captureDate: "2026-11-30",
-    exclusions: "1,918 host listings without a settlement are not in this count; host listings are not sellers",
-    artefact: "apps/console/src/lib/listings.generated.json",
-    derivation: "marketCounts().settledFlag",
-    derive: () => marketCounts().settledFlag,
+    value: 3934,
+    population: "hosts in the observatory's own capture whose 7-day transfer count is positive",
+    captureDate: "2026-12-06",
+    exclusions: "1,179 hosts in the same capture had no transfer in the window; host listings are not sellers",
+    artefact: "apps/console/src/lib/market-observatory.generated.json",
+    // #746: the tab label reads the observatory capture, never the listings copy's hand-carried counts.settled.
+    derivation: "marketTabLabel() reads SNAPSHOT.withTransfer",
+    derive: () => observatory.withTransfer,
   },
   {
     id: "population.hostnames",
@@ -509,6 +511,8 @@ const EXCLUDED: Record<string, string> = {
   "board-model.ts": "labels the probed-host population the directory capture already registers under population.ts; the count re-derives from DIRECTORY.verifiedOn bytes rather than introducing a second source",
   "market-repeat-payers.ts": "a cohort split of the payer rows already covered by payee-transfers.wallets and market-payer-concentration (#720); it re-derives repeat vs one-off from the same committed bytes rather than introducing a new published count",
   "unclaimed-hit-rate.ts": "sample counts for a municipal-portal experiment, outside the market-count fixture",
+  "arena-live.ts":
+    "formats the committed arena capture's own totals for the degraded live strip (hosts and the sum of the observatory's reported transfers7d); the bytes are arena-capture.generated.json and the capture date is printed beside them, so no new market count is published",
 };
 
 /** Every module in this registry is either covered by fixture entries or carries a stated exclusion reason. */

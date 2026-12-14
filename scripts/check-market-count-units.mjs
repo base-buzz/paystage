@@ -1,21 +1,28 @@
 #!/usr/bin/env node
 /**
- * Backlog #1117 — the four market counts side by side with their units, and no bare "sellers" count.
+ * Backlog #1117 / #1119 — the four market counts side by side with their units, the 28%
+ * over-grouping beside the identical-figure groups, and no seller count derived from the grouping.
  *
  * The four counts are different populations and must be printed with their own unit and window:
  *
- *   4,723 host listings · ~1,310 identical-figure groups (proxy, lower bound on sharing)
- *   · 2,361 payee addresses · 308 shipping payees
+ *   4,723 host listings · ~1,310 identical-figure groups (price artefact, 28% over-grouped,
+ *   lower bound on sharing) · 2,361 payee addresses · 308 shipping payees
  *
  * This check:
  *   1. reads `apps/console/src/lib/market-counts.record.json`, requires exactly those four units,
  *      and checks the host-listing count against the committed provider record;
- *   2. closes the proxy arithmetic (matched − shared hosts + multi-host groups + unmatched);
- *   3. when the ops volume is mounted, re-derives the ~1,310 proxy groups and the 2,361/308 payee
+ *   2. checks R326's 28% over-grouping is recorded beside the identical-figure groups (115 of 407
+ *      multi-host groups hold more than one payee: 272 + 115 + 20 = 407, 115/407 = 28%), and that
+ *      the record says it is a price artefact and never a seller count;
+ *   3. checks the seller count is the payee join's (2,361 payee records · 308 shipping payees) and
+ *      that payee-figures.ts / MarketCountsPanel.tsx print both the 28% over-grouping and the
+ *      payee-join seller count;
+ *   4. closes the proxy arithmetic (matched − shared hosts + multi-host groups + unmatched);
+ *   5. when the ops volume is mounted, re-derives the ~1,310 proxy groups and the 2,361/308 payee
  *      counts from the raw snapshots (a GitHub checkout reports them unverifiable, never failed);
- *   4. scans the market-count surfaces for a count-shaped "sellers" phrase without one of the four
- *      units, and for a percentile without a population (same sentence);
- *   5. keeps the board's existing "hosts, not sellers" sentences in place.
+ *   6. scans the market-count surfaces for a count-shaped "sellers" phrase without one of the four
+ *      units, a group count carrying a seller label, and a percentile without a population;
+ *   7. keeps the board's existing "hosts, not sellers" sentences in place.
  *
  *   node scripts/check-market-count-units.mjs   # exit 0 clean · 1 violation · 2 unreadable
  */
@@ -50,8 +57,8 @@ export const SURFACES = [
 const REQUIRED_KEPT_SENTENCES = [
   {
     file: "apps/console/src/components/board-site/MarketSections.tsx",
-    phrase: "These are hosts, not sellers",
-    why: "the board's market-coverage sentence must stay (#906)",
+    phrase: "These are host listings, not distinct payees",
+    why: "the board's market-coverage sentence must stay hosts-not-sellers in its current wording (#906/#939)",
   },
   {
     file: "apps/console/src/lib/listings.ts",
@@ -132,6 +139,10 @@ if (record) {
     if (!/proxy/i.test(`${proxy.note ?? ""} ${proxy.derivation ?? ""}`) || !/lower bound/i.test(`${proxy.note ?? ""} ${proxy.derivation ?? ""}`)) {
       fail("the identical-figure group row must say it is a proxy and a lower bound on sharing");
     }
+    if (!/price artefact/i.test(`${proxy.note ?? ""} ${proxy.derivation ?? ""}`)) {
+      fail("the identical-figure group row must label the grouping a price artefact");
+    }
+    if (proxy.priceArtefact !== true) fail("identical-figure-groups must be marked priceArtefact: true");
     if (proxy.proxy !== true) fail("identical-figure-groups must be marked proxy: true");
     const a = proxy.arithmetic ?? {};
     const closed = Number(a.matched) - Number(a.sharedHosts) + Number(a.multiHostGroups) + Number(a.unmatched);
@@ -139,6 +150,56 @@ if (record) {
       fail("identical-figure-groups arithmetic fields are missing");
     } else if (closed !== proxy.value) {
       fail(`identical-figure-groups arithmetic gives ${closed}, record says ${proxy.value}`);
+    }
+
+    const over = proxy.overGrouping;
+    if (!over) {
+      fail("identical-figure-groups has no overGrouping block — R326's 28% over-grouping must sit beside the group count");
+    } else {
+      const fields = [
+        "overGroupedPct",
+        "overGroupedGroups",
+        "singlePayeeGroups",
+        "noPayeeGroups",
+        "multiHostGroups",
+        "hostsInMultiHostGroups",
+        "hostsInSinglePayeeGroups",
+        "singlePayeeHostPct",
+      ];
+      for (const field of fields) {
+        if (!Number.isFinite(over[field])) fail(`identical-figure-groups overGrouping.${field} is not a number`);
+      }
+      if (over.overGroupedPct !== 28) fail(`overGrouping.overGroupedPct is ${String(over.overGroupedPct)}, expected 28`);
+      if (over.singlePayeeGroups + over.overGroupedGroups + over.noPayeeGroups !== over.multiHostGroups) {
+        fail(
+          `overGrouping groups do not close: ${over.singlePayeeGroups} + ${over.overGroupedGroups} + ${over.noPayeeGroups} !== ${over.multiHostGroups}`,
+        );
+      }
+      const derivedPct = Math.round((over.overGroupedGroups / over.multiHostGroups) * 100);
+      if (derivedPct !== over.overGroupedPct) {
+        fail(`overGrouping over-grouped groups ${over.overGroupedGroups}/${over.multiHostGroups} derive to ${derivedPct}%, record says ${over.overGroupedPct}%`);
+      }
+      if (!/R326|407|payee/i.test(over.method ?? "") || !/115|28/i.test(over.method ?? "")) {
+        fail("overGrouping.method must name the R326 join and the 115/407 over-grouped groups");
+      }
+    }
+  }
+
+  const sellerCount = record.sellerCount;
+  if (!sellerCount) {
+    fail("record has no sellerCount block — the seller count must be the payee join's");
+  } else {
+    if (payees && sellerCount.payeeRecords !== payees.value) {
+      fail(`sellerCount.payeeRecords is ${String(sellerCount.payeeRecords)}, payee-addresses says ${payees.value}`);
+    }
+    if (shipping && sellerCount.shippingPayees !== shipping.value) {
+      fail(`sellerCount.shippingPayees is ${String(sellerCount.shippingPayees)}, shipping-payees says ${shipping.value}`);
+    }
+    if (sellerCount.payeeRecords !== 2361 || sellerCount.shippingPayees !== 308) {
+      fail(`sellerCount is ${String(sellerCount.payeeRecords)}/${String(sellerCount.shippingPayees)}, expected 2,361 payee records / 308 shipping payees`);
+    }
+    if (!/payee join/i.test(sellerCount.basis ?? "") || !/never/i.test(sellerCount.basis ?? "")) {
+      fail("sellerCount.basis must say it is the payee join and never derived from the identical-figure grouping");
     }
   }
 
@@ -222,7 +283,9 @@ for (const violation of violations.slice(0, 20)) {
   const message =
     violation.rule === "seller-count-without-unit"
       ? `"${violation.phrase}" has no market unit (host listings · identical-figure groups · payee addresses · shipping payees)`
-      : `percentile "${violation.phrase}" has no stated population`;
+      : violation.rule === "group-count-with-seller-label"
+        ? `"${violation.phrase}" puts a seller label on the identical-figure group count (a price artefact, never a seller count)`
+        : `percentile "${violation.phrase}" has no stated population`;
   fail(`${violation.file}:${violation.line}: ${message} — ${violation.sentence.slice(0, 160)}`);
 }
 if (violations.length > 20) fail(`... and ${violations.length - 20} more copy violation(s)`);
@@ -237,6 +300,22 @@ const panel = readText(panelPath, "MarketCountsPanel");
 if (panel) {
   if (!/from\s+["']@\/lib\/payee-figures["']/.test(panel)) fail("MarketCountsPanel does not read the market counts from payee-figures");
   if (!/marketCountLine\(/.test(panel) || !/MARKET_COUNTS/.test(panel)) fail("MarketCountsPanel does not render MARKET_COUNTS / marketCountLine()");
+  if (!/overGrouping|IDENTICAL_FIGURE_OVER_GROUPING/.test(panel) || !/over-grouped/i.test(panel)) {
+    fail("MarketCountsPanel does not print R326's 28% over-grouping beside the identical-figure group count");
+  }
+  if (!/sellerCountLine\(/.test(panel)) fail("MarketCountsPanel does not print the payee join's seller count beside the grouping");
+}
+
+const payeeFiguresPath = join(ROOT, "apps/console/src/lib/payee-figures.ts");
+const payeeFigures = readText(payeeFiguresPath, "payee-figures.ts");
+if (payeeFigures) {
+  if (!/overGroupedPct/.test(payeeFigures) || !/over-grouped/i.test(payeeFigures)) {
+    fail("payee-figures.ts does not print the 28% over-grouping beside the identical-figure group count");
+  }
+  if (!/price artefact/i.test(payeeFigures)) fail("payee-figures.ts does not label the identical-figure grouping a price artefact");
+  if (!/sellerCountLine/.test(payeeFigures) || !/payee join/i.test(payeeFigures)) {
+    fail("payee-figures.ts does not state that the seller count is the payee join's");
+  }
 }
 for (const relative of ["apps/console/src/app/price-index/page.tsx", "apps/console/src/app/board-site/method/page.tsx"]) {
   const text = readText(join(ROOT, relative), relative);
