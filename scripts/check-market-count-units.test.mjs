@@ -1,9 +1,10 @@
 /**
- * Fixtures for the market-count-unit guard (#1117).
+ * Fixtures for the market-count-unit guard (#1117 / #1119).
  *
- * The row's exact proof: "1,310 sellers" fails while "1,310 identical-figure groups" passes;
- * a percentile without a population fails while one over a stated population passes; the board's
- * "hosts, not sellers" sentences stay allowed.
+ * The rows' exact proof: "1,310 sellers" fails while "1,310 identical-figure groups" passes;
+ * a group count with a seller label fails even beside another unit; a percentile without a
+ * population fails while one over a stated population passes; the board's "hosts, not sellers"
+ * sentences stay allowed.
  *
  *   node --test scripts/check-market-count-units.test.mjs
  */
@@ -11,6 +12,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   MARKET_COUNT_UNITS,
+  findGroupCountSellerLabels,
   findUnitlessSellerCounts,
   findUnpopulatedPercentiles,
   scanText,
@@ -40,13 +42,44 @@ test('"1,310 sellers" fails and "1,310 identical-figure groups" passes', () => {
   assert.deepEqual(findUnitlessSellerCounts("308 shipping payees"), []);
 });
 
-test("a unit in the same sentence rescues a sellers count, but one in the next sentence does not", () => {
+test("a unit in the same sentence rescues a non-group sellers count, but one in the next sentence does not", () => {
   assert.deepEqual(
-    findUnitlessSellerCounts("1,310 sellers across 4,723 host listings, after the proxy join."),
+    findUnitlessSellerCounts("2,361 sellers across 4,723 host listings, after the payee join."),
     [],
   );
-  const next = findUnitlessSellerCounts("1,310 sellers. Separately, 4,723 host listings were priced.");
+  const next = findUnitlessSellerCounts("2,361 sellers. Separately, 4,723 host listings were priced.");
   assert.equal(next.length, 1);
+});
+
+test("a group count with a seller label fails even when another unit sits in the same sentence (#1119)", () => {
+  for (const bad of [
+    "1,310 sellers",
+    "~1,310 sellers",
+    "1,310 sellers across 4,723 host listings, after the proxy join.",
+    "~1,310 identical-figure groups (sellers).",
+    "The ~1,310 identical-figure groups are our seller count.",
+    "The group count is 1,310 sellers.",
+    "~1,310 identical-figure groups · 2,361 payee addresses, the sellers we count.",
+  ]) {
+    const problems = findGroupCountSellerLabels(bad);
+    assert.ok(problems.length > 0, `expected a failure for: ${bad}`);
+    assert.equal(problems[0].rule, "group-count-with-seller-label");
+  }
+
+  for (const good of [
+    "~1,310 identical-figure groups (price artefact, 28% over-grouped, lower bound on sharing).",
+    "The identical-figure grouping is a price artefact and derives no seller count.",
+    "The seller count is the payee join's: 2,361 payee records (2,361 payee addresses) · 308 shipping payees.",
+    "The ~1,310 identical-figure groups are not sellers and are never a seller count.",
+    "These are hosts, not sellers.",
+    "The seller count is the payee join's, not the identical-figure grouping.",
+  ]) {
+    assert.deepEqual(findGroupCountSellerLabels(good), [], good);
+  }
+
+  // `scanText` reports it together with the unit rule for a bare `~1,310 sellers`.
+  const rules = scanText("~1,310 sellers").map((problem) => problem.rule);
+  assert.ok(rules.includes("group-count-with-seller-label"));
 });
 
 test("generic seller prose and the board's hosts-not-sellers sentences are not counts", () => {
@@ -82,12 +115,11 @@ test("a percentile without a population fails; one over its population passes", 
   }
 });
 
-test("scanText reports both rules over one surface", () => {
+test("scanText reports all rules over one surface", () => {
   const problems = scanText("1,310 sellers. p90 is $0.03. 1,310 identical-figure groups.");
-  assert.equal(problems.length, 2);
   assert.deepEqual(
-    problems.map((problem) => problem.rule).sort(),
-    ["percentile-without-population", "seller-count-without-unit"],
+    [...new Set(problems.map((problem) => problem.rule))].sort(),
+    ["group-count-with-seller-label", "percentile-without-population", "seller-count-without-unit"],
   );
 });
 

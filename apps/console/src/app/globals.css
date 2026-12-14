@@ -911,6 +911,15 @@ html[data-admin] select:focus-visible {
   color: #d2d7e1;
 }
 
+.market-counts-seller {
+  margin: 0.4rem 0 0;
+  max-width: 88ch;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #e6e9f0;
+}
+
 .market-counts-grid {
   display: grid;
   grid-template-columns: 1fr;
