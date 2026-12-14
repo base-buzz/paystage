@@ -924,6 +924,14 @@ html[data-admin] select:focus-visible {
   white-space: nowrap;
 }
 
+.market-counts-line,
+.market-counts-summary,
+.market-counts-seller,
+.market-counts-item dt,
+.market-counts-item dd {
+  text-wrap: pretty;
+}
+
 .market-counts-grid {
   display: grid;
   grid-template-columns: 1fr;

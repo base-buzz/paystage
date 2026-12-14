@@ -77,7 +77,7 @@ export function MarketCountsPanel({ className = "" }: { className?: string }) {
             <dd className="market-counts-meta" data-market-count-meta>
               {count.overGrouping
                 ? `price artefact · ${count.overGrouping.overGroupedPct}% over-grouped (${count.overGrouping.overGroupedGroups} of ${count.overGrouping.multiHostGroups} multi-host groups) · proxy, lower bound on sharing`
-                : count.derivation}
+                : keepDates(count.derivation)}
             </dd>
             <dd className="market-counts-note">{keepDates(count.note)}</dd>
           </div>
