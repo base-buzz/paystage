@@ -281,6 +281,32 @@ describe("checkSessions", () => {
     assert.ok(result.problems.some((problem) => /2 model call\(s\) and no usage event/.test(problem)));
   });
 
+  test("a call with no provider usage block says --write cannot help", () => {
+    const work = tempDir();
+    const dir = join(work, "session-no-block");
+    mkdirSync(dir, { recursive: true });
+    const events = [
+      { type: "session", id: "session-no-block", version: 4 },
+      { type: "step/start", seq: 1, time: 1000, data: { turn: 1, step: 1 } },
+      {
+        type: "assistant/message",
+        seq: 2,
+        time: 2000,
+        data: {
+          turn: 1,
+          step: 1,
+          message: { role: "assistant", content: [], source: { kind: "model", provider: "p", model: "m" } },
+        },
+      },
+    ];
+    writeFileSync(join(dir, "session.v4.jsonl"), events.map((event) => JSON.stringify(event)).join("\n") + "\n");
+
+    const result = checkSessions(work);
+    assert.equal(result.problems.length, 1);
+    assert.match(result.problems[0], /carries a provider usage block/);
+    assert.doesNotMatch(result.problems[0], /--write/);
+  });
+
   test("inline fixtures pass without a companion file", () => {
     const result = checkSessions(INLINE);
     assert.deepEqual(result.problems, []);

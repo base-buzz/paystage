@@ -88,7 +88,9 @@ requires an event for each:
 
 A usage block on the assistant message **does not satisfy the check by itself**. That block
 is the source the event is derived from; the row asks for an event a reader can total
-without knowing the message shape. The failure names the write command.
+without knowing the message shape. A materializable failure names the write command; a call whose
+assistant message carries no usage block says so instead, because `--write` cannot invent the
+provider's numbers.
 
 Exit codes: `0` every call covered · `1` an uncovered call, an invalid record, or a usage
 event with no call · `2` the store/fixture tree is missing or unreadable.

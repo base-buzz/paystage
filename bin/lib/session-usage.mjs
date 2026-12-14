@@ -526,7 +526,11 @@ export function checkSessions(root) {
 
     if (session.calls.length > 0 && eventUsage.size === 0) {
       problems.push(
-        `${session.session}: ${session.calls.length} model call(s) and no usage event — run \`node bin/session-usage.mjs --write\` to materialize ${USAGE_LOG_NAME} in ${dirname(path)}`,
+        `${session.session}: ${session.calls.length} model call(s) and no usage event — ${
+          session.derived.length > 0
+            ? `run \`node bin/session-usage.mjs --write\` to materialize ${USAGE_LOG_NAME} in ${dirname(path)}`
+            : "none of the calls carries a provider usage block, so an event cannot be materialized; the harness must record usage first"
+        }`,
       );
       // One finding for the session, not one per call: a 31-call session with no usage
       // would otherwise bury the next finding under 31 lines of the same cause.
@@ -536,11 +540,13 @@ export function checkSessions(root) {
     const seen = new Set();
     for (const call of session.calls) {
       const record = eventUsage.get(call.seq);
+      const derived = derivedBySeq.get(call.seq);
       if (!record) {
-        const hasInlineUsage = session.usage.some((candidate) => candidate.seq === call.seq);
         problems.push(
-          `${session.session}: call seq ${call.seq} (turn ${call.turn ?? "?"} step ${call.step ?? "?"}) has no usage event${
-            hasInlineUsage ? " — the assistant message carries usage but it was not materialized" : ""
+          `${session.session}: call seq ${call.seq} (turn ${call.turn ?? "?"} step ${call.step ?? "?"}) has no usage event — ${
+            derived
+              ? `run \`node bin/session-usage.mjs --write\` to materialize ${USAGE_LOG_NAME} in ${dirname(path)}`
+              : "the assistant message carries no provider usage block, so the event cannot be verified or materialized"
           }`,
         );
         continue;
@@ -559,7 +565,7 @@ export function checkSessions(root) {
       // The companion is derived state. Presence alone is not enough: a stale or hand-edited
       // record must not pass merely because it names a seq that exists. Recompute the
       // provider's numbers from the assistant message and compare them field by field.
-      const expected = derivedBySeq.get(call.seq);
+      const expected = derived;
       if (!expected) {
         problems.push(
           `${session.session} seq ${call.seq}: usage event exists but the assistant message carries no usage block, so the event cannot be verified`,
