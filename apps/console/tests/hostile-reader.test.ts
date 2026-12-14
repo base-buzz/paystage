@@ -43,6 +43,7 @@ import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
+import { PAYEE_MAP_COVERAGE } from "@/lib/payee-coverage";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -417,6 +418,30 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-payer-concentration.generated.json",
     derivation: "union of payer keys across measured apps",
     derive: deriveDistinctPayers,
+  },
+  {
+    id: "payee-page.addressable-challenges",
+    surface: "payee page — addressable challenge denominator",
+    module: "payee-page.ts",
+    value: 4172,
+    population: "402-answering host listings whose challenge names a payee after the 2026-12-13 redirect re-probe",
+    captureDate: "2026-12-06",
+    exclusions: "the 27 still 402 without a payee and 51 no longer serving a 402 are excluded; the 50 recovered are added from the re-probe record",
+    artefact: "docs/state/host-sweep-2026-12-06.json",
+    derivation: "PAYEE_MAP_COVERAGE.withPayee + PAYEE_MAP_COVERAGE.recoverable",
+    derive: () => PAYEE_MAP_COVERAGE.withPayee + PAYEE_MAP_COVERAGE.recoverable,
+  },
+  {
+    id: "payee-page.raw-payee-records",
+    surface: "payee page — raw payee records in the host sweep",
+    module: "payee-page.ts",
+    value: 2361,
+    population: "distinct raw payTo strings on the host listings with a payee in the 2026-12-06 sweep",
+    captureDate: "2026-12-06",
+    exclusions: "8 case-only duplicates and the zero address are excluded from the 2,350 case-normalised non-zero payees; the raw count keeps them because the row cites it",
+    artefact: "docs/state/host-sweep-2026-12-06.json",
+    derivation: "PAYEE_MAP_COVERAGE.payeeRecordsRaw",
+    derive: () => PAYEE_MAP_COVERAGE.payeeRecordsRaw,
   },
 ];
 

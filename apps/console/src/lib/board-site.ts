@@ -24,6 +24,9 @@ export interface BoardSite {
   issueTemplate: string;
   sellerPattern: string;
   sellerFile: string;
+  /** The payee page pattern (#1164), kept beside the seller card so the guard can require both. */
+  payeePattern?: string;
+  payeeFile?: string;
   pages: BoardSitePage[];
 }
 
@@ -35,6 +38,13 @@ export const BOARD_CTA = BOARD_PAGES.find((page) => page.cta) ?? BOARD_PAGES.fin
 /** The canonical path of a seller card. Lower-case because the payee comparison is lower-case everywhere. */
 export function sellerPath(address: string): string {
   return `/seller/${address.toLowerCase()}`;
+}
+
+/** The canonical path of a payee page. EVM addresses are lower-case; other address spellings are preserved. */
+export function payeePath(address: string): string {
+  const clean = address.trim();
+  const canonical = /^0x[0-9a-fA-F]{40}$/.test(clean) ? clean.toLowerCase() : clean;
+  return `/p/${encodeURIComponent(canonical)}`;
 }
 
 /** An absolute URL on the board's own host, never a visitor's host — canonical links must not follow a proxy. */

@@ -39,6 +39,11 @@ const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/secur
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
 
+/** The canonical check accepts the metadata form used by dynamic pages. */
+function sourceUsesCanonical(source) {
+  return source.includes("canonical: boardUrl(");
+}
+
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
   for (const name of readdirSync(dir)) {
@@ -91,6 +96,7 @@ export function evaluate(site) {
     if (!declared.has(path)) fail(`required page ${path} is not in board-site.json`);
   }
   if (!inventory.sellerPattern || !inventory.sellerFile) fail("sellerPattern/sellerFile is missing from the inventory");
+  if (!inventory.payeePattern || !inventory.payeeFile) fail("payeePattern/payeeFile is missing from the inventory");
 
   // 1. Every page and machine file exists, and every page is advertised with metadata and a canonical URL.
   for (const entry of inventory.pages) {
@@ -108,6 +114,17 @@ export function evaluate(site) {
   if (inventory.sellerPattern && inventory.sellerFile) {
     const full = join(APP, inventory.sellerFile);
     if (!existsSync(full)) fail(`seller page ${inventory.sellerPattern} has no route file at ${inventory.sellerFile}`);
+  }
+
+  // #1164: the payee page is a second dynamic card, addressed by payee rather than by host.
+  if (inventory.payeePattern && inventory.payeeFile) {
+    const full = join(APP, inventory.payeeFile);
+    if (!existsSync(full)) fail(`payee page ${inventory.payeePattern} has no route file at ${inventory.payeeFile}`);
+    else {
+      const payeeSource = readFileSync(full, "utf8");
+      if (!sourceUsesCanonical(payeeSource)) fail(`payee page ${inventory.payeePattern} does not set a canonical boardUrl()`);
+      if (!/readPayeeProfile/.test(payeeSource)) fail("the payee page does not read the committed payee profile");
+    }
   }
 
   // #606: every seller's page advertises a share card, and the card route really serves a PNG.
@@ -165,6 +182,12 @@ export function evaluate(site) {
         const rest = target.slice("/seller/".length);
         if (rest === "[address]" || /^0x[0-9a-fA-F]{40}$/.test(rest)) continue;
         fail(`${rel}: seller link does not resolve -> ${target}`);
+        continue;
+      }
+      if (target.startsWith("/p/")) {
+        const rest = target.slice("/p/".length);
+        if (rest === "[address]" || /^[1-9A-HJ-NP-Za-km-z0-9]{32,44}$/.test(rest) || /^0x[0-9a-fA-F]{40}$/.test(rest)) continue;
+        fail(`${rel}: payee link does not resolve -> ${target}`);
         continue;
       }
       if (!knownPages.has(target)) fail(`${rel}: dead internal link -> ${target}`);
@@ -226,6 +249,9 @@ export function evaluate(site) {
   }
   if (!site.config.includes("boardRewrite(\"/seller/:address\"")) {
     fail("next.config.ts has no 402board.com rewrite for seller cards");
+  }
+  if (!site.config.includes("boardRewrite(\"/p/:address\"")) {
+    fail("next.config.ts has no 402board.com rewrite for payee pages");
   }
   for (const machine of MACHINE) {
     if (!site.config.includes(`boardRewrite("${machine}"`)) {

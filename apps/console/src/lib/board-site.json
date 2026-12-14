@@ -78,5 +78,7 @@
       "navLabel": null,
       "cta": true
     }
-  ]
+  ],
+  "payeePattern": "/p/[address]",
+  "payeeFile": "p/[address]/page.tsx"
 }
