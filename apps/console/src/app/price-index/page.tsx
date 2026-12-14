@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
+import pricing from "@/lib/pricing.generated.json";
 import {
   HOST_LISTINGS_LABEL,
   PAYEE_GROUPS_LABEL,
@@ -28,6 +29,7 @@ import {
   UNVERIFIED_ELSEWHERE_BASIS,
 } from "@/lib/hit-rate-provenance";
 import { productClass } from "@/lib/product-names";
+import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import { coverageSentence as pricedCoverageSentence, pricedHosts, visitStateSentence } from "@/lib/priced-hosts";
 import {
@@ -74,7 +76,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "The x402 price index — what a call costs, and how that is moving",
   description:
-    "Median and p90 call price by category, and the market's daily series: providers, attributed settlements and concentration. Every figure states its window and its population.",
+    "Median and p90 call price by category over priced host listings, and the market's daily series: providers, attributed settlements and concentration. Every figure states its window and its population.",
   alternates: { canonical: "https://paystage.xyz/index" },
 };
 
@@ -105,7 +107,7 @@ export default function PriceIndexPage() {
   const earliest = captures[0] ?? null;
   const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
   const pricesSentence = priceDateSentence();
-  const incomeProvenance = (observatory as { income?: { provenance?: string | null } }).income?.provenance ?? null;
+  const incomeProvenance = (observatory as { income7dUsd?: { provenance?: string | null } }).income7dUsd?.provenance ?? null;
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -121,6 +123,8 @@ export default function PriceIndexPage() {
         </Link>{" "}
         — the undiscounted price each seller publishes in its own 402, parsed from real challenges and dated per row.
       </p>
+
+      <MarketCountsPanel className="mt-10" />
 
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">The series</h2>
@@ -142,11 +146,11 @@ export default function PriceIndexPage() {
                 </th>
                 <th className="py-2 pr-4 font-normal">with a settlement</th>
                 <th className="py-2 pr-4 font-normal">attributed income</th>
-                <th className="py-2 pr-4 font-normal" title="median cheapest advertised call across the priced sellers, dated by the capture it was read in">
-                  median call (priced hosts)
+                <th className="py-2 pr-4 font-normal" title="median cheapest advertised call across the priced host listings, dated by the capture it was read in">
+                  median call (priced host listings)
                 </th>
-                <th className="py-2 pr-4 font-normal" title="p90 cheapest advertised call across the priced sellers, dated by the capture it was read in">
-                  p90 call (priced hosts)
+                <th className="py-2 pr-4 font-normal" title="p90 cheapest advertised call across the priced host listings, dated by the capture it was read in">
+                  p90 call (priced host listings)
                 </th>
                 <th className="py-2 font-normal">naive total</th>
               </tr>
@@ -193,7 +197,7 @@ export default function PriceIndexPage() {
           <strong>{seriesPriceDateSentence()}</strong>
         </p>
         <p className="mt-3 text-xs leading-relaxed text-ink/50">
-          <strong>The median and p90 columns</strong> are the percentiles of the **cheapest advertised call per seller**, over the priced sellers in each capture —
+          <strong>The median and p90 columns</strong> are the percentiles of the **cheapest advertised call per host listing**, over the priced host listings in each capture —
           **never an average**, because one operator holds 15% of all transfers and would pull it far above the median of the same hosts — so the median is the figure shown
           and no average is published here. A capture that predates the field reads{" "}
           <em>not captured</em> rather than showing a number it did not measure.
@@ -223,15 +227,15 @@ export default function PriceIndexPage() {
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           A price with no resource is a number a reader cannot check. The observatory publishes each provider&apos;s{" "}
           <em>endpoint count</em> and its <em>cheapest call</em>, but not the path — so the price cannot be re-derived or
-          clicked through to the thing it prices. This record adds it: <strong>{number(PROVIDER_RESOURCES.population.withPricedPath)}</strong>{" "}
-          observatory providers whose own per-provider detail carried a priced endpoint, each with the exact resource URL,
+          clicked through to the thing it prices. This record adds it: <strong>{number(PROVIDER_RESOURCES.population.withPricedPath)} host listings</strong>{" "}
+          whose own per-provider detail carried a priced endpoint, each with the exact resource URL,
           method and quoted amount. Each quoted price was read from that provider&apos;s own detail on{" "}
           {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"} — the price&apos;s field date — while the provider
           list it was joined to was captured on {PROVIDER_RESOURCES.source.capturedOn ?? "an unrecorded date"}. The
           capture date is not the price&apos;s date.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          Across those {number(PROVIDER_RESOURCES.distribution.pricedSellers)} priced hosts the <strong>median cheapest call is{" "}
+          Across those {number(PROVIDER_RESOURCES.distribution.pricedSellers)} host listings the <strong>median cheapest call is{" "}
           {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p50Usd)}</strong>, p90 is <strong>{usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p90Usd)}</strong>,
           quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}, and{" "}
           <strong>{underCentPercent()}</strong> are under a cent ({number(PROVIDER_RESOURCES.distribution.underCent)} of{" "}
@@ -366,6 +370,61 @@ export default function PriceIndexPage() {
           priced endpoint per host listing from the provider record captured {PRICE_TIERS.source.providerCaptureDate} and read{" "}
           {PRICE_TIERS.source.priceDetailReadOn}; activity is from the {PRICE_TIERS.source.snapshotDate} capture. The two dates are shown
           separately rather than calling price and activity one snapshot.
+        </p>
+      </section>
+
+      {/*
+        #958: the cheapest calls and the cap they run against. Every figure here comes from
+        `pricing.generated.json`, emitted from `apps/hosted/src/routes/openapi.ts` and the committed
+        demo `.pkpass` — nothing below is typed into this file, and `tests/price-cap.test.ts` fails when
+        the committed copy drifts from either source.
+      */}
+      <section className="mt-12" data-price-cap-section>
+        <h2 className="text-xl font-bold tracking-tight text-ink">The cheapest calls, and the cap of the pass that pays them</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-pricing-population>
+          <strong>{pricing.pricedEndpointCount}</strong> paid endpoints declare a per-call price in the committed route table.{" "}
+          {pricing.pricedEndpointCount < pricing.cheapestTarget ? (
+            <>
+              There are fewer than {pricing.cheapestTarget}, so this section lists <strong>{pricing.cheapest.length}</strong> row
+              {pricing.cheapest.length === 1 ? "" : "s"} rather than inventing one to fill the gap.
+            </>
+          ) : (
+            <>
+              The <strong>{pricing.cheapest.length}</strong> cheapest are below, each with the amount its own operation declares in{" "}
+              <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">x-payment-info</code>; every other paid endpoint costs more.
+            </>
+          )}
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm" data-cheapest-prices>
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              Sorted by the price each operation declares in the committed OpenAPI document; ties are ordered by path. The
+              price is per call, in USDC, exactly as the source writes it.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">method</th>
+                <th className="py-2 pr-4 font-normal">endpoint</th>
+                <th className="py-2 font-normal">price per call</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              {pricing.cheapest.map((endpoint) => (
+                <tr key={endpoint.path} className="border-t border-ink/10" data-cheapest-endpoint={endpoint.path}>
+                  <td className="py-2 pr-4 uppercase">{endpoint.method}</td>
+                  <td className="py-2 pr-4 break-all">
+                    {endpoint.path}
+                    <span className="block text-xs text-ink/40">{endpoint.summary}</span>
+                  </td>
+                  <td className="py-2 tabular-nums font-semibold">{endpoint.priceText}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 rounded border border-ink/10 bg-ink/[0.02] p-4 text-sm leading-relaxed text-ink/80" data-pass-cap>
+          <strong>Pass cap.</strong> The demo pass authorises <strong>{pricing.passCap.perPaymentText}</strong> per payment and{" "}
+          <strong>{pricing.passCap.windowAmountText}</strong> per {pricing.passCap.windowLabel}. {pricing.passCap.provenanceLine}
         </p>
       </section>
 
@@ -646,12 +705,12 @@ export default function PriceIndexPage() {
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">What this page cannot say yet, and why</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          The percentile columns above are the **market's**, over every priced host. The split **by category** is the part still missing: the upstream feed carries no
+          The percentile columns above are the **market's**, over every priced host listing. The split **by category** is the part still missing: the upstream feed carries no
           category, and ours is derived in the repository from resource paths that feed does not publish, so the split waits on a host→category map rather than being
           guessed here — and a number invented to fill the column is the exact defect this project keeps fixing.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          The fix is to capture percentiles in the daily row — one field per category — and the series becomes a real index the day after. Until then this page shows
+          The fix is to capture per-category percentiles over priced host listings in the daily row — one field per category — and the series becomes a real index the day after. Until then this page shows
           what is measured rather than a chart labelled with what is not.
         </p>
       </section>
