@@ -77,6 +77,8 @@ jobs:
           node --test scripts/check-board-site.test.mjs
           node scripts/check-wallet-noun.mjs
           node --test scripts/check-wallet-noun.test.mjs
+          node scripts/check-market-count-units.mjs
+          node --test scripts/check-market-count-units.test.mjs
 
       - name: Test
         run: npm test

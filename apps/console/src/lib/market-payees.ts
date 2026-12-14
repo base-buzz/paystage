@@ -255,9 +255,9 @@ export function incomeRankingSentence(record: PayeeMarketRecord = PAYEE_MARKET):
     .join(", ");
   const hostLevel =
     repeated > 0
-      ? `In a host-level income list the same ${formatCount(top.length)} sellers occupy the first ${formatCount(hostSlots)} slots — ` +
-        `${formatCount(repeated)} of those slots repeat a seller already named.`
-      : `In a host-level income list the same ${formatCount(top.length)} sellers occupy the first ${formatCount(hostSlots)} slots, with no repeat among them.`;
+      ? `In a host-level income list the same ${formatCount(top.length)} payee addresses occupy the first ${formatCount(hostSlots)} slots — ` +
+        `${formatCount(repeated)} of those slots repeat a payee already named.`
+      : `In a host-level income list the same ${formatCount(top.length)} payee addresses occupy the first ${formatCount(hostSlots)} slots, with no repeat among them.`;
   const moves =
     moved.length > 0
       ? `That is why ${formatCount(moved.length)} of the ten rank higher here than their own best host did: ${movedList}.`
