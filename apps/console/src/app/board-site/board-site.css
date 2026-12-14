@@ -329,6 +329,101 @@ html {
   overflow-wrap: anywhere;
 }
 
+/* ---------- directory unit table (#1087) ---------- */
+
+.bs-unit-table {
+  min-width: 680px;
+  table-layout: fixed;
+}
+
+.bs-unit-table th:nth-child(1) {
+  width: 15%;
+}
+
+.bs-unit-table th:nth-child(2) {
+  width: 24%;
+}
+
+.bs-unit-table th:nth-child(3) {
+  width: 25%;
+}
+
+.bs-unit-table th:nth-child(4) {
+  width: 36%;
+}
+
+.bs-unit-table td {
+  overflow-wrap: anywhere;
+}
+
+.bs-unit-table a {
+  color: var(--lp-mint);
+  text-decoration: none;
+}
+
+.bs-unit-figure,
+.bs-unit-date {
+  display: block;
+  margin-top: 4px;
+  color: var(--lp-dim);
+  font-size: 12px;
+}
+
+.bs-unit-date {
+  color: var(--lp-faint);
+}
+
+@media (max-width: 720px) {
+  .bs-unit-table {
+    min-width: 0;
+  }
+
+  .bs-unit-table thead {
+    display: none;
+  }
+
+  .bs-unit-table,
+  .bs-unit-table tbody,
+  .bs-unit-table tr,
+  .bs-unit-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .bs-unit-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+  }
+
+  .bs-unit-table td {
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .bs-unit-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--lp-faint);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .bs-unit-table td:first-child::before {
+    display: none;
+  }
+
+  .bs-unit-table td:first-child {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .bs-unit-source {
+    display: block;
+  }
+}
+
 /* ---------- seller list ---------- */
 
 .bs-sellers {
