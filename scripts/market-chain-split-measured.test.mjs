@@ -43,13 +43,13 @@ function block(sellers) {
 
 test("a transfer count and value are summed from the raw atomic values, not typed", () => {
   const scan = summarizeChainScan(["1000000", "2500000"]);
-  assert.equal(scan.transfers, 2);
+  assert.equal(scan.transfers24h, 2);
   assert.equal(scan.valueAtomic, "3500000");
   assert.equal(scan.valueUsd, 3.5);
 
   const cell = chainCell({ chain: BASE, chainName: "Base", address: "0xabc", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", valuesAtomic: ["1000000", "2500000"] });
   assert.equal(cell.status, "measured");
-  assert.equal(cell.transfers, 2);
+  assert.equal(cell.transfers24h, 2);
   assert.equal(cell.valueUsd, 3.5);
   assert.deepEqual(cell.valuesAtomic, ["1000000", "2500000"]);
 });
@@ -57,7 +57,7 @@ test("a transfer count and value are summed from the raw atomic values, not type
 test("a chain that was not measured stays null with its reason — a zero is a different claim", () => {
   const refused = chainCell({ chain: ARB, chainName: "Arbitrum One", address: null, asset: null, reason: "not measured — RPC refused Arbitrum One" });
   assert.equal(refused.status, "not measured");
-  assert.equal(refused.transfers, null);
+  assert.equal(refused.transfers24h, null);
   assert.equal(refused.valueAtomic, null);
   assert.equal(refused.valueUsd, null);
   assert.equal(refused.valuesAtomic, null);
@@ -86,7 +86,7 @@ test("measuredProblems rejects a typed value that does not re-derive from values
   assert.ok(measuredProblems(typed).some((problem) => /valueUsd does not re-derive/.test(problem)));
 
   const zeroedNull = structuredClone(good);
-  zeroedNull.sellers[0].perChain[1].transfers = 0;
+  zeroedNull.sellers[0].perChain[1].transfers24h = 0;
   assert.ok(measuredProblems(zeroedNull).some((problem) => /not measured but carries a number/.test(problem)));
 
   const reasonless = structuredClone(good);

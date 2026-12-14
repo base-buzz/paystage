@@ -8,7 +8,7 @@
     {
       "path": "/",
       "file": "page.tsx",
-      "title": "402board — x402 sellers ranked by attributed settlements on Base",
+      "title": "402board \u2014 x402 sellers ranked by attributed settlements on Base",
       "description": "x402 sellers ranked by USDC settlements we can attribute on Base mainnet in the last 24 hours, with every row one click from its settlement on Basescan. Settlements, not HTTP calls.",
       "priority": "1.0",
       "changeFrequency": "hourly",
@@ -21,7 +21,8 @@
       "description": "Every seller in the 402board probe: its routes, price band, settlements and attribution status. A seller with no attributed settlement says no settlement attributed.",
       "priority": "0.9",
       "changeFrequency": "hourly",
-      "navLabel": "Sellers"
+      "navLabel": "Sellers",
+      "indexable": false
     },
     {
       "path": "/method",

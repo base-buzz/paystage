@@ -43,7 +43,7 @@ export function deriveX402Sellers({ prices, payPairs, observatory }) {
   if (!payPairs || !Array.isArray(payPairs.sellers)) {
     throw new Error(`${PAY_PAIRS_FILE}: no sellers[] array`);
   }
-  const ceiling = observatory?.income?.validity?.ceiling;
+  const ceiling = observatory?.income7dUsd?.validity?.ceiling;
   const capUsd = ceiling?.valueUsd;
   if (!isFiniteNumber(capUsd)) {
     throw new Error(`${CAP_FILE}: income.validity.ceiling.valueUsd is missing — refusing to publish a seller list with no cap`);

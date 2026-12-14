@@ -49,7 +49,7 @@ describe("/admin/packages", () => {
   it("renders one row per published package", async () => {
     const html = await renderPage();
     const rows = html.match(/data-package-row="[^"]+"/g) ?? [];
-    expect(rows).toHaveLength(13);
+    expect(rows).toHaveLength(20);
     expect(html).toContain('data-package-row="@paystage/mcp"');
     expect(html).toContain('data-package-row="@paystage/channel"');
   });
@@ -66,7 +66,7 @@ describe("/admin/packages", () => {
   it("renders the same rows as cards, so a narrow viewport does not hide a column", async () => {
     const html = await renderPage();
     const cards = html.match(/data-package-card="[^"]+"/g) ?? [];
-    expect(cards).toHaveLength(13);
+    expect(cards).toHaveLength(20);
     expect(html).toContain('data-package-card="@paystage/preflight"');
     const preflight = /<article[^>]*data-package-card="@paystage\/preflight">[\s\S]*?<\/article>/.exec(html);
     expect(preflight).not.toBeNull();

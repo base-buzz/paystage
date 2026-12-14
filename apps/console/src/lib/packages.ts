@@ -41,6 +41,13 @@ export const PUBLISHED_PACKAGES = [
   "@paystage/mcp",
   "@paystage/ai-sdk",
   "@paystage/channel",
+  "@paystage/n8n",
+  "@paystage/eliza-plugin",
+  "@paystage/mandate",
+  "@paystage/pass",
+  "@paystage/payment-policy",
+  "@paystage/session-key",
+  "@paystage/agentkit-provider",
 ] as const;
 
 /** The labels that mean this project caused the call. Any one of them keeps a row out of the external count. */
@@ -49,7 +56,8 @@ export const OWN_CALL_LABELS: ReadonlySet<ProvenanceLabel> = new Set(["dev-loadg
 /**
  * The measured npm floor, and where it came from.
  *
- * `traffic-strategy.md` (2026-12-13, audited) measured a ~1,190/week floor shared by 11 of 13 packages,
+ * `traffic-strategy.md` (2026-12-13, audited) measured a ~1,190/week floor shared by 11 of the 13 packages
+ * then published,
  * with 76% of downloads attributable to our own CI. The page subtracts it and prints the date, so a stale
  * floor is visible rather than silently baked into a number. A package below the floor shows 0 above it,
  * not a negative number.
