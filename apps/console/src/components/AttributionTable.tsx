@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { asAmount, UNREADABLE } from "@/lib/numeric";
+
 /**
  * Per-seller attribution, computed **in the browser from the same CSV the index publishes** (#653).
  *
@@ -9,15 +11,47 @@ import { useEffect, useState } from "react";
  * carries would add load to answer a question whose evidence is a file. Here the file *is* the input — if the two ever disagree, the CSV wins, because it is the thing
  * a reader can keep.
  */
-interface Row {
+export interface AttributionRow {
   tx_hash: string;
   settled_at: string;
-  amount_usdc: string;
+  amount_usdc: string | null;
   pay_to: string;
 }
 
+export interface SellerAttribution {
+  count: number;
+  usdc: number;
+  /** True when any row for this payee carried a value the decoder refused. The whole total is then unreadable. */
+  unreadable: boolean;
+  last: string;
+}
+
+/**
+ * Sum one payee's rows through `asAmount`. A row the decoder refuses marks the payee unreadable rather
+ * than contributing a zero: a partial sum published as a total is the defect `asAmount` exists to stop.
+ */
+export function aggregateAttribution(rows: AttributionRow[]): Map<string, SellerAttribution> {
+  const bySeller = new Map<string, SellerAttribution>();
+  for (const row of rows) {
+    const key = row.pay_to.toLowerCase();
+    const entry = bySeller.get(key) ?? { count: 0, usdc: 0, unreadable: false, last: row.settled_at };
+    entry.count += 1;
+    const amount = asAmount(row.amount_usdc);
+    if (amount === null) entry.unreadable = true;
+    else entry.usdc += amount;
+    if (row.settled_at > entry.last) entry.last = row.settled_at;
+    bySeller.set(key, entry);
+  }
+  return bySeller;
+}
+
+/** The USDC cell: six decimals from the exact decoded rows, or `unreadable` when one row was refused. */
+export function attributionUsdc(entry: SellerAttribution): string {
+  return entry.unreadable ? UNREADABLE : entry.usdc.toFixed(6);
+}
+
 export function AttributionTable() {
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [rows, setRows] = useState<AttributionRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,7 +62,7 @@ export function AttributionTable() {
         const [header, ...lines] = text.trim().split("\n");
         const columns = header.split(",");
         const index = (name: string) => columns.indexOf(name);
-        const parsed = lines.map((line) => {
+        const parsed: AttributionRow[] = lines.map((line) => {
           /** The CSV is written by us and has no embedded commas in these columns; a full parser would be the wrong complexity for a 4-field subset. */
           const cells = line.split(",");
           return {
@@ -52,16 +86,7 @@ export function AttributionTable() {
   }
   if (!rows) return <p className="mt-4 text-sm text-ink/50">Reading the transfer list…</p>;
 
-  const bySeller = new Map<string, { count: number; usdc: number; last: string }>();
-  for (const row of rows) {
-    const key = row.pay_to.toLowerCase();
-    const entry = bySeller.get(key) ?? { count: 0, usdc: 0, last: row.settled_at };
-    entry.count += 1;
-    entry.usdc += Number(row.amount_usdc) || 0;
-    if (row.settled_at > entry.last) entry.last = row.settled_at;
-    bySeller.set(key, entry);
-  }
-  const sellers = [...bySeller.entries()].sort((a, b) => b[1].count - a[1].count);
+  const sellers = [...aggregateAttribution(rows).entries()].sort((a, b) => b[1].count - a[1].count);
 
   if (sellers.length === 0) {
     return <p className="mt-4 text-sm text-ink/70">No attributed transfers in the window — an empty list, not a missing one.</p>;
@@ -90,7 +115,7 @@ export function AttributionTable() {
                 </a>
               </td>
               <td className="py-2 pr-4 tabular-nums">{entry.count}</td>
-              <td className="py-2 pr-4 tabular-nums">{entry.usdc.toFixed(6)}</td>
+              <td className="py-2 pr-4 tabular-nums">{attributionUsdc(entry)}</td>
               <td className="py-2 tabular-nums opacity-70">{entry.last.replace("T", " ").slice(0, 16)} UTC</td>
             </tr>
           ))}

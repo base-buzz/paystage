@@ -9,6 +9,7 @@ import {
   topPayees,
 } from "@/lib/market-series";
 import type { MarketSupplyRow } from "@/lib/market-demand";
+import { asCount, UNREADABLE } from "@/lib/numeric";
 
 /**
  * Supply's top-10 payees table and concentration line (#322).
@@ -81,7 +82,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
 
   const top = topPayees(row);
   const payeeDelta = buildPayeeDelta(rows, row);
-  const accepts = Number(row.accepts);
+  const accepts = asCount(row.accepts);
   const runDate = String(row.run_date);
 
   return (
@@ -157,7 +158,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
       </div>
 
       <p style={{ marginTop: 8, fontSize: 11.5, opacity: 0.55, lineHeight: 1.5 }}>
-        Read {runDate}; {Number.isFinite(accepts) ? accepts.toLocaleString("en-US") : "?"} accepts in the catalogue
+        Read {runDate}; {accepts === null ? UNREADABLE : accepts.toLocaleString("en-US")} accepts in the catalogue
         that day. A payee is an address the catalogue lists, not an identified seller. A listing is a seller&apos;s
         claim; we have not paid these endpoints.
       </p>

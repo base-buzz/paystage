@@ -259,9 +259,10 @@ function Panel({ children, tone = "neutral" }: { children: React.ReactNode; tone
  * say which half is missing rather than drawing a zero.
  */
 type SupplyRow = MarketSupplyRow & {
-  resources?: number | string | null;
-  accepts?: number | string | null;
-  hosts?: number | string | null;
+  /* Numeric columns stay `unknown` until `lib/numeric.ts` decodes them. */
+  resources?: unknown;
+  accepts?: unknown;
+  hosts?: unknown;
   /*
    * `median_price_usdc` / `p90_price_usdc` are deliberately absent: the database row still carries them for the collector's
    * own use, but the page must not read a stored copy of a derived figure (#498). The supply headline takes its median and

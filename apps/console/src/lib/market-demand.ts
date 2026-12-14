@@ -22,38 +22,41 @@
 /** Rendered beside the coverage number on every state. The item mandates this sentence. */
 export const DEMAND_METHOD = "direct USDC transfers; batched or channel settlement is not visible";
 
+import { asAmount, asCount } from "./numeric";
+
 /** A daily row older than this is stale and says so with its age. */
 export const STALE_AFTER_HOURS = 36;
 
 const HOUR_MS = 3_600_000;
 
 /**
- * Row shapes as they come back from PostgREST. Numeric columns are typed as `number | string | null` because
- * PostgreSQL numerics can serialise as either, and an unknown shape must render as unavailable rather than NaN.
+ * Row shapes as they come back from PostgREST. Numeric columns are typed `unknown` on purpose: a PostgreSQL
+ * `numeric` may serialise as either a string or a number, and only `lib/numeric.ts` is allowed to decide which.
+ * An undecodable value renders as unavailable, never as NaN and never as zero.
  */
 export interface MarketDemandRow {
   run_date?: string | null;
-  window_blocks?: number | string | null;
-  chain_usdc_transfers?: number | string | null;
-  payee_transfers?: number | string | null;
-  distinct_payees_paid?: number | string | null;
-  distinct_payers?: number | string | null;
-  repeat_payers?: number | string | null;
-  size_p50_usdc?: number | string | null;
-  size_p90_usdc?: number | string | null;
-  payees_listed?: number | string | null;
-  sampled_payees?: number | string | null;
+  window_blocks?: unknown;
+  chain_usdc_transfers?: unknown;
+  payee_transfers?: unknown;
+  distinct_payees_paid?: unknown;
+  distinct_payers?: unknown;
+  repeat_payers?: unknown;
+  size_p50_usdc?: unknown;
+  size_p90_usdc?: unknown;
+  payees_listed?: unknown;
+  sampled_payees?: unknown;
   method?: string | null;
   control_topic_filter?: boolean | null;
   control_address?: string | null;
-  likely_test_payers?: number | string | null;
+  likely_test_payers?: unknown;
   created_at?: string | null;
   [key: string]: unknown;
 }
 
 export interface MarketSupplyRow {
   run_date?: string | null;
-  payees?: number | string | null;
+  payees?: unknown;
   /** Sorted payee strings written by the collector; absent/[] on rows that predate the column. */
   payee_set?: unknown;
   [key: string]: unknown;
@@ -102,17 +105,8 @@ export interface DemandSources {
   supply: ReadResult<MarketSupplyRow>;
 }
 
-function numeric(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() !== "") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-}
-
 function required(value: unknown): number | null {
-  return numeric(value);
+  return asCount(value);
 }
 
 /**
@@ -220,13 +214,13 @@ export function buildDemandView(sources: DemandSources, now: number): DemandView
     runDate,
     windowBlocks,
     payeeTransfers,
-    payeeTransfersValueUsdc: numeric(row.payee_transfers_value_usdc),
+    payeeTransfersValueUsdc: asAmount(row.payee_transfers_value_usdc),
     chainUsdcTransfers,
     distinctPayeesPaid,
     distinctPayers,
     repeatPayers,
-    sizeP50Usdc: numeric(row.size_p50_usdc),
-    sizeP90Usdc: numeric(row.size_p90_usdc),
+    sizeP50Usdc: asAmount(row.size_p50_usdc),
+    sizeP90Usdc: asAmount(row.size_p90_usdc),
     sampledPayees,
     payeesListed,
     coverage,
@@ -234,7 +228,7 @@ export function buildDemandView(sources: DemandSources, now: number): DemandView
     control: controlOf(row),
     storedMethod:
       typeof row.method === "string" && row.method.trim() !== "" ? row.method.trim() : null,
-    likelyTestPayers: numeric(row.likely_test_payers),
+    likelyTestPayers: asCount(row.likely_test_payers),
   };
 
   return { kind: "ready", snapshot, stale: stalenessOf(row, runDate, now) };
