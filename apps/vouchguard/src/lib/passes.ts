@@ -32,6 +32,13 @@ export interface PassRow {
   id: string;
   owner_id: string;
   owner_email_hash: string | null;
+  /**
+   * The wallet that holds this pass (#1256), and null for every pass issued before SIWE. **The conflict this line came from is worth recording:** the
+   * lane branched 135 commits back, when the column was `owner_email` in the clear, and main has since renamed it `owner_email_hash` because nothing here
+   * writes an email unhashed. Taking the lane's side would have un-hashed a privacy fix while adding a wallet column — two changes, one of them a
+   * regression, hidden behind a textual conflict.
+   */
+  holder_address?: string | null;
   max_per_call_usdc: string | number;
   max_per_day_usdc: string | number;
   expires_at: string;
@@ -83,6 +90,8 @@ export const PASS_STORE_ERRORS: Record<string, string> = {
   "invalid-payees": "Add at least one allowed payee.",
   "email-hash-unavailable": "This deployment has no email-hash salt, so a pass cannot be recorded without storing an address in the clear. Set VOUCHGUARD_EMAIL_SALT (or SURVEY_IP_SALT) first.",
   "sign-in-required": "Sign in to issue a pass.",
+  "wallet-session-cannot-issue": "This is a wallet session. Passes are issued from the email account; sign in with the email link to issue one.",
+  "invalid-holder-address": "The holder wallet must be a 0x-prefixed 40-hex-character address, or left empty.",
   "write-refused": "The pass store refused the write. Nothing was recorded.",
   "not-found": "No pass with that id belongs to this session.",
 };
@@ -196,6 +205,9 @@ export interface StoreCallOptions {
  * caller-supplied argument — and the result is filtered to that same id even when the store returns more.
  */
 export async function listPasses(session: Session, options: StoreCallOptions = {}): Promise<ListResult> {
+  // A wallet session has no Supabase JWT and no `owner_id`; its rows are the ones whose `holder_address` is the signed
+  // address, read through the one RPC that scopes to that address (#1256).
+  if (session?.walletAddress) return listPassesForHolder(session.walletAddress, options);
   if (!session?.userId || !session?.accessToken) return storeFailure("not-authorised");
   const env = options.env ?? (await runtimeEnv());
   const config = readAuthConfig(env);
@@ -220,6 +232,49 @@ export async function listPasses(session: Session, options: StoreCallOptions = {
     if (!Array.isArray(rows)) return storeFailure("invalid-response");
     const mine = (rows as PassRow[]).filter(
       (row) => row && typeof row === "object" && row.owner_id === session.userId && typeof row.id === "string",
+    );
+    const now = options.now ?? new Date();
+    return { ok: true, passes: mine.map((row) => toOwnedPass(row, now)) };
+  } catch {
+    return storeFailure("store-unreachable");
+  }
+}
+
+/**
+ * The passes a wallet holds (#1256), for a wallet session.
+ *
+ * `vouchguard_passes_for_holder` is a `security definer` function that returns only rows whose `holder_address` equals
+ * its argument; the client filters again by that address, the same two-layer rule `listPasses` applies to `owner_id`.
+ */
+export async function listPassesForHolder(addressInput: string, options: StoreCallOptions = {}): Promise<ListResult> {
+  const address = String(addressInput ?? "").trim().toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(address)) return storeFailure("not-authorised");
+  const env = options.env ?? (await runtimeEnv());
+  const config = readAuthConfig(env);
+  if (!config) return storeFailure("auth-not-configured");
+  const fetchImpl = options.fetchImpl ?? fetch;
+  try {
+    const response = await fetchImpl(`${config.url}/rest/v1/rpc/vouchguard_passes_for_holder`, {
+      method: "POST",
+      headers: {
+        apikey: config.key,
+        Authorization: `Bearer ${config.key}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ addr: address }),
+      cache: "no-store",
+    });
+    if (!response.ok) return storeFailure(statusFor(response));
+    const rows = (await response.json()) as unknown;
+    if (!Array.isArray(rows)) return storeFailure("invalid-response");
+    const mine = (rows as PassRow[]).filter(
+      (row) =>
+        row &&
+        typeof row === "object" &&
+        typeof row.id === "string" &&
+        typeof row.holder_address === "string" &&
+        row.holder_address.toLowerCase() === address,
     );
     const now = options.now ?? new Date();
     return { ok: true, passes: mine.map((row) => toOwnedPass(row, now)) };
@@ -270,6 +325,17 @@ export interface IssuePassInput {
   maxPerDayUsdc: unknown;
   expiresAt: unknown;
   payees: unknown;
+  /** Optional: the wallet that will hold the pass and may later sign in with it (#1256). */
+  holderAddress?: unknown;
+}
+
+/** A holder address is optional, but when present it is claimed exactly: lower-case, 0x + 40 hex. `false` is invalid. */
+export function normaliseHolderAddress(value: unknown): string | null | false {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") return false;
+  const address = value.trim().toLowerCase();
+  if (address === "") return null;
+  return /^0x[0-9a-f]{40}$/.test(address) ? address : false;
 }
 
 /**
@@ -279,6 +345,7 @@ export interface IssuePassInput {
  * email is hashed before it leaves this function; a deployment without a salt fails by name instead of storing it.
  */
 export async function issuePass(session: Session, input: IssuePassInput, options: StoreCallOptions = {}): Promise<IssueResult> {
+  if (session?.walletAddress) return storeFailure("wallet-session-cannot-issue");
   if (!session?.userId || !session?.accessToken) return storeFailure("sign-in-required");
   const env = options.env ?? (await runtimeEnv());
   const config = readAuthConfig(env);
@@ -292,6 +359,8 @@ export async function issuePass(session: Session, input: IssuePassInput, options
   if (!expiresAt) return storeFailure("invalid-expiry");
   const payees = normalisePayees(input?.payees);
   if (!payees) return storeFailure("invalid-payees");
+  const holderAddress = normaliseHolderAddress(input?.holderAddress);
+  if (holderAddress === false) return storeFailure("invalid-holder-address");
 
   const ownerEmail: string | null = session.emailHash;
   if (!ownerEmail) return storeFailure("email-hash-unavailable");
@@ -306,6 +375,9 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     payees,
     created_at: now.toISOString(),
     revoked_at: null,
+    // Omitted, not nulled, when the deployment has not applied the #1256 migration: a pass issued with no holder address
+    // keeps working against the pre-migration table, which is what "the magic-link path is unchanged" means in practice.
+    ...(holderAddress ? { holder_address: holderAddress } : {}),
   };
 
   const fetchImpl = options.fetchImpl ?? fetch;
