@@ -2,6 +2,22 @@ import Link from "next/link";
 import { scanKindLabel, type ScanResult } from "@/lib/scan";
 
 /**
+ * Break a method/path subtitle between its segments, never inside one. A plain `<wbr>` after each `/` is not
+ * enough: the browser still prefers the hyphen in `q-verdict`, because it is a later break opportunity that
+ * fits. Each `segment/` is therefore an inline block that moves whole; `overflow-wrap:anywhere` on the parent
+ * still lets a segment longer than the card wrap rather than overflow it.
+ */
+function subtitleParts(value: string) {
+  const parts = value.split("/");
+  return parts.map((part, index) => (
+    <span className="scan-path-part" key={`${index}-${part}`}>
+      {index < parts.length - 1 ? `${part}/` : part}
+      {index < parts.length - 1 ? <wbr /> : null}
+    </span>
+  ));
+}
+
+/**
  * One scan result, with the kind label as a real DOM attribute.
  *
  * `data-kind-label` is the promise in machine-readable form: a host listing renders `host · listing`, a
@@ -35,7 +51,7 @@ export function ScanResultCard({ result }: { result: ScanResult }) {
           </a>
         ) : null}
       </div>
-      {result.subtitle ? <p className="scan-result-sub">{result.subtitle}</p> : null}
+      {result.subtitle ? <p className="scan-result-sub">{subtitleParts(result.subtitle)}</p> : null}
       <dl className="scan-facts">
         {result.facts.map((fact) => (
           <div key={fact.label}>

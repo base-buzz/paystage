@@ -1,4 +1,4 @@
-import { BASESCAN_TX, formatUtc } from "@/lib/board-model";
+import { BASESCAN_ADDRESS, BASESCAN_TX, formatUtc } from "@/lib/board-model";
 import type { PayeeHeld } from "@/lib/scan";
 import { money, shortPayee } from "@/lib/scan";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
@@ -165,7 +165,19 @@ export function PayeeLivePanel({ lookup }: { lookup: PayeeLiveLookup }) {
                 {(lookup.transfers ?? []).map((transfer) => (
                   <tr key={`${transfer.tx}:${transfer.block}`}>
                     <td>{count.format(transfer.block)}</td>
-                    <td className="scan-mono">{transfer.payer}</td>
+                    <td className="scan-mono">
+                      {/* A 42-character address in a 75px column wraps to five lines and makes every row a
+                          paragraph. The short label is the cell; the full string stays in `title` and the link
+                          goes to the address page, so a reader never loses the identifier. */}
+                      <a
+                        href={BASESCAN_ADDRESS(transfer.payer)}
+                        title={transfer.payer}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {shortPayee(transfer.payer)}
+                      </a>
+                    </td>
                     <td className="scan-amount">{money6(transfer.amountUsd)}</td>
                     <td>
                       <a className="scan-mono" href={BASESCAN_TX(transfer.tx)} target="_blank" rel="noopener noreferrer">

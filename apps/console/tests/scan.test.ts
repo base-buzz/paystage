@@ -66,6 +66,16 @@ describe("#1074 a search returns four labelled kinds", () => {
     expect(hit!.facts.some((fact) => fact.label === "payer wallets")).toBe(true);
   });
 
+  it("offers a break at path separators, so a narrow card does not split a path segment at its hyphen", () => {
+    const provider = searchScan("ax1").find((result) => result.subtitle?.includes("q-verdict/resource"));
+    expect(provider, "the ax1 provider row must carry the q-verdict path").toBeTruthy();
+    const html = renderToStaticMarkup(createElement(ScanResultCard, { result: provider! }));
+    // Each path segment is an atomic inline block, with `/` as the break point; the hyphen is not one.
+    expect(html).toContain('class="scan-path-part"');
+    expect(html).toContain("<wbr");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("q-verdict/resource");
+  });
+
   it("finds rows at or near a price, without ranking them by income", () => {
     const results = searchScan("$0.002");
     expect(results.length).toBeGreaterThan(0);
@@ -134,6 +144,29 @@ describe("#1074 the payee page separates held from live", () => {
     expect(held.transferRank).toBeNull();
     expect(held.payerSum).toBeNull();
     expect(held.listedHosts).toBe(0);
+  });
+
+  it("renders the live payer as a short link with the full address kept in title", () => {
+    const payer = `0x${"6".repeat(40)}`;
+    const tx = `0x${"ab".repeat(32)}`;
+    const live: PayeeLiveLookup = {
+      status: "live",
+      reason: null,
+      readAt: "2026-12-13T00:00:00.000Z",
+      cached: false,
+      rateLimited: false,
+      window: { fromBlock: 100, toBlock: 2_099, blocks: 2_000, approxSeconds: 400 },
+      endpoint: "https://mainnet.base.org",
+      transfers: [{ tx, block: 1_234, payer, amountUsd: 2 }],
+      totalInWindow: 1,
+      truncated: false,
+    };
+    const html = renderToStaticMarkup(createElement(PayeeLivePanel, { lookup: live }));
+    expect(html).toContain(`title="${payer}"`);
+    expect(html).toContain(`href="https://basescan.org/address/${payer}"`);
+    expect(html).toContain("0x66666666…666666");
+    // The cell is the short label; a 42-character address is not printed as five wrapped lines again.
+    expect(html).not.toContain(`>${payer}</a>`);
   });
 
   it("renders a failed live lookup as failed and an empty window as empty", () => {

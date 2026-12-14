@@ -1007,6 +1007,13 @@ a.scan-result-title:hover {
   text-wrap: pretty;
 }
 
+/* A path segment moves whole to the next line instead of splitting at its own hyphen; a segment wider than
+   the card still wraps inside itself because of the parent's `overflow-wrap: anywhere`. */
+.scan-path-part {
+  display: inline-block;
+  max-width: 100%;
+}
+
 .scan-facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
