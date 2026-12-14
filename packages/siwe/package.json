@@ -42,5 +42,13 @@
   },
   "dependencies": {
     "viem": "^2.57.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/base-buzz/paystage.git",
+    "directory": "packages/siwe"
+  },
+  "bugs": {
+    "url": "https://github.com/base-buzz/paystage/issues"
   }
 }
