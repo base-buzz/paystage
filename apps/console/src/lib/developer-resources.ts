@@ -503,6 +503,30 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     curl: `curl -s ${API}/v1/capabilities`,
   }),
   api({
+    id: "llms-txt",
+    method: "GET",
+    path: "/llms.txt",
+    title: "Agent map (llms.txt)",
+    description:
+      "The prose map an agent reads first: every surface, how to pay, and where the records live.",
+    price: "Free",
+    freeAllowance: "Free and unauthenticated",
+    category: "data",
+    curl: `curl -s ${API}/llms.txt`,
+  }),
+  api({
+    id: "sanctions-screen",
+    method: "POST",
+    path: "/v1/screen",
+    title: "Screen a name against the sanctions lists",
+    description:
+      "Screen a name against the committed OFAC SDN, EU Consolidated and UK Sanctions index; a hit names the list, version, source URL and SHA-256, and a clean answer names the versions that were checked.",
+    price: "Free",
+    freeAllowance: "Free and unauthenticated",
+    category: "evaluate",
+    curl: `curl -s -X POST ${API}/v1/screen \\\n  -H 'content-type: application/json' \\\n  -d '{"name":"Vladimir Putin"}'`,
+  }),
+  api({
     id: "openapi",
     method: "GET",
     path: "/openapi.json",

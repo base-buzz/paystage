@@ -333,7 +333,7 @@ describe("a stranger signs once and lands on the resources list", () => {
     const html = renderToStaticMarkup(await DeveloperResourcesPage());
     expect(html).toContain("/v1/evaluate_mcp_payment");
     expect(html).toContain("$0.002 USDC per call");
-    expect(html).toContain(">46</strong> resources");
+    expect(html).toContain(`>${DEVELOPER_RESOURCES.length}</strong> resources`);
   });
 });
 
