@@ -3,8 +3,13 @@ import { test } from "node:test";
 
 import { privateKeyToAccount } from "viem/accounts";
 
-import { addressesEqual, parseSiweMessage, validateSiweFields, verifySiweSignature } from "../src/message.ts";
-import { open, seal } from "../src/session.ts";
+/**
+ * **Test the built output, not the source.** This file imported `../src/*.ts` and passed locally under a loader, then failed in CI with
+ * `ERR_UNKNOWN_FILE_EXTENSION: Unknown file extension ".ts"` — the test worked in one environment and not the one that gates the merge. `pretest` builds,
+ * so the import is the same `dist/` every consumer uses, and a broken build fails the test instead of being hidden by it.
+ */
+import { addressesEqual, parseSiweMessage, validateSiweFields, verifySiweSignature } from "../dist/message.js";
+import { open, seal } from "../dist/session.js";
 
 /**
  * The shared verifier's own guard. Both the console and VouchGuard import this code, so a regression here would open or
