@@ -846,6 +846,17 @@ export const OPENAPI_DOCUMENT = {
         responses: { "200": { description: "text/markdown", content: { "text/markdown": { schema: { type: "string" } } } } },
       },
     },
+    "/llms.txt": {
+      get: {
+        operationId: "llmsTxt",
+        summary: "Plain-text map of this host for agents",
+        description:
+          "The prose entry point for an agent reading this host: the read order (402 challenge first, because it is the only " +
+          "universal discovery surface), links to /.well-known/x402, /openapi.json and /sitemap.xml, and the paid resources. " +
+          "Do NOT treat it as a price list for anything other than this host's published routes; the machine contract is /openapi.json.",
+        responses: { "200": { description: "text/plain", content: { "text/plain": { schema: { type: "string" } } } } },
+      },
+    },
     "/v1/capabilities": {
       get: {
         operationId: "capabilities",
