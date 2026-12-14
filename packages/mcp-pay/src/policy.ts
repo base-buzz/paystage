@@ -25,10 +25,10 @@ export interface AmountSpec {
 export interface McpPayPolicy {
   /** Ceiling for one payment. Required: an absent ceiling is not a policy. */
   max_amount: AmountSpec;
-  /** Optional CAIP-2 network the payment must be on. Omitted means any registered network. */
-  network?: string;
-  /** Optional asset contract the payment must use. Omitted means any asset. */
-  asset?: string;
+  /** CAIP-2 network the payment must be on. Required: a cap in another chain's units is not the cap. */
+  network: string;
+  /** Asset contract the payment must settle. Required: the cap's decimals only mean something for a named asset. */
+  asset: string;
   /** `deny` refuses a `payTo` that is not on `allowed_pay_to`; `allow` skips the payee check. Default `deny` (fail closed). */
   unknown_payee: "allow" | "deny";
   /** Known payees. Addresses are compared case-insensitively. An empty list with `deny` refuses every payee. */
@@ -156,21 +156,25 @@ export function parsePolicy(value: unknown): McpPayPolicy {
   }
   const maxAmount = amountSpec(root.max_amount, "max_amount");
 
-  let network: string | undefined;
-  if (root.network !== undefined) {
-    if (typeof root.network !== "string" || !NETWORK.test(root.network)) {
-      throw new PolicyError('policy.network must be a CAIP-2 identifier such as "eip155:8453"');
-    }
-    network = root.network;
+  if (root.network === undefined) {
+    throw new PolicyError(
+      'policy.network is required: a cap is denominated on one network, so name it (e.g. "eip155:8453")',
+    );
   }
+  if (typeof root.network !== "string" || !NETWORK.test(root.network)) {
+    throw new PolicyError('policy.network must be a CAIP-2 identifier such as "eip155:8453"');
+  }
+  const network = root.network;
 
-  let asset: string | undefined;
-  if (root.asset !== undefined) {
-    if (typeof root.asset !== "string" || !ADDRESS.test(root.asset)) {
-      throw new PolicyError("policy.asset must be a 0x-prefixed 20-byte token address");
-    }
-    asset = root.asset.toLowerCase();
+  if (root.asset === undefined) {
+    throw new PolicyError(
+      "policy.asset is required: max_amount.decimals only mean something for a named asset",
+    );
   }
+  if (typeof root.asset !== "string" || !ADDRESS.test(root.asset)) {
+    throw new PolicyError("policy.asset must be a 0x-prefixed 20-byte token address");
+  }
+  const asset = root.asset.toLowerCase();
 
   const unknownPayee = root.unknown_payee ?? "deny";
   if (unknownPayee !== "allow" && unknownPayee !== "deny") {
@@ -198,8 +202,8 @@ export function parsePolicy(value: unknown): McpPayPolicy {
 
   return {
     max_amount: maxAmount,
-    ...(network !== undefined ? { network } : {}),
-    ...(asset !== undefined ? { asset } : {}),
+    network,
+    asset,
     unknown_payee: unknownPayee,
     allowed_pay_to: allowedPayTo,
     velocity: windows,
@@ -255,7 +259,7 @@ export function evaluatePolicy(args: {
     };
   }
 
-  if (policy.network !== undefined && challenge.network !== policy.network) {
+  if (challenge.network !== policy.network) {
     return {
       ...base,
       decision: "deny",
@@ -264,7 +268,7 @@ export function evaluatePolicy(args: {
     };
   }
 
-  if (policy.asset !== undefined && challenge.asset.toLowerCase() !== policy.asset) {
+  if (challenge.asset.toLowerCase() !== policy.asset) {
     return {
       ...base,
       decision: "deny",

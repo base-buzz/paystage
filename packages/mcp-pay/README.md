@@ -45,6 +45,10 @@ USDC, so a multi-chain challenge confirms the Base payee, not whichever offer ha
 policy without `network` prefers Base and then falls back to the first readable offer; the printed
 `offers:` line names every network the challenge carried.
 
+The amount printed by `confirm` is the **quote at that moment, not a price lock**. The proxy re-reads
+the 402 on every payment and enforces `max_amount`, `network` and `asset` again, so a seller that
+raises its quote between confirmation and payment is refused if the new amount is over the cap.
+
 **The first proxy run with the shipped example is a refusal.** `allowed_pay_to` is empty and
 `unknown_payee` is `deny`, so nothing can be paid until a person has seen the payee. The refusal
 prints the exact JSON line to add and the `confirm` command with the real URL and policy path. That
@@ -114,11 +118,16 @@ not a remote server's pricing model.
 | field | meaning |
 |---|---|
 | `max_amount` | **Required.** Per-payment ceiling, in the asset's decimals. An absent ceiling is not a policy. |
-| `network` | Optional CAIP-2 network the payment must be on. Omitted means any network the signer supports. |
-| `asset` | Optional token contract the payment must settle. Omitted means any asset. |
+| `network` | **Required.** CAIP-2 network the payment must be on. |
+| `asset` | **Required.** Token contract the payment must settle; `max_amount.decimals` are this asset's decimals. |
 | `unknown_payee` | `allow` or `deny`; defaults to `deny` (fail closed). |
 | `allowed_pay_to` | Payees known to the policy. Compared case-insensitively. Empty with `deny` refuses every payee. |
 | `velocity.windows` | The `@paystage/velocity` rolling windows: `window_seconds`, optional `max_count`, `max_amount`, `per_payee_max_amount`. |
+
+`network` and `asset` are required, not optional. A `max_amount` of `0.10` with `decimals: 6` is a
+cap in one asset's units; applying those decimals to whatever asset a seller quotes is how a 0.10 cap
+becomes a 100,000-token payment. Naming the asset is what makes the number mean something, and naming
+the network is what makes the asset address unambiguous.
 
 This is the proxy's own policy shape, deliberately narrower than the hosted `@paystage/policy` schema:
 the first-run policy must be able to say "no payee is allowed yet", while the hosted schema requires

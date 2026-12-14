@@ -251,6 +251,10 @@ export async function readChallenge(
 
     if (response.status !== 402) {
       failures.push(`${method} ${response.status}`);
+      // A POST that is not 404/405 is the MCP handshake's own answer (a free initialize, an auth
+      // wall, a server error). A GET challenge would be a different exchange, so do not present it
+      // as the terms the proxy will meet. GET is a fallback only for a plain x402 resource.
+      if (method === "POST" && response.status !== 404 && response.status !== 405) break;
       continue;
     }
 

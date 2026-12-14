@@ -42,6 +42,8 @@ const ECHO_SCHEMA = {
 function policy(overrides: Partial<Record<string, unknown>> = {}): McpPayPolicy {
   return parsePolicy({
     max_amount: { value: "0.01", decimals: 6 },
+    network: NETWORK,
+    asset: USDC,
     unknown_payee: "deny",
     allowed_pay_to: [PAY_TO],
     velocity: { windows: [{ window_seconds: 3600, max_count: 5 }] },
@@ -462,12 +464,16 @@ describe("policy loading and the key", () => {
     expect(() =>
       parsePolicy({
         max_amount: { value: "0.01", decimals: 6 },
+        network: NETWORK,
+        asset: USDC,
         unknown_payee: "maybe",
       }),
     ).toThrow(/invalid_policy: policy\.unknown_payee/);
     expect(() =>
       parsePolicy({
         max_amount: { value: "0.01", decimals: 6 },
+        network: NETWORK,
+        asset: USDC,
         velocity: { windows: [{ window_seconds: 0 }] },
       }),
     ).toThrow(/invalid_policy: velocity\.windows\[0\]\.window_seconds/);
@@ -481,6 +487,8 @@ describe("policy loading and the key", () => {
       policyPath,
       JSON.stringify({
         max_amount: { value: "0.01", decimals: 6 },
+        network: NETWORK,
+        asset: USDC,
         unknown_payee: "deny",
         allowed_pay_to: [PAY_TO],
       }),
@@ -507,7 +515,14 @@ describe("policy loading and the key", () => {
   it("refuses a missing key by name, not by printing anything key-shaped", async () => {
     const dir = await mkdtemp(join(tmpdir(), "mcp-pay-"));
     const policyPath = join(dir, "policy.json");
-    await writeFile(policyPath, JSON.stringify({ max_amount: { value: "0.01", decimals: 6 } }));
+    await writeFile(
+      policyPath,
+      JSON.stringify({
+        max_amount: { value: "0.01", decimals: 6 },
+        network: NETWORK,
+        asset: USDC,
+      }),
+    );
     let err = "";
     const code = await runCli({
       argv: ["http://127.0.0.1:9/mcp", "--policy", policyPath],

@@ -103,6 +103,8 @@ interface FixtureOptions {
   asset?: string;
   /** A second offer, to prove selection when a challenge is multi-chain. */
   extraAccept?: { network: string; payTo: string };
+  /** Answer a GET with a valid 402 as well, to prove it is not used after a non-405 POST. */
+  getChallenge?: boolean;
 }
 
 interface Fixture {
@@ -133,6 +135,11 @@ async function startFixture(options: FixtureOptions = {}): Promise<Fixture> {
     // The inspect path POSTs the unpaid initialize. A plain GET is not the MCP handshake; answering
     // 405 proves the read came through the POST path rather than a lucky GET.
     if (request.method !== "POST") {
+      if (options.getChallenge === true && request.method === "GET") {
+        response.writeHead(402, { "content-type": "application/json" });
+        response.end(JSON.stringify(paymentRequired(options)));
+        return;
+      }
       response.writeHead(405, { "content-type": "text/plain" });
       response.end("POST only");
       return;
@@ -225,6 +232,25 @@ describe("shipped default policy", () => {
         max_amount: { value: "10.00", decimals: 6 },
       },
     ]);
+  });
+
+  it("refuses a cap that does not name its network and asset", () => {
+    // The decimals in max_amount are only meaningful for a named asset on a named network.
+    expect(() =>
+      parsePolicy({
+        max_amount: { value: "0.10", decimals: 6 },
+        allowed_pay_to: [PAY_TO],
+        unknown_payee: "deny",
+      }),
+    ).toThrow(/policy\.network is required/);
+    expect(() =>
+      parsePolicy({
+        max_amount: { value: "0.10", decimals: 6 },
+        network: NETWORK,
+        allowed_pay_to: [PAY_TO],
+        unknown_payee: "deny",
+      }),
+    ).toThrow(/policy\.asset is required/);
   });
 
   it("ships policy.example.json in the npm file list", async () => {
@@ -387,6 +413,20 @@ describe("inspect: read the unpaid 402 without writing", () => {
     expect(formatInspection(result)).toContain(`selected ${NETWORK} of ${NETWORK}, ${SOLANA}`);
   });
 
+  it("does not substitute a GET 402 for a POST that is not 404/405", async () => {
+    const fixture = await startFixture({ status: 500, getChallenge: true });
+    const io = capture();
+    const code = await runCli({
+      argv: ["inspect", fixture.url],
+      env: {},
+      stdout: io.stdout,
+      stderr: io.stderr,
+    });
+    expect(code).toBe(1);
+    expect(io.err).toContain("POST 500");
+    expect(io.err).not.toContain("GET 402");
+  });
+
   it("refuses a response that is not a 402 rather than inventing terms", async () => {
     const fixture = await startFixture({ status: 500 });
     const io = capture();
@@ -491,6 +531,8 @@ describe("confirm: print the payee first, then write it", () => {
     const fixture = await startFixture();
     const { path } = await tempPolicy({
       max_amount: { value: "0.10", decimals: 6 },
+      network: NETWORK,
+      asset: USDC,
       allowed_pay_to: [],
       unknown_payee: "deny",
       velocity: { windows: [] },
