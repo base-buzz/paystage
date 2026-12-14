@@ -11,6 +11,7 @@
  * human has not seen is never added.
  */
 
+import { randomUUID } from "node:crypto";
 import { readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { loadPolicyFile, parsePolicy, type McpPayPolicy } from "./policy.js";
@@ -375,7 +376,10 @@ export async function addPayeeToPolicy(
 
   // Write a sibling then rename, so a crash cannot leave a half-written policy that the proxy would
   // read on the next start. The temporary name is derived from the target, never a shared /tmp path.
-  const temporary = join(dirname(policyPath), `.${basename(policyPath)}.${process.pid}.tmp`);
+  const temporary = join(
+    dirname(policyPath),
+    `.${basename(policyPath)}.${process.pid}.${randomUUID()}.tmp`,
+  );
   try {
     await writeFile(temporary, next, "utf8");
     await rename(temporary, policyPath);
