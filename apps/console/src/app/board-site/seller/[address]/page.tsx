@@ -19,7 +19,9 @@ import {
 import { DIRECTORY, formatPrice, resourcePath } from "@/lib/directory";
 import { formatPriceWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
+import { RefundTermSection } from "@/components/board-site/RefundTerm";
 import { boardUrl, sellerPath } from "@/lib/board-site";
+import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refund-terms";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -90,6 +92,8 @@ export default async function SellerPage({ params }: PageProps) {
   const routes = seller ? DIRECTORY.rows.filter((row) => row.host === seller.host) : [];
   const ranked = read.ok ? read.board.rows.find((row) => row.host === seller?.host) ?? null : null;
   const shown = settlements.slice(0, 100);
+  const refundTerm = seller ? refundTermForHost(seller.host) : refundTermForPayee(clean);
+  const refundHost = seller?.host ?? refundTerm?.host ?? shortAddress(clean);
 
   return (
     <main className="board bs-page">
@@ -104,7 +108,7 @@ export default async function SellerPage({ params }: PageProps) {
               A probed x402 seller with {seller.routes} route{seller.routes === 1 ? "" : "s"}, on Base mainnet USDC.{" "}
               {!read.ok ? (
                 <>
-                  The settlement index could not be read this request, so this card cannot say whether a settlement
+                  The settlement index could not be read for this request, so this card cannot say whether a settlement
                   exists. <Link href="/status">Status →</Link>
                 </>
               ) : settlements.length === 0 ? (
@@ -123,7 +127,7 @@ export default async function SellerPage({ params }: PageProps) {
             <>
               This address is not in our checked-seller liveness and price monitor, so no listing can be attributed to it.{" "}
               {!read.ok
-                ? "The settlement index could not be read this request, so no count is shown."
+                ? "The settlement index could not be read for this request, so no count is shown."
                 : settlements.length > 0
                   ? "Payments to it are still counted as settlements and shown below, unattributed."
                   : "We recorded no settlement to it in the index."}
@@ -164,7 +168,7 @@ export default async function SellerPage({ params }: PageProps) {
                   <dt>On the board</dt>
                   <dd>
                     {!read.ok
-                      ? "not measurable this request — the index could not be read"
+                      ? "not measurable for this request — the index could not be read"
                       : ranked
                         ? `#${ranked.rank} in the last 24 hours (${ranked.settlements} settlements, ${ranked.buyers} wallets)`
                         : `${STATUS.noSettlement} in the last 24 hours, so no board row — a row must link to a settlement`}
@@ -177,6 +181,18 @@ export default async function SellerPage({ params }: PageProps) {
                 <dd>No checked seller lists this payee. That is a coverage gap, stated rather than filled.</dd>
               </div>
             )}
+            <div>
+              <dt>Refund term</dt>
+              <dd>
+                {refundTerm ? (
+                  <>
+                    <a href="#refund-heading">published — seller-published promise, unsecured</a> (see below)
+                  </>
+                ) : (
+                  "not published"
+                )}
+              </dd>
+            </div>
             <div>
               <dt>Settlements in our index</dt>
               <dd>
@@ -215,11 +231,13 @@ export default async function SellerPage({ params }: PageProps) {
         </section>
       </div>
 
+      <RefundTermSection term={refundTerm} host={refundHost} checkedOn={REFUND_TERMS.generatedAt.slice(0, 10)} />
+
       <section className="bs-section" aria-labelledby="evidence-heading">
         <h2 id="evidence-heading">Settlement evidence</h2>
         {!read.ok ? (
           <p className="bs-callout">
-            The index could not be read this request, so this section is unavailable rather than empty.{" "}
+            The index could not be read for this request, so this section is unavailable rather than empty.{" "}
             <Link href="/status">Status →</Link>
           </p>
         ) : shown.length === 0 ? (

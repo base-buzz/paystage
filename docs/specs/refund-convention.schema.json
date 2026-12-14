@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paystage.xyz/schemas/x402-refund-promise-v1.json",
+  "title": "x402 refund promise envelope (draft v1)",
+  "description": "A seller-published, seller-signed, unsecured promise about what a buyer may ask for after an x402 payment. No custody, no escrow, no new rail. Signature covers every field except signed, alg, key_id and signature, using canonical JSON (sorted keys, no insignificant whitespace) and ES256 (ECDSA P-256 + SHA-256).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "kind",
+    "promise_id",
+    "issued_at",
+    "hosts",
+    "payees",
+    "networks",
+    "assets",
+    "seller",
+    "terms",
+    "obligations",
+    "signed",
+    "alg",
+    "key_id",
+    "signature"
+  ],
+  "properties": {
+    "v": { "const": 1, "description": "Envelope version. Bump only for a breaking change." },
+    "kind": { "const": "x402.refund-promise.v1" },
+    "promise_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$",
+      "description": "Stable identifier for this promise. Unique per seller. Clients pin it (and the payload digest) at payment time."
+    },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "valid_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Optional. Payments made before this instant remain covered; a promise with no valid_until stays open until superseded."
+    },
+    "supersedes": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$",
+      "description": "Optional promise_id of the earlier promise this replaces. Superseded promises stay available for payments made while they were published."
+    },
+    "hosts": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/hostname" },
+      "description": "Lower-case hostnames this promise covers. The host serving this document must be one of them."
+    },
+    "payees": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/evmAddress" },
+      "description": "Lower-case EVM payee addresses this promise covers. A payment to any other address is outside the promise."
+    },
+    "networks": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/caip2" },
+      "description": "CAIP-2 networks covered, e.g. eip155:8453 for Base mainnet."
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/evmAddress" },
+      "description": "Lower-case token contract addresses covered, e.g. Base USDC 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913."
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^/" },
+      "description": "Optional path prefixes covered. Absent means every x402 resource on the listed hosts."
+    },
+    "schemes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+      "description": "Optional x402 schemes covered (for example exact, upto). Absent means every scheme."
+    },
+    "max_amount_atomic": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "description": "Optional cap in the asset's atomic units. A payment above the cap is outside the promise."
+    },
+    "seller": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "contact"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contact": {
+          "type": "string",
+          "pattern": "^(https://|mailto:)",
+          "description": "How a buyer raises a claim. HTTPS URL or mailto: address on the seller's own domain."
+        },
+        "url": { "type": "string", "pattern": "^https://" },
+        "jurisdiction": { "type": "string", "minLength": 2, "maxLength": 80 }
+      }
+    },
+    "terms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["basis", "window_days", "window_from", "days_type", "remedy", "network_fee", "proof_required"],
+      "properties": {
+        "basis": {
+          "enum": ["non-delivery", "described-difference", "satisfaction", "any"],
+          "description": "What makes a payment eligible: the resource was not delivered, differed from its description, the buyer is not satisfied, or any reason."
+        },
+        "window_days": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "window_from": {
+          "enum": ["payment", "delivery", "discovery"],
+          "description": "The instant the claim window starts. Required, so two readers cannot disagree about the anchor."
+        },
+        "days_type": {
+          "enum": ["calendar", "business"],
+          "description": "How the day counts are measured."
+        },
+        "remedy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "percent"],
+          "properties": {
+            "type": {
+              "enum": ["refund", "credit", "redelivery", "refund_or_credit"],
+              "description": "refund: on-chain transfer to the original payer. credit: single-use seller obligation redeemable as an on-chain transfer or a future-purchase offset, at the buyer's choice. redelivery: deliver the resource again. refund_or_credit: the buyer chooses between refund and credit."
+            },
+            "percent": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "credit_expires_after_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365,
+              "description": "Required when remedy.type is credit or refund_or_credit: how long the buyer may redeem the credit."
+            }
+          },
+          "if": {
+            "properties": { "type": { "enum": ["credit", "refund_or_credit"] } },
+            "required": ["type"]
+          },
+          "then": { "required": ["credit_expires_after_days"] }
+        },
+        "network_fee": {
+          "enum": ["seller", "buyer"],
+          "description": "Who pays the on-chain transfer fee for a refund or credit settlement. A buyer-paid fee cannot reduce the credited percent below the stated value."
+        },
+        "proof_required": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["tx_hash", "receipt", "payer_signature", "request_url", "description"] },
+          "description": "Evidence the seller may ask for. Must include tx_hash or receipt; a credit claim must also require payer_signature so a bystander cannot spend another payer's credit."
+        }
+      }
+    },
+    "obligations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "acknowledge_within_days",
+        "resolve_within_days",
+        "no_extra_payment",
+        "transfer_from_named_payee",
+        "honour_prior_terms",
+        "credit_is_unsecured",
+        "proof_limited_to_listed",
+        "refund_only_to_original_payer",
+        "single_use_claims"
+      ],
+      "properties": {
+        "acknowledge_within_days": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "resolve_within_days": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "no_extra_payment": { "const": true },
+        "transfer_from_named_payee": { "const": true },
+        "honour_prior_terms": { "const": true },
+        "credit_is_unsecured": { "const": true },
+        "proof_limited_to_listed": { "const": true },
+        "refund_only_to_original_payer": { "const": true },
+        "single_use_claims": { "const": true }
+      }
+    },
+    "signed": { "const": true },
+    "alg": { "const": "ECDSA-P256-SHA256" },
+    "key_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "signature": { "type": "string", "minLength": 1 }
+  },
+  "$defs": {
+    "hostname": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$"
+    },
+    "evmAddress": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{40}$"
+    },
+    "caip2": {
+      "type": "string",
+      "pattern": "^[-a-z0-9]{3,8}:[-a-zA-Z0-9]{1,32}$"
+    }
+  }
+}

@@ -13,7 +13,9 @@ import {
   type BoardRow,
 } from "@/lib/board-model";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
+import { RefundTermInline } from "@/components/board-site/RefundTerm";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
+import { refundProbeSentence, refundTermForHost } from "@/lib/refund-terms";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -72,7 +74,7 @@ export default async function SellersPage() {
             </>
           ) : (
             <>
-              The settlement index could not be read this request, so no seller is labelled{" "}
+              The settlement index could not be read for this request, so no seller is labelled{" "}
               <strong>{STATUS.noSettlement}</strong> — that state is only claimed when the query answered and found
               none.
             </>
@@ -81,10 +83,13 @@ export default async function SellersPage() {
       </header>
 
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
+      <p className="bs-callout" data-refund-probe>
+        {refundProbeSentence()}
+      </p>
 
       {!read.ok ? (
         <p className="bs-callout">
-          The settlement index could not be read this request, so the settlement columns below are unavailable rather
+          The settlement index could not be read for this request, so the settlement columns below are unavailable rather
           than zero. <Link href="/status">Status →</Link>
         </p>
       ) : null}
@@ -104,8 +109,12 @@ export default async function SellersPage() {
                     <span className="bs-seller-meta"> · {seller.routes} route{seller.routes === 1 ? "" : "s"}</span>
                   </span>
                   <span className="bs-seller-meta">
-                    {priceBand(seller)} · {seller.probeStatus}
-                    {seller.verifiedOn ? ` ${seller.verifiedOn}` : ""}
+                    <span className="bs-seller-meta-line">{priceBand(seller)}</span>
+                    <span className="bs-seller-meta-line">
+                      · {seller.probeStatus}
+                      {seller.verifiedOn ? ` ${seller.verifiedOn}` : ""}
+                    </span>
+                    <RefundTermInline term={refundTermForHost(seller.host)} host={seller.host} />
                   </span>
                   {row ? (
                     <>
@@ -157,7 +166,10 @@ export default async function SellersPage() {
                     {entry.host}
                   </a>
                 </span>
-                <span className="bs-seller-meta">{entry.reason}</span>
+                <span className="bs-seller-meta">
+                  {entry.reason}
+                  <RefundTermInline term={refundTermForHost(entry.host)} host={entry.host} />
+                </span>
                 <span className="bs-seller-none">not on this board</span>
                 <span />
               </li>

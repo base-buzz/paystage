@@ -75,6 +75,9 @@ jobs:
         run: |
           node scripts/check-board-site.mjs
           node --test scripts/check-board-site.test.mjs
+          node scripts/gen-refund-terms.mjs --check
+          node --test scripts/gen-refund-terms.test.mjs
+          node --test scripts/check-refund-convention.test.mjs
           node scripts/check-wallet-noun.mjs
           node --test scripts/check-wallet-noun.test.mjs
 

@@ -45,3 +45,35 @@ export type {
   RefundInput,
   VerifyChainOptions,
 } from "./lifecycle.js";
+
+/**
+ * The x402 refund convention (#1163): a seller-published signed promise of what a buyer may ask for
+ * after payment. A convention, not custody — nothing is held and a verified signature is not backing.
+ */
+export {
+  REFUND_PROMISE_VERSION,
+  REFUND_PROMISE_KIND,
+  REFUND_PROMISE_PATH,
+  REFUND_PROMISE_KEYS_PATH,
+  issueRefundPromise,
+  validateRefundPromise,
+  verifyRefundPromise,
+} from "./refund-promise.js";
+export type {
+  IssueRefundPromiseOptions,
+  RefundPromise,
+  RefundPromiseBasis,
+  RefundPromiseBody,
+  RefundPromiseDaysType,
+  RefundPromiseFailureStatus,
+  RefundPromiseFeeBearer,
+  RefundPromiseKeyOptions,
+  RefundPromiseObligations,
+  RefundPromiseProof,
+  RefundPromiseRemedy,
+  RefundPromiseRemedyType,
+  RefundPromiseTerms,
+  RefundPromiseVerification,
+  RefundPromiseWindowFrom,
+  VerifyRefundPromiseOptions,
+} from "./refund-promise.js";

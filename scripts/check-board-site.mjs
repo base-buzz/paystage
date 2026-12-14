@@ -263,6 +263,30 @@ export function evaluate(site) {
     fail("board-site.css has no narrow-screen blocks for the 375/768 widths");
   }
 
+  // 9. #1163: the refund convention is rendered on the seller card and the seller list, and the fallback
+  // wording is the exact `not published` — never a blank and never "no refunds".
+  const sellerPage = page(inventory.sellerFile ?? "") ?? "";
+  const sellersPage = page("sellers/page.tsx") ?? "";
+  const refundComponent = page("RefundTerm.tsx") ?? "";
+  const refundLibPath = join(site.root, "apps/console/src/lib/refund-terms.ts");
+  const refundLib = existsSync(refundLibPath) ? readFileSync(refundLibPath, "utf8") : "";
+  if (!/RefundTermSection/.test(sellerPage)) fail("the seller card does not render RefundTermSection");
+  if (!/refundTermForHost/.test(sellerPage) || !/REFUND_TERMS/.test(sellerPage)) {
+    fail("the seller card does not read the committed refund-term snapshot");
+  }
+  if (!/RefundTermInline/.test(sellersPage) || !/refundTermForHost/.test(sellersPage)) {
+    fail("the seller list does not render a refund term for each seller");
+  }
+  if (!/refundProbeSentence/.test(sellersPage)) fail("the seller list does not state the refund probe population");
+  if (!/REFUND_TERM_NOT_PUBLISHED/.test(refundComponent)) fail("RefundTerm.tsx does not use the not-published fallback");
+  if (!/data-refund-term="not-published"/.test(refundComponent)) fail("RefundTerm.tsx has no not-published branch to test");
+  if (!/data-refund-term="published"/.test(refundComponent)) fail("RefundTerm.tsx has no published branch to test");
+  if (!/REFUND_TERM_NOT_PUBLISHED\s*=\s*"not published"/.test(refundLib)) {
+    fail('refund-terms.ts does not define REFUND_TERM_NOT_PUBLISHED = "not published"');
+  }
+  if (!/unsecured/i.test(refundComponent)) fail("RefundTerm.tsx does not label the promise unsecured");
+  if (!/\.bs-seller-refund/.test(stylesheet)) fail("board-site.css has no style for the refund line");
+
   return problems;
 }
 
