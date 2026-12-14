@@ -73,7 +73,7 @@ export default function PayeeMarketPage() {
   const repeatCoverage = payeeMarketCoverage(market);
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-16">
+    <main className="mx-auto max-w-6xl break-words px-6 py-16">
       <p className="text-xs uppercase tracking-wide text-ink/40">The x402 market · per payee</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">The market, counted per seller</h1>
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink/70">

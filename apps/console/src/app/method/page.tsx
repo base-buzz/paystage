@@ -62,19 +62,22 @@ export default function MethodPage() {
         cells resolve to more than one figure.
       </p>
 
-      <div className="mt-8 overflow-x-auto">
+      <p className="mt-8 text-xs text-ink/50">
+        One row per published figure. The anchor is <span className="font-mono">#figure-&lt;id&gt;</span>.
+      </p>
+      <div className="mt-3 overflow-x-auto">
         <table className="w-full border-collapse text-sm">
-          <caption className="pb-3 text-left text-xs text-ink/50">
-            One row per published figure. The anchor is <span className="font-mono">#figure-&lt;id&gt;</span>.
+          <caption className="sr-only">
+            Every published figure with its population, unit, window, source and page.
           </caption>
           <thead>
             <tr className="text-left text-ink/50">
               <th className="py-2 pr-4 font-normal">label</th>
               <th className="py-2 pr-4 font-normal">population</th>
               <th className="py-2 pr-4 font-normal">unit</th>
-              <th className="py-2 pr-4 font-normal">window</th>
-              <th className="py-2 pr-4 font-normal">source</th>
-              <th className="py-2 font-normal">page</th>
+              <th className="hidden py-2 pr-4 font-normal md:table-cell">window</th>
+              <th className="hidden py-2 pr-4 font-normal md:table-cell">source</th>
+              <th className="hidden py-2 font-normal md:table-cell">page</th>
             </tr>
           </thead>
           <tbody>
@@ -82,13 +85,31 @@ export default function MethodPage() {
               <tr key={entry.id} id={`figure-${entry.id}`} className="border-t border-ink/10 align-top">
                 <td className="py-3 pr-4">
                   <strong className="text-ink">{entry.label}</strong>
-                  <div className="mt-1 font-mono text-[11px] text-ink/45">{entry.id}</div>
+                  <div className="mt-1 hidden break-all font-mono text-[11px] text-ink/45 md:block">{entry.id}</div>
+                  {/* The six-column table cannot fit a phone, so the four off-screen columns print under
+                      the label there instead of forcing a horizontal scroll that cuts the population. */}
+                  <div className="mt-2 space-y-1 break-words text-[11px] leading-relaxed text-ink/55 md:hidden">
+                    <div>
+                      <span className="text-ink/40">window </span>
+                      {entry.window}
+                    </div>
+                    <div>
+                      <span className="text-ink/40">source </span>
+                      <span className="break-all">{entry.source}</span>
+                    </div>
+                    <div>
+                      <span className="text-ink/40">page </span>
+                      <Link className="underline underline-offset-2" href={entry.page}>
+                        {entry.page}
+                      </Link>
+                    </div>
+                  </div>
                 </td>
                 <td className="py-3 pr-4 text-ink/70">{entry.population}</td>
                 <td className="py-3 pr-4 font-mono text-xs text-ink/70">{entry.unit}</td>
-                <td className="py-3 pr-4 text-ink/70">{entry.window}</td>
-                <td className="py-3 pr-4 text-xs text-ink/60">{entry.source}</td>
-                <td className="py-3 text-xs">
+                <td className="hidden py-3 pr-4 text-ink/70 md:table-cell">{entry.window}</td>
+                <td className="hidden py-3 pr-4 text-xs text-ink/60 md:table-cell">{entry.source}</td>
+                <td className="hidden py-3 text-xs md:table-cell">
                   <Link className="underline underline-offset-2" href={entry.page}>
                     {entry.page}
                   </Link>
