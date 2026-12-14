@@ -134,7 +134,18 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (isSiftPath(request.nextUrl.pathname) || (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))) {
+  /**
+   * 402board's `/sellers` page shares its path with the private Sift sellers tab. The board host has its own
+   * `beforeFiles` rewrite for that one path, so the Sift gate must not intercept it; `/prospects` and `/costs` stay
+   * gated everywhere, and any `/sellers/*` subpath stays gated too. This is one exact path on one host, not a
+   * host-wide bypass.
+   */
+  const boardPublicSellers =
+    BOARD_HOSTS.has(host) && (request.nextUrl.pathname === "/sellers" || request.nextUrl.pathname === "/sellers/");
+  if (
+    (isSiftPath(request.nextUrl.pathname) && !boardPublicSellers) ||
+    (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))
+  ) {
     const auth = await authorizeSiftRequest(request);
     if (!auth.ok) {
       const unauthorized = siftUnauthorized(auth);

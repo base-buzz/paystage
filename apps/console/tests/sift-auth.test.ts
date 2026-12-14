@@ -142,4 +142,29 @@ describe("the middleware refuses before the page renders", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("x-middleware-next")).toBe("1");
   });
+
+  it("does not let the private /sellers gate swallow 402board's public /sellers page", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    const board = await middleware(
+      new NextRequest("https://402board.com/sellers", { headers: { host: "402board.com" } }),
+    );
+    expect(board.status).toBe(200);
+    expect(board.headers.get("x-middleware-next")).toBe("1");
+
+    // The admin dashboard's other pages and any deeper /sellers path on the board host remain gated.
+    const admin = await middleware(
+      new NextRequest("https://sift402.com/sellers", { headers: { host: "sift402.com" } }),
+    );
+    expect(admin.status).toBe(401);
+    const nested = await middleware(
+      new NextRequest("https://402board.com/sellers/anything", { headers: { host: "402board.com" } }),
+    );
+    expect(nested.status).toBe(401);
+    const prospects = await middleware(
+      new NextRequest("https://402board.com/prospects", { headers: { host: "402board.com" } }),
+    );
+    expect(prospects.status).toBe(401);
+  });
 });
