@@ -4,6 +4,8 @@ import {
   ARENA_CARDS,
   ARENA_CAPTURE_DATES,
   ARENA_CAPTURE_DEFINITION,
+  ARENA_CAPTURE_WINDOW_GROUPS_LINE,
+  ARENA_CAPTURE_WINDOW_NOTE,
   ARENA_HOST,
   ARENA_NAME,
   ARENA_PURPOSE,
@@ -147,8 +149,9 @@ export function CoinsPanel({
         </div>
       </div>
       <p className="arena-panel-note">
-        Endpoints, not tokens — one card per x402 seller. Counts are <b>{CARD_COUNT_UNIT}</b>; the change
-        is the observatory&apos;s same 7-day count, <b>{ARENA_CAPTURE_DATES.from} → {ARENA_CAPTURE_DATES.to}</b>.{" "}
+        Endpoints, not tokens — one card per x402 seller. Counts are <b>{CARD_COUNT_UNIT}</b>; a signed change
+        is the observatory&apos;s same 7-day count, <b>{ARENA_CAPTURE_DATES.from} → {ARENA_CAPTURE_DATES.to}</b>,
+        quoted only where the two captures share the same <code>checkedAt</code> window end date.{" "}
         <a href={OBSERVATORY_SOURCE_URL} target="_blank" rel="noopener noreferrer">
           Source: x402 Observatory
         </a>
@@ -196,6 +199,9 @@ export function CoinsPanel({
           </li>
         ))}
       </ol>
+      <p className="arena-panel-note" data-window-groups>
+        {ARENA_CAPTURE_WINDOW_NOTE}
+      </p>
       <div className="arena-panel-foot">
         <AsOf now={now} />
       </div>
@@ -347,9 +353,10 @@ export function StandingsPanel({
           /*
            * #670: the row's anatomy, with the three slots the reference has.
            *
-           * The delta is real when the host appears in both dated observatory captures; when it does not, the slot says
-           * `—` and the title says why. The sparkline stays a labelled placeholder: a series is not a thing we have yet.
-           * The rank and points stay game facts; the delta is a market fact and its title names the dates.
+           * The delta is real only when the host appears in both dated observatory captures **and** their `checkedAt`
+           * windows match (#1123); otherwise the slot says `—` and the title says why. The sparkline stays a labelled
+           * placeholder: a series is not a thing we have yet. The rank and points stay game facts; the delta is a market
+           * fact and its title names the dates.
            */
           standings.map((row) => (
             <li className="arena-standing" key={row.host}>
@@ -364,7 +371,8 @@ export function StandingsPanel({
                 }
                 title={
                   row.deltaPct === null
-                    ? "No count for this host in both observatory captures; a change needs two, so the slot stays empty."
+                    ? (row.deltaNote ??
+                      "No count for this host in both observatory captures; a change needs two, so the slot stays empty.")
                     : `${ARENA_CAPTURE_DEFINITION} ${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}: ${formatDelta(row.deltaPct)}`
                 }
               >
@@ -379,6 +387,9 @@ export function StandingsPanel({
       <p className="arena-panel-note">
         {STANDINGS_SOURCE}{" "}
         <a href={ARENA_SOURCE_URL} target="_blank" rel="noopener noreferrer">How a row is derived →</a>
+      </p>
+      <p className="arena-panel-note" data-window-groups>
+        {ARENA_CAPTURE_WINDOW_GROUPS_LINE}
       </p>
       <p className="arena-panel-rule">{SEASON_RULE}</p>
       <div className="arena-panel-foot">
