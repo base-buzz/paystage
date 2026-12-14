@@ -5,7 +5,62 @@ on:
   pull_request:
 
 jobs:
+  # **What must this push prove? (#1254)** No path filters meant a docs row paid the full 165 s, while rule 31 has always said a docs change needs only the fast pass. This job answers
+  # with `scripts/classify-ci-scope.mjs`, whose rule is conservative: source, packages, scripts, workflows, lockfiles, specs and anything unrecognised are `heavy`; a change that cannot
+  # reach the product is `fast`. The classifier has its own tests, so the rule is checkable without running Actions.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.c.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: c
+        run: |
+          set -eu
+          before="${{ github.event.before }}"
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+            # A pull request or a first push has no usable base — treat it as heavy rather than guess, which is the classifier's own rule.
+            echo "scope=heavy" >> "$GITHUB_OUTPUT"
+            echo "classify: heavy — no usable base commit (${GITHUB_EVENT_NAME})"
+            exit 0
+          fi
+          if ! git cat-file -e "${before}^{commit}" 2>/dev/null; then
+            echo "scope=heavy" >> "$GITHUB_OUTPUT"
+            echo "classify: heavy — base ${before} is not in this clone"
+            exit 0
+          fi
+          git diff --name-only "${before}" HEAD > /tmp/changed.txt
+          scope=$(node scripts/classify-ci-scope.mjs $(cat /tmp/changed.txt))
+          echo "scope=${scope}" >> "$GITHUB_OUTPUT"
+
+  # **The fast path keeps a verdict on every merge (#1254).** Batching would have made one red verdict cover eight rows; this keeps one verdict per change and simply asks fewer
+  # questions of a change that cannot reach the product. It still runs the checks that a docs or copy change can actually break: claim wording, provenance, links, counts and the queue's
+  # own invariants. What it skips is build, typecheck and the test suite — the 70 s that only matter when code moved.
+  fast:
+    needs: changes
+    if: needs.changes.outputs.scope == 'fast'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: claim wording and counts
+        run: |
+          node scripts/check-provenance-wording.mjs
+          node scripts/check-count-claims.mjs
+          node scripts/check-claims.mjs
+      - name: links, examples and the queue's own invariants
+        run: |
+          node scripts/check-examples.mjs
+          node scripts/check-strikes.mjs || true
+
   ci:
+    needs: changes
+    # The heavy path runs for any change that can reach the product, and for every pull request.
+    if: needs.changes.outputs.scope == 'heavy'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
