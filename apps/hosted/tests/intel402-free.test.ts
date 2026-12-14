@@ -136,6 +136,27 @@ describe("intel402 free preview", () => {
     expect(posts).toHaveLength(0);
   });
 
+  it("returns the real record, not a teaser, without a key", async () => {
+    const res = await realApp(true).request("/v1/intel402/seller?host=api.exa.ai", { method: "POST" });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-intel402-mode")).toBe("free");
+    expect(res.headers.get("x-intel402-cap")).toBe("20");
+    const body = (await res.json()) as {
+      host: string;
+      answer: { live: boolean; price_usd: { min: number; unit: string }; notes: string[] };
+      verified: { in_snapshot: boolean; snapshot_verified_on: string };
+      free_preview: { mode: string; limit_per_day: number };
+    };
+    expect(body.host).toBe("api.exa.ai");
+    expect(body.answer.live).toBe(true);
+    expect(body.answer.price_usd.unit).toBe("per call");
+    expect(typeof body.answer.price_usd.min).toBe("number");
+    expect(body.answer.notes.length).toBeGreaterThan(0);
+    expect(body.verified.in_snapshot).toBe(true);
+    expect(body.free_preview.mode).toBe("free");
+    expect(body.free_preview.limit_per_day).toBe(INTEL402_FREE_DAILY_LIMIT);
+  });
+
   it("is a pass-through when the switch is off", async () => {
     const res = await app(false).request("/v1/intel402/seller?host=api.example", { method: "POST" });
     expect(res.status).toBe(200);

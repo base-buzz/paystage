@@ -49,3 +49,18 @@ test("a page removed from the inventory is caught even if its file exists", () =
   broken.inventory.pages = broken.inventory.pages.filter((page) => page.path !== "/terms");
   assert.match(evaluate(broken).join("\n"), /required page \/terms is not in board-site\.json/);
 });
+
+test("an llms.txt that stops naming the free APIs is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/llms.txt/route.ts";
+  broken.files.set(key, broken.files.get(key).replace('boardUrl("/directory.json")', "removed").replace('boardUrl("/lists")', "removed"));
+  assert.match(evaluate(broken).join("\n"), /llms\.txt does not name \/directory\.json/);
+});
+
+test("a board page that loses the directory.json link is caught", () => {
+  const broken = fresh();
+  for (const [key, value] of [...broken.files]) {
+    if (key.endsWith(".tsx")) broken.files.set(key, value.replace('href="/directory.json"', 'href="/gone"'));
+  }
+  assert.match(evaluate(broken).join("\n"), /the board does not link \/directory\.json/);
+});

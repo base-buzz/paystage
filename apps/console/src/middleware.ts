@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { devUnauthorized, isDevSurfacePath } from "@/lib/dev-surface";
+import { wantsListsJson } from "@/lib/lists-negotiation";
 import { authorizeSiftRequest, isSiftPath, siftUnauthorized } from "@/lib/sift-auth";
 
 /**
@@ -179,6 +180,34 @@ export async function middleware(request: NextRequest) {
     return new NextResponse("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   }
 
+  if (host === "www.paystage.xyz") {
+    const url = request.nextUrl.clone();
+    url.host = "paystage.xyz";
+    url.protocol = "https:";
+    return NextResponse.redirect(url, 308);
+  }
+
+  /**
+   * `/lists` is both a page and an API (#1173): `Accept: application/json` (or `?format=json`) serves the same deny
+   * lists as JSON from `/lists.json`, while a browser keeps the HTML page. The rewrite runs before the board-host
+   * fallthrough because `402board.com/lists` is one of the two addresses the board advertises.
+   */
+  if (wantsListsJson({
+    pathname: request.nextUrl.pathname,
+    method: request.method,
+    accept: request.headers.get("accept"),
+    format: request.nextUrl.searchParams.get("format"),
+  })) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/lists.json";
+    return NextResponse.rewrite(url);
+  }
+  if (request.nextUrl.pathname === "/lists" && (request.method === "GET" || request.method === "HEAD")) {
+    const response = NextResponse.next();
+    response.headers.set("Vary", "Accept");
+    return response;
+  }
+
   /**
    * 402board.com is a different property on the same Worker (#562).
    *
@@ -187,13 +216,6 @@ export async function middleware(request: NextRequest) {
    * the host-scoped redirects/rewrites in `next.config.ts` decide the page.
    */
   if (BOARD_HOSTS.has(host)) return NextResponse.next();
-
-  if (host === "www.paystage.xyz") {
-    const url = request.nextUrl.clone();
-    url.host = "paystage.xyz";
-    url.protocol = "https:";
-    return NextResponse.redirect(url, 308);
-  }
 
   if (
     request.nextUrl.pathname === "/" &&

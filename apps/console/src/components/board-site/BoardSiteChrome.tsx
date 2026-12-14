@@ -47,6 +47,8 @@ export function BoardSiteFooter() {
           </Link>
         ))}
         <Link href="/list">Add your project</Link>
+        <a href="/directory.json">directory.json</a>
+        <Link href="/lists">Deny lists</Link>
         <a href="/.well-known/security.txt">Security</a>
         <span>{BOARD_SITE.name} · Base mainnet (eip155:8453) · USDC only</span>
       </p>

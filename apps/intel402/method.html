@@ -44,12 +44,12 @@
 </section>
 
 <h2>What a call is</h2>
-<p>One paid HTTP request to one route. The route does not run until its x402 payment settles, so a call that returns an answer is also a settlement.</p>
+<p>One HTTP request to one route. A call with no key gets up to 20 free preview answers per day per IP, labelled <code>x-intel402-mode: free</code> and returning the real record without a settlement; past that cap, the route does not run until its x402 payment settles, so a paid call that returns an answer is also a settlement.</p>
 
 <h2>How a settlement is attributed</h2>
 <p>A paid call settles as a USDC transfer on Base. The payer address in that transfer is the attribution: it is the public fact that says which wallet caused the call. We do not infer identity from it and do not attach a motive to it.</p>
 <p>Our own traffic — load generation and probe sweeps — pays from addresses we publish. Those addresses are excluded from the external-caller count. An address that is not on that list counts as external, whatever software is behind it. A bot is one-to-one with the person behind it; its payment is that person's payment.</p>
-<p>The exclusion list is published alongside the first deployed route. Until then there is no caller count to attribute, which is why the line reads zero rather than unknown.</p>
+<p>The routes are live; the external-caller count is still zero because no outside wallet has settled a paid call yet, which is a measured zero, not an unmeasured one.</p>
 
 <h2>The populations</h2>
 <div class="table-wrap">
@@ -67,7 +67,7 @@
 
 <h2>What the numbers do not mean</h2>
 <ul>
-  <li><strong>Not demand.</strong> Zero external callers today is expected, because nothing is deployed. It is not evidence anyone wants this, and it is not evidence they do not.</li>
+  <li><strong>Not demand.</strong> Zero external callers today is a level on a date, not a verdict: the routes are live and the free preview is answering, so it is not evidence anyone wants this and not evidence they do not.</li>
   <li><strong>Not quality.</strong> An origin answering a challenge says it is alive and which dialect it speaks. It says nothing about whether its output is correct.</li>
   <li><strong>Not the whole market.</strong> 1,239 origins is the population we probed, not every x402 seller. A category median describes that sample and no more.</li>
   <li><strong>Not a forecast or advice.</strong> A price band measures observed challenges; it is not a recommendation to pay or not to pay.</li>

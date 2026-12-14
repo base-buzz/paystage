@@ -36,6 +36,8 @@ const INVENTORY = join(LIB, "board-site.json");
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
 const REQUIRED = ["/", "/sellers", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
 const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
+/** The two free APIs the board advertises (#1173): the directory JSON and the deny lists (JSON on Accept). */
+const FREE_APIS = ["/directory.json", "/lists"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
 
@@ -132,6 +134,11 @@ export function evaluate(site) {
   ]) {
     if (!existsSync(join(APP, route))) fail(`machine file route is missing: ${route}`);
   }
+  for (const route of ["directory.json/route.ts", "lists.json/route.ts", "lists/page.tsx"]) {
+    if (!existsSync(join(site.root, "apps/console/src/app", route))) {
+      fail(`free API route is missing: apps/console/src/app/${route}`);
+    }
+  }
 
   // 2. The nav and the mandatory CTA are in the shared chrome, which the layout renders on every page.
   const layout = page("layout.tsx") ?? "";
@@ -145,7 +152,7 @@ export function evaluate(site) {
   if (!/href="\/method"/.test(chrome)) fail("the shared footer does not link the method note");
 
   // 3. Internal links resolve to a declared page, a machine file or a real asset.
-  const knownPages = new Set([...REQUIRED, ...MACHINE, ...declared]);
+  const knownPages = new Set([...REQUIRED, ...MACHINE, ...FREE_APIS, ...declared]);
   const knownAsset = (path) => existsSync(join(PUBLIC, path.replace(/^\//, "")));
   let linkCount = 0;
   for (const [rel, source] of site.files) {
@@ -234,6 +241,20 @@ export function evaluate(site) {
   }
   if (!/BOARD_HOSTS\.has\(host\)/.test(site.middleware)) {
     fail("middleware does not leave board hosts untouched, so PayStage's markdown/x402 rewrites could answer for 402board");
+  }
+
+  // 6b. The free APIs the row names (#1173): the board links both, llms.txt names both, and /lists negotiates JSON.
+  const boardSources = [...site.files.entries()].filter(([rel]) => rel.endsWith(".tsx")).map(([, source]) => source).join("\n");
+  for (const api of FREE_APIS) {
+    if (!boardSources.includes(`href="${api}"`)) fail(`the board does not link ${api}`);
+    if (!llms.includes(`boardUrl("${api}")`)) fail(`llms.txt does not name ${api}`);
+  }
+  if (!/Accept:\s*application\/json/.test(llms)) fail("llms.txt does not say /lists answers JSON on Accept: application/json");
+  if (!/wantsListsJson/.test(site.middleware) || !/url\.pathname = "\/lists\.json"/.test(site.middleware)) {
+    fail("middleware does not negotiate /lists to /lists.json on Accept: application/json");
+  }
+  if (site.middleware.indexOf("wantsListsJson({") >= site.middleware.indexOf("BOARD_HOSTS.has(host)")) {
+    fail("the /lists JSON negotiation sits after the board-host fallthrough, so 402board.com/lists would not negotiate");
   }
 
   // 7. No external font, CDN or script, and no tracking.

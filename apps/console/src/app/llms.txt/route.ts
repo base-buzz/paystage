@@ -143,6 +143,9 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 
 - \`/directory\` — a dated catalogue of x402 sellers: what each sells, its price, method, chain and when we last checked. A listing
   means the host answered a payment challenge; it does not mean anybody paid it. \`/directory.json\` is the same data for machines.
+- \`/lists\` — the deny lists the preflight evaluator enforces (OFAC SDN, known drainers, non-receivable sinks, Circle's on-chain
+  Base blacklist), with per-address sources and retrieval dates. Send \`Accept: application/json\` (or \`?format=json\`) to the
+  same URL for the rows as JSON; \`/lists.json\` also serves it directly.
 - \`/.well-known/paystage.json\` — manifest: tools, verdicts, dependencies, env
   vars, endpoints, \`holds_keys\`, provenance and audit links.
 - \`/llms-full.txt\` — tool schemas, verdict semantics, policy schema, access surface.
@@ -218,7 +221,7 @@ An agent that reads only the API misses the pages a person reads. These are cano
 - https://paystage.xyz/glossary — the AP2 vocabulary (mandate, trusted surface, verifier), with attribution
 - https://paystage.xyz/lab — the seller categories, and our caveat that these are endpoints, not categories
 - https://paystage.xyz/state-of-x402 — the measured state of the ecosystem, with a source per cell
-- https://paystage.xyz/lists — where we appear, and where we are not listed
+- https://paystage.xyz/lists — the deny lists we enforce, with sources and retrieval dates; \`Accept: application/json\` returns the same rows as JSON
 - https://paystage.xyz/try — the five-minute first call
 - https://paystage.xyz/writing — the four-article series on checking a payment before it is signed
 - https://paystage.xyz/llms-full.txt — this file with the full text instead of the map

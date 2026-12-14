@@ -42,7 +42,8 @@ html {
   top: 0;
   z-index: 20;
   border-bottom: 1px solid var(--lp-line);
-  background: color-mix(in srgb, var(--lp-bg) 92%, transparent);
+  /* Opaque, not translucent: at 92% the page text behind the sticky bar ghosted through under the logo. */
+  background: var(--lp-bg);
   backdrop-filter: blur(10px);
 }
 
@@ -123,12 +124,13 @@ html {
   margin: 0 auto;
   padding: 28px var(--bs-gutter) 56px;
   border-top: 1px solid var(--lp-line);
-  color: var(--lp-faint);
+  color: var(--lp-dim);
   font-size: 12px;
 }
 
 .bs-footer-method {
-  max-width: 88ch;
+  /* Full width of the footer: an 88ch cap left the sentence wrapping in a narrow left column on desktop. */
+  max-width: none;
   margin: 0 0 12px;
   color: var(--lp-dim);
   line-height: 1.6;
@@ -159,7 +161,17 @@ html {
 
 .bs-footer-links span {
   margin-left: auto;
-  color: var(--lp-faint);
+  color: var(--lp-dim);
+}
+
+/* The method note is prose, not the full-width ranked table: align it with the same 1120px column as the
+   header and footer so the page does not switch measure halfway down. */
+.board-method-page {
+  max-width: var(--bs-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--bs-gutter);
+  padding-right: var(--bs-gutter);
 }
 
 /* ---------- shared page shell ---------- */
@@ -269,6 +281,8 @@ html {
   color: var(--lp-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   font-size: 0.88em;
+  /* Keep a status token such as "no settlement attributed" on one line instead of splitting it mid-phrase. */
+  white-space: nowrap;
 }
 
 .bs-prose ul,

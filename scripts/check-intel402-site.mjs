@@ -83,6 +83,13 @@ const STALE_CLAIMS = [
   /no payment should be sent/i,
   /route is not deployed/i,
   /returns the static site/i,
+  // The free preview is live (#1173): a page that still denies it, or quotes the old launch-pack offer,
+  // is making a false claim about the tier a developer would use today.
+  /there is no free tier/i,
+  /first 100 calls are free/i,
+  /first 100 calls free/i,
+  /once the routes are live/i,
+  /when the routes are deployed/i,
 ];
 
 if (!existsSync(SITE) || !statSync(SITE).isDirectory()) {
@@ -202,6 +209,23 @@ for (const [url, expected] of PRICE_PAGES) {
   }
 }
 
+// 4b. The tier page states all three tiers with their limits (#1173). A tier page that names only the
+//     paid price hides the free preview live today and the planned free key tier its limit belongs to.
+if (html.has("pricing.html")) {
+  const pricing = html.get("pricing.html");
+  const tiers = [
+    [/free preview/i, "Free preview"],
+    [/free key/i, "Free key"],
+    [/\bpaid\b/i, "Paid"],
+    [/20 calls per window/i, "Free preview limit (20 calls per window)"],
+    [/300 calls per month/i, "Free key limit (300 calls per month)"],
+    [/not yet open/i, "Free key status (not yet open)"],
+  ];
+  for (const [re, label] of tiers) {
+    if (!re.test(pricing)) fail(`pricing.html: does not state ${label}`);
+  }
+}
+
 // 5. llms.txt: three routes, each with the right price on its own line, and the same honesty.
 if (!existsSync(join(SITE, "llms.txt"))) {
   fail("missing llms.txt");
@@ -217,6 +241,14 @@ if (!existsSync(join(SITE, "llms.txt"))) {
   if (staleLlms) fail(`llms.txt: still claims the routes are undeployed (matched ${staleLlms})`);
   for (const url of REQUIRED.keys()) {
     if (!llms.includes(`${HOST}${url === "/" ? "/" : url}`)) fail(`llms.txt: does not link ${url}`);
+  }
+  for (const [re, label] of [
+    [/Free preview/i, "the free preview tier"],
+    [/Free key/i, "the free key tier"],
+    [/20 calls per window/i, "the free preview limit (20 calls per window)"],
+    [/300 calls per month/i, "the free key limit (300 calls per month)"],
+  ]) {
+    if (!re.test(llms)) fail(`llms.txt: does not name ${label}`);
   }
 }
 
@@ -282,6 +314,14 @@ if (!existsSync(cssPath)) {
     if (!breakpoints.some((bp) => bp + 1 >= width)) fail(`styles.css: no layout rule covering ${width}px`);
   }
   if (!/grid-template-columns:\s*repeat\(auto-fit/i.test(css)) fail("styles.css: card grid does not reflow with auto-fit");
+  // #1173: the five-column tier table overflowed at 390px; it must carry the stacked-row rule, and the pricing page
+  // must opt into it. A guard that only checks a breakpoint exists would pass while the PRICE column is clipped.
+  if (!/\.tier-table\s+thead\s*\{[^}]*display:\s*none/s.test(css) || !/\.tier-table\s+td\s*\{[^}]*display:\s*block/s.test(css)) {
+    fail("styles.css: the tier table has no mobile stacking rule — its five columns overflow at 390px");
+  }
+  if (html.has("pricing.html") && !/class="tier-table"/.test(html.get("pricing.html"))) {
+    fail('pricing.html: the three-tier table does not use class="tier-table"');
+  }
 }
 
 // Report.

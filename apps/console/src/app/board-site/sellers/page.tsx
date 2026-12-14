@@ -82,6 +82,12 @@ export default async function SellersPage() {
 
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
 
+      <p className="bs-prose">
+        This directory is also an API: <a href="/directory.json">/directory.json</a> serves the same rows as JSON
+        (schema <code>x402-merchant-directory/v1</code>). The deny lists the preflight evaluator enforces are at{" "}
+        <Link href="/lists">/lists</Link> — send <code>Accept: application/json</code> for the same lists as JSON.
+      </p>
+
       {!read.ok ? (
         <p className="bs-callout">
           The settlement index could not be read this request, so the settlement columns below are unavailable rather
