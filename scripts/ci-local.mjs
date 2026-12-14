@@ -195,6 +195,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #1120/R327: the price-tier histogram carries both populations per tier and the active definition, and
+       a rendered tier row that drops host listings or payee groups is red here. Static, no network. */
+    "gen-price-tiers.mjs --check",
+    "check-price-tiers.mjs",
     /* #791: a page-derived price is emitted only when the path it belongs to answered. The three
        states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
     "gen-page-path-liveness.mjs --check",
@@ -758,6 +762,10 @@ try {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #1120/R327: the price-tier histogram carries both populations per tier and the active definition, and
+       a rendered tier row that drops host listings or payee groups is red here. Static, no network. */
+    "gen-price-tiers.mjs --check",
+    "check-price-tiers.mjs",
     /* #791: the page-price classification and its refusal, in the clean checkout. */
     "gen-page-path-liveness.mjs --check",
     "check-page-path-liveness.mjs",
