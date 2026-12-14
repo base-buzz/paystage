@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, LogIn, Plus, Send, WalletCards } from "lucide-react";
 
 import { issuePassAction } from "./actions";
+import { WalletSignIn } from "@/components/wallet-signin";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -67,19 +68,28 @@ async function SignedOutPasses() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-ink/10 bg-paper px-4 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4">
-        <div>
-          <p className="text-sm font-semibold text-ink">Sign in to issue a pass</p>
-          <p className="mt-0.5 text-xs text-ink/60">
-            A one-use email link. Signed in, this page lists only the passes your account owns.
-          </p>
+      <div className="rounded-lg border border-ink/10 bg-paper px-4 py-3">
+        <div className="sm:flex sm:items-center sm:justify-between sm:gap-4">
+          <div>
+            <p className="text-sm font-semibold text-ink">Sign in to issue a pass</p>
+            <p className="mt-0.5 text-xs text-ink/60">
+              A one-use email link, or a wallet that already holds a pass. Signed in, this page lists only the passes
+              your account owns.
+            </p>
+          </div>
+          <Button asChild variant="outline" className="mt-3 w-full sm:mt-0 sm:w-auto">
+            <Link href="/signin">
+              <LogIn aria-hidden="true" />
+              Sign in
+            </Link>
+          </Button>
         </div>
-        <Button asChild variant="outline" className="mt-3 w-full sm:mt-0 sm:w-auto">
-          <Link href="/signin">
-            <LogIn aria-hidden="true" />
-            Sign in
-          </Link>
-        </Button>
+        {process.env.SIWE_SESSION_SECRET ? (
+          <div className="mt-4 border-t border-ink/10 pt-4 sm:max-w-xs">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink/60">Wallet sign-in</p>
+            <WalletSignIn />
+          </div>
+        ) : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
