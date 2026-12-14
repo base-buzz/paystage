@@ -101,22 +101,22 @@ export function AttributionTable() {
         <thead>
           <tr className="text-left text-ink/50">
             <th className="py-2 pr-4 font-normal">payee</th>
-            <th className="py-2 pr-4 font-normal">transfers</th>
-            <th className="py-2 pr-4 font-normal">USDC</th>
-            <th className="py-2 font-normal">latest</th>
+            <th className="py-2 pr-4 text-right font-normal">transfers</th>
+            <th className="py-2 pr-4 text-right font-normal">USDC</th>
+            <th className="hidden py-2 text-right font-normal sm:table-cell">latest</th>
           </tr>
         </thead>
         <tbody className="text-ink/75">
           {sellers.map(([payee, entry]) => (
             <tr key={payee} className="border-t border-ink/10">
               <td className="py-2 pr-4">
-                <a className="text-deep hover:underline" href={`https://basescan.org/address/${payee}`} rel="nofollow noopener">
+                <a className="whitespace-nowrap text-deep hover:underline" href={`https://basescan.org/address/${payee}`} rel="nofollow noopener">
                   {payee.slice(0, 10)}…{payee.slice(-6)}
                 </a>
               </td>
-              <td className="py-2 pr-4 tabular-nums">{entry.count}</td>
-              <td className="py-2 pr-4 tabular-nums">{attributionUsdc(entry)}</td>
-              <td className="py-2 tabular-nums opacity-70">{entry.last.replace("T", " ").slice(0, 16)} UTC</td>
+              <td className="py-2 pr-4 text-right tabular-nums">{entry.count}</td>
+              <td className="py-2 pr-4 text-right tabular-nums">{attributionUsdc(entry)}</td>
+              <td className="hidden py-2 text-right tabular-nums opacity-70 sm:table-cell">{entry.last.replace("T", " ").slice(0, 16)} UTC</td>
             </tr>
           ))}
         </tbody>

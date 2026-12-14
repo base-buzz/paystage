@@ -111,8 +111,8 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
               <th style={{ padding: "6px 8px" }}>#</th>
               <th style={{ padding: "6px 8px" }}>payee</th>
               <th style={{ padding: "6px 8px", textAlign: "right" }}>accepts</th>
-              <th style={{ padding: "6px 8px", textAlign: "right" }}>resources</th>
-              <th style={{ padding: "6px 8px", textAlign: "right" }}>hosts</th>
+              <th className="hidden sm:table-cell" style={{ padding: "6px 8px", textAlign: "right" }}>resources</th>
+              <th className="hidden sm:table-cell" style={{ padding: "6px 8px", textAlign: "right" }}>hosts</th>
             </tr>
           </thead>
           <tbody>
@@ -120,14 +120,14 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
               <tr key={payee.payee} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}>
                 <td style={{ padding: "6px 8px", opacity: 0.55 }}>{index + 1}</td>
                 <td
-                  style={{ padding: "6px 8px", fontFamily: "ui-monospace, monospace", fontSize: 12 }}
+                  style={{ padding: "6px 8px", fontFamily: "ui-monospace, monospace", fontSize: 12, whiteSpace: "nowrap" }}
                   title={payee.payee}
                 >
                   {shortAddress(payee.payee)}
                 </td>
                 <td style={{ padding: "6px 8px", textAlign: "right" }}>{payee.accepts.toLocaleString("en-US")}</td>
-                <td style={{ padding: "6px 8px", textAlign: "right" }}>{payee.resources.toLocaleString("en-US")}</td>
-                <td style={{ padding: "6px 8px", textAlign: "right" }}>{payee.hosts.toLocaleString("en-US")}</td>
+                <td className="hidden sm:table-cell" style={{ padding: "6px 8px", textAlign: "right" }}>{payee.resources.toLocaleString("en-US")}</td>
+                <td className="hidden sm:table-cell" style={{ padding: "6px 8px", textAlign: "right" }}>{payee.hosts.toLocaleString("en-US")}</td>
               </tr>
             ))}
           </tbody>
@@ -157,7 +157,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
         )}
       </div>
 
-      <p style={{ marginTop: 8, fontSize: 11.5, opacity: 0.55, lineHeight: 1.5 }}>
+      <p style={{ marginTop: 8, fontSize: 11.5, opacity: 0.7, lineHeight: 1.5 }}>
         Read {runDate}; {accepts === null ? UNREADABLE : accepts.toLocaleString("en-US")} accepts in the catalogue
         that day. A payee is an address the catalogue lists, not an identified seller. A listing is a seller&apos;s
         claim; we have not paid these endpoints.
