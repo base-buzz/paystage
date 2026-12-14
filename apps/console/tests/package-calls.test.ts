@@ -115,8 +115,8 @@ describe("one row per package", () => {
   });
 
   it("shows a package seen in telemetry that is not in the published set, rather than dropping it", () => {
-    const view = buildPackageCallView([event({ client_package: "@paystage/eliza-plugin" })], { now: NOW });
-    const row = view.rows.find((entry) => entry.package === "@paystage/eliza-plugin")!;
+    const view = buildPackageCallView([event({ client_package: "@paystage/unlisted-example" })], { now: NOW });
+    const row = view.rows.find((entry) => entry.package === "@paystage/unlisted-example")!;
     expect(row.published).toBe(false);
     expect(row.externalCalls7d).toBe(1);
     expect(row.earliestExternalCall).not.toBeNull();
