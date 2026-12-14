@@ -103,7 +103,7 @@ export default function PriceIndexPage() {
       <h1 className="text-3xl font-bold tracking-tight text-ink">The x402 price index</h1>
       <p className="mt-3 text-sm leading-relaxed text-ink/70">
         What a call costs on x402, measured from the settlements we can attribute — and the daily series behind it. This is the fifth property: the number is free and
-        the history is the asset, because a snapshot can be recomputed by anyone and **the past cannot**.
+        the history is the asset, because a snapshot can be recomputed by anyone and <strong>the past cannot</strong>.
       </p>
 
       <p className="mt-4 text-sm leading-relaxed text-ink/70">
@@ -126,28 +126,28 @@ export default function PriceIndexPage() {
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">capture</th>
+                <th className="py-2 pr-4 font-normal align-top">capture</th>
                 <th
-                  className="py-2 pr-4 font-normal"
+                  className="py-2 pr-4 font-normal align-top"
                   title="The observatory's provider population in this capture — host listings, not distinct payees. The capture date is the row's own date."
                 >
                   providers (host listings)
                 </th>
-                <th className="py-2 pr-4 font-normal">with a settlement</th>
-                <th className="py-2 pr-4 font-normal">attributed income</th>
-                <th className="py-2 pr-4 font-normal" title="median cheapest advertised call across the priced host listings, dated by the capture it was read in">
+                <th className="py-2 pr-4 font-normal align-top">with a settlement</th>
+                <th className="py-2 pr-4 font-normal align-top">attributed income</th>
+                <th className="py-2 pr-4 font-normal align-top" title="median cheapest advertised call across the priced host listings, dated by the capture it was read in">
                   median call (priced host listings)
                 </th>
-                <th className="py-2 pr-4 font-normal" title="p90 cheapest advertised call across the priced host listings, dated by the capture it was read in">
+                <th className="py-2 pr-4 font-normal align-top" title="p90 cheapest advertised call across the priced host listings, dated by the capture it was read in">
                   p90 call (priced host listings)
                 </th>
-                <th className="py-2 font-normal">naive total</th>
+                <th className="py-2 font-normal align-top">naive total</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
               {captures.map((capture) => (
                 <tr key={capture.at} className="border-t border-ink/10">
-                  <td className="py-2 pr-4">{capture.at}</td>
+                  <td className="whitespace-nowrap py-2 pr-4">{capture.at}</td>
                   <td className="py-2 pr-4 tabular-nums">{number(capture.providers)}</td>
                   <td className="py-2 pr-4 tabular-nums">{number(capture.withTransfer)}</td>
                   <td className="py-2 pr-4 tabular-nums">{money(capture.incomeCountedUsd)}</td>
@@ -186,8 +186,8 @@ export default function PriceIndexPage() {
           <strong>{seriesPriceDateSentence()}</strong>
         </p>
         <p className="mt-3 text-xs leading-relaxed text-ink/50">
-          <strong>The median and p90 columns</strong> are the percentiles of the **cheapest advertised call per host listing**, over the priced host listings in each capture —
-          **never an average**, because one operator holds 15% of all transfers and would pull it far above the median of the same hosts — so the median is the figure shown
+          <strong>The median and p90 columns</strong> are the percentiles of the <strong>cheapest advertised call per host listing</strong>, over the priced host listings in each capture —
+          <strong>never an average</strong>, because one operator holds 15% of all transfers and would pull it far above the median of the same hosts — so the median is the figure shown
           and no average is published here. A capture that predates the field reads{" "}
           <em>not captured</em> rather than showing a number it did not measure.
         </p>
@@ -243,10 +243,10 @@ export default function PriceIndexPage() {
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">host listing</th>
-                <th className="py-2 pr-4 font-normal">cheapest call</th>
-                <th className="py-2 pr-4 font-normal">priced resource</th>
-                <th className="py-2 font-normal">method</th>
+                <th className="py-2 pr-4 font-normal align-top">host listing</th>
+                <th className="py-2 pr-4 font-normal align-top">cheapest call</th>
+                <th className="py-2 pr-4 font-normal align-top">priced resource</th>
+                <th className="py-2 font-normal align-top">method</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
@@ -309,9 +309,9 @@ export default function PriceIndexPage() {
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">method</th>
-                <th className="py-2 pr-4 font-normal">endpoint</th>
-                <th className="py-2 font-normal">price per call</th>
+                <th className="py-2 pr-4 font-normal align-top">method</th>
+                <th className="py-2 pr-4 font-normal align-top">endpoint</th>
+                <th className="py-2 font-normal align-top">price per call</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
@@ -351,9 +351,9 @@ export default function PriceIndexPage() {
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">figure</th>
-                <th className="py-2 pr-4 font-normal">value · source file · date read</th>
-                <th className="py-2 font-normal">state</th>
+                <th className="py-2 pr-4 font-normal align-top">figure</th>
+                <th className="py-2 pr-4 font-normal align-top">value · source file · date read</th>
+                <th className="py-2 font-normal align-top">state</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
@@ -425,10 +425,10 @@ export default function PriceIndexPage() {
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">host</th>
-                <th className="py-2 pr-4 font-normal">page price</th>
-                <th className="py-2 pr-4 font-normal">state</th>
-                <th className="py-2 font-normal">why withheld</th>
+                <th className="py-2 pr-4 font-normal align-top">host</th>
+                <th className="py-2 pr-4 font-normal align-top">page price</th>
+                <th className="py-2 pr-4 font-normal align-top">state</th>
+                <th className="py-2 font-normal align-top">why withheld</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
@@ -488,12 +488,12 @@ export default function PriceIndexPage() {
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">host</th>
-                <th className="py-2 pr-4 font-normal">resource</th>
-                <th className="py-2 pr-4 font-normal">402 price</th>
-                <th className="py-2 pr-4 font-normal">page says (aid only)</th>
-                <th className="py-2 pr-4 font-normal">read</th>
-                <th className="py-2 font-normal">page vs 402</th>
+                <th className="py-2 pr-4 font-normal align-top">host</th>
+                <th className="py-2 pr-4 font-normal align-top">resource</th>
+                <th className="py-2 pr-4 font-normal align-top">402 price</th>
+                <th className="py-2 pr-4 font-normal align-top">page says (aid only)</th>
+                <th className="py-2 pr-4 font-normal align-top">read</th>
+                <th className="py-2 font-normal align-top">page vs 402</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
@@ -611,7 +611,7 @@ export default function PriceIndexPage() {
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">What this page cannot say yet, and why</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          The percentile columns above are the **market's**, over every priced host listing. The split **by category** is the part still missing: the upstream feed carries no
+          The percentile columns above are the <strong>market&apos;s</strong>, over every priced host listing. The split <strong>by category</strong> is the part still missing: the upstream feed carries no
           category, and ours is derived in the repository from resource paths that feed does not publish, so the split waits on a host→category map rather than being
           guessed here — and a number invented to fill the column is the exact defect this project keeps fixing.
         </p>

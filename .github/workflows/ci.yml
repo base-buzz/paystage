@@ -125,6 +125,10 @@ jobs:
       # Every shipped policy example must parse with the product's own validator (#406 A6).
       - run: node scripts/check-examples.mjs
       - run: node scripts/check-claims.mjs
+      # #1196: a per-settlement cost is a dated third-party observation. A page may read the dated
+      # module or print its own read date + source, but no surface may quote the fee undated.
+      - run: node scripts/check-settlement-cost.mjs
+      - run: node --test scripts/check-settlement-cost.test.mjs
       # #699: /unclaimed's per-query band, its statute quote and its read date, the two labelled assumptions, and the
       # wiring that makes the page reachable. Static: no network.
       - run: node scripts/check-unclaimed-pricing.mjs
