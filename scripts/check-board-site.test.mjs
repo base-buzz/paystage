@@ -49,3 +49,12 @@ test("a page removed from the inventory is caught even if its file exists", () =
   broken.inventory.pages = broken.inventory.pages.filter((page) => page.path !== "/terms");
   assert.match(evaluate(broken).join("\n"), /required page \/terms is not in board-site\.json/);
 });
+
+test("a landing page that loses the /scan doorway is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  const source = broken.files.get(key);
+  assert.ok(source.includes('href="/scan"'), "the real landing page must carry the doorway");
+  broken.files.set(key, source.replace('href="/scan"', 'href="/sellers"'));
+  assert.match(evaluate(broken).join("\n"), /does not link to \/scan/);
+});

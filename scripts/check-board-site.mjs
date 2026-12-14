@@ -34,7 +34,7 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/sellers", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
+const REQUIRED = ["/", "/scan", "/sellers", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
 const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
@@ -91,6 +91,7 @@ export function evaluate(site) {
     if (!declared.has(path)) fail(`required page ${path} is not in board-site.json`);
   }
   if (!inventory.sellerPattern || !inventory.sellerFile) fail("sellerPattern/sellerFile is missing from the inventory");
+  if (!inventory.payeePattern || !inventory.payeeFile) fail("payeePattern/payeeFile is missing from the inventory");
 
   // 1. Every page and machine file exists, and every page is advertised with metadata and a canonical URL.
   for (const entry of inventory.pages) {
@@ -108,6 +109,10 @@ export function evaluate(site) {
   if (inventory.sellerPattern && inventory.sellerFile) {
     const full = join(APP, inventory.sellerFile);
     if (!existsSync(full)) fail(`seller page ${inventory.sellerPattern} has no route file at ${inventory.sellerFile}`);
+  }
+  if (inventory.payeePattern && inventory.payeeFile) {
+    const full = join(APP, inventory.payeeFile);
+    if (!existsSync(full)) fail(`payee page ${inventory.payeePattern} has no route file at ${inventory.payeeFile}`);
   }
 
   // #606: every seller's page advertises a share card, and the card route really serves a PNG.
@@ -165,6 +170,18 @@ export function evaluate(site) {
         const rest = target.slice("/seller/".length);
         if (rest === "[address]" || /^0x[0-9a-fA-F]{40}$/.test(rest)) continue;
         fail(`${rel}: seller link does not resolve -> ${target}`);
+        continue;
+      }
+      if (target.startsWith("/p/")) {
+        const rest = target.slice("/p/".length);
+        if (
+          rest === "[payee]" ||
+          /^0x[0-9a-fA-F]{40}$/.test(rest) ||
+          /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rest)
+        ) {
+          continue;
+        }
+        fail(`${rel}: payee link does not resolve -> ${target}`);
         continue;
       }
       if (!knownPages.has(target)) fail(`${rel}: dead internal link -> ${target}`);
@@ -227,6 +244,9 @@ export function evaluate(site) {
   if (!site.config.includes("boardRewrite(\"/seller/:address\"")) {
     fail("next.config.ts has no 402board.com rewrite for seller cards");
   }
+  if (!site.config.includes("boardRewrite(\"/p/:payee\"")) {
+    fail("next.config.ts has no 402board.com rewrite for payee pages");
+  }
   for (const machine of MACHINE) {
     if (!site.config.includes(`boardRewrite("${machine}"`)) {
       fail(`next.config.ts has no 402board.com rewrite for ${machine}`);
@@ -259,6 +279,8 @@ export function evaluate(site) {
   if (!/since 00:00 UTC/.test(sections)) fail("the Daily Sprint does not state its 00:00 UTC window");
   if (!/HEATING UP/.test(sections) || !/PARABOLIC/.test(sections)) fail("the heat badges are missing");
   if (!/BASESCAN_TX\(row\.lastTx\)/.test(sections)) fail("a ranked row is not linked to its own settlement on Basescan");
+  // #1074: the doorway must be one click from the landing page, and it must not replace the ranking.
+  if (!home.includes('href="/scan"')) fail("the board landing page does not link to /scan");
   if (!/@media \(max-width: 860px\)/.test(stylesheet) || !/@media \(max-width: 560px\)/.test(stylesheet)) {
     fail("board-site.css has no narrow-screen blocks for the 375/768 widths");
   }
