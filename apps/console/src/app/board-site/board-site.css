@@ -123,7 +123,7 @@ html {
   margin: 0 auto;
   padding: 28px var(--bs-gutter) 56px;
   border-top: 1px solid var(--lp-line);
-  color: var(--lp-faint);
+  color: var(--lp-dim);
   font-size: 12px;
 }
 
@@ -159,7 +159,7 @@ html {
 
 .bs-footer-links span {
   margin-left: auto;
-  color: var(--lp-faint);
+  color: var(--lp-dim);
 }
 
 /* ---------- shared page shell ---------- */
@@ -579,6 +579,13 @@ html {
 
 /* ---------- /market (data marketplace, #1172) ---------- */
 
+.bs-market-page {
+  max-width: var(--bs-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding: 28px var(--bs-gutter) 64px;
+}
+
 .bs-market-meta {
   margin: 14px 0 0;
   color: var(--lp-faint);
@@ -699,6 +706,23 @@ html {
   overflow-wrap: anywhere;
 }
 
+.bs-market-payee {
+  display: block;
+  margin: 4px 0 2px;
+  color: var(--lp-mint);
+}
+
+.bs-market-payee code {
+  display: inline-block;
+  max-width: 100%;
+  word-break: break-all;
+}
+
+.bs-market-payee-note {
+  display: block;
+  color: var(--lp-dim);
+}
+
 .bs-market-discovery h3 {
   margin: 0 0 6px;
   color: var(--lp-text);
@@ -747,7 +771,7 @@ html {
   border-top: 1px solid var(--lp-line-soft);
   color: var(--lp-dim);
   font-size: 12.5px;
-  line-height: 1.6;
+  line-height: 1.75;
   overflow-wrap: anywhere;
 }
 
@@ -777,8 +801,14 @@ html {
     order: 3;
     width: 100%;
     margin-left: 0;
+    flex-wrap: nowrap;
+    gap: 2px;
     overflow-x: auto;
     padding-bottom: 2px;
+  }
+
+  .bs-nav a {
+    padding: 6px 7px;
   }
 
   .bs-cta {

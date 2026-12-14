@@ -7,8 +7,8 @@ import {
   decodePaymentSignatureHeader,
   encodePaymentRequiredHeader,
   encodePaymentResponseHeader,
-  type PaymentPayload,
 } from "@x402/core/http";
+import type { PaymentPayload } from "@x402/core/types";
 
 import { buildHostedChallenge } from "@/lib/hosted-challenge";
 import { HOSTED_NETWORK, HOSTED_USDC, type HostedEndpoint } from "@/lib/hosted-endpoints";
@@ -154,7 +154,7 @@ describe("a buyer can call a listed resource and the payment goes to the seller'
 
     // 2. A buyer calls the resource through the real x402 client; the listing tells it who to pay.
     const paidFetch = wrapFetchWithPaymentFromConfig(fetch, {
-      schemes: [{ network: listing.network, client: new ExactEvmScheme(payer) }],
+      schemes: [{ network: HOSTED_NETWORK, client: new ExactEvmScheme(payer) }],
     });
     const res = await paidFetch(listing.resource);
     expect(res.status).toBe(200);

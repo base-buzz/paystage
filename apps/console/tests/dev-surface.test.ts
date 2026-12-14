@@ -68,6 +68,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/try",
   "/api/hosted",
   "/api/board",
+  /** #1172: the marketplace listing submission — public by design, gated on a live 402, never on an account. */
+  "/api/market",
   "/api/arena",
   "/api/sift",
   /** #774: the provider record the price index links from — public data, generated and committed. */

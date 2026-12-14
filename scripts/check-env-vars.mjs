@@ -51,6 +51,12 @@ const INTERNAL = new Set([
    * database. The deployed app never sets it; a reader cannot supply it to a production process.
    */
   "HOSTED_ENDPOINTS_FILE",
+  /**
+   * #1172 marketplace directory test/ops override: points `/market` and `/market.json` at committed sample listings
+   * for local rendering and vision screenshots. The deployed app never sets it; a reader cannot supply it and the
+   * page prints its own fixture-mode notice when it is on.
+   */
+  "MARKETPLACE_FIXTURES",
 ]);
 
 function walk(dir, out = []) {
