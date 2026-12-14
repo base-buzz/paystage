@@ -195,6 +195,22 @@ const runFast = (label, command, commandArgs, cwd) => {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #964: both derived JSON endpoints serve a {source, version, readDate} block. The version is the
+       sha256 of the artefact's committed bytes and the date comes from the artefact's own field, so a
+       hand-typed or stale block is red here; the fetch half is the named test below, which calls each
+       route handler and recomputes the hash. Static, no network. */
+    "gen-derived-provenance.mjs --check",
+    "check-derived-provenance.mjs",
+    /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
+       records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
+       sum this project has already published once. Static, no network. */
+    "check-window-fields.mjs",
+    /* #981: the board's closure count and witness floor re-derive from two store artefacts with two different
+       measurement dates. The check fails, naming the field, when a published figure moves, when a figure loses
+       its date, when the two dates collapse into one, and when a date postdates its source; a measurement date
+       that lags a re-taken store (same rows, newer `at`) is a dated board, not drift. Both sources are under
+       /work/ops, so a runner without the mount skips with a printed reason and exits 0. */
+    "gen-loop-board.mjs --check",
     /* #791: a page-derived price is emitted only when the path it belongs to answered. The three
        states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
     "gen-page-path-liveness.mjs --check",
@@ -348,6 +364,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     "gen-discovery-shares.mjs",
     /* #328/#34: the published reason-code list must match the guards that raise them. */
     "gen-reason-codes.mjs",
+    /* #1139: the admin table guide's §4 — allowlisted table classes only, admin-title + admin-lead on every
+       table page, no page=/pageSize= paging or infinite-scroll sentinel, and an aria-label on every filter.
+       Static and offline; the four fixtures prove each rule trips. */
+    "check-admin-tables.mjs",
     /* #604: the family palette — every pair the design uses must clear AA, and the check runs with the build. */
     "check-contrast.mjs",
     /* #611: a machine-readable file is published for completeness, not because anyone is looking. */
@@ -432,6 +452,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #813/R148: a payee with several hosts contributes its income once, and a surface that prints a
      per-host figure without the repeat warning is caught. The wording, not the field name, is checked. */
   runFast("test scripts/check-income-per-payee", "node", ["--test", "scripts/check-income-per-payee.test.mjs"], ROOT);
+  /* #948: the provenance guard compares id sets and values, not bytes. A reformatted artefact passes; a dropped id
+     fails and names the id; a changed figure under the same id is still red. Offline. */
+  runFast("test scripts/check-hit-rate-provenance", "node", ["--test", "scripts/check-hit-rate-provenance.test.mjs"], ROOT);
   /* #774: the provider record's arithmetic and refusals — a path on another origin, or a price with no
      endpoint, must stay unresolved rather than become a row the page links. */
   runFast("test scripts/gen-provider-resources", "node", ["--test", "scripts/gen-provider-resources.test.mjs"], ROOT);
@@ -461,6 +484,12 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #690: the network-coverage guard's negative cases — a lost label, a reattached Base claim,
      an off-Base x402 share and a drifted split amount must each turn it red. */
   runFast("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], ROOT);
+  /* #1118: the window-field guard's contract is its exit code — 0 clean, 1 a bare count key, 2 an
+     unparseable artefact — proven on temporary fixtures, plus a clean run over the committed tree. */
+  runFast("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], ROOT);
+  /* #1139: one fixture per admin-table rule (table class, page frame, paging, filter label) plus a clean fixture
+     and the committed tree's dated allowlist. Offline. */
+  runFast("test scripts/check-admin-tables", "node", ["--test", "scripts/check-admin-tables.test.mjs"], ROOT);
   /* #691: the split's arithmetic and its refusals — a multi-chain seller may not carry a per-chain number,
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
@@ -486,6 +515,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #805: the sanctions index rebuilds byte-identically from the same fixtures, the manifest carries a hash and a
      date per source, and every record names the list version it came from. Fixtures only, no network. */
   runFast("test scripts/build-sanctions-index", "node", ["--test", "scripts/build-sanctions-index.test.mjs"], ROOT);
+  /* #986: the artifact assertion's comparison must see a new or deleted dist file, not just a changed one, and must
+     respect the package's own `files` filter (`.map` is excluded by the manifest, not by a hardcoded rule). Fixtures only. */
+  runFast("test scripts/artifact-dist", "node", ["--test", "scripts/artifact-dist.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).
@@ -514,6 +546,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     }
     runFast(`test apps/${app}`, "npx", ["vitest", "run"], appDir);
   }
+  /* #964: the fetch half of the provenance guard — calls each route handler, parses the payload, recomputes
+     the artefact's sha256 and fails on a missing, partial or mismatched block. The console suite above runs it
+     too; this line names the gate so it cannot be lost in a narrowed run. */
+  runFast("test apps/console derived-endpoint-provenance", "npx", ["vitest", "run", "tests/derived-endpoint-provenance.test.ts"], join(ROOT, "apps", "console"));
   /**
    * **`apps/vouchguard` has its own package and its own test runner** (`node --test`), so the vitest loop above never touched it — its three test files ran in its
    * own workflow and nowhere else. A lane found this on 2026-12-01 while adding auth tests it believed ci-local would run. Either `ci-local` is the gate or it
@@ -633,6 +669,9 @@ try {
     }
     run(`test apps/${app}`, "npx", ["vitest", "run"], appDir);
   }
+  // #964: the fetch half of the provenance guard, in the clean checkout too — each route handler is called and
+  // its block is checked against a hash recomputed from the committed artefact.
+  run("test apps/console derived-endpoint-provenance", "npx", ["vitest", "run", "tests/derived-endpoint-provenance.test.ts"], join(worktree, "apps", "console"));
 
   if (existsSync(join(worktree, "examples/seller/seller.test.mjs"))) {
     run("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], worktree);
@@ -647,6 +686,9 @@ try {
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
+  run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
+  // #1139: the admin-table guard's four rules and its dated allowlist, in the clean checkout too.
+  run("test scripts/check-admin-tables", "node", ["--test", "scripts/check-admin-tables.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
@@ -758,6 +800,21 @@ try {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #964: both derived JSON endpoints serve a {source, version, readDate} block. The version is the
+       sha256 of the artefact's committed bytes and the date comes from the artefact's own field, so a
+       hand-typed or stale block is red here; the fetch half is the named test below, which calls each
+       route handler and recomputes the hash. Static, no network. */
+    "gen-derived-provenance.mjs --check",
+    "check-derived-provenance.mjs",
+    /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
+       records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
+       sum this project has already published once. Static, no network. */
+    "check-window-fields.mjs",
+    /* #981: the board's two figures re-derive from the loop store's snapshot and closures baseline, each with
+       its own measurement date. A moved figure, a missing date, two dates collapsed into one, or a date that
+       postdates its source is red; a date lagging a re-taken store is a dated measurement, as in the fast pass.
+       Both sources are under /work/ops, so a runner without the mount skips with a printed reason. */
+    "gen-loop-board.mjs --check",
     /* #791: the page-price classification and its refusal, in the clean checkout. */
     "gen-page-path-liveness.mjs --check",
     "check-page-path-liveness.mjs",
@@ -821,6 +878,8 @@ try {
     "check-client-id.mjs",
     "check-env-vars.mjs",
     "check-route-styles.mjs",
+    /* #1139: docs/plan/admin-table-guide.md §4 as a guard, same as the fast pass. */
+    "check-admin-tables.mjs",
     "check-route-docs.mjs",
     /* The release list must name only packages that exist on npm: a missing one cannot be skipped by the publish step, and
        it takes every later package down with it in dependency order. */

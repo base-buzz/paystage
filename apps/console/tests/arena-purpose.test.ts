@@ -48,15 +48,16 @@ describe("the ten-second answer", () => {
     expect(paragraphs[0]).toBe(ARENA_PURPOSE);
   });
 
-  it("is rendered above the grid, immediately after the app bar", () => {
+  it("is no longer a banner: the deck shell owns the top of the page", () => {
+    // Lane A removed the purpose band from the deck. The fixture string survives as copy and metadata, but the page's
+    // first screen is now the 64px bar, the ticker and three columns — not a paragraph about them.
     const page = read("app/arena/page.tsx");
-    const headerAt = page.indexOf("<ArenaHeader now={now} />");
-    const purposeAt = page.indexOf("<ArenaPurpose />");
-    expect(headerAt).toBeGreaterThan(-1);
-    expect(purposeAt).toBeGreaterThan(headerAt);
-    // Nothing but whitespace between the app bar and the purpose band: no other meaningful text can come first.
-    expect(page.slice(headerAt + "<ArenaHeader now={now} />".length, purposeAt).trim()).toBe("");
-    expect(purposeAt).toBeLessThan(page.indexOf('<div className="arena-grid">'));
+    const layout = read("app/arena/layout.tsx");
+    expect(page).not.toContain("<ArenaPurpose");
+    expect(page).not.toContain("arena-grid");
+    expect(layout).toContain("<DeckTopBar");
+    expect(layout).toContain("<DeckTicker");
+    expect(layout).toContain("<DeckFooter");
   });
 });
 
