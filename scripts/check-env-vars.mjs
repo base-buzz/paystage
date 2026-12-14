@@ -61,6 +61,11 @@ const INTERNAL = new Set([
   "FAKE_NPM_MODE",
   "FAKE_NPM_VERSION",
   "FAKE_TARBALL",
+  /**
+   * Developer-program screenshot/test fixture: renders the apps screen with example member and app rows so a
+   * local build can be looked at without a sign-in. The deployed app never sets it; a reader cannot supply it.
+   */
+  "DEVELOPER_FIXTURES",
 ]);
 
 function walk(dir, out = []) {
