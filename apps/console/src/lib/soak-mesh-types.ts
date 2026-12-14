@@ -32,7 +32,7 @@ export type SoakTotals = {
   payerMicro: number;
   payeeMicro: number;
   differenceMicro: number;
-  payers: number;
+  payers10d: number;
   payees: number;
   meanMicro: number;
   minMicro: number;

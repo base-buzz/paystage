@@ -82,13 +82,13 @@ function render(value: CheckedSellersSnapshot): string {
 describe("the page names its verification date and method", () => {
   it("renders the date, the method paragraph and the honest limit from the record", () => {
     const html = render(CHECKED_SELLERS);
-    expect(html).toContain("2026-11-27");
+    expect(html).toContain("2026-12-14");
     expect(html).toContain("(UTC)");
     expect(html).toContain("Method.");
     expect(html).toContain("50 pages × 100 entries = 5,000");
-    expect(html).toContain("125 requests in all, inside the 200 cap");
-    expect(html).toContain("33 hosts carry all 100 entries");
-    expect(html).toContain("about 26% of listed MCP servers never answer");
+    expect(html).toContain("172 requests in all, inside the 300 cap");
+    expect(html).toContain("42 hosts carry all 100 entries");
+    expect(html).toContain("about 8% of listed MCP servers did not answer even a plain GET");
     expect(html).toContain("differentiates at the top and says nothing about the tail");
     expect(html).toContain("not a ranking of quality and not an endorsement");
   });
@@ -113,8 +113,8 @@ describe("the page names its verification date and method", () => {
       `${split.post} of ${split.answered} resources answer only on POST — ${statuses["405"]} with 405 and ${statuses["404"]} with 404 for a GET; either way a GET-only client gets no price.`,
     );
     // The real count the 2026-11-27 census supports: 22 of the 96 that answered a 402, 6 at 405 and 16 at 404.
-    expect(split).toEqual({ get: 74, post: 22, answered: 96, postOnlyFirstStatus: { "404": 16, "405": 6 } });
-    expect(html).toContain("22 of 96 resources answer only on POST");
+    expect(split).toEqual({ get: 76, post: 19, answered: 95, postOnlyFirstStatus: { "404": 15, "405": 4 } });
+    expect(html).toContain("19 of 95 resources answer only on POST");
   });
 
   it("a changed method split changes the sentence, and an unrecorded split is not invented", () => {
@@ -175,7 +175,7 @@ describe("the page names its verification date and method", () => {
     expect(paragraph).toContain("3 hosts carry all 100 entries");
     expect(paragraph).toContain("about 47%");
     expect(paragraph).not.toContain("34 hosts");
-    expect(paragraph).not.toContain("26%");
+    expect(paragraph).not.toContain("8% of listed MCP");
   });
 
   it("renders the run-level summaries from the record, so a changed figure changes the page", () => {
@@ -183,7 +183,7 @@ describe("the page names its verification date and method", () => {
     changed.aggregate.result.correct402 = 42;
     const html = render(changed);
     expect(html).toContain("42 of 100 endpoints answered a correct 402");
-    expect(html).not.toContain("96 of 100 endpoints answered a correct 402");
+    expect(html).not.toContain("95 of 100 endpoints answered a correct 402");
   });
 
   it("does not present the per-row price and screening gaps as facts", () => {
@@ -246,7 +246,7 @@ describe("the committed record carries a date and a method on every row", () => 
   });
 
   it("is the dated probe run, not the build date", () => {
-    expect(CHECKED_SELLERS.verifiedOn).toBe("2026-11-27");
+    expect(CHECKED_SELLERS.verifiedOn).toBe("2026-12-14");
     expect(CHECKED_SELLERS.timeZone).toBe("UTC");
   });
 });
@@ -372,19 +372,22 @@ describe("challenge dialects", () => {
   it("publishes the measured composition", () => {
     const split = CHECKED_SELLERS.dialectSplit;
     expect(split).not.toBeNull();
-    expect(split!.v2).toBe(96);
+    expect(split!.v2).toBe(90);
     expect(split!.legacy).toBe(0);
-    expect(split!.both).toBe(0);
-    expect(split!.none).toBe(4);
+    expect(split!.both).toBe(5);
+    expect(split!.none).toBe(5);
     expect(split!.v2 + split!.legacy + split!.both + split!.none).toBe(split!.total);
   });
 
   it("names every resource that answered no challenge, with its status", () => {
     const none = CHECKED_SELLERS.dialectSplit!.noChallenge;
-    expect(none).toHaveLength(4);
+    expect(none).toHaveLength(5);
     for (const row of none) {
       expect(row.host.length).toBeGreaterThan(0);
-      expect(row.status === null && row.firstStatus === null).toBe(false);
+      // An unreachable endpoint has no status to record; the sentence must say "no status" rather than invent one.
+      if (row.status === null && row.firstStatus === null) {
+        expect(checkedSellersDialects(CHECKED_SELLERS)).toContain(`${row.host} (no status)`);
+      }
     }
     const sentence = checkedSellersDialects(CHECKED_SELLERS);
     for (const row of none) expect(sentence).toContain(row.host);
@@ -399,8 +402,8 @@ describe("challenge dialects", () => {
 });
 
 /**
- * Both denominators (#499). The page's headlines count resources and a reader reads them as services; one host carries 29 of the
- * 100 resources, so "7 of 96 exceed 8 KB" is also "5 of 34 hosts". The assertion pins both numbers and the carrier, so the sentence
+ * Both denominators (#499). The page's headlines count resources and a reader reads them as services; one host carries 27 of the
+ * 100 resources, so "4 of 95 exceed 8 KB" is also "4 of 42 hosts". The assertion pins both numbers and the carrier, so the sentence
  * cannot quietly start describing one population with the other's words.
  */
 describe("two denominators", () => {
@@ -408,45 +411,45 @@ describe("two denominators", () => {
     const d = CHECKED_SELLERS.denominators;
     expect(d).not.toBeNull();
     expect(d!.resources).toBe(100);
-    expect(d!.hosts).toBe(34);
-    expect(d!.resourcesOver8kb).toBe(7);
-    expect(d!.hostsOver8kb).toBe(5);
+    expect(d!.hosts).toBe(42);
+    expect(d!.resourcesOver8kb).toBe(4);
+    expect(d!.hostsOver8kb).toBe(4);
     expect(d!.largestHost?.[0]).toBe("agent.pocket.network");
-    expect(d!.largestHost?.[1]).toBe(29);
+    expect(d!.largestHost?.[1]).toBe(27);
   });
 
   it("says which denominator a count uses, and warns when it is not recorded", () => {
     const sentence = checkedSellersDenominators(CHECKED_SELLERS);
-    expect(sentence).toContain("100 resources across 34 hosts");
+    expect(sentence).toContain("100 resources across 42 hosts");
     expect(sentence).toContain("per resource, not per host");
     expect(checkedSellersDenominators({ ...CHECKED_SELLERS, denominators: null })).toContain("not recorded");
   });
 });
 
 /**
- * Header sizes (#494). Seven of 96 challenges exceed the 8,192-byte line many proxies allow for the whole header block; the biggest is
+ * Header sizes (#494). Four of 95 challenges exceed the 8,192-byte line many proxies allow for the whole header block; the biggest is
  * 10,164. The test pins the count, the extremes and the offender, because a sentence that drifts from the data would still read fine.
  */
 describe("oversize challenges", () => {
   it("pins the measured range and the offenders", () => {
     const h = CHECKED_SELLERS.headerBytes;
     expect(h).not.toBeNull();
-    expect(h!.measured).toBe(96);
-    expect(h!.min).toBe(1216);
-    expect(h!.median).toBe(3142);
-    expect(h!.max).toBe(10164);
+    expect(h!.measured).toBe(95);
+    expect(h!.min).toBe(1120);
+    expect(h!.median).toBe(3164);
+    expect(h!.max).toBe(11560);
     expect(h!.limit).toBe(8192);
-    expect(h!.oversize).toHaveLength(7);
-    expect(h!.oversize[0].bytes).toBe(10164);
-    expect(h!.oversize[0].host).toBe("agent402.tools");
+    expect(h!.oversize).toHaveLength(4);
+    expect(h!.oversize[0].bytes).toBe(11560);
+    expect(h!.oversize[0].host).toBe("x402.klimalabs.com");
     for (const row of h!.oversize) expect(row.bytes).toBeGreaterThan(h!.limit);
   });
 
   it("names them, counts them, and says so when nothing was recorded", () => {
     const sentence = checkedSellersOversize(CHECKED_SELLERS);
     expect(sentence).toContain("8,192");
-    expect(sentence).toContain("10,164");
-    expect(sentence).toContain("agent402.tools");
+    expect(sentence).toContain("11,560");
+    expect(sentence).toContain("x402.klimalabs.com");
     expect(sentence).toContain("under 2 KB");
     expect(checkedSellersOversize({ ...CHECKED_SELLERS, headerBytes: null })).toContain("not recorded");
   });

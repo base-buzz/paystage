@@ -656,6 +656,8 @@
   border-radius: 4px;
   background: var(--panel, #111318);
   border: 1px solid var(--border, #232733);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .board-lead {

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NextRequest } from "next/server";
@@ -67,6 +67,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/index-transfers",
   "/api/try",
   "/api/hosted",
+  /** #923: the mint funnel's inspect and mint endpoints are the public page's own backend. */
+  "/api/mint",
   "/api/board",
   "/api/arena",
   "/api/sift",
@@ -261,8 +263,15 @@ describe("the middleware refuses before the page or data route renders", () => {
 });
 
 describe("the only configuration is a name", () => {
-  it("names the session variables without carrying an address or a secret", () => {
-    const plan = readFileSync(join(HERE, "..", "..", "..", "docs", "plan", "dev-surface-gate.md"), "utf8");
+  /**
+   * **The gate doc is private now (MOAT.md §2, 2026-12-12).** `docs/plan/` left the public tree wholesale, so a clean checkout has no
+   * `docs/plan/dev-surface-gate.md` and this assertion threw ENOENT — a red that said nothing about the code, and it took the console deploy down with it.
+   * The source checks below still run everywhere; the plan-text check runs where the private doc exists.
+   */
+  const gateDoc = join(HERE, "..", "..", "..", "docs", "plan", "dev-surface-gate.md");
+  const hasGateDoc = existsSync(gateDoc);
+  it("names the session variables without carrying an address or a secret (requires the private gate doc)", { skip: !hasGateDoc }, () => {
+    const plan = readFileSync(gateDoc, "utf8");
     expect(plan).toContain("SIFT_OPERATOR_ADDRESSES");
     expect(plan).toContain("PAYSTAGE_SIWE_SESSION");
 
