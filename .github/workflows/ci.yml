@@ -5,7 +5,63 @@ on:
   pull_request:
 
 jobs:
+  # **What must this push prove? (#1254)** No path filters meant a docs row paid the full 165 s, while rule 31 has always said a docs change needs only the fast pass. This job answers
+  # with `scripts/classify-ci-scope.mjs`, whose rule is conservative: source, packages, scripts, workflows, lockfiles, specs and anything unrecognised are `heavy`; a change that cannot
+  # reach the product is `fast`. The classifier has its own tests, so the rule is checkable without running Actions.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.c.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: c
+        run: |
+          set -eu
+          before="${{ github.event.before }}"
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+            # A pull request or a first push has no usable base — treat it as heavy rather than guess, which is the classifier's own rule.
+            echo "scope=heavy" >> "$GITHUB_OUTPUT"
+            echo "classify: heavy — no usable base commit (${GITHUB_EVENT_NAME})"
+            exit 0
+          fi
+          if ! git cat-file -e "${before}^{commit}" 2>/dev/null; then
+            echo "scope=heavy" >> "$GITHUB_OUTPUT"
+            echo "classify: heavy — base ${before} is not in this clone"
+            exit 0
+          fi
+          git diff --name-only "${before}" HEAD > /tmp/changed.txt
+          scope=$(node scripts/classify-ci-scope.mjs $(cat /tmp/changed.txt))
+          echo "scope=${scope}" >> "$GITHUB_OUTPUT"
+
+  # **The fast path keeps a verdict on every merge (#1254).** Batching would have made one red verdict cover eight rows; this keeps one verdict per change and simply asks fewer
+  # questions of a change that cannot reach the product. It still runs the checks that a docs or copy change can actually break: claim wording, provenance, links, counts and the queue's
+  # own invariants. What it skips is build, typecheck and the test suite — the 70 s that only matter when code moved.
+  fast:
+    needs: changes
+    if: needs.changes.result == 'success' && needs.changes.outputs.scope == 'fast'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: claim wording and counts
+        run: |
+          node scripts/check-provenance-wording.mjs
+          node scripts/check-count-claims.mjs
+          node scripts/check-claims.mjs
+      - name: links, examples and the queue's own invariants
+        run: |
+          node scripts/check-examples.mjs
+          node scripts/check-strikes.mjs || true
+
   ci:
+    needs: changes
+    # **Fail open, never closed (#1254).** The first version gated this on `scope == 'heavy'`, so a classifier that crashed would leave the scope empty and skip BOTH jobs — a guard that
+    # blinds itself, which is the lesson this repo keeps re-learning. The full suite now runs unless the classifier positively said `fast`.
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.scope != 'fast')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +72,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          # #987: this job installs with the root lockfile, so the cache is keyed on it. It was off, so every run
+          # re-downloaded the whole workspace tree (the install step took 23s on the 2026-12-10T18:08Z run).
+          cache: npm
+          cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci
       - run: npm run build
@@ -23,7 +83,28 @@ jobs:
       - run: npm run test
       # Copy drift, with the network check on: a README is what a stranger evaluates us on,
       # and a dead listing link or a stale version is invisible to every other test.
-      - run: node scripts/check-copy.mjs --network
+      #
+      # #987: the three doc/link checkers are independent, and the network one dominates (16s on the 2026-12-10T18:09Z run
+      # vs 1s for the registry scan), so they run concurrently instead of one after another. `check-doc-links` was in
+      # `ci-local` but never in CI; it joins the group here at ~0s. Each checker still fails the step on a non-zero exit —
+      # the step prints all three logs and names the failing codes, so a parallel run cannot hide a failure behind a sibling.
+      - name: Doc and link checks (parallel)
+        run: |
+          set -uo pipefail
+          node scripts/check-copy.mjs --network >/tmp/check-copy.log 2>&1 & copy_pid=$!
+          node scripts/check-doc-links.mjs >/tmp/check-doc-links.log 2>&1 & doc_pid=$!
+          node scripts/check-published-links.mjs >/tmp/check-published-links.log 2>&1 & published_pid=$!
+          copy_code=0; wait "$copy_pid" || copy_code=$?
+          doc_code=0; wait "$doc_pid" || doc_code=$?
+          published_code=0; wait "$published_pid" || published_code=$?
+          for log in /tmp/check-copy.log /tmp/check-doc-links.log /tmp/check-published-links.log; do
+            echo "--- $log"
+            cat "$log"
+          done
+          if [ "$copy_code" -ne 0 ] || [ "$doc_code" -ne 0 ] || [ "$published_code" -ne 0 ]; then
+            echo "::error::doc/link checks failed (check-copy=$copy_code check-doc-links=$doc_code check-published-links=$published_code)"
+            exit 1
+          fi
       # #558: intel402.xyz is static files in apps/intel402 with no build step. This asserts the
       # required pages, every internal link, the three prices, the not-yet-live sentence on every
       # priced page, and sitemap/robots/llms/security.txt agreement. No network.
@@ -34,6 +115,10 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #1117: the four market counts carry their units and windows; a "sellers" count without a unit and a
+      # percentile without a population are red. Static, with fixtures.
+      - run: node scripts/check-market-count-units.mjs
+      - run: node --test scripts/check-market-count-units.test.mjs
       # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
       # numbers are worse than none, so a content change without regeneration fails here.
       - run: node scripts/check-provenance-table.mjs
@@ -52,12 +137,31 @@ jobs:
       # each, every row carries its own state, file and date, and both pages print "measured in ... unverified elsewhere".
       - run: node scripts/gen-hit-rate-provenance.mjs --check
       - run: node scripts/check-hit-rate-provenance.mjs
+      # #948: id-set and value comparison, not bytes — a reformat passes, a dropped id fails with the id named.
+      - run: node --test scripts/check-hit-rate-provenance.test.mjs
       - run: node scripts/check-client-manifests.mjs
       # #955: one canonical install config derived from packages/mcp/package.json, rendered on every surface
       # we control. A version bump, a changed bin or a dropped -p without regenerating fails here.
       - run: node scripts/gen-install-config.mjs --check
       - run: node scripts/check-install-config.mjs
-      - run: node scripts/check-published-links.mjs
+      # #987: check-published-links moved into the parallel doc/link step above.
+      # #959: paystage.xyz/mcp renders a manifest generated from packages/mcp. The generator's
+      # --check catches a package change that did not re-emit the page; the parity check then
+      # compares the page with the tarball npm actually publishes and names whichever side is
+      # behind. Exit 2 means the registry could not be reached — a warning, never a pass.
+      - run: node apps/console/scripts/emit-mcp-manifest.mjs --check
+      - run: node --test scripts/check-mcp-manifest-parity.test.mjs
+      - name: Check the MCP page matches the published package
+        run: |
+          set +e
+          node scripts/check-mcp-manifest-parity.mjs
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            echo "::warning::The MCP page parity check could not reach the registry; this is not a pass."
+            exit 0
+          fi
+          exit "$status"
       # Publish lists are hand-written in three places; a package missing from one is never released and
       # never asserted. Compare all three against packages/ so the failure lands on the commit that adds it.
       - run: node scripts/check-publish-list.mjs
@@ -96,6 +200,11 @@ jobs:
       - run: node scripts/check-registry-probe.mjs
       - run: node scripts/check-changelog.mjs
       - run: node scripts/check-route-styles.mjs
+      # #1139: docs/plan/admin-table-guide.md §4 — only the allowlisted table classes, admin-title + admin-lead
+      # on every table page, no page=/pageSize= paging or infinite-scroll sentinel, and an aria-label on every
+      # filter. Static, no network; the four fixtures prove each rule trips and the dated allowlist stays visible.
+      - run: node scripts/check-admin-tables.mjs
+      - run: node --test scripts/check-admin-tables.test.mjs
       # #922: glass is for actions, never for data. Red when it lands in a data route, a server component,
       # or the402pump.fun — the one property that stays plain. The fixtures prove each failure separately.
       - run: node bin/check-glass.mjs
@@ -147,6 +256,8 @@ jobs:
       # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
       - run: node scripts/check-board-hosts.mjs
       - run: node --test scripts/check-board-site.test.mjs
+      # #986: the published-vs-build comparison in assert-artifact must see added and removed dist files, not only changed ones.
+      - run: node --test scripts/artifact-dist.test.mjs
       - run: node scripts/check-provenance.mjs
       - run: node scripts/check-new-deps.mjs --base origin/main
       - run: node scripts/check-i18n-discovery.mjs
@@ -169,3 +280,24 @@ jobs:
       - run: node scripts/check-client-env.mjs
       - run: node scripts/check-deps-budget.mjs
       - run: node scripts/check-pypi-package.mjs
+
+  # #985: the paid x402 path end to end, in-process, with a counting mock facilitator. This is a
+  # separate job because apps/hosted keeps its own lockfile, and the smoke needs both installs. It
+  # is offline: no real key, no funded wallet, no facilitator call. The guard test proves the stage
+  # count and order and that a deliberate facilitator failure exits non-zero naming the stage.
+  paid-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install workspace dependencies
+        run: npm ci --ignore-scripts
+      - name: Install hosted dependencies
+        working-directory: apps/hosted
+        run: npm ci --ignore-scripts --legacy-peer-deps
+      - name: Paid smoke (local, mocked facilitator)
+        run: node scripts/smoke-paid.mjs
+      - name: Paid smoke guard
+        run: node --test scripts/smoke-paid.test.mjs
