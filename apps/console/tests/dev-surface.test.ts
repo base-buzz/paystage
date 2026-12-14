@@ -78,6 +78,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/history",
   /** #960: the seller-facing endpoint registry — a public write path and its public schema. */
   "/api/endpoints",
+  /** #1171: developer program join, membership status and the caller's own app records. */
+  "/api/developers",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

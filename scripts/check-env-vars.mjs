@@ -51,6 +51,11 @@ const INTERNAL = new Set([
    * database. The deployed app never sets it; a reader cannot supply it to a production process.
    */
   "HOSTED_ENDPOINTS_FILE",
+  /**
+   * Developer-program screenshot/test fixture: renders the apps screen with example member and app rows so a
+   * local build can be looked at without a sign-in. The deployed app never sets it; a reader cannot supply it.
+   */
+  "DEVELOPER_FIXTURES",
 ]);
 
 function walk(dir, out = []) {
