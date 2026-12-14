@@ -337,6 +337,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
     "check-figure-labels.mjs",
+    /* #1103: every registered column carries a unitId per row; a column with two units fails unless it is
+       incomparable and each row renders its unit. /compare/prices is audited by the same rule. Offline. */
+    "check-figure-units.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
@@ -557,6 +560,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1101: a reused label with a different tuple, a figure with no id and an id with no entry each
      exit 10, and the committed register re-derives from the data files. Offline. */
   runFast("test apps/console figure-register", "npx", ["vitest", "run", "tests/figure-register.test.ts"], join(ROOT, "apps", "console"));
+  /* #1103: the mixed-unit fixtures — usd+usdc in one column exits 10, a declared incomparable column with
+     per-row units exits 0, an unrendered incomparable row exits 10, and an unknown unit stays published. */
+  runFast("test apps/console figure-units", "npx", ["vitest", "run", "tests/figure-units.test.ts"], join(ROOT, "apps", "console"));
   /* #1118: the window-field guard's contract is its exit code — 0 clean, 1 a bare count key, 2 an
      unparseable artefact — proven on temporary fixtures, plus a clean run over the committed tree. */
   runFast("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], ROOT);
@@ -1010,6 +1016,9 @@ try {
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
     "check-figure-labels.mjs",
+    /* #1103: every registered column carries a unitId per row; a column with two units fails unless it is
+       incomparable and each row renders its unit. /compare/prices is audited by the same rule. Offline. */
+    "check-figure-units.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",

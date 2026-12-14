@@ -7,7 +7,12 @@
  * resolves the field (a missing field is a hard failure, not a blank), derives the window and source
  * from the capture's own metadata, and writes one sorted entry per figure:
  *
- *   { id, label, population, unit, window, source, page }
+ *   { id, label, population, unit, unitId, incomparable?, rows, window, source, page }
+ *
+ * `rows` is #1103: every registered column emits a `unitId` per row, so a column whose rows mix
+ * units fails `check-figure-units.mjs` unless it is declared `incomparable: true` (and then every
+ * row must render its own unit). An unmapped unit is published as "not published as one unit" and
+ * kept, never dropped.
  *
  * It also records where each id is placed (`data-figure="<id>"` on the scanned surfaces) and hashes
  * the data files it read, so the committed register cannot drift by hand.
@@ -24,6 +29,7 @@ import { fileURLToPath } from "node:url";
 
 import { SURFACES, REGISTER_FIELDS } from "./lib/figure-definitions.mjs";
 import { collectPlacements, resolvePath } from "./lib/figure-labels.mjs";
+import { NOT_ONE_UNIT, UNKNOWN_UNIT_ID, publishedUnit, rowsFor } from "./lib/figure-units.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPUT_FILE = join(ROOT, "apps/console/src/lib/figure-register.generated.json");
@@ -61,11 +67,21 @@ export function buildRegister({ surfaces = SURFACES } = {}) {
         }
       }
 
+      /**
+       * #1103: the column keeps its display `unit`, and every row carries the `unitId` equality is
+       * tested on. An unmapped unit is published as "not published as one unit" rather than
+       * dropped; `unitSource` keeps the string we could not map, so nothing is silent.
+       */
+      const published = publishedUnit(figure.unit);
       const entry = {
         id: figure.id,
         label: figure.label,
         population: figure.population,
-        unit: figure.unit,
+        unit: published.unitLabel,
+        unitId: published.unitId,
+        ...(figure.incomparable === true ? { incomparable: true } : {}),
+        ...(published.unitId === UNKNOWN_UNIT_ID ? { unitLabel: NOT_ONE_UNIT, unitSource: figure.unit } : {}),
+        rows: rowsFor(figure, value),
         window: figure.window ?? context.window,
         source: figure.source ?? context.source,
         page: surface.page,
@@ -74,6 +90,11 @@ export function buildRegister({ surfaces = SURFACES } = {}) {
         if (typeof entry[field] !== "string" || entry[field].trim() === "") {
           problems.push(`${surface.surface}/${figure.id}: ${field} is empty — the tuple is the definition and may not be blank`);
         }
+      }
+      if (figure.incomparable === true && typeof figure.rows !== "function") {
+        problems.push(
+          `${surface.surface}/${figure.id}: incomparable columns need a rows() function so each row can carry its own unit`,
+        );
       }
       entries.push({ ...entry, value });
       placements[figure.id] = [];
