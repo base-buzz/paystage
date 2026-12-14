@@ -2176,6 +2176,7 @@ html[data-theme="light"] .lp-aurora span,
 
 .site-nav {
   display: flex;
+  align-items: center;
   gap: 18px;
   margin-left: 8px;
   font-size: 13.5px;

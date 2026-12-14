@@ -47,8 +47,13 @@ export function VolumeChart({ data }: { data: VolumePoint[] }) {
         </h2>
         <div style={{ display: "flex", gap: 12, fontSize: 12, flexWrap: "wrap" }}>
           {PROVENANCE_LABELS.map((label, index) => (
-            <span key={label} title={PROVENANCE_TITLES[label]} style={{ color: seriesColor(index, tokens) }}>
-              ● {label} {totals[label]}
+            <span key={label} title={PROVENANCE_TITLES[label]}>
+              <span aria-hidden style={{ color: seriesColor(index, tokens) }}>
+                ●
+              </span>{" "}
+              <span style={{ color: "var(--muted)" }}>
+                {label} {totals[label]}
+              </span>
             </span>
           ))}
         </div>
