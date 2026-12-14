@@ -2,6 +2,7 @@ import "server-only";
 
 import { windowBounds, type OverviewWindow } from "@/lib/admin-overview";
 import type { Bucket } from "@/lib/admin-format";
+import { decimalToMinorOrNull } from "@/lib/minor-units";
 import { selectRowsStrict } from "@/lib/supabase";
 
 /**
@@ -31,6 +32,8 @@ export interface SettlementRow {
 export interface Settlement {
   ts: string;
   amountUsdc: number;
+  /** Exact micro-USDC as a decimal string when the row came from a `amount_usdc::text` select (#1106). */
+  amountMinor?: string;
   payer: string | null;
   network: string | null;
   txHash: string | null;
@@ -68,7 +71,7 @@ const MAX_ROWS = 20_000;
 
 export function moneySettledQuery(from: string, to: string, offset: number): string {
   return (
-    "select=ts,amount_usdc,payer,network,tx_hash,source" +
+    "select=ts,amount_usdc::text,payer,network,tx_hash,source" +
     "&decision=eq.settled" +
     `&ts=gte.${encodeURIComponent(from)}` +
     `&ts=lt.${encodeURIComponent(to)}` +
@@ -77,9 +80,11 @@ export function moneySettledQuery(from: string, to: string, offset: number): str
   );
 }
 
-function amountOf(row: SettlementRow): number {
-  const value = typeof row.amount_usdc === "string" ? Number(row.amount_usdc) : row.amount_usdc;
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+function amountOf(row: SettlementRow): { display: number; minor: string | null } {
+  // `amount_usdc::text` and one integer decode — never `Number(row.amount_usdc)`. The float form is
+  // derived from exact micro-USDC only at display time.
+  const minor = decimalToMinorOrNull(row.amount_usdc);
+  return { display: minor === null ? 0 : Number(minor) / 1_000_000, minor: minor === null ? null : minor.toString() };
 }
 
 export function summariseMoney(read: MoneyRead, window: OverviewWindow, now: number): MoneyData {
@@ -91,9 +96,10 @@ export function summariseMoney(read: MoneyRead, window: OverviewWindow, now: num
   const payers = new Set<string>();
   const networks = new Map<string, number>();
   const sources = new Map<string, number>();
-  let volume = 0;
+  let volumeMinor = 0n;
   for (const row of read.settlements) {
-    volume += row.amountUsdc;
+    const minor = row.amountMinor !== undefined ? BigInt(row.amountMinor) : decimalToMinorOrNull(row.amountUsdc);
+    volumeMinor += minor ?? 0n;
     const payer = row.payer?.trim().toLowerCase();
     if (payer) payers.add(payer);
     const network = row.network?.trim() || "network not stated";
@@ -105,7 +111,7 @@ export function summariseMoney(read: MoneyRead, window: OverviewWindow, now: num
   return {
     ...base,
     count: read.settlements.length,
-    volumeUsdc: Math.round(volume * 1_000_000) / 1_000_000,
+    volumeUsdc: Number(volumeMinor) / 1_000_000,
     uniquePayers: payers.size,
     byNetwork: [...networks.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)),
     bySource: [...sources.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)),
@@ -177,9 +183,11 @@ function newest(rows: SettlementRow[]): string | null {
 }
 
 function toSettlement(row: SettlementRow): Settlement {
+  const amount = amountOf(row);
   return {
     ts: row.ts,
-    amountUsdc: amountOf(row),
+    amountUsdc: amount.display,
+    amountMinor: amount.minor ?? undefined,
     payer: row.payer,
     network: row.network,
     txHash: row.tx_hash,
