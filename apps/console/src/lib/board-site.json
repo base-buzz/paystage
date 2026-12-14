@@ -52,6 +52,15 @@
       "navLabel": "Method"
     },
     {
+      "path": "/citations",
+      "file": "citations/page.tsx",
+      "title": "Citations",
+      "description": "Every external citation of 402board: the citing URL, the date we read it, the exact sentence quoted and where it points on the board. An empty ledger says the success sentence is not yet true.",
+      "priority": "0.7",
+      "changeFrequency": "weekly",
+      "navLabel": "Citations"
+    },
+    {
       "path": "/status",
       "file": "status/page.tsx",
       "title": "Status",
