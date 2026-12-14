@@ -33,7 +33,7 @@ create table if not exists public.developer_apps (
 );
 
 comment on table public.developer_apps is
-  'The caller\'s app records (#1171), scoped to one property each. A row is never deleted; revocation sets revoked_at.';
+  'The caller''s app records (#1171), scoped to one property each. A row is never deleted; revocation sets revoked_at.';
 comment on column public.developer_apps.key_hash is
   'SHA-256 of the app key. The full key is returned once at creation and is never stored in plaintext.';
 comment on column public.developer_apps.key_prefix is
