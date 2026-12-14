@@ -75,7 +75,7 @@ export const PROPERTIES: readonly PropertyFact[] = [
   },
   {
     domain: "mint402.xyz",
-    state: "registered-no-site",
+    state: "live",
     successSentence: "the first hosted seller serving a paid record that is not ours",
     firstDate: null,
     revenue: true,
