@@ -28,7 +28,7 @@ import { HeaderClientsPanel } from "@/components/HeaderClientsPanel";
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
-import { groupByChannel } from "@/lib/channel-counts";
+import { groupByChannel, groupChannelsByDay } from "@/lib/channel-counts";
 import {
   CATALOGUE_PAYEES,
   MARKET_PAYEES,
@@ -285,7 +285,7 @@ async function readMarketRows<T>(table: "market_supply" | "market_demand"): Prom
 }
 
 /**
- * Channel counts (#326): the newest seven days of `events`, grouped in the application.
+ * Channel counts (#326, #1152): the newest seven days of `events`, grouped in the application by channel and by UTC day.
  *
  * The filter names the values that do not claim this project: the new `operator-agent` and
  * `unknown-agent`, plus the legacy `real` and `free-tier` that old rows still store. The old
@@ -297,7 +297,7 @@ async function readMarketRows<T>(table: "market_supply" | "market_demand"): Prom
 const CHANNEL_WINDOW_DAYS = 7;
 const CHANNEL_ROW_CAP = 10_000;
 
-type ChannelEventRow = { channel: string | null; source: string | null };
+type ChannelEventRow = { channel: string | null; source: string | null; ts: string | null };
 
 async function readChannels(): Promise<{
   rows: ChannelEventRow[];
@@ -307,7 +307,7 @@ async function readChannels(): Promise<{
   const since = new Date(Date.now() - CHANNEL_WINDOW_DAYS * DAY).toISOString();
   const result = await selectRowsStrict<ChannelEventRow>(
     "events",
-    `select=channel,source&ts=gte.${encodeURIComponent(since)}&source=in.(real,free-tier,operator-agent,unknown-agent)&order=ts.desc&limit=${CHANNEL_ROW_CAP}`,
+    `select=channel,source,ts&ts=gte.${encodeURIComponent(since)}&source=in.(real,free-tier,operator-agent,unknown-agent)&order=ts.desc&limit=${CHANNEL_ROW_CAP}`,
   );
   if (!result.ok) return { rows: [], reason: channelReason(result.reason), truncated: false };
   return { rows: result.rows, reason: null, truncated: result.rows.length >= CHANNEL_ROW_CAP };
@@ -371,6 +371,7 @@ export default async function LabPage() {
     readChannels(),
   ]);
   const channelCounts = channelRead.reason === null ? groupByChannel(channelRead.rows) : null;
+  const channelByDay = channelRead.reason === null ? groupChannelsByDay(channelRead.rows) : undefined;
 
   /**
    * Coverage's denominator is the catalogue's payee count for the demand row's *own* date.
@@ -660,6 +661,7 @@ export default async function LabPage() {
         reason={channelRead.reason}
         windowLabel={`the last ${CHANNEL_WINDOW_DAYS} days`}
         truncated={channelRead.truncated}
+        byDay={channelByDay}
       />
 
       {/* ---- per probe ---- */}
@@ -1051,9 +1053,10 @@ export default async function LabPage() {
             regression, and nothing on this page will fix it.
           </li>
           <li>
-            <strong>Channel counts are events, not people.</strong> A row is one call that carried a listing token. The{" "}
-            <em>unknown channel</em> row counts calls with no <code>?from=</code>; it is never folded into a known
-            channel or labelled &quot;direct&quot;.
+            <strong>Channel counts are events, not people.</strong> A row is one call that carried a listing token from{" "}
+            <code>?channel=</code> (or the legacy <code>?from=</code>); the by-day table uses UTC days. The{" "}
+            <em>unknown channel</em> row counts calls with no channel; it is never folded into a known channel or
+            labelled &quot;direct&quot;.
           </li>
           <li>
             <strong>Data as of {today}.</strong> Rows live in <code>probe_runs</code>, one per probe per run.

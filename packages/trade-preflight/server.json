@@ -4,9 +4,9 @@
   "title": "PayStage Trade Preflight",
   "description": "MCP tool: evaluate HIP-3/trade.xyz orders against a local TradePolicy before trading",
   "version": "0.2.1",
-  "websiteUrl": "https://paystage.xyz",
+  "websiteUrl": "https://paystage.xyz?channel=mcp-registry",
   "repository": {
-    "url": "https://github.com/base-buzz/paystage",
+    "url": "https://github.com/base-buzz/paystage?channel=github",
     "source": "github",
     "subfolder": "packages/trade-preflight"
   },

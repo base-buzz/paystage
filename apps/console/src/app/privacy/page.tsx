@@ -22,7 +22,7 @@ export default function PrivacyPage() {
       <p className="lp-lead">
         PayStage is a payment-safety tool used by agents. Nothing here requires an account: every tool, the free tier, the
         paid path and every receipt work signed out. There are no tracking cookies and no pixels. One first-party
-        session cookie can remember the listing token (<code>?from=</code>) you arrived from; it holds only that token
+        session cookie can remember the listing token (<code>?channel=</code>) you arrived from; it holds only that token
         and no identifier.
 
         Signing in is optional and exists for one reason — to remember your theme and language on another device. This
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
           so a release can be checked against what is actually installed.
         </li>
         <li>
-          <strong>channel</strong> — the listing token from <code>?from=</code> on a listing URL, lowercased and limited
+          <strong>channel</strong> — the listing token from <code>?channel=</code> (or the legacy <code>?from=</code>) on a listing URL, lowercased and limited
           to <code>[a-z0-9._-]</code> and 32 characters. Nothing else about the visit is read: no IP address, no
           referrer URL and no user-agent string. A missing or invalid token is stored as null (unknown), never as
           &quot;direct&quot;.
@@ -143,7 +143,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>No referrer URL.</strong> The page that sent you is never read or logged. A publisher can attribute a
-          visit only by putting <code>?from=&lt;channel&gt;</code> on a URL that points at PayStage.
+          visit only by putting <code>?channel=&lt;channel&gt;</code> on a URL that points at PayStage.
         </li>
         <li>
           <strong>No request bodies.</strong> We record the payment being judged, never the content of your request
