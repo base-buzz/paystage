@@ -114,7 +114,7 @@ function PackageCard({
         <dd>{readable ? row.distinctExternalPayers7d.toLocaleString("en-US") : "unknown"}</dd>
         <dt>Earliest external call</dt>
         <dd data-earliest-external-call={earliest}>
-          <strong>{earliest}</strong>
+          {earliest}
           {earliestNote(row, readable) ? <div className="admin-cell-sub">{earliestNote(row, readable)}</div> : null}
         </dd>
         <dt>Calls by version 7d</dt>
@@ -237,7 +237,7 @@ export default async function PackagesPage() {
                     {readable ? row.distinctExternalPayers7d.toLocaleString("en-US") : "unknown"}
                   </td>
                   <td data-earliest-external-call={earliest}>
-                    <strong>{earliest}</strong>
+                    {earliest}
                     {earliestNote(row, readable) ? (
                       <div className="admin-cell-sub">{earliestNote(row, readable)}</div>
                     ) : null}

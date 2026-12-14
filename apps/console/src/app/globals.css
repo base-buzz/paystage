@@ -830,19 +830,18 @@ html[data-admin] .lp-wide {
   overflow-wrap: anywhere;
 }
 
-/* Notes under a card value are secondary, not unreadable: darken them enough to read on the light card. */
+/* Notes under a card value are secondary, not unreadable: the muted token clears AA on the light card. */
 .admin-packages-card .admin-cell-sub {
   margin-top: 2px;
   line-height: 1.35;
-  color: color-mix(in srgb, var(--text) 72%, transparent);
+  color: var(--muted);
 }
 
 /* A two-line note under a value needs its own breathing room, or the row below looks tight against it. */
 .admin-packages-grid .admin-cell-sub {
   margin-top: 2px;
   line-height: 1.35;
-  /* Darker than the generic muted label: at 11px the default grey sat at the edge of readability. */
-  color: color-mix(in srgb, var(--text) 72%, transparent);
+  color: var(--muted);
 }
 
 .admin-packages-grid td:nth-child(7) .admin-cell-sub {
@@ -864,8 +863,12 @@ html[data-admin] .lp-wide {
     font-size: var(--admin-fs-label);
   }
 
+  .admin-packages-card .admin-dl dt:first-child {
+    margin-top: 0;
+  }
+
   .admin-packages-card .admin-dl dd {
-    margin-bottom: var(--admin-gap-2);
+    margin-bottom: 0;
   }
 }
 

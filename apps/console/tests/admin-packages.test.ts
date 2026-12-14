@@ -59,7 +59,7 @@ describe("/admin/packages", () => {
     const html = await renderPage();
     const preflight = rowFor(html, "@paystage/preflight");
     expect(preflight).toContain('data-earliest-external-call="never"');
-    expect(preflight).toContain(">never</strong>");
+    expect(preflight).toContain(">never</td>");
     expect(preflight).toContain('data-external-calls="0"');
     expect(preflight).not.toContain('data-earliest-external-call="0"');
   });
@@ -122,7 +122,7 @@ describe("/admin/packages", () => {
     const html = await renderPage();
     expect(html).toContain('data-packages-unreadable="unreachable"');
     expect(html).toContain("This is a failed read, not a quiet week");
-    expect(html).toContain(">unknown</strong>");
+    expect(html).toContain(">unknown</td>");
     // A failed read must not print `never` for any package.
     expect(html).not.toContain('data-earliest-external-call="never"');
   });
