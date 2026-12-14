@@ -920,6 +920,10 @@ html[data-admin] select:focus-visible {
   color: #e6e9f0;
 }
 
+.market-counts-nowrap {
+  white-space: nowrap;
+}
+
 .market-counts-grid {
   display: grid;
   grid-template-columns: 1fr;

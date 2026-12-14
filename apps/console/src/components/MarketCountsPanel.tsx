@@ -7,7 +7,7 @@ import {
 } from "@/lib/payee-figures";
 
 /**
- * Backlog #1117 / #1119 — the four market counts side by side with their units and windows.
+ * Backlog #1117 / #1119 — the four market counts with their units and windows.
  *
  * One component renders the same four numbers on `/price-index` and `/board-site/method`: the line
  * cannot show `~1,310 sellers`, because every item carries one of the four units (`host listings`,
@@ -16,6 +16,21 @@ import {
  * and the seller count printed beside it is the payee join's (2,361 payee records · 308 shipping
  * payees), never derived from the grouping.
  */
+const DATE_TOKEN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Keep a `YYYY-MM-DD` capture date on one line instead of breaking it at a hyphen in narrow columns. */
+function keepDates(text: string) {
+  return text.split(/(\d{4}-\d{2}-\d{2})/g).map((part, index) =>
+    DATE_TOKEN.test(part) ? (
+      <span key={`${part}-${index}`} className="market-counts-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 export function MarketCountsPanel({ className = "" }: { className?: string }) {
   const over = IDENTICAL_FIGURE_OVER_GROUPING;
   return (
@@ -27,8 +42,10 @@ export function MarketCountsPanel({ className = "" }: { className?: string }) {
       data-over-grouping-pct={over.overGroupedPct}
     >
       <div className="market-counts-head">
-        <h2 id="market-counts-heading">The four market counts, side by side</h2>
-        <span className="market-counts-date">recorded {MARKET_COUNTS_RECORDED_ON}</span>
+        <h2 id="market-counts-heading">The four market counts, each with its unit</h2>
+        <span className="market-counts-date">
+          recorded <span className="market-counts-nowrap">{MARKET_COUNTS_RECORDED_ON}</span>
+        </span>
       </div>
       <p className="market-counts-line" data-market-count-line>
         {marketCountLine()}
@@ -55,14 +72,14 @@ export function MarketCountsPanel({ className = "" }: { className?: string }) {
               <span className="market-counts-unit">{count.unit}</span>
             </dt>
             <dd className="market-counts-window" data-market-count-window>
-              {count.window}
+              {keepDates(count.window)}
             </dd>
             <dd className="market-counts-meta" data-market-count-meta>
               {count.overGrouping
                 ? `price artefact · ${count.overGrouping.overGroupedPct}% over-grouped (${count.overGrouping.overGroupedGroups} of ${count.overGrouping.multiHostGroups} multi-host groups) · proxy, lower bound on sharing`
                 : count.derivation}
             </dd>
-            <dd className="market-counts-note">{count.note}</dd>
+            <dd className="market-counts-note">{keepDates(count.note)}</dd>
           </div>
         ))}
       </dl>

@@ -197,10 +197,7 @@ export function sellerCountLine(counts: readonly MarketCount[] = MARKET_COUNTS):
   const shipping = counts.find((count) => count.id === "shipping-payees");
   const payeeDisplay = payees?.display ?? PAYEE_JOIN_SELLER_COUNT.payeeRecords.toLocaleString("en-US");
   const shippingDisplay = shipping?.display ?? PAYEE_JOIN_SELLER_COUNT.shippingPayees.toLocaleString("en-US");
-  return (
-    `The seller count is the payee join's: ${payeeDisplay} payee records (${payeeDisplay} payee addresses) · ${shippingDisplay} shipping payees. ` +
-    `The identical-figure grouping is a price artefact and derives no seller count.`
-  );
+  return `The seller count is the payee join's: ${payeeDisplay} payee records (${payeeDisplay} payee addresses) · ${shippingDisplay} shipping payees.`;
 }
 
 /** The side-by-side line plus each count's window, so a surface cannot print a count without one. */

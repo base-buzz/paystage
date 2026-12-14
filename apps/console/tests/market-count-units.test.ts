@@ -58,6 +58,7 @@ function textOf(markup: string): string {
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/\s+/g, " ")
+    .replace(/\s+([,.;:])/g, "$1")
     .trim();
 }
 
@@ -132,7 +133,6 @@ describe("#1117 the four market counts are side by side with their units and win
     expect(sellerCountLine()).toContain("The seller count is the payee join's");
     expect(sellerCountLine()).toContain("2,361 payee records");
     expect(sellerCountLine()).toContain("308 shipping payees");
-    expect(sellerCountLine()).toContain("derives no seller count");
     expect(sellerCountLine()).not.toMatch(/1,310 seller/i);
   });
 
@@ -197,6 +197,7 @@ describe("#1117 / #1119 the surfaces render all four counts with windows, the 28
     expect(text).toMatch(/~1,310 identical-figure groups \(price artefact, 28% over-grouped/i);
     expect(text).toContain("The seller count is the payee join's: 2,361 payee records");
     expect(text).toContain("308 shipping payees");
+    expect(text).toContain("derives no seller count");
     for (const count of MARKET_COUNTS) {
       expect(text, `${count.id} display`).toContain(`${count.display} ${count.unit}`);
       expect(text, `${count.id} window`).toContain(count.window);
