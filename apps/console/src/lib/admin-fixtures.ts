@@ -8,9 +8,10 @@ import type { MachineData } from "@/lib/admin-machine";
 import type { QueueData } from "@/lib/admin-queue";
 import type { ProspectStats } from "@/lib/prospects-query";
 import type { Seed } from "@/lib/seeds";
+import { summariseSpend, type SpendRow } from "@/lib/admin-spend";
 
 /**
- * Fixture mode: render the six tabs against fixed data so they can be screenshotted without a wallet.
+ * Fixture mode: render the seven tabs against fixed data so they can be screenshotted without a wallet.
  *
  * The panels sit behind a wallet sign-in, so the only way to look at them is to render them against a
  * known dataset. This module is that dataset. It is **development-only twice over**:
@@ -448,6 +449,55 @@ export function fixtureMoney() {
   return summariseMoney(
     { state: "ok", n: rows.length, asOf: ANSWERED, settlements: rows, truncated: false, payersMissing: 1 },
     "24h",
+    NOW,
+  );
+}
+
+
+function spendRow(overrides: Partial<SpendRow>): SpendRow {
+  return {
+    id: 1,
+    at: "2026-12-14T08:12:00.000Z",
+    provider: "openai",
+    model: "o4-mini",
+    tokens_in: 1000,
+    tokens_out: 20,
+    usd: "0.000081",
+    source: "lane",
+    session_id: "lane/admin-spend-panel",
+    row_id: 1233,
+    note: null,
+    pricing_source: "LIST",
+    pricing_read_at: "2026-12-14T00:40:53.012Z",
+    ...overrides,
+  };
+}
+
+/**
+ * The Spend tab's fixture: the shape the live ledger had on 2026-12-14 (5 calls today, $0.000153,
+ * 0 unpriced) plus two earlier unpriced rows so `n unpriced` is visible in a screenshot. The price
+ * quote is eight hours old at the fixture's clock, so the age line renders without being stale.
+ */
+export function fixtureSpend() {
+  const missing = missingSources();
+  if (missing.has("supabase")) {
+    return summariseSpend({ state: "no_service_key", n: null, asOf: null, rows: [], truncated: false }, NOW);
+  }
+  const rows: SpendRow[] = [
+    spendRow({ id: 1, at: "2026-12-09T06:02:00.000Z", provider: "google", model: "gemini-3-flash-preview", tokens_in: 900, tokens_out: 60, usd: "0.00042", source: "research" }),
+    spendRow({ id: 2, at: "2026-12-10T02:15:00.000Z", provider: "z-ai", model: "glm-5.3-flash-ultrafast", tokens_in: 1200, tokens_out: 120, usd: "0.000072", source: "probe" }),
+    spendRow({ id: 3, at: "2026-12-11T07:41:00.000Z", provider: "google", model: "gemini-3-pro-image", tokens_in: 640, tokens_out: 0, usd: null, source: "backfill", note: "quote window expired" }),
+    spendRow({ id: 4, at: "2026-12-11T07:42:00.000Z", provider: "google", model: "gemini-3-pro-image", tokens_in: 640, tokens_out: 0, usd: null, source: "backfill", note: "quote window expired" }),
+    spendRow({ id: 5, at: "2026-12-12T04:30:00.000Z", provider: "openai", model: "o4-mini", tokens_in: 700, tokens_out: 30, usd: "0.000063", source: "cos" }),
+    spendRow({ id: 6, at: "2026-12-13T22:10:00.000Z", provider: "deepseek", model: "deepseek-v4.1-flash-ultrafast", tokens_in: 480, tokens_out: 40, usd: "0.000015", source: "lane" }),
+    spendRow({ id: 7, at: "2026-12-14T02:09:00.000Z", provider: "openai", model: "o4-mini", tokens_in: 1000, tokens_out: 20, usd: "0.000081", source: "lane" }),
+    spendRow({ id: 8, at: "2026-12-14T03:21:00.000Z", provider: "google", model: "gemini-3-flash-preview", tokens_in: 500, tokens_out: 8, usd: "0.000027", source: "lane" }),
+    spendRow({ id: 9, at: "2026-12-14T04:44:00.000Z", provider: "z-ai", model: "glm-5.3-flash-ultrafast", tokens_in: 300, tokens_out: 30, usd: "0.000018", source: "cos" }),
+    spendRow({ id: 10, at: "2026-12-14T06:12:00.000Z", provider: "deepseek", model: "deepseek-v4.1-flash-ultrafast", tokens_in: 480, tokens_out: 40, usd: "0.000015", source: "probe" }),
+    spendRow({ id: 11, at: "2026-12-14T08:12:00.000Z", provider: "openai", model: "o4-mini", tokens_in: 1000, tokens_out: 20, usd: "0.000012", source: "lane" }),
+  ];
+  return summariseSpend(
+    { state: "ok", n: rows.length, asOf: rows.at(-1)?.at ?? null, rows, truncated: false },
     NOW,
   );
 }

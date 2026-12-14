@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { MoneyView } from "@/components/admin/tabs/MoneyTab";
+import { SpendView } from "@/components/admin/tabs/SpendTab";
 import { MachineView } from "@/components/admin/tabs/MachineTab";
 import { MarketView } from "@/components/admin/tabs/MarketTab";
 import { QueueView } from "@/components/admin/tabs/QueueTab";
@@ -19,7 +20,7 @@ import { buildResearch, type ResearchData } from "@/lib/admin-research";
 import type { MachineData } from "@/lib/admin-machine";
 import type { QueueData } from "@/lib/admin-queue";
 import type { OverviewPayload } from "@/lib/admin-overview";
-import { fixtureMachine, fixtureOverview, fixtureProspects, fixtureQueue, fixtureResearchSeeds } from "@/lib/admin-fixtures";
+import { fixtureMachine, fixtureOverview, fixtureProspects, fixtureQueue, fixtureResearchSeeds, fixtureSpend } from "@/lib/admin-fixtures";
 import type { ProspectStats } from "@/lib/prospects-query";
 
 /**
@@ -110,6 +111,7 @@ const FULL_VIEWS = [
   ["research", () => render(createElement(ResearchView, { data: buildResearch({ state: "ok", seeds: fixtureResearchSeeds() }, "7d", NOW) }))],
   ["market", () => render(createElement(MarketView, { data: buildMarket(NOW) }))],
   ["money", () => render(createElement(MoneyView, { data: fixtureMoneyForTest() }))],
+  ["spend", () => render(createElement(SpendView, { data: fixtureSpend() }))],
 ] as const;
 
 function fixtureMoneyForTest(): MoneyData {

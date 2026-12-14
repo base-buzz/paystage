@@ -47,6 +47,21 @@ export function formatUsdc(value: number): string {
   return USDC.format(value);
 }
 
+/**
+ * Spend is where null and zero are different facts, so they get different text.
+ *
+ *   - `null` is a row the ledger recorded without a price: **`— (unpriced)`**, never `$0.00`.
+ *   - `0` is a call the provider quoted as free: **`$0.00`**.
+ *   - a sub-cent amount keeps six places (`$0.000153`), because `$0.00` would erase a real bill.
+ *
+ * A missing value is treated as unknown, not as a cheap call. `undefined` is not `0`.
+ */
+export function formatSpendUsd(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "— (unpriced)";
+  if (value === 0) return "$0.00";
+  return `$${value.toFixed(Math.abs(value) < 0.01 ? 6 : 2)}`;
+}
+
 /** A percentage from a fraction in [0,1]; the caller decides whether it has the denominator at all. */
 export function formatPercent(fraction: number, digits = 1): string {
   return `${(fraction * 100).toFixed(digits)}%`;

@@ -10,6 +10,7 @@ import { MarketTab } from "@/components/admin/tabs/MarketTab";
 import { MoneyTab } from "@/components/admin/tabs/MoneyTab";
 import { QueueTab } from "@/components/admin/tabs/QueueTab";
 import { ResearchTab } from "@/components/admin/tabs/ResearchTab";
+import { SpendTab } from "@/components/admin/tabs/SpendTab";
 import { SignedOutTab } from "@/components/admin/tabs/SignedOutTab";
 import { OVERVIEW_WINDOWS, parseWindow, type OverviewWindow } from "@/lib/admin-overview";
 import { readQueueOpenCount } from "@/lib/admin-queue";
@@ -18,7 +19,7 @@ import { TABS, parseTab, type TabId } from "@/lib/tabs";
 import { adminFixtureMode } from "@/lib/admin-fixtures";
 
 /**
- * The dashboard shell: one page, six URL-addressable tabs (insight-catalog plan §6).
+ * The dashboard shell: one page, seven URL-addressable tabs (insight-catalog plan §6 plus Spend).
  *
  * The tab is in the URL (`?tab=machine&window=24h`), so it is linkable, survives refresh and can be pasted
  * into a message. The window picker sits above the tabs and persists across them because a window is a
@@ -104,6 +105,8 @@ function TabPanels({ tab, window }: { tab: TabId; window: OverviewWindow }) {
       return <MarketTab />;
     case "money":
       return <MoneyTab window={window} />;
+    case "spend":
+      return <SpendTab />;
     default:
       return null;
   }
