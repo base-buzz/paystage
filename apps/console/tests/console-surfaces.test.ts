@@ -134,7 +134,7 @@ describe("/status is the public trust page", () => {
     expect(res.headers.get("x-middleware-next")).toBe("1");
 
     const nav = readFileSync(join(COMPONENTS, "SiteHeader.tsx"), "utf8");
-    expect(nav).toContain('href="/status"');
+    expect(nav).toContain('navHref("/status")');
     expect(statusMetadata.title).toBe("Status");
   });
 });
@@ -205,8 +205,8 @@ describe("/ops is the admin host's page and nowhere else", () => {
 describe("the global header is the only site header", () => {
   it("carries the public surfaces in its nav", () => {
     const source = readFileSync(join(COMPONENTS, "SiteHeader.tsx"), "utf8");
-    expect(source).toContain('href="/console"');
-    expect(source).toContain('href="/status"');
-    expect(source).toContain('href="/wallet"');
+    expect(source).toContain('navHref("/console")');
+    expect(source).toContain('navHref("/status")');
+    expect(source).toContain('navHref("/wallet")');
   });
 });
