@@ -206,16 +206,18 @@ function decodeResponse(
     try {
       const parsed = challengeFromDocument(decodeHeader(raw), options);
       if (parsed !== null) return { ...parsed, source: "header" };
-    } catch {
-      // A header we cannot decode is not evidence. Try the body before giving up.
+    } catch (error) {
+      // A header we cannot decode is not evidence, so try the body — but a semantic refusal
+      // ("no offer on the policy's network") is the answer, not a parse failure to hide.
+      if (error instanceof InspectError) throw error;
     }
   }
   if (bodyText.length > 0) {
     try {
       const parsed = challengeFromDocument(JSON.parse(bodyText), options);
       if (parsed !== null) return { ...parsed, source: "body" };
-    } catch {
-      // Fall through to the named error below.
+    } catch (error) {
+      if (error instanceof InspectError) throw error;
     }
   }
   return null;

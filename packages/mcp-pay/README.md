@@ -120,6 +120,11 @@ not a remote server's pricing model.
 | `allowed_pay_to` | Payees known to the policy. Compared case-insensitively. Empty with `deny` refuses every payee. |
 | `velocity.windows` | The `@paystage/velocity` rolling windows: `window_seconds`, optional `max_count`, `max_amount`, `per_payee_max_amount`. |
 
+This is the proxy's own policy shape, deliberately narrower than the hosted `@paystage/policy` schema:
+the first-run policy must be able to say "no payee is allowed yet", while the hosted schema requires
+at least one `allowed_pay_to` entry and uses `review | deny`. Do not paste this file into the hosted
+`validate_policy` tool; use the examples under `examples/policies/` there.
+
 Unknown fields are rejected. A typo that silently disables a rule is the failure the parser exists to
 prevent. An unreadable or invalid policy exits non-zero with `invalid_policy: <field>`.
 

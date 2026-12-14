@@ -453,6 +453,23 @@ describe("confirm: print the payee first, then write it", () => {
     expect(JSON.parse(await readFile(path, "utf8")).allowed_pay_to).toEqual([PAY_TO]);
   });
 
+  it("does not add a payee when the policy's network is not offered", async () => {
+    const fixture = await startFixture({ network: SOLANA, payTo: OTHER_PAY_TO });
+    const { path } = await tempPolicy(JSON.parse(await readFile(EXAMPLE_PATH, "utf8")));
+    const before = await readFile(path, "utf8");
+    const io = capture();
+    const code = await runCli({
+      argv: ["confirm", fixture.url, "--policy", path],
+      env: {},
+      stdout: io.stdout,
+      stderr: io.stderr,
+    });
+    expect(code).toBe(1);
+    expect(io.out).toBe("");
+    expect(io.err).toContain("offers no payment on eip155:8453");
+    expect(await readFile(path, "utf8")).toBe(before);
+  });
+
   it("does not write when no challenge is readable", async () => {
     const fixture = await startFixture({ status: 500 });
     const { path } = await tempPolicy(JSON.parse(await readFile(EXAMPLE_PATH, "utf8")));
