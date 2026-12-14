@@ -41,7 +41,7 @@
       "figure": "5,680 providers (5,673 priced)",
       "sourceUrl": "https://logicnodes.io/v1/observatory/providers",
       "dateRead": "2026-12-14",
-      "counts": "Counts host listings in one live read of the observatory, not distinct operators and not hosts with a settlement; 5,673 of the 5,680 listed a price, and the board's headline is the paying cohort, not this listing count."
+      "counts": "Counts host listings across all networks in one live read of the observatory, not distinct operators and not hosts with a settlement on Base; 5,673 of the 5,680 listed a price, and the board's headline is the paying cohort, not this listing count."
     }
   ]
 }
