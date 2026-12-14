@@ -305,6 +305,27 @@ describe("the two commands", () => {
     assert.equal(payload.cache_share_pct, (500 / 3850) * 100);
   });
 
+  test("--write is idempotent and leaves the check green", () => {
+    const work = tempDir();
+    const dir = join(work, "--demo--", "session-fixture-aaa");
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(join(BAD, "--demo--", "session-fixture-aaa", "session.v4.jsonl"), join(dir, "session.v4.jsonl"));
+
+    const first = spawnSync(node, [reader, "--sessions", work, "--write", "--quiet"], { encoding: "utf8" });
+    assert.equal(first.status, 0, first.stderr);
+    const once = readFileSync(join(dir, USAGE_LOG_NAME), "utf8");
+    assert.equal(once.trim().split("\n").length, 2);
+
+    // A second run must replace, not append: two events per call would read as two calls.
+    const second = spawnSync(node, [reader, "--sessions", work, "--write", "--quiet"], { encoding: "utf8" });
+    assert.equal(second.status, 0, second.stderr);
+    assert.equal(readFileSync(join(dir, USAGE_LOG_NAME), "utf8"), once);
+
+    const checked = spawnSync(node, [check, "--sessions", work], { encoding: "utf8" });
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.match(checked.stdout, /every call covered/);
+  });
+
   test("the check exits 0 on covered fixtures and 1 when a call has no usage", () => {
     const good = spawnSync(node, [check, "--fixtures", GOOD], { encoding: "utf8" });
     assert.equal(good.status, 0, good.stderr);
