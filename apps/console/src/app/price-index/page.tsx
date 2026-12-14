@@ -117,6 +117,9 @@ export default function PriceIndexPage() {
   const facilitatorMargins = marginTable(FACILITATOR_COSTS);
   /** Counts are formatted on the page, not in a lib module, so the hostile-reader count registry stays honest. */
   const wei = (value: number) => `${value.toLocaleString("en-US")} wei`;
+  /** A fixed-width money cell: the decimal point must not move down a column when a trailing zero is dropped. */
+  const usdFixed = (value: number, digits: number) =>
+    `${value < 0 ? "-" : ""}$${Math.abs(value).toFixed(digits)}`;
   const incomeProvenance = (observatory as { income7dUsd?: { provenance?: string | null } }).income7dUsd?.provenance ?? null;
 
   return (
@@ -395,39 +398,40 @@ export default function PriceIndexPage() {
         </p>
 
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full border-collapse text-sm" data-facilitator-inputs>
-            <caption className="pb-2 text-left text-xs text-ink/50">
+          <table className="w-full min-w-[52rem] border-collapse text-sm [&_td]:align-top [&_th]:align-top" data-facilitator-inputs>
+            <caption className="pb-2 text-left text-xs text-ink/70">
               Every input carries the URL it was read from and the date it was read. No constant enters this block without
-              both; <code>scripts/gen-facilitator-costs.mjs --check</code> fails the record if one loses either.
+              both; <code>scripts/gen-facilitator-costs.mjs --check</code> fails the record if one loses either. On a narrow
+              screen the table scrolls horizontally so a URL is not broken across lines.
             </caption>
             <thead>
-              <tr className="text-left text-ink/50">
+              <tr className="text-left text-ink/70">
                 <th className="py-2 pr-4 font-normal">input</th>
                 <th className="py-2 pr-4 font-normal">value</th>
                 <th className="py-2 pr-4 font-normal">source</th>
-                <th className="py-2 font-normal">date read</th>
+                <th className="py-2 pl-4 font-normal">date read</th>
               </tr>
             </thead>
-            <tbody className="text-ink/75">
+            <tbody className="text-ink/90">
               <tr className="border-t border-ink/10">
                 <td className="py-2 pr-4">facilitator sentence</td>
                 <td className="py-2 pr-4">verbatim above</td>
-                <td className="py-2 pr-4 break-all">
+                <td className="py-2 pr-4 break-words">
                   <a className="text-deep hover:underline" href={FACILITATOR_COSTS.quote.url} rel="noopener noreferrer">
                     {FACILITATOR_COSTS.quote.url}
                   </a>
                 </td>
-                <td className="py-2">{FACILITATOR_COSTS.quote.readOn}</td>
+                <td className="whitespace-nowrap py-2 pl-4">{FACILITATOR_COSTS.quote.readOn}</td>
               </tr>
               <tr className="border-t border-ink/10">
                 <td className="py-2 pr-4">Base gas price, spot (<code className="rounded bg-ink/5 px-1 py-0.5 text-xs">eth_gasPrice</code>)</td>
                 <td className="py-2 pr-4 tabular-nums">{wei(FACILITATOR_COSTS.gas.spotWei)}</td>
-                <td className="py-2 pr-4 break-all">
+                <td className="py-2 pr-4 break-words">
                   <a className="text-deep hover:underline" href={FACILITATOR_COSTS.gas.url} rel="noopener noreferrer">
                     {FACILITATOR_COSTS.gas.url}
                   </a>
                 </td>
-                <td className="py-2">{FACILITATOR_COSTS.gas.readOn}</td>
+                <td className="whitespace-nowrap py-2 pl-4">{FACILITATOR_COSTS.gas.readOn}</td>
               </tr>
               <tr className="border-t border-ink/10">
                 <td className="py-2 pr-4">
@@ -437,33 +441,32 @@ export default function PriceIndexPage() {
                 <td className="py-2 pr-4 tabular-nums">
                   {wei(FACILITATOR_COSTS.gas.p50Wei)} / {wei(FACILITATOR_COSTS.gas.p95Wei)}
                 </td>
-                <td className="py-2 pr-4 break-all">
+                <td className="py-2 pr-4 break-words">
                   <a className="text-deep hover:underline" href={FACILITATOR_COSTS.gas.url} rel="noopener noreferrer">
                     {FACILITATOR_COSTS.gas.url}
                   </a>
                 </td>
-                <td className="py-2">{FACILITATOR_COSTS.gas.readOn}</td>
+                <td className="whitespace-nowrap py-2 pl-4">{FACILITATOR_COSTS.gas.readOn}</td>
               </tr>
               <tr className="border-t border-ink/10">
                 <td className="py-2 pr-4">ETH/USD, spot</td>
                 <td className="py-2 pr-4 tabular-nums">${FACILITATOR_COSTS.ethUsd.value.toLocaleString("en-US")}</td>
-                <td className="py-2 pr-4 break-all">
+                <td className="py-2 pr-4 break-words">
                   <a className="text-deep hover:underline" href={FACILITATOR_COSTS.ethUsd.url} rel="noopener noreferrer">
                     {FACILITATOR_COSTS.ethUsd.url}
                   </a>
                 </td>
-                <td className="py-2">{FACILITATOR_COSTS.ethUsd.readOn}</td>
+                <td className="whitespace-nowrap py-2 pl-4">{FACILITATOR_COSTS.ethUsd.readOn}</td>
               </tr>
               <tr className="border-t border-ink/10">
                 <td className="py-2 pr-4">gas per settlement (planning figure)</td>
                 <td className="py-2 pr-4 tabular-nums">
                   {FACILITATOR_COSTS.gasPerSettlement.value.toLocaleString("en-US")} gas
-                  <span className="block text-xs text-ink/40">
+                  <span className="block text-xs text-ink/70">
                     rounded up from {FACILITATOR_COSTS.gasPerSettlement.measuredGasUsed.toLocaleString("en-US")} gas measured
-                    in a USDC transfer
                   </span>
                 </td>
-                <td className="py-2 pr-4 break-all">
+                <td className="py-2 pr-4 break-words">
                   <a className="text-deep hover:underline" href={FACILITATOR_COSTS.gasPerSettlement.url} rel="noopener noreferrer">
                     {FACILITATOR_COSTS.gasPerSettlement.url}
                   </a>
@@ -472,10 +475,10 @@ export default function PriceIndexPage() {
                     href={`https://basescan.org/tx/${FACILITATOR_COSTS.gasPerSettlement.sampleTxHash}`}
                     rel="noopener noreferrer"
                   >
-                    sample tx {FACILITATOR_COSTS.gasPerSettlement.sampleTxHash.slice(0, 10)}&hellip;
+                    sample tx {FACILITATOR_COSTS.gasPerSettlement.sampleTxHash}
                   </a>
                 </td>
-                <td className="py-2">{FACILITATOR_COSTS.gasPerSettlement.readOn}</td>
+                <td className="whitespace-nowrap py-2 pl-4">{FACILITATOR_COSTS.gasPerSettlement.readOn}</td>
               </tr>
             </tbody>
           </table>
@@ -492,30 +495,30 @@ export default function PriceIndexPage() {
           later gas spike cannot be mistaken for the fee.
         </p>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full border-collapse text-sm" data-facilitator-break-even>
-            <caption className="pb-2 text-left text-xs text-ink/50">
+          <table className="w-full min-w-[46rem] border-collapse text-sm [&_td]:align-top [&_th]:align-top" data-facilitator-break-even>
+            <caption className="pb-2 text-left text-xs text-ink/70">
               Break-even at the p50 of the same sample under four multipliers. “Providers below” compares the{" "}
               {facilitatorBelow.rows[0]?.total.toLocaleString("en-US")} priced providers quoted on{" "}
               {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"} — a dated price population, not a current
-              claim about who is losing money.
+              claim about who is losing money. Scroll horizontally on a narrow screen.
             </caption>
             <thead>
-              <tr className="text-left text-ink/50">
+              <tr className="text-left text-ink/70">
                 <th className="py-2 pr-4 font-normal">percentile</th>
-                <th className="py-2 pr-4 font-normal">multiplier</th>
-                <th className="py-2 pr-4 font-normal">gas price</th>
-                <th className="py-2 pr-4 font-normal">break-even price</th>
-                <th className="py-2 font-normal">priced providers below</th>
+                <th className="py-2 pr-4 text-right font-normal">multiplier</th>
+                <th className="py-2 pr-4 text-right font-normal">gas price</th>
+                <th className="py-2 pr-4 text-right font-normal">break-even price</th>
+                <th className="py-2 pl-4 pr-2 text-right font-normal">priced providers below</th>
               </tr>
             </thead>
-            <tbody className="text-ink/75">
+            <tbody className="text-ink/90">
               {facilitatorBelow.rows.map((row) => (
                 <tr key={row.multiplier} className="border-t border-ink/10">
                   <td className="py-2 pr-4">p50</td>
-                  <td className="py-2 pr-4 tabular-nums">{row.multiplier}&times;</td>
-                  <td className="py-2 pr-4 tabular-nums">{wei(FACILITATOR_COSTS.gas.p50Wei)}</td>
-                  <td className="py-2 pr-4 tabular-nums font-semibold">{usdAmount(row.threshold)}</td>
-                  <td className="py-2 tabular-nums">
+                  <td className="py-2 pr-4 text-right tabular-nums">{row.multiplier}&times;</td>
+                  <td className="py-2 pr-4 text-right tabular-nums">{wei(FACILITATOR_COSTS.gas.p50Wei)}</td>
+                  <td className="py-2 pr-4 text-right tabular-nums font-semibold">{usdFixed(row.threshold, 6)}</td>
+                  <td className="py-2 pl-4 pr-2 text-right tabular-nums">
                     {row.below.toLocaleString("en-US")} of {row.total.toLocaleString("en-US")} (
                     {row.share === null ? "—" : `${(row.share * 100).toFixed(2)}%`})
                   </td>
@@ -532,37 +535,37 @@ export default function PriceIndexPage() {
           and <strong>100&times;</strong> are the same gas move applied, which is why the low end of the price index turns
           negative first.
         </p>
-        <div className="mt-4 max-h-[32rem] overflow-auto">
-          <table className="w-full border-collapse text-sm" data-facilitator-margin-table>
-            <caption className="pb-2 text-left text-xs text-ink/50">
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[44rem] border-collapse text-sm [&_td]:align-top [&_th]:align-top" data-facilitator-margin-table>
+            <caption className="pb-2 text-left text-xs text-ink/70">
               Rows are call prices from 0.1&cent; to 5&cent;; columns are the margin at each multiplier. All values derive
-              from the inputs above, rounded for display.
+              from the inputs above, rounded for display. All 50 rows are shown; scroll horizontally on a narrow screen.
             </caption>
             <thead>
-              <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">call price</th>
-                <th className="py-2 pr-4 font-normal">fee at 1&times;</th>
-                <th className="py-2 pr-4 font-normal">margin at 1&times;</th>
-                <th className="py-2 pr-4 font-normal">margin at 10&times;</th>
-                <th className="py-2 pr-4 font-normal">margin at 30&times;</th>
-                <th className="py-2 font-normal">margin at 100&times;</th>
+              <tr className="text-left text-ink/70">
+                <th className="py-2 pr-4 text-right font-normal">call price</th>
+                <th className="py-2 pr-4 text-right font-normal">fee at 1&times;</th>
+                <th className="py-2 pr-4 text-right font-normal">margin at 1&times;</th>
+                <th className="py-2 pr-4 text-right font-normal">margin at 10&times;</th>
+                <th className="py-2 pr-4 text-right font-normal">margin at 30&times;</th>
+                <th className="py-2 pl-4 pr-2 text-right font-normal">margin at 100&times;</th>
               </tr>
             </thead>
-            <tbody className="text-ink/75">
+            <tbody className="text-ink/90">
               {facilitatorMargins.map((row) => (
                 <tr key={row.priceUsd} className="border-t border-ink/10">
-                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.priceUsd, 4)}</td>
-                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.feeOne)}</td>
-                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.marginOne)}</td>
-                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.marginTen)}</td>
-                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.marginThirty)}</td>
-                  <td className="py-1.5 tabular-nums">{usdAmount(row.marginHundred)}</td>
+                  <td className="py-1.5 pr-4 text-right tabular-nums">{usdFixed(row.priceUsd, 4)}</td>
+                  <td className="py-1.5 pr-4 text-right tabular-nums">{usdFixed(row.feeOne, 6)}</td>
+                  <td className="py-1.5 pr-4 text-right tabular-nums">{usdFixed(row.marginOne, 6)}</td>
+                  <td className="py-1.5 pr-4 text-right tabular-nums">{usdFixed(row.marginTen, 6)}</td>
+                  <td className="py-1.5 pr-4 text-right tabular-nums">{usdFixed(row.marginThirty, 6)}</td>
+                  <td className="py-1.5 pl-4 pr-2 text-right tabular-nums">{usdFixed(row.marginHundred, 6)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-ink/50">
+        <p className="mt-3 text-xs leading-relaxed text-ink/70">
           <strong>The correction is the point.</strong> The same arithmetic at 2&cent; gives a fee of{" "}
           {usdAmount(facilitatorOne)} — {percentOne(facilitatorShareOfTwoCents)} of the call. A model that applied the 30% to the call price
           would read {usdAmount(0.006)} and would be wrong by roughly an order of magnitude; the 30% belongs to gas.
