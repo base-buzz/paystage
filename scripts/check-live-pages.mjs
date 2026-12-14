@@ -35,6 +35,28 @@ const TARGETS = process.env.LIVE_PAGES || existsSync(`${ROOT}/docs/state/live-pa
     { url: 'https://paystage.xyz/llms.txt', text: true, expect: ['paystage'] },
   ];
 const JSON_OUT = process.argv.includes('--json');
+
+/**
+ * #1068 moved `/backlog`, `/manifest` and `/mocks` to `admin.paystage.xyz`. This check reads public pages only, so a target under one
+ * of those roots is either a dead promise (the marketing host answers 404) or an admin page fetched without a session (401). Either
+ * way it does not belong in this list: fail on the configuration rather than reporting a gated page as a page defect.
+ */
+const MOVED_DEV_ROOTS = ['/backlog', '/manifest', '/mocks'];
+const movedTargets = TARGETS.filter((t) => {
+  try {
+    const pathname = new URL(t.url).pathname;
+    return MOVED_DEV_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
+  } catch {
+    return false;
+  }
+});
+if (movedTargets.length > 0) {
+  console.error(
+    `live pages: ${movedTargets.length} target(s) name a dev root moved to admin (#1068) — ` +
+      `${movedTargets.map((t) => t.url).join(', ')}. Remove them; the admin host needs a session and is not a live-pages target.`,
+  );
+  process.exit(2);
+}
 const BAD = [/\bnull\b/i, /\bundefined\b/i, /\bNaN\b/, /\[object Object\]/];
 const strip = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/gi, ' ').replace(/\s+/g, ' ').trim();
 

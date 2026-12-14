@@ -27,6 +27,13 @@ const CANONICAL = {
   "vouchguard.app": ["/brand", "/pricing", "/ask", "/privacy", "/terms"],
 };
 
+/**
+ * #1068 moved `/backlog`, `/manifest` and `/mocks` to `admin.paystage.xyz`, where they need the
+ * operator session. A public map that lists one promises an agent a page that answers 404 on the
+ * marketing host (or 401 on the admin one), so the map must not name it.
+ */
+const MOVED_DEV_ROOTS = ["/backlog", "/manifest", "/mocks"];
+
 const problems = [];
 
 for (const map of MAPS) {
@@ -43,6 +50,19 @@ for (const map of MAPS) {
    */
   const source = readFileSync(map.route, "utf8");
   const body = source.slice(source.indexOf("export function GET") >= 0 ? source.indexOf("export function GET") : source.indexOf("export const dynamic"));
+
+  /**
+   * #1068: a moved dev root in the public map is a promise the marketing host cannot keep. The
+   * boundary check stops `/manifests` and `/backlogged` from counting as the root itself.
+   */
+  for (const root of MOVED_DEV_ROOTS) {
+    const mentions = new RegExp(`(^|[\\s\`("'])${root}([/\\s\`)"'?]|$)`, "m");
+    if (mentions.test(body)) {
+      problems.push(
+        `${map.label}: names ${root}, a dev root moved to admin.paystage.xyz (#1068) — a public map must not list a private page`,
+      );
+    }
+  }
 
   const h1 = body.match(/(?:^|[`\n])# ([^\n`]+)/m);
   if (!h1) problems.push(`${map.label}: no H1 — the first line must be \`# <project name>\``);

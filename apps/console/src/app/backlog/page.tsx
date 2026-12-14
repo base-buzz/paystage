@@ -6,7 +6,11 @@ import { IDEAS } from "@/lib/business-ideas";
 import { BacklogTable, type BacklogRow } from "@/components/backlog-table";
 
 /**
- * The backlog — public, unlisted, and now a full-width data table.
+ * The backlog — operator-only on `admin.paystage.xyz` (#1068), and a full-width data table.
+ *
+ * The page used to be unlisted but public on `paystage.xyz`. Since #1068 the marketing host answers 404 for
+ * `/backlog*` and the admin host serves it behind the existing SIWE session and allowlist; moving the host did
+ * not change the page.
  *
  * Two things changed on 2026-12-02, both at the operator's request:
  *  - **full width.** The page was `lp-prose` (a centred column), which is right for a claim and wrong for a table. A data table needs the

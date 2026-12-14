@@ -4,7 +4,16 @@
 This plan records the paths, the reused session, the effect on our own checks, and the rule
 that makes a new dev page private without anyone editing a route list.
 
-## What is gated
+**Update 2026-12-13 (#1068): `/backlog`, `/manifest` and `/mocks` moved to
+`admin.paystage.xyz`.** They keep their code and their prefix rule; the host changes. On the
+admin host they are private behind the same SIWE session and allowlist as the dashboard. On
+`paystage.xyz` — and every other known public property host — they answer **404**, not 401:
+a 401 announces that the path exists, and an operator instrument should not be discoverable
+from the marketing domain at all. `DEV_ROOTS` is now empty; the moved roots live in
+`MOVED_DEV_ROOTS` in `lib/dev-surface.ts` so the host-scoped rule is one constant, not a list
+in the middleware.
+
+## What is still gated on the marketing host
 
 The gate is in `apps/console/src/middleware.ts` and runs **before the page or its data route**.
 A refused request is a **401** with `cache-control: no-store` and
@@ -14,9 +23,6 @@ Page paths:
 
 | Path | Why |
 |---|---|
-| `/backlog` and everything under it | the operator's queue; unlisted but public until now |
-| `/manifest` and everything under it | the research-seed table, read from Supabase on every request |
-| `/mocks`, `/mocks/1-setup` … `/mocks/6-fails`, `/mocks/index.json` | the storyboard, its six stories and its generated machine index |
 | `/lab/accrual`, `/lab/accrual.json`, `/lab/accrual/export` | the cost-centre panel and its CSV |
 | `/lab/mesh` | the soak panel |
 | `/lab/refusals`, `/lab/refusals/export` | the refusal panel and its CSV |
@@ -30,10 +36,25 @@ Data routes (the console's internals, enumerated from the route tree — not gue
 | `/api/auth-scan` | the read-only USDC-approval scan behind the console's SIWE panel |
 | `/api/prefs` | the console preference sync (already SIWE-only; now also operator-allowlisted) |
 
+## The three roots moved to the admin host (#1068)
+
+| Path | Why it is an operator instrument |
+|---|---|
+| `/backlog` and everything under it | the operator's queue |
+| `/manifest` and everything under it | the research-seed table, read from Supabase on every request |
+| `/mocks`, `/mocks/1-setup` … `/mocks/6-fails`, `/mocks/index.json` | the storyboard, its six stories and its generated machine index |
+
+`admin.paystage.xyz` allows those prefixes and then runs the **same** `isDevSurfacePath` gate:
+no session or a non-allowlisted wallet gets the 401; an allowlisted session reaches the page.
+Every known non-admin host — `paystage.xyz`, `www`, 402board, the402pump, intel402, sift402 —
+answers 404 before the gate, whether or not a session is presented. Unknown hosts (localhost,
+a workers.dev preview) still fall through to the gate so the build is checkable before DNS.
+
 A new page added under `/backlog`, `/manifest`, `/mocks`, `/lab/<panel>` or `/console/<internal>`
-is gated **by the prefix rule in `isDevSurfacePath`**, not by an entry in this table. A new
-console data route is added to the same predicate in one place; the route-tree test fails when a
-dev route is not covered.
+is gated **by the prefix rule in `isDevSurfacePath`**, not by an entry in a table. A new page
+under a moved root is private on the admin host and 404 on every public one the moment it
+exists. A new console data route is added to the same predicate in one place; the route-tree
+test fails when a dev route is not covered.
 
 ## Paths deliberately left public, and why
 
@@ -50,7 +71,7 @@ These are inside or beside the dev surface, so they are named rather than left a
   public. This is a **named gap**, not an oversight.
 - **`GET /api/seeds`** — public on purpose: `docs/plan/manifest-loop.md` calls the page private
   and the read-only data "the publishable half". `POST` and `PATCH` are already key-gated by
-  `MANIFEST_KEY`. The `/manifest` page is gated; its read endpoint is not.
+  `MANIFEST_KEY`. The `/manifest` page is gated on the admin host; its read endpoint is not.
 - **`/api/build`** — the deploy-stamp endpoint `scripts/check-deployed-sha.mjs` reads. It
   publishes a commit SHA, not a secret, and a deploy check that cannot read it is not a check.
 - Public product endpoints (`/api/siwe/*`, `/api/board/*`, `/api/hosted/*`, `/api/arena/*`,
@@ -86,13 +107,15 @@ only in the operator's environment.
   only, never a repo value). Without it, a 401 is reported as a **named gate refusal**, exits 2
   as "unknown", and never as "no decisions" or "fresh".
 - **`scripts/check-live-pages.mjs`** reads `/lab` (public root, unchanged), so it keeps working.
-  If a gated page is ever added to its target list it will report `gated: 401` as a named
-  condition rather than a page defect.
+  **#1068 makes a moved dev root a configuration failure (exit 2)**, not a page defect: a target
+  under `/backlog`, `/manifest` or `/mocks` would be fetched from the marketing host (404) or
+  the admin host without a session (401), and neither belongs in a public liveness list.
 - **`scripts/first-user-check.mjs`** reads `/api/metrics`, named public above; unchanged.
 - **`scripts/check-mocks-index.mjs`** and `check-brand-assets.mjs` read committed files, not the
   HTTP page, so the gate does not affect them.
-- **`scripts/check-llms-txt.mjs` / `llms.txt`**: `/mocks` is removed from the public map because
-  the page is now private. Listing a page that answers 401 is a broken promise to an agent.
+- **`scripts/check-llms-txt.mjs` / `llms.txt`**: a moved dev root is removed from the public map
+  because the page is private on the admin host and 404 on the marketing host. Listing either
+  is a broken promise to an agent, so the check fails when one reappears in either map.
 
 No check gets a bypass. If a check cannot present the same session, the approved outcomes are
 "authenticate with the session cookie" or "fail with a named reason"; an unauthenticated 200 is
@@ -102,12 +125,18 @@ not one of them.
 
 `apps/console/tests/dev-surface.test.ts`:
 
-1. every gated path refuses an unauthenticated request with 401, `no-store` and
+1. every marketing-host gated path refuses an unauthenticated request with 401, `no-store` and
    `x-robots-tag: noindex, nofollow`, before the route runs;
-2. a live operator session for an allowlisted address is let through; a non-allowlisted wallet
-   and a missing allowlist/secret are refused;
-3. the route-tree walk derives every page/route file under `src/app` and asserts every route
-   under the dev prefixes is covered; a synthesised new page under each dev prefix is covered
-   without editing a list, while `/lab` and `/console` roots stay public; every `/api` route is
-   either gated or named public, so a new console data route fails until it is classified;
-4. `.env.example` carries names only, no values.
+2. the three moved roots refuse an unauthenticated request on `admin.paystage.xyz`, let an
+   allowlisted session through, and answer 404 with or without a session on `paystage.xyz`,
+   `www`, 402board, the402pump, intel402 and sift402;
+3. a live operator session for an allowlisted address is let through; a non-allowlisted wallet
+   and a missing allowlist/secret are refused; the admin host does not mirror public routes;
+4. the route-tree walk derives every page/route file under `src/app` and asserts every route
+   under the dev prefixes is covered and every moved route is separately identifiable; a
+   synthesised new page under each dev prefix is covered without editing a list (private on the
+   admin host, 404 on the marketing host), while `/lab` and `/console` roots stay public; every
+   `/api` route is either gated or named public, so a new console data route fails until it is
+   classified;
+5. `llms.txt`, `llms-full.txt` and `docs/state/live-pages.json` name no moved dev root;
+6. `.env.example` carries names only, no values.

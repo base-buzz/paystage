@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { devUnauthorized, isDevSurfacePath } from "@/lib/dev-surface";
+import { devUnauthorized, isDevSurfacePath, isMovedDevSurfacePath } from "@/lib/dev-surface";
 import { authorizeSiftRequest, isSiftPath, siftUnauthorized } from "@/lib/sift-auth";
 
 /**
@@ -64,24 +64,42 @@ const ARENA_PREFIX = "/arena";
 const SIFT_HOSTS = new Set(["sift402.com", "www.sift402.com"]);
 
 /**
- * The admin host is Sift and the sign-in surface, nothing else.
+ * The admin host is the operator dashboard, its sign-in door, and the dev roots that belong beside them (#1068).
  *
  * `admin.paystage.xyz` is a custom domain on the same Worker, so without a rule it would mirror the whole public site on a second
- * name. Two behaviours, both deliberate: `/` goes to `/sift` (an operator opening the admin name wants the dashboard, not the market),
- * and every other path that is not Sift or the SIWE endpoints answers an empty 404, so the admin name cannot be used as a mirror.
+ * name. `/` is the dashboard (an operator opening the admin name wants the dashboard, not the market); `/backlog`, `/manifest` and
+ * `/mocks` are allowed here and then gated by the dev-surface branch below with the same SIWE session and allowlist as the dashboard;
+ * every other path answers an empty 404, so the admin name cannot be used as a mirror.
  */
 const ADMIN_HOST = "admin.paystage.xyz";
-/**
- * Admin serves the operator surfaces, not the market: Sift, the SIWE endpoints, and every dev surface — which are already gated by
- * the same session and allowlist, so "the backlog on the admin name" needs no second gate, only this rule saying it is allowed there.
- */
-/**
- * **The admin host serves the dashboard and its own door, and nothing from the public site.** `/console` and the dev surfaces are part of
- * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
- * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
- */
-const ADMIN_ALLOWED_PREFIXES = ["/prospects", "/sellers", "/costs", "/api/siwe", "/api/prospects", "/api/sellers", "/signin"];
+const ADMIN_ALLOWED_PREFIXES = [
+  "/prospects",
+  "/sellers",
+  "/costs",
+  "/api/siwe",
+  "/api/prospects",
+  "/api/sellers",
+  "/signin",
+  /** #1068: the three operator instruments moved here from `paystage.xyz`. */
+  "/backlog",
+  "/manifest",
+  "/mocks",
+];
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
+
+/**
+ * Every known host on this Worker except the admin site. On these, the moved dev roots answer 404 — not 401 — so a marketing,
+ * board, game or intel host never announces that an operator instrument exists there. Unknown hosts (localhost, a workers.dev
+ * preview) fall through to the gate so the build stays checkable before DNS exists.
+ */
+const NON_ADMIN_HOSTS = new Set([
+  "paystage.xyz",
+  "www.paystage.xyz",
+  "intel402.xyz",
+  ...BOARD_HOSTS,
+  ...PUMP_HOSTS,
+  ...SIFT_HOSTS,
+]);
 
 function acceptsMarkdown(request: NextRequest): boolean {
   const accept = request.headers.get("accept") ?? "";
@@ -98,9 +116,9 @@ export async function middleware(request: NextRequest) {
    * the build can be checked on localhost, but they do not get past the gate either.
    */
   /**
-   * The admin host, first — before the dev-surface gate and before any rewrite. It is first because it is a *host* rule: on this name the
-   * only things that exist are the dashboard and its door, so `/backlog` must 404 rather than reach the dev gate and answer 401 (which
-   * would be an invitation to a page this host does not serve). `/` is the dashboard.
+   * The admin host, first — before the dev-surface gate and before any rewrite. It is first because it is a *host* rule: on this name
+   * the only things that exist are the dashboard, its door and the moved dev roots, and everything else answers 404 rather than reaching
+   * a page this host does not serve. `/` is the dashboard.
    */
   if (host === ADMIN_HOST) {
     const path = request.nextUrl.pathname;
@@ -115,13 +133,27 @@ export async function middleware(request: NextRequest) {
   }
 
   /**
+   * #1068: the moved dev roots are **404 on every known public/property host, authenticated or not**. A 401 would advertise that
+   * `/backlog`, `/manifest` or `/mocks` exists on `paystage.xyz`; a 404 says the path is not there, which is the truth for that host.
+   * The admin host is handled above and falls through to the gate; unknown hosts also fall through so the build stays checkable.
+   */
+  if (isMovedDevSurfacePath(request.nextUrl.pathname) && NON_ADMIN_HOSTS.has(host)) {
+    return new NextResponse(null, {
+      status: 404,
+      headers: { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" },
+    });
+  }
+
+  /**
    * The dev pages are private (#682), on every host. This is the same session and the same
    * operator allowlist as Sift: one SIWE cookie, one `SIFT_OPERATOR_ADDRESSES`, one fail-closed
    * check. The branch sits before every rewrite and before any page or data route runs, so an
    * unauthenticated request gets a 401 body rather than a shell that fetches its data next.
    *
    * The gate is prefix-based (`lib/dev-surface.ts`): a new page under `/backlog`, `/manifest`,
-   * `/mocks`, `/lab/<panel>` or `/console/<internal>` is private without editing a list.
+   * `/mocks`, `/lab/<panel>` or `/console/<internal>` is private without editing a list. On the
+   * admin host the three moved roots are the pages this branch authorises; on the marketing host
+   * the 404 above has already answered them.
    */
   if (isDevSurfacePath(request.nextUrl.pathname)) {
     const auth = await authorizeSiftRequest(request);

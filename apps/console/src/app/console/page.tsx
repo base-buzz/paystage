@@ -116,11 +116,13 @@ export default async function Page() {
         </div>
 
         {/*
-          * The backlog page is deliberately unlisted — it is not in the sitemap, `llms.txt` or any nav — but the operator should not have to remember a URL to read
-          * his own queue (#659). One line here is the difference between unlisted and undiscoverable-by-its-owner.
+          * The backlog moved to `admin.paystage.xyz` in #1068: it is not in the sitemap, `llms.txt` or any public nav, and
+          * `paystage.xyz/backlog` answers 404. The operator still should not have to remember a URL to read their own queue
+          * (#659), so this line points at the admin host, where the shared SIWE session opens it.
           */}
         <p className="mt-6 text-sm text-ink/60">
-          The queue this work comes from: <a className="text-deep hover:underline" href="/backlog">the backlog</a>
+          The queue this work comes from:{" "}
+          <a className="text-deep hover:underline" href="https://admin.paystage.xyz/backlog">the backlog</a>
           {" "}— searchable, with gates, priority and what closed this week.
         </p>
 
