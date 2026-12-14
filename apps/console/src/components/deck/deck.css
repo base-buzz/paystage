@@ -625,7 +625,9 @@ body {
   flex-direction: column;
   gap: 2px;
   flex: 1 1 auto;
-  padding-right: 8px;
+  /* 2px, not 8: at 1624px the longest row's secondary label (#6, 50% external / 50% self) measured
+     0.18px wider than the 8px-padded box, which rendered as an ellipsis mid-word ("pts unkno..."). */
+  padding-right: 2px;
 }
 
 .deck-row-primary {
@@ -649,7 +651,7 @@ body {
 .deck-row-secondary {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   font-size: 12px;
   line-height: 16px;
@@ -734,6 +736,9 @@ body {
 
 .deck-hot-flame {
   display: inline-block;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 12px;
   animation: hot-flame-flicker 1.6s linear infinite;
 }
 
@@ -1004,13 +1009,21 @@ body {
 }
 
 .deck-counter-value {
-  font-size: 48px;
+  font-size: 44px;
   line-height: 1;
   font-weight: 700;
   color: #ebebeb;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* The four cells hold real values (`5.7K`, not a two-digit countdown): step the type down by rendered
+   character count so a four-character figure cannot spill into its neighbour in a 99.5px cell. */
+.deck-counter-value[data-chars="3"] { font-size: 38px; }
+.deck-counter-value[data-chars="4"] { font-size: 32px; }
+.deck-counter-value[data-chars="5"] { font-size: 26px; }
+.deck-counter-value[data-chars="6"] { font-size: 22px; }
+.deck-counter-value[data-chars="7"] { font-size: 18px; }
 
 .deck-counter-label {
   font-size: 11px;

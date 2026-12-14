@@ -181,19 +181,27 @@ export function LeaderboardColumn({
                 </p>
                 <div className="deck-counters" data-arena-asof={totals.asOf} data-window={DECK_WINDOW}>
                   <div className="deck-counter" data-figure="settlements" data-window={DECK_WINDOW} data-asof={totals.asOfIso} title={`settlements in ${DECK_WINDOW}: n ${integer(totals.settlements)}`}>
-                    <span className="deck-counter-value">{compact(totals.settlements)}</span>
+                    <span className="deck-counter-value" data-chars={compact(totals.settlements).length}>
+                      {compact(totals.settlements)}
+                    </span>
                     <span className="deck-counter-label">Settlements</span>
                   </div>
                   <div className="deck-counter" data-figure="sellers" data-window={DECK_WINDOW} data-asof={totals.asOfIso} title={`ranked sellers in the market snapshot: n ${integer(totals.sellers)}`}>
-                    <span className="deck-counter-value">{compact(totals.sellers)}</span>
+                    <span className="deck-counter-value" data-chars={compact(totals.sellers).length}>
+                      {compact(totals.sellers)}
+                    </span>
                     <span className="deck-counter-label">Sellers</span>
                   </div>
                   <div className="deck-counter" data-figure="agents" data-window={DECK_WINDOW} data-asof={totals.asOfIso} title={`distinct payer addresses in ${DECK_WINDOW}: n ${integer(totals.agents)}`}>
-                    <span className="deck-counter-value">{compact(totals.agents)}</span>
+                    <span className="deck-counter-value" data-chars={compact(totals.agents).length}>
+                      {compact(totals.agents)}
+                    </span>
                     <span className="deck-counter-label">Agents</span>
                   </div>
                   <div className="deck-counter" data-figure="window" data-window={DECK_WINDOW} data-asof={totals.asOfIso} title="the settlement window the three counters cover">
-                    <span className="deck-counter-value">{DECK_WINDOW}</span>
+                    <span className="deck-counter-value" data-chars={DECK_WINDOW.length}>
+                      {DECK_WINDOW}
+                    </span>
                     <span className="deck-counter-label">Window</span>
                   </div>
                 </div>

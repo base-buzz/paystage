@@ -134,9 +134,19 @@ export function SellersColumn({
                         title="HOT: transfers in the top decile of the rows on screen and at least two external payers in the window"
                         aria-label="HOT: top-decile transfers and at least two external payers"
                       >
-                        <span className="deck-hot-flame" aria-hidden="true">
-                          🔥
-                        </span>
+                        <svg
+                          className="deck-hot-flame"
+                          viewBox="0 0 10 12"
+                          width={10}
+                          height={12}
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path
+                            d="M5 .7c.8 1.9 3 3.2 3 6.1a3 3 0 0 1-6 0c0-1.7 1.1-2.7 1.5-4.1.4.4.7.9.9 1.4C4.7 2.8 5 1.7 5 .7Z"
+                            fill="currentColor"
+                          />
+                        </svg>
                         HOT
                       </span>
                     ) : null}

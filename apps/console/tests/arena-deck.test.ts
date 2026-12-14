@@ -148,6 +148,43 @@ describe("the twelve named animations exist with their durations", () => {
   });
 });
 
+describe("the vision-review defects stay fixed", () => {
+  it("leaves enough room in the row identity for the longest secondary label", () => {
+    const rule = CSS.match(/\.deck-row-id\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toContain("padding-right: 2px");
+  });
+
+  it("draws the HOT flame as an inline SVG, not an emoji glyph", () => {
+    const html = renderToStaticMarkup(
+      createElement(SellersColumn, {
+        cards: [card({ rank: 1, host: "hot.example", settlements7d: 1000, split: { external: 3, selfFunded: 0, unknown: 0 } })],
+        now: NOW,
+        unavailable: false,
+        reason: null,
+        totals: TOTALS,
+      }),
+    );
+    expect(html).toContain('<svg class="deck-hot-flame"');
+    expect(html).not.toContain("🔥");
+  });
+
+  it("steps the counter type down by character count so 5.7K cannot spill out of its cell", () => {
+    const totals = { ...TOTALS, settlements: 24, sellers: 5705, agents: 10 };
+    const html = renderToStaticMarkup(
+      createElement(LeaderboardColumn, {
+        rows: ROWS,
+        totals,
+        seasonLabel: "Season 1",
+        seasonPoints: 730,
+        unavailable: false,
+        reason: null,
+      }),
+    );
+    expect(html).toContain('data-chars="4"');
+    expect(CSS).toContain('.deck-counter-value[data-chars="4"] { font-size: 32px; }');
+  });
+});
+
 describe("every aggregate carries as of, window and n", () => {
   it("stamps the sellers column with NZDT, 7d and n beside the row figures", () => {
     const html = renderToStaticMarkup(
