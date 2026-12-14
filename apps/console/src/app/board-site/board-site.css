@@ -341,7 +341,9 @@ html {
 
 .bs-seller {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto auto;
+  /* Fixed tracks across every row so the settlement and link columns line up between cards, not just inside one
+     (each row is its own grid; `auto` tracks sized per row made the columns jagged — #1159 review). */
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.25fr) 120px;
   gap: 14px;
   align-items: center;
   padding: 12px 14px;

@@ -134,7 +134,20 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (isSiftPath(request.nextUrl.pathname) || (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))) {
+  /**
+   * 402board.com/sellers is the public seller table, not the operator dashboard (#1159).
+   *
+   * The board and Sift share the path `/sellers` on one Worker, told apart by Host. On the board's hosts
+   * the path is public (rewritten to `app/board-site/sellers` by next.config.ts); on admin.paystage.xyz,
+   * paystage.xyz and sift402.com it stays behind the operator session. The exception is host-scoped and
+   * path-scoped so it cannot open Sift on any other name or open a second dashboard path.
+   */
+  const pathname = request.nextUrl.pathname;
+  const boardPublicSellers = BOARD_HOSTS.has(host) && (pathname === "/sellers" || pathname.startsWith("/sellers/"));
+  if (
+    (isSiftPath(pathname) && !boardPublicSellers) ||
+    (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(pathname))
+  ) {
     const auth = await authorizeSiftRequest(request);
     if (!auth.ok) {
       const unauthorized = siftUnauthorized(auth);
