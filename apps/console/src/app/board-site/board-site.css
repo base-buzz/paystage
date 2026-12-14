@@ -4947,3 +4947,239 @@ a.scan-result-title:hover {
   overflow-wrap: normal;
 }
 
+/* ---------- /market (data marketplace, #1172) ---------- */
+
+.bs-market-page {
+  max-width: var(--bs-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding: 28px var(--bs-gutter) 64px;
+}
+
+.bs-market-meta {
+  margin: 14px 0 0;
+  color: var(--lp-faint);
+  font-size: 12px;
+}
+
+.bs-market-meta a {
+  color: var(--lp-mint);
+  text-decoration: none;
+}
+
+.bs-market-list {
+  display: grid;
+  gap: 16px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-market-listing {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  background: var(--lp-panel);
+}
+
+.bs-market-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.bs-market-id {
+  min-width: 0;
+}
+
+.bs-market-host {
+  color: var(--lp-text);
+  font-size: 16px;
+  font-weight: 650;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.bs-market-host:hover,
+.bs-market-host:focus-visible {
+  color: var(--lp-mint);
+}
+
+.bs-market-resource {
+  margin: 5px 0 0;
+  color: var(--lp-dim);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.bs-market-resource code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--lp-panel-2);
+  color: var(--lp-dim);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.95em;
+  overflow-wrap: anywhere;
+}
+
+.bs-market-price {
+  margin: 0;
+  color: var(--lp-mint);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bs-market-facts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.bs-market-facts > div {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--lp-line-soft);
+}
+
+.bs-market-facts dt {
+  color: var(--lp-faint);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.bs-market-facts dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--lp-text);
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bs-market-facts dd a {
+  color: var(--lp-mint);
+  text-decoration: none;
+}
+
+.bs-market-facts dd code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+.bs-market-payee {
+  display: block;
+  margin: 4px 0 2px;
+  color: var(--lp-mint);
+}
+
+.bs-market-payee code {
+  display: inline-block;
+  max-width: 100%;
+  word-break: break-all;
+}
+
+.bs-market-payee-note {
+  display: block;
+  color: var(--lp-dim);
+}
+
+.bs-market-discovery h3 {
+  margin: 0 0 6px;
+  color: var(--lp-text);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bs-market-discovery ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-market-file {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+  font-size: 12.5px;
+  color: var(--lp-dim);
+  overflow-wrap: anywhere;
+}
+
+.bs-market-file a {
+  color: var(--lp-mint);
+  text-decoration: none;
+}
+
+.bs-market-file a:hover,
+.bs-market-file a:focus-visible {
+  text-decoration: underline;
+}
+
+.bs-market-file-fact {
+  color: var(--lp-faint);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.bs-market-call {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--lp-line-soft);
+  color: var(--lp-dim);
+  font-size: 12.5px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.bs-market-call strong {
+  color: var(--lp-text);
+}
+
+.bs-market-call code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--lp-panel-2);
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+
+    flex-wrap: nowrap;
+    gap: 2px;
+  .bs-nav a {
+    padding: 6px 7px;
+  }
+
+
+
+@media (max-width: 560px) {
+  .bs-market-listing {
+    padding: 14px;
+  }
+
+  .bs-market-facts > div,
+  .bs-market-file {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .bs-market-price {
+    white-space: normal;
+  }
+}
