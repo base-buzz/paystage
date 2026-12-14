@@ -119,9 +119,16 @@ function clearedCookie(name: string, secure: boolean): string {
   return cookie(name, "", 0, secure);
 }
 
-/** Resolve VouchGuard's own secret by name. `null` means this deployment has no wallet door, not a bad password. */
-function readSecret(options: SiweHandlerOptions): string | null {
-  const value = (options.env ?? process.env)[SIWE_SECRET_ENV];
+/**
+ * Resolve VouchGuard's own secret from the environment the Worker actually sees.
+ *
+ * `process.env` is populated from bindings with `nodejs_compat`, but `runtimeEnv()` reads the OpenNext context as well —
+ * the same merge every other VouchGuard store call uses. Reading only `process.env` here would make the wallet door
+ * disappear on a deployment whose binding is not mirrored, which is a configuration bug wearing a 503.
+ * `null` means this deployment has no wallet door, not a bad password.
+ */
+function readSecret(env: AuthEnv): string | null {
+  const value = env[SIWE_SECRET_ENV];
   const secret = typeof value === "string" ? value.trim() : "";
   return secret.length > 0 ? secret : null;
 }
@@ -176,7 +183,8 @@ export function reasonForValidationError(error: unknown): string {
 export async function handleSiweNonce(request: Request, options: SiweHandlerOptions = {}): Promise<Response> {
   if (request.method !== "GET") return failure(405, "method-not-allowed");
   const secure = options.secure ?? process.env.NODE_ENV === "production";
-  const secret = readSecret(options);
+  const env = options.env ?? (await runtimeEnv());
+  const secret = readSecret(env);
   if (!secret) return failure(503, "wallet-sign-in-not-configured");
   try {
     const nonce = randomNonce();
@@ -196,7 +204,8 @@ export async function handleSiweNonce(request: Request, options: SiweHandlerOpti
 export async function handleSiweVerify(request: Request, options: SiweHandlerOptions = {}): Promise<Response> {
   if (request.method !== "POST") return failure(405, "method-not-allowed");
   const secure = options.secure ?? process.env.NODE_ENV === "production";
-  const secret = readSecret(options);
+  const env = options.env ?? (await runtimeEnv());
+  const secret = readSecret(env);
   if (!secret) return failure(503, "wallet-sign-in-not-configured");
 
   let body: { message?: unknown; signature?: unknown };
@@ -242,7 +251,6 @@ export async function handleSiweVerify(request: Request, options: SiweHandlerOpt
   if (!claimNonce(opened.payload, opened.exp, nowSeconds)) return failure(401, "nonce_already_used");
   if (!isWalletAddress(recovered)) return failure(400, "invalid-address");
 
-  const env = options.env ?? (await runtimeEnv());
   const owns = await addressHoldsPass(recovered, {
     env,
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),

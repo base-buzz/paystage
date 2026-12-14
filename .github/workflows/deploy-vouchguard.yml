@@ -18,6 +18,7 @@ on:
     paths:
       - "apps/vouchguard/**"
       - "packages/pass/**"
+      - "packages/siwe/**"
       - "brand.json"
       - "scripts/render-wrangler.mjs"
       - ".github/workflows/deploy-vouchguard.yml"
@@ -99,6 +100,22 @@ jobs:
           printf '%s' "$SURVEY_SUPABASE_URL"       | npx wrangler secret put SURVEY_SUPABASE_URL --config wrangler.toml
           printf '%s' "$SURVEY_SUPABASE_ANON_KEY"  | npx wrangler secret put SURVEY_SUPABASE_ANON_KEY --config wrangler.toml
           printf '%s' "$SURVEY_IP_SALT"            | npx wrangler secret put SURVEY_IP_SALT --config wrangler.toml
+
+      # The wallet door's HMAC key. Its absence is a named, closed state on the page, not a failed deploy; when the
+      # repository secret exists it is shipped here so a rotation reaches the Worker with the next deploy instead of
+      # waiting for someone to remember `wrangler secret put`.
+      - name: Wallet sign-in binding
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VOUCHGUARD_SIWE_SESSION_SECRET: ${{ secrets.VOUCHGUARD_SIWE_SESSION_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VOUCHGUARD_SIWE_SESSION_SECRET:-}" ]; then
+            echo "no VOUCHGUARD_SIWE_SESSION_SECRET configured — wallet sign-in stays closed and the page says so"
+            exit 0
+          fi
+          printf '%s' "$VOUCHGUARD_SIWE_SESSION_SECRET" | npx wrangler secret put VOUCHGUARD_SIWE_SESSION_SECRET --config wrangler.toml
 
       - name: Build the site
         run: npm run build

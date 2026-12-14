@@ -84,7 +84,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             </div>
           </main>
 
-          <footer className="border-t border-ink/10 px-5 py-5 text-xs text-muted sm:px-8">
+          <footer className="border-t border-ink/10 px-5 py-5 text-xs text-ink/70 sm:px-8">
             {signedIn
               ? `${brand.name} dashboard · signed in · only the passes your identity owns are read`
               : `${brand.name} dashboard preview · not signed in · the rows shown are fixtures or configured serials, not a tenant`}

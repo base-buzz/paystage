@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getSession } from "@/lib/auth";
 import { messageForSignInReason } from "@/lib/auth-handlers";
 import { brand } from "@/lib/brand-config";
+import { runtimeEnv } from "@/lib/runtime-env";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -32,7 +33,9 @@ export default async function SignInPage({
   const session = await getSession();
   if (session) redirect("/dashboard");
   // Never print the value: this only decides whether the wallet door is shown or replaced by a named, closed state.
-  const walletConfigured = Boolean(process.env.VOUCHGUARD_SIWE_SESSION_SECRET);
+  // Read the same merged environment the handler reads, or the page can hide a door the API would serve.
+  const env = await runtimeEnv();
+  const walletConfigured = Boolean(env.VOUCHGUARD_SIWE_SESSION_SECRET?.trim());
   const { error } = await searchParams;
   const reason = typeof error === "string" && error.length > 0 && error.length < 80 ? error : null;
 
@@ -89,9 +92,9 @@ export default async function SignInPage({
                 </p>
               )}
             </div>
-            <div className="flex items-start gap-2 border-t border-ink/10 pt-4 text-[11px] leading-relaxed text-muted">
+            <div className="flex flex-col gap-2 border-t border-ink/10 pt-4 text-[11px] leading-relaxed text-ink/60 sm:flex-row sm:items-start">
               <ShieldCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-deep" />
-              <p className="max-w-[58ch] text-xs leading-relaxed">
+              <p className="w-full min-w-0 max-w-[58ch] text-xs leading-relaxed">
                 The session is an httpOnly cookie this page cannot read. Your email address is stored only as a salted
                 hash beside the passes you issue; a wallet address you bind to a pass is stored as that pass&apos;s
                 holder. The dashboard reads only what the signed-in identity is entitled to.

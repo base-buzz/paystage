@@ -139,6 +139,15 @@ npx wrangler secret put APPLE_PASS_TYPE_ID
 npx wrangler secret put APPLE_TEAM_ID
 ```
 
+Wallet sign-in has its own HMAC key, separate from the console's `SIWE_SESSION_SECRET`:
+
+```bash
+npx wrangler secret put VOUCHGUARD_SIWE_SESSION_SECRET
+```
+
+The deploy workflow ships it from the repository secret of the same name when that secret exists; when it does not, the
+wallet door is closed by name and the email link is unaffected.
+
 **Apple's WWDR G4 intermediate is not a secret and is not set here.** It is embedded in `@paystage/pass`
 (`packages/pass/src/wwdr.ts`, public download from
 <https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer>) and added to the PKCS#7 chain, so a phone can

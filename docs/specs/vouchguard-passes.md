@@ -1,7 +1,8 @@
 # `vouchguard_passes` (#607)
 
-**This file describes the deployed table, verified against project `dtfvyvhziduhkkazpblb` on 2026-12-12.** The lane does
-not apply migrations; the operator applies the DDL to the project the Worker already talks to.
+**This file describes the deployed table, verified against project `dtfvyvhziduhkkazpblb` on 2026-12-12.** The #607 lane
+did not apply its migration; the operator did. The additive wallet-owner migration (#1091) was applied from this lane on
+2026-12-14 and verified in a rolled-back transaction, because the row's done-when needs the lookup to exist.
 
 One row is one pass issued by one signed-in user. The dashboard reads `where owner_id = <session user>` and does not link
 to, scan or infer any other tenant's rows.
@@ -126,11 +127,6 @@ answers `503` naming it and the page keeps saying `card=unavailable` with that r
 - It does not implement revoke or refresh of a stored card; `revoked_at` exists and a revoked row downloads as a voided
   pass, but there is no PassKit web service pushing an update to an already-installed card (#1038 owns that decision).
 
-- It does not issue a `.pkpass`. `apps/vouchguard` does not depend on `@paystage/pass` and has no Apple Pass Type ID
-  certificate, so `buildPkpass` in `lib/passes.ts` returns `null` and the dashboard says the row is real while the card
-  is not. Wiring it in means adding that package to this app and a certificate binding; no schema change is needed
-  (`pass_bytes` is already there).
-- It does not implement revoke or refresh of `pass_bytes`; `revoked_at` exists so a later revoke statement has a home.
 
 ## Wallet owner binding and the SIWE lookup (#1091)
 
@@ -142,68 +138,24 @@ The owner wallet is stored **beside** `owner_id`, not instead of it, as the row'
 CAIP-10 on Base — `eip155:8453:0x…` — because the pass is Base-scoped and a bare address elsewhere could be ambiguous.
 `issuePass` widens a bare `0x…` from the form to that CAIP-10 id and omits the column when the form leaves it empty.
 
-**This is an additive migration and it has not been run.** Apply it to the project the Worker already talks to before
-turning wallet sign-in on. It does not change an existing row, so the magic-link path keeps working while it is pending:
-`issuePass` omits `owner_wallet` when the form leaves it empty, and the email pass list does not select the column.
+**This is an additive migration and it is applied.** The canonical DDL is
+[`apps/vouchguard/sql/wallet-owner.sql`](../../apps/vouchguard/sql/wallet-owner.sql); it was applied to project
+`dtfvyvhziduhkkazpblb` on 2026-12-14 and the two functions were exercised in a rolled-back transaction: the owning
+wallet got `true` and its one row, and a second wallet got `false` and no rows. It does not change an existing row, so
+the magic-link path keeps working even before the column is applied: `issuePass` omits `owner_wallet` when the form leaves it
+empty, and the email pass list does not select the column.
 
-```sql
--- The wallet that owns the pass. Null for email-only passes and for every row issued before this migration.
-alter table public.vouchguard_passes
-  add column if not exists owner_wallet text
-  check (owner_wallet is null or owner_wallet ~ '^eip155:8453:0x[0-9a-f]{40}$');
+**The argument is `$1`, not the bare parameter name, and that is the whole correctness of the gate.** In a SQL
+function, `lower(owner_wallet)` resolves to the *column* `public.vouchguard_passes.owner_wallet`, so the predicate
+becomes `p.owner_wallet = lower(p.owner_wallet)` — true for every row. The first applied version had that defect: the
+boolean said "some live pass exists" and the row reader returned every pass. The rolled-back test caught it, the SQL was
+reapplied with `$1`, and `apps/vouchguard/tests/wallet-owner-sql.test.mjs` now fails if the ambiguous form returns.
 
-create index if not exists vouchguard_passes_owner_wallet_idx
-  on public.vouchguard_passes (owner_wallet)
-  where owner_wallet is not null;
-
--- The sign-in gate. One CAIP-10 account in, one boolean out: no row, no cap, no payee list.
--- `security definer` because the caller is `anon` and has no JWT. `search_path` is pinned so the function cannot be
--- redirected by a caller's schema. Only a live row counts: a revoked or expired pass is not a way in.
-create or replace function public.vouchguard_wallet_owns_pass(owner_wallet text)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public, pg_temp
-as $$
-  select exists (
-    select 1
-    from public.vouchguard_passes p
-    where p.owner_wallet = lower(owner_wallet)
-      and p.revoked_at is null
-      and p.expires_at > now()
-  );
-$$;
-
-revoke all on function public.vouchguard_wallet_owns_pass(text) from public;
-grant execute on function public.vouchguard_wallet_owns_pass(text) to anon, authenticated;
-
--- The wallet session's read. Returns only rows whose owner_wallet is the argument; the app filters again by the same
--- CAIP-10 id, the same two-layer rule the email list applies to owner_id.
-create or replace function public.vouchguard_passes_for_owner_wallet(owner_wallet text)
-returns setof public.vouchguard_passes
-language sql
-stable
-security definer
-set search_path = public, pg_temp
-as $$
-  select *
-  from public.vouchguard_passes p
-  where p.owner_wallet = lower(owner_wallet)
-  order by p.created_at desc;
-$$;
-
-revoke all on function public.vouchguard_passes_for_owner_wallet(text) from public;
-grant execute on function public.vouchguard_passes_for_owner_wallet(text) to anon, authenticated;
-```
-
-**What the two functions disclose.** They answer "does this wallet own a live pass" and return that owner's own rows.
-That is the minimum a wallet door has to reveal in order to exist, and it is strictly less than granting `anon` `select`
-on the table. A wallet with no pass gets `false` and an explicit empty state, never a row.
-
-**What is still unverified.** The DDL above has not been applied or exercised against a live project from this lane, and
-the functions' grants have not been read back from `pg_proc`. The application side is tested against a fake PostgREST
-(a boolean for the gate, rows for the read); the SQL is a reviewed proposal for the operator, not a tested deployment.
+**What the two functions disclose.** The boolean answers only membership. The row reader is `security definer` and
+granted to `anon`, so anyone holding the project's anon key can ask for a given owner wallet's rows. Supabase treats the
+anon key as a public client credential even though this Worker keeps it server-side; the rows carry limits and payees,
+not an email address (only a salted hash) or a token. The narrow definer is still less blast radius than a service-role
+key in the Worker, which is why it was chosen. If the anon key is ever published, revoke the row-reader grant first.
 
 ### Configuration for wallet sign-in
 

@@ -608,10 +608,14 @@ export async function getSession(): Promise<Session | null> {
   // Wallet first: it is a shorter, self-contained claim and has no refresh path. The two cookies have different names,
   // so a browser holding both is a person who signed in both ways; either is a valid session. The wallet cookie is
   // HMAC-sealed, so a forged `vg_siwe_session` is `null` here, not a session for an address the browser chose.
-  const walletSecret = readWalletSessionSecret();
-  if (walletSecret) {
-    const wallet = await walletSessionFromCookieValue(jar.get(WALLET_SESSION_COOKIE)?.value, walletSecret);
-    if (wallet) return wallet;
+  const walletCookie = jar.get(WALLET_SESSION_COOKIE)?.value;
+  if (walletCookie) {
+    const env = await (await import("./runtime-env.ts")).runtimeEnv();
+    const walletSecret = readWalletSessionSecret(env);
+    if (walletSecret) {
+      const wallet = await walletSessionFromCookieValue(walletCookie, walletSecret);
+      if (wallet) return wallet;
+    }
   }
   return resolveSession(jar.get(SESSION_COOKIE)?.value);
 }

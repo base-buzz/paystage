@@ -139,7 +139,7 @@ async function SignedOutPasses() {
               <li key={pass.serial} className="px-4 py-4">
                 <Link href={`/dashboard/passes/${pass.serial}`} className="block no-underline">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 whitespace-nowrap font-mono text-[10px] font-semibold text-deep">{pass.serial}</span>
+                    <span className="min-w-0 flex-1 truncate whitespace-nowrap font-mono text-[10px] font-semibold text-deep">{pass.serial}</span>
                     <StatusBadge status={pass.status} />
                   </div>
                   <p className="mt-1 text-sm font-medium text-ink">{pass.principal ?? "—"}</p>
@@ -291,12 +291,12 @@ async function SignedInPasses({
           <CardHeader className="pb-2">
             <CardDescription>Owner</CardDescription>
             <CardTitle
-              className="whitespace-nowrap font-mono text-[11px] tracking-tight sm:text-xs"
+              className="break-all font-mono text-[11px] leading-relaxed tracking-tight"
               title={session.walletAddress ?? session.userId}
             >
               {session.walletAddress
                 ? `${session.walletAddress.slice(0, 6)}…${session.walletAddress.slice(-4)}`
-                : `${session.userId.slice(0, 8)}…`}
+                : session.userId}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -316,7 +316,12 @@ async function SignedInPasses({
             </div>
             <CardDescription>
               This session is the wallet that signed in:
-              <span className="mt-1 block overflow-x-auto whitespace-nowrap rounded bg-ink/[0.04] px-2 py-1 font-mono text-[9px] text-ink/80">{session.walletAddress}</span>
+              <span
+                className="mt-1 block max-w-full truncate rounded bg-ink/[0.04] px-2 py-1 font-mono text-[10px] leading-relaxed text-ink"
+                title={session.walletAddress}
+              >
+                {session.walletAddress.slice(0, 6)}…{session.walletAddress.slice(-4)}
+              </span>
               Issuing writes an owner row, so it stays with the email account that signed up.
             </CardDescription>
           </CardHeader>
@@ -392,7 +397,7 @@ async function SignedInPasses({
         <CardHeader className="flex-col items-start gap-2 space-y-0 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <CardTitle className="text-base">Your passes</CardTitle>
-            <CardDescription>
+            <CardDescription className="text-ink/60">
               {result.ok
                 ? session.walletAddress
                   ? `Read from the holder lookup for this wallet at ${new Date().toISOString().slice(11, 19)}Z.`
@@ -431,18 +436,18 @@ async function SignedInPasses({
                     <div className="flex items-center justify-between gap-3">
                       <Link
                         href={card.ready ? `/dashboard/passes/${pass.id}/pkpass` : `/dashboard/passes/${pass.id}`}
-                        className="min-w-0 whitespace-nowrap font-mono text-[10px] font-semibold text-deep hover:underline"
+                        className="min-w-0 flex-1 truncate whitespace-nowrap font-mono text-[10px] font-semibold text-deep hover:underline"
                         download={card.ready ? `${pass.id}.pkpass` : undefined}
                       >
                         {pass.id}
                       </Link>
                       <StatusBadge status={pass.status} />
                     </div>
-                    <p className="mt-1 text-xs text-ink/70">
+                    <p className="mt-1 text-xs text-ink/80">
                       {pass.maxPerCallUsdc} per call · {pass.maxPerDayUsdc} per day · expires{" "}
                       {pass.expiresAt.slice(0, 10)}
                     </p>
-                    <p className="mt-1 text-[11px] text-muted">{pass.payees.join(", ")}</p>
+                    <p className="mt-1 text-[11px] text-ink/70">{pass.payees.join(", ")}</p>
                     <Link href={`/dashboard/passes/${pass.id}`} className="mt-2 inline-block text-xs font-semibold text-deep hover:underline">
                       Details
                     </Link>
@@ -455,7 +460,7 @@ async function SignedInPasses({
                     <TableRow>
                       <TableHead className="pl-6">Pass</TableHead>
                       <TableHead>Limits</TableHead>
-                      <TableHead>Payees</TableHead>
+                      <TableHead className="pr-4">Payees</TableHead>
                       <TableHead>Expires</TableHead>
                       <TableHead className="pr-6">Status</TableHead>
                     </TableRow>
@@ -474,7 +479,7 @@ async function SignedInPasses({
                           </Link>
                           <Link
                             href={`/dashboard/passes/${pass.id}`}
-                            className="mt-0.5 block text-[11px] font-normal text-muted hover:underline"
+                            className="mt-0.5 block text-[11px] font-medium text-ink hover:underline"
                           >
                             Details
                           </Link>
@@ -483,7 +488,7 @@ async function SignedInPasses({
                           <span className="block text-sm text-ink">{pass.maxPerCallUsdc} per call</span>
                           <span className="block text-xs text-muted">{pass.maxPerDayUsdc} per 24h</span>
                         </TableCell>
-                        <TableCell className="max-w-[15rem] text-xs text-ink/70">{pass.payees.join(", ")}</TableCell>
+                        <TableCell className="max-w-[15rem] break-words pr-4 text-xs text-ink/80">{pass.payees.join(", ")}</TableCell>
                         <TableCell className="text-sm text-ink/70">{pass.expiresAt.slice(0, 10)}</TableCell>
                         <TableCell className="pr-6">
                           <StatusBadge status={pass.status} />
@@ -498,7 +503,7 @@ async function SignedInPasses({
         </CardContent>
       </Card>
 
-      <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted">
+      <p className="flex items-start gap-2 text-[11px] leading-relaxed text-ink/70">
         <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         Reading is live. The .pkpass card needs an Apple Pass Type ID certificate, so issuing records the mandate and names
         the missing card instead of handing over an unsigned file.
