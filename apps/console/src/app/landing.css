@@ -85,6 +85,12 @@
   margin: 28px 0 8px;
 }
 
+/* A callout box (the "not yet for sale" note) sat flush against the H1 under it: the H1's top margin is zero, so the heading
+   border looked like it overlapped the box. Give the callout its own bottom gap. */
+.lp-prose > [role="note"] {
+  margin-bottom: 24px;
+}
+
 .lp-prose p,
 .lp-prose li {
   font-size: 16px;
@@ -122,6 +128,9 @@
 .lp-prose a {
   text-decoration: underline;
   text-underline-offset: 2px;
+  /* A long statute URL in a source list was 372px wide on a 390px phone and pushed the page 28px sideways. Break it inside
+     the column instead of widening the document. */
+  overflow-wrap: anywhere;
 }
 
 /* Data tables: readable at 16px, ruled, and never wider than the column. A table of sources is the answer on the deny
@@ -3358,7 +3367,7 @@ html[data-theme="light"] .lp-aurora span,
   border: 1px solid var(--stone); border-radius: 6px; background: #fff; color: var(--ink);
 }
 .backlog-toolbar .input:focus-visible { outline: 2px solid var(--review); outline-offset: 1px; }
-.segmented { display: inline-flex; gap: 4px; }
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .segmented .btn { padding: 6px 10px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
 .segmented .btn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .segmented .btn-ghost:hover { border-color: var(--stone); color: var(--ink); }

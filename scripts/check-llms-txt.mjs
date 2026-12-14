@@ -56,7 +56,10 @@ for (const map of MAPS) {
    * boundary check stops `/manifests` and `/backlogged` from counting as the root itself.
    */
   for (const root of MOVED_DEV_ROOTS) {
-    const mentions = new RegExp(`(^|[\\s\`("'])${root}([/\\s\`)"'?]|$)`, "m");
+    const mentions = new RegExp(
+      `(^|[\\s\`("'=])(?:https?:\\/\\/[^\\s\`)"']*)?${root}([/\\s\`)"'?]|$)`,
+      "m",
+    );
     if (mentions.test(body)) {
       problems.push(
         `${map.label}: names ${root}, a dev root moved to admin.paystage.xyz (#1068) — a public map must not list a private page`,
