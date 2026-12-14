@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -48,12 +49,26 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  /**
+   * The game host is rewritten to `/arena` inside this build (see `next.config.ts`), so the browser's pathname there
+   * is `/`, not `/arena`. `SiteHeader` hides itself by pathname for direct `/arena` visits; the host check here covers
+   * the rewrite, where the pathname never says "arena". `headers()` makes the root dynamic, which is the cost of
+   * keeping the marketing chrome out of the server HTML instead of hiding it after paint.
+   */
+  const host = ((await headers()).get("host") ?? "").split(":")[0].toLowerCase();
+  const onGameHost = host === "the402pump.fun";
+  // The marketing header stays on mint402.xyz; only its links and wordmark change (see `SiteHeader`).
+  const onMintHost = host === "mint402.xyz" || host === "www.mint402.xyz";
+
   return (
     <html lang="en">
       <body>
         <ThemeScript />
-        <SiteHeader />{children}</body>
+        {/* Kept in the root layout for every marketing route. The arena's own segment layout owns that shell. */}
+        {onGameHost ? null : <SiteHeader property={onMintHost ? "mint402" : "paystage"} />}
+        {children}
+      </body>
     </html>
   );
 }

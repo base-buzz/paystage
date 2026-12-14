@@ -48,17 +48,16 @@ describe("the ten-second answer", () => {
     expect(paragraphs[0]).toBe(ARENA_PURPOSE);
   });
 
-  it("stays available to readers on the deck page as a screen-reader paragraph", () => {
+  it("is no longer a banner: the deck shell owns the top of the page", () => {
+    // Lane A removed the purpose band from the deck. The fixture string survives as copy and metadata, but the page's
+    // first screen is now the 64px bar, the ticker and three columns — not a paragraph about them.
     const page = read("app/arena/page.tsx");
-    expect(page).toContain("ARENA_PURPOSE");
-    expect(page).toContain('<p className="deck-sr-only">{ARENA_PURPOSE}</p>');
-    // #1151: the visible shell is the three-column deck, not the old single-column arena grid.
-    expect(page).toContain("<DeckTopBar />");
-    expect(page).toContain("<DeckTicker");
-    expect(page).toContain('<div className="deck-grid">');
-    expect(page).toContain("<DeckFooter now={now} />");
-    expect(page).not.toContain("ArenaHeader");
+    const layout = read("app/arena/layout.tsx");
+    expect(page).not.toContain("<ArenaPurpose");
     expect(page).not.toContain("arena-grid");
+    expect(layout).toContain("<DeckTopBar");
+    expect(layout).toContain("<DeckTicker");
+    expect(layout).toContain("<DeckFooter");
   });
 });
 

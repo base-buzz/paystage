@@ -53,19 +53,19 @@ test("counted + excluded + residual = naive, and the residual is published, not 
    * a gap in the market: it is carried in `roundingUsd` and the residual itself stays what the subtraction says. **Zeroing it without recording it
    * would be the rounding-away this test was written to forbid.**
    */
-  assert.equal(snapshot.income.unattributedUsd + snapshot.income.roundingUsd, residual);
-  assert.ok(Math.abs(snapshot.income.roundingUsd) <= 1, "rounding may not exceed a dollar");
+  assert.equal(snapshot.income7dUsd.unattributedUsd + snapshot.income7dUsd.roundingUsd, residual);
+  assert.ok(Math.abs(snapshot.income7dUsd.roundingUsd) <= 1, "rounding may not exceed a dollar");
   assert.equal(
-    snapshot.income.countedUsd + snapshot.income.excludedUsd + snapshot.income.unattributedUsd + snapshot.income.roundingUsd,
-    snapshot.income.naiveUsd,
+    snapshot.income7dUsd.countedUsd + snapshot.income7dUsd.excludedUsd + snapshot.income7dUsd.unattributedUsd + snapshot.income7dUsd.roundingUsd,
+    snapshot.income7dUsd.naiveUsd,
   );
   assert.ok(Math.abs(residual) <= MAX_RESIDUAL_USD, `residual ${residual} exceeds the stated $${MAX_RESIDUAL_USD} tolerance`);
   /**
    * A zero residual needs no explanation; a non-zero one must be published with its cause. Yesterday's row left $1 unattributed and said "unknown";
    * today's row closes, so asserting "unknown" unconditionally tested yesterday's data rather than the rule.
    */
-  if (residual !== 0) assert.match(String(snapshot.income.residualReason), /unknown|rounding|excluded/i, "a residual must carry a reason");
-  else assert.equal(snapshot.income.residualReason, null);
+  if (residual !== 0) assert.match(String(snapshot.income7dUsd.residualReason), /unknown|rounding|excluded/i, "a residual must carry a reason");
+  else assert.equal(snapshot.income7dUsd.residualReason, null);
 });
 
 test("the shares are derived from the counts the row carries", () => {

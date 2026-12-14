@@ -1,28 +1,16 @@
+import { ArenaLive } from "@/components/arena/ArenaLive";
+
 /**
  * The 32px ticker band under the top bar.
  *
- * Its content is the live strip: the settlement tape's newest lines, each labelled with provenance and
- * the window/n/as-of facts. The track is duplicated twice for a seamless 60s marquee; hover and
- * focus-within pause it in CSS, and reduced-motion disables it completely.
+ * The live feed is not reimplemented: `ArenaLive` keeps its poll, its cursor, its flash-on-diff budget and its committed
+ * capture fallback. This lane restyles it from a list under a banner into one 12/16 line inside a 32px band, with the
+ * duplicated track scrolling as `ticker-marquee` and pausing on hover and focus-within.
  */
-export function DeckTicker({ items, pausedLabel = "live settlement ticker" }: { items: string[]; pausedLabel?: string }) {
-  const group = (
-    <div className="deck-ticker-group" aria-hidden="true">
-      {items.map((item, index) => (
-        <span className="deck-ticker-item" key={`${index}-${item}`}>
-          {item}
-        </span>
-      ))}
-    </div>
-  );
-
+export function DeckTicker() {
   return (
-    <section className="deck-ticker" aria-label={pausedLabel} data-arena-ticker>
-      <div className="deck-ticker-track">
-        {group}
-        {group}
-      </div>
-      <span className="deck-sr-only">{items.join(" · ")}</span>
-    </section>
+    <div className="deck-ticker" data-deck-ticker aria-label="Live Base stream band">
+      <ArenaLive />
+    </div>
   );
 }

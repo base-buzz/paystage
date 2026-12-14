@@ -1,23 +1,34 @@
-import { ARENA_HOST, ARENA_SEASON, ARENA_SOURCE_URL } from "@/lib/arena";
-import { formatNzdt } from "@/lib/deck";
+import { ARENA_HOST, ARENA_SEASON } from "@/lib/arena";
+import { nzClock, nzZone } from "@/lib/arena-time";
 
-/** 33px footer: season, the source, and the as-of stamp in New Zealand time. */
+/**
+ * The 33px footer: season, source, and the time the shell was rendered.
+ *
+ * Two groups on one line, not one long run: the left group says what this page is (season, sample marker, source) and
+ * the right group is the datum that changes (the render time). `space-between` puts them at the same 16px margin with
+ * the same 16px line box, so their baselines are one baseline — the defect this replaces was a footer whose left text
+ * and right-hand data each found their own alignment, and the fix is measured as `top` equality in the browser, not
+ * eyeballed.
+ *
+ * The deck is a sample shell in this lane, so the footer says what it is reading rather than implying a live aggregate:
+ * `season 1 · sample rows · source … · rendered <time> NZDT`. Lane B replaces `sample rows` with the settlement source
+ * and its as-of.
+ */
 export function DeckFooter({ now }: { now: number }) {
   return (
-    <footer className="deck-footer" aria-label="Deck footer">
-      <span>{ARENA_SEASON}</span>
-      <span aria-hidden="true">·</span>
-      <a href={ARENA_SOURCE_URL} target="_blank" rel="noopener noreferrer">
-        source
-      </a>
-      <span aria-hidden="true">·</span>
-      <span>
-        {ARENA_HOST.replace(/^https?:\/\//, "")}
+    <footer className="deck-footer" data-deck-footer>
+      <span className="deck-footer-left" data-footer-left>
+        <span>{ARENA_SEASON}</span>
+        <span aria-hidden="true">·</span>
+        <span>sample rows — settlement read lands in the data lane</span>
+        <span aria-hidden="true">·</span>
+        <span>source: {ARENA_HOST}</span>
       </span>
-      <span aria-hidden="true">·</span>
-      <span data-arena-asof>{`as of ${formatNzdt(now)}`}</span>
-      <span aria-hidden="true">·</span>
-      <span>settlements, not HTTP calls</span>
+      <span className="deck-footer-right" data-footer-right>
+        <span>
+          rendered {nzClock(now)} {nzZone(now)}
+        </span>
+      </span>
     </footer>
   );
 }

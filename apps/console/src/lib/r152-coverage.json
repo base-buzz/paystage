@@ -1,0 +1,13 @@
+{
+  "schema": "paystage-r152-coverage/v1",
+  "sweep": "R152",
+  "date": "2026-12-06",
+  "source": "R152 sweep, quoted from the operator docs: docs/research/r152-the-full-sweep-and-the-prefix-bias.md and docs/state/host-sweep-2026-12-06.json (at 2026-12-06T03:01:43.914Z, sourceTotal 5113, fetched 5113, complete true)",
+  "label": "the full set, not a sample",
+  "counts": {
+    "listed": 5113,
+    "reachable": 4301,
+    "charging": 4250,
+    "sellers": 2361
+  }
+}
