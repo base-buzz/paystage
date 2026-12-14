@@ -26,6 +26,8 @@ export interface DeckRowProps {
   avatar: string;
   primary: string;
   secondary: ReactNode;
+  /** Full text for a secondary line that may truncate; omitted when the line already fits. */
+  secondaryTitle?: string;
   figures: DeckFigure[];
   badge?: ReactNode;
   rank?: string;
@@ -43,6 +45,7 @@ export function DeckRow({
   avatar,
   primary,
   secondary,
+  secondaryTitle,
   figures,
   badge,
   rank,
@@ -66,7 +69,7 @@ export function DeckRow({
         <span className="deck-row-primary" title={primary}>
           {primary}
         </span>
-        <span className="deck-row-secondary">{secondary}</span>
+        <span className="deck-row-secondary" title={secondaryTitle}>{secondary}</span>
       </span>
       <span className="deck-row-figures">
         {figures.map((figure, index) => (

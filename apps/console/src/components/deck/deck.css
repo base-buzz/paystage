@@ -508,6 +508,8 @@
 }
 
 .deck-column {
+  /* Container query target: the header's control gap follows the column's width, not the viewport's. */
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   flex-grow: 1;
@@ -540,7 +542,7 @@
 .deck-column-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   flex: none;
   height: calc(var(--deck-column-header-height) + 1px);
   padding: 12px 20px;
@@ -579,9 +581,11 @@
 }
 
 /**
- * Seven 28px controls plus a sample chip do not fit a 372px header when four columns share the row: measured 2026-12-14, the
- * header held 413px of content in 371px and clipped the kebab. **The controls shrink before the title does** — 24px targets with a
- * 4px gap keep 44px of hit area with padding, and the header stop overflowing. The reference's 28/8 geometry assumed three columns.
+ * Seven controls plus a sample chip do not fit a 372px header when four columns share the row: measured 2026-12-14, the
+ * header held 413px of content in 371px and clipped the kebab. **The controls shrink before the title does** — 24px
+ * targets keep a 44px hit area with padding, and the reference's 4px/8px gap follows the *column* width (`@container
+ * (min-width: 400px)`), not the viewport. A viewport media query at 1500px re-introduced the clipped kebab at 1624px
+ * because Sellers carries seven controls in a 372px column while Callouts carries six in 462px.
  */
 .deck-column-controls {
   display: flex;
@@ -590,9 +594,11 @@
   margin-left: auto;
 }
 
-@media (min-width: 1500px) {
-  /* Where the columns are wide enough, restore the reference's geometry rather than living with the compressed version. */
-  .deck-column-controls { gap: 8px; }
+@container (min-width: 400px) {
+  .deck-column-header,
+  .deck-column-controls {
+    gap: 8px;
+  }
 }
 
 .deck-control {

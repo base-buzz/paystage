@@ -19,7 +19,9 @@ const TABS: DeckTab[] = [
  *
  * The rows are sample data for Lane A. The tab strip still filters them, because a tab that does nothing is the same
  * dead affordance as a dead nav item: `movers` keeps the rows with a signed change, `unchanged` the flat ones. The
- * window control is `7d` because our read is a 7-day count; a 1h face would be a fake.
+ * window control is `7d` because our read is a 7-day count; a 1h face would be a fake. The visible second line is the
+ * short `#rank · split` that fits the 372px row without clipping; `points unknown` stays in the row's accessible
+ * name rather than being truncated to `pts u…`.
  */
 export function SellersColumn() {
   const [view, setView] = useState("all");
@@ -64,7 +66,7 @@ export function SellersColumn() {
             primary={row.host}
             secondary={
               <>
-                #{row.rank} · {row.split} · pts unknown
+                #{row.rank} · {row.split}
               </>
             }
             figures={[
@@ -73,7 +75,7 @@ export function SellersColumn() {
             ]}
             badge={row.hasToken ? null : "no token"}
             shape="square"
-            label={`${row.host} — sample seller row, ${row.transfers} reported transfers, ${row.change} over 7 days`}
+            label={`${row.host} — sample seller row, #${row.rank}, ${row.split}, points unknown, ${row.transfers} reported transfers, ${row.change} over 7 days`}
           />
         ))}
       </ol>

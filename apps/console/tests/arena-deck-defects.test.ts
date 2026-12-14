@@ -8,7 +8,7 @@ import { LeaderboardColumn, pointsTotalDigits, pointsTotalScale } from "@/compon
 import { SellersColumn } from "@/components/deck/SellersColumn";
 import { StocksColumn } from "@/components/deck/StocksColumn";
 import { DeckFooter } from "@/components/deck/DeckFooter";
-import { SEASON_POINTS_TOTAL } from "@/components/deck/mocks";
+import { SEASON_POINTS_TOTAL, SELLER_SAMPLES } from "@/components/deck/mocks";
 import type { ArenaLedger } from "@/lib/arena";
 
 /**
@@ -132,6 +132,12 @@ describe("3 — a short settlement tape ends in a plate, not in a void", () => {
     expect(html.indexOf("data-tape-tail")).toBeGreaterThan(html.indexOf("Recent USDC settlements"));
   });
 
+  it("keeps the full host in the secondary line's title when the row is narrow", () => {
+    const html = renderToStaticMarkup(createElement(StocksColumn, { ledger: LEDGER, now: NOW, unavailable: false }));
+    expect(html).toContain('title="Base · external · api.exa.ai"');
+    expect(html).toContain(" for api.exa.ai");
+  });
+
   it("has no end plate when there is no tape — an absence says so instead", () => {
     const empty = renderToStaticMarkup(
       createElement(StocksColumn, {
@@ -196,5 +202,29 @@ describe("5 — a truncated seller name still carries its full host", () => {
     // The name column takes the width the figures do not need.
     expect(rule(".deck-row-main")).toContain("flex: 1 1 auto");
     expect(rule(".deck-row-figures")).not.toContain("margin-left: auto");
+  });
+});
+
+describe("6 — the four-column header keeps its kebab inside the column", () => {
+  it("scopes the 8px control gap to a container at least 400px wide", () => {
+    // At 1624×1050 the Sellers column is 372px: a viewport-scoped gap of 8px pushed its seventh control 14px
+    // past the column edge and clipped it. The reference's 8px gap belongs to >=400px containers only.
+    expect(rule(".deck-column")).toContain("container-type: inline-size");
+    expect(rule(".deck-column-header")).toContain("gap: 4px");
+    expect(rule(".deck-column-controls")).toContain("gap: 4px");
+    expect(CSS).toContain("@container (min-width: 400px)");
+    expect(CSS).not.toMatch(/@media \(min-width: 1500px\)/);
+  });
+});
+
+describe("7 — seller row metadata fits its column", () => {
+  const html = renderToStaticMarkup(createElement(SellersColumn));
+
+  it("prints the short rank/split line and keeps points unknown in the accessible name", () => {
+    const secondaries = [...html.matchAll(/<span class="deck-row-secondary">([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(secondaries.length).toBe(SELLER_SAMPLES.length);
+    for (const text of secondaries) expect(text).toMatch(/^#\d+ · (external|self-funded)$/);
+    expect(html).toContain("points unknown");
+    expect(html).toContain('aria-label="ax1-new.vercel.app — sample seller row, #1, external, points unknown');
   });
 });
