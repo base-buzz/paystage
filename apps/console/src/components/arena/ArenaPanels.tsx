@@ -9,6 +9,7 @@ import {
   ARENA_PURPOSE,
   ARENA_SEASON,
   ARENA_SOURCE_URL,
+  arenaSellerPath,
   BOARD_QUERY_SOURCE_URL,
   CARD_COUNT_PROVENANCE,
   CARD_COUNT_UNIT,
@@ -26,6 +27,7 @@ import {
   deltaClass,
   formatDelta,
   splitLabel,
+  splitTotal,
   usd,
   utcClock,
   utcStamp,
@@ -169,7 +171,9 @@ export function CoinsPanel({
               {card ? initials(card.host) : ""}
             </span>
             <div className="arena-card-id">
-              <span className="arena-card-host">{card ? card.host : "unranked slot"}</span>
+              <span className="arena-card-host" title={card ? card.host : undefined}>
+                {card ? card.host : "unranked slot"}
+              </span>
               <SellerCoinField host={card ? card.host : null} />
             </div>
             <div className="arena-card-numbers">
@@ -186,10 +190,15 @@ export function CoinsPanel({
                   </span>
                 ) : null}
               </span>
-              <span className="arena-card-sub">{CARD_COUNT_UNIT} · observatory</span>
-              <span className="arena-card-sub">
+              <span className="arena-card-sub" title={`${CARD_COUNT_UNIT} · observatory`}>
+                observatory · 7d
+              </span>
+              <span
+                className="arena-card-sub"
+                title={card ? `our index · ${splitLabel(card.split)}` : "our index · unknown"}
+              >
                 our index ·{" "}
-                {card ? splitLabel(card.split) : "external unknown / self-funded unknown"}
+                {card ? (splitTotal(card.split) > 0 ? splitLabel(card.split) : "unknown") : "unknown"}
               </span>
             </div>
             {card?.heat === "hot" ? <span className="arena-hot">🔥 HOT</span> : null}
@@ -354,23 +363,37 @@ export function StandingsPanel({
           standings.map((row) => (
             <li className="arena-standing" key={row.host}>
               <span className="arena-rank">{row.rank}</span>
-              <span className="arena-standing-host">{row.host}</span>
-              <span className="arena-standing-split">{splitLabel(row.split)}</span>
-              <span
-                className={
-                  row.deltaPct === null
-                    ? "arena-standing-delta"
-                    : `arena-standing-delta ${deltaClass(row.deltaPct)}`
-                }
-                title={
-                  row.deltaPct === null
-                    ? "No count for this host in both observatory captures; a change needs two, so the slot stays empty."
-                    : `${ARENA_CAPTURE_DEFINITION} ${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}: ${formatDelta(row.deltaPct)}`
-                }
-              >
-                {row.deltaPct === null ? "—" : formatDelta(row.deltaPct)}
+              <span className="arena-standing-id">
+                <a
+                  className="arena-standing-host"
+                  href={arenaSellerPath(row.host)}
+                  data-arena-seller={row.host}
+                  title={`Open the ${row.host} settlement tape`}
+                >
+                  {row.host}
+                </a>
+                <span className="arena-standing-value">
+                  {row.settlements7d} settlement{row.settlements7d === 1 ? "" : "s"} · {usd(row.usd7d)} · 7d
+                </span>
               </span>
-              <span className="arena-standing-spark" aria-hidden="true" title="A sparkline needs a series; ours starts today" />
+              <span className="arena-standing-meta">
+                <span className="arena-standing-split">{splitLabel(row.split)}</span>
+                <span
+                  className={
+                    row.deltaPct === null
+                      ? "arena-standing-delta"
+                      : `arena-standing-delta ${deltaClass(row.deltaPct)}`
+                  }
+                  title={
+                    row.deltaPct === null
+                      ? "No count for this host in both observatory captures; a change needs two, so the slot stays empty."
+                      : `${ARENA_CAPTURE_DEFINITION} ${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}: ${formatDelta(row.deltaPct)}`
+                  }
+                >
+                  {row.deltaPct === null ? "—" : formatDelta(row.deltaPct)}
+                </span>
+                <span className="arena-standing-spark" aria-hidden="true" title="A sparkline needs a series; ours starts today" />
+              </span>
               <span className="arena-standing-points">pts unknown</span>
             </li>
           ))
