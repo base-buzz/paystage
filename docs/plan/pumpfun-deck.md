@@ -35,7 +35,7 @@ These are measurements from the page as served on 2026-12-14, not corrections of
 | Brief said | Measured on 2026-12-14 | Evidence |
 |---|---|---|
 | server-rendered Next.js + Tailwind | **True.** `data-dpl-id="dpl_5ombHadnPEeQTquSiYbmYb8w7fFj"`, 342 `/_next/static` references, 109 unique script chunks, Tailwind `--tw-*` variables and utilities | S1 |
-| page HTML ~1.1 MB | **1,746,398 bytes (1.67 MiB).** The `aria-hidden` hydration skeleton between the first `screeners-hydration-skeleton` marker and the first `screeners-deck` marker is **160,077 bytes** and holds 245 of the 246 `animate-pulse` occurrences | S1 |
+| page HTML ~1.1 MB | **1,746,398 bytes (1.67 MiB).** The `aria-hidden` hydration skeleton between the first `screeners-hydration-skeleton` marker and the first `screeners-deck` marker *after it* is **160,077 bytes** and holds 245 of the 246 `animate-pulse` occurrences | S1 |
 | 470 `animate-pulse` usages | **246 occurrences, not 470. 245 are inside the hydration skeleton; 1 is in the live deck's hidden fourth-column fill.** The live deck's three content columns have none in server HTML | S1 |
 | 25 `transition-colors` | **251.** 50 of them are inside the skeleton segment | S1 |
 | 3 `transition-transform` | **3. Confirmed.** Also 53 `transition-none`, 1 `transition-all` | S1 |
@@ -406,7 +406,7 @@ The `0fm` bundle is the decorative one: 76 keyframes, of which **37 are `packs-*
 
 | Class | Occurrences in server HTML | Where |
 |---|---:|---|
-| `animate-pulse` | **246** | 245 in the hydration skeleton (the 160,077-byte range from the first `screeners-hydration-skeleton` marker to the first `screeners-deck` marker), 1 in the live deck's hidden 4th-column fill |
+| `animate-pulse` | **246** | 245 in the hydration skeleton (the 160,077-byte range from the first `screeners-hydration-skeleton` marker to the first `screeners-deck` marker after it), 1 in the live deck's hidden 4th-column fill |
 | `animate-value-flash-up/down` | **0** | not in SSR; the class exists in CSS. Not found as a literal in the 109 page chunks either — see below |
 | `terminal-cell-flash-gain/loss` | **0** | not in SSR |
 | `callout-highlight-blink` | **0** | not in SSR; `?highlight_callout=<id>` links are present in callout cards |
@@ -869,7 +869,7 @@ All 178 distinct names, grouped by the surface they most plausibly serve. Durati
 
 | ID | Source | What it establishes |
 |---|---|---|
-| **S1** | `https://pump.fun/deck`, fetched **2026-12-14T08:52:36Z**, HTTP 200, **1,746,398 bytes**, `data-dpl-id="dpl_5ombHadnPEeQTquSiYbmYb8w7fFj"` | DOM, classes, server-rendered content, RSC flight payload, websocket config, 246 `animate-pulse`; the 2026-12-13 read was `dpl_EfyU7UaDMP5nVqrxe8gVq9iewaCL`, 1,746,340 bytes |
+| **S1** | `https://pump.fun/deck`, fetched **2026-12-14T08:52:36Z**, HTTP 200, **1,746,398 bytes**, `data-dpl-id="dpl_5ombHadnPEeQTquSiYbmYb8w7fFj"` (the retained `artefacts/deck-live.html` was last written at **09:10Z** and is **1,746,380 bytes**; the 246/251/3 counts are identical in both) | DOM, classes, server-rendered content, RSC flight payload, websocket config, 246 `animate-pulse`; the 2026-12-13 read was `dpl_EfyU7UaDMP5nVqrxe8gVq9iewaCL`, 1,746,340 bytes |
 | **S2** | `https://pump.fun/_next/static/immutable/chunks/0fm_ywp6mhopq.css`, **102,972 bytes** | 76 keyframes, mostly `packs-*` card art |
 | **S3** | `https://pump.fun/_next/static/immutable/chunks/1z0qaboqv6oq-.css`, **509,909 bytes** | 102 distinct keyframes (104 occurrences), tokens, data/state animations |
 | **S4** | `https://pump.fun/_next/static/immutable/chunks/0absx5qnv9p9v.css`, **3,331 bytes** | 0 keyframes; tokens/reset |
@@ -984,7 +984,7 @@ The 2026-12-02 CDP reference (`/work/ops/docs/plan/pumpfun-reference.md`, not in
 | Prior reference | Current measurement |
 |---|---|
 | 4 columns: Coins · Callouts · Leaderboard · Stocks | 3 content columns; hidden skeleton fills at ≥1612 / ≥2016 / ≥2420px; Perps is a nav route |
-| panel header ~40px with collapse chevron | **44px + 1px border**, no collapse; Expand/Close/kebab |
+| panel header ~40px with collapse chevron | **52px + 1px border** (§1.2: `py-3` plus a 28px control row), no collapse; Expand/Close/kebab |
 | HOT badge with a 1600ms flicker on rows | **No HOT badge in the deck HTML**; `.hot-flame` is defined but not used here |
 | value flash ~1800ms | **900ms** in the current CSS; the arena's 1800ms is a local choice, not the reference |
 | 436 rows in the DOM | 24 coins + 5 callouts + 24 leaderboard rows in the server HTML (client may load more) |
