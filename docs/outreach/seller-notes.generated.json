@@ -23,7 +23,7 @@
         "measuredApps": 6,
         "notMeasuredApps": 4,
         "distinctPayers": 681,
-        "transfers": 65689,
+        "transfers6h": 65689,
         "measuredChains": [
           "eip155:137",
           "eip155:42161",

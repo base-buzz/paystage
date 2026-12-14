@@ -89,7 +89,7 @@ function parityProblems(artefact) {
   expected.forEach((row, index) => {
     const note = artefact.notes[index];
     if (note.payee !== row.address) problems.push(`rank ${index + 1}: note payee ${note.payee} != payee market ${row.address}`);
-    if (note.transfers7d !== row.transfers) problems.push(`rank ${index + 1}: note transfers ${note.transfers7d} != payee market ${row.transfers}`);
+    if (note.transfers7d !== row.transfers7d) problems.push(`rank ${index + 1}: note transfers ${note.transfers7d} != payee market ${row.transfers7d}`);
   });
   return problems;
 }

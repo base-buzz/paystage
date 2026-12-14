@@ -285,7 +285,7 @@ test("the committed notes, reply log and reply-rate record re-derive from the co
   const market = read("apps/console/src/lib/market-payees.generated.json");
   assert.deepEqual(
     committed.notes.map((note) => [note.payee, note.transfers7d]),
-    market.payees.slice(0, TOP_N).map((row) => [row.address, row.transfers]),
+    market.payees.slice(0, TOP_N).map((row) => [row.address, row.transfers7d]),
     "the note ranking is the payee market's top 50 by transfers",
   );
   assert.equal(committed.notes[0].top1Share.status, "measured");
