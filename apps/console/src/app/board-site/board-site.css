@@ -174,6 +174,17 @@ html {
   min-height: 60vh;
 }
 
+/* The header and footer are centred in the 1120px frame; `.board` is full-bleed because the home board is a wide
+   table. The citations page is prose and cards, so it takes the frame too — otherwise its left edge is 40px while the
+   header, the footer and every other sentence on the page start at 276px, which an image review read as a stagger. */
+.board.bs-citations-page {
+  max-width: var(--bs-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--bs-gutter);
+  padding-right: var(--bs-gutter);
+}
+
 /* The home page puts its h1 in the board top bar, next to the network badge. */
 .bs-board-title {
   margin: 0;
@@ -417,9 +428,10 @@ html {
 
 .bs-citation-date {
   /* The read date is one of the four facts a citation has to carry, so it is evidence rather than fine print.
-     The image review named the original faint tone as hard to read; this is the full text tone at the same size. */
+     The image review named the original faint tone as hard to read; this is the full text tone, at 13px rather
+     than the 12px chrome size, because it is evidence a reader has to be able to check. */
   color: var(--lp-text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -464,13 +476,14 @@ html {
   align-items: baseline;
   gap: 0 6px;
   color: var(--lp-text);
-  font-size: 0.95em;
+  /* The same 13px evidence size as the read date; it was 0.95em (12.35px) and read as fine print. */
+  font-size: 1em;
 }
 
 .bs-citation-points code {
   color: var(--lp-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: 0.95em;
+  font-size: 1em;
   overflow-wrap: anywhere;
 }
 

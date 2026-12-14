@@ -32,13 +32,14 @@ export function CitationsView({ citations }: { citations: readonly Citation[] })
   const summary = citationSummary(citations);
 
   return (
-    <main className="board bs-page">
+    <main className="board bs-page bs-citations-page">
       <header className="bs-page-head">
         <h1>{page.title}</h1>
         <p>
-          402board&rsquo;s success sentence is <strong>&ldquo;{SUCCESS_SENTENCE}&rdquo;</strong>. This page is the
-          evidence: every citation somebody outside the project published, with the URL we read, the date we read it,
-          the exact sentence they wrote and the board page that sentence points at.
+          402board succeeds only if someone outside the project cites it. The sentence that would make that true is{" "}
+          <strong>&ldquo;{SUCCESS_SENTENCE}&rdquo;</strong>. This page is the evidence: every citation published by
+          someone outside the project, with the citing URL, the date we read it, the sentence exactly as written, and
+          the board page it points at.
         </p>
       </header>
 
@@ -46,7 +47,7 @@ export function CitationsView({ citations }: { citations: readonly Citation[] })
         <section className="bs-empty" data-citations-empty aria-labelledby="empty-citations">
           <h2 id="empty-citations">no external citation recorded</h2>
           <p>
-            No page outside the project has been recorded citing the board. The success sentence — &ldquo;
+            No citation from outside the project has been recorded yet. The success sentence — &ldquo;
             {SUCCESS_SENTENCE}&rdquo; — <strong>is not yet true</strong>.
           </p>
           <p>
