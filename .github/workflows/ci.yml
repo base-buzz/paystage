@@ -151,7 +151,9 @@ jobs:
       - run: node scripts/check-numeric-boundary.mjs
       # The guard's own trip: `--fixture missing-cast` exits 10 by contract, so the step is green only when it
       # does. A guard that cannot be made to fail is a guard nobody has tripped.
-      - run: node scripts/check-numeric-boundary.mjs --fixture missing-cast; test $? -eq 10
+      # The `if` matters: Actions runs this under `bash -e`, so `node …; test $? -eq 10` aborts on the 10 and
+      # reports a red step even though the fixture behaved exactly as required.
+      - run: if node scripts/check-numeric-boundary.mjs --fixture missing-cast; then exit 1; else test $? -eq 10; fi
       # #922: glass is for actions, never for data. Red when it lands in a data route, a server component,
       # or the402pump.fun — the one property that stays plain. The fixtures prove each failure separately.
       - run: node bin/check-glass.mjs
