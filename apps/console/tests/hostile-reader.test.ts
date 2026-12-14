@@ -43,6 +43,7 @@ import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
+import { latestShape, thresholdCount } from "@/lib/market-shape";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -369,6 +370,84 @@ const FIXTURE: readonly CountFixture[] = [
       if (figures === null) throw new Error("deriveMarketFigures returned null");
       return figures.transactions;
     },
+  },
+  {
+    id: "market-shape.sellers",
+    surface: "market shape curve — seller population",
+    module: "market-shape.ts",
+    value: 5679,
+    population: "host listings in the observatory's 2026-12-14 capture with the named outlier api.cleave.fi excluded",
+    captureDate: "2026-12-14",
+    exclusions:
+      "api.cleave.fi is excluded from the count and the population as the named outlier; one row per provider host listing, not distinct payout addresses",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "latestShape().population.sellers",
+    derive: () => latestShape()!.population.sellers,
+  },
+  {
+    id: "market-shape.above-0.14",
+    surface: "market shape curve — sellers clearing $0.14 per week",
+    module: "market-shape.ts",
+    value: 2228,
+    population: "host listings earning at or above $0.14 per 7-day window in the 2026-12-14 capture, outlier excluded",
+    captureDate: "2026-12-14",
+    exclusions:
+      "the named outlier api.cleave.fi is excluded from both the count and the population; host listings are not distinct payees",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "thresholdCount(latestShape(), 0.14)",
+    derive: () => thresholdCount(latestShape()!, 0.14),
+  },
+  {
+    id: "market-shape.above-1",
+    surface: "market shape curve — sellers clearing $1 per week",
+    module: "market-shape.ts",
+    value: 1397,
+    population: "host listings earning at or above $1 per 7-day window in the 2026-12-14 capture, outlier excluded",
+    captureDate: "2026-12-14",
+    exclusions:
+      "the named outlier api.cleave.fi is excluded from both the count and the population; host listings are not distinct payees",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "thresholdCount(latestShape(), 1)",
+    derive: () => thresholdCount(latestShape()!, 1),
+  },
+  {
+    id: "market-shape.above-10",
+    surface: "market shape curve — sellers clearing $10 per week",
+    module: "market-shape.ts",
+    value: 718,
+    population: "host listings earning at or above $10 per 7-day window in the 2026-12-14 capture, outlier excluded",
+    captureDate: "2026-12-14",
+    exclusions:
+      "the named outlier api.cleave.fi is excluded from both the count and the population; host listings are not distinct payees",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "thresholdCount(latestShape(), 10)",
+    derive: () => thresholdCount(latestShape()!, 10),
+  },
+  {
+    id: "market-shape.above-100",
+    surface: "market shape curve — sellers clearing $100 per week",
+    module: "market-shape.ts",
+    value: 47,
+    population: "host listings earning at or above $100 per 7-day window in the 2026-12-14 capture, outlier excluded",
+    captureDate: "2026-12-14",
+    exclusions:
+      "the named outlier api.cleave.fi is excluded from both the count and the population; host listings are not distinct payees",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "thresholdCount(latestShape(), 100)",
+    derive: () => thresholdCount(latestShape()!, 100),
+  },
+  {
+    id: "market-shape.above-1000",
+    surface: "market shape curve — sellers clearing $1,000 per week",
+    module: "market-shape.ts",
+    value: 17,
+    population: "host listings earning at or above $1,000 per 7-day window in the 2026-12-14 capture, outlier excluded",
+    captureDate: "2026-12-14",
+    exclusions:
+      "the named outlier api.cleave.fi is excluded from both the count and the population; host listings are not distinct payees",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "thresholdCount(latestShape(), 1000)",
+    derive: () => thresholdCount(latestShape()!, 1000),
   },
   {
     id: "checked-sellers.header-median",
