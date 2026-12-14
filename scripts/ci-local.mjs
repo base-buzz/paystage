@@ -343,6 +343,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* Three hand-written PKGS lists decide what publishes; this compares them. It ran in CI but not here, so a
        package dropped from one list went red on the runner and green at the desk (2026-11-26). */
     "check-publish-list.mjs",
+    /* #1183: a manifest that says `private: true` while its name is already on npm can never be republished
+       by the workflow. Queries the registry for private manifests only; a registry error is unverified. */
+    "check-private-published.mjs",
     /* #454: the demo's copy must say budget, not crypto. A vocabulary rule is a grep, and a grep that only runs in CI is
        a rule that ships broken. */
     "check-demo-vocabulary.mjs",
@@ -430,6 +433,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
+  /* #1183: the private-manifest guard's negative case — a private name on npm exits 1, a 404 passes,
+     and a registry error exits 2. Local HTTP fixtures only, no external network. */
+  runFast("test scripts/check-private-published", "node", ["--test", "scripts/check-private-published.test.mjs"], ROOT);
   /* #1117: "1,310 sellers" fails while "1,310 identical-figure groups" passes; a percentile without a population fails. */
   runFast("test scripts/check-market-count-units", "node", ["--test", "scripts/check-market-count-units.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
@@ -889,6 +895,8 @@ try {
     /* The release list must name only packages that exist on npm: a missing one cannot be skipped by the publish step, and
        it takes every later package down with it in dependency order. */
     "check-release-list.mjs",
+    /* #1183: a private manifest whose package name is already on npm is a stale, unpublishable claim. */
+    "check-private-published.mjs",
     "check-openapi-parity.mjs",
     "check-directory.mjs",
     /* #490: the pricing page's "has anyone paid us" sentence must be the committed classifier snapshot, every transfer

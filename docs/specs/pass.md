@@ -14,9 +14,9 @@ mandate** into two artefacts:
 | `buildGoogleWalletPass(mandate, options)` | Google Wallet `GenericClass` + `GenericObject` JSON | Built and tested. Needs a Google Wallet issuer account to be inserted. |
 | `generatePass(mandate, options)` | Both | Fails closed on the first missing prerequisite. |
 
-The package is `private: true` in this repo. That is deliberate: it has no npm Trusted Publisher and
-its artefacts cannot be used until the credentials in ["Three things that block it"](#three-things-that-block-it)
-exist. Flipping the flag without those is how a release job fails on a package nobody can install.
+The package is published on npm as `@paystage/pass`. Its artefacts still cannot be used until the
+credentials in ["Three things that block it"](#three-things-that-block-it) exist; the generator fails
+closed with a named error rather than emitting an unsigned pass.
 
 ## The Apple `.pkpass`
 

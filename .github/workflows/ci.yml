@@ -165,6 +165,11 @@ jobs:
       # Publish lists are hand-written in three places; a package missing from one is never released and
       # never asserted. Compare all three against packages/ so the failure lands on the commit that adds it.
       - run: node scripts/check-publish-list.mjs
+      # #1183: a manifest that says `private: true` while its name is already on npm is a claim that we do
+      # not publish it, and `npm publish -w` refuses it forever. The check fails when the flag returns on a
+      # published name, and treats an unreadable registry as unverified rather than a pass.
+      - run: node scripts/check-private-published.mjs
+      - run: node --test scripts/check-private-published.test.mjs
       # One registry namespace: io.github.base-buzz is canonical, xyz.paystage is retired
       # and frozen. --accept-retired prints the known-frozen drift instead of failing on
       # published state we cannot change; any other drift still fails.
