@@ -122,7 +122,7 @@ export type RepeatSellerRow = {
   reason: string | null;
 };
 
-export type PayerRowMap = Record<string, { transfers: number; valueAtomic: string }>;
+export type PayerRowMap = Record<string, { transfers6h: number; valueAtomic: string }>;
 
 /** The source block for a measured row. Kept as a function so a test can pass a source-less row. */
 export function repeatSource(): RepeatSource {
@@ -173,7 +173,7 @@ export function classifySeller(input: {
   }
 
   const counts = Object.values(payers)
-    .map((row) => row.transfers)
+    .map((row) => row.transfers6h)
     .filter((value) => Number.isFinite(value));
   if (counts.length === 0) {
     return {
@@ -215,7 +215,7 @@ export function repeatRowsFromSample(apps: readonly PayerApp[], source: RepeatSo
   return [...groups.values()].map((group) => {
     const first = group[0];
     const hosts = [...new Set(group.flatMap((app) => [app.host, ...(app.aliasHosts ?? [])]))];
-    const measured = group.find((app) => app.status === "measured" && app.payers !== null) ?? null;
+    const measured = group.find((app) => app.status === "measured" && app.payers6h !== null) ?? null;
     const reason =
       group.find((app) => app.reason !== null)?.reason ??
       (group.every((app) => app.payoutAddress === null) ? "not measured — no payout address in committed source" : null);
@@ -223,7 +223,7 @@ export function repeatRowsFromSample(apps: readonly PayerApp[], source: RepeatSo
       seller: first.host,
       hosts,
       payoutAddress: first.payoutAddress,
-      payers: measured?.payers ?? null,
+      payers: measured?.payers6h ?? null,
       reason,
       source: measured ? source : null,
     });
