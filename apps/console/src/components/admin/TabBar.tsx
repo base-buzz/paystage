@@ -6,7 +6,7 @@ import { TABS, tabHref, type TabId } from "@/lib/tabs";
 export type TabBadges = Partial<Record<string, string | number>>;
 
 /**
- * The six dashboard tabs, as a server component: real `<Link>`s, no client JavaScript.
+ * The dashboard tabs, as a server component: real `<Link>`s, no client JavaScript.
  *
  * Keyboard access is the browser's own link behaviour — Tab to move, Enter to open — which is why this is
  * a `<nav>` of anchor elements rather than a roving-tabindex widget. The active tab carries

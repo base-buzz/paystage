@@ -11,13 +11,16 @@ export function BarChart({
   max = 0,
   bare = false,
   emptyText = "No rows.",
+  formatValue,
 }: {
   title: string;
-  data: readonly { key: string; count: number }[];
+  data: readonly { key: string; count: number; display?: string }[];
   max?: number;
   /** Render only the bars, for a caller that already supplies the card frame (and its as-of/window/n). */
   bare?: boolean;
   emptyText?: string;
+  /** Render a row's number as text (e.g. money). The bar itself still compares the raw count. */
+  formatValue?: (value: number) => string;
 }) {
   const top = max || Math.max(1, ...data.map((d) => d.count));
   const body = (
@@ -34,19 +37,24 @@ export function BarChart({
             <span className="admin-meta" style={{ margin: 0 }}>
               {d.key}
             </span>
-            <span
-              aria-hidden
-              style={{
-                display: "block",
-                height: 8,
-                borderRadius: 999,
-                background: "var(--admin-active)",
-                width: `${Math.max(2, Math.round((d.count / top) * 100))}%`,
-                border: "1px solid var(--admin-ring)",
-              }}
-            />
-            <span data-figure data-value={d.count} style={{ fontSize: "var(--admin-fs-label)", color: "var(--muted)", textAlign: "right" }}>
-              {d.count}
+            {d.count > 0 ? (
+              <span
+                aria-hidden
+                style={{
+                  display: "block",
+                  height: 8,
+                  borderRadius: 999,
+                  background: "var(--admin-active)",
+                  width: `${Math.max(2, Math.round((d.count / top) * 100))}%`,
+                  border: "1px solid var(--admin-ring)",
+                }}
+              />
+            ) : (
+              // A zero row gets no mark: a two-percent stub is still a bar, and "none" must not look like a value.
+              <span aria-hidden />
+            )}
+            <span data-figure data-value={d.display ?? (formatValue ? formatValue(d.count) : d.count)} style={{ fontSize: "var(--admin-fs-label)", color: "var(--muted)", textAlign: "right" }}>
+              {d.display ?? (formatValue ? formatValue(d.count) : d.count)}
             </span>
           </li>
         ))}

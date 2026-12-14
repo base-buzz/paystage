@@ -192,10 +192,10 @@ export function FigureGrid({ children }: { children: ReactNode }) {
 }
 
 /** A text cell that cannot hold a sentence: clipped at `CELL_MAX`, full value in `title`. */
-export function TextCell({ label, value, title, mono = false }: { label: string; value: string | null | undefined; title?: string; mono?: boolean }) {
+export function TextCell({ label, value, title, mono = false, num = false }: { label: string; value: string | null | undefined; title?: string; mono?: boolean; num?: boolean }) {
   const { text, full, clipped } = clipCell(value ?? "—");
   return (
-    <td data-label={label} data-cell={mono ? "mono" : undefined} data-clipped={clipped ? "true" : undefined} title={title ?? (clipped ? full : undefined)}>
+    <td className={num ? "admin-num" : undefined} data-label={label} data-cell={mono ? "mono" : undefined} data-clipped={clipped ? "true" : undefined} title={title ?? (clipped ? full : undefined)}>
       {text}
     </td>
   );
@@ -211,14 +211,23 @@ export function Cell({ label, children, title }: { label: string; children: Reac
 }
 
 /** A plain table; the admin table classes are the only ones `check-admin-tables` allows. */
-export function AdminTable({ head, children }: { head: readonly string[]; children: ReactNode }) {
+export function AdminTable({
+  head,
+  numeric = [],
+  children,
+}: {
+  head: readonly string[];
+  /** Headers whose column is right-aligned, so a numeric header sits over its digits instead of its whitespace. */
+  numeric?: readonly string[];
+  children: ReactNode;
+}) {
   return (
     <div className="admin-table-wrap">
       <table className="admin-table">
         <thead>
           <tr>
             {head.map((cell) => (
-              <th key={cell} scope="col">
+              <th key={cell} scope="col" className={numeric.includes(cell) ? "admin-num" : undefined}>
                 {cell}
               </th>
             ))}

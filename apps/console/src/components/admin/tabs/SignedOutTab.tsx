@@ -19,6 +19,7 @@ const PANELS: Record<Exclude<TabId, "now">, readonly string[]> = {
   research: ["Subjects by status", "Subjects opened per week", "Subjects closed per week", "Findings with rows vs rows filed", "Oldest open subject"],
   market: ["Sellers measured", "Hosts serving a 402", "Median price", "Settlement coverage", "Capture dates"],
   money: ["Settlements in the window", "Unique payers", "Per-network split", "What the aggregate includes", "Last five settlements"],
+  spend: ["Spend today", "Last 7 days, day by day", "By model", "What the total includes"],
 };
 
 export function SignedOutTab({ tab }: { tab: TabId }) {
