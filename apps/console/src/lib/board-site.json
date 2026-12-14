@@ -42,6 +42,15 @@
       "navLabel": "Status"
     },
     {
+      "path": "/measurements",
+      "file": "measurements/page.tsx",
+      "title": "Measurements",
+      "description": "Proof-of-measurement verdicts: accepted claims credited to their submitter's address, rejected claims with the check that decided and their reason. Submit a claim with its evidence and bond; no token or USDC moves in this path.",
+      "priority": "0.7",
+      "changeFrequency": "hourly",
+      "navLabel": "Measurements"
+    },
+    {
       "path": "/about",
       "file": "about/page.tsx",
       "title": "About",
