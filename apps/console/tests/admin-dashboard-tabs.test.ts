@@ -60,7 +60,7 @@ function queueData(overrides: Partial<QueueData> = {}): QueueData {
       n: 15,
       openByGate: [{ key: "money", count: 2 }],
       oldestByGate: [{ gate: "money", id: 1001, title: "a row that moves money" }],
-      claimable: [{ id: 1001, title: "a row that moves money", gate: "money", claimed_by: null, lease_expires_at: null }],
+      claimable: [{ id: 1001, title: "a row that moves money", gate: "money", claimed_by: null, lease_expires_at: null, filed_at: "2026-12-13T12:00:00.000Z" }],
       claimableN: 9,
     },
     ...overrides,
