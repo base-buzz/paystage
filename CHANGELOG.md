@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14
+- **`v2026.12.14-pass-0.1.1`** — `@paystage/pass@0.1.1` published. **0.1.0 shipped without the `wwdr` module it was given 90 minutes later**: the
+  stable tag was cut at 19:56Z and `80427903` added `dist/wwdr.*` at 21:22Z, so the canary carried the module and the stable release did not.
+  `cadence` reported it as `@paystage/pass` drift behind `x402-guard`, which is exactly the failure the cadence loop's `set -e` was hiding —
+  the first mismatch exited the step and every later package went unchecked. No behaviour changed; this records the release and the gap.
+
 ## 2026-12-13
 - **`v2026.12.13-x402-guard-0.5.2`** — the tag the drift needed. The version was bumped and committed in `9df68985` but never tagged, so
   npm stayed at 0.5.1 while `cadence` reported *"npm latest is 0.5.1; the repo is 0.5.2"* on every run: the requirement-relative guard
