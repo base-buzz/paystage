@@ -24,6 +24,7 @@ function row(overrides: Partial<BacklogRow> & { n: number }): BacklogRow {
     priority: null,
     pir: null,
     pirProblems: [],
+    preRule: false,
     ...overrides,
   };
 }
@@ -50,9 +51,12 @@ const fail: BacklogRow = row({
     remedial: "run the check against current main",
   },
 });
-const invalid: BacklogRow = row({ n: 938, pirProblems: ["PIR is not valid JSON"] });
-const missing: BacklogRow = row({ n: 939 });
-const preRule: BacklogRow = row({ n: 940, closedAt: "2026-12-01" });
+// 938 is in the check's grandfather baseline, yet an unreadable PIR is still a finding: `invalid` wins.
+const invalid: BacklogRow = row({ n: 938, pirProblems: ["PIR is not valid JSON"], preRule: true });
+// 1203 is not in the baseline, so a missing PIR is the red "no PIR", not "pre-rule".
+const missing: BacklogRow = row({ n: 1203 });
+// 940 is in the baseline: the check grandfathers it, so the page says so instead of a red "no PIR".
+const preRule: BacklogRow = row({ n: 940, closedAt: "2026-12-01", preRule: true });
 
 describe("the backlog page's PIR column", () => {
   const html = renderToStaticMarkup(React.createElement(BacklogTable, { rows: [pass, fail, invalid, missing, preRule], initialState: "done" }));

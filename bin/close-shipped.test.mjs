@@ -98,3 +98,24 @@ test("a stale done-when is not a review of this row", () => {
   assert.match(result.stderr, /does not match the row's current done-when/);
   assert.match(readFileSync(backlog, "utf8"), /^936\. Make closure pass a PIR/);
 });
+
+test("an already-struck row is not struck a second time by a re-run", () => {
+  const { backlog, repo } = repoWithCommit();
+  writeFileSync(backlog, fixture({
+    done_when: DONE,
+    evidence: ["#936"],
+    verdict: "pass",
+    reviewed_at: "2026-12-14T08:00:00.000Z",
+    reviewer: "session-test",
+  }));
+  const first = run(repo, backlog);
+  assert.equal(first.status, 0, first.stderr);
+  const once = readFileSync(backlog, "utf8");
+  assert.match(once, /^936\. ~~Make closure pass a PIR~~/);
+
+  // The same commit is still inside --since on a second pass. A closed row must be a no-op, not a double strike.
+  const second = run(repo, backlog);
+  assert.equal(second.status, 0, second.stderr);
+  assert.equal(readFileSync(backlog, "utf8"), once);
+  assert.doesNotMatch(readFileSync(backlog, "utf8"), /~~~~/);
+});

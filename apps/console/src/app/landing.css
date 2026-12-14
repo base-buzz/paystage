@@ -3354,7 +3354,10 @@ html[data-theme="light"] .lp-aurora span,
 .backlog-toolbar {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   padding: 10px 0 14px; border-bottom: 1px solid var(--stone);
-  position: sticky; top: 0; background: var(--paper); z-index: 2;
+  /* The site header is also sticky at the top and is 85px tall at both review widths; at `top: 0` the toolbar
+     scrolled underneath it and the state filter was clipped by the header (found in the #936 vision review).
+     Keep the toolbar below the header rather than hiding the only way to leave the `open` filter. */
+  position: sticky; top: 85px; background: var(--lp-bg); z-index: 2;
 }
 .backlog-toolbar .input {
   flex: 1 1 320px; min-width: 220px; padding: 8px 10px; font: inherit;
@@ -3379,21 +3382,22 @@ html[data-theme="light"] .lp-aurora span,
 .table tbody tr:target { background: color-mix(in srgb, var(--review) 12%, transparent); }
 .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
 .muted { color: var(--muted); }
-.backlog-title { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.chip { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--stone); color: var(--muted); white-space: nowrap; line-height: 1.5; }
+.backlog-title { display: inline-flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--stone); color: var(--muted); white-space: nowrap; line-height: 1.5; }
 .chip-priority { border-color: var(--review); color: var(--review); }
 .chip-open { border-color: var(--ink); color: var(--ink); }
-.chip-gate { border-style: dashed; }
+.chip-done { border-color: var(--stone); color: #333; }
+.chip-gate { border-style: solid; }
 /* the PIR beside a closed row (#936): verdict first, then the review's evidence behind a disclosure */
-.chip-pir-pass { border-color: var(--ink); color: var(--ink); font-weight: 600; }
-.chip-pir-fail { border-color: #b42318; color: #8a1c12; font-weight: 600; }
-.chip-pir-invalid { border-color: #b42318; color: #8a1c12; border-style: dashed; font-weight: 600; }
-.chip-pir-missing { border-color: #b42318; color: #8a1c12; border-style: dashed; font-weight: 600; }
-.chip-pir-prerule { border-color: #b9b3a8; color: #444; }
+.chip-pir-pass { border-color: var(--ink); color: var(--ink); font-weight: 600; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.chip-pir-fail { border-color: #b42318; color: #8a1c12; font-weight: 600; background: color-mix(in srgb, #b42318 8%, transparent); }
+.chip-pir-invalid { border-color: #b42318; color: #8a1c12; font-weight: 600; background: color-mix(in srgb, #b42318 8%, transparent); }
+.chip-pir-missing { border-color: #b42318; color: #8a1c12; font-weight: 600; background: color-mix(in srgb, #b42318 8%, transparent); }
+.chip-pir-prerule { border-color: #8a8478; color: #222; background: #e8e4dc; }
 .backlog-table .cell { min-width: 0; }
-.pir-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; width: 100%; max-width: 100%; overflow-wrap: anywhere; }
-.pir-meta { font-size: 11px; line-height: 1.35; color: #444; }
-.pir-problem, .pir-remedial { font-size: 11px; line-height: 1.35; color: #7a1810; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.pir-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; width: 100%; max-width: 100%; overflow-wrap: anywhere; }
+.pir-meta { font-size: 11px; line-height: 1.45; color: #444; }
+.pir-problem, .pir-remedial { display: block; margin: 2px 0 2px; font-size: 13px; line-height: 1.45; color: #7a1810; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .pir-evidence { font-size: 11px; line-height: 1.4; max-width: 100%; }
 .pir-evidence summary { cursor: pointer; color: var(--muted); font-weight: 600; }
 .pir-evidence summary:hover { color: var(--ink); }

@@ -55,6 +55,7 @@ const closable = [];
 const unevidenced = [];
 const unreviewed = [];
 const failedReview = [];
+const alreadyStruck = [];
 
 /** The row's block: its own line up to the next numbered row. */
 function blockAt(index) {
@@ -67,7 +68,17 @@ function blockAt(index) {
 
 for (const entry of named) {
   const idx = lines.findIndex((l) => l.startsWith(`${entry.id}. `));
-  if (idx === -1) continue;                       // already struck, or no such row
+  if (idx === -1) continue;                       // no such row in the backlog
+  /**
+   * **An already-struck row is a no-op, not a second strike.** The row line keeps its `NNN. ` prefix when it is
+   * struck (`NNN. ~~title~~`), so a plain `startsWith` finds it again on the next pass — the first version
+   * re-wrapped the title to `~~~~title~~~~` and appended a second note (proven by `close-shipped.test.mjs`) for any
+   * commit still inside `--since`. A close is idempotent: the second run must leave the file byte for byte.
+   */
+  if (/^\d{1,4}\.\s*~~/.test(lines[idx])) {
+    alreadyStruck.push(entry);
+    continue;
+  }
   if (!entry.evidence) { unevidenced.push(entry); continue; }
 
   /**
@@ -101,6 +112,7 @@ for (const entry of named) {
   closable.push({ ...entry, idx, pir: parsed.pir });
 }
 
+for (const e of alreadyStruck) console.log(`close-shipped: #${e.id} is already struck by ${e.sha} — nothing to do`);
 for (const e of unevidenced) console.error(`close-shipped: #${e.id} named by ${e.sha} with no evidence line in the body — not closed (${e.subject})`);
 for (const e of unreviewed) console.error(`close-shipped: #${e.id} has no usable PIR — not closed (${e.why})`);
 for (const e of failedReview) console.error(`close-shipped: #${e.id} PIR verdict is FAIL — returning it to the queue with the remedial: ${e.remedial}`);

@@ -45,6 +45,7 @@ strike unless the row carries a valid **pass** PIR:
 - **missing or unreadable PIR** → the row is not closed; the script exits 1 and names the reason.
 - **fail verdict** → the row stays in the queue and the script prints the remedial; it is not a closure.
 - **pass verdict** → the row is struck, and the PIR stays in its block.
+- **already struck** → the second run is a no-op; a close is idempotent and the file is left byte for byte.
 
 The commit body evidence (`Verified:`, a URL, a test name) is still required. The commit body is the author's
 claim; the PIR is the reviewer's check of the row, and neither substitutes for the other.
@@ -73,8 +74,11 @@ when the verdict is `fail`. A closed row with no PIR says `no PIR`; it is not re
 own rule: a PIR the page cannot read is the same as no PIR.
 
 Rows closed before the rule show `pre-rule` rather than a red `no PIR`, because the baseline grandfathers them;
-the red state is reserved for a closure the check would also refuse. At phone widths the table becomes one card
-per row, so the PIR is below the row's title instead of off the right edge of a horizontally scrolling table.
+the red state is reserved for a closure the check would also refuse. The page does **not** guess that from a date
+in the row (a row's first date is usually its source): it uses the same baseline ids as the check, generated into
+`apps/console/src/lib/closure-pir-baseline.ts` by `scripts/gen-console-pir-baseline.mjs`. A test fails if the two
+sets disagree. At phone widths the table becomes one card per row, so the PIR is below the row's title instead of
+off the right edge of a horizontally scrolling table.
 
 ## What is not yet covered, and why
 

@@ -2,6 +2,7 @@ import "server-only";
 
 import { selectRowsStrict, countRows } from "@/lib/supabase";
 import { extractDoneWhen, parsePirFromBlock, validatePir } from "@/lib/pir";
+import { CLOSURE_PIR_BASELINE } from "@/lib/closure-pir-baseline";
 import type { BacklogRow } from "@/components/backlog-table";
 
 /**
@@ -54,6 +55,13 @@ export function toBacklogRow(row: RowShape): BacklogRow {
   const priority = PRIORITY.test(raw) ? "top" : null;
   const closedAt = done ? (CLOSED.exec(raw)?.[1] ?? null) : null;
   const { pir, pirProblems } = readPir(raw);
+  /**
+   * `pre-rule` is a claim about the *check's* baseline, not a guess from a date in the block. A row's first date
+   * is usually its source (`operator, 2026-12-07`), so the date heuristic labelled a closure made today as
+   * pre-rule and hid the missing review. The generated set is the same one `scripts/check-closure-pir.mjs` reads;
+   * `apps/console/tests/pir-baseline.test.ts` fails if the two disagree.
+   */
+  const preRule = done && !pir && pirProblems.length === 0 && CLOSURE_PIR_BASELINE.has(row.id);
   return {
     n: row.id,
     title: row.title,
@@ -65,6 +73,7 @@ export function toBacklogRow(row: RowShape): BacklogRow {
     priority,
     pir,
     pirProblems,
+    preRule,
   };
 }
 

@@ -44,6 +44,12 @@ export type BacklogRow = {
   pir: PirRecord | null;
   /** Why a present PIR cannot be read as a pass; empty when it is valid. */
   pirProblems: string[];
+  /**
+   * Closed before the PIR rule and in the check's grandfather baseline. Computed from the same baseline set the
+   * check uses, not from a date in the block: a row's first date is its source, so a closure made today could be
+   * labelled `pre-rule` and its missing review hidden.
+   */
+  preRule: boolean;
 };
 
 type State = "all" | "open" | "done";
@@ -73,7 +79,7 @@ function evidenceLabel(item: string): string {
   return item;
 }
 
-/** The day the PIR rule landed; older closures are labelled `pre-rule` instead of red. */
+/** The day the PIR rule landed; used only in the explanation, never to decide a row's state. */
 const PIR_RULE_START = "2026-12-14";
 
 /**
@@ -97,12 +103,12 @@ function PirCell({ row }: { row: BacklogRow }) {
         </span>
       );
     }
-    // The 600+ rows struck before the rule are grandfathered by the check, not proof of a review. Saying
+    // The ~700 rows struck before the rule are grandfathered by the check, not proof of a review. Saying
     // "no PIR" in red for all of them would make the column noise and hide the one row that matters: a new
-    // closure without a review.
-    if (row.closedAt && row.closedAt < PIR_RULE_START) {
+    // closure without a review. `preRule` comes from the check's own baseline, so this label cannot drift.
+    if (row.preRule) {
       return (
-        <span className="chip chip-pir-prerule" title="closed before the PIR rule (#936); the check grandfathers it">
+        <span className="chip chip-pir-prerule" title={`closed before the PIR rule (#936, ${PIR_RULE_START}); the check grandfathers it`}>
           pre-rule
         </span>
       );
@@ -181,8 +187,10 @@ export function BacklogTable({ rows, initialState = "open" }: { rows: BacklogRow
         header: "Title",
         cell: (c) => (
           <span className="backlog-title">
+            {/* The pin follows the title, so every row's title starts on the same scanning line. It sits inside
+                the title column, not against the Gate column (measured 286px clear at 1624px). */}
             <a href={`#n${c.row.original.n}`}>{c.getValue<string>()}</a>
-            {c.row.original.priority ? <span className="chip chip-priority">priority</span> : null}
+            {c.row.original.priority ? <span className="chip chip-priority" title="priority row — pinned to the top of every sort">top priority</span> : null}
           </span>
         ),
       },
@@ -210,7 +218,9 @@ export function BacklogTable({ rows, initialState = "open" }: { rows: BacklogRow
         cell: (c) => {
           const r = c.row.original;
           return r.done ? (
-            <span className="muted">done{r.closedAt ? ` · ${r.closedAt}` : ""}</span>
+            <span className="chip chip-done" title={r.closedAt ? `closed ${r.closedAt}` : "closed"}>
+              done{r.closedAt ? ` · ${r.closedAt}` : ""}
+            </span>
           ) : (
             <span className="chip chip-open">open</span>
           );
@@ -289,15 +299,15 @@ export function BacklogTable({ rows, initialState = "open" }: { rows: BacklogRow
       </div>
 
       <Table>
-        {/* Fixed widths for the non-title columns, so a long gate chip or an open PIR disclosure cannot
-            squeeze the title into a 250px column (#936). The title takes the remaining width. */}
+        {/* Fixed widths for the short columns, so a 4- or 5-digit id, a one-letter size and a closed-state chip
+            cannot be clipped by a percentage that shrinks with the viewport; the title takes the remainder. */}
         <colgroup>
-          <col style={{ width: "4%" }} />
-          <col style={{ width: "58%" }} />
-          <col style={{ width: "9%" }} />
-          <col style={{ width: "4%" }} />
-          <col style={{ width: "8%" }} />
-          <col style={{ width: "17%" }} />
+          <col style={{ width: "64px" }} />
+          <col />
+          <col style={{ width: "130px" }} />
+          <col style={{ width: "56px" }} />
+          <col style={{ width: "150px" }} />
+          <col style={{ width: "250px" }} />
         </colgroup>
         <TableHeader>
           {table.getHeaderGroups().map((hg) => (

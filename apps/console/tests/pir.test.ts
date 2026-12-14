@@ -179,10 +179,26 @@ describe("the page's row mapping", () => {
     expect(row.pirProblems).toEqual([]);
   });
 
-  it("carries the missing state for a recent closed row and leaves old rows to the page's pre-rule label", () => {
-    const recent = toBacklogRow({ id: 939, title: "No PIR", status: "done", gate: null, raw: block(null), body: null });
+  it("carries the missing state for a row outside the grandfather baseline", () => {
+    const recent = toBacklogRow({ id: 1203, title: "No PIR", status: "done", gate: null, raw: block(null), body: null });
     expect(recent.pir).toBeNull();
     expect(recent.pirProblems).toEqual([]);
+    expect(recent.preRule).toBe(false);
+  });
+
+  it("labels a baseline row pre-rule, from the check's set and not the first date in the block", () => {
+    const dated = [
+      "936. Make closure pass a PIR",
+      "    - operator, 2026-12-07 (21:30 NZ): get confidence that the backlog items are going through a PIR",
+      `    - done when: ${DONE_WHEN}`,
+      "    · gate: loop",
+    ].join("\n");
+    // #936's own block starts with its 2026-12-07 source date. Closing it today must not read as pre-rule and
+    // hide the missing review; the baseline set, not the date, decides.
+    const today = toBacklogRow({ id: 936, title: "PIR", status: "done", gate: null, raw: dated, body: null });
+    expect(today.preRule).toBe(false);
+    const old = toBacklogRow({ id: 939, title: "PIR", status: "done", gate: null, raw: dated, body: null });
+    expect(old.preRule).toBe(true);
   });
 
   it("carries an unreadable PIR as a problem rather than dropping it", () => {
