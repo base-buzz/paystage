@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/table";
 import { getSession, type Session } from "@/lib/auth";
 import { getLivePasses } from "@/lib/live-passes";
-import { PASS_SIGNING_UNAVAILABLE, listPasses, messageForPassStoreReason } from "@/lib/passes";
+import { listPasses, messageForPassStoreReason, pkpassReadiness } from "@/lib/passes";
+import { runtimeEnv } from "@/lib/runtime-env";
 
 export const metadata: Metadata = { title: "Passes" };
 
@@ -33,7 +34,7 @@ export const metadata: Metadata = { title: "Passes" };
 export default async function PassesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; issued?: string; card?: string; welcome?: string }>;
+  searchParams: Promise<{ error?: string; detail?: string; issued?: string; card?: string; welcome?: string }>;
 }) {
   const session = await getSession();
   const params = await searchParams;
@@ -210,13 +211,18 @@ async function SignedInPasses({
   params,
 }: {
   session: Session;
-  params: { error?: string; issued?: string; card?: string };
+  params: { error?: string; detail?: string; issued?: string; card?: string };
 }) {
   const result = await listPasses(session);
   const passes = result.ok ? result.passes : [];
+  // One readiness answer for the page: the table link and the banner must not disagree about whether a card exists.
+  const card = pkpassReadiness(await runtimeEnv());
   const active = passes.filter((pass) => pass.status === "active").length;
   const revoked = passes.filter((pass) => pass.status === "revoked").length;
   const errorReason = typeof params.error === "string" ? params.error : null;
+  // A redirect parameter is attacker-editable; only a machine line that starts with an HTTP status is shown.
+  const errorDetail =
+    typeof params.detail === "string" && /^\d{3}(?: · [^\n]{1,200})?$/.test(params.detail) ? params.detail : null;
   const issued = typeof params.issued === "string" ? params.issued : null;
   const defaultExpiry = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
@@ -234,9 +240,14 @@ async function SignedInPasses({
       </div>
 
       {errorReason ? (
-        <p role="alert" className="rounded-md border border-red/30 bg-red/5 px-4 py-3 text-sm text-ink">
-          <strong>Nothing was changed.</strong> {messageForPassStoreReason(errorReason)}
-        </p>
+        <div role="alert" className="rounded-md border border-red/30 bg-red/5 px-4 py-3 text-sm text-ink">
+          <p>
+            <strong>Nothing was changed.</strong> {messageForPassStoreReason(errorReason)}
+          </p>
+          {errorDetail ? (
+            <p className="mt-1 break-words font-mono text-[11px] text-muted">Upstream: {errorDetail}</p>
+          ) : null}
+        </div>
       ) : null}
       {issued ? (
         <div
@@ -246,7 +257,11 @@ async function SignedInPasses({
         >
           <p className="font-medium">Pass recorded.</p>
           <p className="mt-1 text-xs leading-relaxed">
-            {params.card === "ready" ? "Its .pkpass is ready to download." : PASS_SIGNING_UNAVAILABLE}
+            {params.card === "ready" && card.ready
+              ? "Its .pkpass is ready to download."
+              : card.ready
+                ? "Its .pkpass can be built; open the pass to download it."
+                : card.reason}
           </p>
           <p className="mt-1 font-mono text-[11px] text-muted">{issued}</p>
         </div>
@@ -345,9 +360,14 @@ async function SignedInPasses({
         </CardHeader>
         <CardContent className="px-0 pb-0">
           {!result.ok ? (
-            <p className="mx-6 my-4 rounded-md border border-red/30 bg-red/5 px-3 py-2 text-sm text-ink">
-              <strong>Could not read.</strong> {result.message}
-            </p>
+            <div className="mx-6 my-4 rounded-md border border-red/30 bg-red/5 px-3 py-2 text-sm text-ink">
+              <p>
+                <strong>Could not read.</strong> {result.message}
+              </p>
+              {result.detail ? (
+                <p className="mt-1 break-words font-mono text-[11px] text-muted">Upstream: {result.detail}</p>
+              ) : null}
+            </div>
           ) : passes.length === 0 ? (
             <div className="mx-6 my-8 rounded-lg border border-dashed border-ink/15 px-5 py-8 text-center">
               <WalletCards aria-hidden="true" className="mx-auto h-6 w-6 text-muted" />
@@ -362,7 +382,13 @@ async function SignedInPasses({
                 {passes.map((pass) => (
                   <li key={pass.id} className="px-4 py-4">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="font-mono text-xs font-semibold text-deep">{pass.id.slice(0, 8)}…</span>
+                      <Link
+                        href={card.ready ? `/dashboard/passes/${pass.id}/pkpass` : `/dashboard/passes/${pass.id}`}
+                        className="font-mono text-xs font-semibold text-deep hover:underline"
+                        download={card.ready ? `${pass.id}.pkpass` : undefined}
+                      >
+                        {pass.id.slice(0, 8)}…
+                      </Link>
                       <StatusBadge status={pass.status} />
                     </div>
                     <p className="mt-1 text-xs text-ink/70">
@@ -370,6 +396,9 @@ async function SignedInPasses({
                       {pass.expiresAt.slice(0, 10)}
                     </p>
                     <p className="mt-1 text-[11px] text-muted">{pass.payees.join(", ")}</p>
+                    <Link href={`/dashboard/passes/${pass.id}`} className="mt-2 inline-block text-xs font-semibold text-deep hover:underline">
+                      Details
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -388,7 +417,20 @@ async function SignedInPasses({
                     {passes.map((pass) => (
                       <TableRow key={pass.id}>
                         <TableCell className="pl-6 font-mono text-xs font-semibold text-deep">
-                          {pass.id.slice(0, 8)}…
+                          <Link
+                            href={card.ready ? `/dashboard/passes/${pass.id}/pkpass` : `/dashboard/passes/${pass.id}`}
+                            className="hover:underline"
+                            download={card.ready ? `${pass.id}.pkpass` : undefined}
+                            title={card.ready ? "Download the .pkpass" : "The card cannot be built on this deployment"}
+                          >
+                            {pass.id.slice(0, 8)}…
+                          </Link>
+                          <Link
+                            href={`/dashboard/passes/${pass.id}`}
+                            className="mt-0.5 block text-[11px] font-normal text-muted hover:underline"
+                          >
+                            Details
+                          </Link>
                         </TableCell>
                         <TableCell>
                           <span className="block text-sm text-ink">{pass.maxPerCallUsdc} per call</span>
