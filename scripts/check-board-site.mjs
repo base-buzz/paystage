@@ -34,8 +34,8 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/sellers", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
-const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
+const REQUIRED = ["/", "/sellers", "/market", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
+const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/market.json", "/.well-known/security.txt"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
 
@@ -128,6 +128,7 @@ export function evaluate(site) {
     "sitemap.xml/route.ts",
     "robots.txt/route.ts",
     "llms.txt/route.ts",
+    "market.json/route.ts",
     ".well-known/security.txt/route.ts",
   ]) {
     if (!existsSync(join(APP, route))) fail(`machine file route is missing: ${route}`);
@@ -196,6 +197,26 @@ export function evaluate(site) {
   if (/\baction\s*=/.test(`${listPage}\n${listForm}`)) fail("/list has a form action — it must not post to a backend");
   if (/\bfetch\s*\(/.test(`${listPage}\n${listForm}`)) fail("/list calls fetch() — there is no backend");
   if (!/issueTemplate/.test(listForm)) fail("the list form does not prefill from the issue template constant");
+
+  // 5b. The data marketplace (#1172): the directory states who takes the money, the gate, and each
+  // discovery file's state; the JSON endpoint is served from the same reader.
+  const marketPage = page("market/page.tsx") ?? "";
+  const marketView = page("MarketplaceListings.tsx") ?? "";
+  const marketRoute = readFileSync(join(site.root, "apps/console/src/app/board-site/market.json/route.ts"), "utf8");
+  if (!/CUSTODY_STATEMENT/.test(marketPage) || !/LISTING_MEANING/.test(marketPage)) {
+    fail("/market does not carry the listing meaning and the custody statement");
+  }
+  if (!/Who takes the money/.test(marketView)) fail("MarketplaceListings.tsx does not state who takes the money");
+  if (!/000 board|402board takes no custody/.test(marketPage) && !/402board takes no custody/.test(marketView)) {
+    fail("the marketplace rows do not say 402board takes no custody");
+  }
+  if (!/discovery/.test(marketView) || !/not published/.test(marketView)) {
+    fail("the marketplace rows do not show each discovery file with its not-published state");
+  }
+  if (!/readMarketListings/.test(marketRoute) || !/marketplacePayload/.test(marketRoute)) {
+    fail("/market.json does not read the directory and serve marketplacePayload()");
+  }
+  if (!/readMarketListings/.test(marketPage)) fail("/market does not read the marketplace directory");
 
   // 6. Machine files agree on one host and one page inventory.
   const robot = page("robots.txt/route.ts") ?? "";

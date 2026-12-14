@@ -8,7 +8,7 @@
     {
       "path": "/",
       "file": "page.tsx",
-      "title": "402board — x402 sellers ranked by attributed settlements on Base",
+      "title": "402board \u2014 x402 sellers ranked by attributed settlements on Base",
       "description": "x402 sellers ranked by USDC settlements we can attribute on Base mainnet in the last 24 hours, with every row one click from its settlement on Basescan. Settlements, not HTTP calls.",
       "priority": "1.0",
       "changeFrequency": "hourly",
@@ -22,6 +22,15 @@
       "priority": "0.9",
       "changeFrequency": "hourly",
       "navLabel": "Sellers"
+    },
+    {
+      "path": "/market",
+      "file": "market/page.tsx",
+      "title": "Marketplace directory",
+      "description": "Paid x402 data resources listed by their sellers after a live 402 with a resolvable payee. Each row shows the price, the discovery files, and the seller's own payee who takes the payment.",
+      "priority": "0.8",
+      "changeFrequency": "hourly",
+      "navLabel": "Market"
     },
     {
       "path": "/method",
@@ -72,7 +81,7 @@
       "path": "/list",
       "file": "list/page.tsx",
       "title": "Add your project",
-      "description": "Ask for an x402 seller to be measured on 402board. Three fields and a pre-filled GitHub issue; a place cannot be bought.",
+      "description": "Submit a host or paid resource URL for the marketplace. The listing is gated on a live 402 with a resolvable payee; a place cannot be bought.",
       "priority": "0.8",
       "changeFrequency": "monthly",
       "navLabel": null,
