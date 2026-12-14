@@ -182,9 +182,9 @@ export default async function ArenaSellerPage({ params }: PageProps) {
                     title={`payer label: ${line.payerLabel}`}
                   >
                     {line.payer ? shortAddress(line.payer) : "unrecorded"}
+                    <span className="arena-seller-payer-sep"> · </span>
                     <span className="arena-seller-payer-label">
-                      {" "}
-                      · {line.payerLabel === "unknown" ? "unknown" : PROVENANCE_TITLES[line.payerLabel]}
+                      {line.payerLabel === "unknown" ? "unknown" : PROVENANCE_TITLES[line.payerLabel]}
                     </span>
                   </span>
                 </li>

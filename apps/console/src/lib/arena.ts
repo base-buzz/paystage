@@ -375,7 +375,8 @@ export function deriveStandings(settlements: Settlement[] | null, market: Market
   const hosts = hostByPayee(market);
   const byHost = new Map<string, { split: Split; usd: number }>();
   for (const s of settlements) {
-    if (s.at < since) continue;
+    // The window is closed at both ends: a future timestamp is not in the last seven days.
+    if (s.at < since || s.at > now) continue;
     const host = hosts.get(s.payee.toLowerCase());
     if (!host) continue;
     const row = byHost.get(host) ?? { split: emptySplit(), usd: 0 };
@@ -447,7 +448,13 @@ export function deriveSellerTape(
   const seller = market.rows.find((row) => row.host.toLowerCase() === host.toLowerCase());
   if (!seller) return empty;
 
-  const payees = new Set(seller.payees.map((payee) => payee.toLowerCase()));
+  /**
+   * Resolve the seller through the same payee→host map as `deriveStandings`, not through this row's payee list alone.
+   * A payee listed by two sellers must be attributed to the same one on the row and on the tape, or the tape's sum can
+   * disagree with the figure it is supposed to explain.
+   */
+  const hosts = hostByPayee(market);
+  const wanted = seller.host.toLowerCase();
   const controlled = controlledAddresses(market);
   const since = now - ARENA_WINDOW_DAYS * 86_400_000;
   const lines: SellerSettlement[] = [];
@@ -455,8 +462,8 @@ export function deriveSellerTape(
   let selfFundedUsd = 0;
   let unknownUsd = 0;
   for (const settlement of settlements) {
-    if (settlement.at < since) continue;
-    if (!payees.has(settlement.payee.toLowerCase())) continue;
+    if (settlement.at < since || settlement.at > now) continue;
+    if (hosts.get(settlement.payee.toLowerCase())?.toLowerCase() !== wanted) continue;
     const label = labelSettlement(settlement, controlled);
     if (label === "external") externalUsd += settlement.amountUsd;
     else if (label === "self-funded") selfFundedUsd += settlement.amountUsd;

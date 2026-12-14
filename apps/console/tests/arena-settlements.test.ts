@@ -117,6 +117,12 @@ const OUTSIDE_WINDOW = settlement({
   payee: SELLER_PAYEE,
   amountUsd: 9,
 });
+const FUTURE = settlement({
+  tx: `0x${"f".repeat(64)}`,
+  at: NOW + HOUR,
+  payee: SELLER_PAYEE,
+  amountUsd: 7,
+});
 
 const SETTLEMENTS = [EXTERNAL, SELF_FUNDED, UNKNOWN_PAYER, OTHER_SELLER, OUTSIDE_WINDOW];
 
@@ -147,26 +153,63 @@ describe("the tape is the row's 7-day figure", () => {
   });
 
   it("drops a settlement outside the 7-day window from both the row and the tape", () => {
-    const row = deriveStandings(SETTLEMENTS, market(), NOW).find((standing) => standing.host === "seller.example");
-    const tape = deriveSellerTape(SETTLEMENTS, market(), "seller.example", NOW);
+    const rows = [...SETTLEMENTS, FUTURE];
+    const row = deriveStandings(rows, market(), NOW).find((standing) => standing.host === "seller.example");
+    const tape = deriveSellerTape(rows, market(), "seller.example", NOW);
     expect(row!.usd7d).toBe(4);
     expect(tape.totalUsd).toBe(4);
     expect(tape.tape.some((line) => line.tx === OUTSIDE_WINDOW.tx)).toBe(false);
+    // A timestamp after `now` is not in the last seven days either; including it would inflate both figures.
+    expect(tape.tape.some((line) => line.tx === FUTURE.tx)).toBe(false);
+  });
+
+  it("attributes a payee shared by two hosts to the same one on the row and on the tape", () => {
+    const shared = market();
+    shared.rows = [
+      { ...shared.rows[0], host: "first.example", payees: [SELLER_PAYEE] },
+      { ...shared.rows[1], host: "second.example", payees: [SELLER_PAYEE] },
+    ];
+    const standings = deriveStandings(SETTLEMENTS, shared, NOW);
+    const second = standings.find((standing) => standing.host === "second.example");
+    const secondTape = deriveSellerTape(SETTLEMENTS, shared, "second.example", NOW);
+    const firstTape = deriveSellerTape(SETTLEMENTS, shared, "first.example", NOW);
+
+    expect(standings.some((standing) => standing.host === "first.example")).toBe(false);
+    expect(secondTape.totalUsd).toBe(second!.usd7d);
+    expect(firstTape.settlements).toBeNull();
+    expect(usd(firstTape.totalUsd)).toBe("unknown");
   });
 });
 
 describe("a missing payer says unknown in both labels", () => {
   it("labels an unrecorded payer unknown and never folds it into either side", () => {
+    const row = deriveStandings(SETTLEMENTS, market(), NOW).find(
+      (standing) => standing.host === "seller.example",
+    );
     const tape = deriveSellerTape(SETTLEMENTS, market(), "seller.example", NOW);
     const line = tape.tape.find((entry) => entry.tx === UNKNOWN_PAYER.tx)!;
     expect(line.payer).toBeNull();
     expect(line.provenance).toBe("unknown");
     expect(line.payerLabel).toBe("unknown");
+    // The row's composition carries the same unknown settlement the tape labels.
+    expect(row!.split.unknown).toBe(1);
+    expect(row!.settlements7d).toBe(tape.settlements);
     expect(tape.unknownUsd).toBe(2);
     expect(tape.externalUsd).toBe(1.5);
     expect(tape.selfFundedUsd).toBe(0.5);
     // The unknown amount is still inside the total, never silently added to a side.
     expect((tape.externalUsd ?? 0) + (tape.selfFundedUsd ?? 0) + (tape.unknownUsd ?? 0)).toBe(tape.totalUsd);
+  });
+
+  it("says unknown, not zero, when the index or the seller cannot be read", () => {
+    const noIndex = deriveSellerTape(null, market(), "seller.example", NOW);
+    const noSeller = deriveSellerTape(SETTLEMENTS, market(), "not-a-listed-host.example", NOW);
+    for (const tape of [noIndex, noSeller]) {
+      expect(tape.settlements).toBeNull();
+      expect(tape.totalUsd).toBeNull();
+      expect(usd(tape.totalUsd)).toBe("unknown");
+      expect(usd(tape.totalUsd)).not.toBe("$0.00");
+    }
   });
 });
 
@@ -197,10 +240,16 @@ describe("every leaderboard row links to its tape", () => {
   it("renders the host as a link to /arena/seller/<host> with the row's 7-day figure", () => {
     const standings = deriveStandings(SETTLEMENTS, market(), NOW);
     const html = renderToStaticMarkup(createElement(StandingsPanel, { standings, now: NOW, unavailable: false }));
+    const blocks = html.split('<li class="arena-standing"').slice(1);
 
+    // Pair every row's own link with its own figure, so a swapped or duplicated link cannot pass.
+    expect(blocks.length).toBe(standings.length);
     for (const row of standings) {
-      expect(html).toContain(`href="${arenaSellerPath(row.host)}"`);
-      expect(html).toContain(`data-arena-seller="${row.host}"`);
+      const block = blocks.find((candidate) => candidate.includes(`data-arena-seller="${row.host}"`));
+      expect(block, `no leaderboard block for ${row.host}`).toBeDefined();
+      expect(block).toContain(`href="${arenaSellerPath(row.host)}"`);
+      expect(block).toContain(`${row.settlements7d} settlement`);
+      expect(block).toContain(usd(row.usd7d));
     }
     expect(html).toContain("3 settlements · $4.00 · 7d");
     expect(html).toContain("1 settlement · $0.25 · 7d");

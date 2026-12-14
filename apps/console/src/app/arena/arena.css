@@ -350,6 +350,7 @@ body {
 }
 
 .arena-card-host {
+  max-width: 100%;
   color: var(--arena-text);
   font-size: 14px;
   font-weight: 500;
@@ -723,8 +724,8 @@ body {
 }
 
 /*
- * Phone: the host, its 7-day figure and the points are the row. The split, delta and spark slot are still in the
- * markup for the desktop page and a screen reader, but they would squeeze the link into an ellipsis at 390px.
+ * Phone: the host, its 7-day figure and the points are the row. The split, delta and spark slot are hidden on a
+ * phone because they would squeeze the link into an ellipsis at 390px.
  */
 @media (max-width: 700px) {
   .arena-standing {
@@ -830,7 +831,7 @@ body {
 }
 
 .arena-seller-facts dt {
-  color: var(--arena-text-muted);
+  color: var(--arena-text-2);
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -882,7 +883,7 @@ body {
 
 .arena-seller-tape-head {
   min-height: 28px;
-  color: var(--arena-text-muted);
+  color: var(--arena-text-2);
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -984,6 +985,15 @@ body {
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.06em;
+  }
+
+  /* The payer address and its label each get a line, so the label never orphans one word on a 167px column. */
+  .arena-seller-payer-sep {
+    display: none;
+  }
+
+  .arena-seller-payer-label {
+    display: block;
   }
 
   .arena-seller-tape-tx {
