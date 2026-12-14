@@ -7,6 +7,12 @@ import { buildResearch } from "@/lib/admin-research";
 import type { MachineData } from "@/lib/admin-machine";
 import type { QueueData } from "@/lib/admin-queue";
 import type { ProspectStats } from "@/lib/prospects-query";
+import {
+  REFERRAL_ABSENCE_MESSAGE,
+  REFERRAL_SOURCE_LABEL,
+  REFERRAL_WINDOW_DAYS,
+  type ReferralMatrixState,
+} from "@/lib/referral-matrix";
 import type { Seed } from "@/lib/seeds";
 import { summariseSpend, type SpendRow } from "@/lib/admin-spend";
 
@@ -158,6 +164,34 @@ export function fixtureProspects(): ProspectStats {
       { key: "1–10 payers", count: 30 },
       { key: "11–100 payers", count: 12 },
       { key: "100+ payers", count: 3 },
+    ],
+  };
+}
+
+/**
+ * The referral matrix's fixture: a sparse but non-empty grid, so the labelled cell shape is visible in a
+ * screenshot. Two `dev-loadgen` referrals send paystage.xyz → 402board.com and one `unknown-agent` referral
+ * sends 402board.com → intel402.xyz. Every other pair stays `—`. With the `supabase` source marked missing,
+ * the panel gets the no-source state instead, which is the state production renders until #991 lands.
+ */
+export function fixtureReferralMatrix(): ReferralMatrixState {
+  if (missingSources().has("supabase")) {
+    return {
+      status: "unavailable",
+      windowDays: REFERRAL_WINDOW_DAYS,
+      source: REFERRAL_SOURCE_LABEL,
+      reason: "no_referral_source",
+      message: REFERRAL_ABSENCE_MESSAGE,
+    };
+  }
+  return {
+    status: "available",
+    windowDays: REFERRAL_WINDOW_DAYS,
+    source: "fixture · events.referrer → destination",
+    pairs: [
+      { referrer: "paystage.xyz", destination: "402board.com", source: "dev-loadgen" },
+      { referrer: "paystage.xyz", destination: "402board.com", source: "dev-loadgen" },
+      { referrer: "402board.com", destination: "intel402.xyz", source: "unknown-agent" },
     ],
   };
 }

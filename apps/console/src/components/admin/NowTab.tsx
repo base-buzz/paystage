@@ -1,4 +1,5 @@
 import { BarChart } from "@/components/admin/BarChart";
+import { ReferralMatrix } from "@/components/admin/ReferralMatrix";
 import { SignInModal } from "@/components/admin/SignInModal";
 import { AbsenceBanner, EmptyTab, Panel, PanelGrid } from "@/components/admin/tabs/parts";
 import { AreaLine } from "@/components/charts/AreaLine";
@@ -10,7 +11,8 @@ import {
   type OverviewWindow,
   type ZeroState,
 } from "@/lib/admin-overview";
-import { adminFixtureMode, fixtureOverview, fixtureProspects } from "@/lib/admin-fixtures";
+import { adminFixtureMode, fixtureOverview, fixtureProspects, fixtureReferralMatrix } from "@/lib/admin-fixtures";
+import { EMPTY_REFERRAL_STATE, loadReferralMatrix, type ReferralMatrixState } from "@/lib/referral-matrix";
 import { prospectStats, type ProspectStats } from "@/lib/prospects-query";
 
 /**
@@ -264,7 +266,15 @@ function kpiSourceGroup(source: string): string {
   return source.startsWith("loop") ? "Loop API · /telemetry" : "Events overview · events";
 }
 
-export function NowView({ overview, stats }: { overview: OverviewPayload; stats: ProspectStats }) {
+export function NowView({
+  overview,
+  stats,
+  referrals,
+}: {
+  overview: OverviewPayload;
+  stats: ProspectStats;
+  referrals?: ReferralMatrixState;
+}) {
   // A KPI whose source did not answer is not an empty card: its source gets one banner naming the cards
   // it replaces, and those cards are not drawn. Grouped by source, so three event KPIs are one banner.
   const unreadBySource = new Map<string, { labels: string[]; notes: string[] }>();
@@ -349,13 +359,17 @@ export function NowView({ overview, stats }: { overview: OverviewPayload; stats:
           ))}
         </PanelGrid>
       )}
+
+      <ReferralMatrix state={referrals ?? EMPTY_REFERRAL_STATE} />
     </>
   );
 }
 
 /** The signed-in `now` tab. One overview read and the existing target chart read, together. */
 export async function NowTab({ window }: { window: OverviewWindow }) {
-  if (adminFixtureMode()) return <NowView overview={fixtureOverview()} stats={fixtureProspects()} />;
-  const [overview, stats] = await Promise.all([readOverview(window), prospectStats()]);
-  return <NowView overview={overview} stats={stats} />;
+  if (adminFixtureMode()) {
+    return <NowView overview={fixtureOverview()} stats={fixtureProspects()} referrals={fixtureReferralMatrix()} />;
+  }
+  const [overview, stats, referrals] = await Promise.all([readOverview(window), prospectStats(), loadReferralMatrix()]);
+  return <NowView overview={overview} stats={stats} referrals={referrals} />;
 }
