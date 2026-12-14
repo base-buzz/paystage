@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { devUnauthorized, isDevSurfacePath } from "@/lib/dev-surface";
+import { devUnauthorized, isDevSurfacePath, isMovedDevSurfacePath } from "@/lib/dev-surface";
 import { wantsListsJson } from "@/lib/lists-negotiation";
 import { authorizeSiftRequest, isSiftPath, siftUnauthorized } from "@/lib/sift-auth";
 
@@ -58,6 +58,22 @@ const MINT_HOSTS = new Set(["mint402.xyz", "www.mint402.xyz"]);
 /** Every host this Worker answers on except the game's own. A game path on one of these is a 404, not a page. */
 const FOREIGN_HOSTS = new Set(["paystage.xyz", "www.paystage.xyz", ...BOARD_HOSTS, ...MINT_HOSTS]);
 
+/**
+ * Every known host on this Worker except the admin site (#1068). On these, the moved dev roots answer 404 — not 401 — so a
+ * marketing, board, game or intel host never announces that an operator instrument exists there. Unknown hosts
+ * (localhost, a workers.dev preview) fall through to the gate so the build stays checkable before DNS exists.
+ */
+const NON_ADMIN_HOSTS = new Set([
+  "paystage.xyz",
+  "www.paystage.xyz",
+  "intel402.xyz",
+  "sift402.com",
+  "www.sift402.com",
+  ...BOARD_HOSTS,
+  ...PUMP_HOSTS,
+  ...MINT_HOSTS,
+]);
+
 /** The pages the game owns. `/arena/tape` is under the same prefix, so one check covers the route and its feed. */
 const ARENA_PREFIX = "/arena";
 
@@ -78,7 +94,23 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/improvements", "/distribution", "/admin/packages", "/api/siwe", "/api/auth", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
+const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/improvements", "/distribution", "/admin/packages", "/api/siwe", "/api/auth", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico", "/backlog", "/manifest", "/mocks"];
+
+/**
+ * Static files the admin shell itself needs (the logo, the install icons the root metadata names). They are
+ * public files, so serving them on the admin name leaks nothing; without this the sidebar logo is a broken
+ * image because the host rule below answers 404 for every path it does not list (#1068).
+ */
+const ADMIN_STATIC_ASSETS = new Set([
+  "/icon-192.png",
+  "/icon-512.png",
+  "/apple-touch-icon.png",
+  "/og.png",
+  "/wordmark.svg",
+  "/mark-lockup.svg",
+  "/mark-lockup-inverse.svg",
+  "/avatar-512.png",
+]);
 function acceptsMarkdown(request: NextRequest): boolean {
   const accept = request.headers.get("accept") ?? "";
   return /\btext\/markdown\b/i.test(accept);
@@ -122,7 +154,7 @@ export async function middleware(request: NextRequest) {
      */
     if (path === "/") return NextResponse.rewrite(new URL("/dashboard", request.url));
     const allowed = ADMIN_ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
-    if (!allowed) return new NextResponse(null, { status: 404 });
+    if (!allowed && !ADMIN_STATIC_ASSETS.has(path)) return new NextResponse(null, { status: 404 });
   }
 
   /**
@@ -143,6 +175,18 @@ export async function middleware(request: NextRequest) {
    * The gate is prefix-based (`lib/dev-surface.ts`): a new page under `/backlog`, `/manifest`,
    * `/mocks`, `/lab/<panel>` or `/console/<internal>` is private without editing a list.
    */
+  /**
+   * #1068: the moved dev roots are **404 on every known public/property host, authenticated or not**. A 401 would advertise that
+   * `/backlog`, `/manifest` or `/mocks` exists on `paystage.xyz`; a 404 says the path is not there, which is the truth for that host.
+   * The admin host is handled above and falls through to the gate; unknown hosts also fall through so the build stays checkable.
+   */
+  if (isMovedDevSurfacePath(request.nextUrl.pathname) && NON_ADMIN_HOSTS.has(host)) {
+    return new NextResponse(null, {
+      status: 404,
+      headers: { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" },
+    });
+  }
+
   if (isDevSurfacePath(request.nextUrl.pathname)) {
     const auth = await authorizeSiftRequest(request);
     if (!auth.ok) {

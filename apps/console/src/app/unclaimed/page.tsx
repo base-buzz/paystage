@@ -706,8 +706,7 @@ export default function UnclaimedPricingPage() {
 
       <p className="text-ink/60">
         Related: <Link href="/pricing">what a hosted evaluation call costs</Link> ·{" "}
-        <Link href="/backlog">the backlog row this page implements</Link> ·{" "}
-        <Link href="/directory">the x402 merchant directory</Link>.
+        <Link href="/directory">the x402 merchant directory</Link>. Implemented from the operator&apos;s internal queue.
       </p>
     </main>
   );
