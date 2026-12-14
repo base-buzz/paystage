@@ -12,6 +12,7 @@
  */
 import { ADVERTISED_PRICES, advertisedPriceRows } from "@/lib/advertised-prices";
 import { HOSTED_NETWORK, HOSTED_USDC } from "@/lib/hosted-endpoints";
+import { asCount } from "@/lib/numeric";
 import { priceText, usd } from "@/lib/price-comparison";
 
 export interface MintPrice {
@@ -52,8 +53,8 @@ export function baseUsdcAdvertisedPrices(): number[] {
     if ((row.asset ?? "").toLowerCase() !== HOSTED_USDC.toLowerCase()) continue;
     if (!row.maxAmountRequired || !/^\d+$/.test(row.maxAmountRequired)) continue;
     if (seen.has(row.url)) continue;
-    const atomic = Number(row.maxAmountRequired);
-    if (!Number.isSafeInteger(atomic) || atomic <= 0) continue;
+    const atomic = asCount(row.maxAmountRequired);
+    if (atomic === null || atomic <= 0) continue;
     seen.add(row.url);
     amounts.push(atomic);
   }

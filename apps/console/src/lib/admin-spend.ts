@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Bucket } from "@/lib/admin-format";
+import { asAmount, asCount } from "@/lib/numeric";
 import { selectRowsStrict } from "@/lib/supabase";
 
 /**
@@ -45,9 +46,11 @@ export interface SpendRow {
   at: string;
   provider: string;
   model: string;
-  tokens_in: number | null;
-  tokens_out: number | null;
-  usd: string | number | null;
+  /** Selected `::text`: a count decoded at the query boundary, not a JSON number. */
+  tokens_in: string | null;
+  tokens_out: string | null;
+  /** Selected `::text`: a `numeric(12,6)`, decoded by `asAmount`. */
+  usd: string | null;
   source: string | null;
   session_id: string | null;
   row_id: number | null;
@@ -128,10 +131,9 @@ export function utcDayKey(at: string | number): string {
  * A numeric(12,6) string to integer millionths. Integer arithmetic keeps "5 rows total 0.000153"
  * exactly 153, rather than 0.00015299999999999998 when the rows are added as floats.
  */
-function toMicros(value: string | number | null | undefined): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const n = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(n) || n < 0) return null;
+function toMicros(value: unknown): number | null {
+  const n = asAmount(value);
+  if (n === null) return null;
   return Math.round(n * 1_000_000);
 }
 
@@ -229,8 +231,9 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
     } else {
       modelRow.unpriced += 1;
     }
-    modelRow.tokensIn += Math.max(0, Number(row.tokens_in ?? 0) || 0);
-    modelRow.tokensOut += Math.max(0, Number(row.tokens_out ?? 0) || 0);
+    /* A missing token count adds nothing; an unreadable one is not a measured zero, so it is skipped. */
+    modelRow.tokensIn += asCount(row.tokens_in) ?? 0;
+    modelRow.tokensOut += asCount(row.tokens_out) ?? 0;
     modelMap.set(modelKey, modelRow);
 
     if (row.pricing_read_at) {
@@ -270,7 +273,7 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
 /** One page of rows for the seven-day window. `at` is bounded on both ends so a future clock cannot leak in. */
 export function spendQuery(from: string, to: string, offset: number): string {
   return (
-    "select=id,at,provider,model,tokens_in,tokens_out,usd,source,session_id,row_id,note,pricing_source,pricing_read_at" +
+    "select=id,at,provider,model,tokens_in::text,tokens_out::text,usd::text,source,session_id,row_id,note,pricing_source,pricing_read_at" +
     `&at=gte.${encodeURIComponent(from)}` +
     `&at=lt.${encodeURIComponent(to)}` +
     "&order=at.asc,id.asc" +

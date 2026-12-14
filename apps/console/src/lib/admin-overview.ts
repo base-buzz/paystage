@@ -1,6 +1,7 @@
 import "server-only";
 
 import { countRows, selectRowsStrict } from "@/lib/supabase";
+import { asAmount, asCount } from "@/lib/numeric";
 
 /**
  * The dashboard's opening question and its four numbers, from one server-side read.
@@ -58,7 +59,8 @@ export type ReadState<T> =
 export interface EventRow {
   ts: string;
   decision: string | null;
-  amount_usdc: string | number | null;
+  /** Selected `amount_usdc::text`; the decoder owns the conversion. */
+  amount_usdc: string | null;
 }
 
 export interface LoopHour {
@@ -76,6 +78,13 @@ export interface LivePageRow {
   surface: string;
   last_seen_at: string | null;
   calls_7d: number | null;
+}
+
+/** The shape `live_pages` actually returns once `calls_7d` is selected `::text`. */
+interface LivePageDbRow {
+  surface: string | null;
+  last_seen_at: string | null;
+  calls_7d: string | null;
 }
 
 export interface Fire {
@@ -144,9 +153,8 @@ function roundSix(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
 
-function amountOf(row: EventRow): number {
-  const value = typeof row.amount_usdc === "string" ? Number(row.amount_usdc) : row.amount_usdc;
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+function amountOf(row: EventRow): number | null {
+  return asAmount(row.amount_usdc);
 }
 
 function timestampOf(value: string | null | undefined): number | null {
@@ -198,6 +206,8 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
         previous.paidCalls += 1;
       }
     } else if (decision === "settled") {
+      /* An unreadable amount is not a zero: it is left out of the sum rather than flattering it. */
+      if (money === null) continue;
       if (inCurrent) {
         totals.usdcSettled += money;
         series.usdcSettled[bucket as number] += money;
@@ -516,10 +526,10 @@ async function readLoop(now: number): Promise<ReadState<LoopTelemetry>> {
       if (!entry || typeof entry !== "object") continue;
       const row = entry as Record<string, unknown>;
       const hour = typeof row.hour === "string" ? row.hour : null;
-      const closed = typeof row.closed_total === "number" ? row.closed_total : Number(row.closed_total);
-      const jam = typeof row.jam === "number" ? row.jam : Number(row.jam);
-      if (!hour || !Number.isFinite(closed)) continue;
-      hours.push({ hour, closed_total: Math.max(0, Math.trunc(closed)), jam: Number.isFinite(jam) ? Math.max(0, jam) : 0 });
+      const closed = asCount(row.closed_total);
+      const jam = asCount(row.jam);
+      if (!hour || closed === null) continue;
+      hours.push({ hour, closed_total: closed, jam: jam ?? 0 });
     }
 
     const generatedAt = typeof record.generated_at === "string" && Number.isFinite(Date.parse(record.generated_at))
@@ -543,21 +553,18 @@ async function readVouchguard(): Promise<ReadState<number>> {
 }
 
 async function readLivePages(): Promise<ReadState<LivePageRow[]>> {
-  const result = await selectRowsStrict<LivePageRow>(
+  const result = await selectRowsStrict<LivePageDbRow>(
     "live_pages",
-    "select=surface,last_seen_at,calls_7d&order=last_seen_at.asc&limit=500",
+    "select=surface,last_seen_at,calls_7d::text&order=last_seen_at.asc&limit=500",
   );
   if (!result.ok) return { ok: false, reason: result.reason };
   return {
     ok: true,
-    value: result.rows.map((row) => {
-      const calls = typeof row.calls_7d === "number" ? row.calls_7d : Number(row.calls_7d);
-      return {
-        surface: typeof row.surface === "string" ? row.surface : "",
-        last_seen_at: typeof row.last_seen_at === "string" ? row.last_seen_at : null,
-        calls_7d: Number.isFinite(calls) ? calls : null,
-      };
-    }),
+    value: result.rows.map((row) => ({
+      surface: typeof row.surface === "string" ? row.surface : "",
+      last_seen_at: typeof row.last_seen_at === "string" ? row.last_seen_at : null,
+      calls_7d: asCount(row.calls_7d),
+    })),
     computedAt: null,
   };
 }

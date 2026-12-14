@@ -2,6 +2,7 @@ import "server-only";
 
 import { windowBounds, type OverviewWindow } from "@/lib/admin-overview";
 import type { Bucket } from "@/lib/admin-format";
+import { asAmount } from "@/lib/numeric";
 import { selectRowsStrict } from "@/lib/supabase";
 
 /**
@@ -21,7 +22,8 @@ import { selectRowsStrict } from "@/lib/supabase";
 
 export interface SettlementRow {
   ts: string;
-  amount_usdc: string | number | null;
+  /** Selected `amount_usdc::text`: PostgREST may otherwise decode a `numeric` as a lossy JSON number. */
+  amount_usdc: string | null;
   payer: string | null;
   network: string | null;
   tx_hash: string | null;
@@ -30,7 +32,8 @@ export interface SettlementRow {
 
 export interface Settlement {
   ts: string;
-  amountUsdc: number;
+  /** Decoded once at the query boundary; `null` is unreadable, never a zero. */
+  amountUsdc: number | null;
   payer: string | null;
   network: string | null;
   txHash: string | null;
@@ -55,7 +58,10 @@ export interface MoneyData {
   readAt: string;
   read: MoneyRead;
   count: number | null;
+  /** `null` when settled rows exist but none carries a readable amount. */
   volumeUsdc: number | null;
+  /** Settled rows whose `amount_usdc` did not decode; named so the volume is not mistaken for a total. */
+  unreadableAmounts: number;
   uniquePayers: number | null;
   byNetwork: Bucket[];
   /** `events.source` — who caused the call, never a judgement of it — so an aggregate states what it includes. */
@@ -68,7 +74,7 @@ const MAX_ROWS = 20_000;
 
 export function moneySettledQuery(from: string, to: string, offset: number): string {
   return (
-    "select=ts,amount_usdc,payer,network,tx_hash,source" +
+    "select=ts,amount_usdc::text,payer,network,tx_hash,source" +
     "&decision=eq.settled" +
     `&ts=gte.${encodeURIComponent(from)}` +
     `&ts=lt.${encodeURIComponent(to)}` +
@@ -77,23 +83,28 @@ export function moneySettledQuery(from: string, to: string, offset: number): str
   );
 }
 
-function amountOf(row: SettlementRow): number {
-  const value = typeof row.amount_usdc === "string" ? Number(row.amount_usdc) : row.amount_usdc;
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+function amountOf(row: SettlementRow): number | null {
+  return asAmount(row.amount_usdc);
 }
 
 export function summariseMoney(read: MoneyRead, window: OverviewWindow, now: number): MoneyData {
   const base = { window, readAt: new Date(now).toISOString(), read };
   if (read.state !== "ok") {
-    return { ...base, count: null, volumeUsdc: null, uniquePayers: null, byNetwork: [], bySource: [], lastFive: [] };
+    return { ...base, count: null, volumeUsdc: null, unreadableAmounts: 0, uniquePayers: null, byNetwork: [], bySource: [], lastFive: [] };
   }
 
   const payers = new Set<string>();
   const networks = new Map<string, number>();
   const sources = new Map<string, number>();
   let volume = 0;
+  let readableAmounts = 0;
+  let unreadableAmounts = 0;
   for (const row of read.settlements) {
-    volume += row.amountUsdc;
+    if (row.amountUsdc === null) unreadableAmounts += 1;
+    else {
+      volume += row.amountUsdc;
+      readableAmounts += 1;
+    }
     const payer = row.payer?.trim().toLowerCase();
     if (payer) payers.add(payer);
     const network = row.network?.trim() || "network not stated";
@@ -105,7 +116,9 @@ export function summariseMoney(read: MoneyRead, window: OverviewWindow, now: num
   return {
     ...base,
     count: read.settlements.length,
-    volumeUsdc: Math.round(volume * 1_000_000) / 1_000_000,
+    /* No rows is a measured zero; rows whose every amount is unreadable is not. */
+    volumeUsdc: read.settlements.length === 0 ? 0 : readableAmounts === 0 ? null : Math.round(volume * 1_000_000) / 1_000_000,
+    unreadableAmounts,
     uniquePayers: payers.size,
     byNetwork: [...networks.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)),
     bySource: [...sources.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)),

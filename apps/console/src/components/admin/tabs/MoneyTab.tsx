@@ -2,6 +2,7 @@ import { AbsenceBanner, AdminTable, Cell, EmptyTab, EnumChip, Figure, FigureGrid
 import type { OverviewWindow } from "@/lib/admin-overview";
 import { formatInteger, formatNzt, formatUsdc } from "@/lib/admin-format";
 import { readMoney, summariseMoney, type MoneyData } from "@/lib/admin-money";
+import { UNREADABLE } from "@/lib/numeric";
 import { adminFixtureMode, fixtureMoney } from "@/lib/admin-fixtures";
 
 /**
@@ -76,11 +77,21 @@ export function MoneyView({ data }: { data: MoneyData }) {
         meaning="How many calls settled, and the USDC value they moved."
         source={source}
         meta={{ asOf: data.read.asOf, window, n, nLabel: "settled rows" }}
-        note={data.read.truncated ? `the read hit its cap, so count and volume are floors over ${formatInteger(n ?? 0)} rows` : undefined}
+        note={[
+          data.read.truncated ? `the read hit its cap, so count and volume are floors over ${formatInteger(n ?? 0)} rows` : null,
+          data.unreadableAmounts > 0
+            ? `${formatInteger(data.unreadableAmounts)} settled row(s) carry an unreadable amount and are not in the volume`
+            : null,
+        ]
+          .filter(Boolean)
+          .join("; ") || undefined}
       >
         <FigureGrid>
           <Figure value={formatInteger(data.count ?? 0)} label="settled calls" />
-          <Figure value={`${formatUsdc(data.volumeUsdc ?? 0)} USDC`} label="value settled" />
+          <Figure
+            value={data.volumeUsdc === null ? UNREADABLE : `${formatUsdc(data.volumeUsdc)} USDC`}
+            label="value settled"
+          />
         </FigureGrid>
       </Panel>
 
@@ -162,7 +173,7 @@ export function MoneyView({ data }: { data: MoneyData }) {
             return (
               <tr key={`${row.ts}-${row.txHash ?? row.payer ?? "row"}`}>
                 <TextCell label="When" value={formatNzt(row.ts)} />
-                <TextCell label="USDC" value={formatUsdc(row.amountUsdc)} mono />
+                <TextCell label="USDC" value={row.amountUsdc === null ? UNREADABLE : formatUsdc(row.amountUsdc)} mono />
                 <TextCell label="Payer" value={payer} title={row.payer ?? "the row carries no payer"} mono />
                 <TextCell label="Network" value={networkLabel(row.network)} title={row.network ?? "the row states no network"} />
                 <Cell label="Tx" title={row.txHash ?? undefined}>

@@ -3,6 +3,7 @@ import "server-only";
 import { windowBounds, type OverviewWindow } from "@/lib/admin-overview";
 import { dayBuckets, loopFailureSentence, readLoopTelemetry, type LoopTelemetryRead } from "@/lib/admin-loop";
 import type { Bucket } from "@/lib/admin-format";
+import { asCount } from "@/lib/numeric";
 import { countRows, selectRowsStrict } from "@/lib/supabase";
 
 /**
@@ -30,6 +31,15 @@ import { countRows, selectRowsStrict } from "@/lib/supabase";
 export interface QueueRow {
   id: number;
   title: string;
+  gate: string | null;
+  claimed_by: string | null;
+  lease_expires_at: string | null;
+}
+
+/** `backlog_rows` as PostgREST returns it when `id` is selected `::text`. */
+interface BacklogDbRow {
+  id: string | null;
+  title: string | null;
   gate: string | null;
   claimed_by: string | null;
   lease_expires_at: string | null;
@@ -170,14 +180,17 @@ export function summariseBacklog(
 async function readOpenBacklogRows(): Promise<{ ok: true; rows: QueueRow[] } | { ok: false; reason: "not_configured" | "no_service_key" | "forbidden" | "unreachable" }> {
   const rows: QueueRow[] = [];
   for (let offset = 0; ; offset += BACKLOG_PAGE) {
-    const result = await selectRowsStrict<QueueRow>(
+    const result = await selectRowsStrict<BacklogDbRow>(
       "backlog_rows",
-      `select=id,title,gate,claimed_by,lease_expires_at&status=eq.open&order=id.asc&limit=${BACKLOG_PAGE}&offset=${offset}`,
+      `select=id::text,title,gate,claimed_by,lease_expires_at&status=eq.open&order=id.asc&limit=${BACKLOG_PAGE}&offset=${offset}`,
     );
     if (!result.ok) return { ok: false, reason: result.reason };
     for (const row of result.rows) {
+      const id = asCount(row.id);
+      /* A row without a readable id cannot be ranked or shown honestly; skip it rather than inventing 0. */
+      if (id === null) continue;
       rows.push({
-        id: Number(row.id),
+        id,
         title: typeof row.title === "string" ? row.title : "",
         gate: typeof row.gate === "string" ? row.gate : null,
         claimed_by: typeof row.claimed_by === "string" ? row.claimed_by : null,
