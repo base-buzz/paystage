@@ -290,6 +290,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #730: every published payer count says wallet, never buyers or agents. Exact-phrase allowlist with a reason;
        a count of addresses is not a count of people. Static, no network. */
     "check-wallet-noun.mjs",
+    /* #1117/R325: the four market counts are printed with their units and windows; a count-shaped "sellers"
+       without one of the four units, or a percentile without its population, is red. Static, no network. */
+    "check-market-count-units.mjs",
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
@@ -427,6 +430,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
+  /* #1117: "1,310 sellers" fails while "1,310 identical-figure groups" passes; a percentile without a population fails. */
+  runFast("test scripts/check-market-count-units", "node", ["--test", "scripts/check-market-count-units.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the

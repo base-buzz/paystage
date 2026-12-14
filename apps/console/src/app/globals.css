@@ -860,3 +860,116 @@ html[data-admin] select:focus-visible {
   border-bottom: 1px dashed var(--border);
   white-space: nowrap;
 }
+
+/* ---------- the four market counts side by side (#1117) ---------- */
+
+.market-counts {
+  margin: 2rem 0 0;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--border, #232733);
+  border-radius: 10px;
+  background: var(--panel, #111318);
+  color: #f0f2f6;
+}
+
+.market-counts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.market-counts-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: #f0f2f6;
+}
+
+.market-counts-date {
+  font-size: 0.72rem;
+  color: #d2d7e1;
+}
+
+.market-counts-line {
+  margin: 0.55rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #f0f2f6;
+  overflow-wrap: break-word;
+}
+
+.market-counts-summary {
+  margin: 0.35rem 0 0;
+  max-width: 88ch;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #d2d7e1;
+}
+
+.market-counts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+  margin: 0.8rem 0 0;
+  align-items: stretch;
+}
+
+@media (min-width: 720px) {
+  .market-counts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Only the wide board method column uses four across; /price-index is a narrow 64rem column. */
+@media (min-width: 1200px) {
+  .market-counts-wide .market-counts-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.market-counts-item {
+  min-width: 0;
+  padding: 0.8rem 0.9rem 1rem;
+  border: 1px solid var(--border, #232733);
+  border-radius: 8px;
+  background: var(--panel-2, #161922);
+}
+
+.market-counts-item dt {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f0f2f6;
+}
+
+.market-counts-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.market-counts-unit {
+  font-weight: 600;
+}
+
+.market-counts-item dd {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
+.market-counts-window {
+  color: #d2d7e1;
+}
+
+.market-counts-meta {
+  color: #e6e9f0;
+}
+
+.market-counts-note {
+  color: #d2d7e1;
+}

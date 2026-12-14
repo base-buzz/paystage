@@ -115,6 +115,10 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #1117: the four market counts carry their units and windows; a "sellers" count without a unit and a
+      # percentile without a population are red. Static, with fixtures.
+      - run: node scripts/check-market-count-units.mjs
+      - run: node --test scripts/check-market-count-units.test.mjs
       # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
       # numbers are worse than none, so a content change without regeneration fails here.
       - run: node scripts/check-provenance-table.mjs

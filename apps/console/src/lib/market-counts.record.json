@@ -1,0 +1,62 @@
+{
+  "schema": "paystage-market-counts/v1",
+  "recordedOn": "2026-12-13",
+  "note": "The four market counts side by side, each with its unit, window and source. A host listing is not a seller, a proxy group is not a payee, and the four numbers are different populations — never add or reconcile them. The host-listing count is checked live against provider-resources.generated.json; the proxy-group count and the two payee counts are the R323/R325/R167 research figures, re-derived from the ops volume when it is mounted by scripts/check-market-count-units.mjs.",
+  "counts": [
+    {
+      "id": "host-listings",
+      "value": 4723,
+      "display": "4,723",
+      "unit": "host listings",
+      "window": "7-day observatory window · priced provider list capture 2026-12-01, detail read 2026-12-04",
+      "captureDate": "2026-12-04",
+      "source": "x402 Observatory per-provider detail · apps/console/src/lib/provider-resources.generated.json population.withPricedPath",
+      "derivation": "priced host listings that carried a priced endpoint path",
+      "proxy": false,
+      "note": "4,529 of these 4,723 priced host listings matched the 2026-12-13 7-day snapshot; the 194 unmatched are counted as singletons in the proxy row."
+    },
+    {
+      "id": "identical-figure-groups",
+      "value": 1310,
+      "display": "~1,310",
+      "approximate": true,
+      "unit": "identical-figure groups",
+      "window": "7-day observatory figures (transfers7d, income7dUsd, payers7d) · snapshot 2026-12-13",
+      "captureDate": "2026-12-13",
+      "source": "R323/R325/R326 join of provider-resources.generated.json to the 2026-12-13 observatory snapshot",
+      "derivation": "matched 4,529 − hosts in multi-host groups 3,742 + multi-host groups 329 + unmatched 194 = 1,310",
+      "proxy": true,
+      "arithmetic": {
+        "matched": 4529,
+        "sharedHosts": 3742,
+        "multiHostGroups": 329,
+        "unmatched": 194
+      },
+      "note": "hosts sharing identical (transfers7d, income7dUsd, payers7d) figures, not an address count; 28% of multi-host groups are over-grouped (R326); a proxy and a lower bound on sharing, never a seller count."
+    },
+    {
+      "id": "payee-addresses",
+      "value": 2361,
+      "display": "2,361",
+      "unit": "payee addresses",
+      "window": "host sweep 2026-12-06 · 5,113 hosts",
+      "captureDate": "2026-12-06",
+      "source": "R167/R152 host-sweep-2026-12-06 distinct payTo records",
+      "derivation": "distinct payTo records in the 5,113-host 2026-12-06 host sweep",
+      "proxy": false,
+      "note": "not the 4,723 host listings and not the ~1,310 proxy groups; a host with no readable payTo is in the no-address line, not this count."
+    },
+    {
+      "id": "shipping-payees",
+      "value": 308,
+      "display": "308",
+      "unit": "shipping payees",
+      "window": "host sweep 2026-12-06 joined to the 7-day volume capture",
+      "captureDate": "2026-12-06",
+      "source": "R167 join of host-sweep-2026-12-06 to observatory 7-day volume",
+      "derivation": "payees with at least two paying mainnet hosts",
+      "proxy": false,
+      "note": "they take 83.3% of paid volume (R167); a shipping payee is a payee, not a host listing."
+    }
+  ]
+}
