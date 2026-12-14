@@ -754,6 +754,19 @@
   border-radius: 4px;
 }
 
+/* #1123: the capture's two checkedAt window groups, printed beside the seller changes. */
+.deck-window-note {
+  margin: 10px var(--deck-row-edge) 12px;
+  padding: 10px 12px;
+  background: var(--deck-panel-raised);
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  color: var(--deck-text-2);
+  font-size: 12px;
+  line-height: 20px;
+  overflow-wrap: break-word;
+}
+
 /* ---- the 56px row primitive ------------------------------------------------------------------------ */
 
 .deck-row-list {
@@ -844,13 +857,11 @@
 }
 
 .deck-row-secondary {
-  overflow: hidden;
   color: var(--deck-text-2);
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .deck-row-figures {
@@ -1099,9 +1110,9 @@
 
 .deck-tape-end-note {
   margin-top: 10px;
-  color: var(--deck-text-4);
-  font-size: 10px;
-  line-height: 14px;
+  color: var(--deck-text);
+  font-size: 11px;
+  line-height: 16px;
   letter-spacing: 0.04em;
 }
 
@@ -1404,6 +1415,79 @@
 .deck-mobile-back:hover,
 .deck-mobile-back:focus-visible {
   color: var(--deck-text);
+}
+
+/* Narrow screens: the four-column desktop deck cannot fit 390px, so stack the columns and let the page scroll.
+   Without this the fixed 360px minimum clipped the top bar, the search field and the footer. */
+@media (max-width: 760px) {
+  .deck-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .deck-promo {
+    height: auto;
+    min-height: var(--deck-promo-height);
+    padding: 6px 12px;
+    white-space: normal;
+  }
+
+  .deck-topbar {
+    height: auto;
+    min-height: var(--deck-topbar-height);
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+    white-space: normal;
+  }
+
+  .deck-topbar .deck-nav {
+    display: none;
+  }
+
+  .deck-search {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .deck-container {
+    flex-direction: column;
+    overflow: visible;
+    padding: 8px 12px;
+    gap: 12px;
+  }
+
+  .deck-column {
+    min-width: 0;
+    flex: none;
+  }
+
+  .deck-column-body {
+    overflow: visible;
+  }
+
+  .deck-footer {
+    height: auto;
+    min-height: var(--deck-footer-height);
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 8px 12px;
+    white-space: normal;
+  }
+
+  .deck-footer-left,
+  .deck-footer-right {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .deck-footer-right {
+    margin-left: 0;
+  }
 }
 
 /* ---- §6 motion, defined now and applied by Lane C ---------------------------------------------------- */

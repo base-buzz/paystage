@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { CoinsPanel } from "@/components/arena/ArenaPanels";
+import { SellersColumn } from "@/components/deck/SellersColumn";
 import {
   ARENA_CAPTURE_WINDOW_NOTE,
   ARENA_WINDOW_COMPARISON,
@@ -90,6 +91,13 @@ describe("no growth figure is derived across differing checkedAt windows", () =>
     expect(html).toContain("window-moved");
     expect(html).toContain(formatGroupMedian(unchanged));
     expect(html).toContain(formatGroupMedian(moved));
+
+    // The deck page itself prints the same two groups beside its Sellers column (#1123).
+    const deckHtml = renderToStaticMarkup(createElement(SellersColumn));
+    expect(deckHtml).toContain("window-ended-unchanged");
+    expect(deckHtml).toContain("window-moved");
+    expect(deckHtml).toContain(formatGroupMedian(unchanged));
+    expect(deckHtml).toContain(formatGroupMedian(moved));
   });
 
   it("keeps the counts for a moved window but withholds the change", () => {
@@ -106,7 +114,7 @@ describe("no growth figure is derived across differing checkedAt windows", () =>
     expect(captureWindowNote(captureFor(sharedHost ?? null))).toBeNull();
   });
 
-  it("fails a growth figure derived across differing windows (fixture: window-ended-unchanged vs window-moved)", () => {
+  it("fails a growth figure derived across differing windows (fixture: window-ended-unchanged vs window-moved)", async () => {
     const dir = mkdtempSync(join(tmpdir(), "arena-capture-window-"));
     try {
       const baseline = join(dir, "baseline.json");
@@ -187,6 +195,21 @@ describe("no growth figure is derived across differing checkedAt windows", () =>
       expect(formatDelta(119)).toBe("+119.0%");
       const movedList = Object.values(rows).filter((entry) => !entry.sharedWindow);
       expect(movedList.every((entry) => entry.deltaPct === null)).toBe(true);
+
+      // The guard itself throws if a caller tries to derive a growth figure across differing windows.
+      const guard = (await import(new URL("../../../scripts/lib/arena-capture.mjs", import.meta.url).href)) as {
+        growthPct: (a: { checkedAt: string; transfers7d: number }, b: { checkedAt: string; transfers7d: number }) => unknown;
+        assertSharedWindow: (state: { shared: boolean; status: string }) => unknown;
+      };
+      expect(() =>
+        guard.growthPct(
+          { transfers7d: 100, checkedAt: "2026-11-20T00:00:00Z" },
+          { transfers7d: 219, checkedAt: "2026-12-07T00:00:00Z" },
+        ),
+      ).toThrow(/differing checkedAt windows/);
+      expect(() => guard.assertSharedWindow({ shared: false, status: "window-moved" })).toThrow(
+        /differing checkedAt windows/,
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

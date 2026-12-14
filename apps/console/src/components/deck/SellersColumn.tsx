@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { ARENA_CAPTURE_WINDOW_NOTE } from "@/lib/arena";
+
 import { DeckColumn, type DeckControlId, type DeckTab } from "./DeckColumn";
 import { DeckRow } from "./DeckRow";
 import { SAMPLE_AS_OF_SHORT, SELLER_SAMPLES } from "./mocks";
@@ -55,6 +57,9 @@ export function SellersColumn() {
         </>
       }
     >
+      <p className="deck-window-note" data-window-groups>
+        {ARENA_CAPTURE_WINDOW_NOTE}
+      </p>
       <ol className="deck-row-list" aria-label="Seller rows (sample)">
         {rows.map((row) => (
           <DeckRow
