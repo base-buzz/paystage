@@ -270,31 +270,61 @@ body {
   grid-template-columns: 1fr;
   gap: 6px;
 }
-@media (min-width: 720px) {
-  .progress-grid { grid-template-columns: 1fr 1fr; }
-}
+/* One shared three-column grid, not two independent halves: the vision review could not read
+   the download column as a column because the right-hand half pushed its values to the card edge. */
 .progress-item {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px 14px;
   align-items: baseline;
   font-size: 13px;
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
 }
-.progress-name { color: var(--text); font-size: 12px; }
+.progress-name {
+  color: var(--text);
+  font-size: 12px;
+  overflow-wrap: normal;
+}
 .progress-dl {
-  margin-left: auto;
+  margin-left: 0;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
+@media (max-width: 640px) {
+  /* A package name is one token; breaking it at an arbitrary character ("@paystag / e/mcp")
+     is the defect the first three-column pass introduced. Give it the full row instead. */
+  .progress-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .progress-name {
+    grid-column: 1 / -1;
+  }
+}
+
 .progress-footer {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   gap: 12px;
-  justify-content: space-between;
+  align-items: baseline;
   margin-top: 12px;
   font-size: 13px;
+}
+
+.progress-footer > :last-child {
+  justify-self: end;
+}
+
+@media (max-width: 640px) {
+  .progress-footer {
+    grid-template-columns: 1fr;
+  }
+
+  .progress-footer > :last-child {
+    justify-self: start;
+  }
 }
 
 /**
@@ -866,6 +896,15 @@ html[data-admin] select:focus-visible {
 .console-page {
   padding-bottom: 72px;
 }
+/* The try-it page is the one surface whose promise is "no wallet, no key, no account", and on
+   /wallet the page itself carries the wallet action. A Connect wallet control in either header
+   contradicted that promise or duplicated the button below it, and read as a second primary
+   action in every vision review (2026-12-14). The wallet keeps its own footer link on /console. */
+body:has(.console-page) .site-wallet,
+body:has(.wallet-wrap) .site-wallet {
+  display: none;
+}
+
 
 .console-wrap {
   padding-top: 44px;
@@ -974,12 +1013,17 @@ html[data-admin] select:focus-visible {
 
 .console-try-facts {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 20px;
+  list-style: disc;
   display: grid;
   gap: 5px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
+}
+
+.console-try-facts li {
+  display: list-item;
 }
 
 .console-try-action {
@@ -1089,13 +1133,14 @@ html[data-admin] select:focus-visible {
   position: absolute;
   top: 8px;
   right: 8px;
-  padding: 6px 9px;
-  border: 1px solid var(--border);
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, var(--text));
   border-radius: 6px;
   background: var(--panel-2);
   color: var(--text);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1236,6 +1281,29 @@ html[data-admin] select:focus-visible {
 .wallet-stack .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
+}
+/* The two panels on /wallet answer different questions, so they get a hierarchy rather than two
+   identical grey buttons: the scan is the page's action, the preference sync is optional. The vision
+   review read the grey pair as disabled and as two competing CTAs (2026-12-14). */
+.wallet-stack .wallet-primary {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  background: var(--lp-mint, #047857);
+  color: var(--lp-on-mint, #ffffff);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.wallet-stack .wallet-primary:hover:not(:disabled),
+.wallet-stack .wallet-primary:focus-visible {
+  background: color-mix(in srgb, var(--lp-mint, #047857) 88%, #000);
+  border-color: transparent;
+}
+
+.wallet-stack .wallet-secondary {
+  background: transparent;
+  border-color: var(--border);
 }
 
 /* ── admin /ops ────────────────────────────────────────────────────────────────────────────────── */

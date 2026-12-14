@@ -30,12 +30,12 @@ export default function WalletPage() {
         <h1 className="lp-h1 wallet-title">Your wallet, your settings.</h1>
         <p className="lp-lede wallet-lede">
           Connect once with a signed message. The scan is read-only, the settings are optional, and nothing here signs a
-          transaction or moves funds. Checking a pass instead? <a href="/verify">Verify a pass</a>.
+          transaction or moves funds. Checking a pass instead? <a className="link" href="/verify">Verify a pass</a>.
         </p>
 
         <div className="wallet-stack">
           <SiweStub enabled={siweEnabled} />
-          <SyncPrefs />
+          <SyncPrefs primary={!siweEnabled} />
         </div>
       </div>
     </main>

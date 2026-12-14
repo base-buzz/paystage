@@ -51,7 +51,7 @@ function applyTheme(theme: Prefs["theme"]): void {
 
 type State = "idle" | "busy" | "connected" | "error";
 
-export function SyncPrefs() {
+export function SyncPrefs({ primary = false }: { primary?: boolean }) {
   const [state, setState] = useState<State>("idle");
   const [address, setAddress] = useState<string | null>(null);
   const [remote, setRemote] = useState<Prefs | null>(null);
@@ -129,7 +129,7 @@ export function SyncPrefs() {
       <div className="row wrap">
         <button
           type="button"
-          className="scenario-btn"
+          className={`scenario-btn ${primary ? "wallet-primary" : "wallet-secondary"}`}
           onClick={connect}
           disabled={state === "busy"}
           style={{ maxWidth: 320 }}
