@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import "../../landing.css";
-import { evaluateReceipt } from "@/lib/mint/receipt";
+import { buildHostedChallenge } from "@/lib/hosted-challenge";
+import { readHostedEndpoint } from "@/lib/hosted-registry";
+import { parseChallenge } from "@/lib/mint/challenge";
+import { evaluateReceipt, type MintRequestRow } from "@/lib/mint/receipt";
 import { readMintRequest } from "@/lib/mint/store";
 
 import { ReceiptView } from "./ReceiptView";
@@ -30,6 +33,26 @@ const UNAVAILABLE: Record<"not_configured" | "unreadable", string> = {
  * only if that call returns a readable 402; otherwise the page says there is no receipt and prints none. A stored
  * first-challenge header is displayed as the mint-time capture and never substitutes for the live check.
  */
+/**
+ * Rebuild the endpoint's challenge from its live registry row.
+ *
+ * This is the fallback the receipt needs in production: `mint402.xyz` and the endpoint it names are served by the
+ * same Worker, so a server-to-server `fetch` to the public hostname is answered by Cloudflare with 522/523 rather
+ * than by the route. Reading the row and calling `buildHostedChallenge` is the endpoint's own code path — the same
+ * header bytes the wire would carry — and the page still prints the curl a reader runs from outside.
+ */
+async function rebuildFromRegistry(row: MintRequestRow) {
+  const lookup = await readHostedEndpoint(row.endpoint_slug);
+  if (!lookup.ok || !lookup.endpoint) return null;
+  const built = await buildHostedChallenge(lookup.endpoint, row.endpoint_url);
+  return parseChallenge(
+    402,
+    new Headers({ "payment-required": built.header }),
+    JSON.stringify(built.paymentRequired),
+    new Date().toISOString(),
+  );
+}
+
 export default async function MintReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const read = await readMintRequest(id);
@@ -48,7 +71,7 @@ export default async function MintReceiptPage({ params }: { params: Promise<{ id
     );
   }
 
-  const outcome = await evaluateReceipt(read.row, { fetch });
+  const outcome = await evaluateReceipt(read.row, { fetch, rebuild: rebuildFromRegistry });
 
   return (
     <main className="lp">

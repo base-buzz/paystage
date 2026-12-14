@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import "../landing.css";
+import { FirstMint } from "./FirstMint";
 import { MintWizard } from "./MintWizard";
 
 export const metadata: Metadata = {
@@ -43,6 +44,8 @@ export default function MintHomePage() {
         </p>
 
         <MintWizard />
+
+        <FirstMint />
 
         <section className="mt-14 max-w-2xl border-t border-[color:var(--lp-line)] pt-6" aria-labelledby="what-this-does">
           <h2 className="text-sm font-semibold text-ink" id="what-this-does">

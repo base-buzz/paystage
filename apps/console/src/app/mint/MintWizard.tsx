@@ -50,7 +50,7 @@ interface Quote {
 }
 
 const FIELD =
-  "mt-2 w-full rounded-lg border border-[color:var(--lp-line)] bg-transparent px-4 py-3 text-base text-ink outline-none focus:border-[color:var(--lp-mint)]";
+  "mt-2 w-full rounded-lg border border-[color:var(--lp-line)] bg-transparent px-4 py-3 text-base text-ink placeholder:text-ink/60 outline-none focus:border-[color:var(--lp-mint)]";
 const CARD = "rounded-xl border border-[color:var(--lp-line)] bg-[color:var(--lp-surface)] p-5";
 
 function bytesLabel(bytes: number): string {
@@ -136,12 +136,17 @@ export function MintWizard() {
             inputMode="url"
             autoComplete="off"
             spellCheck={false}
-            placeholder="https://your-business.example/data"
+            placeholder="https://example.com/data"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             required
           />
-          <button className="lp-btn lp-btn-primary mt-2 h-12 shrink-0 px-6" type="submit" disabled={busy !== null}>
+          <button
+            className="lp-btn lp-btn-primary mt-2 h-12 shrink-0 px-6"
+            style={{ height: 50 }}
+            type="submit"
+            disabled={busy !== null}
+          >
             {busy === "inspect" ? "Inspecting…" : "Inspect this URL"}
           </button>
         </div>
@@ -169,7 +174,13 @@ export function MintWizard() {
               <dt className="text-ink/55">HTTP status</dt>
               <dd className="font-mono text-ink/85">{quote.inspection.status}</dd>
               <dt className="text-ink/55">Content type</dt>
-              <dd className="break-all font-mono text-ink/85">{quote.inspection.contentType ?? "not declared"}</dd>
+              <dd className="break-all font-mono text-ink/85">
+                {quote.inspection.contentType ? (
+                  <span className="whitespace-nowrap">{quote.inspection.contentType}</span>
+                ) : (
+                  "not declared"
+                )}
+              </dd>
               <dt className="text-ink/55">Title</dt>
               <dd className="text-ink/85">{quote.inspection.title ?? "no <title> element"}</dd>
               <dt className="text-ink/55">Body size</dt>
@@ -215,8 +226,9 @@ export function MintWizard() {
               challenge actually carries.
             </p>
             <p className="mt-3 text-xs leading-relaxed text-ink/50">
-              Licence: the source is yours. mint402 does not license its data and does not claim any rights in it; the
-              terms you publish are your own.
+              Licence: you are responsible for the rights to the source. mint402 does not license its data, does not
+              claim any rights in it, and does not check that you are allowed to resell it; the terms you publish are
+              your own.
             </p>
           </section>
 

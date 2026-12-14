@@ -6,13 +6,16 @@
  * 402). The endpoint row is what makes the receipt provable: the URL a receipt names answers a real challenge because
  * a separate table says so, not because the receipt page says so.
  *
- * The first challenge is captured here, immediately after registration, and stored with its timestamp. The receipt
- * page still makes its own live call — a stored challenge is evidence of what happened, not proof the endpoint
- * answers now.
+ * The first challenge is built here, immediately after registration, from the row that was just written, and stored
+ * with its timestamp. It is built, not fetched: a Worker cannot call its own public hostname (Cloudflare answers 522
+ * for a same-worker subrequest), and a mint that stored `null` because of that would make every receipt say "no
+ * challenge was captured". The receipt page rebuilds the same challenge at read time and gives the reader the curl
+ * that crosses the wire, so the stored capture is evidence of the mint, not a substitute for the live check.
  */
 import { randomUUID } from "node:crypto";
 import "server-only";
 
+import { buildHostedChallenge } from "@/lib/hosted-challenge";
 import { HOSTED_NETWORK, type HostedEndpoint } from "@/lib/hosted-endpoints";
 import { isSupabaseConfigured, insertRow, selectRowsStrict, upsertRow } from "@/lib/supabase";
 
@@ -26,7 +29,6 @@ export interface CreateMintInput {
   inspect: InspectResult;
   price: MintPrice;
   origin: string;
-  fetchImpl: typeof fetch;
 }
 
 export type CreateMintResult =
@@ -87,21 +89,23 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
   }
 
   /**
-   * The first challenge. A failure here is recorded as an absence (`null`), not as a fake 402: the receipt page will
-   * make its own call and say "no challenge" if the endpoint does not answer one.
+   * The first challenge, built from the row that was just registered. A failure here is recorded as an absence
+   * (`null`), not as a fake 402: the receipt page will rebuild the challenge and say "no challenge" if it cannot.
+   * The build path is the endpoint's own code (`buildHostedChallenge`), not a JSON literal, so the stored header is
+   * the same bytes the route would send for this row.
    */
   let firstStatus: number | null = null;
   let firstHeader: string | null = null;
   let firstAt: string | null = null;
   try {
-    const response = await input.fetchImpl(endpointUrl, {
-      method: "GET",
-      redirect: "manual",
-      cache: "no-store",
-      signal: AbortSignal.timeout(5_000),
-      headers: { accept: "application/json, */*" },
-    });
-    const challenge = parseChallenge(response.status, response.headers, "", new Date().toISOString());
+    const built = await buildHostedChallenge(endpoint, endpointUrl);
+    const capturedAt = new Date().toISOString();
+    const challenge = parseChallenge(
+      402,
+      new Headers({ "payment-required": built.header }),
+      JSON.stringify(built.paymentRequired),
+      capturedAt,
+    );
     if (challenge.challenged) {
       firstStatus = challenge.status;
       firstHeader = challenge.header;

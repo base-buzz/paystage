@@ -60,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const origin = new URL(request.url).origin;
-  const created = await createMint({ inspect: outcome, price, origin, fetchImpl: fetch });
+  const created = await createMint({ inspect: outcome, price, origin });
   if (!created.ok) {
     const status = created.reason === "write_failed" ? 503 : created.reason === "bad_config" ? 500 : 503;
     return NextResponse.json({ ok: false, reason: created.reason, detail: created.detail }, { status, headers: NO_STORE });

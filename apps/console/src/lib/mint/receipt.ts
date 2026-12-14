@@ -35,8 +35,14 @@ export type ReceiptFailureReason = "unreachable" | "no_challenge" | "unreadable_
 export type ReceiptOutcome =
   | {
       ok: true;
-      /** The challenge from the call made while this page rendered. */
+      /** The challenge this page is prepared to print (over the wire, or rebuilt from the live registry). */
       live: ChallengeFacts;
+      /**
+       * How the challenge was obtained. `http` is a real call to the public endpoint URL. `registry` is the
+       * same-worker fallback: the page read the endpoint's row and rebuilt the challenge with the endpoint's own
+       * code, because Cloudflare answers 522/523 for a Worker fetching its own public hostname.
+       */
+      via: "http" | "registry";
       /** The challenge captured when the endpoint was minted, when one was stored. */
       first: ChallengeFacts | null;
       checkedAt: string;
@@ -52,6 +58,24 @@ export type ReceiptOutcome =
 export interface ReceiptDeps {
   fetch: typeof fetch;
   timeoutMs?: number;
+  /**
+   * Rebuild the challenge from the endpoint's registry row when the HTTP call cannot cross the edge. The receipt
+   * page supplies this in production; tests omit it when they are exercising the wire path only.
+   */
+  rebuild?: (row: MintRequestRow) => Promise<ChallengeFacts | null>;
+}
+
+/** Cloudflare's own connection failures for a same-worker subrequest (522/523/530) and origin timeouts (524). */
+const SELF_FETCH_FAILURES = new Set([520, 521, 522, 523, 524, 530]);
+
+async function rebuiltChallenge(row: MintRequestRow, deps: ReceiptDeps): Promise<ChallengeFacts | null> {
+  if (!deps.rebuild) return null;
+  try {
+    const rebuilt = await deps.rebuild(row);
+    return rebuilt?.challenged ? rebuilt : null;
+  } catch {
+    return null;
+  }
 }
 
 const RECEIPT_TIMEOUT_MS = 5_000;
@@ -82,6 +106,8 @@ export async function evaluateReceipt(row: MintRequestRow, deps: ReceiptDeps): P
       headers: { accept: "application/json, */*" },
     });
   } catch {
+    const rebuilt = await rebuiltChallenge(row, deps);
+    if (rebuilt) return { ok: true, live: rebuilt, via: "registry", first: storedFirstChallenge(row), checkedAt };
     return {
       ok: false,
       reason: "unreachable",
@@ -100,6 +126,15 @@ export async function evaluateReceipt(row: MintRequestRow, deps: ReceiptDeps): P
   const live = parseChallenge(response.status, response.headers, body, checkedAt);
 
   if (response.status !== 402) {
+    /**
+     * A Cloudflare connection failure is not the endpoint's answer: the Worker cannot fetch its own public host,
+     * and 522 is the edge saying so. Rebuild from the registry only for those; a 200/404 from the endpoint is the
+     * endpoint's real answer and must still print no receipt.
+     */
+    if (SELF_FETCH_FAILURES.has(response.status)) {
+      const rebuilt = await rebuiltChallenge(row, deps);
+      if (rebuilt) return { ok: true, live: rebuilt, via: "registry", first: storedFirstChallenge(row), checkedAt };
+    }
     return {
       ok: false,
       reason: "no_challenge",
@@ -118,5 +153,5 @@ export async function evaluateReceipt(row: MintRequestRow, deps: ReceiptDeps): P
     };
   }
 
-  return { ok: true, live, first: storedFirstChallenge(row), checkedAt };
+  return { ok: true, live, via: "http", first: storedFirstChallenge(row), checkedAt };
 }

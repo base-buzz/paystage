@@ -59,12 +59,3 @@ custom_domain = true
 # intel402.xyz is NOT attached yet (#622). The attempt failed with: `Hostname 'intel402.xyz' already has externally managed DNS records (A, CNAME, etc).
 # Delete them first or try a different hostname.` Those records belong to the `intel402` **Pages project**, so attaching the Worker needs the Pages custom
 # domain released first — a DNS change, which the operator owns. Leaving the route here would fail every console deploy, so it comes back when the host is free.
-
-# mint402.xyz is the portfolio's funnel (#923): one URL described, priced and minted into a paying x402 endpoint with a paper
-# receipt as the proof. Zone `mint402.xyz` is active in the account (added 2026-12-13) and had no record at all, so the host
-# answered nothing — the same starting point the402pump.fun had on 2026-12-02. Declared here for the reason written above:
-# a `wrangler deploy` replaces the Worker's custom domains with this file, so a host attached through the API is pruned by the
-# next console deploy eight minutes later.
-[[routes]]
-pattern = "mint402.xyz"
-custom_domain = true

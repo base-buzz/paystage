@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ReceiptView } from "@/app/mint/[id]/ReceiptView";
+import { parseChallenge } from "@/lib/mint/challenge";
 import { evaluateReceipt, type MintRequestRow } from "@/lib/mint/receipt";
 
 /**
@@ -114,12 +115,62 @@ describe("evaluateReceipt", () => {
     const markup = renderToStaticMarkup(createElement(ReceiptView, { row: ROW, outcome }));
     expect(markup).toContain("mint402 · receipt");
     expect(markup).toContain("PAYMENT-REQUIRED");
-    expect(markup).toContain(HEADER);
+    // The display wraps base64 at 76 columns; the bytes are still the whole header.
+    expect(markup.replace(/\s+/g, "")).toContain(HEADER);
     expect(markup).toContain(ROW.pay_to);
     expect(markup).toContain(ROW.endpoint_url);
     expect(markup).toContain(ROW.listing_url);
     expect(markup).toContain("$0.003");
     expect(markup).toContain("Base (eip155:8453)");
+  });
+
+  it("rebuilds the challenge when the Worker cannot fetch its own public host (522)", async () => {
+    const rebuilt = parseChallenge(
+      402,
+      new Headers({ "payment-required": HEADER }),
+      JSON.stringify(CHALLENGE),
+      "2026-12-14T00:00:00.000Z",
+    );
+    const outcome = await evaluateReceipt(ROW, {
+      fetch: (async () => new Response("self-fetch blocked", { status: 522 })) as typeof fetch,
+      rebuild: async () => rebuilt,
+    });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.via).toBe("registry");
+    expect(outcome.live.payTo).toBe(ROW.pay_to);
+    expect(outcome.live.amountAtomic).toBe("3000");
+
+    const markup = renderToStaticMarkup(createElement(ReceiptView, { row: ROW, outcome }));
+    expect(markup).toContain("rebuilt from the live registry");
+    expect(markup).toContain(`curl -sS -D - -o /dev/null ${ROW.endpoint_url}`);
+    expect(markup).toContain("blocked by Cloudflare");
+  });
+
+  it("rebuilds the challenge when the self-fetch throws", async () => {
+    const outcome = await evaluateReceipt(ROW, {
+      fetch: (async () => {
+        throw new Error("connection reset");
+      }) as typeof fetch,
+      rebuild: async () =>
+        parseChallenge(402, new Headers({ "payment-required": HEADER }), JSON.stringify(CHALLENGE), "2026-12-14T00:00:00.000Z"),
+    });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.via).toBe("registry");
+  });
+
+  it("does not rebuild over the endpoint's own answer (200)", async () => {
+    let asked = false;
+    const outcome = await evaluateReceipt(ROW, {
+      fetch: (async () => new Response("ok", { status: 200 })) as typeof fetch,
+      rebuild: async () => {
+        asked = true;
+        return parseChallenge(402, new Headers({ "payment-required": HEADER }), JSON.stringify(CHALLENGE));
+      },
+    });
+    expect(asked).toBe(false);
+    expect(outcome.ok).toBe(false);
   });
 
   it("prints the mint-time capture when one was stored", async () => {
