@@ -27,7 +27,7 @@ import {
 function EvidenceLine({ entry }: { entry: DemandGapEntry }) {
   const isLink = /^https?:\/\//.test(entry.source);
   return (
-    <p className="board-route" data-demand-evidence-line={entry.id} style={{ margin: "6px 0 0", fontSize: 12.5, lineHeight: 1.7 }}>
+    <p className="board-demand-copy" data-demand-evidence-line={entry.id} style={{ margin: "6px 0 0", fontSize: 12.5, lineHeight: 1.7 }}>
       <span
         className="board-badge"
         data-evidence-class={entry.evidenceClass}
@@ -58,7 +58,7 @@ export function DemandGapCard({ entry }: { entry: DemandGapEntry }) {
       style={{ border: "1px solid var(--line, #d8d8d8)", borderRadius: 8, padding: "12px 14px" }}
     >
       <h3 style={{ margin: 0, fontSize: 16 }}>{entry.capability}</h3>
-      <p className="board-route" style={{ margin: "6px 0 0", fontSize: 12.5, lineHeight: 1.7 }}>
+      <p className="board-demand-copy" style={{ margin: "6px 0 0", fontSize: 12.5, lineHeight: 1.7 }}>
         <strong>Who asks:</strong> {entry.whoAsks}
       </p>
       <blockquote
@@ -68,7 +68,7 @@ export function DemandGapCard({ entry }: { entry: DemandGapEntry }) {
         “{entry.evidence}”
       </blockquote>
       <EvidenceLine entry={entry} />
-      <p className="board-route" data-demand-supply={entry.id} style={{ margin: "6px 0 0", fontSize: 12.5, lineHeight: 1.7 }}>
+      <p className="board-demand-copy" data-demand-supply={entry.id} style={{ margin: "6px 0 0", fontSize: 12.5, lineHeight: 1.7 }}>
         {supplySentence(entry)}
       </p>
     </article>

@@ -810,3 +810,17 @@ html {
 .board-replay-tx:hover {
   color: var(--lp-text, #eceef4);
 }
+
+/* #967 — the demand-gap cards are prose, not routes. `.board-route` is the mono, faint,
+   break-all treatment for endpoint paths; reusing it on paragraphs split ordinary words at
+   arbitrary characters (a vision pass read "published" as "publish/ed" and "resources" as
+   "resource/s"). Body copy breaks at word boundaries; only the source URL may break anywhere. */
+.board-demand-copy {
+  word-break: normal;
+  overflow-wrap: break-word;
+  color: var(--lp-text, #eceef4);
+}
+.board-demand-copy a,
+.board-demand-copy code {
+  overflow-wrap: anywhere;
+}

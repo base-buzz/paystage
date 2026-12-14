@@ -3533,6 +3533,9 @@ html[data-theme="light"] .lp-aurora span,
   color: var(--lp-faint);
 }
 .lp-barrier-dates {
+  white-space: normal;
+}
+.lp-barrier-date {
   white-space: nowrap;
 }
 .lp-barrier-unread li + li {
@@ -3587,4 +3590,65 @@ html[data-theme="light"] .lp-aurora span,
   display: block;
   margin-top: 0.25rem;
   color: #93370d;
+}
+
+/* #972 — the barrier table is the page's evidence, and inside a 780px prose column its
+   quoted-sentence column sat behind a horizontal scroll even at 1624px (measured: wrapper
+   730px, table 1236px). The page gets a wider container; prose stays at a readable measure,
+   the tables take the full width, and fixed columns wrap instead of widening the table.
+   Below 900px the table keeps its own horizontal scroll, which is the honest mobile shape. */
+.lp-access-barriers {
+  max-width: 1120px;
+}
+.lp-access-barriers > h1,
+.lp-access-barriers > p,
+.lp-access-barriers > .lp-lead,
+.lp-access-barriers section > h2,
+.lp-access-barriers section > p {
+  max-width: 780px;
+}
+.lp-access-barriers .lp-compare-scroll {
+  max-width: 100%;
+}
+.lp-barrier-table {
+  table-layout: fixed;
+  min-width: 0;
+}
+.lp-barrier-table th,
+.lp-barrier-table td {
+  overflow-wrap: anywhere;
+}
+/* `.lp-prose th` is nowrap for short label headers; this table's row headers are source names. */
+.lp-barrier-table th {
+  white-space: normal;
+}
+.lp-barrier-table .lp-barrier-badge {
+  white-space: nowrap;
+}
+.lp-barrier-table th:nth-child(1),
+.lp-barrier-table td:nth-child(1) { width: 10%; }
+.lp-barrier-table th:nth-child(2),
+.lp-barrier-table td:nth-child(2) { width: 13%; }
+.lp-barrier-table th:nth-child(3),
+.lp-barrier-table td:nth-child(3) { width: 11%; }
+.lp-barrier-table th:nth-child(4),
+.lp-barrier-table td:nth-child(4) { width: 12%; }
+.lp-barrier-table th:nth-child(5),
+.lp-barrier-table td:nth-child(5) { width: 18%; }
+.lp-barrier-table th:nth-child(6),
+.lp-barrier-table td:nth-child(6) { width: 26%; }
+.lp-barrier-table th:nth-child(7),
+.lp-barrier-table td:nth-child(7) { width: 10%; }
+@media (max-width: 900px) {
+  .lp-barrier-table {
+    table-layout: auto;
+    min-width: 980px;
+  }
+  .lp-barrier-table th,
+  .lp-barrier-table td {
+    overflow-wrap: normal;
+  }
+  .lp-barrier-table th {
+    white-space: nowrap;
+  }
 }

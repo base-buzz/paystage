@@ -60,7 +60,7 @@ const cited = ROWS.reduce((sum, row) => sum + row.evidence.length, 0);
 
 export default function AccessBarriersPage() {
   return (
-    <main className="lp-wrap lp-prose">
+    <main className="lp-wrap lp-prose lp-access-barriers">
       <p className="lp-eyebrow">ACCESS BARRIERS · BY VERTICAL · WHAT IT COSTS TO HOLD</p>
       <h1>What stands between a buyer and the data, and what the access costs</h1>
       <p className="lp-lead">
@@ -190,7 +190,14 @@ export default function AccessBarriersPage() {
                         ))}
                       </ul>
                     </td>
-                    <td className="lp-barrier-dates">{readDates(row).join(" · ")}</td>
+                    <td className="lp-barrier-dates">
+                      {readDates(row).map((date, dateIndex) => (
+                        <span key={date}>
+                          {dateIndex > 0 ? <span className="lp-barrier-date-sep"> · </span> : null}
+                          <span className="lp-barrier-date">{date}</span>
+                        </span>
+                      ))}
+                    </td>
                   </tr>
                 ))}
               </tbody>
