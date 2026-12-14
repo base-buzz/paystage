@@ -17,6 +17,7 @@ const readers = vi.hoisted(() => ({
   readResearch: vi.fn(),
   readMarket: vi.fn(),
   readMoney: vi.fn(),
+  readTraffic: vi.fn(),
   readSpend: vi.fn(),
   readOverview: vi.fn(),
   prospectStats: vi.fn(),
@@ -42,6 +43,10 @@ vi.mock("@/lib/admin-market", () => ({
   sellerSourceLine: () => "",
 }));
 vi.mock("@/lib/admin-money", () => ({ readMoney: readers.readMoney, summariseMoney: vi.fn() }));
+vi.mock("@/lib/admin-traffic", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/admin-traffic")>();
+  return { ...actual, readTraffic: readers.readTraffic };
+});
 vi.mock("@/lib/admin-spend", () => ({ readSpend: readers.readSpend, summariseSpend: vi.fn() }));
 vi.mock("@/lib/admin-overview", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/admin-overview")>();
@@ -50,6 +55,7 @@ vi.mock("@/lib/admin-overview", async (importOriginal) => {
 vi.mock("@/lib/prospects-query", () => ({ prospectStats: readers.prospectStats }));
 
 import DashboardPage from "@/app/(admin)/dashboard/page";
+import { resolveDashboardWindow } from "@/lib/admin-overview";
 
 async function render(tab: string): Promise<string> {
   return renderToStaticMarkup(await DashboardPage({ searchParams: Promise.resolve({ tab, window: "7d" }) }));
@@ -60,8 +66,8 @@ function resetReaders(): void {
 }
 
 describe("signed out, no tab queries", () => {
-  it("does not call any tab reader or the queue badge, for any of the seven tabs", async () => {
-    for (const tab of ["now", "queue", "machine", "research", "market", "money", "spend"]) {
+  it("does not call any tab reader or the queue badge, for any of the eight tabs", async () => {
+    for (const tab of ["now", "traffic", "queue", "machine", "research", "market", "money", "spend"]) {
       resetReaders();
       const markup = await render(tab);
       for (const [name, reader] of Object.entries(readers)) {
@@ -89,6 +95,16 @@ describe("signed out, no tab queries", () => {
     expect(markup).toContain("Loop closures");
     expect(markup).toContain("Guard refusals");
     expect(markup).not.toMatch(/>KPI</);
+  });
+});
+
+describe("Traffic and Money default to the founder's 7d window", () => {
+  it("uses 7d only when the URL does not carry a window, and validates a supplied one", () => {
+    expect(resolveDashboardWindow("traffic", undefined)).toBe("7d");
+    expect(resolveDashboardWindow("money", null)).toBe("7d");
+    expect(resolveDashboardWindow("now", undefined)).toBe("24h");
+    expect(resolveDashboardWindow("traffic", "30d")).toBe("30d");
+    expect(resolveDashboardWindow("money", "bogus")).toBe("24h");
   });
 });
 

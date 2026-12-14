@@ -14,6 +14,7 @@ import { TABS, type TabId } from "@/lib/tabs";
  * signed in, so the signed-out page and the signed-in page cannot describe different instruments.
  */
 const PANELS: Record<Exclude<TabId, "now">, readonly string[]> = {
+  traffic: ["External traffic", "Calls by source (all four labels)", "Calls by channel", "npm downloads above the CI floor"],
   queue: ["Open items by state", "Blocked by gate", "Closures per day", "Time to merge p50", "Five oldest claimable rows"],
   machine: ["Recent CI runs", "Deploy sha", "Canary version", "Loop scheduler"],
   research: ["Subjects by status", "Subjects opened per week", "Subjects closed per week", "Findings with rows vs rows filed", "Oldest open subject"],

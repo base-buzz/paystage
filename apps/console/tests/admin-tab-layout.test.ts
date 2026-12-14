@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { MoneyView } from "@/components/admin/tabs/MoneyTab";
+import { TrafficView } from "@/components/admin/tabs/TrafficTab";
 import { SpendView } from "@/components/admin/tabs/SpendTab";
 import { MachineView } from "@/components/admin/tabs/MachineTab";
 import { MarketView } from "@/components/admin/tabs/MarketTab";
@@ -20,7 +21,7 @@ import { buildResearch, type ResearchData } from "@/lib/admin-research";
 import type { MachineData } from "@/lib/admin-machine";
 import type { QueueData } from "@/lib/admin-queue";
 import type { OverviewPayload } from "@/lib/admin-overview";
-import { fixtureMachine, fixtureOverview, fixtureProspects, fixtureQueue, fixtureResearchSeeds, fixtureSpend } from "@/lib/admin-fixtures";
+import { fixtureMachine, fixtureOverview, fixtureProspects, fixtureQueue, fixtureResearchSeeds, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
 import type { ProspectStats } from "@/lib/prospects-query";
 
 /**
@@ -110,6 +111,7 @@ const FULL_VIEWS = [
   ["queue", () => render(createElement(QueueView, { data: fixtureQueue() }))],
   ["research", () => render(createElement(ResearchView, { data: buildResearch({ state: "ok", seeds: fixtureResearchSeeds() }, "7d", NOW) }))],
   ["market", () => render(createElement(MarketView, { data: buildMarket(NOW) }))],
+  ["traffic", () => render(createElement(TrafficView, { data: fixtureTraffic() }))],
   ["money", () => render(createElement(MoneyView, { data: fixtureMoneyForTest() }))],
   ["spend", () => render(createElement(SpendView, { data: fixtureSpend() }))],
 ] as const;
@@ -211,7 +213,7 @@ describe("one absence, one banner — per tab", () => {
     const empty = render(createElement(MoneyView, { data: moneyEmpty }));
     expect(count(empty, /data-empty-tab=/g)).toBe(1);
     expect(count(empty, /data-panel=/g)).toBe(0);
-    expect(count(empty, /No settlements in this window/g)).toBe(1);
+    expect(count(empty, /0 settlements in this window/g)).toBe(1);
   });
 });
 
@@ -283,7 +285,7 @@ describe("an enum cell is a chip, and an unknown value is named unknown", () => 
     expect(research).toMatch(/data-enum="status" data-enum-value="answered"/);
     const money = render(createElement(MoneyView, { data: fixtureMoneyForTest() }));
     expect(money).toMatch(/data-enum="source" data-enum-value="our-probe"/);
-    expect(money).toMatch(/data-enum="source" data-enum-value="unknown"/);
+    expect(money).toMatch(/data-enum="source" data-enum-value="unknown-agent"/);
   });
 
   it("a known enum's chip text is the enum value, never the raw prose", () => {
@@ -314,6 +316,7 @@ describe("panels are two-up at ≥1200px and one-up below", () => {
     expect(render(createElement(MachineView, { data: fixtureMachine() }))).toContain('class="admin-panel-grid"');
     expect(render(createElement(MarketView, { data: buildMarket(NOW) }))).toContain('class="admin-panel-grid"');
     expect(render(createElement(MoneyView, { data: fixtureMoneyForTest() }))).toContain('class="admin-panel-grid"');
+    expect(render(createElement(TrafficView, { data: fixtureTraffic() }))).toContain('class="admin-panel-grid"');
     expect(render(createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects() }))).toContain(
       'class="admin-panel-grid"',
     );

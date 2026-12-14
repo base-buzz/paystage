@@ -11,10 +11,11 @@ import { MachineView } from "@/components/admin/tabs/MachineTab";
 import { ResearchView } from "@/components/admin/tabs/ResearchTab";
 import { MarketView } from "@/components/admin/tabs/MarketTab";
 import { MoneyView } from "@/components/admin/tabs/MoneyTab";
+import { TrafficView } from "@/components/admin/tabs/TrafficTab";
 import { SpendView } from "@/components/admin/tabs/SpendTab";
 import { SignedOutTab, SIGNED_OUT_TABS } from "@/components/admin/tabs/SignedOutTab";
 import { NowTab, NowView } from "@/components/admin/NowTab";
-import { fixtureOverview, fixtureProspects, fixtureSpend } from "@/lib/admin-fixtures";
+import { fixtureOverview, fixtureProspects, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
 import { buildMarket } from "@/lib/admin-market";
 import { summariseMoney, type MoneyData } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
@@ -127,13 +128,14 @@ const VIEWS = [
   ["machine", () => createElement(MachineView, { data: machineData() })],
   ["research", () => createElement(ResearchView, { data: researchData([seed()]) })],
   ["market", () => createElement(MarketView, { data: buildMarket(NOW) })],
+  ["traffic", () => createElement(TrafficView, { data: fixtureTraffic() })],
   ["money", () => createElement(MoneyView, { data: moneyData() })],
   ["spend", () => createElement(SpendView, { data: fixtureSpend() })],
 ] as const;
 
 describe("signed out, a tab draws names and no figures", () => {
-  it("covers all five tabs and none of them carries a figure or an as-of", () => {
-    expect(SIGNED_OUT_TABS).toEqual(["queue", "machine", "research", "market", "money", "spend"]);
+  it("covers every data tab and none of them carries a figure or an as-of", () => {
+    expect(SIGNED_OUT_TABS).toEqual(["traffic", "queue", "machine", "research", "market", "money", "spend"]);
     for (const tab of SIGNED_OUT_TABS) {
       const markup = renderToStaticMarkup(createElement(SignedOutTab, { tab }));
       expect(markup, tab).toContain(`data-signed-out="${tab}"`);
@@ -196,12 +198,13 @@ describe("an empty or unread source renders words, not zeros", () => {
     expect(markup).not.toContain('data-value="0"');
   });
 
-  it("money: an empty window says so once, and an unread table is one banner", () => {
+  it("money: an empty window says 0 or never in words once, and an unread table is one banner", () => {
     const empty = renderToStaticMarkup(createElement(MoneyView, { data: moneyData([]) }));
-    expect(empty).toContain("No settlements in this window");
-    expect(empty.match(/No settlements in this window/g)).toHaveLength(1);
+    expect(empty).toContain("0 settlements in this window");
+    expect(empty.match(/0 settlements in this window/g)).toHaveLength(1);
     expect(empty).not.toContain("data-panel=");
     expect(empty).not.toContain('data-value="0"');
+    expect(empty).not.toContain("Never —");
 
     const failed = summariseMoney(
       { state: "no_service_key", n: null, asOf: null, settlements: [], truncated: false, payersMissing: null },
@@ -213,6 +216,22 @@ describe("an empty or unread source renders words, not zeros", () => {
     expect(unread.match(/data-absence-banner=/g)).toHaveLength(1);
     expect(unread).not.toContain("data-panel=");
     expect(unread).not.toContain('data-value="0"');
+  });
+
+  it("traffic: an unread events source is one banner and an unavailable npm read is a second", () => {
+    const traffic = fixtureTraffic();
+    const missing = {
+      ...traffic,
+      read: { state: "no_service_key" as const, n: null, asOf: null, truncated: false },
+      total: null,
+      externalCalls: null,
+      externalPayers: null,
+      channels: null,
+    };
+    const markup = renderToStaticMarkup(createElement(TrafficView, { data: missing }));
+    expect(markup).toContain("needs a service key");
+    expect(markup.match(/data-absence-banner=/g)).toHaveLength(1);
+    expect(markup).not.toContain('data-value="0"');
   });
 
   it("machine: a rate-limited CI read and an unconfigured scheduler are named, never counted as zero", () => {
@@ -234,10 +253,10 @@ describe("the placeholder is gone", () => {
   it("the shell does not reference TabPlaceholder and every tab is wired", () => {
     const page = readFileSync(new URL("../src/app/(admin)/dashboard/page.tsx", import.meta.url), "utf8");
     expect(page).not.toContain("TabPlaceholder");
-    for (const tab of ["NowTab", "QueueTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab", "SpendTab"]) {
+    for (const tab of ["NowTab", "TrafficTab", "QueueTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab", "SpendTab"]) {
       expect(page, `${tab} is not wired`).toContain(tab);
     }
-    expect(TABS).toHaveLength(7);
+    expect(TABS).toHaveLength(8);
   });
 });
 
