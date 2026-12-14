@@ -38,15 +38,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SWEEP = join(ROOT, "apps/console/src/lib/payee-sweep.generated.json");
 const VOLUME = join(ROOT, "apps/console/src/lib/market-payees.volume.json");
 const CONCENTRATION = join(ROOT, "apps/console/src/lib/market-payer-concentration.generated.json");
-const OUT_DIR = process.env.PAYSTAGE_OUTREACH_DIR ?? join(ROOT, "docs/outreach");
+const OUT_DIR = join(ROOT, "docs/outreach");
 
 const args = process.argv.slice(2);
 const argValue = (name, fallback = null) => {
   const index = args.indexOf(`--${name}`);
   return index >= 0 && index + 1 < args.length ? args[index + 1] : fallback;
 };
-const LOG = argValue("log", process.env.PAYSTAGE_SELLER_OUTREACH_LOG ?? join(OUT_DIR, "reply-log.jsonl"));
-const RATE = argValue("rate", process.env.PAYSTAGE_SELLER_OUTREACH_RATE ?? join(OUT_DIR, "reply-rate.json"));
+const LOG = argValue("log", join(OUT_DIR, "reply-log.jsonl"));
+const RATE = argValue("rate", join(OUT_DIR, "reply-rate.json"));
 const CAMPAIGN = argValue("campaign", DEFAULT_CAMPAIGN);
 const SENT = args.includes("--sent");
 const REPLY = args.includes("--reply");

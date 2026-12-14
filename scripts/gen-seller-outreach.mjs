@@ -39,10 +39,10 @@ const SWEEP = join(ROOT, "apps/console/src/lib/payee-sweep.generated.json");
 const VOLUME = join(ROOT, "apps/console/src/lib/market-payees.volume.json");
 const CONCENTRATION = join(ROOT, "apps/console/src/lib/market-payer-concentration.generated.json");
 const PAYEE_MARKET = join(ROOT, "apps/console/src/lib/market-payees.generated.json");
-const OUT_DIR = process.env.PAYSTAGE_OUTREACH_DIR ?? join(ROOT, "docs/outreach");
+const OUT_DIR = join(ROOT, "docs/outreach");
 const OUT_JSON = join(OUT_DIR, "seller-notes.generated.json");
 const OUT_MD = join(OUT_DIR, "top-50.md");
-const LOG = process.env.PAYSTAGE_SELLER_OUTREACH_LOG ?? join(OUT_DIR, "reply-log.jsonl");
+const LOG = join(OUT_DIR, "reply-log.jsonl");
 
 const args = process.argv.slice(2);
 const CHECK = args.includes("--check");
