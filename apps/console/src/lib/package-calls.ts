@@ -46,7 +46,9 @@ const EVENT_SELECT =
   "id,ts,client_package,client_version,source,caller_provenance,decision,reason_codes,payer";
 
 export function packagesFixturesEnabled(): boolean {
-  return process.env.ADMIN_FIXTURES === "1";
+  // Same production guard as `adminFixtureMode()` in admin-fixtures.ts: a deploy must never render
+  // invented calls, even if ADMIN_FIXTURES was set by mistake.
+  return process.env.NODE_ENV !== "production" && process.env.ADMIN_FIXTURES === "1";
 }
 
 /**

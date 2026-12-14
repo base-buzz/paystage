@@ -202,7 +202,7 @@ export default async function PackagesPage() {
         never has to swipe a table to reach the earliest-call column.
       */}
       <div className="admin-packages-desktop" style={{ overflowX: "auto" }}>
-        <table className="admin-table admin-packages-table" data-packages-table>
+        <table className="admin-table admin-packages-grid" data-packages-table>
           <caption className="visually-hidden">
             External calls per published package, the first one seen, calls by version, refusals by reason, and the
             floor-subtracted npm install count

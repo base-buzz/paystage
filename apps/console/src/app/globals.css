@@ -759,47 +759,47 @@ html[data-admin] .lp-wide {
  * broke after the scope slash. These percentages reserve 17% for the identifier and keep the counts
  * right-aligned under their own headers.
  */
-.admin-packages-table {
+.admin-packages-grid {
   table-layout: fixed;
 }
 
-.admin-packages-table th {
+.admin-packages-grid th {
   white-space: normal;
 }
 
-.admin-packages-table th:nth-child(1),
-.admin-packages-table td:nth-child(1) {
+.admin-packages-grid th:nth-child(1),
+.admin-packages-grid td:nth-child(1) {
   width: 18%;
 }
-.admin-packages-table th:nth-child(2),
-.admin-packages-table td:nth-child(2) {
+.admin-packages-grid th:nth-child(2),
+.admin-packages-grid td:nth-child(2) {
   width: 8.5%;
   text-align: right;
 }
-.admin-packages-table th:nth-child(3),
-.admin-packages-table td:nth-child(3) {
+.admin-packages-grid th:nth-child(3),
+.admin-packages-grid td:nth-child(3) {
   width: 15%;
   text-align: right;
 }
-.admin-packages-table th:nth-child(4),
-.admin-packages-table td:nth-child(4) {
+.admin-packages-grid th:nth-child(4),
+.admin-packages-grid td:nth-child(4) {
   width: 14%;
 }
-.admin-packages-table th:nth-child(5),
-.admin-packages-table td:nth-child(5) {
+.admin-packages-grid th:nth-child(5),
+.admin-packages-grid td:nth-child(5) {
   width: 15%;
 }
-.admin-packages-table th:nth-child(6),
-.admin-packages-table td:nth-child(6) {
+.admin-packages-grid th:nth-child(6),
+.admin-packages-grid td:nth-child(6) {
   width: 18%;
 }
-.admin-packages-table th:nth-child(7),
-.admin-packages-table td:nth-child(7) {
+.admin-packages-grid th:nth-child(7),
+.admin-packages-grid td:nth-child(7) {
   width: 11.5%;
   text-align: right;
 }
 
-.admin-packages-table code {
+.admin-packages-grid code {
   display: block;
   font-size: 12px;
   white-space: nowrap;
@@ -807,7 +807,7 @@ html[data-admin] .lp-wide {
   text-overflow: ellipsis;
 }
 
-.admin-packages-table td {
+.admin-packages-grid td {
   overflow-wrap: anywhere;
 }
 
@@ -838,14 +838,14 @@ html[data-admin] .lp-wide {
 }
 
 /* A two-line note under a value needs its own breathing room, or the row below looks tight against it. */
-.admin-packages-table .admin-cell-sub {
+.admin-packages-grid .admin-cell-sub {
   margin-top: 2px;
   line-height: 1.35;
   /* Darker than the generic muted label: at 11px the default grey sat at the edge of readability. */
   color: color-mix(in srgb, var(--text) 72%, transparent);
 }
 
-.admin-packages-table td:nth-child(7) .admin-cell-sub {
+.admin-packages-grid td:nth-child(7) .admin-cell-sub {
   text-align: right;
 }
 

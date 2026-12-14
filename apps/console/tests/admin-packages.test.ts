@@ -24,6 +24,7 @@ vi.mock("@/lib/package-calls", async (importOriginal) => {
 });
 
 import PackagesPage, { metadata } from "@/app/(admin)/admin/packages/page";
+import { packagesFixturesEnabled } from "@/lib/package-calls";
 
 async function renderPage(): Promise<string> {
   return renderToStaticMarkup(await PackagesPage());
@@ -128,5 +129,11 @@ describe("/admin/packages", () => {
 
   it("carries noindex metadata", () => {
     expect(metadata.robots).toMatchObject({ index: false, follow: false, nocache: true });
+  });
+
+  it("refuses fixture mode in production, even when ADMIN_FIXTURES=1", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ADMIN_FIXTURES", "1");
+    expect(packagesFixturesEnabled()).toBe(false);
   });
 });
