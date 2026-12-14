@@ -187,13 +187,22 @@ expires_at). A revoked pass refuses the next payment with `do_not_pay` and the r
 `mandate_serial` is the `vch_…` serial a pass was issued from. It is set only by the
 issuance pipeline (`scripts/issue-vouchguard-pass.mjs`), which signs a mandate with the
 issuer key, mints it through `POST /v1/mandate`, builds the `.pkpass` with the real Pass
-Type ID certificate, and then inserts this row. The row's limits, expiry and payees are
-copied from the signed mandate's scope, so the record and the card cannot disagree.
+Type ID certificate, and then inserts this row. The per-call ceiling, 24h window, expiry
+and payees are copied from the signed mandate's scope; the lifetime cap and allowed network
+come from the operator envelope (#1079), which the row stores and the app enforces. **The
+artefact is built from the same record mapping the download route uses**, not from the
+mandate alone, so the installed card and the dashboard show the same numbers. A card built
+straight from the mandate omitted the envelope's $50 lifetime cap and claimed "issued under
+a signed mandate" — a claim the stored row cannot support. `--check <serial>` now compares
+the local `.pkpass` to the row (limits, payees, network, serial/QR, voided state) and fails
+on any disagreement.
 
 A row with a `mandate_serial` prints that serial in the card's QR, its `altText` and its
 visible VERIFY line, and `https://paystage.xyz/m/<serial>` is the live answer. A row
 without one keeps the dashboard id and the detail page says plainly that it has no
 verification page. Revoking the mandate is a signed statement to
 `POST /v1/mandate/<serial>/revoke`; the pipeline then writes `revoked_at` on this row and
-can rebuild the card with `voided: true`. The installed card is a signed snapshot, so the
-VERIFY link and the hosted evaluator are the live answer; the card itself says so.
+rebuilds the card with `voided: true` (a second `--revoke` on an already-revoked serial is
+that rebuild, and it does not move the recorded revocation time). The installed card is a
+signed snapshot, so the VERIFY link and the hosted evaluator are the live answer; the card
+itself says so.
