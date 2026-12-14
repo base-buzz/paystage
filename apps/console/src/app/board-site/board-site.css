@@ -810,3 +810,151 @@ html {
 .board-replay-tx:hover {
   color: var(--lp-text, #eceef4);
 }
+
+/* ---------- the two payee leaderboards (#1133 / R334): revenue and volume, side by side ---------- */
+.board-leaderboards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+
+.board-leaderboards > .board-section {
+  margin: 0;
+  min-width: 0;
+}
+
+.board-leaderboard .board-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.board-leaderboard .board-table th {
+  white-space: normal;
+}
+
+.board-leaderboard .board-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.board-leaderboard-shares {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-leaderboard-share {
+  white-space: normal;
+}
+
+.board-leaderboard-other {
+  margin: 6px 0 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--lp-dim);
+}
+
+.board-leaderboard .board-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.board-leaderboard .board-leaderboard-col-rank {
+  width: 9%;
+}
+
+.board-leaderboard .board-leaderboard-col-payee {
+  width: 36%;
+}
+
+.board-leaderboard .board-leaderboard-col-hosts {
+  width: 16%;
+}
+
+.board-leaderboard .board-leaderboard-col-value {
+  width: 39%;
+}
+
+.board-leaderboard .board-table th,
+.board-leaderboard .board-table td {
+  padding-right: 8px;
+  overflow-wrap: normal;
+}
+
+.board-leaderboard .board-table thead th {
+  height: 34px;
+  vertical-align: bottom;
+  line-height: 1.3;
+}
+
+.board-leaderboard .board-table th {
+  font-size: 9px;
+  letter-spacing: 0.05em;
+}
+
+/* Numeric columns align with their headers: hosts and the value column are right-aligned. */
+.board-leaderboard .board-table th:nth-child(3),
+.board-leaderboard .board-table td:nth-child(3),
+.board-leaderboard .board-table th:nth-child(4),
+.board-leaderboard .board-table td:nth-child(4) {
+  text-align: right;
+}
+
+.board-leaderboard .board-note,
+.board-leaderboard .board-caption {
+  color: var(--lp-dim);
+}
+
+.board-leaderboard .board-rank {
+  width: auto;
+  white-space: nowrap;
+}
+
+.board-leaderboard .board-nowrap {
+  white-space: nowrap;
+}
+
+@media (max-width: 980px) {
+  .board-leaderboards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .board-leaderboard h2 {
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .board-leaderboard .board-table {
+    font-size: 11px;
+  }
+
+  .board-leaderboard .board-table th,
+  .board-leaderboard .board-table td {
+    padding: 8px 4px 8px 0;
+  }
+
+  .board-leaderboard .board-table thead th {
+    height: 38px;
+    font-size: 8.5px;
+    letter-spacing: 0.03em;
+  }
+
+  .board-leaderboard .board-seller,
+  .board-leaderboard .board-mono {
+    font-size: 10.5px;
+  }
+
+  .board-leaderboard .board-section-head {
+    gap: 4px 10px;
+  }
+}
