@@ -86,6 +86,7 @@ export function StocksColumn({ ledger, now, unavailable }: StocksColumnProps) {
                 href={BASESCAN_TX(line.tx)}
                 avatar={line.host ?? line.payee}
                 shape="square"
+                mock={false}
                 primary={`${line.amountUsd.toFixed(2)} USDC`}
                 secondary={`Base · ${line.provenance}${line.host ? ` · ${line.host}` : ""}`}
                 figures={[{ value: nzClock(line.at), figure: "settlement-time" }]}

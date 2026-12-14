@@ -9,8 +9,9 @@ import { DeckAvatar, avatarTint, type DeckAvatarShape } from "./DeckAvatar";
  * right-aligned figure stack in `tabular-nums`. 20px edge padding and a 12px gap. The whole row is one hit target via
  * an absolutely positioned cover link, as the reference does — a 56px row with a small link in it is a different row.
  *
- * Every row in this lane is sample data, so every row carries `data-mock="true"`. Lane B removes the marker row by row
- * as the real reads land; `MOCKS.md` is the manifest of what is still mocked.
+ * Sample rows carry `data-mock="true"`; the settlement rail reuses the primitive with `mock={false}` because its
+ * rows are a real read, not a mock. Lane B drops the marker row by row as the sample reads land; `MOCKS.md` is the
+ * manifest of what is still mocked.
  */
 export interface DeckFigure {
   value: string;
@@ -31,14 +32,27 @@ export interface DeckRowProps {
   label?: string;
   /** Panel-specific avatar shape: Sellers and Stocks are square, Standings are circles. */
   shape?: DeckAvatarShape;
+  /** True for sample rows (the default); false when the row renders a real read such as the settlement tape. */
+  mock?: boolean;
 }
 
 export { avatarTint };
 
-export function DeckRow({ href, avatar, primary, secondary, figures, badge, rank, label, shape = "circle" }: DeckRowProps) {
+export function DeckRow({
+  href,
+  avatar,
+  primary,
+  secondary,
+  figures,
+  badge,
+  rank,
+  label,
+  shape = "circle",
+  mock = true,
+}: DeckRowProps) {
   return (
-    <li className="deck-row" data-mock="true" data-row-host={avatar}>
-      <a className="deck-row-cover" href={href} aria-label={label ?? `${primary} (sample row)`}>
+    <li className="deck-row" data-mock={mock ? "true" : undefined} data-row-host={avatar}>
+      <a className="deck-row-cover" href={href} aria-label={label ?? `${primary}${mock ? " (sample row)" : ""}`}>
         <span className="deck-sr-only">{primary}</span>
       </a>
       {rank ? <span className={`deck-rank${rank === "1" || rank === "2" || rank === "3" ? " deck-rank-top" : ""}`}>{rank}</span> : null}
