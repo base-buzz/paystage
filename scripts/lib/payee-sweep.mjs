@@ -46,7 +46,42 @@ export const NO_ADDRESS_CAUSES = Object.freeze({
   STALE_PATH: "stale_path",
   UNREACHABLE: "unreachable",
   WRONG_STATE: "wrong_state",
+  /** #1144: a 3xx is not a "no payee" host until the current path is re-swept with redirects followed. */
+  REDIRECT_NOT_FOLLOWED: "redirect_not_followed",
 });
+
+/** A 3xx status is an instruction to re-fetch elsewhere, never a final answer about a payee. */
+export function isRedirectStatus(status) {
+  const n = Number(status);
+  return Number.isInteger(n) && n >= 300 && n < 400;
+}
+
+/**
+ * Whether a probe row recorded an address. Works on both the payee sweep shape (`payees`/`payTo`)
+ * and the host-sweep shape (`payTo`), so the same guard protects both artefacts.
+ */
+export function hasRecordedPayee(row) {
+  if (Array.isArray(row?.payees)) return row.payees.some((value) => normalisePayee(value) !== null);
+  if (typeof row?.payTo === "string") return normalisePayee(row.payTo) !== null;
+  if (typeof row?.payee === "string") return normalisePayee(row.payee) !== null;
+  return false;
+}
+
+/**
+ * #1144: the guard the row asks for. A probe result that is still 3xx with its payee recorded as
+ * null has not been followed to its current path, so it is neither passed nor published.
+ */
+export function assertNoUnresolvedRedirects(rows, label = "probe") {
+  const list = Array.isArray(rows) ? rows : [];
+  const bad = list.filter((row) => isRedirectStatus(row?.status) && !hasRecordedPayee(row));
+  if (bad.length > 0) {
+    const sample = bad.slice(0, 5).map((row) => `${row?.host ?? "<no host>"} HTTP ${row.status}`).join(", ");
+    throw new Error(
+      `${label}: ${bad.length} probe result(s) are 3xx with a null payee — follow the redirect and re-sweep the resolved URL before calling a host payee-less (${sample}${bad.length > 5 ? ", …" : ""})`,
+    );
+  }
+  return list;
+}
 
 /**
  * Normalise one advertised payee. Returns null for anything that is not an address we can count:
@@ -106,6 +141,7 @@ export function rowRawPayeeStrings(row) {
 
 /** Why a host with no payee landed there — the probe's own class, never a guess. */
 export function noAddressCauseOf(row) {
+  if (isRedirectStatus(row?.status)) return NO_ADDRESS_CAUSES.REDIRECT_NOT_FOLLOWED;
   if (Array.isArray(row?.payToAll) && row.payToAll.some((value) => normalisePayee(value) === null && typeof value === "string")) {
     return NO_ADDRESS_CAUSES.ZERO_ADDRESS;
   }
@@ -238,6 +274,19 @@ export function assertPayeeArtefact(record) {
   }
   if (!sampled && record.complete !== true) {
     throw new Error("payee-sweep: a full sweep must carry complete:true");
+  }
+
+  /**
+   * #1144: every sweep follows redirects and records the resolved URL. A stored 3xx with no payee is
+   * refused, and a row that does not say which URL answered is refused too.
+   */
+  assertNoUnresolvedRedirects(rows, "payee-sweep");
+  for (const [index, row] of rows.entries()) {
+    if (typeof row?.resolvedUrl !== "string" || row.resolvedUrl.trim() === "") {
+      throw new Error(
+        `payee-sweep: row ${index} (${row?.host ?? "no host"}) does not record the resolved URL — every sweep must follow redirects and record where it landed`,
+      );
+    }
   }
 
   const derived = derivePayeeSummary(rows);

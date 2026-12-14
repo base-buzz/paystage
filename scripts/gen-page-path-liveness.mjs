@@ -57,7 +57,7 @@ async function probeUrl(url, method) {
     method,
     headers: method === "POST" ? { "content-type": "application/json" } : undefined,
     body: method === "POST" ? "{}" : undefined,
-    redirect: "manual",
+    redirect: "follow",
     timeoutMs,
     attempts: 3,
     retryDelayMs: 500,
@@ -66,6 +66,8 @@ async function probeUrl(url, method) {
   });
   return {
     ...recordOf(result),
+    resolvedUrl: result.resolvedUrl ?? url,
+    redirected: result.redirected === true,
     error: result.error,
     /** Kept apart from `error` so a caller can tell a timeout from a 0-byte 200 without parsing prose. */
   };
@@ -81,12 +83,16 @@ if (PROBE) {
       root = await probeUrl(`${origin}/`, "GET");
     }
     row.probe = {
+      pathResolvedUrl: path.resolvedUrl ?? path.url ?? row.url,
+      pathRedirected: path.redirected === true,
       pathStatus: path.status,
       pathError: path.error,
       pathBytes: path.bytes,
       pathOutcome: path.outcome,
       pathAttempts: path.attempts,
       pathElapsedMs: path.elapsedMs,
+      rootResolvedUrl: root.resolvedUrl ?? null,
+      rootRedirected: root.redirected === true,
       rootStatus: root.status,
       rootError: root.error,
       rootBytes: root.bytes,

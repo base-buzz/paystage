@@ -222,7 +222,7 @@ test("a failed record throws only through assertFetched, and the error keeps the
 
 test("recordOf is the one persisted shape, and it always names the outcome", async () => {
   const record = await fetchRecorded(URL_UNDER_TEST, { fetchImpl: async () => json({ rows: [1] }) });
-  assert.deepEqual(Object.keys(recordOf(record)).sort(), ["attempt", "attempts", "bytes", "elapsedMs", "outcome", "status"]);
+  assert.deepEqual(Object.keys(recordOf(record)).sort(), ["attempt", "attempts", "bytes", "elapsedMs", "outcome", "redirected", "resolvedUrl", "status"]);
   assert.equal(recordOf(record).status, 200);
   assert.equal(recordOf(record).outcome, FETCH_OUTCOMES.OK);
   assert.equal(recordOf({}).outcome, FETCH_OUTCOMES.FETCH_FAILURE);
@@ -244,4 +244,34 @@ test("the migrated fetchers import the shared wrapper and keep no raw fetch", ()
     assert.doesNotMatch(text, /\bawait fetch\(/, `${file} must not call the global fetch directly`);
     assert.doesNotMatch(text, /\bfetch\s*\(\s*target\.url/, `${file} must not call the global fetch directly`);
   }
+});
+
+test("#1144 a followed redirect records the resolved URL and whether the response moved", async () => {
+  let seenRedirect = null;
+  const result = await fetchRecorded(URL_UNDER_TEST, {
+    fetchImpl: async (_url, options) => {
+      seenRedirect = options.redirect;
+      return {
+        status: 402,
+        headers: new Headers({ "payment-required": "header-carried" }),
+        url: "https://provider.example/v2/thing",
+        redirected: true,
+        text: async () => "",
+      };
+    },
+    okStatuses: [402],
+    parse: (text, response) => ({ header: response.headers.get("payment-required"), body: text }),
+  });
+  assert.equal(seenRedirect, "follow", "the recorder follows redirects by default");
+  assert.equal(result.resolvedUrl, "https://provider.example/v2/thing");
+  assert.equal(result.redirected, true);
+  const record = recordOf(result);
+  assert.equal(record.resolvedUrl, "https://provider.example/v2/thing");
+  assert.equal(record.redirected, true);
+});
+
+test("#1144 an unredirected answer records the request URL as its resolved URL", async () => {
+  const result = await fetchRecorded(URL_UNDER_TEST, { fetchImpl: async () => json({ ok: true }), parse: (text) => JSON.parse(text) });
+  assert.equal(result.resolvedUrl, URL_UNDER_TEST);
+  assert.equal(result.redirected, false);
 });

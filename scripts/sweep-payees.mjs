@@ -122,7 +122,8 @@ async function probe(target) {
       ...(isPost ? { "content-type": "application/json" } : {}),
     },
     body: isPost ? "{}" : undefined,
-    redirect: "manual",
+    /** #1144: follow redirects so a moved path is not classified as a seller with no payee. */
+    redirect: "follow",
     timeoutMs: TIMEOUT_MS,
     attempts: ATTEMPTS,
     retryDelayMs: 300,
@@ -141,13 +142,18 @@ async function probe(target) {
   if (result.outcome === "not_found") failure = "page-listed path answered HTTP 404 — stale path, not a payee failure";
   else if (result.outcome === "timeout") failure = `no answer within ${TIMEOUT_MS} ms after ${result.attempts} attempt(s)`;
   else if (result.status === null) failure = `no HTTP status (${result.error ?? result.outcome})`;
-  else if (result.status !== 402) failure = `answered HTTP ${result.status} with ${result.bytes} bytes, not a 402 challenge`;
+  else if (result.status >= 300 && result.status < 400) {
+    failure = `answered HTTP ${result.status} after following redirects (resolved ${result.resolvedUrl ?? target.url}) — unresolved redirect, not a payee failure`;
+  } else if (result.status !== 402) failure = `answered HTTP ${result.status} with ${result.bytes} bytes, not a 402 challenge`;
   else if (parsed.accepts.length === 0) failure = `answered 402 without a readable accepts[] block (${result.bytes} bytes)`;
   else if (result.outcome !== "ok") failure = `${result.outcome}: ${result.error} (HTTP ${result.status}, ${result.bytes} bytes)`;
 
   const row = {
     host: target.host,
     url: target.url,
+    /** #1144: the URL that actually answered after redirects, recorded beside the stored path. */
+    resolvedUrl: result.resolvedUrl ?? target.url,
+    redirected: result.redirected === true,
     path: target.path,
     method: target.method,
     priceUsd: target.priceUsd,

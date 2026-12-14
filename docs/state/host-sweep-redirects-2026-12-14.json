@@ -1,0 +1,576 @@
+{
+  "schema": "host-sweep-redirects/1",
+  "measuredAt": "2026-12-14T13:10:58.711Z",
+  "source": "re-sweep of the 991 null-payee hosts with redirects followed (ops lane #1143, docs/state/null-payee-reasons-2026-12-14.json)",
+  "sweep": "docs/state/host-sweep-2026-12-06.json",
+  "note": "Every 3xx-with-null-payee row of the 2026-12-06 sweep, resolved at its redirected URL. These rows are not part of the R339 128-null denominator; the file exists so the 3xx guard can see the path was followed.",
+  "rows": [
+    {
+      "host": "shop.netlobo.com",
+      "originalStatus": 301,
+      "resolvedUrl": "https://shop.obols.net/snapshot/x402-route-heat",
+      "redirected": true,
+      "status": 402,
+      "payee": "0x932f750F468988822a0c8490e1Bda503Bc7613aC",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "x402.aurelianflo.com",
+      "originalStatus": 308,
+      "resolvedUrl": "https://api.aurelianflo.com/api/do/encode/base64",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "is.gd",
+      "originalStatus": 301,
+      "resolvedUrl": "https://httpbin.org/status/402",
+      "redirected": true,
+      "status": 402,
+      "payee": null,
+      "noPayeeReason": "non-json"
+    },
+    {
+      "host": "minara.ai",
+      "originalStatus": 307,
+      "resolvedUrl": "https://minara.ai/home",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "kronossignals.com",
+      "originalStatus": 308,
+      "resolvedUrl": "https://kronossignals.com/api/v1/alerts",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "x402.spendthebits.com",
+      "originalStatus": 302,
+      "resolvedUrl": "https://superapp.spendthebits.com/agents",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "pennydatahq.com",
+      "originalStatus": 308,
+      "resolvedUrl": "https://pennydatahq.com/api/fx",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "tollgate-production-55166a8d.up.railway.app",
+      "originalStatus": 307,
+      "resolvedUrl": "https://tollgate-production-55166a8d.up.railway.app/articles/",
+      "redirected": false,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "classificado.app.br",
+      "originalStatus": 308,
+      "resolvedUrl": "https://classificado.app.br/api/contact",
+      "redirected": false,
+      "status": null,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "iposignal.xyz",
+      "originalStatus": 308,
+      "resolvedUrl": "https://iposignal.xyz/api/agent/financials/by-symbol",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "api.healthparse.io",
+      "originalStatus": 308,
+      "resolvedUrl": "https://api.healthparse.io/v1/prices/stats",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "racing-gust-ir4bfxs.tmp.now",
+      "originalStatus": 307,
+      "resolvedUrl": "https://vercel.com/deployment-expired",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "x402-research-iota.vercel.app",
+      "originalStatus": 308,
+      "resolvedUrl": "https://x402-research-iota.vercel.app/api/signal",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "botsrated.com",
+      "originalStatus": 301,
+      "resolvedUrl": "https://botsrated.com/v1/report/",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "api.artefaktum.dev",
+      "originalStatus": 307,
+      "resolvedUrl": "https://api.artefaktum.dev/v1/artifacts/",
+      "redirected": false,
+      "status": null,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "everett-funnel-live.everettbakersco.workers.dev",
+      "originalStatus": 308,
+      "resolvedUrl": "https://everett-funnel-live.everettbakersco.workers.dev/v1/chain/transfer",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "chain-analyzer.com",
+      "originalStatus": 308,
+      "resolvedUrl": "https://chain-analyzer.com/api/v1/x402/address",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "miningincidents.org",
+      "originalStatus": 301,
+      "resolvedUrl": "https://miningincidents.org/api/x402/fatality",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "workers.miodiollc.com",
+      "originalStatus": 308,
+      "resolvedUrl": "https://meridian.miodiollc.com/v1/sanctions/",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "inovtrust.com",
+      "originalStatus": 307,
+      "resolvedUrl": "https://inovtrust.com/api/x402/quantum/",
+      "redirected": false,
+      "status": 406,
+      "payee": null,
+      "noPayeeReason": "needs-params"
+    },
+    {
+      "host": "agentsignal.app",
+      "originalStatus": 308,
+      "resolvedUrl": "https://agentsignal.app/api/cascade-risk",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "satohub.ai",
+      "originalStatus": 308,
+      "resolvedUrl": "https://satohub.ai/api/x402/history",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "praiashoje.com.br",
+      "originalStatus": 308,
+      "resolvedUrl": "https://praiashoje.com.br/api/v1/praia",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "www.retcg.xyz",
+      "originalStatus": 308,
+      "resolvedUrl": "https://www.retcg.xyz/api/appraise",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "agent-evidence-api.thx93.workers.dev",
+      "originalStatus": 308,
+      "resolvedUrl": "https://agent-evidence.thx93.dev/v1/evidence",
+      "redirected": true,
+      "status": 402,
+      "payee": "0x9c0e2B44180439294Fa30Ae2B2a94f8655455FD0",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "codenut.ai",
+      "originalStatus": 307,
+      "resolvedUrl": "https://www.codenut.ai/api/x402/credit-drop/xs",
+      "redirected": true,
+      "status": 402,
+      "payee": "0x8d8Fa42584a727488eeb0E29405AD794a105bb9b",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "lemonade-stand.pt",
+      "originalStatus": 308,
+      "resolvedUrl": "https://lemonade-stand.pt/lemonade/classic",
+      "redirected": true,
+      "status": 402,
+      "payee": "0x74C75C7699aeB740765C8Ca31d830Bd4d5C296E6",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "jersey.digital-stand.pt",
+      "originalStatus": 308,
+      "resolvedUrl": "https://jersey.digital-stand.pt/jersey/portugal",
+      "redirected": true,
+      "status": 402,
+      "payee": "0x74C75C7699aeB740765C8Ca31d830Bd4d5C296E6",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "christmas.digital-stand.pt",
+      "originalStatus": 308,
+      "resolvedUrl": "https://christmas.digital-stand.pt/christmas/red-bauble",
+      "redirected": true,
+      "status": 402,
+      "payee": "0x74C75C7699aeB740765C8Ca31d830Bd4d5C296E6",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "synergetic.solutions",
+      "originalStatus": 308,
+      "resolvedUrl": "https://trust-center-data.synergetic.solutions/api/trust/",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "01a046b2-7104-74c2-8a02-04715d7235e1-1aw0hwejp-xai-org.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://01a046b2-7104-74c2-8a02-04715d7235e1-1aw0hwejp-xai-org.vercel.app/api/v1/chat",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "01a046b2-7104-74c2-8a02-04715d7235e1-hktfmuhfi-xai-org.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://01a046b2-7104-74c2-8a02-04715d7235e1-hktfmuhfi-xai-org.vercel.app/api/v1/chat",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "01a046b2-7104-74c2-8a02-04715d7235e1-jmkrdwwwr-xai-org.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://01a046b2-7104-74c2-8a02-04715d7235e1-jmkrdwwwr-xai-org.vercel.app/api/v1/chat",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "01a046b2-7104-74c2-8a02-04715d7235e1-mj99ttjfh-xai-org.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://01a046b2-7104-74c2-8a02-04715d7235e1-mj99ttjfh-xai-org.vercel.app/api/v1/chat",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "01a046b2-7104-74c2-8a02-04715d7235e1-odi2maj6s-xai-org.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://01a046b2-7104-74c2-8a02-04715d7235e1-odi2maj6s-xai-org.vercel.app/api/v1/chat",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "01a046b2-7104-74c2-8a02-04715d7235e1-r5wpl3p4c-xai-org.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://01a046b2-7104-74c2-8a02-04715d7235e1-r5wpl3p4c-xai-org.vercel.app/api/v1/chat",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "1rpc.ai",
+      "originalStatus": 301,
+      "resolvedUrl": "https://www.1rpc.ai/",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "448c.org",
+      "originalStatus": 308,
+      "resolvedUrl": "https://agent-exec.448c.org/check/address?via=apex",
+      "redirected": true,
+      "status": 402,
+      "payee": "0xc8Fceb0F3611BE99c41586eA2B83F6A0911d2Ff0",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "agent-cash-x402.emilyannbosze-agentcash-2043.workers.dev",
+      "originalStatus": 302,
+      "resolvedUrl": "https://soft-firefly-d3c8.cloudflareaccess.com/cdn-cgi/access/login/agent-cash-x402.emilyannbosze-agentcash-2043.workers.dev?kid=0c9a8d870bb5cae8269cbff3dbf61f74b0a1a9752c6b01d45608537f56cb3e9b&meta=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6ImRiYTllYWJmZTVjYmRjMDdmODM5MzFlMDNkMmM4ZWQxY2M2MWE1NTI4ZDNhODM1ZDZmNThjYWU1MWIxMjNmZjgifQ.eyJ0eXBlIjoibWV0YSIsImF1ZCI6IjBjOWE4ZDg3MGJiNWNhZTgyNjljYmZmM2RiZjYxZjc0YjBhMWE5NzUyYzZiMDFkNDU2MDg1MzdmNTZjYjNlOWIiLCJob3N0bmFtZSI6ImFnZW50LWNhc2gteDQwMi5lbWlseWFubmJvc3plLWFnZW50Y2FzaC0yMDQzLndvcmtlcnMuZGV2IiwicmVkaXJlY3RfdXJsIjoiL2FwaS9leHRyYWN0Iiwic2VydmljZV90b2tlbl9zdGF0dXMiOmZhbHNlLCJpc193YXJwIjpmYWxzZSwiaXNfZ2F0ZXdheSI6ZmFsc2UsImV4cCI6MTc5NzI1Mzk4MywibmJmIjoxNzk3MjUzNjgzLCJpYXQiOjE3OTcyNTM2ODMsImF1dGhfc3RhdHVzIjoiTk9ORSIsIm10bHNfYXV0aCI6eyJjZXJ0X2lzc3Vlcl9kbiI6IiIsImNlcnRfc2VyaWFsIjoiIiwiY2VydF9pc3N1ZXJfc2tpIjoiIiwiY2VydF9wcmVzZW50ZWQiOmZhbHNlLCJjb21tb25fbmFtZSI6IiIsImF1dGhfc3RhdHVzIjoiTk9ORSJ9LCJyZWFsX2NvdW50cnkiOiJOWiIsImFwcF9zZXNzaW9uX2hhc2giOiI3OWZhMzc1MzA1OWFiM2U5MDIyZWY2M2ZkZDE3ZjdmNGExYWIwODRlNDlhYmMwZjAwZGRhODlmZWE1N2JlYmEyIn0.vKsUjzbhDiXdsTOh87e98S5Dgo-YyDIoWlhPdhqDzMblFMdJRnPe0OTxp4COHWJO7FAWXbOCRIrzNHWC1FEg3-Ch82sdrxDJN3GSj-OydAHYjvr9xYN4wft2PBuK1tVoNjkFfhOqvqeJQFNMh1wVrHmxdQf1zq2D_z1PPgmD00NxSssyj2VrjI4db5usnooYEGpob93e1XD9vyBrTRdvh9QFg3tyt10nSWYn_OYZDFDxOZMzj5e1PEPbxqOfqckGIfsJy2Yt9HTp3oYgL765mPFTUcdmqzZ_w5yPCgeoLthobWIara7b_09q9BgEZMbQRNzt6L2LXOjMg6HKsRpPXw&redirect_url=%2Fapi%2Fextract",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "agentfx.fun",
+      "originalStatus": 307,
+      "resolvedUrl": "https://agentforges.tech/api/public/s/alpha-read",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "agentlayer.xyz",
+      "originalStatus": 302,
+      "resolvedUrl": "https://agentlayer.xyz/maintenance/",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "aimorgan.vercel.app",
+      "originalStatus": 308,
+      "resolvedUrl": "https://aimorgan.net/api/x402/allocate",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "apidashboard.cryptohunt.ai",
+      "originalStatus": 302,
+      "resolvedUrl": "https://apidashboard.xclaw.info/deposit/0.1",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "built-with-productos-voo8.vercel.app",
+      "originalStatus": 307,
+      "resolvedUrl": "https://beta.productos.dev/website-paused/cmtne06rb0000l404eknhaovq",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "claritypropertyinvestments.com",
+      "originalStatus": 308,
+      "resolvedUrl": "https://claritypropertyinvestments.com/api/v1/districts",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "lab.fastx402.tools",
+      "originalStatus": 308,
+      "resolvedUrl": "https://fastx402.tools/byte-size-parse",
+      "redirected": true,
+      "status": 402,
+      "payee": "0xFe6Ae9ec9DE12817f23958F11b6CE69194b6Bd7E",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "nebulacomponents.shop",
+      "originalStatus": 301,
+      "resolvedUrl": "https://nebulacomponents.com/api/audit/run",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "presign-guard.onrender.com",
+      "originalStatus": 308,
+      "resolvedUrl": "https://presign-guard.fizzl.eu/v1/token",
+      "redirected": true,
+      "status": 402,
+      "payee": "0x6B0F4651eD42893ab58139938175E4a69f175F25",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "safeconduct.vercel.app",
+      "originalStatus": 303,
+      "resolvedUrl": "https://safeconduct.vercel.app/login",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "testmint-d3p2qf3rm-proceeds.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://testmint-d3p2qf3rm-proceeds.vercel.app/api/transfer",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "testmint-git-ak-fixes-proceeds.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://testmint-git-ak-fixes-proceeds.vercel.app/api/transfer",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "testmint-git-main-darkhorselabs.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://testmint-git-main-darkhorselabs.vercel.app/api/transfer",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "testmint-m4s65rltb-proceeds.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://testmint-m4s65rltb-proceeds.vercel.app/api/transfer",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "testmint-mhjxzmivl-proceeds.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://testmint-mhjxzmivl-proceeds.vercel.app/api/transfer",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "testmint-q21lyoxbp-proceeds.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://testmint-q21lyoxbp-proceeds.vercel.app/api/transfer",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "www.x420.dev",
+      "originalStatus": 308,
+      "resolvedUrl": "https://x420.dev/api/puff",
+      "redirected": true,
+      "status": 402,
+      "payee": "0x93109d14F6665a9c9675290D3cD5A6c07bBAfdbd",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "x402-doctor.onrender.com",
+      "originalStatus": 308,
+      "resolvedUrl": "https://x402-doctor.fizzl.eu/api/v1/preflight",
+      "redirected": true,
+      "status": 402,
+      "payee": "0x6B0F4651eD42893ab58139938175E4a69f175F25",
+      "noPayeeReason": "parseable-now"
+    },
+    {
+      "host": "01a1ab9b-1dff-7133-b557-07d1cb0a84cf-9b2464120.vercel.app",
+      "originalStatus": 302,
+      "resolvedUrl": "https://01a1ab9b-1dff-7133-b557-07d1cb0a84cf-9b2464120.vercel.app/api/trials/search",
+      "redirected": false,
+      "status": 401,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "propeller.rocks",
+      "originalStatus": 301,
+      "resolvedUrl": "https://expireddomains.com/domain/propeller.rocks?utm_source=redi",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "whiz402.xyz",
+      "originalStatus": 307,
+      "resolvedUrl": "https://whiz402.xyz/api/mint-cheap",
+      "redirected": false,
+      "status": null,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "vet402.com",
+      "originalStatus": 308,
+      "resolvedUrl": "https://vet402.com/api/v1/rwa/paid/base/facts",
+      "redirected": true,
+      "status": 404,
+      "payee": null,
+      "noPayeeReason": "host-gone"
+    },
+    {
+      "host": "market.dexfra.fun",
+      "originalStatus": 301,
+      "resolvedUrl": "https://dexfra.fun/",
+      "redirected": true,
+      "status": 200,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    },
+    {
+      "host": "boarmoney.com",
+      "originalStatus": 302,
+      "resolvedUrl": "https://boarmoney.com/cgi-sys/suspendedpage.cgi",
+      "redirected": true,
+      "status": 403,
+      "payee": null,
+      "noPayeeReason": "no-challenge"
+    }
+  ]
+}

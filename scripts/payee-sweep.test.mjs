@@ -19,8 +19,10 @@ import { readFileSync } from "node:fs";
 
 import {
   ZERO_ADDRESS,
+  assertNoUnresolvedRedirects,
   assertPayeeArtefact,
   derivePayeeSummary,
+  isRedirectStatus,
   noAddressCauseOf,
   normalisePayee,
   payeeCountOf,
@@ -30,6 +32,8 @@ import {
 const baseRow = (overrides) => ({
   host: "a.example",
   url: "https://a.example/v1/thing",
+  resolvedUrl: "https://a.example/v1/thing",
+  redirected: false,
   status: 402,
   outcome: "ok",
   challengeClass: "readable",
@@ -188,4 +192,51 @@ test("the committed sweep's published payee count is derived from its own rows",
   const retypedRow = structuredClone(committed);
   retypedRow.rows[0].payeeCount += 1;
   assert.throws(() => assertPayeeArtefact(retypedRow), /payeeCount/);
+});
+
+test("#1144 a 3xx probe with a null payee is refused, and a followed redirect records where it landed", () => {
+  assert.equal(isRedirectStatus(301), true);
+  assert.equal(isRedirectStatus(308), true);
+  assert.equal(isRedirectStatus(402), false);
+
+  const unresolved = row({ host: "moved.example", status: 308, challengeClass: "wrong_state", payees: [], payTo: null, resolvedUrl: "https://moved.example/v1/thing", redirected: false });
+  assert.equal(noAddressCauseOf(unresolved), "redirect_not_followed");
+  assert.throws(() => assertNoUnresolvedRedirects([unresolved], "fixture"), /3xx with a null payee/);
+
+  const artefact = {
+    rows: [unresolved],
+    population: { withListedPath: 1, swept: 1, sampled: false },
+    complete: true,
+    summary: derivePayeeSummary([unresolved]),
+  };
+  assert.throws(() => assertPayeeArtefact(artefact), /3xx with a null payee/);
+
+  // Followed to the current path, the same host answers 402 with an address and records the
+  // resolved URL; the redirect row is no longer a "no payee" classification.
+  const resolved = row({
+    host: "moved.example",
+    status: 402,
+    challengeClass: "readable",
+    payees: ["0xabc0000000000000000000000000000000000009"],
+    payTo: "0xabc0000000000000000000000000000000000009",
+    resolvedUrl: "https://new.moved.example/v1/thing",
+    redirected: true,
+  });
+  assert.doesNotThrow(() => assertNoUnresolvedRedirects([resolved], "fixture"));
+  assert.doesNotThrow(() => assertPayeeArtefact({
+    rows: [resolved],
+    population: { withListedPath: 1, swept: 1, sampled: false },
+    complete: true,
+    summary: derivePayeeSummary([resolved]),
+  }));
+
+  // A row without the resolved URL is refused even when its status is not 3xx: every sweep records it.
+  const noResolved = structuredClone(resolved);
+  delete noResolved.resolvedUrl;
+  assert.throws(() => assertPayeeArtefact({
+    rows: [noResolved],
+    population: { withListedPath: 1, swept: 1, sampled: false },
+    complete: true,
+    summary: derivePayeeSummary([noResolved]),
+  }), /does not record the resolved URL/);
 });

@@ -6,8 +6,8 @@
       "schema": "paystage-payee-sweep/v1",
       "sweepDate": "2026-12-06",
       "hostsSwept": 4723,
-      "distinctPayeesAdvertised": 2909,
-      "sha256": "3a4b8b1b96540adb32d80fd701073b94e04af03fc52dd442d43e36dc1e1d8cc1"
+      "distinctPayeesAdvertised": 2912,
+      "sha256": "3a757047f4944f021657f4123e5be7319939c82b1ef583a8d9348944ef3ebbb1"
     },
     "volume": {
       "file": "apps/console/src/lib/market-payees.volume.json",
@@ -22,19 +22,19 @@
   "join": {
     "sweptHosts": 4723,
     "hostsWithVolume": 4683,
-    "joinedHosts": 4094,
-    "noAddressHosts": 589,
-    "multiPayeeHosts": 840,
+    "joinedHosts": 4101,
+    "noAddressHosts": 582,
+    "multiPayeeHosts": 845,
     "closed": true,
     "rawTransfers": 4095727,
     "rawIncomeUsd": 1249278757.93
   },
   "totals": {
     "payees": 2375,
-    "hosts": 4094,
+    "hosts": 4101,
     "transfers7d": 1742968,
     "incomeUsd": 246446.17,
-    "hostsPerPayee": 1.72
+    "hostsPerPayee": 1.73
   },
   "concentration": {
     "largest": {
@@ -61,13 +61,13 @@
     }
   },
   "noAddress": {
-    "hostsWithVolume": 589,
-    "transfers7d": 151586,
-    "incomeUsd": 1248984074.72,
+    "hostsWithVolume": 582,
+    "transfers7d": 151396,
+    "incomeUsd": 1248984059.66,
     "causes": {
-      "wrong_state": 319,
-      "stale_path": 168,
-      "unreachable": 72,
+      "wrong_state": 305,
+      "stale_path": 173,
+      "unreachable": 74,
       "parse_failure": 27,
       "zero_address": 3
     },
@@ -376,7 +376,7 @@
     {"address":"0xc23d1dc0f5fce1abffb051e06cb93f0329968b4e","hosts":1,"transfers7d":198,"incomeUsd":1.81},
     {"address":"0xb3ff4e7358c5d3286f6f26cbcc38f08cb9df8c7d","hosts":2,"transfers7d":188,"incomeUsd":1.34},
     {"address":"0xe92ccecd82cd37954d1be6f96e98c51fe645013e","hosts":1,"transfers7d":187,"incomeUsd":0.73},
-    {"address":"0x932f750f468988822a0c8490e1bda503bc7613ac","hosts":1,"transfers7d":184,"incomeUsd":15},
+    {"address":"0x932f750f468988822a0c8490e1bda503bc7613ac","hosts":2,"transfers7d":184,"incomeUsd":15},
     {"address":"0xe4181c7de066959bcca010525304ba68a84768e0","hosts":2,"transfers7d":173,"incomeUsd":2.12},
     {"address":"0xffa9155a0e4b3d8d42351da226cc1feee449686f","hosts":1,"transfers7d":173,"incomeUsd":0.76},
     {"address":"0x2f0ea7caf87ab461be99f69ffe088fb5f92b317f","hosts":1,"transfers7d":172,"incomeUsd":0.17},
@@ -508,7 +508,7 @@
     {"address":"0x9339910952287803630d881f2bbe8a02df5c8012","hosts":1,"transfers7d":41,"incomeUsd":0},
     {"address":"0xb5f08f2db7baa682f308baa02cf0edb35aca336a","hosts":1,"transfers7d":41,"incomeUsd":20.5},
     {"address":"0xc3837428f0e36e2573025c4a22e0f774fb3cee3e","hosts":1,"transfers7d":41,"incomeUsd":4.1},
-    {"address":"0x6b0f4651ed42893ab58139938175e4a69f175f25","hosts":3,"transfers7d":40,"incomeUsd":0.43},
+    {"address":"0x6b0f4651ed42893ab58139938175e4a69f175f25","hosts":5,"transfers7d":40,"incomeUsd":0.43},
     {"address":"0x7c221925dd7494da6f5e2254043dc8d61273309c","hosts":1,"transfers7d":40,"incomeUsd":8.44},
     {"address":"0x8180a3cb090815d50de7d786fa98f4a908e70cd0","hosts":1,"transfers7d":40,"incomeUsd":21468.6},
     {"address":"0xcf5815e9063fa0b04be0cb5c1db583eef9ef5fbb","hosts":1,"transfers7d":40,"incomeUsd":3.82},
@@ -1008,7 +1008,7 @@
     {"address":"0x9465810ae36b0af3c682ba6fca0fd83e0a3ef428","hosts":1,"transfers7d":6,"incomeUsd":0.1},
     {"address":"0x955012ddc5c9b7f86ad8d48f3f26d61bdbc899a9","hosts":1,"transfers7d":6,"incomeUsd":0.12},
     {"address":"0x9862ca83b72ab95521f457aff6e6efb03d8164c3","hosts":1,"transfers7d":6,"incomeUsd":0.06},
-    {"address":"0x9c0e2b44180439294fa30ae2b2a94f8655455fd0","hosts":1,"transfers7d":6,"incomeUsd":0.06},
+    {"address":"0x9c0e2b44180439294fa30ae2b2a94f8655455fd0","hosts":2,"transfers7d":6,"incomeUsd":0.06},
     {"address":"0x9d6b6fdb04040a55d58b24ff4c90c08cf6083c8f","hosts":1,"transfers7d":6,"incomeUsd":0.01},
     {"address":"0x9dc9a48611b53145bfaa3535dbc1d01df89159bd","hosts":1,"transfers7d":6,"incomeUsd":0.01},
     {"address":"0xa059055c2e66f35a04e51ff27a501a903f57cb71","hosts":1,"transfers7d":6,"incomeUsd":0.05},
@@ -1023,7 +1023,7 @@
     {"address":"0xb4527dccac81eb73d4988a51a4cb1fbbf2c3cabd","hosts":1,"transfers7d":6,"incomeUsd":0.06},
     {"address":"0xc529edd6d47c60923902514c7c0b3993ae42c2ec","hosts":1,"transfers7d":6,"incomeUsd":0.03},
     {"address":"0xc8844b6d05f5758a355e765e9f9841d5d1953e16","hosts":1,"transfers7d":6,"incomeUsd":0.07},
-    {"address":"0xc8fceb0f3611be99c41586ea2b83f6a0911d2ff0","hosts":1,"transfers7d":6,"incomeUsd":0.08},
+    {"address":"0xc8fceb0f3611be99c41586ea2b83f6a0911d2ff0","hosts":2,"transfers7d":6,"incomeUsd":0.08},
     {"address":"0xceec1c3f6cd66dc7c91fae0e232eac0d346564e9","hosts":1,"transfers7d":6,"incomeUsd":0.01},
     {"address":"0xd6b585dd2f48263d08fb75ea28c1598d845d23a8","hosts":1,"transfers7d":6,"incomeUsd":0.03},
     {"address":"0xdceca23ff8a7145e1b5b35427c9886cf21a67566","hosts":1,"transfers7d":6,"incomeUsd":0.18},
@@ -2304,7 +2304,7 @@
     {"address":"0x925d6b84368261113e2966f1f19746c4ff64c429","hosts":1,"transfers7d":0,"incomeUsd":0},
     {"address":"0x92b6ed1f84d32cb5a39948a83236c0a7838f5118","hosts":1,"transfers7d":0,"incomeUsd":0},
     {"address":"0x92d0b6ef8f9501b7d5e5e973893b9180a82e7962","hosts":1,"transfers7d":0,"incomeUsd":0},
-    {"address":"0x93109d14f6665a9c9675290d3cd5a6c07bbafdbd","hosts":1,"transfers7d":0,"incomeUsd":0},
+    {"address":"0x93109d14f6665a9c9675290d3cd5a6c07bbafdbd","hosts":2,"transfers7d":0,"incomeUsd":0},
     {"address":"0x9331bf848992a61f184654c1c0e931c66398c409","hosts":1,"transfers7d":0,"incomeUsd":0},
     {"address":"0x935ad91b70c6d0769871416c5904d06fbf9ef586","hosts":1,"transfers7d":0,"incomeUsd":0},
     {"address":"0x941328ba462f729d4a0dab895f21bd69ad5b15e0","hosts":1,"transfers7d":0,"incomeUsd":0},
@@ -2523,7 +2523,7 @@
     {"address":"0xfe1935e079ed63efb974e60f6fe2ea0f2b0ff578","hosts":1,"transfers7d":0,"incomeUsd":0},
     {"address":"0xfe2353c808f2409ccb81508005a62cef29457706","hosts":2,"transfers7d":0,"incomeUsd":0},
     {"address":"0xfe31fd52a89461b8d54895cfcf86187aa3c95f21","hosts":1,"transfers7d":0,"incomeUsd":0},
-    {"address":"0xfe6ae9ec9de12817f23958f11b6ce69194b6bd7e","hosts":2,"transfers7d":0,"incomeUsd":0},
+    {"address":"0xfe6ae9ec9de12817f23958f11b6ce69194b6bd7e","hosts":3,"transfers7d":0,"incomeUsd":0},
     {"address":"0xfee13309251b632317ea2d475d6aba7e7e0219e6","hosts":1,"transfers7d":0,"incomeUsd":0},
     {"address":"0xff5294c7c4a57ec51f45bb96c68402d6d3f51a35","hosts":1,"transfers7d":0,"incomeUsd":0},
     {"address":"2chglrxzvotgqxhqyoqpwn5yvchrx8qqmxpldud7d2e4","hosts":1,"transfers7d":0,"incomeUsd":0},

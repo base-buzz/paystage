@@ -39,6 +39,7 @@ import WATCHLIST_JSON from "@/lib/payto-watchlist.generated.json";
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
+import { MARKET_POPULATION } from "@/lib/market-population";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
@@ -298,10 +299,10 @@ const FIXTURE: readonly CountFixture[] = [
     id: "payee-sweep.distinct-payees",
     surface: "price-index seller count (distinct payees, not hosts)",
     module: "payee-sweep.ts",
-    value: 2909,
+    value: 2912,
     population: "distinct non-zero payTo addresses across the 4,723 priced hosts swept",
     captureDate: "2026-12-06",
-    exclusions: "611 swept hosts with no readable payTo are in the no-address line, never in this count; hosts are not sellers",
+    exclusions: "603 swept hosts with no readable payTo are in the no-address line, never in this count; hosts are not sellers",
     artefact: "apps/console/src/lib/payee-sweep.generated.json",
     derivation: "one pass over rows[], lower-cased non-zero payees",
     derive: () => derivePayeeSweep(PAYEE_SWEEP.rows).distinctPayees,
@@ -310,13 +311,25 @@ const FIXTURE: readonly CountFixture[] = [
     id: "payee-sweep.no-address",
     surface: "price-index — no-address line",
     module: "payee-sweep.ts",
-    value: 611,
+    value: 603,
     population: "swept hosts that carried no readable payTo",
     captureDate: "2026-12-06",
     exclusions: "none — every host without a readable address is counted here, and none is counted as a seller",
     artefact: "apps/console/src/lib/payee-sweep.generated.json",
     derivation: "rows[] minus rows with a non-zero payee",
     derive: () => derivePayeeSweep(PAYEE_SWEEP.rows).noAddress,
+  },
+  {
+    id: "market-population.addressable",
+    surface: "method — market population addressable denominator",
+    module: "market-population.ts",
+    value: MARKET_POPULATION.addressable,
+    population: "host listings whose payment challenge names a payee after redirects are followed, out of 5,113 probed",
+    captureDate: MARKET_POPULATION.window,
+    exclusions: "the 863 hosts that never answered 402 and the 2 zero-address hosts are outside the real-payee count; the 27 residual 402-without-payee hosts are a floor, not a ceiling",
+    artefact: "apps/console/src/lib/market-population.generated.json",
+    derivation: "withPayee + recoverable of the 128 re-probed null-payee hosts",
+    derive: () => MARKET_POPULATION.withPayee + MARKET_POPULATION.addressableBasis.recoverable,
   },
   {
     id: "market-payees.totals.payees",

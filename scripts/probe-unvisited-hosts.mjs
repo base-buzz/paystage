@@ -122,7 +122,7 @@ async function probeTarget(target, probeDate) {
       ...(isPost ? { "content-type": "application/json" } : {}),
     },
     body: isPost ? "{}" : undefined,
-    redirect: "manual",
+    redirect: "follow",
     timeoutMs: TIMEOUT_MS,
     attempts: ATTEMPTS,
     retryDelayMs: 300,
@@ -149,6 +149,9 @@ async function probeTarget(target, probeDate) {
     readOn: probeDate,
     readAt,
     ...recordOf(result),
+    /** #1144: the URL that answered after redirects, recorded beside the stored path. */
+    resolvedUrl: result.resolvedUrl ?? target.url,
+    redirected: result.redirected === true,
     error: result.error ?? null,
     challengeClass: classification.class,
     x402Version: parsed.version ?? null,

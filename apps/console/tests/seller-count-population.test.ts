@@ -200,7 +200,7 @@ describe("#962 every published seller count states its population and capture da
   it("keeps the count and date tied to the committed artefacts, not a retyped figure", () => {
     expect(PAYEE_MAP.distinctPayees).toBe(1573);
     expect(PAYEE_MARKET.totals.payees).toBe(2375);
-    expect(PAYEE_SWEEP.summary.distinctPayees).toBe(2909);
+    expect(PAYEE_SWEEP.summary.distinctPayees).toBe(2912);
     expect(PROBE_SNAPSHOT_DATE).toBe("2026-11-27");
   });
 

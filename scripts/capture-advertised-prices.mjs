@@ -77,7 +77,7 @@ async function probe(target) {
       ...(isPost ? { "content-type": "application/json" } : {}),
     },
     body: isPost ? "{}" : undefined,
-    redirect: "manual",
+    redirect: "follow",
     timeoutMs: TIMEOUT_MS,
     attempts: 3,
     retryDelayMs: 500,
@@ -109,6 +109,9 @@ async function probe(target) {
     readAt,
     readDate,
     ...recordOf(result),
+    /** #1144: the URL that answered after redirects, recorded beside the stored path. */
+    resolvedUrl: result.resolvedUrl ?? target.url,
+    redirected: result.redirected === true,
     challengeSource: parsed.source,
     /** #790/R132: the version is on the parsed result, so the page can state the v1/v2 split. */
     x402Version: parsed.version,

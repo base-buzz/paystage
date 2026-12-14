@@ -1,0 +1,47 @@
+{
+  "schema": "market-population/1",
+  "source": "docs/state/host-sweep-2026-12-06.json",
+  "reprobeSource": "docs/state/null-reprobe-2026-12-13.json",
+  "sweep": {
+    "at": "2026-12-06T03:01:43.914Z",
+    "sourceTotal": 5113,
+    "fetched": 5113,
+    "complete": true,
+    "snapshot": "2026-12-06-453d19154d458600.json.gz"
+  },
+  "window": "2026-12-06",
+  "reprobeWindow": "2026-12-13",
+  "probed": 5113,
+  "answered402": 4250,
+  "withPayee": 4122,
+  "realPayee": 4120,
+  "addressable": 4172,
+  "never402": 863,
+  "null402": 128,
+  "zeroAddresses": [
+    "api.cleave.fi",
+    "witan.markets"
+  ],
+  "addressableBasis": {
+    "sweepWithPayee": 4122,
+    "reprobed": 128,
+    "recoverable": 50,
+    "stillWithoutPayee": 27,
+    "noLonger402": 51,
+    "breakdown": {
+      "addressPresentOnFirstPass": 13,
+      "redirectedOnFirstPass": 63,
+      "recoveredAfterRedirect": 36,
+      "recoveredFromErrorPage": 1
+    }
+  },
+  "caveat": "The 27 still 402 without an address are a floor on the unfixable class, not a ceiling — we probed with no body.",
+  "definitions": {
+    "probed": "Every host listing the 2026-12-06 sweep called, whether or not it answered.",
+    "answered402": "Hosts that answered HTTP 402 with an x402 payment challenge.",
+    "withPayee": "402-answering hosts whose challenge decoded any payTo, including the two zero addresses.",
+    "realPayee": "Hosts whose 402 challenge decoded a non-zero payTo; the two zero-address hosts are excluded.",
+    "addressable": "402-answering hosts whose challenge names a payee once the current path is re-swept with redirects followed: the 2026-12-06 withPayee count plus the R339 re-probe's recoverable null-payee hosts. 4,122 (2026-12-06 withPayee) + 50 recovered of 128 null-payee 402 hosts on 2026-12-13 = 4,172.",
+    "never402": "Host listings that never answered HTTP 402 and therefore never entered the market."
+  }
+}

@@ -78,6 +78,9 @@ export function recordOf(record) {
     attempt: record?.attempt ?? 0,
     attempts: record?.attempts ?? 0,
     outcome: record?.outcome ?? FETCH_OUTCOMES.FETCH_FAILURE,
+    /** #1144: the URL that actually answered after redirects, never the stored path when it moved. */
+    resolvedUrl: record?.resolvedUrl ?? record?.url ?? null,
+    redirected: record?.redirected === true,
   };
 }
 
@@ -200,6 +203,9 @@ export async function fetchRecorded(url, options = {}) {
     const bytes = Buffer.byteLength(text ?? "", "utf8");
     const base = {
       url,
+      /** #1144: the final URL after following redirects; `redirected` says whether it moved. */
+      resolvedUrl: typeof response?.url === "string" && response.url !== "" ? response.url : url,
+      redirected: response?.redirected === true,
       method,
       status,
       bytes,

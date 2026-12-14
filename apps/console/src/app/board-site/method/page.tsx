@@ -10,6 +10,7 @@ import {
   formatUtc,
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import { MarketPopulationSection } from "@/components/board-site/MarketPopulationSection";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -127,6 +128,8 @@ export default async function MethodPage() {
           </div>
         </dl>
       </section>
+
+      <MarketPopulationSection />
 
       <section className="bs-section" aria-labelledby="vocabulary">
         <h2 id="vocabulary">The three status words</h2>
