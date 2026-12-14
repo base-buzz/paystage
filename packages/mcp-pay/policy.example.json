@@ -1,0 +1,38 @@
+{
+  "max_amount": {
+    "value": "0.10",
+    "decimals": 6
+  },
+  "network": "eip155:8453",
+  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "allowed_pay_to": [],
+  "unknown_payee": "deny",
+  "velocity": {
+    "windows": [
+      {
+        "window_seconds": 60,
+        "max_count": 10,
+        "max_amount": {
+          "value": "1.00",
+          "decimals": 6
+        }
+      },
+      {
+        "window_seconds": 3600,
+        "max_count": 120,
+        "max_amount": {
+          "value": "5.00",
+          "decimals": 6
+        }
+      },
+      {
+        "window_seconds": 86400,
+        "max_count": 500,
+        "max_amount": {
+          "value": "10.00",
+          "decimals": 6
+        }
+      }
+    ]
+  }
+}

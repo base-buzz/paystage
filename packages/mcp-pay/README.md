@@ -1,14 +1,78 @@
 # @paystage/mcp-pay
 
 A **stdio MCP proxy** for remote MCP servers that charge for `initialize` over [x402](https://x402.org).
-It pays one 402 challenge under a spend policy, then exposes the remote server's tools to the local
-host — with the remote argument schemas mirrored, not re-written by hand.
+It reads the first challenge before paying it, pays one 402 challenge under a spend policy, then
+exposes the remote server's tools to the local host — with the remote argument schemas mirrored, not
+re-written by hand.
 
 ```sh
+# First run: see the payee, then confirm it.
+cp node_modules/@paystage/mcp-pay/policy.example.json policy.json
+npx @paystage/mcp-pay inspect https://paid.example/mcp --policy policy.json
+npx @paystage/mcp-pay confirm https://paid.example/mcp --policy policy.json
+
+# Then wire the proxy into the host.
 PAYSTAGE_PRIVATE_KEY=0x… npx @paystage/mcp-pay https://paid.example/mcp --policy policy.json
 ```
 
 The host speaks MCP over stdio to this process. This process speaks Streamable HTTP to the remote.
+
+## First run: inspect, then confirm
+
+`inspect <url>` sends the **unpaid** MCP `initialize` and reads the `402 Payment Required` terms. It
+prints the four facts a payment decision needs — payee, atomic amount, scheme and network — and
+nothing else. It needs no private key, sends no payment header, and writes no file: no policy, no log,
+no cache.
+
+```
+payee: 0xc64a71e150cd21ebc4b12695850bed6b067743bc
+amount: 1000 atomic
+scheme: exact
+network: eip155:8453
+asset: 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
+offers: 1
+source: header (POST 402)
+```
+
+`confirm <url> --policy policy.json` reads the same terms, **prints them**, and only then adds that
+payee to `allowed_pay_to` in the policy. The order is the safety property, not a formatting choice:
+if the print fails, the file is untouched; if no challenge is readable, the file is untouched; if the
+payee is already listed, the file is not rewritten. Confirmation adds one address and nothing else —
+it does not accept a price or raise `max_amount`.
+
+`confirm` selects the offer the policy describes. `policy.example.json` pins Base (`eip155:8453`) and
+USDC, so a multi-chain challenge confirms the Base payee, not whichever offer happened to be first. A
+policy without `network` prefers Base and then falls back to the first readable offer; the printed
+`offers:` line names every network the challenge carried.
+
+**The first proxy run with the shipped example is a refusal.** `allowed_pay_to` is empty and
+`unknown_payee` is `deny`, so nothing can be paid until a person has seen the payee. The refusal
+prints the exact JSON line to add and the `confirm` command with the real URL and policy path. That
+is the intended first run, not a misconfiguration.
+
+## The cap is a ceiling, not a price
+
+`"max_amount": { "value": "0.10", "decimals": 6 }` says the most one payment may authorise is
+0.10 USDC. It is a **ceiling, not a price**: it does not mean the tool costs 0.10, it does not set the
+seller's price, and it does not promise the seller charges that much. A 402 quoting less is paid at
+the quote; one quoting more is refused. Do not read the cap as a price signal or as a budget forecast.
+
+The velocity windows are refusals too, not a spending schedule. “10 per 60 s” is the rate above which
+the next payment is refused; it is not a promise to make ten payments a minute.
+
+## Why there is no zero-config default
+
+The package ships a complete example policy, but it has **no zero-config default**: there is no
+built-in `max_amount`, no default payee, and no fallback that pays the first 402 it sees.
+
+The reason is the threat the allow-list exists for. The first 402 names a payee chosen by whoever
+answers at that URL. The proxy cannot know whether that address is the seller the user intended; a
+redirect, a DNS swap, or a hostile listing can change it between the moment a URL is copied and the
+moment it is run. A zero-config default that paid or auto-allowed the challenged payee would turn
+“run this URL” into “authorise whoever answers”. So the default is an empty `allowed_pay_to` with
+`unknown_payee: "deny"`: refuse everything until a human has seen the payee and confirmed it.
+`inspect` and `confirm` make that one command, not a schema edit — and `confirm` never raises the cap,
+so a first payment over `max_amount` is still refused after the payee is added.
 
 ## Scope: tools only
 
@@ -32,12 +96,16 @@ not a remote server's pricing model.
 
 ```json
 {
-  "max_amount": { "value": "0.01", "decimals": 6 },
+  "max_amount": { "value": "0.10", "decimals": 6 },
+  "network": "eip155:8453",
+  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "allowed_pay_to": [],
   "unknown_payee": "deny",
-  "payees": ["0xc64a71e150cd21ebc4b12695850bed6b067743bc"],
   "velocity": {
     "windows": [
-      { "window_seconds": 3600, "max_count": 3, "max_amount": { "value": "0.03", "decimals": 6 } }
+      { "window_seconds": 60, "max_count": 10, "max_amount": { "value": "1.00", "decimals": 6 } },
+      { "window_seconds": 3600, "max_count": 120, "max_amount": { "value": "5.00", "decimals": 6 } },
+      { "window_seconds": 86400, "max_count": 500, "max_amount": { "value": "10.00", "decimals": 6 } }
     ]
   }
 }
@@ -45,9 +113,11 @@ not a remote server's pricing model.
 
 | field | meaning |
 |---|---|
-| `max_amount` | **Required.** Per-payment ceiling. An absent ceiling is not a policy. |
+| `max_amount` | **Required.** Per-payment ceiling, in the asset's decimals. An absent ceiling is not a policy. |
+| `network` | Optional CAIP-2 network the payment must be on. Omitted means any network the signer supports. |
+| `asset` | Optional token contract the payment must settle. Omitted means any asset. |
 | `unknown_payee` | `allow` or `deny`; defaults to `deny` (fail closed). |
-| `payees` | Payees known to the policy. Compared case-insensitively. |
+| `allowed_pay_to` | Payees known to the policy. Compared case-insensitively. Empty with `deny` refuses every payee. |
 | `velocity.windows` | The `@paystage/velocity` rolling windows: `window_seconds`, optional `max_count`, `max_amount`, `per_payee_max_amount`. |
 
 Unknown fields are rejected. A typo that silently disables a rule is the failure the parser exists to
@@ -56,12 +126,29 @@ prevent. An unreadable or invalid policy exits non-zero with `invalid_policy: <f
 Every challenge is judged in this order, and the first failure refuses:
 
 1. `max_amount` — quoted amount over the ceiling.
-2. `unknown_payee` — payee not on `payees` while the rule is `deny`.
-3. `velocity` — count or amount over a rolling window.
+2. `network` — a challenge on a network the policy does not allow.
+3. `asset` — a challenge settling an asset the policy does not allow.
+4. `unknown_payee` — payee not on `allowed_pay_to` while the rule is `deny`.
+5. `velocity` — count or amount over a rolling window.
 
 A refusal is a `PolicyRefusalError` naming the rule and **never reaches
 `createPaymentPayload`**, so no signature is produced. An unreadable challenge (no integer amount or
 no payee) refuses with `rule=unreadable_challenge`.
+
+## The shipped default policy
+
+`policy.example.json` is the file to copy. It is a complete, fail-closed starting point:
+
+- **$0.10 per payment**, USDC on Base (`eip155:8453`).
+- **`allowed_pay_to: []`** and **`unknown_payee: "deny"`** — nothing is payable until `confirm` adds a
+  payee a person has seen.
+- **10 payments / $1.00 per 60 s**, **120 / $5.00 per hour**, **500 / $10.00 per day**.
+
+Both halves of a velocity window are checked, and the first one over refuses. With a $0.10 payment the
+60 s window's count binds first (ten payments reach the $1.00 amount at the same moment the count
+reaches ten); in the hour and day windows the amount binds before the count at the cap. The test file
+`tests/default-policy.test.ts` proves each window refuses the (N+1)th payment, and separately proves
+the amount ceiling for the two windows where the amount is the binding limit.
 
 ## Payment report
 
@@ -81,10 +168,29 @@ paystage mcp-pay: payment amount=0.001000 payee=0xc64a…43bc network=eip155:845
 
 The private key is read once from `PAYSTAGE_PRIVATE_KEY`, passed to the signer, and scrubbed from
 every error string before it reaches stderr. A test asserts the key does not appear in stdout or
-stderr.
+stderr. `inspect` and `confirm` never need the key.
+
+## Commands
+
+```sh
+# Read the unpaid 402. No key, no write.
+npx @paystage/mcp-pay inspect <url> [--policy policy.json] [--network <caip2>] [--asset <address>]
+
+# Print the terms, then add that payee to allowed_pay_to.
+npx @paystage/mcp-pay confirm <url> --policy policy.json
+
+# Run the stdio proxy.
+PAYSTAGE_PRIVATE_KEY=0x… npx @paystage/mcp-pay <url> --policy policy.json [--network <caip2>]…
+```
+
+Exit codes: `0` success · `1` no readable 402, a network read failure, or a policy refusal · `2` bad
+arguments or an invalid policy.
 
 ## How it works
 
+- **Unpaid read:** `inspect` sends the MCP `initialize` as an ordinary POST with no payment header.
+  A plain x402 resource that charges a GET instead is read through a GET fallback. The challenge is
+  decoded from `PAYMENT-REQUIRED` (base64 JSON) or the response body.
 - **Remote transport:** `@modelcontextprotocol/client`'s `StreamableHTTPClientTransport` with a
   custom `fetch`. The client SDK's option exists precisely to allow a wrapped fetch, and the wrapped
   response body (JSON or SSE) is passed through untouched.
@@ -145,9 +251,6 @@ PAYSTAGE_PRIVATE_KEY=0x… node dist/cli.js https://paid.example/mcp --policy po
 PAYSTAGE_PRIVATE_KEY=0x… npx @paystage/mcp-pay https://paid.example/mcp --policy policy.json
 ```
 
-Options: `--policy <path>` (required), `--network <caip2>` (repeatable; defaults `eip155:8453` and
-`eip155:84532`), `--help`, `--version`.
-
 Host wiring (one server, stdio):
 
 ```json
@@ -171,8 +274,9 @@ npm run build
 ```
 
 The tests use a local fixture MCP server and a fake x402 scheme that records every signature attempt,
-so "refused with no signature" is asserted where a signature would be produced. No wallet is funded
-and no remote paid server is contacted.
+so "refused with no signature" is asserted where a signature would be produced. `inspect` is tested
+against a fixture that returns 402 on an unpaid `initialize`; the test checks that no payment header
+was sent and that no file changed. No wallet is funded and no remote paid server is contacted.
 
 ## Licence
 

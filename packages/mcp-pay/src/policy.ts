@@ -25,15 +25,25 @@ export interface AmountSpec {
 export interface McpPayPolicy {
   /** Ceiling for one payment. Required: an absent ceiling is not a policy. */
   max_amount: AmountSpec;
-  /** `deny` refuses a `payTo` that is not on `payees`; `allow` skips the payee check. Default `deny` (fail closed). */
+  /** Optional CAIP-2 network the payment must be on. Omitted means any registered network. */
+  network?: string;
+  /** Optional asset contract the payment must use. Omitted means any asset. */
+  asset?: string;
+  /** `deny` refuses a `payTo` that is not on `allowed_pay_to`; `allow` skips the payee check. Default `deny` (fail closed). */
   unknown_payee: "allow" | "deny";
-  /** Known payees. Addresses are compared case-insensitively. */
-  payees: string[];
+  /** Known payees. Addresses are compared case-insensitively. An empty list with `deny` refuses every payee. */
+  allowed_pay_to: string[];
   /** Rolling windows, exactly the `@paystage/velocity` `checkVelocity` windows. */
   velocity: VelocityWindow[];
 }
 
-export type PolicyRule = "max_amount" | "unknown_payee" | "velocity" | "unreadable_challenge";
+export type PolicyRule =
+  | "max_amount"
+  | "network"
+  | "asset"
+  | "unknown_payee"
+  | "velocity"
+  | "unreadable_challenge";
 
 /** The facts a 402 challenge commits to that the policy judges. */
 export interface ChallengeFacts {
@@ -78,6 +88,7 @@ export class PolicyRefusalError extends Error {
 }
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const NETWORK = /^[a-z0-9-]+:[A-Za-z0-9._:-]+$/;
 const DECIMAL = /^\d+(?:\.\d+)?$/;
 
 function object(value: unknown, where: string): Record<string, unknown> {
@@ -135,24 +146,44 @@ function velocityWindow(value: unknown, index: number): VelocityWindow {
  */
 export function parsePolicy(value: unknown): McpPayPolicy {
   const root = object(value, "policy");
-  onlyKeys(root, ["max_amount", "unknown_payee", "payees", "velocity"], "policy");
+  onlyKeys(
+    root,
+    ["max_amount", "network", "asset", "unknown_payee", "allowed_pay_to", "velocity"],
+    "policy",
+  );
   if (root.max_amount === undefined) {
     throw new PolicyError("policy.max_amount is required and no default ceiling is assumed");
   }
   const maxAmount = amountSpec(root.max_amount, "max_amount");
+
+  let network: string | undefined;
+  if (root.network !== undefined) {
+    if (typeof root.network !== "string" || !NETWORK.test(root.network)) {
+      throw new PolicyError('policy.network must be a CAIP-2 identifier such as "eip155:8453"');
+    }
+    network = root.network;
+  }
+
+  let asset: string | undefined;
+  if (root.asset !== undefined) {
+    if (typeof root.asset !== "string" || !ADDRESS.test(root.asset)) {
+      throw new PolicyError("policy.asset must be a 0x-prefixed 20-byte token address");
+    }
+    asset = root.asset.toLowerCase();
+  }
 
   const unknownPayee = root.unknown_payee ?? "deny";
   if (unknownPayee !== "allow" && unknownPayee !== "deny") {
     throw new PolicyError('policy.unknown_payee must be "allow" or "deny"');
   }
 
-  const payeesValue = root.payees ?? [];
+  const payeesValue = root.allowed_pay_to ?? [];
   if (!Array.isArray(payeesValue)) {
-    throw new PolicyError("policy.payees must be an array of addresses");
+    throw new PolicyError("policy.allowed_pay_to must be an array of addresses");
   }
-  const payees = payeesValue.map((payee, index) => {
+  const allowedPayTo = payeesValue.map((payee, index) => {
     if (typeof payee !== "string" || !ADDRESS.test(payee)) {
-      throw new PolicyError(`policy.payees[${index}] must be a 0x-prefixed 20-byte address`);
+      throw new PolicyError(`policy.allowed_pay_to[${index}] must be a 0x-prefixed 20-byte address`);
     }
     return payee.toLowerCase();
   });
@@ -167,8 +198,10 @@ export function parsePolicy(value: unknown): McpPayPolicy {
 
   return {
     max_amount: maxAmount,
+    ...(network !== undefined ? { network } : {}),
+    ...(asset !== undefined ? { asset } : {}),
     unknown_payee: unknownPayee,
-    payees,
+    allowed_pay_to: allowedPayTo,
     velocity: windows,
   };
 }
@@ -222,15 +255,35 @@ export function evaluatePolicy(args: {
     };
   }
 
+  if (policy.network !== undefined && challenge.network !== policy.network) {
+    return {
+      ...base,
+      decision: "deny",
+      rule: "network",
+      reason: `network ${challenge.network || "(none)"} is not policy.network ${policy.network}`,
+    };
+  }
+
+  if (policy.asset !== undefined && challenge.asset.toLowerCase() !== policy.asset) {
+    return {
+      ...base,
+      decision: "deny",
+      rule: "asset",
+      reason: `asset ${challenge.asset || "(none)"} is not policy.asset ${policy.asset}`,
+    };
+  }
+
   if (
     policy.unknown_payee === "deny" &&
-    !policy.payees.includes(challenge.payee.toLowerCase())
+    !policy.allowed_pay_to.includes(challenge.payee.toLowerCase())
   ) {
     return {
       ...base,
       decision: "deny",
       rule: "unknown_payee",
-      reason: `payee ${challenge.payee} is not on the policy payee list (unknown_payee: deny)`,
+      reason:
+        `payee ${challenge.payee} is not in allowed_pay_to (unknown_payee: deny); ` +
+        `add this line to allowed_pay_to in the policy file: "${challenge.payee}"`,
     };
   }
 
@@ -255,5 +308,9 @@ export function evaluatePolicy(args: {
     }
   }
 
-  return { ...base, decision: "allow", reason: "within max_amount, payee list and velocity windows" };
+  return {
+    ...base,
+    decision: "allow",
+    reason: "within max_amount, network/asset constraints, allowed_pay_to and velocity windows",
+  };
 }

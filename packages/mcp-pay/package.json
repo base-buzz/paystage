@@ -19,6 +19,8 @@
   },
   "files": [
     "dist",
+    "policy.example.json",
+    "README.md",
     "!dist/**/*.map"
   ],
   "engines": {

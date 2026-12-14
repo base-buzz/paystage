@@ -43,7 +43,7 @@ function policy(overrides: Partial<Record<string, unknown>> = {}): McpPayPolicy 
   return parsePolicy({
     max_amount: { value: "0.01", decimals: 6 },
     unknown_payee: "deny",
-    payees: [PAY_TO],
+    allowed_pay_to: [PAY_TO],
     velocity: { windows: [{ window_seconds: 3600, max_count: 5 }] },
     ...overrides,
   });
@@ -421,18 +421,21 @@ describe("mcp-pay proxy: refusals name the rule and never sign", () => {
   it("refuses an unknown payee under unknown_payee: deny", async () => {
     const { error } = await refusal({
       fixture: { payTo: OTHER_PAY_TO },
-      policy: policy({ payees: [PAY_TO], unknown_payee: "deny" }),
+      policy: policy({ allowed_pay_to: [PAY_TO], unknown_payee: "deny" }),
     });
     expect(error.rule).toBe("unknown_payee");
     expect(error.message).toContain("rule=unknown_payee");
     expect(error.message).toContain(OTHER_PAY_TO);
+    // The refusal carries the exact JSON line a first-run user must add.
+    expect(error.message).toContain("add this line to allowed_pay_to");
+    expect(error.message).toContain(`"${OTHER_PAY_TO}"`);
   });
 
   it("allows the same unknown payee when the policy permits it", async () => {
     const server = await fixture({ payTo: OTHER_PAY_TO });
     const signCalls: unknown[] = [];
     const payingFetch = createPayingFetch({
-      policy: policy({ payees: [], unknown_payee: "allow" }),
+      policy: policy({ allowed_pay_to: [], unknown_payee: "allow" }),
       client: paidClient(signCalls),
     });
     await connectRemote({ url: server.url, fetch: payingFetch });
@@ -453,7 +456,7 @@ describe("mcp-pay proxy: refusals name the rule and never sign", () => {
 
 describe("policy loading and the key", () => {
   it("refuses an invalid policy with a named field", async () => {
-    expect(() => parsePolicy({ unknown_payee: "deny", payees: [] })).toThrow(
+    expect(() => parsePolicy({ unknown_payee: "deny", allowed_pay_to: [] })).toThrow(
       /invalid_policy: policy\.max_amount is required/,
     );
     expect(() =>
@@ -479,7 +482,7 @@ describe("policy loading and the key", () => {
       JSON.stringify({
         max_amount: { value: "0.01", decimals: 6 },
         unknown_payee: "deny",
-        payees: [PAY_TO],
+        allowed_pay_to: [PAY_TO],
       }),
     );
     let out = "";

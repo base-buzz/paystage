@@ -17,7 +17,18 @@ import {
   createProxyServer,
   type ConnectedRemote,
 } from "./proxy.js";
-import { PolicyError, loadPolicyFile, type McpPayPolicy } from "./policy.js";
+import {
+  PolicyError,
+  PolicyRefusalError,
+  loadPolicyFile,
+  type McpPayPolicy,
+} from "./policy.js";
+import {
+  InspectError,
+  confirmPayee,
+  formatInspection,
+  readChallenge,
+} from "./inspect.js";
 
 const VERSION = "0.1.0";
 const DEFAULT_NETWORKS = ["eip155:8453", "eip155:84532"];
@@ -56,23 +67,44 @@ export class CliError extends Error {
   }
 }
 
-export const HELP = `mcp-pay <url> --policy policy.json [options]
+export const HELP = `paystage-mcp-pay <url> --policy policy.json [options]
+       paystage-mcp-pay inspect <url> [options]
+       paystage-mcp-pay confirm <url> --policy policy.json
 
-Proxy a remote x402-charging MCP server to a stdio host.
+Proxy a remote x402-charging MCP server to a stdio host, or read its first
+challenge before anything is signed.
 
-Arguments:
-  <url>                    Streamable HTTP endpoint of the remote MCP server
+Commands:
+  inspect <url>            Read the unpaid 402 and print payee, atomic amount,
+                           scheme and network. Needs no key and writes nothing.
+  confirm <url>            Print the same terms, then add that payee to
+                           allowed_pay_to in the policy. This is the first-run
+                           payee confirmation; nothing is written until the
+                           payee has been printed.
+  (no command)             Run the stdio proxy.
 
-Options:
+Proxy options:
   --policy <path>          Spend policy file (required)
   --network <caip2>        Network to register a signer for (repeatable;
                            defaults: eip155:8453, eip155:84532)
+
+Inspect options:
+  --policy <path>          Optional: use the policy's network and asset to pick
+                           the offer a later confirm would add
+  --network <caip2>        Prefer this offered network
+  --asset <address>        Prefer this offered asset
+
+Confirm options:
+  --policy <path>          Spend policy file (required); its network and asset
+                           choose the offer
+
+Common options:
   --help                   Show this help
   --version                Show the version
 
 Environment:
   PAYSTAGE_PRIVATE_KEY     0x-prefixed 32-byte key used to sign x402 payments.
-                           Read once, never printed.
+                           Read once, never printed. Not needed by inspect.
 
 Scope: tools only. Resources, prompts and tools/list_changed are not proxied.
 Whether a paid initialize buys the session is unverified; the proxy pays the
@@ -154,9 +186,153 @@ export function parseCliArgs(argv: string[]): ParsedCli {
   };
 }
 
+const CAIP2 = /^[a-z0-9-]+:[A-Za-z0-9._:-]+$/;
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+
+function httpUrl(raw: string, label = "<url>"): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new CliError(`${label} is not a valid URL: ${raw}`);
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new CliError(`${label} must be http(s), got ${parsed.protocol}`);
+  }
+  return parsed.toString();
+}
+
+function takeValue(argv: string[], index: number, flag: string): { value: string; next: number } {
+  const value = argv[index + 1];
+  if (value === undefined || value.startsWith("--")) {
+    throw new CliError(`${flag} requires a value`);
+  }
+  return { value, next: index + 1 };
+}
+
+export interface ParsedInspect {
+  url: string;
+  policyPath?: string;
+  network?: string;
+  asset?: string;
+  help: boolean;
+  version: boolean;
+}
+
+export function parseInspectArgs(argv: string[]): ParsedInspect {
+  let url: string | undefined;
+  let policyPath: string | undefined;
+  let network: string | undefined;
+  let asset: string | undefined;
+  let help = false;
+  let version = false;
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === "--help" || arg === "-h") {
+      help = true;
+    } else if (arg === "--version" || arg === "-v") {
+      version = true;
+    } else if (arg === "--policy" || arg.startsWith("--policy=")) {
+      const taken = arg.startsWith("--policy=")
+        ? { value: arg.slice("--policy=".length), next: index }
+        : takeValue(argv, index, "--policy");
+      policyPath = taken.value;
+      index = taken.next;
+    } else if (arg === "--network" || arg.startsWith("--network=")) {
+      const taken = arg.startsWith("--network=")
+        ? { value: arg.slice("--network=".length), next: index }
+        : takeValue(argv, index, "--network");
+      network = taken.value;
+      index = taken.next;
+    } else if (arg === "--asset" || arg.startsWith("--asset=")) {
+      const taken = arg.startsWith("--asset=")
+        ? { value: arg.slice("--asset=".length), next: index }
+        : takeValue(argv, index, "--asset");
+      asset = taken.value;
+      index = taken.next;
+    } else if (arg.startsWith("-")) {
+      throw new CliError(`unknown option ${arg}`);
+    } else if (url === undefined) {
+      url = arg;
+    } else {
+      throw new CliError(`unexpected argument ${arg}`);
+    }
+  }
+
+  if (help || version) {
+    return {
+      url: url ?? "",
+      ...(policyPath !== undefined ? { policyPath } : {}),
+      ...(network !== undefined ? { network } : {}),
+      ...(asset !== undefined ? { asset } : {}),
+      help,
+      version,
+    };
+  }
+  if (url === undefined) throw new CliError("inspect needs a <url> of the remote MCP server");
+  if (network !== undefined && !CAIP2.test(network)) {
+    throw new CliError(`--network must be a CAIP-2 identifier such as eip155:8453, got ${network}`);
+  }
+  if (asset !== undefined && !ADDRESS.test(asset)) {
+    throw new CliError(`--asset must be a 0x-prefixed 20-byte address, got ${asset}`);
+  }
+  return {
+    url: httpUrl(url),
+    ...(policyPath !== undefined ? { policyPath } : {}),
+    ...(network !== undefined ? { network } : {}),
+    ...(asset !== undefined ? { asset } : {}),
+    help: false,
+    version: false,
+  };
+}
+
+export interface ParsedConfirm {
+  url: string;
+  policyPath: string;
+  help: boolean;
+  version: boolean;
+}
+
+export function parseConfirmArgs(argv: string[]): ParsedConfirm {
+  let url: string | undefined;
+  let policyPath: string | undefined;
+  let help = false;
+  let version = false;
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === "--help" || arg === "-h") {
+      help = true;
+    } else if (arg === "--version" || arg === "-v") {
+      version = true;
+    } else if (arg === "--policy" || arg.startsWith("--policy=")) {
+      const taken = arg.startsWith("--policy=")
+        ? { value: arg.slice("--policy=".length), next: index }
+        : takeValue(argv, index, "--policy");
+      policyPath = taken.value;
+      index = taken.next;
+    } else if (arg.startsWith("-")) {
+      throw new CliError(`unknown option ${arg}`);
+    } else if (url === undefined) {
+      url = arg;
+    } else {
+      throw new CliError(`unexpected argument ${arg}`);
+    }
+  }
+
+  if (help || version) {
+    return { url: url ?? "", policyPath: policyPath ?? "", help, version };
+  }
+  if (url === undefined) throw new CliError("confirm needs a <url> of the remote MCP server");
+  if (policyPath === undefined) {
+    throw new CliError("confirm needs --policy policy.json so it can add the payee to that file");
+  }
+  return { url: httpUrl(url), policyPath, help: false, version: false };
+}
+
 /** The key is validated by shape and passed straight to the signer. Nothing here echoes it. */
-export function readPrivateKey(env: NodeJS.ProcessEnv): `0x${string}` {
-  const key = env.PAYSTAGE_PRIVATE_KEY;
+export function readPrivateKey(env: NodeJS.ProcessEnv): `0x${string}` {  const key = env.PAYSTAGE_PRIVATE_KEY;
   if (key === undefined || key.length === 0) {
     throw new CliError(
       "PAYSTAGE_PRIVATE_KEY is required: set it to the 0x-prefixed 32-byte key that signs x402 payments",
@@ -198,8 +374,91 @@ export function scrubKey(text: string, key: string | undefined): string {
   return text.replace(new RegExp(escaped, "gi"), "[redacted]");
 }
 
+/** One product-name prefix, never two: `PolicyRefusalError` already carries it. */
+function productLine(message: string): string {
+  return message.startsWith("paystage mcp-pay: ") ? message : `paystage mcp-pay: ${message}`;
+}
+
+async function runInspect(argv: string[], stdout: Writer, stderr: Writer): Promise<number> {
+  try {
+    const args = parseInspectArgs(argv);
+    if (args.help) {
+      stdout.write(HELP);
+      return 0;
+    }
+    if (args.version) {
+      stdout.write(`${VERSION}\n`);
+      return 0;
+    }
+
+    let network = args.network;
+    let asset = args.asset;
+    if (args.policyPath !== undefined) {
+      const policy = await loadPolicyFile(args.policyPath);
+      network = network ?? policy.network;
+      asset = asset ?? policy.asset;
+    }
+
+    // Read only: no key, no policy write, no payment header.
+    const result = await readChallenge(args.url, { network, asset });
+    stdout.write(formatInspection(result));
+    return 0;
+  } catch (error) {
+    if (error instanceof PolicyError || error instanceof CliError) {
+      stderr.write(`${productLine(error.message)}\n`);
+      return 2;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    stderr.write(`${productLine(message)}\n`);
+    return 1;
+  }
+}
+
+async function runConfirm(argv: string[], stdout: Writer, stderr: Writer): Promise<number> {
+  let printed = false;
+  try {
+    const args = parseConfirmArgs(argv);
+    if (args.help) {
+      stdout.write(HELP);
+      return 0;
+    }
+    if (args.version) {
+      stdout.write(`${VERSION}\n`);
+      return 0;
+    }
+
+    const result = await confirmPayee({
+      url: args.url,
+      policyPath: args.policyPath,
+      // This runs before `addPayeeToPolicy`. If it throws, the file is untouched.
+      onInspect: (inspection) => {
+        stdout.write(formatInspection(inspection));
+        printed = true;
+      },
+    });
+
+    stdout.write(
+      result.added
+        ? `paystage mcp-pay: confirmed: added ${result.payee} to allowed_pay_to in ${result.policyPath}\n`
+        : `paystage mcp-pay: confirmed: ${result.payee} is already in allowed_pay_to in ${result.policyPath}\n`,
+    );
+    return 0;
+  } catch (error) {
+    if (error instanceof PolicyError || error instanceof CliError) {
+      stderr.write(`${productLine(error.message)}\n`);
+      return 2;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    stderr.write(
+      `${productLine(printed ? `the payee above was printed, but the policy was not changed: ${message}` : message)}\n`,
+    );
+    return 1;
+  }
+}
+
 /**
- * Run the proxy. Returns a process exit code; it does not call `process.exit`, so the caller decides.
+ * Run the proxy, inspect or confirm. Returns a process exit code; it does not call `process.exit`,
+ * so the caller decides.
  */
 export async function runCli(options: RunCliOptions = {}): Promise<number> {
   const argv = options.argv ?? process.argv.slice(2);
@@ -210,23 +469,30 @@ export async function runCli(options: RunCliOptions = {}): Promise<number> {
   const key = env.PAYSTAGE_PRIVATE_KEY;
   const writeErr = (text: string) => stderr.write(`${scrubKey(text, key)}\n`);
 
+  // Subcommands come first: `inspect` needs no key and writes nothing, so it must not fall into the
+  // proxy path that reads a policy and a signer.
+  const [command, ...rest] = argv;
+  if (command === "inspect") return runInspect(rest, stdout, stderr);
+  if (command === "confirm") return runConfirm(rest, stdout, stderr);
+
+  let parsed: ParsedCli | undefined;
   try {
-    const args = parseCliArgs(argv);
-    if (args.help) {
+    parsed = parseCliArgs(argv);
+    if (parsed.help) {
       stdout.write(HELP);
       return 0;
     }
-    if (args.version) {
+    if (parsed.version) {
       stdout.write(`${VERSION}\n`);
       return 0;
     }
 
-    const policy: McpPayPolicy = await loadPolicyFile(args.policyPath);
+    const policy: McpPayPolicy = await loadPolicyFile(parsed.policyPath);
     const privateKey = readPrivateKey(env);
-    const client = await buildX402Client(privateKey, args.networks);
+    const client = await buildX402Client(privateKey, parsed.networks);
     const payingFetch = createPayingFetch({ policy, client });
     const connected = await connect({
-      url: args.url,
+      url: parsed.url,
       fetch: payingFetch,
       name: "paystage-mcp-pay",
       version: VERSION,
@@ -240,16 +506,21 @@ export async function runCli(options: RunCliOptions = {}): Promise<number> {
     await server.connect(new StdioServerTransport());
     return 0;
   } catch (error) {
-    if (error instanceof PolicyError) {
-      writeErr(`paystage mcp-pay: ${error.message}`);
+    if (error instanceof PolicyError || error instanceof CliError) {
+      writeErr(productLine(error.message));
       return 2;
     }
-    if (error instanceof CliError) {
-      writeErr(`paystage mcp-pay: ${error.message}`);
-      return 2;
+    if (error instanceof PolicyRefusalError && parsed !== undefined) {
+      writeErr(productLine(error.message));
+      // The refusal already named the exact JSON line. This is the command that performs the
+      // confirmation the line describes, with the real URL and policy path rather than placeholders.
+      writeErr(
+        `paystage mcp-pay: hint: check the payee above, then run "paystage-mcp-pay confirm ${parsed.url} --policy ${parsed.policyPath}"`,
+      );
+      return 1;
     }
     const message = error instanceof Error ? error.message : String(error);
-    writeErr(`paystage mcp-pay: ${message}`);
+    writeErr(productLine(message));
     return 1;
   }
 }

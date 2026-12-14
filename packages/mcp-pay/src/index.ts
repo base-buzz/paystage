@@ -23,3 +23,16 @@ export {
   type PayingFetchOptions,
   type ProxyServerOptions,
 } from "./proxy.js";
+
+export {
+  InspectError,
+  addPayeeToPolicy,
+  confirmPayee,
+  formatInspection,
+  readChallenge,
+  type Challenge,
+  type ConfirmOptions,
+  type ConfirmResult,
+  type InspectResult,
+  type ReadChallengeOptions,
+} from "./inspect.js";
