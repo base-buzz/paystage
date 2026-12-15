@@ -23,6 +23,17 @@ import {
   type TrafficEver,
   type TrafficRead,
 } from "@/lib/admin-traffic";
+import {
+  assemblePropertyPerformance,
+  boardRow,
+  intel402Row,
+  mint402Row,
+  paystageRow,
+  pumpRow,
+  vouchguardRow,
+  type PropertyPerformanceData,
+  type RowsRead,
+} from "@/lib/property-performance";
 
 /**
  * Fixture mode: render the seven tabs against fixed data so they can be screenshotted without a wallet.
@@ -657,4 +668,72 @@ export function fixtureSpend() {
     { state: "ok", n: rows.length, asOf: rows.at(-1)?.at ?? null, rows, truncated: false },
     NOW,
   );
+}
+
+/**
+ * The Properties tab's fixture (#1175).
+ *
+ * It uses the same row builders the live reader uses, so the coverage line, the measured-zero vs
+ * `not measured` distinction and the as-of on every row are the real code paths. `mint` can be
+ * marked missing to show a property with no measurement; by default the402pump.fun has no measured
+ * number (season state is a fact, endpoints launched is not instrumented), which is the honest
+ * production state of the instrumentation.
+ */
+export function fixturePropertyPerformance(): PropertyPerformanceData {
+  const missing = missingSources();
+  const supabaseMissing = missing.has("supabase");
+  const mintMissing = supabaseMissing || missing.has("mint");
+  const readAt = ANSWERED;
+  const traffic = fixtureTraffic();
+
+  const faucet: RowsRead<{ created_at?: string }> = supabaseMissing
+    ? { ok: false, reason: "no_service_key" }
+    : {
+        ok: true,
+        rows: Array.from({ length: 12 }, (_, index) => ({
+          created_at: new Date(Date.parse(ANSWERED) - index * 3_600_000).toISOString(),
+        })),
+      };
+
+  const vouchCount = supabaseMissing
+    ? ({ ok: false, reason: "no_service_key" } as const)
+    : ({ ok: true, count: 3 } as const);
+  const vouchLatest: RowsRead<{ created_at?: string }> = supabaseMissing
+    ? { ok: false, reason: "no_service_key" }
+    : { ok: true, rows: [{ created_at: "2026-12-14T06:40:00.000Z" }] };
+
+  const intelEvents: RowsRead<{
+    ts?: string | null;
+    tool?: string | null;
+    decision?: string | null;
+    amount_usdc?: string | number | null;
+  }> = supabaseMissing
+    ? { ok: false, reason: "no_service_key" }
+    : {
+        ok: true,
+        rows: [
+          { ts: "2026-12-14T08:40:00.000Z", tool: "intel402/seller", decision: "settled", amount_usdc: 0.2 },
+          { ts: "2026-12-14T07:15:00.000Z", tool: "intel402/category", decision: "settled", amount_usdc: 0.1 },
+          { ts: "2026-12-14T06:10:00.000Z", tool: "intel402/cost", decision: "settled", amount_usdc: 0.05 },
+          { ts: "2026-12-13T23:20:00.000Z", tool: "intel402/seller", decision: "settled", amount_usdc: 0.2 },
+          { ts: "2026-12-14T08:41:00.000Z", tool: "intel402.seller", decision: "answered", amount_usdc: null },
+        ],
+      };
+
+  const mintCount = mintMissing
+    ? ({ ok: false, reason: "no_service_key" } as const)
+    : ({ ok: true, count: 1 } as const);
+  const mintLatest: RowsRead<{ created_at?: string }> = mintMissing
+    ? { ok: false, reason: "no_service_key" }
+    : { ok: true, rows: [{ created_at: "2026-12-14T02:07:32.719Z" }] };
+
+  const rows = [
+    boardRow(readAt),
+    paystageRow(readAt, traffic, faucet),
+    vouchguardRow(readAt, vouchCount, vouchLatest),
+    intel402Row(readAt, intelEvents),
+    pumpRow(readAt, NOW),
+    mint402Row(readAt, mintCount, mintLatest),
+  ];
+  return assemblePropertyPerformance(rows, readAt);
 }

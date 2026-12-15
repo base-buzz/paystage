@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import "../../landing.css";
 import {
@@ -67,7 +68,9 @@ export default async function PropertiesPage() {
         Properties <span className="admin-title-note">{PROPERTIES.length} domains</span>
       </h1>
       <p className="admin-lead">
-        One row per property, with the sentence that would make it a success — the objective itself, not a summary of it.
+        One row per property, with the sentence that would make it a success — the objective itself, not a summary of it.{" "}
+        <Link href="/dashboard?tab=properties">Key numbers for every property</Link> live on the dashboard&apos;s
+        Properties tab.
       </p>
       <p className="admin-meta">
         State, sentence and first date are product facts, written once in the admin&apos;s query module. The last two columns are
