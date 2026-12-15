@@ -15,7 +15,7 @@ import { TrafficView } from "@/components/admin/tabs/TrafficTab";
 import { SpendView } from "@/components/admin/tabs/SpendTab";
 import { SignedOutTab, SIGNED_OUT_TABS } from "@/components/admin/tabs/SignedOutTab";
 import { NowTab, NowView } from "@/components/admin/NowTab";
-import { fixtureOverview, fixtureProspects, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
+import { fixtureMergeHealth, fixtureOldestClaim, fixtureOverview, fixtureProspects, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
 import { buildMarket } from "@/lib/admin-market";
 import { summariseMoney, type MoneyData } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
@@ -84,6 +84,8 @@ function machineData(overrides: Partial<MachineData> = {}): MachineData {
     },
     canary: { version: "0.4.0-canary.93", publishedAt: "2026-12-13T09:00:00.000Z", state: "ok" },
     scheduler: { state: "ok", newestHour: "2026-12-13T17:00:00.000Z", generatedAt: "2026-12-13T17:56:00.000Z", sessionCount: 3 },
+    mergeHealth: fixtureMergeHealth(),
+    oldestClaim: fixtureOldestClaim(),
     ...overrides,
   };
 }
