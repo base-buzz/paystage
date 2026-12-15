@@ -1,0 +1,60 @@
+-- mint402: the request row behind a mint receipt (#923).
+--
+-- One row per mint. Written only by POST /api/mint, through `insertRow` in
+-- apps/console/src/lib/supabase.ts, and read only by the server-rendered receipt page.
+--
+-- The endpoint itself lives in `public.hosted_endpoints` (the same table `/operators` lists): a mint also registers
+-- a hosted row, and the receipt calls `/api/hosted/<slug>` live before it prints anything. If that table is missing,
+-- registration fails and no mint row is written.
+--
+-- Paste this into the private migration stream, like the other files in this directory.
+--
+-- RLS is on with no policy: the table is read and written only by the service role. A browser never talks to it
+-- directly, and the receipt page runs on the server so the source URL and payTo are not handed to an anon key.
+
+create table if not exists public.mint_requests (
+  id uuid primary key,
+  created_at timestamptz not null default now(),
+
+  -- What the server saw when it fetched the source. These are observations, not the submitter's claims.
+  source_url text not null,
+  final_url text not null,
+  status_code integer not null,
+  content_type text,
+  title text,
+  bytes integer not null check (bytes >= 0),
+
+  -- The registered 402 endpoint and where it is listed.
+  endpoint_slug text not null unique,
+  endpoint_url text not null,
+  listing_url text not null,
+
+  -- The price the challenge carries, in millionths of a USDC, and the sentence explaining where it came from.
+  price_micro_usd bigint not null check (price_micro_usd > 0),
+  price_basis text not null,
+  -- The seller's mark on the dataset (#1249): current value or history series.
+  data_kind text check (data_kind in ('current', 'history')),
+  pay_to text not null,
+  network text not null,
+
+  -- The first challenge, captured at mint. All three are null when the endpoint did not answer 402: absence is the fact.
+  first_challenge_status integer,
+  first_challenge_header text,
+  first_challenge_at timestamptz,
+
+  constraint mint_requests_challenge_together check (
+    (first_challenge_status is null and first_challenge_header is null and first_challenge_at is null)
+    or (first_challenge_status = 402 and first_challenge_header is not null and first_challenge_at is not null)
+  )
+);
+
+-- Existing deployments created the table before #1249; add the column in place. Old rows stay null rather than being
+-- retroactively called current.
+alter table public.mint_requests add column if not exists data_kind text check (data_kind in ('current', 'history'));
+
+comment on table public.mint_requests is
+  'One row per mint402 mint (#923). The receipt page reads this row and then calls the endpoint live; a row is not a receipt.';
+
+alter table public.mint_requests enable row level security;
+
+-- Deliberately no policy. The service role bypasses RLS; every other role reads zero rows.

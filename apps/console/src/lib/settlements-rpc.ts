@@ -217,7 +217,7 @@ export async function readSettlementsFeed(now: number = Date.now()): Promise<Set
 
   if (transfers.length === 0) {
     /** A warm cache is still a real read; show it as live but say it is the last good window. */
-    if (cache && now - cache.at < MAX_STALE_LIVE_MS && cache.feed.mode === "live" && cache.feed.totals.transfers > 0) {
+    if (cache && now - cache.at < MAX_STALE_LIVE_MS && cache.feed.mode === "live" && cache.feed.totals.transfers1h > 0) {
       /** Re-derive from the cached transfers so totals stay consistent with the cards. */
       const cachedDecoded = mergeDecoded(cache.decoded, [], anchor);
       const cachedTransfers = joinWatchlist(cachedDecoded, WATCHLIST, anchor);
