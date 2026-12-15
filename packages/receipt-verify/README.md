@@ -63,6 +63,27 @@ const chain = await verifyChain({ receipt }, refundStatements, { keys: published
 if (!chain.ok) console.log(chain.status, chain.reason); // never throws
 ```
 
+## Portable receipt artifact — `receipt.v1.json`
+
+A receipt that needs this package to read does not travel. `emitReceiptArtifact()` builds
+a self-contained hand-off document: the signed payload, the signature, the embedded public
+JWK, the verdict and payment facts, optional settlement fields, and a `verify` command that
+runs with Node 20+ alone — no `@paystage/*` package installed.
+
+```js
+import { emitReceiptArtifact, renderReceiptArtifactMarkdown } from "@paystage/receipt-verify";
+
+const artifact = await emitReceiptArtifact(receipt, { jwk: publishedJwk });
+console.log(JSON.stringify(artifact, null, 2));       // receipt.v1.json
+console.log(renderReceiptArtifactMarkdown(artifact)); // Markdown for hand-off
+```
+
+The schema is [`receipt.v1.schema.json`](receipt.v1.schema.json) and the full field reference,
+the standalone algorithm and its limits are in [`RECEIPT-V1.md`](RECEIPT-V1.md). The short
+version: the artifact proves the **verdict and the payment terms**; it does **not** certify
+the seller's identity, and `txHash`/`block` are only settlement evidence if you check them on
+chain. The emitted `verify.command` fails on any tampered field, not only on a broken signature.
+
 ## Tests
 
 ```sh
