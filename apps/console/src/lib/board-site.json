@@ -8,7 +8,7 @@
     {
       "path": "/",
       "file": "page.tsx",
-      "title": "402board — x402 sellers ranked by attributed settlements on Base",
+      "title": "402board \u2014 x402 sellers ranked by attributed settlements on Base",
       "description": "x402 sellers ranked by USDC settlements we can attribute on Base mainnet in the last 24 hours, with every row one click from its settlement on Basescan. Settlements, not HTTP calls.",
       "priority": "1.0",
       "changeFrequency": "hourly",
@@ -22,6 +22,15 @@
       "priority": "0.9",
       "changeFrequency": "hourly",
       "navLabel": "Sellers"
+    },
+    {
+      "path": "/routes",
+      "file": "routes/page.tsx",
+      "title": "Published routes",
+      "description": "Every route an atlas origin publishes \u2014 method, path, quoted price, description, source file and snapshot date \u2014 searchable by host, path and price. A published route is not a live or settled one.",
+      "priority": "0.9",
+      "changeFrequency": "daily",
+      "navLabel": "Routes"
     },
     {
       "path": "/method",
@@ -78,5 +87,7 @@
       "navLabel": null,
       "cta": true
     }
-  ]
+  ],
+  "hostPattern": "/host/[host]",
+  "hostFile": "host/[host]/page.tsx"
 }

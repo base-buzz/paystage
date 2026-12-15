@@ -24,6 +24,8 @@ export interface BoardSite {
   issueTemplate: string;
   sellerPattern: string;
   sellerFile: string;
+  hostPattern?: string;
+  hostFile?: string;
   pages: BoardSitePage[];
 }
 
@@ -35,6 +37,11 @@ export const BOARD_CTA = BOARD_PAGES.find((page) => page.cta) ?? BOARD_PAGES.fin
 /** The canonical path of a seller card. Lower-case because the payee comparison is lower-case everywhere. */
 export function sellerPath(address: string): string {
   return `/seller/${address.toLowerCase()}`;
+}
+
+/** The canonical path of a host's published-route page (#1291). */
+export function routeHostPath(host: string): string {
+  return `/host/${encodeURIComponent(host.trim().toLowerCase())}`;
 }
 
 /** An absolute URL on the board's own host, never a visitor's host — canonical links must not follow a proxy. */

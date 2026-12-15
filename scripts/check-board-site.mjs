@@ -34,7 +34,7 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/sellers", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
+const REQUIRED = ["/", "/sellers", "/routes", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
 const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
@@ -109,6 +109,25 @@ export function evaluate(site) {
     const full = join(APP, inventory.sellerFile);
     if (!existsSync(full)) fail(`seller page ${inventory.sellerPattern} has no route file at ${inventory.sellerFile}`);
   }
+
+  // #1291: every published route is browsable per host and in the full search, and both say published is not live/settled.
+  if (!inventory.hostPattern || !inventory.hostFile) fail("hostPattern/hostFile is missing from the inventory");
+  else if (!existsSync(join(APP, inventory.hostFile))) fail(`host page ${inventory.hostPattern} has no route file at ${inventory.hostFile}`);
+  const routesPage = page("routes/page.tsx") ?? "";
+  const hostPage = page(inventory.hostFile ?? "") ?? "";
+  const explorer = page("RouteExplorer.tsx") ?? "";
+  const routeLib = readFileSync(join(LIB, "board-routes.ts"), "utf8");
+  if (!/ROUTE_PROVENANCE_NOTICE/.test(routesPage) || !/ROUTE_PROVENANCE_NOTICE/.test(hostPage)) {
+    fail("the route views do not render ROUTE_PROVENANCE_NOTICE");
+  }
+  if (!/published route is not a live route and not a settled one/.test(routeLib)) {
+    fail("board-routes.ts lost the published-is-not-live-or-settled sentence");
+  }
+  if (!/row\.date/.test(explorer) || !/sourceFile/.test(explorer) || !/data-route-source/.test(explorer)) {
+    fail("a route row does not name its source file and date");
+  }
+  if (!/\/routes\?host=/.test(hostPage)) fail("the host page does not link to the filtered route view");
+  if (!site.config.includes('boardRewrite("/host/:host"')) fail("next.config.ts has no 402board.com rewrite for host route pages");
 
   // #606: every seller's page advertises a share card, and the card route really serves a PNG.
   const cardRoute = join(site.root, "apps/console/src/app/s/[host]/route.tsx");

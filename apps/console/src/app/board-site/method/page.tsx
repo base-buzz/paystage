@@ -10,6 +10,7 @@ import {
   formatUtc,
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import { BOARD_ROUTES, ROUTE_PROVENANCE_NOTICE, ROUTE_SNAPSHOT_DATE, ROUTE_SOURCE_FILE } from "@/lib/board-routes";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -153,6 +154,22 @@ export default async function MethodPage() {
             </dd>
           </div>
         </dl>
+      </section>
+
+
+      <section className="bs-section" aria-labelledby="published-routes">
+        <h2 id="published-routes">Published routes are not settlements</h2>
+        <p className="bs-prose">
+          <strong>Published, not live or settled.</strong> {ROUTE_PROVENANCE_NOTICE}
+        </p>
+        <p className="bs-prose">
+          The tools atlas at <code>{ROUTE_SOURCE_FILE}</code> recorded{" "}
+          {BOARD_ROUTES.totals.routeEntries.toLocaleString("en-US")} route entries across{" "}
+          {BOARD_ROUTES.totals.originEntries.toLocaleString("en-US")} origin entries for{" "}
+          {BOARD_ROUTES.totals.hosts.toLocaleString("en-US")} hostnames on {ROUTE_SNAPSHOT_DATE}. Collapsing repeated
+          atlas rows leaves {BOARD_ROUTES.totals.distinctRoutes.toLocaleString("en-US")} distinct routes.{" "}
+          <Link href="/routes">Search every published route →</Link>
+        </p>
       </section>
 
       <section className="bs-section" aria-labelledby="not">

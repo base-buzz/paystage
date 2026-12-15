@@ -10,6 +10,7 @@ import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
+import { routeHostPath } from "@/lib/board-site";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
@@ -62,7 +63,7 @@ export function LastHourStrip({ market }: { market: MarketView }) {
       <span>
         {hot.map((seller) => (
           <span key={seller.host} className="board-last-hour-item">
-            <a href={`/seller/${seller.host}`}>{seller.host}</a>
+            <a href={routeHostPath(seller.host)}>{seller.host}</a>
             {seller.lastAt ? ` · ${new Date(seller.lastAt).toISOString().slice(11, 16)} UTC` : ""}
           </span>
         ))}
@@ -93,7 +94,7 @@ export function RaceStrip({ market }: { market: MarketView }) {
   return (
     <div className="board-race">
       <strong>
-        Leading: <a href={`/seller/${king.host}`}>{king.host}</a>
+        Leading: <a href={routeHostPath(king.host)}>{king.host}</a>
       </strong>
       <span>
         {king.settlementsLastHour} settlement{king.settlementsLastHour === 1 ? "" : "s"} in the last hour
@@ -249,6 +250,9 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         <span className="board-route">
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
         </span>
+        <Link className="board-seller-card-link" href={routeHostPath(row.host)}>
+          published routes →
+        </Link>
       </td>
       <td className="board-num">{count(row.settlements7d)}</td>
       <td className="board-num">{count(row.payers7d)}</td>
