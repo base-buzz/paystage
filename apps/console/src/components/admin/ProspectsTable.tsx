@@ -64,8 +64,7 @@ function mintCell(r: ConversionFields): ReactNode {
     return r.minted === true ? (
       <>
         <strong>minted</strong>
-        <div className="admin-cell-sub">{r.mint_kind ?? "wrapped"}</div>
-        <div className="admin-cell-sub">calls not read</div>
+        <div className="admin-cell-sub">{(r.mint_kind ?? "wrapped") + " · calls not read"}</div>
       </>
     ) : (
       <span className="admin-meta">mint state not read</span>
@@ -75,8 +74,9 @@ function mintCell(r: ConversionFields): ReactNode {
   return (
     <>
       <strong>minted</strong>
-      <div className="admin-cell-sub">{r.mint_kind ?? "wrapped"}</div>
-      <div className="admin-cell-sub">{r.state === "converted" ? "converted" : "never called"}</div>
+      <div className="admin-cell-sub">
+        {(r.mint_kind ?? "wrapped") + " · " + (r.state === "converted" ? "converted" : "never called")}
+      </div>
     </>
   );
 }
@@ -88,7 +88,7 @@ function probeCell(r: ConversionFields): ReactNode {
     case "unreachable":
       return (
         <>
-          unreachable
+          <span className="badge badge-bad">unreachable</span>
           <div className="admin-cell-sub" style={{ overflowWrap: "normal" }}>
             {r.endpoint_status !== null ? `HTTP ${r.endpoint_status}` : "no answer"}
           </div>
