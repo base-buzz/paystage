@@ -77,6 +77,8 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
       price_micro_usd: input.price.priceMicroUsd,
       pay_to: payTo,
       network: HOSTED_NETWORK,
+      data_kind: input.price.kind,
+      price_basis: input.price.basis,
     },
     "slug",
   );
@@ -129,6 +131,7 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
     listing_url: listingUrl,
     price_micro_usd: input.price.priceMicroUsd,
     price_basis: input.price.basis,
+    data_kind: input.price.kind,
     pay_to: payTo,
     network: HOSTED_NETWORK,
     first_challenge_status: firstStatus,
