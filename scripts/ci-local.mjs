@@ -408,6 +408,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        row, and no row presented as publicly redistributable without its sentence, URL and date.
        Offline, and it negates its own rules on a copy of the committed payload. */
     "check-alpha-manifest.mjs",
+    /* #1339: the deploy-console MANIFEST_KEY step must run after Deploy Worker, or wrangler refuses
+       it when the latest Worker version is not deployed. Offline; reads the workflow bytes. */
+    "check-manifest-key-step.mjs",
   ]) {
     const [script, ...scriptArgs] = cheap.split(" ");
     /**
@@ -450,6 +453,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
+  /* #1339: the committed deploy-console workflow passes, and the pre-deploy MANIFEST_KEY order fails. */
+  runFast("test scripts/check-manifest-key-step", "node", ["--test", "scripts/check-manifest-key-step.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
   /* #1245: the profile's status comes from a build-time probe, and a 200 property cannot render as "no site". */
   runFast("test scripts/check-profile-probes", "node", ["--test", "scripts/check-profile-probes.test.mjs"], ROOT);
@@ -754,6 +759,8 @@ try {
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
+  // #1339: the deploy-console MANIFEST_KEY guard — the committed workflow passes, the pre-deploy order fails.
+  run("test scripts/check-manifest-key-step", "node", ["--test", "scripts/check-manifest-key-step.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
@@ -977,6 +984,8 @@ try {
     "check-tests-read-tracked.mjs",
     "check-workspace-pins.mjs",
     "check-workflows.mjs",
+    // #1339: the deploy-console MANIFEST_KEY step must stay after Deploy Worker.
+    "check-manifest-key-step.mjs",
     "check-script-bins.mjs",
     "check-hosted-deps.mjs",
     "check-i18n-discovery.mjs",

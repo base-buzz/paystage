@@ -282,6 +282,10 @@ jobs:
       - run: node scripts/check-version-parity.mjs
       - run: node scripts/check-env-vars.mjs
       - run: node scripts/check-workflows.mjs
+      # #1339: the deploy-console MANIFEST_KEY step must stay after Deploy Worker, or wrangler refuses
+      # it when the latest Worker version is not deployed. The fixture test proves the red direction.
+      - run: node scripts/check-manifest-key-step.mjs
+      - run: node --test scripts/check-manifest-key-step.test.mjs
       - run: node scripts/check-script-bins.mjs
       - run: node scripts/check-route-docs.mjs
       - run: node scripts/check-openapi-parity.mjs

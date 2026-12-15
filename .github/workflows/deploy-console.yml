@@ -59,6 +59,13 @@ jobs:
           cache: npm
           cache-dependency-path: apps/console/package-lock.json
 
+      # #1339: fail before anything touches the Worker if the MANIFEST_KEY step has moved back
+      # before Deploy Worker — wrangler then refuses it with "Secret edit failed. ... latest
+      # version ... isn't currently deployed". The guard reads this workflow file itself.
+      - name: Check the manifest-key step is deploy-safe
+        working-directory: .
+        run: node scripts/check-manifest-key-step.mjs
+
       # apps/console consumes the workspace packages through `file:` paths, so
       # they must be built before the console is bundled.
       - name: Install workspace dependencies
