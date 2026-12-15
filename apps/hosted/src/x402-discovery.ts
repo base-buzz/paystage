@@ -1,4 +1,5 @@
 import SELLER_DOCUMENT_JSON from "./generated/x402-sellers.generated.json";
+import SELLER_MANIFEST_JSON from "./seller-manifest.json";
 
 /**
  * One builder for the `/.well-known/x402` document, called by both hosts (#957).
@@ -62,5 +63,16 @@ export function buildX402Discovery({ payTo = null }: { payTo?: string | null } =
       `${X402_BASE}/mcp is Streamable HTTP and exposes nine read-only tools.`,
     sellersSchema: SELLERS_SCHEMA,
     ...SELLERS,
+    /**
+     * #1325: each route's category is the seller's own declaration, recorded with
+     * `attested_by: seller` and the declaration date (`source: seller-declared`). The 402
+     * challenge carries no category and no third-party attester exists, so this is a claim,
+     * never a verification. `@paystage/preflight` resolves the same manifest for the guard.
+     */
+    seller_manifest: {
+      ...SELLER_MANIFEST_JSON,
+      source: "seller-declared",
+      note: "Every category listed here is the seller's own declaration, not a verification.",
+    },
   };
 }

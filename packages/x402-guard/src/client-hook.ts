@@ -21,7 +21,11 @@
  * with the requirement itself and names the field that failed.
  */
 
-import { evaluatePayment } from "@paystage/preflight";
+import {
+  evaluatePayment,
+  resolveCategoryAttestation,
+  type CategoryAttestation,
+} from "@paystage/preflight";
 
 export interface PaymentRequirementsLike {
   scheme?: string;
@@ -67,7 +71,11 @@ export interface PaymentPayloadLike {
 }
 
 export interface PaymentCreationContextLike {
-  paymentRequired?: { x402Version?: number; accepts?: PaymentRequirementsLike[] };
+  paymentRequired?: {
+    x402Version?: number;
+    accepts?: PaymentRequirementsLike[];
+    resource?: { url?: string } | string;
+  };
   selectedRequirements?: PaymentRequirementsLike;
   /**
    * The signed object, when the caller is checking one that already exists. `onBeforePaymentCreation`
@@ -80,10 +88,20 @@ export interface PaymentCreationContextLike {
 
 export interface ClientHookOptions {
   policy: unknown;
+  /** Direct category attestation for the payment (#1325). */
+  category?: CategoryAttestation;
+  /** Seller manifest or directory record to resolve the route's seller-declared category from. */
+  categorySource?: unknown;
   /** `pay` lets a `review` verdict proceed; anything else treats it as a refusal. Default `pay`. */
   onReview?: "pay" | "refuse";
   /** Called with every decision, mirroring guardFetch's `onVerdict`. */
-  onVerdict?: (v: { verdict: string; reasonCodes: string[]; payTo?: string; at: string }) => void;
+  onVerdict?: (v: {
+    verdict: string;
+    reasonCodes: string[];
+    payTo?: string;
+    category?: CategoryAttestation;
+    at: string;
+  }) => void;
 }
 
 export type ClientHookOutcome = void | { abort: true; reason: string };
@@ -322,6 +340,16 @@ export async function evaluateBeforeCreation(
   }
 
   try {
+    const resource = context.paymentRequired?.resource;
+    const resourceUrl = typeof resource === "string" ? resource : resource?.url;
+    let category = options.category;
+    if (category === undefined && options.categorySource !== undefined) {
+      try {
+        category = resolveCategoryAttestation(options.categorySource, resourceUrl);
+      } catch {
+        category = undefined;
+      }
+    }
     const result = evaluatePayment(
       {
         x402Version: 2,
@@ -335,13 +363,21 @@ export async function evaluateBeforeCreation(
             maxTimeoutSeconds: requirements.maxTimeoutSeconds ?? 300,
           },
         ],
+        ...(resourceUrl === undefined ? {} : { resource: { url: resourceUrl } }),
       } as never,
       options.policy as never,
-    ) as { decision: string; reasons?: string[] };
+      category === undefined ? {} : { category },
+    ) as { decision: string; reasons?: string[]; category?: CategoryAttestation };
 
     const verdict = result.decision;
     const reasonCodes = result.reasons ?? [];
-    options.onVerdict?.({ verdict, reasonCodes, payTo: requirements.payTo, at: new Date().toISOString() });
+    options.onVerdict?.({
+      verdict,
+      reasonCodes,
+      payTo: requirements.payTo,
+      ...(result.category === undefined ? {} : { category: result.category }),
+      at: new Date().toISOString(),
+    });
 
     const refuse = verdict === "do_not_pay" || (verdict === "review" && options.onReview === "refuse");
     if (!refuse) return;

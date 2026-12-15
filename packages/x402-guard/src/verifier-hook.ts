@@ -16,7 +16,11 @@
  * open would be worse than no hook: it would look like protection and behave like consent.
  */
 
-import { evaluatePayment } from "@paystage/preflight";
+import {
+  evaluatePayment,
+  resolveCategoryAttestation,
+  type CategoryAttestation,
+} from "@paystage/preflight";
 import type { Verdict } from "./index.js";
 
 /** The subset of x402's requirements this needs. Declared locally so the package stays dependency-free. */
@@ -39,10 +43,19 @@ export interface VerifyContextLike {
 export interface VerifierHookOptions {
   /** Same policy document as the rest of the suite. */
   policy: unknown;
+  /** Direct category attestation for the payment (#1325). */
+  category?: CategoryAttestation;
+  /** Seller manifest or directory record to resolve the route's seller-declared category from. */
+  categorySource?: unknown;
   /** `pay` (default) lets `review` through; any other value aborts on it. */
   onReview?: "pay" | "refuse";
   /** Called with every decision, for logging or receipts. */
-  onDecision?: (decision: { verdict: Verdict; reasonCodes: string[]; payTo?: string }) => void;
+  onDecision?: (decision: {
+    verdict: Verdict;
+    reasonCodes: string[];
+    payTo?: string;
+    category?: CategoryAttestation;
+  }) => void;
 }
 
 export type HookOutcome =
@@ -74,6 +87,14 @@ export async function evaluateVerification(
   }
 
   try {
+    let category = options.category;
+    if (category === undefined && options.categorySource !== undefined) {
+      try {
+        category = resolveCategoryAttestation(options.categorySource, requirements.resource);
+      } catch {
+        category = undefined;
+      }
+    }
     // x402's verify context hands us one already-matched requirement, so the request is a single
     // accept — the evaluator's job is to judge that one, not to pick among several.
     const result = evaluatePayment(
@@ -95,11 +116,17 @@ export async function evaluateVerification(
         resource: { url: requirements.resource ?? "", description: requirements.description ?? "" },
       } as never,
       options.policy as never,
+      category === undefined ? {} : { category },
     );
 
     const verdict = result.decision as Verdict;
     const reasonCodes = result.reasons ?? [];
-    options.onDecision?.({ verdict, reasonCodes, payTo: requirements.payTo });
+    options.onDecision?.({
+      verdict,
+      reasonCodes,
+      payTo: requirements.payTo,
+      ...(result.category === undefined ? {} : { category: result.category }),
+    });
 
     const refuse = verdict === "do_not_pay" || (verdict === "review" && options.onReview !== "pay");
     if (!refuse) return;

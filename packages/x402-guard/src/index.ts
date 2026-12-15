@@ -19,7 +19,12 @@
  */
 
 import { createRequire } from "node:module";
-import { evaluatePayment, normalizePaymentRequired } from "@paystage/preflight";
+import {
+  evaluatePayment,
+  normalizePaymentRequired,
+  resolveCategoryAttestation,
+  type CategoryAttestation,
+} from "@paystage/preflight";
 import { BuilderCodeClientExtension } from "@x402/extensions";
 import { parsePolicy } from "@paystage/policy";
 
@@ -37,6 +42,19 @@ export interface GuardOptions {
   walletClient?: unknown;
   /** Policy document (same schema as @paystage/policy) or a pre-parsed policy. */
   policy: unknown;
+  /**
+   * The category attestation for this payment (#1325).
+   *
+   * A category is a seller's claim, recorded as `seller-declared` with the declaration date; the
+   * guard shows the provenance and never labels it verified. `categorySource` can resolve one
+   * from a seller manifest or a directory record by the challenge's resource URL instead.
+   */
+  category?: CategoryAttestation;
+  /**
+   * A seller manifest, directory record or array of records to resolve the route's
+   * seller-declared category from. Looked up by the challenge's `resource.url`.
+   */
+  categorySource?: unknown;
   /** `pay` (default) proceeds on an ambiguous payee; any other value refuses. */
   onReview?: "pay" | "refuse";
   /**
@@ -88,6 +106,12 @@ export interface GuardVerdict {
   verdict: Verdict;
   reasonCodes: string[];
   payTo?: string;
+  /**
+   * The category attestation that matched `allowed_categories`, when one was supplied and
+   * matched. Its `source` is `seller-declared` for a seller's manifest/directory field; the
+   * guard never labels it verified.
+   */
+  category?: CategoryAttestation;
   at: string;
 }
 
@@ -96,6 +120,7 @@ export interface GuardResult {
   verdict: Verdict;
   /** The rule ids that produced the verdict, for logs and receipts. */
   reasonCodes: string[];
+  category?: CategoryAttestation;
 }
 
 /** Decode the x402 v2 `payment-required` header without taking a dependency on x402-fetch. */
@@ -152,8 +177,19 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
     }
   }
 
-  const announce = (verdict: Verdict, reasonCodes: string[], payTo?: string) => {
-    const record: GuardVerdict = { verdict, reasonCodes, payTo, at: new Date().toISOString() };
+  const announce = (
+    verdict: Verdict,
+    reasonCodes: string[],
+    payTo?: string,
+    category?: CategoryAttestation,
+  ) => {
+    const record: GuardVerdict = {
+      verdict,
+      reasonCodes,
+      payTo,
+      ...(category === undefined ? {} : { category }),
+      at: new Date().toISOString(),
+    };
     try {
       options.onVerdict?.(record);
     } catch {
@@ -204,15 +240,31 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       const payTo =
         (challenge as { accepts?: Array<{ payTo?: string }> })?.accepts?.[0]?.payTo ?? undefined;
 
-      let decision: { decision: string; reasonCodes?: string[]; reasons?: string[]; matchedRule?: string };
+      let decision: { decision: string; reasonCodes?: string[]; reasons?: string[]; matchedRule?: string; category?: CategoryAttestation };
+      let attested: CategoryAttestation | undefined;
       try {
         const normalized = normalizePaymentRequired(challenge as never);
-        decision = evaluatePayment(normalized, policy as never) as never;
+        const resourceUrl = (normalized as { resource?: { url?: string } }).resource?.url;
+        let category = options.category;
+        if (category === undefined && options.categorySource !== undefined) {
+          try {
+            category = resolveCategoryAttestation(options.categorySource, resourceUrl);
+          } catch {
+            // A malformed manifest/resource leaves the category unattested rather than guessing.
+            category = undefined;
+          }
+        }
+        decision = evaluatePayment(
+          normalized,
+          policy as never,
+          category === undefined ? {} : { category },
+        ) as never;
+        attested = (decision as { category?: CategoryAttestation }).category;
       } catch (error) {
         // If the challenge cannot be evaluated, refuse rather than guess. An agent that
         // pays what it could not parse is the failure this package exists to prevent.
         lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: ["evaluation_failed"] };
-      announce("do_not_pay", ["evaluation_failed"]);
+        announce("do_not_pay", ["evaluation_failed"]);
         return withVerdict(first, "do_not_pay", ["evaluation_failed"]);
       }
 
@@ -231,9 +283,14 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       // pay changes.
       const blocked = verdict === "do_not_pay" || (verdict === "review" && onReview === "refuse");
       if (blocked) {
-        lastResult.current = { response: first, verdict, reasonCodes: codes };
-        announce(verdict, codes, payTo);
-        return withVerdict(first, verdict, codes);
+        lastResult.current = {
+          response: first,
+          verdict,
+          reasonCodes: codes,
+          ...(attested === undefined ? {} : { category: attested }),
+        };
+        announce(verdict, codes, payTo, attested);
+        return withVerdict(first, verdict, codes, attested);
       }
 
       // A v2 client is the right object for a different surface. Naming that here costs one check and saves the
@@ -255,9 +312,14 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         );
       }
       const paid = await wrap(fetchImpl, options.walletClient, options.maxValue)(input, init);
-      lastResult.current = { response: paid, verdict, reasonCodes: codes };
-      announce(verdict, codes, payTo);
-      return withVerdict(paid, verdict, codes);
+      lastResult.current = {
+        response: paid,
+        verdict,
+        reasonCodes: codes,
+        ...(attested === undefined ? {} : { category: attested }),
+      };
+      announce(verdict, codes, payTo, attested);
+      return withVerdict(paid, verdict, codes, attested);
     },
     { lastResult },
   );
@@ -271,12 +333,31 @@ function normalizeVerdict(decision: string, _onReview: "pay" | "refuse"): Verdic
   return "do_not_pay";
 }
 
-function withVerdict(response: Response, verdict: Verdict, codes: string[]): Response {
+/** HTTP headers are ByteStrings: escape anything outside printable ASCII rather than throwing in `Headers.set`. */
+function headerSafe(value: string): string {
+  return value.replace(/[^\x20-\x7e]/g, "-");
+}
+
+function withVerdict(
+  response: Response,
+  verdict: Verdict,
+  codes: string[],
+  category?: CategoryAttestation,
+): Response {
   // Headers on a Response are immutable, so rebuild. Body is passed by reference, which is
   // what keeps this from buffering arbitrary payloads.
   const headers = new Headers(response.headers);
   headers.set("x-paystage-verdict", verdict);
-  if (codes.length > 0) headers.set("x-paystage-reason-codes", codes.join(","));
+  if (codes.length > 0) headers.set("x-paystage-reason-codes", headerSafe(codes.join(",")));
+  if (category !== undefined) {
+    headers.set("x-paystage-category", headerSafe(category.category));
+    headers.set(
+      "x-paystage-category-provenance",
+      headerSafe(
+        `${category.source}; attested_by=${category.attested_by}${category.at === undefined ? "" : `; at=${category.at}`}`,
+      ),
+    );
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

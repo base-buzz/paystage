@@ -35,6 +35,8 @@ describe("zero-loss policy round-trip", () => {
       "allow_uncapped_assets",
       "time_window",
       "require_human_above",
+      "allowed_categories",
+      "category_action",
       "step_up",
       "payer_age",
       "max_auth_validity_seconds",
