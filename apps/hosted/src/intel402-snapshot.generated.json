@@ -6221,10 +6221,7 @@
           "value_usd": 20.63,
           "source": "x402scan",
           "captured_on": "2026-11-27"
-        },
-        "challenge_correct": true,
-        "endpoints_checked": 29,
-        "endpoints_correct": 29
+        }
       }
     },
     "agent.regimecard.com": {
@@ -31377,10 +31374,7 @@
         "last_verified_on": "2026-11-27",
         "resources": 1,
         "min_price_usd": 0.01,
-        "pay_to": "0xD07C06a650a88bBCF4f0c4fbf2c6c08c9a60AcC6",
-        "challenge_correct": true,
-        "endpoints_checked": 1,
-        "endpoints_correct": 1
+        "pay_to": "0xD07C06a650a88bBCF4f0c4fbf2c6c08c9a60AcC6"
       }
     },
     "api.zfinia.com": {
@@ -35633,10 +35627,7 @@
           "value_usd": 3732.6405,
           "source": "x402scan",
           "captured_on": "2026-11-27"
-        },
-        "challenge_correct": true,
-        "endpoints_checked": 1,
-        "endpoints_correct": 1
+        }
       }
     },
     "ax1.vc": {
@@ -38529,10 +38520,7 @@
         "last_verified_on": "2026-11-27",
         "resources": 6,
         "min_price_usd": 0.002,
-        "pay_to": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
-        "challenge_correct": true,
-        "endpoints_checked": 6,
-        "endpoints_correct": 6
+        "pay_to": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf"
       }
     },
     "blockscout-token-holder-counters.hergertsynthora.com": {
@@ -49823,10 +49811,7 @@
           "value_usd": 3732.6405,
           "source": "x402scan",
           "captured_on": "2026-11-27"
-        },
-        "challenge_correct": true,
-        "endpoints_checked": 1,
-        "endpoints_correct": 1
+        }
       }
     },
     "consumer.lonestaroracle.xyz": {
@@ -131954,10 +131939,7 @@
           "value_usd": 12.6732,
           "source": "x402scan",
           "captured_on": "2026-11-27"
-        },
-        "challenge_correct": true,
-        "endpoints_checked": 3,
-        "endpoints_correct": 3
+        }
       }
     },
     "stablefinance.dev": {
@@ -152854,10 +152836,7 @@
           "value_usd": 0.686,
           "source": "x402scan",
           "captured_on": "2026-11-27"
-        },
-        "challenge_correct": true,
-        "endpoints_checked": 12,
-        "endpoints_correct": 12
+        }
       }
     },
     "windtrapdata.dev": {
@@ -156274,10 +156253,7 @@
           "value_usd": 665.8,
           "source": "x402scan",
           "captured_on": "2026-11-27"
-        },
-        "challenge_correct": true,
-        "endpoints_checked": 9,
-        "endpoints_correct": 9
+        }
       }
     },
     "www.aurelianflo.com": {
@@ -170859,10 +170835,7 @@
           "value_usd": 116.242,
           "source": "x402scan",
           "captured_on": "2026-11-27"
-        },
-        "challenge_correct": true,
-        "endpoints_checked": 1,
-        "endpoints_correct": 1
+        }
       }
     },
     "x402.cloudless.sh": {

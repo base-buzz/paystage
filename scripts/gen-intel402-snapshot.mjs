@@ -255,10 +255,17 @@ function build() {
     probe.rows.push(row);
     if (typeof row.category === "string" && row.category) probe.categories.add(row.category);
   }
+  /**
+   * `checked-sellers.generated.json` is the host-level challenge result; the directory is the
+   * resource-level probe record. Only attach the challenge fields when both measured the same
+   * date, or a later host-level run would sit under an earlier `last_verified_on`.
+   */
   const checkedByHost = new Map();
-  for (const row of checked.rows ?? []) {
-    const host = normaliseHost(row.host);
-    if (host) checkedByHost.set(host, row);
+  if (checked.verifiedOn && checked.verifiedOn === directory.verifiedOn) {
+    for (const row of checked.rows ?? []) {
+      const host = normaliseHost(row.host);
+      if (host) checkedByHost.set(host, row);
+    }
   }
   const probeRecord = (host) => {
     const probe = probeByHost.get(host);
