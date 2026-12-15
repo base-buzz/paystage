@@ -28,10 +28,10 @@ git -C /work/ops apply /work/.wt/paystage-1269/patches/ops-1269-atomic-row-view/
 - `test/snapshot-sync.test.mjs`: pins a close sync striking the view and row file together, and a
   row file that cannot be written refusing the view (`ok:false`).
 
-## Verified in a scratch copy of ops `origin/main`
+## Verified in a scratch copy of ops `origin/main` (`6ca57215e`)
 
 ```
 node --test test/backlog-rows.test.mjs test/snapshot-sync.test.mjs   # 13 pass, 0 fail
-node bin/backlog-render.mjs --check                                  # byte-identical, 1071 rows
+node bin/backlog-render.mjs --check                                  # byte-identical, 1094 rows
 node --test test/loop/enqueue-done-when.test.mjs                     # 5 pass, 1 skipped (no DB)
 ```
