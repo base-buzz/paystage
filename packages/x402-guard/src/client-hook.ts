@@ -22,6 +22,12 @@
  */
 
 import { evaluatePayment } from "@paystage/preflight";
+import {
+  createTrustGuardCheck,
+  type TrustGuardCheckOptions,
+  type TrustGuardContext,
+  type TrustGuardRefusal,
+} from "./trust-guard.js";
 
 export interface PaymentRequirementsLike {
   scheme?: string;
@@ -67,7 +73,7 @@ export interface PaymentPayloadLike {
 }
 
 export interface PaymentCreationContextLike {
-  paymentRequired?: { x402Version?: number; accepts?: PaymentRequirementsLike[] };
+  paymentRequired?: { x402Version?: number; accepts?: PaymentRequirementsLike[]; resource?: { url?: string } };
   selectedRequirements?: PaymentRequirementsLike;
   /**
    * The signed object, when the caller is checking one that already exists. `onBeforePaymentCreation`
@@ -84,6 +90,27 @@ export interface ClientHookOptions {
   onReview?: "pay" | "refuse";
   /** Called with every decision, mirroring guardFetch's `onVerdict`. */
   onVerdict?: (v: { verdict: string; reasonCodes: string[]; payTo?: string; at: string }) => void;
+  /**
+   * Optional payout-proof identity check (`x402-trust-guard`, free mode). **Off by default.** When
+   * set, the selected requirement's seller is checked for a signed `_x402-payto` DNS proof that
+   * lists `payTo` before the requirement and policy are evaluated. The context must carry
+   * `paymentRequired.resource.url`; if it does not, the check fails closed.
+   */
+  trustGuard?: boolean | TrustGuardCheckOptions;
+}
+
+// The trust check owns upstream DNS/board caches, so keep one per options object (the hook factory's
+// stable object) rather than rebuilding it on every payment.
+const trustChecks = new WeakMap<object, ReturnType<typeof createTrustGuardCheck>>();
+
+function trustCheckFor(options: ClientHookOptions) {
+  if (!options.trustGuard) return null;
+  let check = trustChecks.get(options);
+  if (!check) {
+    check = createTrustGuardCheck(typeof options.trustGuard === "object" ? options.trustGuard : {});
+    trustChecks.set(options, check);
+  }
+  return check;
 }
 
 export type ClientHookOutcome = void | { abort: true; reason: string };
@@ -249,6 +276,34 @@ export async function evaluateBeforeCreation(
   const requirements = context.selectedRequirements ?? context.paymentRequired?.accepts?.[0];
   if (!requirements) {
     return { abort: true, reason: "paystage_no_requirements" };
+  }
+
+  // Opt-in payout-proof check, before the requirement-relative and policy checks. The caller asked
+  // for this check, so a context that cannot name the resource URL fails closed rather than skipping.
+  const trustCheck = trustCheckFor(options);
+  if (trustCheck) {
+    let refusal: TrustGuardRefusal;
+    try {
+      refusal = await trustCheck({
+        url: context.paymentRequired?.resource?.url ?? "",
+        requirements,
+      } satisfies TrustGuardContext);
+    } catch (error) {
+      refusal = {
+        blocked: true,
+        payTo: requirements.payTo,
+        reasons: [`payout proof check failed: ${error instanceof Error ? error.message : String(error)}`],
+      };
+    }
+    if (refusal.blocked) {
+      options.onVerdict?.({
+        verdict: "do_not_pay",
+        reasonCodes: refusal.reasons,
+        payTo: refusal.payTo ?? requirements.payTo,
+        at: new Date().toISOString(),
+      });
+      return { abort: true, reason: refusal.reasons[0] ?? "payout_proof_refused" };
+    }
   }
 
   // Requirement-relative check, before the policy check. Policy answers the weaker question ("allowed

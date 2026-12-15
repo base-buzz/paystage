@@ -228,6 +228,7 @@ export default async function MethodPage() {
 
       <p className="board-method-links">
         <Link href="/">← back to the board</Link>
+        <Link href="/x402helper">x402helper app prefixes →</Link>
         <Link href="/list">Add your project →</Link>
       </p>
     </main>

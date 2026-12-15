@@ -100,6 +100,8 @@ try {
       prices: r.prices
         ? { pricedSellers: r.prices.pricedSellers ?? null, p50Usd: r.prices.p50Usd ?? null, p90Usd: r.prices.p90Usd ?? null }
         : null,
+      /** The discovery-index counts captured the same day (#1286), carried on the market-series line. */
+      discoveryIndex: r.discoveryIndex ?? null,
     }));
 } catch (error) {
   fail(2, `market-observatory: could not parse ${sourcePath}: ${error instanceof Error ? error.message : String(error)}`);
