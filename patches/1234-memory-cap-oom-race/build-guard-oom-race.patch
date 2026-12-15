@@ -1,0 +1,32 @@
+--- a/bin/build-guard.mjs
++++ b/bin/build-guard.mjs
+@@ -550,12 +550,26 @@
+       console.error(degradedNotice(cap.reasons));
+     }
+   } else if (cap.applied) {
+-    spawnCommand = "systemd-run";
+-    spawnArgs = systemdScopeArgs({
++    const scopeArgs = systemdScopeArgs({
+       variant: cap.variant,
+       properties: { MemoryMax: String(opts.memMaxBytes), MemorySwapMax: "0", MemoryAccounting: "yes" },
+-      command: inner,
++      command,
+     });
++    /**
++     * **GNU time stays outside the systemd scope (#1234 attempt 2).** When `/usr/bin/time` is the
++     * scope's process, the kernel OOM-kills the build and systemd stops the failed scope; whichever
++     * of time's exit and systemd's SIGTERM wins the race decides whether the caller sees 137 or
++     * 143. With time outside, the scope contains only the build: the OOM kill is deterministic,
++     * systemd-run returns 137, and GNU time still reports the build's peak RSS (it waits for the
++     * scope and reads the child rusage).
++     */
++    if (timed) {
++      spawnCommand = timed;
++      spawnArgs = ["-v", "-o", timeFile, "--", "systemd-run", ...scopeArgs];
++    } else {
++      spawnCommand = "systemd-run";
++      spawnArgs = scopeArgs;
++    }
+     spawnEnv = cap.env;
+     capLabel = `${formatMem(opts.memMaxBytes)} via ${cap.mechanism}`;
+     console.error(`build-guard: memory cap ${formatMem(opts.memMaxBytes)} via ${describeMechanism(cap)} (MemoryMax=${opts.memMaxBytes}, MemorySwapMax=0)`);
