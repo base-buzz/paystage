@@ -39,6 +39,10 @@ jobs:
       - run: node scripts/check-provenance-table.mjs
       # Every shipped policy example must parse with the product's own validator (#406 A6).
       - run: node scripts/check-examples.mjs
+      # #1217: the trust-boundary page keeps the three placements, the evaluator/signer distinction
+      # and the "We ship no signer" sentence, so a copy edit cannot turn advisory into enforced.
+      - run: node scripts/check-trust-boundary.mjs
+      - run: node --test scripts/check-trust-boundary.test.mjs
       - run: node scripts/check-claims.mjs
       # #699: /unclaimed's per-query band, its statute quote and its read date, the two labelled assumptions, and the
       # wiring that makes the page reachable. Static: no network.

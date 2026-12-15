@@ -2,6 +2,21 @@
 
 PayStage is a read-only "seatbelt" that sits outside an AI agent's wallet. It evaluates x402 payment requests, outstanding token approvals, HIP-3 trade orders and payment velocity against a local policy **before** the agent pays. It never holds keys, never signs, and never sends transactions.
 
+## Trust boundary
+
+`evaluatePayment` evaluates; the signer enforces. The placement that matters is where the
+key is held:
+
+- **Agent process** — bypassable; a bypass is a security bug (report it above). The MCP
+  tools and `guardFetch` are convenience, not a security boundary.
+- **Gateway or signer holding the key** — the boundary holds: the key never enters the
+  agent process, and the signer refuses to sign unless the verdict is `pay`.
+- **Hosted evaluate** — advisory only and fails closed; it holds no key and cannot stop a
+  caller that ignores the verdict.
+
+PayStage ships no reference signer; the signing-gateway example is the missing piece. The
+full statement is in [`docs/why-preflight.md`](docs/why-preflight.md#who-enforces-the-policy).
+
 ## Reporting a vulnerability
 
 Please report security issues privately:

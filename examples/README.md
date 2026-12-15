@@ -28,6 +28,7 @@ one that fails is a check.
 | `policies/strict.json` | one policy: 0.05 USDC cap, a single allowed payee, unknown payees denied, and `step_up` above 0.01 USDC or for a new payee |
 | `challenges/*.json` | four x402 v2 payment challenges, one per interesting outcome |
 | `run.mjs` | evaluates each challenge against the policy and asserts the verdict |
+| `signing-gateway/README.md` | a sketch of the missing signer that holds the key and enforces the verdict — not a runnable signer |
 
 `run.mjs` also supplies the payer's recorded history for the allowed case, because the novelty step-up is a
 function of what the payer has done before; without history, a payee is treated as unseen (see

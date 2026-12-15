@@ -165,6 +165,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-provenance-wording.mjs",
     "check-provenance-table.mjs",
     "check-examples.mjs",
+    /* #1217: the trust-boundary page keeps the three placements, the evaluator/signer distinction and
+       the "We ship no signer" sentence — a copy edit may not quietly turn advisory into enforced. */
+    "check-trust-boundary.mjs",
     "check-pass-assets.mjs",
     /* #480: `/mocks/index.json` is generated from the page's own data. A hand edit, a missing image, a fifth frame
        or a card chip more mature than its frames is red here, not in a review. */
@@ -407,6 +410,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
+  /* #1217: the trust-boundary guard's negative cases — softening advisory into enforced, dropping a
+     SECURITY.md link or deleting the "We ship no signer" sentence must each turn it red. */
+  runFast("test scripts/check-trust-boundary", "node", ["--test", "scripts/check-trust-boundary.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
@@ -675,6 +681,8 @@ try {
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
+  // #1217: the trust-boundary guard's negative cases, in the clean checkout too.
+  run("test scripts/check-trust-boundary", "node", ["--test", "scripts/check-trust-boundary.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
@@ -717,6 +725,9 @@ try {
     "check-drainer-citations.mjs",
     "check-provenance-table.mjs",
     "check-examples.mjs",
+    /* #1217: the trust-boundary page keeps the three placements, the evaluator/signer distinction and
+       the "We ship no signer" sentence — a copy edit may not quietly turn advisory into enforced. */
+    "check-trust-boundary.mjs",
     "check-listing-tools.mjs",
     "gen-integrations.mjs --check",
     "check-integrations-grading.mjs",

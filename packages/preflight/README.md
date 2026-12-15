@@ -134,6 +134,16 @@ loaded. A host that wants the package's own tables can call `loadSvmPeer()` once
 The EVM known-drainer, non-receivable and OFAC lists hold EVM addresses, so the transcript
 marks them skipped for a Solana payee rather than claiming a match.
 
+## Who enforces the policy
+
+`evaluatePayment` is an evaluator: it names the requirement and returns a verdict, and it
+holds no key and never signs. The policy is enforced only where the signer holding the key
+checks that verdict. [`docs/why-preflight.md`](../../docs/why-preflight.md#who-enforces-the-policy)
+states the three placements (agent process, gateway/signer holding the key, hosted evaluate)
+and names the [`signing-gateway` sketch](../../examples/signing-gateway/README.md) as the
+missing piece; [`SECURITY.md`](../../SECURITY.md) treats a bypass as a bug. PayStage ships no
+reference signer.
+
 ## Supply chain and access
 
 Socket.dev scores this package on what it *can* do, not what it does with it, so the
