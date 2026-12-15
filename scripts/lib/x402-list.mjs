@@ -1,0 +1,649 @@
+/**
+ * Capture, normalise and join x402-list.com's public service list (#1298).
+ *
+ * The source is a third-party directory under CC BY 4.0. Its API publishes 1,770 services across
+ * 18 pages of 100, with `endpoint_count` per service (14,951 endpoints in total on 2026-12-15).
+ * Two rules matter more than the counts:
+ *
+ *  - **Attribution is part of the payload.** Every page must publish the CC BY 4.0 provenance block
+ *    and the capture refuses to write anything if the licence or attribution changes. The exact
+ *    attribution string travels in the snapshot, the generated summary and the series line.
+ *  - **`status` is x402-list.com's own status field, not a liveness claim.** The values (`online`,
+ *    `offline`, `degraded`) are carried verbatim as `status` with `statusSource: "x402-list.com"`;
+ *    no row acquires a `live` or `alive` flag of ours.
+ *
+ * A page walk must close against `meta.total` and `meta.total_pages`: a short page, a moving total
+ * or a page count that disagrees fails the whole run. Tests inject `fetchJson`, so no test opens
+ * a socket.
+ */
+
+export const X402_LIST_SCHEMA = "paystage-x402-list/v1";
+export const SUMMARY_SCHEMA = "paystage-x402-list-summary/v1";
+export const SERIES_SCHEMA = "paystage-x402-list-series/v1";
+export const CENSUS_HOSTS_SCHEMA = "paystage-census-hosts/v1";
+
+export const X402_LIST_SOURCE = Object.freeze({
+  name: "x402-list.com",
+  site: "https://x402-list.com",
+  url: "https://x402-list.com/api/v1/services",
+  license: "CC-BY-4.0",
+  attributionRequired: true,
+  attribution: "Data: x402-list.com (CC BY 4.0)",
+  citeAs: "https://x402-list.com/api/v1/services",
+});
+
+export const X402_LIST_ATTRIBUTION = X402_LIST_SOURCE.attribution;
+export const X402_LIST_LICENSE = X402_LIST_SOURCE.license;
+export const X402_LIST_HOST_SOURCE = "x402-list";
+export const DEFAULT_PER_PAGE = 100;
+
+/** The sentence shared by snapshot, summary and any page that ever renders these rows. */
+export const UNITS_SENTENCE =
+  "A service is one x402-list.com listing; its endpoints count is the source's own endpoint_count, " +
+  "not a count of routes observed by PayStage; a host is a hostname taken from the service's base_url " +
+  "or website_url; status is x402-list.com's own status field, not a liveness or payment claim.";
+
+export const STATUS_NOTE =
+  "status is x402-list.com's own third-party status field, carried as published; it is not a liveness or payment claim by PayStage.";
+
+export class X402ListError extends Error {
+  constructor(name, message, details = {}) {
+    super(message);
+    this.name = name;
+    Object.assign(this, details);
+  }
+}
+
+export class PartialPageError extends X402ListError {
+  constructor({ page, expected, got, total, url }) {
+    super(
+      "PartialPageError",
+      `x402-list: PARTIAL PAGE ${page} — expected ${expected} of ${total} row(s), got ${got} from ${url}; refusing the run`,
+      { page, expected, got, total, url },
+    );
+  }
+}
+
+export class PartialWalkError extends X402ListError {
+  constructor({ fetched, total, url }) {
+    super(
+      "PartialWalkError",
+      `x402-list: PARTIAL WALK — fetched ${fetched} of ${total} row(s) from ${url}; refusing a short read`,
+      { fetched, total, url },
+    );
+  }
+}
+
+export class MissingTotalError extends X402ListError {
+  constructor({ url, field }) {
+    super("MissingTotalError", `x402-list: ${url} publishes no usable meta.${field}`, { url, field });
+  }
+}
+
+export class TotalChangedError extends X402ListError {
+  constructor({ first, seen, url }) {
+    super(
+      "TotalChangedError",
+      `x402-list: meta.total moved mid-walk (${first} then ${seen}) from ${url}; refusing pages computed against the first total`,
+      { first, seen, url },
+    );
+  }
+}
+
+export class PageCountError extends X402ListError {
+  constructor({ total, perPage, totalPages, expected, url }) {
+    super(
+      "PageCountError",
+      `x402-list: meta.total_pages is ${totalPages} but meta.total ${total} at ${perPage}/page needs ${expected} from ${url}`,
+      { total, perPage, totalPages, expected, url },
+    );
+  }
+}
+
+export class ProvenanceError extends X402ListError {
+  constructor({ message, url, provenance }) {
+    super("ProvenanceError", `x402-list: ${message} from ${url}`, { url, provenance });
+  }
+}
+
+export class RequestBudgetError extends X402ListError {
+  constructor({ used, max, needed, url }) {
+    super(
+      "RequestBudgetError",
+      `x402-list: REQUEST BUDGET — ${needed} request(s) needed, budget allows ${Math.max(0, max - used)} of ${max} total from ${url}`,
+      { used, max, needed, url },
+    );
+  }
+}
+
+export class SourceUnreachableError extends X402ListError {
+  constructor({ url, status, bytes, outcome, attempts, error }) {
+    const statusText = status === null || status === undefined ? "no HTTP status" : `HTTP ${status}`;
+    super(
+      "SourceUnreachableError",
+      `x402-list.com is UNREACHABLE — ${url} answered ${statusText}, ${Number.isFinite(bytes) ? bytes : 0} byte(s), ${outcome ?? "fetch_failure"} after ${attempts ?? 0} attempt(s)${error ? ` (${error})` : ""}`,
+      { url, status, bytes, outcome, attempts, error },
+    );
+  }
+}
+
+/** Build one page URL without dropping existing query parameters. */
+export function pageUrl(url, { page, perPage = DEFAULT_PER_PAGE }) {
+  const target = new URL(url);
+  target.searchParams.set("per_page", String(perPage));
+  target.searchParams.set("page", String(page));
+  return target.toString();
+}
+
+const isCount = (value) => Number.isInteger(value) && value >= 0;
+const text = (value) => (typeof value === "string" && value.trim() !== "" ? value.trim() : null);
+
+function normalizeProvenance(raw, url) {
+  if (raw === null || typeof raw !== "object") {
+    throw new ProvenanceError({ message: "the page carries no provenance block", url, provenance: raw });
+  }
+  const licenseRaw = text(raw.license);
+  const license = licenseRaw ? licenseRaw.replace(/[\s_]+/g, "-").toUpperCase() : null;
+  if (license !== "CC-BY-4.0") {
+    throw new ProvenanceError({
+      message: `licence is ${JSON.stringify(raw.license ?? null)}, expected CC-BY-4.0`,
+      url,
+      provenance: raw,
+    });
+  }
+  if (raw.attribution_required !== true) {
+    throw new ProvenanceError({
+      message: "provenance.attribution_required is not true — refusing to store data whose attribution term changed",
+      url,
+      provenance: raw,
+    });
+  }
+  const attribution = text(raw.attribution);
+  if (!attribution || !/x402-list\.com/i.test(attribution) || !/CC BY 4\.0/i.test(attribution)) {
+    throw new ProvenanceError({
+      message: `provenance.attribution is ${JSON.stringify(raw.attribution ?? null)}, expected it to name x402-list.com and CC BY 4.0`,
+      url,
+      provenance: raw,
+    });
+  }
+  const citeAs = text(raw.cite_as) ?? text(raw.source);
+  if (!citeAs || !/x402-list\.com/i.test(citeAs)) {
+    throw new ProvenanceError({
+      message: `provenance.cite_as is ${JSON.stringify(raw.cite_as ?? null)}, expected a URL on x402-list.com`,
+      url,
+      provenance: raw,
+    });
+  }
+  return {
+    license: "CC-BY-4.0",
+    attributionRequired: true,
+    attribution,
+    citeAs,
+    source: text(raw.source) ?? X402_LIST_SOURCE.site,
+  };
+}
+
+/**
+ * Walk every page of the x402-list service list, checking each page against `meta.total`,
+ * `meta.total_pages` and the CC BY 4.0 provenance block. One request per page, paced, under a
+ * shared budget. A short page, a moving total or a licence change throws a named error.
+ */
+export async function walkX402List({
+  fetchJson,
+  url = X402_LIST_SOURCE.url,
+  budget = { used: 0, max: 30 },
+  perPage = DEFAULT_PER_PAGE,
+  delayMs = 500,
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  maxPages = 100,
+} = {}) {
+  if (typeof fetchJson !== "function") throw new TypeError("x402-list: fetchJson must be a function");
+  if (!isCount(perPage) || perPage <= 0) throw new TypeError("x402-list: perPage must be a positive integer");
+  if (!Number.isInteger(budget.max) || budget.max < 1) throw new TypeError("x402-list: budget.max must be a positive integer");
+  if (!isCount(budget.used)) throw new TypeError("x402-list: budget.used must be a non-negative integer");
+
+  const rawRows = [];
+  const pages = [];
+  let total = null;
+  let totalPages = null;
+  let provenance = null;
+  let tractionDataAsOf = null;
+  let tractionDataStale = null;
+  let page = 1;
+  let requests = 0;
+
+  while (true) {
+    if (page > maxPages) {
+      throw new X402ListError("PageCapError", `x402-list: page cap of ${maxPages} reached at page ${page}`, { page, maxPages });
+    }
+    if (pages.length > 0 && delayMs > 0) await sleep(delayMs);
+    if (budget.used + 1 > budget.max) {
+      throw new RequestBudgetError({ used: budget.used, max: budget.max, needed: 1, url: pageUrl(url, { page, perPage }) });
+    }
+    const target = pageUrl(url, { page, perPage });
+    budget.used += 1;
+    requests += 1;
+    const body = await fetchJson(target, { page, perPage });
+
+    if (!body || typeof body !== "object") {
+      throw new PartialPageError({ page, expected: 0, got: 0, total: total ?? 0, url: target });
+    }
+    const reportedTotal = Number(body.meta?.total);
+    if (!Number.isFinite(reportedTotal) || reportedTotal < 0 || !Number.isInteger(reportedTotal)) {
+      throw new MissingTotalError({ url: target, field: "total" });
+    }
+    total = total === null ? reportedTotal : total;
+    if (reportedTotal !== total) throw new TotalChangedError({ first: total, seen: reportedTotal, url: target });
+
+    const reportedPerPage = Number(body.meta?.per_page);
+    if (!Number.isInteger(reportedPerPage) || reportedPerPage <= 0) {
+      throw new MissingTotalError({ url: target, field: "per_page" });
+    }
+    if (reportedPerPage !== perPage) {
+      throw new X402ListError(
+        "PageSizeError",
+        `x402-list: page ${page} reports per_page ${reportedPerPage}, walked with ${perPage} from ${target}`,
+        { page, reportedPerPage, perPage, url: target },
+      );
+    }
+    const reportedPages = Number(body.meta?.total_pages);
+    if (!Number.isInteger(reportedPages) || reportedPages < 1) {
+      throw new MissingTotalError({ url: target, field: "total_pages" });
+    }
+    const expectedPages = Math.ceil(total / perPage);
+    if (reportedPages !== expectedPages) {
+      throw new PageCountError({ total, perPage, totalPages: reportedPages, expected: expectedPages, url: target });
+    }
+    totalPages = totalPages === null ? reportedPages : totalPages;
+    if (reportedPages !== totalPages) {
+      throw new TotalChangedError({ first: totalPages, seen: reportedPages, url: target });
+    }
+    if (Number.isInteger(Number(body.meta?.page)) && Number(body.meta.page) !== page) {
+      throw new X402ListError("PageOrderError", `x402-list: asked for page ${page}, response says page ${body.meta.page}`, {
+        page,
+        reportedPage: body.meta.page,
+        url: target,
+      });
+    }
+    if (pages.length === 0) {
+      // Before spending the rest of the walk: does the whole walk fit the budget?
+      if (totalPages > budget.max) {
+        throw new RequestBudgetError({ used: budget.used - 1, max: budget.max, needed: totalPages, url: target });
+      }
+      tractionDataAsOf = text(body.meta?.traction_data_as_of);
+      tractionDataStale = typeof body.meta?.traction_data_stale === "boolean" ? body.meta.traction_data_stale : null;
+    }
+
+    const pageProvenance = normalizeProvenance(body.provenance, target);
+    if (provenance === null) provenance = pageProvenance;
+    else if (
+      pageProvenance.license !== provenance.license ||
+      pageProvenance.attribution !== provenance.attribution ||
+      pageProvenance.attributionRequired !== provenance.attributionRequired
+    ) {
+      throw new ProvenanceError({
+        message: `provenance changed mid-walk on page ${page}: ${JSON.stringify(pageProvenance)} vs ${JSON.stringify(provenance)}`,
+        url: target,
+        provenance: body.provenance,
+      });
+    }
+
+    const rows = body.data;
+    if (!Array.isArray(rows)) {
+      throw new PartialPageError({ page, expected: 0, got: 0, total, url: target });
+    }
+    const offset = (page - 1) * perPage;
+    const expected = Math.min(perPage, Math.max(0, total - offset));
+    if (rows.length !== expected) {
+      throw new PartialPageError({ page, expected, got: rows.length, total, url: target });
+    }
+    rawRows.push(...rows);
+    pages.push({
+      page,
+      perPage,
+      rows: rows.length,
+      total,
+      url: target,
+      fetchedAt: new Date().toISOString(),
+    });
+
+    if (page * perPage >= total) break;
+    page += 1;
+  }
+
+  if (rawRows.length !== total) {
+    throw new PartialWalkError({ fetched: rawRows.length, total, url });
+  }
+  return {
+    total,
+    perPage,
+    totalPages,
+    rawRows,
+    pages,
+    requests,
+    complete: true,
+    provenance,
+    tractionDataAsOf,
+    tractionDataStale,
+  };
+}
+
+function hostOf(url) {
+  if (typeof url !== "string" || url.trim() === "") return null;
+  try {
+    const parsed = new URL(url.trim());
+    if (!/^https?:$/.test(parsed.protocol)) return null;
+    return parsed.hostname ? parsed.hostname.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One list row -> the compact service record. Status is carried verbatim, never mapped to liveness. */
+export function normalizeService(raw, { fetchedAt } = {}) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new TypeError("x402-list: service row is not an object");
+  const baseUrl = text(raw.base_url);
+  const websiteUrl = text(raw.website_url);
+  const hosts = [...new Set([hostOf(baseUrl), hostOf(websiteUrl)].filter(Boolean))].sort();
+  const status = text(raw.status);
+  return {
+    slug: text(raw.slug),
+    name: text(raw.name),
+    description: typeof raw.description === "string" ? raw.description : "",
+    baseUrl,
+    websiteUrl,
+    hosts,
+    category: text(raw.category),
+    /** x402-list.com's own status field, verbatim. Never a PayStage liveness claim. */
+    status,
+    statusSource: "x402-list.com",
+    verified: raw.verified === true,
+    paymentReady: raw.payment_ready === true,
+    endpointCount: Number.isInteger(raw.endpoint_count) && raw.endpoint_count >= 0 ? raw.endpoint_count : null,
+    minPriceUsd: Number.isFinite(raw.min_price_usd) ? raw.min_price_usd : null,
+    networks: Array.isArray(raw.networks) ? raw.networks.map(String) : [],
+    networksCaip2: Array.isArray(raw.networks_caip2) ? raw.networks_caip2.map(String) : [],
+    uptime24h: Number.isFinite(raw.uptime_24h) ? raw.uptime_24h : null,
+    avgResponseTimeMs: Number.isFinite(raw.avg_response_time_ms) ? raw.avg_response_time_ms : null,
+    lastCheckedAt: text(raw.last_checked_at),
+    createdAt: text(raw.created_at),
+    /** x402-list.com's own listing source (`submitted`, `imported`, …), kept apart from our source tag. */
+    listedSource: text(raw.source),
+    /** Our provenance tag; every row carries it and every host row's `source` includes it. */
+    source: [X402_LIST_HOST_SOURCE],
+    fetchedAt: text(fetchedAt),
+  };
+}
+
+const sortedKeys = (object) => Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b)));
+
+/** Aggregate one row per host from the service rows. Every host row's `source` includes `x402-list`. */
+export function deriveHosts(services) {
+  const map = new Map();
+  for (const service of services) {
+    for (const host of service.hosts ?? []) {
+      const key = String(host).trim().toLowerCase();
+      if (!key) continue;
+      const row =
+        map.get(key) ??
+        {
+          host: key,
+          source: [X402_LIST_HOST_SOURCE],
+          serviceSlugs: [],
+          statuses: {},
+          endpointCount: 0,
+          verifiedServices: 0,
+          lastCheckedAt: null,
+        };
+      if (service.slug && !row.serviceSlugs.includes(service.slug)) row.serviceSlugs.push(service.slug);
+      const status = service.status ?? "unknown";
+      row.statuses[status] = (row.statuses[status] ?? 0) + 1;
+      if (Number.isInteger(service.endpointCount)) row.endpointCount += service.endpointCount;
+      if (service.verified === true) row.verifiedServices += 1;
+      if (service.lastCheckedAt && (!row.lastCheckedAt || service.lastCheckedAt > row.lastCheckedAt)) {
+        row.lastCheckedAt = service.lastCheckedAt;
+      }
+      map.set(key, row);
+    }
+  }
+  return [...map.values()]
+    .map((row) => ({
+      ...row,
+      serviceSlugs: [...row.serviceSlugs].sort(),
+      serviceCount: row.serviceSlugs.length,
+      statuses: sortedKeys(row.statuses),
+    }))
+    .sort((a, b) => a.host.localeCompare(b.host));
+}
+
+/** Load a dated census host list (our compact file or a providers capture with `rows[]`). */
+export function censusFromInputs({ censusDoc, hostSource } = {}) {
+  if (!censusDoc) throw new TypeError("x402-list: census input is required");
+  const rawHosts = Array.isArray(censusDoc.hosts)
+    ? censusDoc.hosts
+    : Array.isArray(censusDoc.rows)
+      ? censusDoc.rows.map((row) => row?.host)
+      : Array.isArray(censusDoc)
+        ? censusDoc
+        : null;
+  if (!rawHosts) throw new TypeError("x402-list: census input has no hosts[] or rows[]");
+  const hosts = new Set(
+    rawHosts
+      .map((value) => String(typeof value === "object" && value !== null ? value.host ?? "" : value ?? "").trim().toLowerCase())
+      .filter(Boolean),
+  );
+  if (hosts.size === 0) throw new Error("x402-list: the census host set is empty — refusing a join without a denominator");
+  return {
+    at: censusDoc.at ?? null,
+    source: censusDoc.source ?? null,
+    snapshot: censusDoc.snapshot ?? null,
+    hostSource: hostSource ?? null,
+    hosts,
+  };
+}
+
+/** The hosts outside the census, as a sorted list plus the counts. */
+export function deriveCensusDiff(hosts, census) {
+  const censusHosts = new Set([...(census?.hosts ?? [])].map((host) => String(host).trim().toLowerCase()));
+  const inside = [];
+  const outside = [];
+  for (const row of hosts) {
+    const host = String(row.host).trim().toLowerCase();
+    if (!host) continue;
+    if (censusHosts.has(host)) inside.push(host);
+    else outside.push(host);
+  }
+  inside.sort();
+  outside.sort();
+  return {
+    at: census?.at ?? null,
+    source: census?.source ?? null,
+    snapshot: census?.snapshot ?? null,
+    hostSource: census?.hostSource ?? null,
+    hosts: censusHosts.size,
+    hostsInCensus: inside.length,
+    hostsOutsideCensus: outside.length,
+    outsideCensus: outside,
+  };
+}
+
+/** Day-over-day diff of the hosts outside the census. A first capture is an explicit baseline. */
+export function diffOutsideCensus(previousOutside, currentOutside, previousAt = null) {
+  if (!Array.isArray(previousOutside)) {
+    return { previousAt: null, added: [], removed: [], note: "baseline — no previous snapshot to diff against" };
+  }
+  const previous = new Set(previousOutside);
+  const current = new Set(currentOutside);
+  return {
+    previousAt,
+    added: currentOutside.filter((host) => !previous.has(host)),
+    removed: previousOutside.filter((host) => !current.has(host)),
+    note: null,
+  };
+}
+
+/** Build the dated snapshot envelope from a verified walk and the dated census input. */
+export function buildX402ListSnapshot({ at, fetchedAt, walk, census }) {
+  if (!walk || walk.complete !== true || !Array.isArray(walk.rawRows)) {
+    throw new PartialWalkError({ fetched: walk?.rawRows?.length ?? 0, total: walk?.total ?? 0, url: walk?.url ?? X402_LIST_SOURCE.url });
+  }
+  if (walk.rawRows.length !== walk.total) {
+    throw new PartialWalkError({ fetched: walk.rawRows.length, total: walk.total, url: X402_LIST_SOURCE.url });
+  }
+  if (!walk.provenance || walk.provenance.license !== "CC-BY-4.0" || walk.provenance.attributionRequired !== true) {
+    throw new ProvenanceError({ message: "the walk carries no CC BY 4.0 provenance", url: X402_LIST_SOURCE.url, provenance: walk.provenance });
+  }
+  const normalized = walk.rawRows.map((row) => normalizeService(row, { fetchedAt }));
+  const seen = new Map();
+  const services = [];
+  let duplicatesDropped = 0;
+  for (const [index, service] of normalized.entries()) {
+    const key = service.slug ?? `__row_${index}`;
+    if (seen.has(key)) {
+      duplicatesDropped += 1;
+      continue;
+    }
+    seen.set(key, service);
+    services.push(service);
+  }
+  const hosts = deriveHosts(services);
+  const censusDiff = deriveCensusDiff(hosts, census);
+  return {
+    schema: X402_LIST_SCHEMA,
+    at,
+    fetchedAt,
+    source: {
+      name: X402_LIST_SOURCE.name,
+      site: X402_LIST_SOURCE.site,
+      url: X402_LIST_SOURCE.url,
+      pages: walk.pages.length,
+      license: "CC-BY-4.0",
+      attributionRequired: true,
+      attribution: walk.provenance.attribution,
+      citeAs: walk.provenance.citeAs,
+    },
+    attribution: walk.provenance.attribution,
+    license: "CC-BY-4.0",
+    sourceTotal: walk.total,
+    fetched: walk.rawRows.length,
+    complete: true,
+    meta: {
+      total: walk.total,
+      perPage: walk.perPage,
+      totalPages: walk.totalPages,
+      tractionDataAsOf: walk.tractionDataAsOf ?? null,
+      tractionDataStale: walk.tractionDataStale ?? null,
+    },
+    units: UNITS_SENTENCE,
+    statusNote: STATUS_NOTE,
+    census: censusDiff,
+    diff: diffOutsideCensus(null, censusDiff.outsideCensus),
+    pages: walk.pages,
+    duplicatesDropped,
+    hosts,
+    services,
+  };
+}
+
+/** Attach the day-over-day outside-census diff computed against the previous dated snapshot. */
+export function withOutsideCensusDiff(snapshot, previousSnapshot) {
+  const previousOutside = previousSnapshot?.census?.outsideCensus ?? null;
+  return {
+    ...snapshot,
+    diff: diffOutsideCensus(previousOutside, snapshot.census?.outsideCensus ?? [], previousSnapshot?.at ?? null),
+  };
+}
+
+const countBy = (rows, keyOf) => {
+  const counts = {};
+  for (const row of rows) {
+    const key = keyOf(row);
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return sortedKeys(counts);
+};
+
+/** Re-derive the published summary from a stored snapshot and the dated census input. */
+export function deriveSummaryFromSnapshot(snapshot, census) {
+  if (!snapshot || snapshot.schema !== X402_LIST_SCHEMA) {
+    throw new Error(`x402-list: snapshot schema is ${String(snapshot?.schema)}, expected ${X402_LIST_SCHEMA}`);
+  }
+  const services = Array.isArray(snapshot.services) ? snapshot.services : [];
+  if (services.length + Number(snapshot.duplicatesDropped ?? 0) !== snapshot.fetched) {
+    throw new Error(
+      `x402-list: snapshot rows ${services.length} + duplicates ${Number(snapshot.duplicatesDropped ?? 0)} != fetched ${snapshot.fetched}`,
+    );
+  }
+  const hosts = deriveHosts(services);
+  const censusDiff = deriveCensusDiff(hosts, census);
+  if (snapshot.census?.hosts !== undefined && snapshot.census.hosts !== censusDiff.hosts) {
+    throw new Error(`x402-list: snapshot census hosts ${snapshot.census.hosts} != census input ${censusDiff.hosts}`);
+  }
+  if (JSON.stringify(snapshot.census?.outsideCensus ?? null) !== JSON.stringify(censusDiff.outsideCensus)) {
+    throw new Error("x402-list: snapshot outsideCensus does not re-derive from its rows and the census input");
+  }
+  const endpoints = services.reduce((sum, service) => sum + (Number.isInteger(service.endpointCount) ? service.endpointCount : 0), 0);
+  const networks = new Set();
+  for (const service of services) for (const network of service.networksCaip2 ?? []) networks.add(network);
+  return {
+    schema: SUMMARY_SCHEMA,
+    note: "Generated by scripts/capture-x402-list.mjs from the dated snapshot and the census — do not edit.",
+    at: snapshot.at,
+    fetchedAt: snapshot.fetchedAt ?? null,
+    source: snapshot.source,
+    attribution: snapshot.attribution ?? X402_LIST_ATTRIBUTION,
+    license: snapshot.license ?? X402_LIST_LICENSE,
+    attributionRequired: true,
+    statusNote: snapshot.statusNote ?? STATUS_NOTE,
+    units: snapshot.units ?? UNITS_SENTENCE,
+    counts: {
+      services: services.length,
+      endpoints,
+      hosts: hosts.length,
+      verified: services.filter((service) => service.verified === true).length,
+      paymentReady: services.filter((service) => service.paymentReady === true).length,
+      networks: networks.size,
+      status: countBy(services, (service) => service.status ?? "unknown"),
+    },
+    census: {
+      at: censusDiff.at,
+      source: censusDiff.source,
+      snapshot: censusDiff.snapshot,
+      hostSource: censusDiff.hostSource,
+      hosts: censusDiff.hosts,
+      hostsInCensus: censusDiff.hostsInCensus,
+      hostsOutsideCensus: censusDiff.hostsOutsideCensus,
+    },
+    outsideCensus: censusDiff.outsideCensus,
+    diff: snapshot.diff ?? diffOutsideCensus(null, censusDiff.outsideCensus),
+    hosts,
+  };
+}
+
+/** One append-only series line carrying the counts, the attribution and the status split. */
+export function seriesLineFromSummary(summary) {
+  return {
+    schema: SERIES_SCHEMA,
+    at: summary.at,
+    fetchedAt: summary.fetchedAt,
+    source: summary.source?.url ?? X402_LIST_SOURCE.url,
+    license: summary.license,
+    attribution: summary.attribution,
+    services: summary.counts.services,
+    endpoints: summary.counts.endpoints,
+    hosts: summary.counts.hosts,
+    verified: summary.counts.verified,
+    status: summary.counts.status,
+    census: {
+      at: summary.census.at,
+      hosts: summary.census.hosts,
+      hostsInCensus: summary.census.hostsInCensus,
+      hostsOutsideCensus: summary.census.hostsOutsideCensus,
+    },
+    outsideCensusDiff: {
+      previousAt: summary.diff?.previousAt ?? null,
+      added: summary.diff?.added?.length ?? 0,
+      removed: summary.diff?.removed?.length ?? 0,
+    },
+  };
+}

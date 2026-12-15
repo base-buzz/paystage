@@ -21,6 +21,7 @@ const LEDGER = join(ROOT, "docs/state/artefact-ledger.jsonl");
 
 /** Files that must prove a complete capture. */
 const PROVEN = [
+  "x402-list.generated.json",
   "provider-endpoints.source.json",
   "provider-resources.generated.json",
   "page-path-liveness.generated.json",

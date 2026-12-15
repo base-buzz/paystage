@@ -110,6 +110,10 @@ jobs:
       # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
       - run: node scripts/derive-census.mjs
       - run: node --test scripts/derive-census.test.mjs
+      # #1298: the daily x402-list.com capture — attribution, host source tag, outside-census diff
+      # and third-party status re-derive from committed bytes; a licence change fails the guard.
+      - run: node scripts/check-x402-list.mjs
+      - run: node --test scripts/x402-list.test.mjs
       # #312: the /lab follow-through snapshot is derived from the dated probe JSON; a hand edit or a stale
       # copy fails here rather than publishing a distribution the transcript does not support.
       - run: node scripts/derive-agent-followthrough.mjs --check
