@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Ban, Clock3, KeyRound, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Ban, Clock3, KeyRound, ShieldAlert, ShieldCheck } from "lucide-react";
 
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -284,10 +284,10 @@ export default async function PassDetailPage({
               <dd className="mt-0.5 text-ink">{live.verdictForSeller ?? "—"}</dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Public page</dt>
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Public verification page</dt>
               <dd className="mt-0.5">
-                <Link href={`https://paystage.xyz/m/${live.serial}`} className="text-deep hover:underline">
-                  /m/{live.serial.slice(0, 12)}…
+                <Link href={`/verify?serial=${encodeURIComponent(live.serial)}`} className="text-deep hover:underline">
+                  /verify?serial={live.serial.slice(0, 12)}…
                 </Link>
               </dd>
             </div>
@@ -319,7 +319,15 @@ export default async function PassDetailPage({
               {pass.teammate} · {pass.platform} · principal {pass.principal}
             </p>
           </div>
-          <p className="max-w-xs text-right text-xs leading-relaxed text-muted">{pass.statusNote}</p>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <p className="max-w-xs text-right text-xs leading-relaxed text-muted">{pass.statusNote}</p>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/verify?serial=${encodeURIComponent(pass.serial)}`}>
+                <ShieldCheck aria-hidden="true" />
+                Verify this pass
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
 
