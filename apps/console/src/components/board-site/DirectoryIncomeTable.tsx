@@ -37,24 +37,24 @@ export function DirectoryIncomeTable() {
         {totals.allPaid ? `All ${totals.directories} directories received USDC in the window. ` : null}
         The money is in submissions and services: <strong>the read toll is the smallest line</strong>.
       </p>
-      <div className="board-table-wrap">
-        <table className="board-table" data-directory-income-table>
-          <caption className="board-caption">
-            Seven days: {data.window.start} → {data.window.end} ({formatCount(data.window.blocks)} Base blocks).{" "}
-            {data.measurement} ({data.asset}, {data.network}).
-          </caption>
+      <p className="board-caption" data-directory-income-window>
+        Seven days: {data.window.start} → {data.window.end} ({formatCount(data.window.blocks)} Base blocks).{" "}
+        {data.measurement} ({data.asset}, {data.network}).
+      </p>
+      <div className="board-table-wrap board-directory-income-wrap">
+        <table className="board-table board-directory-income-table" data-directory-income-table>
           <thead>
             <tr>
               <th scope="col">Host</th>
               <th scope="col">How it charges</th>
               <th scope="col">payTo (decoded 402)</th>
-              <th scope="col" title="USDC Transfer count to this host's decoded payTo in the 7-day window.">
+              <th scope="col" className="board-col-num" title="USDC Transfer count to this host's decoded payTo in the 7-day window.">
                 Transfers 7d
               </th>
-              <th scope="col" title="Distinct payer wallets in the window; a wallet is not a buyer.">
+              <th scope="col" className="board-col-num" title="Distinct payer wallets in the window; a wallet is not a buyer.">
                 Payers
               </th>
-              <th scope="col" title="USDC transferred to this host's decoded payTo in the 7-day window.">
+              <th scope="col" className="board-col-num" title="USDC transferred to this host's decoded payTo in the 7-day window.">
                 USDC 7d
               </th>
             </tr>
@@ -66,12 +66,12 @@ export function DirectoryIncomeTable() {
           </tbody>
           <tfoot>
             <tr className="board-directory-income-total" data-directory-income-total>
-              <td>Total</td>
-              <td>{formatCount(totals.directories)} directories</td>
-              <td>—</td>
-              <td className="board-num">{formatCount(totals.transfers)}</td>
-              <td>—</td>
-              <td className="board-num">{formatUsd(totals.usdc)}</td>
+              <td className="board-directory-income-total-label">Total</td>
+              <td className="board-directory-income-total-label">{formatCount(totals.directories)} directories</td>
+              <td data-label="payTo" data-empty="true">—</td>
+              <td className="board-num board-col-num" data-label="Transfers 7d">{formatCount(totals.transfers)}</td>
+              <td className="board-col-num" data-label="Payers" data-empty="true" title="Not summed: one wallet can pay more than one host.">—</td>
+              <td className="board-num board-col-num" data-label="USDC 7d">{formatUsd(totals.usdc)}</td>
             </tr>
           </tfoot>
         </table>
@@ -97,13 +97,13 @@ export function DirectoryIncomeTable() {
 function DirectoryIncomeRowView({ row }: { row: DirectoryIncomeRow }) {
   return (
     <tr data-directory-host={row.host}>
-      <td>
+      <td data-label="Host">
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
           {row.host}
         </a>
       </td>
-      <td className="board-directory-income-how">{row.howItCharges}</td>
-      <td>
+      <td className="board-directory-income-how" data-label="How it charges">{row.howItCharges}</td>
+      <td data-label="payTo (decoded 402)">
         <a
           className="board-payto"
           href={`https://basescan.org/address/${row.payTo}`}
@@ -114,9 +114,9 @@ function DirectoryIncomeRowView({ row }: { row: DirectoryIncomeRow }) {
           <code>{row.payTo}</code>
         </a>
       </td>
-      <td className="board-num">{formatCount(row.transfers)}</td>
-      <td className="board-num">{formatCount(row.payers)}</td>
-      <td className="board-num">{formatUsd(row.usdc)}</td>
+      <td className="board-num board-col-num" data-label="Transfers 7d">{formatCount(row.transfers)}</td>
+      <td className="board-num board-col-num" data-label="Payers">{formatCount(row.payers)}</td>
+      <td className="board-num board-col-num" data-label="USDC 7d">{formatUsd(row.usdc)}</td>
     </tr>
   );
 }

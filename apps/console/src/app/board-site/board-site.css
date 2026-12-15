@@ -580,11 +580,11 @@ html {
 /* #1288: the directory-income table. PayTo addresses are 42 characters; wrap them rather than stretching the table. */
 .board-payto {
   display: inline-block;
-  max-width: 26ch;
+  max-width: 100%;
   color: var(--lp-dim, #9aa0b0);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.5;
   text-decoration: none;
   overflow-wrap: anywhere;
   word-break: break-all;
@@ -599,16 +599,56 @@ html {
   color: var(--lp-mint, #6ee7b7);
 }
 
+.board-directory-income-table {
+  table-layout: fixed;
+}
+
+.board-directory-income-table th:nth-child(1),
+.board-directory-income-table td:nth-child(1) {
+  width: 19%;
+}
+
+.board-directory-income-table th:nth-child(2),
+.board-directory-income-table td:nth-child(2) {
+  width: 23%;
+}
+
+.board-directory-income-table th:nth-child(3),
+.board-directory-income-table td:nth-child(3) {
+  width: 28%;
+}
+
+.board-directory-income-table th:nth-child(4),
+.board-directory-income-table td:nth-child(4) {
+  width: 11%;
+}
+
+.board-directory-income-table th:nth-child(5),
+.board-directory-income-table td:nth-child(5) {
+  width: 9%;
+}
+
+.board-directory-income-table th:nth-child(6),
+.board-directory-income-table td:nth-child(6) {
+  width: 10%;
+}
+
+.board-directory-income-table .board-col-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .board-directory-income-how {
-  min-width: 16ch;
-  max-width: 34ch;
   color: var(--lp-dim, #9aa0b0);
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .board-directory-income-total td {
   border-top: 1px solid var(--lp-line, #1e222c);
   border-bottom: 0;
+  background: color-mix(in srgb, var(--lp-panel-2, #141720) 70%, transparent);
   font-weight: 650;
 }
 
@@ -616,6 +656,101 @@ html {
   margin: 8px 0 0;
   padding-left: 18px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+[data-directory-income] .board-note,
+[data-directory-income] .board-caption,
+[data-directory-income] .board-section-sub {
+  color: var(--lp-dim, #9aa0b0);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .board-directory-income-wrap {
+    overflow-x: visible;
+  }
+
+  .board-directory-income-table,
+  .board-directory-income-table tbody,
+  .board-directory-income-table tfoot,
+  .board-directory-income-table tr,
+  .board-directory-income-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .board-directory-income-table {
+    table-layout: auto;
+  }
+
+  .board-directory-income-table td:nth-child(n) {
+    width: 100%;
+  }
+
+  .board-directory-income-table thead {
+    display: none;
+  }
+
+  .board-directory-income-table tr {
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--lp-line-soft, #171a22);
+  }
+
+  .board-directory-income-table td {
+    padding: 3px 0;
+    border-bottom: 0;
+    text-align: left;
+  }
+
+  .board-directory-income-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--lp-dim, #9aa0b0);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .board-directory-income-table .board-col-num {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: right;
+  }
+
+  .board-directory-income-table .board-col-num::before {
+    margin-bottom: 0;
+    padding-top: 2px;
+  }
+
+  .board-directory-income-total td[data-empty="true"] {
+    display: none;
+  }
+
+  .board-directory-income-total td.board-col-num[data-empty="true"] {
+    display: flex;
+  }
+
+  .board-directory-income-total .board-directory-income-total-label::before {
+    display: none;
+  }
+
+  .board-directory-income-table td:nth-child(3) .board-payto {
+    max-width: 100%;
+  }
+
+  .board-directory-income-table tr.board-directory-income-total {
+    border-top: 1px solid var(--lp-line, #1e222c);
+    border-bottom: 0;
+    background: color-mix(in srgb, var(--lp-panel-2, #141720) 70%, transparent);
+  }
+
+  .board-directory-income-total td {
+    background: transparent;
+  }
 }
 
 /* ---------- responsive ---------- */
