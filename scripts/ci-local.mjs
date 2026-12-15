@@ -275,6 +275,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        census/union arithmetic consistent, attributes x402-list.com CC BY 4.0 and calls the union of
        the sources we fetch — never the market. Static, no network. */
     "check-host-coverage.mjs",
+    /* #1304: every published count names its unit (resource, hostname or payee) in the same sentence; the
+       directory says hostnames, the market series says hostname beside providers, and sellers is never a
+       resource count. Static AST copy scan, no network. */
+    "check-count-unit.mjs",
     /* #730: every published payer count says wallet, never buyers or agents. Exact-phrase allowlist with a reason;
        a count of addresses is not a count of people. Static, no network. */
     "check-wallet-noun.mjs",
@@ -414,6 +418,7 @@ const runFast = (label, command, commandArgs, cwd) => {
      count and the union; an inconsistent snapshot is refused. Fixtures only, no network. */
   runFast("test scripts/host-coverage", "node", ["--test", "scripts/host-coverage.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
+  runFast("test scripts/check-count-unit", "node", ["--test", "scripts/check-count-unit.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
@@ -855,6 +860,10 @@ try {
        census/union arithmetic consistent, attributes x402-list.com CC BY 4.0 and calls the union of
        the sources we fetch — never the market. Static, no network. */
     "check-host-coverage.mjs",
+    /* #1304: every published count names its unit (resource, hostname or payee) in the same sentence; the
+       directory says hostnames, the market series says hostname beside providers, and sellers is never a
+       resource count. Static AST copy scan, no network. */
+    "check-count-unit.mjs",
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",

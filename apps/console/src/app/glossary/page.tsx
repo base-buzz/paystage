@@ -95,6 +95,31 @@ export default function GlossaryPage() {
         </tbody>
       </table>
 
+      <h2>Counting units</h2>
+      <p>
+        Market counts are published in three units, never summed into one &ldquo;market size&rdquo; number:
+      </p>
+      <dl>
+        <dt>
+          <strong>resource</strong>
+        </dt>
+        <dd>one advertised x402 endpoint URL &mdash; a host can serve many resources.</dd>
+        <dt>
+          <strong>host (hostname)</strong>
+        </dt>
+        <dd>
+          the URL hostname a resource is served from; the observatory&apos;s <code>providers</code> field is a
+          hostname count (one provider is one hostname).
+        </dd>
+        <dt>
+          <strong>payee</strong>
+        </dt>
+        <dd>
+          the lower-cased <code>payTo</code> address a 402 names &mdash; the seller unit; one payee can appear on many
+          hostnames.
+        </dd>
+      </dl>
+
       <h2>What adopting the vocabulary does not mean</h2>
       <p>
         It does not mean we implement AP2. We do not issue AP2 mandates, do not speak its transport, and make no

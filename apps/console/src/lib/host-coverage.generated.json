@@ -17,6 +17,7 @@
       "date": "2026-12-15",
       "hosts": 3995,
       "hostsOutsideCensus": 96,
+      "payees": 2929,
       "counts": [
         {
           "unit": "resources",
@@ -36,6 +37,7 @@
       "date": "2026-12-15",
       "hosts": 2378,
       "hostsOutsideCensus": 128,
+      "payees": null,
       "counts": [
         {
           "unit": "resources",
@@ -55,6 +57,7 @@
       "date": "2026-12-15",
       "hosts": 144,
       "hostsOutsideCensus": 34,
+      "payees": 145,
       "counts": [
         {
           "unit": "resources",
@@ -70,6 +73,7 @@
       "date": "2026-12-15",
       "hosts": 2141,
       "hostsOutsideCensus": 884,
+      "payees": null,
       "counts": [
         {
           "unit": "services",
@@ -91,6 +95,7 @@
       "date": "2026-11-29",
       "hosts": 1237,
       "hostsOutsideCensus": 630,
+      "payees": null,
       "counts": [
         {
           "unit": "origins",
@@ -109,5 +114,5 @@
     "hostsOutsideCensus": 1738
   },
   "method": "Hosts are distinct URL hostnames from each source's own records (base_url or website_url for x402-list.com, origin for the tools atlas, resource URL hostname for the discovery indexes), counted against the 2026-12-15 census of 5,711 hosts. The union is the census plus the hosts the sources carry that the census does not; it is not a count of live, paid or settled sellers.",
-  "note": "This is the union of the sources we fetch, not a market total — x402 is early and the discoverable supply is larger than any union we can fetch."
+  "note": "This is the union of the sources we fetch, not a market total \u2014 x402 is early and the discoverable supply is larger than any union we can fetch."
 }

@@ -418,7 +418,7 @@
         }
       ],
       "unreproducible": {
-        "reason": "no stored input: the line predates the R77 rule; R77 re-derived it from a later refresh of the same day and the counted income differed by 1.7% (498,269 vs 487,091) with 5,073 providers against 4,948, so even that refresh is not the capture's input",
+        "reason": "no stored input: the line predates the R77 rule; R77 re-derived it from a later refresh of the same day and the counted income differed by 1.7% (498,269 vs 487,091) with 5,073 hostnames against 4,948, so even that refresh is not the capture's input",
         "row": "#726"
       },
       "prices": {

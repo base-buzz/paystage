@@ -115,7 +115,7 @@ describe("unreproducible lines are labelled, not silently trusted (#726)", () =>
   it("renders the reason beside the date, including R77's measured 1.7% on the 12-01 line", () => {
     const reason = marked.find((day) => day.at === "2026-12-01")!.unreproducible!.reason;
     expect(reason).toContain("1.7%");
-    expect(reason).toContain("5,073 providers against 4,948");
+    expect(reason).toContain("5,073 hostnames against 4,948");
     // The visible sentence, not only a `title` attribute.
     expect(html).toContain(reason.slice(0, 40));
   });

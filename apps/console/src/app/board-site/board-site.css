@@ -199,6 +199,14 @@ html {
   white-space: nowrap;
 }
 
+/* #1304: the three-unit sentence is long by design; let it wrap inside its card instead of clipping. */
+.board-host-coverage-meta > span[data-host-coverage-units] {
+  white-space: normal;
+  min-width: 0;
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+
 .board-host-coverage-note,
 .board-host-coverage-attribution {
   font-size: 12px;

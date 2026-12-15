@@ -131,6 +131,11 @@ export function validateHostCoverage(snapshot) {
       } else if (Number.isInteger(source.hosts) && source.hostsOutsideCensus > source.hosts) {
         fail(`${label}: hostsOutsideCensus (${source.hostsOutsideCensus}) exceeds hosts (${source.hosts})`);
       }
+      if (!("payees" in source)) {
+        fail(`${label}: payees is missing — every source names all three units (hostnames, resources, payees)`);
+      } else if (source.payees !== null && (!Number.isInteger(source.payees) || source.payees <= 0)) {
+        fail(`${label}: payees must be a positive integer or null (not reported by this source)`);
+      }
       if (source.counts !== undefined) {
         if (!Array.isArray(source.counts)) fail(`${label}: counts must be an array`);
         else {

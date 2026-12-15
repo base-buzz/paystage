@@ -182,7 +182,7 @@ export default async function BoardSiteHome({
       ) : (
         <>
           <p className="board-summary board-scope">
-            The <strong>probed sample</strong>: the {board.coverage.probedSellers} hosts our probe called and read a
+            The <strong>probed sample</strong>: the {board.coverage.probedSellers} hostnames our probe called and read a
             correct x402 challenge from on {board.coverage.probeDate ?? "an unrecorded date"}. It is a sample, not the
             market — the default tab ranks the {MARKET_TOTAL}-host market.
           </p>

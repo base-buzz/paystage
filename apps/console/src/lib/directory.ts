@@ -183,5 +183,5 @@ export const ORDER_EXPLANATION =
 /** What the census covers, and what it does not. */
 export function coverageSentence(snapshot: DirectorySnapshot = DIRECTORY): string {
   const { counts } = snapshot;
-  return `${counts.resources} resources across ${counts.hosts} hosts answered a correct x402 v2 challenge in the census; the ${counts.notAnswered} endpoints that did not return a correct challenge are not listed.`;
+  return `${counts.resources} resources across ${counts.hosts} hostnames answered a correct x402 v2 challenge in the census; the ${counts.notAnswered} endpoints (resources) that did not return a correct challenge are not listed.`;
 }

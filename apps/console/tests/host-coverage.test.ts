@@ -33,13 +33,13 @@ function textOf(element: Parameters<typeof renderToStaticMarkup>[0]): string {
 describe("#1299 the committed coverage snapshot", () => {
   it("renders the exact done-when line from the snapshot", () => {
     expect(coverageHeadline()).toBe(
-      "7,449 hosts known across 5 sources on 2026-12-15 · the census covers 5,711 · 1,738 outside it",
+      "7,449 hostnames known across 5 sources on 2026-12-15 · the census covers 5,711 hostnames · 1,738 hostnames outside it",
     );
     expect(coverageHeadlineParts().join(" ")).toBe(coverageHeadline());
-    expect(coverageHeadlineParts()[1]).toBe("· the census covers 5,711");
-    expect(coverageHeadlineParts()[2]).toBe("· 1,738 outside it");
+    expect(coverageHeadlineParts()[1]).toBe("· the census covers 5,711 hostnames");
+    expect(coverageHeadlineParts()[2]).toBe("· 1,738 hostnames outside it");
     const text = textOf(createElement(HostCoveragePanel));
-    expect(text).toContain("7,449 hosts known across 5 sources on 2026-12-15 · the census covers 5,711 · 1,738 outside it");
+    expect(text).toContain("7,449 hostnames known across 5 sources on 2026-12-15 · the census covers 5,711 hostnames · 1,738 hostnames outside it");
   });
 
   it("names each source with its host count, outside-census count, own date and a link", () => {
@@ -61,14 +61,26 @@ describe("#1299 the committed coverage snapshot", () => {
       expect(source.url).toBe(url);
       expect(html).toContain(`href="${url}"`);
       expect(text).toContain(name);
-      expect(text).toContain(`${hosts} hosts`);
-      expect(text).toContain(`${outside} outside the census`);
+      expect(text).toContain(`${hosts} hostnames`);
+      expect(text).toContain(`${outside} hostnames outside the census`);
       expect(text).toContain(date);
       expect(text).toContain(extra);
     }
     // The census itself is named, dated and linked too.
     expect(html).toContain("https://logicnodes.io/v1/observatory/providers");
-    expect(text).toContain("Census: 5,711 hosts in the observatory census on 2026-12-15");
+    expect(text).toContain("Census: 5,711 hostnames in the observatory census on 2026-12-15");
+  });
+
+  it("names all three units for each source: hostnames, the source's resource unit, and payees (or not reported)", () => {
+    const text = textOf(createElement(HostCoveragePanel));
+    expect(text).toContain("3,995 hostnames (51,129 resources; 220 mcp resources; 2,929 payees)");
+    expect(text).toContain("2,378 hostnames (21,672 resources; 224 mcp resources; payees not reported by this source)");
+    expect(text).toContain("144 hostnames (3,857 resources; 145 payees)");
+    expect(text).toContain("2,141 hostnames (1,770 services; 14,951 endpoints; payees not reported by this source)");
+    expect(text).toContain("1,237 hostnames (1,237 origins; 399,638 routes; payees not reported by this source)");
+    for (const source of HOST_COVERAGE_SNAPSHOT.sources) {
+      expect(Object.prototype.hasOwnProperty.call(source, "payees")).toBe(true);
+    }
   });
 
   it("carries the x402-list.com CC BY 4.0 attribution and carries no market total language", () => {
@@ -93,13 +105,13 @@ describe("#1299 the committed coverage snapshot", () => {
       union: { hosts: 7_500, hostsOutsideCensus: 1_500 },
     };
     const headline = coverageHeadline(mutant);
-    expect(headline).toBe("7,500 hosts known across 5 sources on 2027-01-02 · the census covers 6,000 · 1,500 outside it");
+    expect(headline).toBe("7,500 hostnames known across 5 sources on 2027-01-02 · the census covers 6,000 hostnames · 1,500 hostnames outside it");
     expect(headline).not.toContain("7,449");
     const text = textOf(createElement(HostCoveragePanel, { snapshot: mutant }));
     expect(text).toContain(headline);
-    expect(text).toContain("4,000 hosts 100 outside the census 99 resources dated 2027-01-02");
+    expect(text).toContain("4,000 hostnames (99 resources; 2,929 payees) 100 hostnames outside the census dated 2027-01-02");
     expect(sourceSummary({ ...hostCoverageSource("cdp"), counts: undefined })).toBe(
-      `${formatHostCoverageCount(3_995)} hosts · ${formatHostCoverageCount(96)} outside the census · 2026-12-15`,
+      `${formatHostCoverageCount(3_995)} hostnames (2,929 payees) · ${formatHostCoverageCount(96)} hostnames outside the census · 2026-12-15`,
     );
   });
 

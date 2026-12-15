@@ -7,6 +7,7 @@ import {
   coverageHeadlineSegments,
   formatHostCoverageCount,
   sourceSummary,
+  sourceUnitsSentence,
   type HostCoverageSnapshot,
 } from "@/lib/host-coverage";
 
@@ -51,7 +52,7 @@ export function HostCoveragePanel({ snapshot = HOST_COVERAGE_SNAPSHOT }: { snaps
       ) : null}
 
       <p className="board-summary board-host-coverage-census" data-host-coverage-census>
-        Census: <strong>{formatHostCoverageCount(snapshot.census.hosts)}</strong> hosts in the {snapshot.census.name} on{" "}
+        Census: <strong>{formatHostCoverageCount(snapshot.census.hosts)}</strong> hostnames in the {snapshot.census.name} on{" "}
         <span className="nowrap">{snapshot.census.date}</span> ·{" "}
         <a href={snapshot.census.url} rel="nofollow noopener" target="_blank" title={snapshot.census.url}>
           source
@@ -66,17 +67,10 @@ export function HostCoveragePanel({ snapshot = HOST_COVERAGE_SNAPSHOT }: { snaps
               {source.name}
             </a>
             <span className="board-host-coverage-meta" title={sourceSummary(source)}>
+              <span data-host-coverage-units={source.id}>{sourceUnitsSentence(source)}</span>
               <span>
-                <strong>{formatHostCoverageCount(source.hosts)}</strong> hosts
+                <strong>{formatHostCoverageCount(source.hostsOutsideCensus)}</strong> hostnames outside the census
               </span>
-              <span>
-                <strong>{formatHostCoverageCount(source.hostsOutsideCensus)}</strong> outside the census
-              </span>
-              {(source.counts ?? []).map((count) => (
-                <span key={`${source.id}-${count.unit}`}>
-                  <strong>{formatHostCoverageCount(count.value)}</strong> {count.unit}
-                </span>
-              ))}
               <span>dated {source.date}</span>
             </span>
             {source.counts?.some((count) => count.note) ? (

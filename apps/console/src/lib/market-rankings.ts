@@ -113,11 +113,11 @@ export function incomeRanking(limit = 10): HostRankingRow[] {
 /** The caption under the transfers ranking: dimension, population, window and capture date. */
 export function transfersRankingCaption(): string {
   return (
-    `Population: the ${formatCount(RANKING_POPULATION.providers)} providers in the ${RANKING_CAPTURE_DATE} observatory ` +
+    `Population: the ${formatCount(RANKING_POPULATION.providers)} hostnames (providers) in the ${RANKING_CAPTURE_DATE} observatory ` +
     `capture; ${formatCount(RANKING_POPULATION.withTransfer)} had a USDC transfer in the 7-day window, and ` +
     `${formatCount(RANKING_POPULATION.excludedWithTransfer)} of the ${formatCount(RANKING_POPULATION.excludedProviders)} ` +
     `excluded example/unpayable/zero-payTo entries had one, leaving ` +
-    `${formatCount(RANKING_POPULATION.payableWithTransfer)} payable providers with a transfer. ` +
+    `${formatCount(RANKING_POPULATION.payableWithTransfer)} payable hostnames with a transfer. ` +
     `The row is a host listing, not a seller.`
   );
 }
@@ -127,9 +127,9 @@ export function incomeRankingCaption(): string {
   const ceiling = PAYABLE_INCOME.ceilingUsd === null ? "an unstated ceiling" : `$${PAYABLE_INCOME.ceilingUsd.toFixed(2)}`;
   const flagged = PAYABLE_INCOME.flaggedCount === null ? "an unstated number of" : formatCount(PAYABLE_INCOME.flaggedCount);
   return (
-    `Population: ${formatCount(RANKING_POPULATION.payableProviders)} payable providers in the ${RANKING_CAPTURE_DATE} ` +
+    `Population: ${formatCount(RANKING_POPULATION.payableProviders)} payable hostnames (providers) in the ${RANKING_CAPTURE_DATE} ` +
     `observatory capture, after ${formatCount(RANKING_POPULATION.excludedProviders)} example/unpayable/zero-payTo entries left ` +
-    `the payable-only total of $${formatCount(PAYABLE_INCOME.countedUsd)}. ${flagged} hosts above the ${ceiling}-per-transfer ` +
+    `the payable-only total of $${formatCount(PAYABLE_INCOME.countedUsd)}. ${flagged} hostnames above the ${ceiling}-per-transfer ` +
     `99th-percentile ceiling are flagged and kept visible. The row is a host listing, not a seller.`
   );
 }

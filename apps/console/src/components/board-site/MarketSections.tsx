@@ -128,7 +128,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             {market.summary.operatorSummary.top.map((o, i) => (
               <span key={o.operator}>
                 {i > 0 ? " · " : ""}
-                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} host{o.hostnames === 1 ? "" : "s"}
+                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} hostname{o.hostnames === 1 ? "" : "s"}
               </span>
             ))}
           </span>
@@ -308,12 +308,12 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
   return (
     <>
       <p className="board-summary" data-market-scope>
-        This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
+        This tab ranks <strong>market host listings</strong>, not the hostnames we probed:{" "}
         {counts.total.toLocaleString("en-US")} host listings are listed, of which{" "}
         <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> come from the{" "}
         {market.source.source} — the rest are merged from other listings — and{" "}
         <strong>{SNAPSHOT.withTransfer.toLocaleString("en-US")}</strong> of the{" "}
-        {SNAPSHOT.providers.toLocaleString("en-US")} hosts in the observatory&apos;s own capture on{" "}
+        {SNAPSHOT.providers.toLocaleString("en-US")} hostnames in the observatory&apos;s own capture on{" "}
         <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days — the capture&apos;s figure, not our listings
         snapshot&apos;s, which is a day behind by construction (#747). A host listing is not a seller: the seller count is published
         above as distinct payees, with its sample and date. The count is a USDC transfer to the payee&apos;s payout address,{" "}
@@ -352,7 +352,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
           <dt>Market host listings</dt>
           <dd>
             {summary.marketSellers.toLocaleString("en-US")} host listings have a settlement in the observatory&apos;s
-            7-day window. All of them rank; the table above shows the top 25. These are hosts, not sellers — the
+            7-day window. All of them rank; the table above shows the top 25. These are hostnames, not sellers — the
             distinct-payee seller count and its sample are published above.
           </dd>
         </div>
@@ -388,7 +388,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </p>
       ) : null}
       <p className="board-note">
-        The probe&apos;s own 27–30 hosts are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
+        The probe&apos;s own 27–30 hostnames are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
         their own method note. The two populations are kept apart rather than blended.
       </p>
     </section>

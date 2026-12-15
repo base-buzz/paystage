@@ -100,17 +100,17 @@ describe("#907 every ranking caption carries its population and capture date", (
 
   it("captions the transfers ranking with the provider population, the payable split and capture date", () => {
     const value = caption(transfersHtml);
-    expect(value).toContain(`${formatCount(RANKING_POPULATION.providers)} providers`);
+    expect(value).toContain(`${formatCount(RANKING_POPULATION.providers)} hostnames (providers)`);
     expect(value).toContain(`${formatCount(RANKING_POPULATION.withTransfer)} had a USDC transfer`);
     expect(value).toContain(`${formatCount(RANKING_POPULATION.excludedWithTransfer)} of the`);
-    expect(value).toContain(`${formatCount(RANKING_POPULATION.payableWithTransfer)} payable providers with a transfer`);
+    expect(value).toContain(`${formatCount(RANKING_POPULATION.payableWithTransfer)} payable hostnames with a transfer`);
     expect(value).toContain(RANKING_CAPTURE_DATE);
     expect(value).toContain("host listing");
   });
 
   it("captions the income ranking with the payable population, the published total, the ceiling and capture date", () => {
     const value = caption(incomeHtml);
-    expect(value).toContain(`${formatCount(RANKING_POPULATION.payableProviders)} payable providers`);
+    expect(value).toContain(`${formatCount(RANKING_POPULATION.payableProviders)} payable hostnames (providers)`);
     expect(value).toContain(`$${formatCount(PAYABLE_INCOME.countedUsd)}`);
     expect(value).toContain(`$${PAYABLE_INCOME.ceilingUsd?.toFixed(2)}`);
     expect(value).toContain(RANKING_CAPTURE_DATE);

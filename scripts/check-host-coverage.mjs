@@ -81,7 +81,7 @@ const component = read(FILES.component, "the host-coverage component");
 const marketSections = read(FILES.marketSections, "MarketSections");
 
 if (model) {
-  for (const required of ["coverageHeadline", "coverageCaveat", "sourceSummary", "formatHostCoverageCount"]) {
+  for (const required of ["coverageHeadline", "coverageCaveat", "sourceSummary", "sourceUnitsSentence", "formatHostCoverageCount"]) {
     if (!model.includes(`export function ${required}`)) fail(`host-coverage.ts does not export ${required}`);
   }
   if (!/host-coverage\.generated\.json/.test(model)) fail("host-coverage.ts does not read the committed generated snapshot");
@@ -92,6 +92,7 @@ if (component) {
     "coverageHeadline(snapshot)",
     "coverageCaveat(snapshot)",
     "sourceSummary(source)",
+    "sourceUnitsSentence(source)",
     "source.url",
     "source.attribution",
     "the union of the sources we fetch",

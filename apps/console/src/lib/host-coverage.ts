@@ -26,6 +26,8 @@ export interface HostCoverageSource {
   date: string;
   hosts: number;
   hostsOutsideCensus: number;
+  /** Distinct lower-cased payTo addresses, or null when the source does not publish a payee field. */
+  payees: number | null;
   counts?: HostCoverageCount[];
   license?: string;
   attribution?: string;
@@ -86,6 +88,10 @@ export function readHostCoverage(record: unknown = GENERATED): HostCoverageSnaps
     const outside = readCount(source.hostsOutsideCensus);
     if (hosts === null || hosts <= 0) throw new Error(`host-coverage: ${label} has no positive host count`);
     if (outside === null || outside > hosts) throw new Error(`host-coverage: ${label} outside-census count is invalid`);
+    if (!("payees" in source)) throw new Error(`host-coverage: ${label} has no payees field`);
+    if (source.payees !== null && (readCount(source.payees) === null || source.payees <= 0)) {
+      throw new Error(`host-coverage: ${label} payees must be a positive integer or null`);
+    }
     if (source.counts !== undefined) {
       if (!Array.isArray(source.counts)) throw new Error(`host-coverage: ${label} counts is not a list`);
       for (const entry of source.counts) {
@@ -133,10 +139,10 @@ export function coverageHeadlineSegments(snapshot: HostCoverageSnapshot = HOST_C
   return [
     {
       separator: null,
-      text: `${formatHostCoverageCount(snapshot.union.hosts)} hosts known across ${snapshot.sources.length} sources on ${snapshot.at}`,
+      text: `${formatHostCoverageCount(snapshot.union.hosts)} hostnames known across ${snapshot.sources.length} sources on ${snapshot.at}`,
     },
-    { separator: "·", text: `the census covers ${formatHostCoverageCount(snapshot.census.hosts)}` },
-    { separator: "·", text: `${formatHostCoverageCount(snapshot.union.hostsOutsideCensus)} outside it` },
+    { separator: "·", text: `the census covers ${formatHostCoverageCount(snapshot.census.hosts)} hostnames` },
+    { separator: "·", text: `${formatHostCoverageCount(snapshot.union.hostsOutsideCensus)} hostnames outside it` },
   ];
 }
 
@@ -158,16 +164,24 @@ export function coverageCaveat(snapshot: HostCoverageSnapshot = HOST_COVERAGE_SN
   return snapshot.note;
 }
 
-/** One source's counts: host count, outside-census host count, and any resource totals it carries. */
+/**
+ * One source's three units in one sentence: hostnames, every resource-unit count it publishes, and payees.
+ * A source with no payee field says so instead of inventing a zero.
+ */
+export function sourceUnitsSentence(source: HostCoverageSource): string {
+  const otherUnits = (source.counts ?? []).map(
+    (count) => `${formatHostCoverageCount(count.value)} ${count.unit}`,
+  );
+  const payees =
+    source.payees === null
+      ? "payees not reported by this source"
+      : `${formatHostCoverageCount(source.payees)} payees`;
+  return `${formatHostCoverageCount(source.hosts)} hostnames (${[...otherUnits, payees].join("; ")})`;
+}
+
+/** One source's counts: hostnames, outside-census count, resource totals, payees and its own date. */
 export function sourceSummary(source: HostCoverageSource): string {
-  const parts = [
-    `${formatHostCoverageCount(source.hosts)} hosts`,
-    `${formatHostCoverageCount(source.hostsOutsideCensus)} outside the census`,
-  ];
-  for (const count of source.counts ?? []) {
-    parts.push(`${formatHostCoverageCount(count.value)} ${count.unit}`);
-  }
-  return `${parts.join(" · ")} · ${source.date}`;
+  return `${sourceUnitsSentence(source)} · ${formatHostCoverageCount(source.hostsOutsideCensus)} hostnames outside the census · ${source.date}`;
 }
 
 /** The sources whose own capture date differs from the headline date, named so the headline cannot be misread. */

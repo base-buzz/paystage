@@ -93,11 +93,11 @@ export default function DirectoryPage() {
         ))}
       </ul>
 
-      <table>
-        <caption className="lp-note">
-          {counts.resources} resources across {counts.hosts} hosts · {counts.withDemand} with an x402scan demand figure,{" "}
-          {counts.withoutDemand} <code>not known</code>.
-        </caption>
+      <p className="lp-note" data-directory-summary>
+        {counts.resources} resources across {counts.hosts} hostnames · {counts.withDemand} with an x402scan demand figure,{" "}
+        {counts.withoutDemand} <code>not known</code>.
+      </p>
+      <table aria-label="x402 directory rows">
         <thead>
           <tr>
             <th scope="col">Host</th>

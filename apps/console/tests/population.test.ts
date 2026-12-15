@@ -46,8 +46,8 @@ describe("#727 the two windows and the population beside a total", () => {
     const html = renderToStaticMarkup(createElement(MarketObservatoryPanel, {}));
     expect(html).toContain("What moves, and over what window");
     expect(html).toMatch(/0\.13%/);
-    expect(html).toMatch(/125 more providers/);
-    expect(html).toMatch(/providers<\/strong> in this\s+capture|providers in this/);
+    expect(html).toMatch(/125 more hostnames \(providers\)/);
+    expect(html).toMatch(/hostnames \(providers\)<\/strong> in this\s+capture|hostnames \(providers\) in this/);
     expect(html).toContain("tolerates a provider movement of up to");
   });
 });

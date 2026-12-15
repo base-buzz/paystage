@@ -14,9 +14,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const COMMITTED = JSON.parse(readFileSync(join(ROOT, "apps/console/src/lib/host-coverage.generated.json"), "utf8"));
 
 const META = {
-  cdp: { id: "cdp", name: "CDP", url: "https://api.example.test/cdp", date: "2026-12-15" },
-  payai: { id: "payai", name: "PayAI", url: "https://api.example.test/payai", date: "2026-12-15" },
-  circle: { id: "circle", name: "Circle", url: "https://api.example.test/circle", date: "2026-12-15" },
+  cdp: { id: "cdp", name: "CDP", url: "https://api.example.test/cdp", date: "2026-12-15", payees: 3 },
+  payai: { id: "payai", name: "PayAI", url: "https://api.example.test/payai", date: "2026-12-15", payees: null },
+  circle: { id: "circle", name: "Circle", url: "https://api.example.test/circle", date: "2026-12-15", payees: 1 },
   "x402-list": {
     id: "x402-list",
     name: "x402-list",
@@ -24,8 +24,9 @@ const META = {
     date: "2026-12-15",
     license: "CC BY 4.0",
     attribution: "Data: x402-list.com (CC BY 4.0)",
+    payees: null,
   },
-  "tools-atlas": { id: "tools-atlas", name: "Atlas", url: "https://example.test/atlas", date: "2026-11-29" },
+  "tools-atlas": { id: "tools-atlas", name: "Atlas", url: "https://example.test/atlas", date: "2026-11-29", payees: null },
 };
 
 function fixture() {
@@ -116,6 +117,7 @@ test("#1299 an inconsistent union or missing date/link is refused rather than re
     { ...base, sources: base.sources.map((source) => ({ ...source, date: "" })) },
     { ...base, sources: base.sources.map((source) => (source.id === "x402-list" ? { ...source, attribution: "" } : source)) },
     { ...base, sources: base.sources.map((source) => (source.id === "cdp" ? { ...source, hosts: 8 } : source)) },
+    { ...base, sources: base.sources.map((source) => (source.id === "cdp" ? { ...source, payees: undefined } : source)) },
   ];
   for (const mutant of broken) {
     assert.notDeepEqual(validateHostCoverage(mutant), [], `expected a problem for ${JSON.stringify(mutant).slice(0, 80)}`);
