@@ -90,7 +90,7 @@ export function resolveArgs(argv, now = Date.now()) {
 
 export function supabaseConfig(env = process.env) {
   const url = (env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
-  const key = env.SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SECRET ?? "";
+  const key = env.SUPABASE_SERVICE_ROLE_KEY ?? "";
   if (!url) return { ok: false, reason: "SUPABASE_URL is not set (run under /work/ops/bin/with-secret supabase)" };
   if (!key) return { ok: false, reason: "SUPABASE_SERVICE_ROLE_KEY is not set (run under /work/ops/bin/with-secret supabase)" };
   return { ok: true, url, key };
