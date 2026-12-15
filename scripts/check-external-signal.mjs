@@ -17,9 +17,11 @@
  *   node scripts/check-external-signal.mjs --dry-run --json
  *
  * Live mode reads the Supabase REST tables the existing instruments own: `faucet_drips`,
- * `vouchguard_passes`, `events` (intel402) and `arena_beacons`. `402board.com`'s per-path
- * pageview / directory.json read log and `mint402.xyz`'s third-party mint run have no
- * instrument today; they are reported `not measured` with the exact missing signal named.
+ * `vouchguard_passes`, `events` (intel402), `arena_beacons` and `mint_requests` (mint402,
+ * compared with the published own-mint-run list because the table stores no runner
+ * provenance). `402board.com`'s per-path pageview / directory.json read log has no
+ * instrument today (the live seller page is `/seller/<address>`; `/p/<address>` answers 404)
+ * and is reported `not measured` with the exact missing signal named.
  *
  * Excluded by construction on every run: `dev-loadgen`, `our-probe`, `operator-agent`
  * (and their legacy stored spellings). Our own traffic is never an external signal.
@@ -40,6 +42,7 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_FAUCET_OWN = join(ROOT, "data/external-signal/own-faucet-addresses.json");
+const DEFAULT_OWN_MINT_RUNS = join(ROOT, "data/external-signal/own-mint-runs.json");
 const DEFAULT_KNOWN_PAYERS = join(ROOT, "data/payments/known-payers.json");
 const DEFAULT_INCIDENT_LOG = join(ROOT, "docs/state/external-signal-incidents.jsonl");
 const TIMEOUT_MS = 30_000;
@@ -90,6 +93,18 @@ function ownAddressesFromFiles() {
   return addresses;
 }
 
+function ownMintRunsFromFiles() {
+  const runs = [];
+  if (existsSync(DEFAULT_OWN_MINT_RUNS)) {
+    const own = readJsonFile(DEFAULT_OWN_MINT_RUNS, "own mint runs");
+    for (const row of own.runs ?? own.ids ?? []) {
+      const id = typeof row === "string" ? row : row?.id ?? row?.run;
+      if (id) runs.push(String(id));
+    }
+  }
+  return runs;
+}
+
 function supabaseConfig() {
   const url = (process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
   const key = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
@@ -121,11 +136,15 @@ async function readLiveSurfaces(config) {
     return restGet(config, query).then((result) => ({ ...result, label }));
   };
 
-  const [faucet, passes, intel, pump] = await Promise.all([
+  const [faucet, passes, intel, pump, mints] = await Promise.all([
     source(`faucet_drips?select=id,address,amount_usdc,tx_hash,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "faucet_drips"),
     source(`vouchguard_passes?select=id,owner_wallet,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "vouchguard_passes"),
     source(`events?select=id,ts,tool,decision,source,caller_provenance,amount_usdc,payer&tool=like.intel402*&order=ts.asc&limit=${PAGE_LIMIT}`, "events (intel402)"),
     source(`arena_beacons?select=id,player,wallet,agent_key,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "arena_beacons"),
+    source(
+      `mint_requests?select=id,created_at,source_url,final_url,endpoint_slug,pay_to,network&order=created_at.asc&limit=${PAGE_LIMIT}`,
+      "mint_requests",
+    ),
   ]);
 
   const fromRead = (result, surfaceId) =>
@@ -139,14 +158,11 @@ async function readLiveSurfaces(config) {
     "402board.com": {
       measured: false,
       reason:
-        "no per-path pageview on /p/<address> and no access log on /directory.json — events.tool=view stores no path and is emitted only by paystage.xyz's landing page",
+        "no per-path pageview on /seller/<address> (the live board route; /p/<address> answers 404) and no access log on /directory.json — events.tool=view stores no path and is emitted only by paystage.xyz's landing page",
     },
     "intel402.xyz": fromRead(intel, "intel402.xyz"),
     "the402pump.fun": fromRead(pump, "the402pump.fun"),
-    "mint402.xyz": {
-      measured: false,
-      reason: "mint runs locally (scripts/mint.mjs) and writes no run record; mint402.xyz serves no site, so a third-party mint run is not observable",
-    },
+    "mint402.xyz": fromRead(mints, "mint402.xyz"),
   };
 }
 
@@ -165,7 +181,11 @@ function readFixture(path) {
       input[surface.id] = { measured: false, reason: "fixture surface is neither measured nor not measured" };
     }
   }
-  return { input, ownAddresses: Array.isArray(raw.ownAddresses) ? raw.ownAddresses : [] };
+  return {
+    input,
+    ownAddresses: Array.isArray(raw.ownAddresses) ? raw.ownAddresses : [],
+    ownMintRuns: Array.isArray(raw.ownMintRuns) ? raw.ownMintRuns : [],
+  };
 }
 
 function localIncidentExists(path, title) {
@@ -250,16 +270,18 @@ async function main() {
 
   let input;
   let ownAddresses = ownAddressesFromFiles();
+  let ownMintRuns = ownMintRunsFromFiles();
   const fixtureMode = fixturePath !== null;
   if (fixtureMode) {
     const fixture = readFixture(fixturePath);
     input = fixture.input;
     ownAddresses = [...ownAddresses, ...fixture.ownAddresses];
+    ownMintRuns = [...ownMintRuns, ...fixture.ownMintRuns];
   } else {
     input = await readLiveSurfaces(config);
   }
 
-  const result = evaluateExternalSignals({ input, ownAddresses, now });
+  const result = evaluateExternalSignals({ input, ownAddresses, ownMintRuns, now });
   let incident = null;
 
   if (result.earliestSignal) {

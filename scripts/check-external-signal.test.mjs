@@ -193,16 +193,17 @@ test("each of the six surface selectors names its exact signal and excludes our 
   assert.equal(passes.excludedNoWallet, 1);
   assert.equal(passes.excludedOwn, 1);
 
-  // 402board.com: a crawler reading directory.json is not a signal; a browser is; a /p/<address> hit is.
+  // 402board.com: a crawler reading directory.json is not a signal; a browser is; a /seller/<address> page (the live
+  // route) and a legacy /p/<address> page are both signals.
   const board = selectBoardHits([
     { id: "b1", path: "/directory.json", caller_class: "crawler", at: "2026-12-14T01:00:00Z" },
     { id: "b2", path: "/directory.json", caller_class: "browser", at: "2026-12-14T01:01:00Z" },
     { id: "b3", path: "/p/0xabc", caller_class: "agent", at: "2026-12-14T01:02:00Z" },
     { id: "b4", path: "/seller/0xabc", caller_class: "browser", at: "2026-12-14T01:03:00Z" },
   ]);
-  assert.equal(board.signals.length, 2);
+  assert.equal(board.signals.length, 3);
   assert.equal(board.excludedCrawlers, 1);
-  assert.deepEqual(board.signals.map((signal) => signal.fact.path), ["/directory.json", "/p/0xabc"]);
+  assert.deepEqual(board.signals.map((signal) => signal.fact.path), ["/directory.json", "/p/0xabc", "/seller/0xabc"]);
   assert.ok(board.signals.every((signal) => signal.surface === "402board.com"));
 
   // intel402.xyz: a paid unknown-agent call signals; a free unknown-agent call does not.
@@ -226,13 +227,37 @@ test("each of the six surface selectors names its exact signal and excludes our 
   assert.equal(pump.signals[0].surface, "the402pump.fun");
   assert.equal(pump.signals[0].fact.wallet, STRANGER);
 
-  // mint402.xyz: our own run is excluded, a third-party run signals.
-  const mint = selectMintRuns([
-    { id: "m1", run: "own", source: "our-probe", at: "2026-12-14T01:00:00Z" },
-    { id: "m2", run: "third-party", source: "unknown-agent", runner: "external", at: "2026-12-14T01:01:00Z" },
-  ]);
-  assert.equal(mint.signals.length, 1);
+  // mint402.xyz: our own run is excluded (by provenance or by the published own-run list), a third-party mint_requests
+  // row signals with the real table named as its evidence row.
+  const mint = selectMintRuns(
+    [
+      { id: "m1", run: "own", source: "our-probe", at: "2026-12-14T01:00:00Z" },
+      {
+        id: "00000000-0000-4000-8000-000000000010",
+        created_at: "2026-12-14T01:00:30Z",
+        source_url: "https://example.test/own",
+        final_url: "https://example.test/own",
+        endpoint_slug: "mint-00000000",
+        pay_to: "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000011",
+        created_at: "2026-12-14T01:01:00Z",
+        source_url: "https://example.test/stranger",
+        final_url: "https://example.test/stranger",
+        endpoint_slug: "mint-00000001",
+        pay_to: "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+      },
+      { id: "m2", run: "third-party", source: "unknown-agent", runner: "external", at: "2026-12-14T01:01:00Z" },
+    ],
+    ["00000000-0000-4000-8000-000000000010"],
+  );
+  assert.equal(mint.signals.length, 2);
+  assert.equal(mint.excludedOwn, 1);
+  assert.equal(mint.excludedOwnLabels, 1);
   assert.equal(mint.signals[0].surface, "mint402.xyz");
+  assert.match(mint.signals[0].evidence, /^mint_requests#00000000-0000-4000-8000-000000000011 /);
+  assert.match(mint.signals[0].evidence, /endpoint_slug=mint-00000001/);
 });
 
 test("an incident row names the surface, evidence row, time and the lane to aim next", () => {

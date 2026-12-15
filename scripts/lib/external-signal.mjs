@@ -93,8 +93,10 @@ export const SURFACES = Object.freeze([
   Object.freeze({
     id: "402board.com",
     property: "402board.com",
-    signal: "an anonymised hit on a /p/<address> page, or an external read of directory.json from a non-crawler user agent",
-    instrument: "per-path pageview on /p/<address> plus a /directory.json read log with the user-agent class",
+    signal:
+      "an anonymised hit on a /seller/<address> (or legacy /p/<address>) page, or an external read of directory.json from a non-crawler user agent",
+    instrument:
+      "per-path pageview on /seller/<address> and /p/<address> plus a /directory.json read log with the user-agent class",
     nextLane: "lane/402board-com-first-external-reader",
     nextAction: "aim the next lane at 402board.com's payee page and directory distribution — a stranger read a row.",
   }),
@@ -118,7 +120,7 @@ export const SURFACES = Object.freeze([
     id: "mint402.xyz",
     property: "mint402.xyz",
     signal: "a mint run by a third party",
-    instrument: "a mint-run record naming the runner's provenance (mint currently writes local files only)",
+    instrument: "mint_requests rows compared with the published own-mint-run list (the table stores no runner provenance)",
     nextLane: "lane/mint402-xyz-first-third-party-mint",
     nextAction: "aim the next lane at mint402.xyz seller onboarding — a third party ran mint.",
   }),
@@ -306,7 +308,9 @@ export function selectBoardHits(rows) {
       pathname = rawPath;
     }
     const callerClass = String(row?.caller_class ?? row?.caller_provenance ?? row?.user_agent_class ?? row?.class ?? "").trim().toLowerCase();
-    const isPayeePage = /^\/p\/[^/]+\/?$/.test(pathname);
+    // The live board serves a payee page at /seller/<address>; /p/<address> is kept because the row named it and
+    // older links may still arrive. Both are the same surface signal.
+    const isPayeePage = /^\/(?:seller|p)\/[^/]+\/?$/.test(pathname);
     const isDirectoryRead = pathname === "/directory.json";
     if (!isPayeePage && !isDirectoryRead) continue;
     if (isDirectoryRead && callerClass === "crawler") {
@@ -437,8 +441,19 @@ export function selectPumpLaunches(rows, ownAddresses) {
   return measured(rows.length, signals, { excludedOwn, excludedOwnLabels });
 }
 
-export function selectMintRuns(rows) {
+function ownMintRunSet(ownRuns) {
+  const set = new Set();
+  for (const entry of ownRuns ?? []) {
+    const value = typeof entry === "string" ? entry : entry?.id ?? entry?.run;
+    if (value !== null && value !== undefined && String(value).trim() !== "") set.add(String(value).trim());
+  }
+  return set;
+}
+
+export function selectMintRuns(rows, ownMintRuns = []) {
+  const own = ownMintRunSet(ownMintRuns);
   const signals = [];
+  let excludedOwn = 0;
   let excludedOwnLabels = 0;
   for (const row of rows) {
     const provenance = eventProvenance(row);
@@ -446,18 +461,32 @@ export function selectMintRuns(rows) {
       excludedOwnLabels += 1;
       continue;
     }
+    const runId = String(row?.run ?? row?.id ?? "").trim();
+    if (runId && own.has(runId)) {
+      excludedOwn += 1;
+      continue;
+    }
     const time = rowTime(row, ["at", "ts", "created_at"]);
     if (time.error) return notMeasured(`mint run has no readable time — ${time.error}`);
+    const isMintRequest = row?.source_url !== undefined || row?.endpoint_slug !== undefined || row?.final_url !== undefined;
     signals.push(
       makeSignal("mint402.xyz", {
         time,
         row,
-        fact: { run: row.run ?? row.id ?? null, source: row.source ?? null, runner: row.runner ?? null },
+        fact: {
+          run: row.run ?? row.id ?? null,
+          source: row.source ?? null,
+          runner: row.runner ?? null,
+          source_url: row.source_url ?? null,
+          endpoint_slug: row.endpoint_slug ?? null,
+        },
         evidence: evidenceOf(
-          "mint_runs",
+          isMintRequest ? "mint_requests" : "mint_runs",
           row,
           compact([
             { key: "run", value: row.run ?? row.id },
+            { key: "source_url", value: row.source_url },
+            { key: "endpoint_slug", value: row.endpoint_slug },
             { key: "source", value: row.source },
             { key: "runner", value: row.runner },
             { key: "at", value: time.iso },
@@ -466,7 +495,7 @@ export function selectMintRuns(rows) {
       }),
     );
   }
-  return measured(rows.length, signals, { excludedOwnLabels });
+  return measured(rows.length, signals, { excludedOwn, excludedOwnLabels });
 }
 
 const SELECTORS = {
@@ -475,7 +504,7 @@ const SELECTORS = {
   "402board.com": (rows) => selectBoardHits(rows),
   "intel402.xyz": (rows) => selectIntel402Calls(rows),
   "the402pump.fun": (rows, ctx) => selectPumpLaunches(rows, ctx.ownAddresses),
-  "mint402.xyz": (rows) => selectMintRuns(rows),
+  "mint402.xyz": (rows, ctx) => selectMintRuns(rows, ctx.ownMintRuns),
 };
 
 /**
@@ -486,7 +515,7 @@ const SELECTORS = {
  *   { measured: false, reason: "..." } — the instrument is missing or unreadable
  * Missing keys are `not measured`, never an empty success.
  */
-export function evaluateExternalSignals({ input = {}, ownAddresses = [], now = new Date() } = {}) {
+export function evaluateExternalSignals({ input = {}, ownAddresses = [], ownMintRuns = [], now = new Date() } = {}) {
   const at = new Date(now);
   if (Number.isNaN(at.getTime())) throw new Error("now is not a valid date");
   const results = [];
@@ -520,7 +549,7 @@ export function evaluateExternalSignals({ input = {}, ownAddresses = [], now = n
     let selected;
     try {
       const rows = Array.isArray(supplied.rows) ? supplied.rows : [];
-      selected = SELECTORS[surface.id](rows, { ownAddresses });
+      selected = SELECTORS[surface.id](rows, { ownAddresses, ownMintRuns });
     } catch (error) {
       selected = notMeasured(`instrument failed: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -638,7 +667,12 @@ export function formatReport(result) {
       lines.push(`${surface.id}: not measured — ${surface.reason}`);
       continue;
     }
-    const own = surface.excludedOwn ? `, ${surface.excludedOwn} own address(es) excluded` : "";
+    const own =
+      surface.excludedOwn && surface.id === "mint402.xyz"
+        ? `, ${surface.excludedOwn} own mint run(s) excluded`
+        : surface.excludedOwn
+          ? `, ${surface.excludedOwn} own address(es) excluded`
+          : "";
     const ownLabels = surface.excludedOwnLabels ? `, ${surface.excludedOwnLabels} own-provenance row(s) excluded` : "";
     const crawlers = surface.excludedCrawlers ? `, ${surface.excludedCrawlers} crawler(s) excluded` : "";
     const noWallet = surface.excludedNoWallet ? `, ${surface.excludedNoWallet} non-wallet pass(es) outside this signal` : "";
