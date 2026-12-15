@@ -122,6 +122,8 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #1245: the profile's status comes from a build-time probe, and a 200 property cannot render as "no site".
+      - run: node --test scripts/check-profile-probes.test.mjs
       # #1117: the four market counts carry their units and windows; a "sellers" count without a unit and a
       # percentile without a population are red. Static, with fixtures.
       - run: node scripts/check-market-count-units.mjs
