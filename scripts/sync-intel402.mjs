@@ -17,17 +17,35 @@ const SRC = join(ROOT, "apps/intel402");
 const DEST = join(ROOT, "apps/console/public/intel402-static");
 
 const FILES = readdirSync(SRC).filter((name) => {
-  if (name.startsWith(".") || name === "node_modules") return false;
+  // `.well-known` carries `/.well-known/x402` and `security.txt` (#1149); other dotfiles are editor state.
+  if (name.startsWith(".") && name !== ".well-known") return false;
+  if (name === "node_modules") return false;
   if (name.endsWith(".md")) return false;
   const full = join(SRC, name);
-  return statSync(full).isFile() || name === "board-brand";
+  return statSync(full).isFile() || statSync(full).isDirectory();
 });
 
 const check = process.argv.includes("--check");
 
+/** Every file under `dir`, relative to it — so a directory like `.well-known` is compared file by file. */
+function relativeFiles(dir, prefix = "") {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    const rel = prefix ? `${prefix}/${name}` : name;
+    if (statSync(full).isDirectory()) out.push(...relativeFiles(full, rel));
+    else out.push(rel);
+  }
+  return out;
+}
+
 if (check) {
   const stale = [];
-  for (const name of FILES) {
+  const expected = FILES.flatMap((name) => {
+    const full = join(SRC, name);
+    return statSync(full).isDirectory() ? relativeFiles(full, name) : [name];
+  });
+  for (const name of expected) {
     const from = join(SRC, name);
     const to = join(DEST, name);
     if (!existsSync(to)) { stale.push(`${name} (missing)`); continue; }

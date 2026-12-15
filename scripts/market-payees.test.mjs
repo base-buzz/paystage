@@ -64,7 +64,7 @@ test("a zero-address host is in the no-address block, its income is excluded, an
     [ADDRESS_A],
     "the zero address must not appear in the payee list",
   );
-  assert.equal(market.totals.transfers, 100);
+  assert.equal(market.totals.transfers7d, 100);
   assert.equal(market.totals.incomeUsd, 12.5);
   assert.equal(market.noAddress.zeroAddress.hosts, 1);
   assert.equal(market.noAddress.zeroAddress.incomeUsd, 1_248_845_810.72);
@@ -85,7 +85,7 @@ test("one host contributes once to its primary payTo, and an alias is not extra 
   const market = derivePayeeMarket(sweep, volume);
   assert.equal(market.payees.length, 1);
   assert.equal(market.payees[0].hosts, 2, "the host count keeps both hostnames");
-  assert.equal(market.payees[0].transfers, 500, "identical observations collapse to one");
+  assert.equal(market.payees[0].transfers7d, 500, "identical observations collapse to one");
   assert.equal(market.payees[0].incomeUsd, 20);
   assert.equal(observationKey({ transfers7d: 500, income7dUsd: 20, payers7d: 1 }), "500|20|1");
 
@@ -99,7 +99,7 @@ test("one host contributes once to its primary payTo, and an alias is not extra 
     [ADDRESS_A],
   );
   assert.equal(multi.join.multiPayeeHosts, 1);
-  assert.equal(multi.totals.transfers, 90, "the same host volume must not be counted twice");
+  assert.equal(multi.totals.transfers7d, 90, "the same host volume must not be counted twice");
 });
 
 test("the top-two and largest shares re-derive from the payee rows", () => {
@@ -122,7 +122,7 @@ test("the top-two and largest shares re-derive from the payee rows", () => {
   };
   const market = derivePayeeMarket(sweep, volume);
   // A is one observation of 600 on two hosts; B 300; C 100. Total 1,000.
-  assert.equal(market.totals.transfers, 1000);
+  assert.equal(market.totals.transfers7d, 1000);
   assert.equal(market.concentration.largest.address, ADDRESS_A);
   assert.equal(market.concentration.largest.share, 0.6);
   assert.equal(market.concentration.topTwo.share, 0.9);
@@ -151,7 +151,7 @@ test("the guard refuses a zero address in the payee list and a total that is not
   assert.throws(() => assertPayeeMarket(duplicate), /appears twice/);
 
   const wrongTotal = structuredClone(market);
-  wrongTotal.totals.transfers += 1;
+  wrongTotal.totals.transfers7d += 1;
   assert.throws(() => assertPayeeMarket(wrongTotal), /rows sum to/);
 
   const unclosed = structuredClone(market);
@@ -166,7 +166,7 @@ test("the committed artefact re-derives from the #803 sweep and the volume captu
   const derived = derivePayeeMarket(sweep, volume);
 
   assert.equal(derived.totals.payees, published.totals.payees);
-  assert.equal(derived.totals.transfers, published.totals.transfers);
+  assert.equal(derived.totals.transfers7d, published.totals.transfers7d);
   assert.equal(derived.totals.incomeUsd, published.totals.incomeUsd);
   assert.equal(derived.concentration.topTwo.share, published.concentration.topTwo.share);
   assert.equal(derived.concentration.largest.share, published.concentration.largest.share);
