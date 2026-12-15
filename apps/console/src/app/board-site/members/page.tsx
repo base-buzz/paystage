@@ -154,8 +154,9 @@ export default function FoundationMembersPage() {
                 </a>{" "}
                 — its <code>{lead.path}</code> ({lead.paths?.toLocaleString("en-US")} paths) is titled{" "}
                 <strong>{lead.title}</strong> and carries{" "}
-                <code>x-service-info.protocols = [{lead.protocols?.map((p) => `"${p}"`).join(", ")}]</code>. The spec
-                describes its APIs as payable over MPP (Machine Payments Protocol / Tempo), x402, and np.
+                <code>x-service-info.protocols</code> ={" "}
+                <code className="bs-member-code-nowrap">[{lead.protocols?.map((p) => `"${p}"`).join(", ")}]</code>. The
+                spec describes its APIs as payable over MPP (Machine Payments Protocol / Tempo), x402, and np.
               </p>
               <p>
                 <strong>A lead, not a seller.</strong> No <code>payTo</code>, no 402 challenge and no attributed
