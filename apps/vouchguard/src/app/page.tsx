@@ -99,6 +99,9 @@ export default function HomePage() {
             <a className="hover:text-ink" href="#hosted-or-fork">
               Hosted or fork
             </a>
+            <Link className="hover:text-ink" href="/conformance">
+              Conformance
+            </Link>
           </nav>
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
@@ -336,9 +339,12 @@ export default function HomePage() {
                 as the issuer of the pass.
               </p>
             </div>
-            <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+            <nav aria-label="Footer" className="flex flex-col gap-2 text-sm sm:flex-row sm:flex-wrap sm:gap-x-8">
               <Link href="/dashboard" className="text-ink/70 hover:text-ink">
                 Dashboard preview
+              </Link>
+              <Link href="/conformance" className="text-ink/70 hover:text-ink">
+                Conformance &amp; scorecard
               </Link>
               <a href="https://github.com/base-buzz/paystage" className="text-ink/70 hover:text-ink">
                 Source
@@ -357,9 +363,15 @@ export default function HomePage() {
                   { src: "/pass/mark-revoked.svg", label: "Revoked" },
                   { src: "/pass/mark-expired.svg", label: "Expired" },
                 ].map((mark) => (
-                  <span key={mark.label} className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <span key={mark.label} className="inline-flex items-center gap-1.5 text-xs font-medium leading-none text-muted">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={mark.src} alt={`${mark.label} conformance mark`} width={22} height={22} className="h-5 w-5" />
+                    <img
+                      src={mark.src}
+                      alt={`${mark.label} conformance mark`}
+                      width={22}
+                      height={22}
+                      className="h-5 w-5 shrink-0 self-center"
+                    />
                     {mark.label}
                   </span>
                 ))}

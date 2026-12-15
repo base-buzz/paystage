@@ -19,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/brand`, lastModified, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/pricing`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/stories`, lastModified, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/conformance`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/stories/counterparty-scan`, lastModified, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}/stories/seller-preflight`, lastModified, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}/stories/single-use`, lastModified, changeFrequency: "monthly", priority: 0.5 },
