@@ -55,6 +55,22 @@ function boardRewrite(source: string, destination: string) {
  * host for local checks; the host rewrite gives the dashboard its clean URLs (`/prospects`, `/costs`). The middleware
  * gate is what makes them private: the rewrite never bypasses it, because `/sift/*` is checked by path on every host.
  */
+/**
+ * mint402.xyz is the seller funnel (#923), served by this Worker because `apps/console` already deploys with custom
+ * domains. The funnel lives at `/mint` so it can be checked on localhost and on the paystage host before the domain
+ * answers; the host rewrite gives the apex the funnel, and leaves `/mint/<id>` alone so the receipt URL is the same
+ * path on both hosts.
+ *
+ * No `www` rewrite: a second name for one funnel means two canonical answers, and the www name has no record yet.
+ */
+const MINT_HOST = "mint402.xyz";
+const MINT_PREFIX = "/mint";
+
+/** A rewrite that applies only when the request's Host is mint402.xyz. */
+function mintRewrite(source: string, destination: string) {
+  return { source, destination, has: [{ type: "host" as const, value: MINT_HOST }] };
+}
+
 const SIFT_HOST = "sift402.com";
 
 /** A rewrite that applies only when the request's Host is sift402.com. */
@@ -135,6 +151,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        mintRewrite("/", MINT_PREFIX),
+
         siftRewrite("/", "/sift/prospects"),
         siftRewrite("/prospects", "/sift/prospects"),
         siftRewrite("/costs", "/sift/costs"),

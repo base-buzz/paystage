@@ -7,6 +7,7 @@ import {
   sessionKeyDigest,
   sessionKeyFromMandate,
   validateSessionKeySpend,
+  validateSessionKeySpendAcrossMandates,
   type SessionKeyPolicy,
   type SessionKeySpend,
 } from "../src/index.js";
@@ -232,6 +233,151 @@ describe("@paystage/session-key — the mandate mapping", () => {
       ok: false,
       rule: "payee",
     });
+  });
+});
+
+describe("@paystage/session-key — the per-day cap holds across mandates, not just within one (#1180)", () => {
+  const options = {
+    account: "0xAFF8896610309d78AFcfbC94530A1Bd9225Ff2ff",
+    key: { type: "p256" as const, public_key: `0x${"22".repeat(64)}` },
+    asset: USDC,
+    network: CAIP2_BASE_SEPOLIA,
+  };
+
+  function mandateFor(overrides: Partial<Mandate> = {}): Mandate {
+    return {
+      v: 1,
+      serial: "vch_aaaaaaaaaaaaaaaaaaaaaa",
+      principal: "Northwind Ltd",
+      agent: "shopping-agent-7",
+      scope: {
+        per_payment: "2.00",
+        window_amount: "20.00",
+        window_seconds: SESSION_KEY_WINDOW_SECONDS,
+        allowed_payees: [PAYEE],
+      },
+      issued_at: "2026-11-01T00:00:00.000Z",
+      expires_at: "2026-12-01T00:00:00.000Z",
+      revocable: true,
+      kid: "k-test",
+      signature: "0xdeadbeef",
+      ...overrides,
+    };
+  }
+
+  function twoMandates(): [Mandate, Mandate] {
+    return [
+      mandateFor(),
+      // A second mandate for the same principal, agent and account. It differs (payees/expiry) so it
+      // installs as a distinct session-key policy; two identical policies would collapse to one digest.
+      mandateFor({
+        serial: "vch_bbbbbbbbbbbbbbbbbbbbbb",
+        scope: {
+          per_payment: "2.00",
+          window_amount: "20.00",
+          window_seconds: SESSION_KEY_WINDOW_SECONDS,
+          allowed_payees: [PAYEE, OTHER],
+        },
+        expires_at: "2026-12-15T00:00:00.000Z",
+      }),
+    ];
+  }
+
+  it("counts spend under a sibling mandate's policy against the shared 24h window", () => {
+    const [first, second] = twoMandates();
+    const policyA = sessionKeyFromMandate(first, options);
+    const policyB = sessionKeyFromMandate(second, options);
+    const sharedHistory = [{ amount: "19000000", at: "2026-11-15T10:00:00.000Z" }];
+
+    // B has no spend of its own, so an isolated check passes — the defect this group check closes.
+    expect(validateSessionKeySpend({ policy: policyB, spend: spend(), now: NOW })).toMatchObject({ ok: true });
+
+    // With the account-wide history, $19.00 under A leaves $1.00 and the $1.50 spend is refused.
+    const grouped = validateSessionKeySpendAcrossMandates({
+      policies: [policyA, policyB],
+      policy: policyB,
+      spend: spend(),
+      history: sharedHistory,
+      now: NOW,
+    });
+    expect(grouped).toMatchObject({ ok: false, rule: "per-24h" });
+    if (!grouped.ok) {
+      expect(grouped.reason).toContain("session-key.per-24h");
+      expect(grouped.reason).toContain("20.5 USDC");
+      expect(grouped.reason).toContain("per_24h 20.00 USDC");
+    }
+  });
+
+  it("allows the payment that lands exactly on the shared cap (inclusive)", () => {
+    const [first, second] = twoMandates();
+    const policyA = sessionKeyFromMandate(first, options);
+    const policyB = sessionKeyFromMandate(second, options);
+
+    const result = validateSessionKeySpendAcrossMandates({
+      policies: [policyA, policyB],
+      policy: policyB,
+      spend: spend({ amount: "1000000" }),
+      history: [{ amount: "19000000", at: "2026-11-15T10:00:00.000Z" }],
+      now: NOW,
+    });
+    expect(result).toMatchObject({ ok: true });
+  });
+
+  it("does not reset when a spend leaves the rolling window", () => {
+    const [first, second] = twoMandates();
+    const policyA = sessionKeyFromMandate(first, options);
+    const policyB = sessionKeyFromMandate(second, options);
+
+    const result = validateSessionKeySpendAcrossMandates({
+      policies: [policyA, policyB],
+      policy: policyB,
+      spend: spend(),
+      history: [{ amount: "19000000", at: "2026-11-14T12:00:00.000Z" }],
+      now: NOW,
+    });
+    expect(result).toMatchObject({ ok: true });
+  });
+
+  it("refuses a policy set that mixes accounts, assets or agent keys rather than sharing one budget", () => {
+    const [first, second] = twoMandates();
+    const policyA = sessionKeyFromMandate(first, options);
+    const policyB = sessionKeyFromMandate(second, options);
+
+    expect(
+      validateSessionKeySpendAcrossMandates({
+        policies: [policyA, policy({ account: "0x0000000000000000000000000000000000000001" })],
+        policy: policyA,
+        spend: spend(),
+        now: NOW,
+      }),
+    ).toMatchObject({ ok: false, rule: "malformed" });
+
+    expect(
+      validateSessionKeySpendAcrossMandates({
+        policies: [policyA, policy({ asset: OTHER })],
+        policy: policyA,
+        spend: spend(),
+        now: NOW,
+      }),
+    ).toMatchObject({ ok: false, rule: "malformed" });
+
+    expect(
+      validateSessionKeySpendAcrossMandates({
+        policies: [policyA, policy({ key: { type: "eoa", address: OTHER } })],
+        policy: policyA,
+        spend: spend(),
+        now: NOW,
+      }),
+    ).toMatchObject({ ok: false, rule: "malformed" });
+
+    expect(
+      validateSessionKeySpendAcrossMandates({
+        policies: [policyA, policyB],
+        policy: policyA,
+        spend: spend(),
+        now: NOW,
+      }),
+    ).toMatchObject({ ok: true });
   });
 });
 
