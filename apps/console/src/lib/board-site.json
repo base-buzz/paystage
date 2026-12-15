@@ -34,6 +34,15 @@
       "navLabel": "Prices"
     },
     {
+      "path": "/x402helper",
+      "file": "x402helper/page.tsx",
+      "title": "x402helper app prefixes",
+      "description": "x402helper's manifest read as 1,949 app-scoped prefixes (36,082 routes), not hosts: every route shows its app prefix and origin unverified, duplicate route sets are flagged, and the manifest's generatedAt is printed beside the count.",
+      "priority": "0.7",
+      "changeFrequency": "daily",
+      "navLabel": null
+    },
+    {
       "path": "/method",
       "file": "method/page.tsx",
       "title": "How attribution works",

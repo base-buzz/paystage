@@ -38,6 +38,7 @@ import { readX402Share, knownAddressSet } from "@/lib/x402-share";
 import X402_SHARE_JSON from "@/lib/x402-share.generated.json";
 import WATCHLIST_JSON from "@/lib/payto-watchlist.generated.json";
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
+import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
@@ -46,6 +47,7 @@ import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
 import MARKET_COUNTS_RECORD from "@/lib/market-counts.record.json";
+import { FLEET_SELLERS } from "@/lib/fleet-sellers";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -284,6 +286,102 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-observatory.generated.json",
     derivation: "last history[].providers in the committed observatory capture",
     derive: () => observatory.history.at(-1)?.providers ?? Number.NaN,
+  },
+  {
+    id: "discovery.cdp.resources",
+    surface: "402board discovery indexes — Coinbase CDP resources",
+    module: "discovery-index.ts",
+    value: 51140,
+    population: "distinct resource URLs in the 2026-12-15 Coinbase CDP discovery capture after URL dedupe",
+    captureDate: "2026-12-15",
+    exclusions: "5 duplicate URL rows merged; resources are not hosts or payees and are not summed with Circle",
+    artefact: "apps/console/src/lib/discovery-index.generated.json",
+    derivation: "DISCOVERY_INDEX.indexes.cdp.resources",
+    derive: () => DISCOVERY_INDEX.indexes.cdp.resources,
+  },
+  {
+    id: "discovery.cdp.hosts",
+    surface: "402board discovery indexes — Coinbase CDP distinct hosts",
+    module: "discovery-index.ts",
+    value: 3990,
+    population: "distinct URL hostnames in the 2026-12-15 Coinbase CDP discovery capture",
+    captureDate: "2026-12-15",
+    exclusions: "none — every non-empty hostname in a resource URL is counted once; hosts are not payees",
+    artefact: "apps/console/src/lib/discovery-index.generated.json",
+    derivation: "DISCOVERY_INDEX.indexes.cdp.hosts",
+    derive: () => DISCOVERY_INDEX.indexes.cdp.hosts,
+  },
+  {
+    id: "discovery.cdp.payees",
+    surface: "402board discovery indexes — Coinbase CDP distinct payees",
+    module: "discovery-index.ts",
+    value: 2924,
+    population: "distinct lower-cased payTo addresses across every accepts entry in the 2026-12-15 CDP capture",
+    captureDate: "2026-12-15",
+    exclusions: "none — every non-empty payTo is lower-cased and counted once; a payee can appear on many resources",
+    artefact: "apps/console/src/lib/discovery-index.generated.json",
+    derivation: "DISCOVERY_INDEX.indexes.cdp.payees",
+    derive: () => DISCOVERY_INDEX.indexes.cdp.payees,
+  },
+  {
+    id: "discovery.circle.resources",
+    surface: "402board discovery indexes — Circle resources",
+    module: "discovery-index.ts",
+    value: 3812,
+    population: "distinct resource URLs in the 2026-12-15 Circle discovery capture after URL dedupe",
+    captureDate: "2026-12-15",
+    exclusions: "45 duplicate URL rows merged; resources are not hosts or payees and are not summed with CDP",
+    artefact: "apps/console/src/lib/discovery-index.generated.json",
+    derivation: "DISCOVERY_INDEX.indexes.circle.resources",
+    derive: () => DISCOVERY_INDEX.indexes.circle.resources,
+  },
+  {
+    id: "discovery.circle.hosts",
+    surface: "402board discovery indexes — Circle distinct hosts",
+    module: "discovery-index.ts",
+    value: 144,
+    population: "distinct URL hostnames in the 2026-12-15 Circle discovery capture",
+    captureDate: "2026-12-15",
+    exclusions: "none — every non-empty hostname in a resource URL is counted once; hosts are not payees",
+    artefact: "apps/console/src/lib/discovery-index.generated.json",
+    derivation: "DISCOVERY_INDEX.indexes.circle.hosts",
+    derive: () => DISCOVERY_INDEX.indexes.circle.hosts,
+  },
+  {
+    id: "discovery.circle.payees",
+    surface: "402board discovery indexes — Circle distinct payees",
+    module: "discovery-index.ts",
+    value: 145,
+    population: "distinct lower-cased payTo addresses across every accepts entry in the 2026-12-15 Circle capture",
+    captureDate: "2026-12-15",
+    exclusions: "86 resources with no accepts are in the no-payee line, never in this count; payees are not hosts",
+    artefact: "apps/console/src/lib/discovery-index.generated.json",
+    derivation: "DISCOVERY_INDEX.indexes.circle.payees",
+    derive: () => DISCOVERY_INDEX.indexes.circle.payees,
+  },
+  {
+    id: "discovery.census.hosts",
+    surface: "402board discovery indexes — census host count beside the indexes",
+    module: "discovery-index.ts",
+    value: 5711,
+    population: "distinct hostnames in the 2026-12-15 observatory provider capture",
+    captureDate: "2026-12-15",
+    exclusions: "this is one observatory's host-level cut, not the market size; it is a denominator for overlap only",
+    artefact: "apps/console/src/lib/discovery-index.generated.json",
+    derivation: "DISCOVERY_INDEX.census.hosts",
+    derive: () => DISCOVERY_INDEX.census.hosts,
+  },
+  {
+    id: "discovery.census.payees",
+    surface: "402board discovery indexes — census payee count beside the indexes",
+    module: "discovery-index.ts",
+    value: 1736,
+    population: "distinct lower-cased payees in the 2026-12-13 supply capture",
+    captureDate: "2026-12-13",
+    exclusions: "payees without a lower-cased non-empty payTo are not counted; this is a supply-capture payee set, not a host count",
+    artefact: "apps/console/src/lib/discovery-index.generated.json",
+    derivation: "DISCOVERY_INDEX.census.payees",
+    derive: () => DISCOVERY_INDEX.census.payees,
   },
   {
     id: "tail.never-checked",
@@ -577,6 +675,32 @@ const FIXTURE: readonly CountFixture[] = [
         (MARKET_COUNTS_RECORD as { counts: { id: string; value: number }[] }).counts.find((count) => count.id === "payee-addresses")
           ?.value,
       ),
+  },
+  {
+    id: "fleet-sellers.products",
+    surface: "402board seller fleet card — the fleet's own product count",
+    module: "fleet-sellers.ts",
+    value: 476,
+    population: "products in the fleet's own list Kopachelli/x402-fleet-docs pushed 2026-12-15",
+    captureDate: "2026-12-15",
+    exclusions:
+      "a product at a gateway path is a path on the gateway host, not a host; this is the fleet's self-reported list, not our measurement",
+    artefact: "apps/console/data/fleet-sellers.generated.json",
+    derivation: "FLEET_SELLERS.fleets[0].products.length",
+    derive: () => FLEET_SELLERS.fleets[0].products.length,
+  },
+  {
+    id: "fleet-sellers.hosts",
+    surface: "402board seller fleet card — the census host count",
+    module: "fleet-sellers.ts",
+    value: 364,
+    population: "hosts in the 2026-12-15 host census under *.kopachelli.workers.dev",
+    captureDate: "2026-12-15",
+    exclusions:
+      "products with no dedicated host are not counted as hosts; the gateway path is one host, not 427 products; hosts outside this census are not added",
+    artefact: "apps/console/data/fleet-sellers.generated.json",
+    derivation: "FLEET_SELLERS.fleets[0].census.hostRows.length",
+    derive: () => FLEET_SELLERS.fleets[0].census.hostRows.length,
   },
   {
     id: "market-counts.shipping-payees",

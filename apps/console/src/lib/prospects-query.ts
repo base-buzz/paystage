@@ -10,6 +10,7 @@ import "server-only";
  * The decision this implements (2026-12-11): no JSON snapshot in the tree as a data source; the page reads the table, so it can join
  * `events.demand_host` when #696 lands, which a committed file never can.
  */
+import { categoriesForProduct } from "./product-sources";
 import { selectRows } from "./supabase";
 
 export interface ProspectRow {
@@ -58,6 +59,8 @@ const ORDER: Record<ProspectSort, string> = {
 export interface ProspectQuery {
   q?: string;
   categories?: readonly string[];
+  /** A product slug from the committed category → product map; narrows the list to its source categories. */
+  product?: string;
   verdicts?: readonly string[];
   eases?: readonly string[];
   minPayers?: number;
@@ -86,8 +89,22 @@ function filtersFor(input: ProspectQuery): string[] {
     );
   }
   const list = (values: readonly string[] | undefined) => (values ?? []).filter(Boolean).map((v) => `"${v.replace(/"/g, "")}"`);
-  const cats = list(input.categories);
-  if (cats.length) filters.push(`category=in.(${cats.join(",")})`);
+  const explicitCats = [...new Set((input.categories ?? []).filter(Boolean))];
+  if (input.product) {
+    // The reverse edge of the one map: a product's source categories are the categories whose map value includes it.
+    const productCats = categoriesForProduct(input.product);
+    if (productCats.length === 0) {
+      // Unknown product slug: no row can match, and silently ignoring the filter would show the whole table as if it were filtered.
+      filters.push(`category=in.("__no_such_product__")`);
+    } else {
+      const effective = explicitCats.length ? explicitCats.filter((cat) => productCats.includes(cat)) : [...productCats];
+      if (effective.length === 0) filters.push(`category=in.("__no_product_overlap__")`);
+      else filters.push(`category=in.(${list(effective).join(",")})`);
+    }
+  } else {
+    const cats = list(explicitCats);
+    if (cats.length) filters.push(`category=in.(${cats.join(",")})`);
+  }
   const verdicts = list(input.verdicts);
   if (verdicts.length) filters.push(`verdict=in.(${verdicts.join(",")})`);
   const eases = list(input.eases);

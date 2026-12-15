@@ -179,6 +179,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #579/#581: /lab publishes the observatory row's four supply/demand figures. A snapshot that drifts from the
        committed source row, or a row whose counted total collapses back to the naive sum, is red here. */
     "gen-market-observatory.mjs --check",
+    /* #1286: the Coinbase CDP and Circle discovery indexes are captured whole, deduped by URL, joined to
+       the census on host and payTo, and re-derived from the dated snapshot; the market series and the
+       generated summaries must carry the same two index counts. Static, no network. */
+    "check-discovery-index.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -326,6 +330,12 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
+       paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
+    "check-fleet-sellers.mjs",
+    /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
+       routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
+    "check-x402helper-apps.mjs",
     "check-alpha-manifest.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
@@ -407,6 +417,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        thing that notices a renamed page, a dead nav link or a priced page that lost the
        "not yet live" sentence. Static files only, no network. */
     "check-intel402-site.mjs",
+    /* #1292: the intel402 seller snapshot must still derive from the committed census, the tools
+       atlas (when mounted) and the probe — and keep x402helper's route count and unprobed hosts unprobed. */
+    "gen-intel402-snapshot.mjs --check",
     /* #685: the alpha manifest must stay evidence. 150 rows, access/resale/history/effort on every
        row, and no row presented as publicly redistributable without its sentence, URL and date.
        Offline, and it negates its own rules on a copy of the committed payload. */
@@ -451,6 +464,11 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1351: the fleet seller guard's negative cases — folded host count, gateway product as host, undated list,
+     missing different-units statement. */
+  runFast("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], ROOT);
+  /* #1336: the x402helper manifest read — app prefixes, duplicate route sets, origin unverified, no prefix hosts. */
+  runFast("test scripts/x402helper-apps", "node", ["--test", "scripts/x402helper-apps.test.mjs"], ROOT);
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
@@ -465,6 +483,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/income-validity", "node", ["--test", "scripts/income-validity.test.mjs"], ROOT);
   /* #726: the capture's refusal — a diverging fixture must name the field and leave the (temp) series untouched. */
   runFast("test scripts/gen-market-series", "node", ["--test", "scripts/gen-market-series.test.mjs"], ROOT);
+  /* #1286: the discovery-index pager — page-only requests, a partial page fails the walk, the shared
+     request budget refuses an over-budget walk, dedupe/join/proof re-derive. Fixtures only, no socket. */
+  runFast("test scripts/discovery-index", "node", ["--test", "scripts/discovery-index.test.mjs"], ROOT);
   /* #733: one verified pager — an exact walk passes, a short walk fails naming both counts, and a walk past
      the cap fails. Fixtures only, no network; the static case keeps every observatory walker on the module. */
   runFast("test scripts/verified-pager", "node", ["--test", "scripts/verified-pager.test.mjs"], ROOT);
@@ -719,6 +740,8 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  // #1351: the fleet seller guard's negative cases, in the clean checkout as in the fast pass.
+  run("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
@@ -808,6 +831,8 @@ try {
     // #558: same static-site guard as the fast pass; the site has no build step, so a clean
     // checkout is the only environment it needs.
     "check-intel402-site.mjs",
+    // #1292: same snapshot guard as the fast pass; self-validates when the ops atlas is not mounted.
+    "gen-intel402-snapshot.mjs --check",
     // #457: the kit is part of the build, so the cold run checks it too, not just the fast pass. check-brand-assets
     // also enforces the asset ledger, so a clean checkout with stale generated bytes is red here.
     "check-pass-assets.mjs",
@@ -817,6 +842,10 @@ try {
     /* #579/#581: /lab publishes the observatory row's four supply/demand figures. A snapshot that drifts from the
        committed source row, or a row whose counted total collapses back to the naive sum, is red here. */
     "gen-market-observatory.mjs --check",
+    /* #1286: the Coinbase CDP and Circle discovery indexes are captured whole, deduped by URL, joined to
+       the census on host and payTo, and re-derived from the dated snapshot; the market series and the
+       generated summaries must carry the same two index counts. Static, no network. */
+    "check-discovery-index.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -954,6 +983,12 @@ try {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
+       paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
+    "check-fleet-sellers.mjs",
+    /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
+       routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
+    "check-x402helper-apps.mjs",
     "check-alpha-manifest.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
