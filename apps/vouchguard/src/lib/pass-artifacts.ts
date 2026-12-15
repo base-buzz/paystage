@@ -74,7 +74,7 @@ function storeConfig(env: PassArtifactSourceEnv): { url: string; key: string; to
 }
 
 const SELECT_COLUMNS =
-  "id,owner_id,max_per_call_usdc,max_per_day_usdc,max_total_usdc,expires_at,payees,allowed_networks,mandate_serial,created_at,revoked_at,pass_bytes";
+  "id,owner_id,max_per_call_usdc,max_per_day_usdc,max_total_usdc,expires_at,payees,allowed_networks,mandate_serial,created_at,revoked_at";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);

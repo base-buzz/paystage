@@ -151,6 +151,8 @@ test("a pass with no mandate is unaffected and does not fetch a mandate", async 
   assert.equal(result.artifact.mandateSerial, null);
   assert.equal(result.artifact.mandateStatus, null);
   assert.equal(calls.length, 1);
+  assert.match(calls[0], /select=/);
+  assert.equal(calls[0].includes("pass_bytes"), false, "the artifact query reads only deployed columns");
 });
 
 test("an active linked mandate leaves the pass unvoided, and a revoked pass rows voids it", async () => {
