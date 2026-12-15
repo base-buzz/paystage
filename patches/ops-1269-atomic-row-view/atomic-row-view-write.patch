@@ -1,0 +1,336 @@
+--- a/bin/lib/backlog-store.mjs
++++ b/bin/lib/backlog-store.mjs
+@@ -172,16 +172,24 @@
+ /**
+  * Write a full backlog text out as a store, and write the backlog file. This is the bridge the writers use: each
+  * existing writer still computes the whole text (so its own behaviour is untouched), then hands it here; the diff
+- * becomes row-file writes, the layout, and a re-render that must equal the text it was given.
++ * becomes row-file writes, the layout, and a re-render from the row files that were actually written.
+  */
+ /**
++ * **One unit, or no view (#1269).** `check-generated-view` went red twice when a writer struck `docs/backlog.md`
++ * while the row file stayed unstruck — the view and `docs/rows/<id>.md` are one record in two files, and a commit
++ * between them is a committed disagreement. This function therefore computes every row file first, writes and
++ * verifies all of them, and only then writes the view; a row file that cannot be written (or whose write is
++ * skipped) throws and rolls the row files back, leaving the old view in place rather than a view the row files
++ * do not render. The writes are still a single process pass, so the caller commits both sides together.
++ *
+  * **The store is the source, so a store write may append a missing row but must not rewrite a row that already exists.**
+  * `bin/loop-render.mjs` renders the backlog from `loop.items`, whose `title` is a short label; on 2026-12-14 that
+  * rewrote row 1's long debris note down to its label ("a closed row") and the store then failed its own byte-identical
+  * test twice before the cause was found. Pass `{ keepExisting: true }` when the incoming text came from the database
+- * rather than from the row files: new rows are written, existing text is kept, and the caller is told how many were kept.
++ * rather than from the row files: existing rows keep their body and take the incoming head line (the strike), and
++ * every changed row file is still written before the view.
+  */
+-export function applyBacklogText(text, paths = storePaths(), { keepExisting = false } = {}) {
++export function applyBacklogText(text, paths = storePaths(), { keepExisting = false, writeFile = writeFileSync, unlinkFile = unlinkSync } = {}) {
+   const { layout, rows } = parseBacklog(text);
+   if (rows.length === 0) throw new Error("backlog-store: refusing to write a store with zero rows");
+   const { text: rendered } = renderFromRows({ layout, rows });
+@@ -190,12 +198,12 @@
+ 
+   mkdirSync(paths.rowsDir, { recursive: true });
+   const wanted = new Set(rows.map((row) => row.id));
+-  let written = 0;
+-  let removed = 0;
++  const rowWrites = [];
++  const finalRows = [];
+   let kept = 0;
+   for (const row of rows) {
+     const file = join(paths.rowsDir, `${row.id}.md`);
+-    const content = `${row.text}\n`;
++    const incoming = `${row.text}\n`;
+     const existing = readOrNull(file);
+     /**
+      * **Keep the body, take the head line.** The store's title is a short label and the row file's prose is the record — but the *head line* carries the
+@@ -203,34 +211,84 @@
+      * left closed rows reading `open`; replacing the whole file (before that) truncated row 1 to its label. The split is one line: head from the store,
+      * body from the file.
+      */
+-    if (keepExisting && existing !== null && existing !== content) {
+-      const storeHead = content.split("\n")[0];
++    let finalRowText = row.text;
++    if (keepExisting && existing !== null && existing !== incoming) {
++      const storeHead = incoming.split("\n")[0];
+       const fileBody = existing.split("\n").slice(1).join("\n");
+       const merged = fileBody.length > 0 ? `${storeHead}\n${fileBody}` : `${storeHead}\n`;
+-      if (existing !== merged) { writeFileSync(file, merged); written += 1; }
++      finalRowText = merged.endsWith("\n") ? merged.slice(0, -1) : merged;
+       kept += 1;
+-      continue;
+-    }
+-    if (existing !== content) {
+-      writeFileSync(file, content);
+-      written += 1;
+     }
++    const content = `${finalRowText}\n`;
++    if (existing !== content) rowWrites.push({ id: row.id, file, content });
++    finalRows.push({ id: row.id, text: finalRowText });
+   }
+-  for (const name of readdirSync(paths.rowsDir)) {
+-    const m = ROW_FILE_RE.exec(name);
+-    if (!m || wanted.has(Number(m[1]))) continue;
+-    unlinkSync(join(paths.rowsDir, name));
+-    removed += 1;
+-  }
+-  const layoutChanged = readOrNull(paths.layoutFile) !== layout;
+-  if (layoutChanged) writeFileSync(paths.layoutFile, layout);
++
+   /**
+-   * **The view is rendered from the row files that now exist, not from the text that arrived.** When `keepExisting` keeps a longer row file over a
+-   * shorter store label, writing the incoming text would put the store's title in `docs/backlog.md` while the row file held the prose — the file and the
+-   * store then disagree and `backlog-render --check` reports a difference in a store it built ten milliseconds earlier. On 2026-12-14 that is exactly
+-   * how a close left 34 rows reading `open`.
++   * The view is rendered from the row files that will exist, before anything is touched. This is the same text the
++   * reader gets after the write, so there is no re-read window in which the view and the row files can disagree.
+    */
+-  const finalText = kept > 0 ? readStore(paths).text : text;
+-  if (readOrNull(paths.backlogFile) !== finalText) writeFileSync(paths.backlogFile, finalText);
++  const finalText = renderFromRows({ layout, rows: finalRows }).text;
++  const originals = new Map();
++  const remember = (file) => {
++    if (!originals.has(file)) originals.set(file, readOrNull(file));
++  };
++  const rollback = () => {
++    for (const [file, original] of originals) {
++      try {
++        if (original === null) unlinkFile(file);
++        else writeFile(file, original);
++      } catch { /* best effort: the original error is what the caller needs */ }
++    }
++  };
++
++  let written = 0;
++  let removed = 0;
++  let layoutChanged = false;
++  try {
++    for (const w of rowWrites) {
++      remember(w.file);
++      writeFile(w.file, w.content);
++      written += 1;
++    }
++    /**
++     * **A skipped row write is a refusal, not a difference.** Verify the bytes on disk before the view is written:
++     * a writer that silently skipped a row file must not leave `docs/backlog.md` struck against an unstruck row.
++     */
++    for (const row of finalRows) {
++      const file = join(paths.rowsDir, `${row.id}.md`);
++      if (readOrNull(file) !== `${row.text}\n`) {
++        throw new Error(`backlog-store: REFUSED — docs/rows/${row.id}.md was not written (a row file write would be skipped); docs/backlog.md was not written`);
++      }
++    }
++    for (const name of readdirSync(paths.rowsDir)) {
++      const m = ROW_FILE_RE.exec(name);
++      if (!m || wanted.has(Number(m[1]))) continue;
++      const file = join(paths.rowsDir, name);
++      remember(file);
++      unlinkFile(file);
++      removed += 1;
++    }
++    if (readOrNull(paths.layoutFile) !== layout) {
++      remember(paths.layoutFile);
++      writeFile(paths.layoutFile, layout);
++      layoutChanged = true;
++    }
++    /**
++     * **The view is rendered from the row files that now exist, not from the text that arrived.** When `keepExisting` keeps a longer row file over a
++     * shorter store label, writing the incoming text would put the store's title in `docs/backlog.md` while the row file held the prose — the file and the
++     * store then disagree and `backlog-render --check` reports a difference in a store it built ten milliseconds earlier. On 2026-12-14 that is exactly
++     * how a close left 34 rows reading `open`.
++     *
++     * The view is written last, after every row file exists and was verified, so a row-file failure never ships a view.
++     */
++    if (readOrNull(paths.backlogFile) !== finalText) {
++      remember(paths.backlogFile);
++      writeFile(paths.backlogFile, finalText);
++    }
++  } catch (error) {
++    rollback();
++    throw error;
++  }
+   return { rows: rows.length, written, kept, removed, layoutChanged, bytes: Buffer.byteLength(finalText) };
+ }
+--- a/bin/lib/snapshot-sync.mjs
++++ b/bin/lib/snapshot-sync.mjs
+@@ -11,6 +11,7 @@
+ import { execFileSync } from "node:child_process";
+ import { readFileSync, writeFileSync } from "node:fs";
+ import { render, renderBoard, renderSessions } from "../loop-render.mjs";
++import { applyBacklogText, storePaths } from "./backlog-store.mjs";
+ 
+ const OPS = new URL("../..", import.meta.url).pathname;
+ 
+@@ -31,7 +32,13 @@
+     const sessions = payload.sessions;
+     const holds = payload.holds;
+     const out = render(readFileSync(`${root}docs/backlog.md`, "utf8"), rows);
+-    if (write) writeFileSync(`${root}docs/backlog.md`, out.text);
++    /**
++     * **The mirror is the row store, not a second write path (#1269).** Writing `docs/backlog.md` directly left the
++     * view struck while `docs/rows/<id>.md` stayed unstruck; `check-generated-view` then failed the commit. The sync
++     * goes through the one store writer, which updates the row file first, verifies it, and renders the view from
++     * those row files — or refuses to write the view at all when a row write fails.
++     */
++    if (write) applyBacklogText(out.text, storePaths(`${root}docs/backlog.md`), { keepExisting: true });
+     if (write) writeFileSync(`${root}docs/state/loop-snapshot.json`, `${JSON.stringify(out.snapshot, null, 1)}\n`);
+     if (write) writeFileSync(`${root}docs/state/board.md`, renderBoard(rows, sessions, holds));
+     if (write) writeFileSync(`${root}docs/state/sessions.md`, renderSessions(sessions, rows));
+--- a/test/backlog-rows.test.mjs
++++ b/test/backlog-rows.test.mjs
+@@ -25,6 +25,7 @@
+   firstDifference,
+   sha256,
+ } from "../bin/lib/backlog-store.mjs";
++import { render } from "../bin/loop-render.mjs";
+ 
+ const BACKLOG = join(REPO_ROOT, "docs/backlog.md");
+ const committed = readFileSync(BACKLOG, "utf8");
+@@ -122,6 +123,90 @@
+   assert.equal(readStore(paths).text, after);
+ });
+ 
++test("a merge that closes a row strikes the view and the row file in the same writer pass (#1269)", () => {
++  const dir = tempDir("merge");
++  const paths = storePaths(join(dir, "backlog.md"));
++  const initial = [
++    "# Backlog",
++    "",
++    "## Open",
++    "",
++    "7. Seven",
++    "    - body seven",
++    "",
++    "8. Eight",
++    "    - body eight",
++    "",
++  ].join("\n");
++  applyBacklogText(initial, paths);
++  const merged = render(readFileSync(paths.backlogFile, "utf8"), [
++    { row_id: 7, title: "Seven", state: "closed", pushed_sha: "b".repeat(40), closed_at: "2026-12-15T00:00:00Z" },
++    { row_id: 8, title: "Eight", state: "queued", pushed_sha: null, closed_at: null },
++  ]);
++  const store = applyBacklogText(merged.text, paths, { keepExisting: true });
++  assert.equal(store.written, 1, "the strike must write the row file, not skip it");
++  assert.equal(
++    readFileSync(join(paths.rowsDir, "7.md"), "utf8"),
++    "7. ~~Seven~~\n    - body seven\n",
++    "the row file must carry the same strike as the view",
++  );
++  const view = readFileSync(paths.backlogFile, "utf8");
++  assert.match(view, /^7\. ~~Seven~~$/m);
++  assert.equal(view, readStore(paths).text, "the view must be exactly what the row files render");
++  const check = spawnSync(process.execPath, [join(REPO_ROOT, "bin/backlog-render.mjs"), "--check"], {
++    encoding: "utf8",
++    env: { ...process.env, BACKLOG_FILE: paths.backlogFile, BACKLOG_ROWS_DIR: paths.rowsDir },
++  });
++  assert.equal(check.status, 0, check.stdout + check.stderr);
++});
++
++test("the render refuses to write the view when a row file write would be skipped, and leaves both sides as they were (#1269)", () => {
++  const dir = tempDir("skip");
++  const paths = storePaths(join(dir, "backlog.md"));
++  const before = "# Backlog\n\n## Open\n\n1. One\n    - body one\n\n2. Two\n    - body two\n";
++  applyBacklogText(before, paths);
++  const after = render(before, [
++    { row_id: 1, title: "One", state: "closed", pushed_sha: "c".repeat(40), closed_at: "2026-12-15T00:00:00Z" },
++    { row_id: 2, title: "Two", state: "queued", pushed_sha: null, closed_at: null },
++  ]).text;
++  let skipped = false;
++  assert.throws(
++    () => applyBacklogText(after, paths, {
++      writeFile: (file, data) => {
++        if (!skipped && file.endsWith(join("rows", "1.md"))) { skipped = true; return; }
++        writeFileSync(file, data);
++      },
++    }),
++    /REFUSED .*docs\/rows\/1\.md was not written/,
++  );
++  assert.equal(skipped, true);
++  assert.equal(readFileSync(join(paths.rowsDir, "1.md"), "utf8"), "1. One\n    - body one\n");
++  assert.equal(readFileSync(paths.backlogFile, "utf8"), before, "the view must not be struck when its row file was skipped");
++});
++
++test("a failing row file write rolls earlier row writes back and never writes the view (#1269)", () => {
++  const dir = tempDir("rollback");
++  const paths = storePaths(join(dir, "backlog.md"));
++  const before = "# Backlog\n\n## Open\n\n1. One\n    - body one\n\n2. Two\n    - body two\n";
++  applyBacklogText(before, paths);
++  const after = render(before, [
++    { row_id: 1, title: "One", state: "closed", pushed_sha: "d".repeat(40), closed_at: "2026-12-15T00:00:00Z" },
++    { row_id: 2, title: "Two", state: "closed", pushed_sha: "e".repeat(40), closed_at: "2026-12-15T00:00:00Z" },
++  ]).text;
++  assert.throws(
++    () => applyBacklogText(after, paths, {
++      writeFile: (file, data) => {
++        if (file.endsWith(join("rows", "2.md"))) throw new Error("disk full");
++        writeFileSync(file, data);
++      },
++    }),
++    /disk full/,
++  );
++  assert.equal(readFileSync(join(paths.rowsDir, "1.md"), "utf8"), "1. One\n    - body one\n", "row 1 must be restored");
++  assert.equal(readFileSync(join(paths.rowsDir, "2.md"), "utf8"), "2. Two\n    - body two\n");
++  assert.equal(readFileSync(paths.backlogFile, "utf8"), before, "the view must be untouched");
++});
++
+ test("split refuses to run over an existing store", () => {
+   const dir = tempDir("refuse");
+   const paths = storePaths(join(dir, "backlog.md"));
+--- a/test/snapshot-sync.test.mjs
++++ b/test/snapshot-sync.test.mjs
+@@ -8,6 +8,7 @@
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { syncMirrors } from "../bin/lib/snapshot-sync.mjs";
++import { applyBacklogText, readStore, storePaths } from "../bin/lib/backlog-store.mjs";
+ 
+ /** A throwaway ops tree, so the guard's test never rewrites the repository's own mirrors. */
+ function tempRoot() {
+@@ -20,15 +21,44 @@
+ /** The sync now reads one definer payload, so the fake returns the same shape the function does. */
+ const fakeDb = (rows) => ({ query: async () => ({ rows: [{ p: { items: rows, sessions: [], holds: [] } }] }) });
+ const rows = [
+-  { row_id: 1, title: "a closed row", kind: "product", state: "closed", pushed_sha: "abc1234", closed_at: "2026-12-12T00:00:00Z", taken_by: null, lease_expires_at: null },
++  { row_id: 1, title: "a row", kind: "product", state: "closed", pushed_sha: "abc1234", closed_at: "2026-12-12T00:00:00Z", taken_by: null, lease_expires_at: null },
+   { row_id: 2, title: "an open row", kind: "product", state: "queued", pushed_sha: null, closed_at: null, taken_by: null, lease_expires_at: null },
+ ];
+ 
+ test("the sync reports what it wrote and how many rows it mirrored", async () => {
+-  const result = await syncMirrors(fakeDb(rows), { quiet: true, root: tempRoot(), reindex: false });
++  const root = tempRoot();
++  const result = await syncMirrors(fakeDb(rows), { quiet: true, root, reindex: false });
+   assert.equal(result.ok, true);
+   assert.equal(result.rows, 2);
+   assert.equal(typeof result.changed, "number");
++  assert.match(readFileSync(join(root, "docs/rows/1.md"), "utf8"), /^1\. ~~a row~~\n/);
++  assert.equal(readFileSync(join(root, "docs/backlog.md"), "utf8"), readStore(storePaths(join(root, "docs/backlog.md"))).text);
++});
++
++test("a close sync strikes the view and the row file in the same unit, keeping the row's prose (#1269)", async () => {
++  const root = tempRoot();
++  const paths = storePaths(join(root, "docs/backlog.md"));
++  const title = "A long prose title the database label would shorten";
++  applyBacklogText(`# Backlog\n\n## Open\n\n1. ${title}\n    - body stays\n`, paths);
++  const closeRows = [{ ...rows[0], title }, rows[1]];
++  const result = await syncMirrors(fakeDb(closeRows), { quiet: true, root, reindex: false });
++  assert.equal(result.ok, true);
++  const rowFile = readFileSync(join(root, "docs/rows/1.md"), "utf8");
++  assert.match(rowFile, new RegExp(`^1\\. ~~${title}~~\\n`));
++  assert.match(rowFile, /body stays/);
++  const view = readFileSync(paths.backlogFile, "utf8");
++  assert.match(view, new RegExp(`^1\\. ~~${title}~~$`, "m"));
++  assert.equal(view, readStore(paths).text, "the view must be exactly what the row files render");
++});
++
++test("a row file that cannot be written refuses the view and the sync reports ok:false (#1269)", async () => {
++  const root = tempRoot();
++  mkdirSync(join(root, "docs/rows/1.md"), { recursive: true });
++  const before = readFileSync(join(root, "docs/backlog.md"), "utf8");
++  const result = await syncMirrors(fakeDb(rows), { quiet: true, root, reindex: false });
++  assert.equal(result.ok, false);
++  assert.match(result.error, /docs\/rows\/1\.md|EISDIR|directory/i);
++  assert.equal(readFileSync(join(root, "docs/backlog.md"), "utf8"), before, "the view must not be struck when its row file could not be written");
+ });
+ 
+ test("a database that cannot be read returns ok:false with the reason, and does not throw", async () => {
