@@ -9,7 +9,10 @@
  *   - a markdown file passes when one clause states a population and its acquisition;
  *   - an inherited set passes only when the declaring subject is named;
  *   - a population named without an acquisition fails (the r53 shape);
- *   - a JSON file with `population` and `method` keys passes.
+ *   - a JSON file with `population` and `method` keys passes;
+ *   - a file declaring `type: document-reading` or `type: template` is skipped, not failed (#1238).
+ *
+ * The whole file is read, including the opening tagline.
  *
  *   node scripts/check-finding-sets.mjs
  *   node scripts/check-finding-sets.mjs --dir <fixture-dir>
@@ -54,9 +57,16 @@ for (const name of names) {
 
 const result = auditDeclarations(files);
 if (JSON_OUT) {
-  console.log(JSON.stringify({ dir: DIR, checked: result.checked, flagged: result.problems.length, problems: result.problems }, null, 1));
+  console.log(JSON.stringify({
+    dir: DIR,
+    files: result.files,
+    checked: result.checked,
+    exempt: result.exempt,
+    flagged: result.problems.length,
+    problems: result.problems,
+  }, null, 1));
 } else {
-  console.log(`finding sets: ${result.checked} landing file(s) checked · ${result.problems.length} flagged`);
+  console.log(`finding sets: ${result.files} landing file(s) scanned · ${result.checked} checked · ${result.exempt} exempt · ${result.problems.length} flagged`);
   for (const problem of result.problems) console.log(`  ${problem.file}: ${problem.why}`);
 }
 process.exit(result.problems.length > 0 ? 10 : 0);

@@ -12,11 +12,36 @@
  *     payloads from R26"), and fails when it just says "inherited by reference";
  *   - a population named without an acquisition fails (the r53 shape: "3,681 is every seller with
  *     a settlement");
- *   - a JSON file with `population` and `method` values passes.
+ *   - a JSON file with `population` and `method` values passes;
+ *   - a file that declares `type: document-reading` or `type: template` has no population to
+ *     declare, so it is skipped rather than failed (#1238).
+ *
+ * The whole file is read, including the opening tagline: R359 found five of nine files already
+ * state their acquisition there, three lines above the line a one-line scan quoted.
  *
  * This is a declaration reader, not a population-count audit: it does not require a `## Sets`
  * block and it does not retro-fit the corpus.
  */
+
+const EXEMPT_TYPES = new Set(["document-reading", "template"]);
+
+/** A line declaring `type: document-reading` or `type: template` (front matter or metadata). */
+const EXEMPT_TYPE_LINE =
+  /^\s*(?:[-*>]\s*)?(?:\*\*|`)?["']?type["']?(?:\*\*|`)?\s*:\s*(?:\*\*|`)?\s*["']?(document-reading|template)["']?\s*(?:\*\*|`)?\s*$/im;
+
+/** The exempt declaration type in a markdown body, or null. */
+export function declaredType(body) {
+  const match = EXEMPT_TYPE_LINE.exec(stripFences(body));
+  return match ? match[1].toLowerCase() : null;
+}
+
+/** The exempt declaration type on a JSON object (top-level `type`), or null. */
+export function declaredTypeOfJson(record) {
+  if (record === null || typeof record !== "object" || Array.isArray(record)) return null;
+  if (typeof record.type !== "string") return null;
+  const value = record.type.trim().toLowerCase();
+  return EXEMPT_TYPES.has(value) ? value : null;
+}
 
 const POPULATION_NOUN =
   "(?:hosts?|hostnames?|sellers?|payees?|providers?|rows?|responses?|responses?|files?|records?|" +
@@ -101,6 +126,10 @@ export function clauses(body) {
  * @returns {{ok: boolean, kind: "method"|"inherited"|"missing-subject"|"no-acquisition"|"no-population", why: string}}
  */
 export function declarationOfMarkdown(body) {
+  const exemptType = declaredType(body);
+  if (exemptType) {
+    return { ok: true, exempt: true, kind: "exempt", type: exemptType, why: `declares type: ${exemptType} — no population to declare` };
+  }
   const list = clauses(body);
   const inherited = list.filter((clause) => INHERITANCE_CLAIM.test(clause));
   if (inherited.length > 0) {
@@ -161,6 +190,10 @@ export function declarationOfJson(body) {
     return { ok: false, why: `JSON is unreadable: ${error instanceof Error ? error.message : String(error)}` };
   }
   if (record === null || typeof record !== "object") return { ok: false, why: "JSON is not an object" };
+  const exemptType = declaredTypeOfJson(record);
+  if (exemptType) {
+    return { ok: true, exempt: true, kind: "exempt", type: exemptType, why: `declares type: ${exemptType} — no population to declare` };
+  }
   const population = findKey(record, "population");
   const method = findKey(record, "method");
   if (population === null && method === null) return { ok: false, why: "JSON declares neither population nor method" };
@@ -172,11 +205,16 @@ export function declarationOfJson(body) {
 /** Run the declaration reader over `{ path, body }` entries; `.json` is read as JSON, anything else as markdown. */
 export function auditDeclarations(files = []) {
   const problems = [];
+  let exempt = 0;
   for (const file of files) {
     const result = String(file.path).toLowerCase().endsWith(".json")
       ? declarationOfJson(file.body)
       : declarationOfMarkdown(file.body);
+    if (result.exempt) {
+      exempt += 1;
+      continue;
+    }
     if (!result.ok) problems.push({ file: file.path, kind: result.kind ?? "json", why: result.why });
   }
-  return { checked: files.length, problems };
+  return { checked: files.length - exempt, exempt, files: files.length, problems };
 }

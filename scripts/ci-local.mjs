@@ -407,7 +407,7 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
-  /* #1237: a landing file declares a population and its acquisition, not a `## Sets` block; the four shapes are pinned. */
+  /* #1237/#1238: a landing file declares a population and its acquisition, not a `## Sets` block; the tagline scan, inheritance and exempt types are pinned. */
   runFast("test scripts/check-finding-sets", "node", ["--test", "scripts/check-finding-sets.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
@@ -647,7 +647,7 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
-  // #1237: the four declaration shapes, in the clean checkout as in the fast pass.
+  // #1237/#1238: the declaration shapes, including tagline, inheritance and exempt files, in the clean checkout as in the fast pass.
   run("test scripts/check-finding-sets", "node", ["--test", "scripts/check-finding-sets.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);

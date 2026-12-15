@@ -34,8 +34,9 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
-      # #1237: a landing file declares its population and acquisition in a sentence (or names the subject it inherits from);
-      # the four shapes and two negatives are fixtures so the declaration reader cannot drift back to a `## Sets` requirement.
+      # #1237/#1238: a landing file declares its population and acquisition in a sentence (or names the subject it
+      # inherits from); the whole file is read, and `type: document-reading`/`type: template` files are skipped. Fixtures
+      # pin the declaration reader so it cannot drift back to a one-line scan or a `## Sets` requirement.
       - run: node --test scripts/check-finding-sets.test.mjs
       # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
       # numbers are worse than none, so a content change without regeneration fails here.
