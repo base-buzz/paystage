@@ -6,13 +6,16 @@
  * two sides — `to` a known x402 `payTo`, or `to` any other address — and publishes each side's **count**
  * and **value**, with an interval.
  *
- * Two facts are part of the figure, not footnotes:
+ * Three facts are part of the figure, not footnotes:
  *
- *  1. **the map is incomplete.** 805 known payees is a small share of the x402 sellers on Base, so the
- *     measured x402 side is a **floor**: a real x402 seller whose payout address is absent from the
- *     watchlist is counted as "other".
+ *  1. **the map is incomplete.** The watched and directory payees are a partial map of the x402 sellers
+ *     on Base, so the measured x402 side is a **floor**: a real x402 seller whose payout address is
+ *     absent is counted as "other".
  *  2. **a near-zero share is a finding.** The measurement is published with the window, the block range
  *     and the number of distinct recipients seen, so a reader can tell a tiny share from a broken read.
+ *  3. **one seller can be most of the share (#1261).** The same pass names the largest single known
+ *     `payTo` and its share of the x402 side, and publishes the share with that seller removed; a bare
+ *     percentage would read as a category when it is one product.
  *
  * Pure: no network, no clock, no React. The generator (`bin/x402-share.mjs`) does the RPC walk and feeds
  * decoded transfers into the accumulator; the page and the tests read the committed JSON.
@@ -41,6 +44,47 @@ export interface ShareSide {
   distinctRecipients: number;
 }
 
+/**
+ * The concentration of the x402 side (#1261): a bare share reads as a category when one seller is most
+ * of it. `copyCount` is the single largest known `payTo`'s share of the known x402 transfers, and
+ * `excludingTopSeller` is what the x402 share falls to once that one address is removed.
+ */
+export interface TopSellerConcentration {
+  /** Lower-cased `payTo` address of the largest known x402 recipient in this window. */
+  payTo: string;
+  /** Hostnames that pay `payTo`, from the committed watchlist/directory; empty if none. */
+  hosts: string[];
+  /** Transfers to this address in the window. */
+  count: number;
+  /** Sum of USDC transferred to this address. */
+  usd: number;
+  /** Exact atomic units of `usd`, for re-derivation. */
+  atomic: string;
+  /** `count / known.count` — the top seller's share of the x402 side by count. */
+  shareOfKnownByCount: number;
+  /** `usd / known.usd` — the top seller's share of the x402 side by value. */
+  shareOfKnownByValue: number;
+}
+
+export interface WindowConcentration {
+  /** Distinct known payTo addresses that received at least one transfer in the window. */
+  distinctKnownPayees: number;
+  /** The largest single known payee, or null when no known transfer was seen. */
+  topSeller: TopSellerConcentration | null;
+  /** Alias of `topSeller.shareOfKnownByCount`, zero when there is no known transfer. */
+  topSellerShareByCount: number;
+  /** Alias of `topSeller.shareOfKnownByValue`, zero when there is no known transfer. */
+  topSellerShareByValue: number;
+  /** Known transfers that went to any address other than the top seller. */
+  excludingTopSellerCount: number;
+  /** Known USD that went to any address other than the top seller. */
+  excludingTopSellerUsd: number;
+  /** `excludingTopSellerCount / total.count` — the x402 share without the top seller. */
+  excludingTopSellerShareByCount: number;
+  /** `excludingTopSellerUsd / total.usd` — the value share without the top seller. */
+  excludingTopSellerShareByValue: number;
+}
+
 export interface ShareMeasurement {
   /** Every decoded USDC Transfer in the window. */
   transfers: number;
@@ -53,6 +97,8 @@ export interface ShareMeasurement {
   shareByCount: number;
   /** known.usd / total usd. Zero when the window moved no value. */
   shareByValue: number;
+  /** The single-seller concentration of the x402 side (#1261). */
+  concentration: WindowConcentration;
 }
 
 /** Per-transfer observations kept for the value bootstrap. Parallel arrays, not one object per transfer. */
@@ -92,13 +138,16 @@ export function createShareAccumulator(known: ReadonlySet<string>): {
   let otherAtomic = 0n;
   const recipients = new Set<string>();
   const knownRecipients = new Set<string>();
+  /** Per-known-payTo count and atomic sum, so the concentration is measured by the same pass. */
+  const knownByAddress = new Map<string, { count: number; atomic: bigint }>();
   const flags: number[] = [];
   const amounts: number[] = [];
 
   return {
     add(batch) {
       for (const transfer of batch) {
-        const isKnown = known.has(transfer.to.toLowerCase());
+        const key = transfer.to.toLowerCase();
+        const isKnown = known.has(key);
         const atomic = BigInt(transfer.amountAtomic);
         transfers += 1;
         recipients.add(transfer.to);
@@ -107,7 +156,14 @@ export function createShareAccumulator(known: ReadonlySet<string>): {
         if (isKnown) {
           knownCount += 1;
           knownAtomic += atomic;
-          knownRecipients.add(transfer.to);
+          knownRecipients.add(key);
+          const seller = knownByAddress.get(key);
+          if (seller) {
+            seller.count += 1;
+            seller.atomic += atomic;
+          } else {
+            knownByAddress.set(key, { count: 1, atomic });
+          }
         } else {
           otherCount += 1;
           otherAtomic += atomic;
@@ -134,6 +190,39 @@ export function createShareAccumulator(known: ReadonlySet<string>): {
         atomic: totalAtomic.toString(),
         distinctRecipients: recipients.size,
       };
+      let topSeller: TopSellerConcentration | null = null;
+      for (const [payTo, row] of knownByAddress) {
+        if (
+          topSeller === null ||
+          row.count > topSeller.count ||
+          (row.count === topSeller.count && row.atomic > BigInt(topSeller.atomic)) ||
+          (row.count === topSeller.count && row.atomic === BigInt(topSeller.atomic) && payTo < topSeller.payTo)
+        ) {
+          topSeller = {
+            payTo,
+            hosts: [],
+            count: row.count,
+            usd: Number(row.atomic) / 10 ** 6,
+            atomic: row.atomic.toString(),
+            shareOfKnownByCount: knownCount > 0 ? row.count / knownCount : 0,
+            shareOfKnownByValue: knownAtomic > 0n ? Number(row.atomic) / Number(knownAtomic) : 0,
+          };
+        }
+      }
+      const topCount = topSeller?.count ?? 0;
+      const topAtomic = topSeller ? BigInt(topSeller.atomic) : 0n;
+      const exclCount = knownCount - topCount;
+      const exclAtomic = knownAtomic - topAtomic;
+      const concentration: WindowConcentration = {
+        distinctKnownPayees: knownRecipients.size,
+        topSeller,
+        topSellerShareByCount: topSeller?.shareOfKnownByCount ?? 0,
+        topSellerShareByValue: topSeller?.shareOfKnownByValue ?? 0,
+        excludingTopSellerCount: exclCount,
+        excludingTopSellerUsd: Number(exclAtomic) / 10 ** 6,
+        excludingTopSellerShareByCount: transfers > 0 ? exclCount / transfers : 0,
+        excludingTopSellerShareByValue: totalAtomic > 0n ? Number(exclAtomic) / Number(totalAtomic) : 0,
+      };
       return {
         measurement: {
           transfers,
@@ -143,6 +232,7 @@ export function createShareAccumulator(known: ReadonlySet<string>): {
           total,
           shareByCount: transfers > 0 ? knownCount / transfers : 0,
           shareByValue: totalAtomic > 0n ? Number(knownAtomic) / Number(totalAtomic) : 0,
+          concentration,
         },
         samples: { known: Uint8Array.from(flags), usd: Float64Array.from(amounts) },
       };
@@ -285,6 +375,52 @@ export function formatShareInterval(interval: [number, number]): string {
 export type ShareFractionKind = "count" | "value";
 
 /**
+ * **The one-line x402 share statement the market page must publish (#1261):**
+ * `count X% · top-seller Y% · value Z%`.
+ *
+ * All three figures are read from the committed window: `count` is the known-payTo share of all USDC
+ * transfers, `top-seller` is the largest single known payee's share of the x402 side by count, and
+ * `value` is the known-payTo share of all USDC value. The concentration is never optional — a window
+ * without a top-seller concentration throws instead of printing a bare share.
+ */
+export function shareStatement(window: X402ShareWindow): string {
+  const concentration = window.concentration;
+  if (!concentration) throw new Error("x402 share: the window carries no top-seller concentration");
+  if (window.known.count > 0 && !concentration.topSeller) {
+    throw new Error("x402 share: known transfers are present but no top seller is named");
+  }
+  return `count ${formatSharePercent(window.shareByCount)} · top-seller ${formatSharePercent(
+    concentration.topSellerShareByCount,
+  )} · value ${formatSharePercent(window.shareByValue)}`;
+}
+
+/**
+ * The top seller as a readable label: its hostnames when known, else its lower-cased address.
+ * The full address stays in the committed artefact rather than being forced into a narrow prose
+ * column, where a 42-character hex string broke mid-token on mobile.
+ */
+export function topSellerLabel(concentration: WindowConcentration): string {
+  const top = concentration.topSeller;
+  if (!top) return "no known x402 payee";
+  const hosts = Array.isArray(top.hosts) ? top.hosts.filter((host) => typeof host === "string" && host.length > 0) : [];
+  return hosts.length > 0 ? hosts.join("\u00a0/\u00a0") : top.payTo;
+}
+
+/**
+ * The concentration clause a share sentence must carry (#1261): who the top seller is and what share
+ * of the x402 side it holds. For `kind = "count"` it is the count concentration; for `"value"` it is
+ * the value concentration. A window without a concentration throws, so a share cannot render bare.
+ */
+export function concentrationClause(window: X402ShareWindow, kind: ShareFractionKind): string {
+  const concentration = window.concentration;
+  if (!concentration || (window.known.count > 0 && !concentration.topSeller)) {
+    throw new Error("x402 share: the window carries no top-seller concentration");
+  }
+  const share = kind === "count" ? concentration.topSellerShareByCount : concentration.topSellerShareByValue;
+  return `top-seller ${topSellerLabel(concentration)}: ${formatSharePercent(share)} of the x402 ${kind}`;
+}
+
+/**
  * **The two names a published fraction must carry (#975).**
  *
  * A bare `0.175%` reads either as "the market is empty" or as "this is the market". The fraction it
@@ -389,6 +525,8 @@ export interface X402ShareWindow {
   total: ShareSide;
   shareByCount: number;
   shareByValue: number;
+  /** The concentration of the x402 side (#1261): top-seller share and the share without it. */
+  concentration: WindowConcentration;
   countInterval: [number, number];
   valueInterval: [number, number];
   partial: boolean;
@@ -498,6 +636,35 @@ export function readX402Share(input: unknown): X402ShareMeasurement {
     if (!(window.transfers > 0)) throw new Error(`x402 share: window ${window.id} holds no transfer`);
     if (window.known.count + window.other.count !== window.total.count) throw new Error(`x402 share: window ${window.id} counts do not add up`);
     if (window.known.count + window.other.count !== window.transfers) throw new Error(`x402 share: window ${window.id} transfers do not add up`);
+    const concentration = window.concentration;
+    if (!concentration || typeof concentration !== "object") {
+      throw new Error(`x402 share: window ${window.id} publishes no top-seller concentration`);
+    }
+    const top = concentration.topSeller;
+    if (window.known.count > 0 && !top) {
+      throw new Error(`x402 share: window ${window.id} has known transfers but no top seller`);
+    }
+    if (top) {
+      if (!(top.count > 0) || top.count > window.known.count) throw new Error(`x402 share: window ${window.id} top-seller count is not on the x402 side`);
+      if (top.atomic !== BigInt(top.atomic).toString()) throw new Error(`x402 share: window ${window.id} top-seller atomic is not an integer string`);
+      const countShare = window.known.count > 0 ? top.count / window.known.count : 0;
+      const valueShare = window.known.usd > 0 ? top.usd / window.known.usd : 0;
+      if (Math.abs(concentration.topSellerShareByCount - countShare) > 1e-12) {
+        throw new Error(`x402 share: window ${window.id} top-seller count share does not re-derive`);
+      }
+      if (Math.abs(concentration.topSellerShareByValue - valueShare) > 1e-12) {
+        throw new Error(`x402 share: window ${window.id} top-seller value share does not re-derive`);
+      }
+      if (top.count + concentration.excludingTopSellerCount !== window.known.count) {
+        throw new Error(`x402 share: window ${window.id} top-seller exclusion count does not add up`);
+      }
+      const exclShare = window.transfers > 0 ? concentration.excludingTopSellerCount / window.transfers : 0;
+      if (Math.abs(concentration.excludingTopSellerShareByCount - exclShare) > 1e-12) {
+        throw new Error(`x402 share: window ${window.id} top-seller exclusion count share does not re-derive`);
+      }
+    } else if (window.known.count === 0 && concentration.topSellerShareByCount !== 0) {
+      throw new Error(`x402 share: window ${window.id} has no top seller but a non-zero concentration`);
+    }
   }
   if (!(share.coverage.knownPayees > 0)) throw new Error("x402 share: no known payees named");
   return share;
