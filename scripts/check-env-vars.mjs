@@ -52,6 +52,12 @@ const INTERNAL = new Set([
    */
   "HOSTED_ENDPOINTS_FILE",
   /**
+   * #1243 takedown-register test/ops override: points the takedown reads at a JSON file instead of Supabase, so the
+   * route test can prove one endpoint answers 451 while another still answers 402. Like HOSTED_ENDPOINTS_FILE it is a
+   * local seam only; the deployed app never sets it and a reader cannot supply it to a production process.
+   */
+  "MINT_TAKEDOWNS_FILE",
+  /**
    * #959 MCP-parity test overrides: the parity check shells out to npm, and its test fakes npm by
    * pointing `PAYSTAGE_NPM_BIN` at a script and feeding that script a version, a mode and a tarball.
    * They are read only inside `check-mcp-manifest-parity.test.mjs` and the script's own env hook; the

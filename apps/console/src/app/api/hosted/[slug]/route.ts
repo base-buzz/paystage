@@ -5,6 +5,8 @@ import { buildHostedChallenge, hostedFacilitatorUrl, verifyAndSettleHostedPaymen
 import { runHostedHandler, readBodyLimited } from "@/lib/hosted-handlers";
 import { readHostedEndpoint } from "@/lib/hosted-registry";
 import { HOSTED_STATIC_PAYLOAD_PATH, staticPayloadFor } from "@/lib/hosted-static";
+import { channelLabel, isActiveTakedown, publicSuspension } from "@/lib/mint/takedown";
+import { activeTakedownFor } from "@/lib/mint/takedown-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,6 +46,55 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
   }
 
   const endpoint = lookup.endpoint;
+
+  /**
+   * #1243: a live takedown row suspends *this* endpoint only. It is checked before the network, body and payment
+   * branches so a PAYMENT-SIGNATURE header cannot buy an answer from a suspended endpoint. Another slug reads its own
+   * row (or none) and is unaffected.
+   */
+  const takedown = await activeTakedownFor(endpoint.slug);
+  if (!takedown.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "takedown_state_unavailable",
+        detail: "the takedown register could not be read, so this endpoint cannot answer until its status is known",
+      },
+      { status: 503, headers: NO_STORE },
+    );
+  }
+  if (takedown.takedown && isActiveTakedown(takedown.takedown)) {
+    const notice = publicSuspension(takedown.takedown);
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "endpoint_suspended",
+        slug: endpoint.slug,
+        notice_id: notice.recordId,
+        suspended_at: notice.actedAt,
+        requested_by: notice.requestedBy,
+        request_channel: notice.requestChannel,
+        request_channel_label: channelLabel(notice.requestChannel),
+        received_at: notice.receivedAt,
+        deadline_at: notice.deadlineAt,
+        reason: notice.reason,
+        removed: notice.removed,
+        seller_notice: notice.sellerNotice,
+        seller_notified_at: notice.sellerNotifiedAt,
+        seller_notified_via: notice.sellerNotifiedVia,
+        detail: `this endpoint is suspended (record ${notice.recordId}); the rest of the service is unaffected`,
+      },
+      {
+        status: 451,
+        headers: {
+          ...NO_STORE,
+          "x-robots-tag": "noindex, nofollow",
+          "x-takedown-id": notice.recordId,
+        },
+      },
+    );
+  }
+
   if (endpoint.network !== HOSTED_NETWORK) {
     // This lane registers one network. A row that says otherwise was not written by this app, and pretending to
     // build a valid challenge for it would be inventing payment terms.
