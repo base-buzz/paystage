@@ -77,10 +77,12 @@ export async function readVouchPass(
   if (!Array.isArray(rows)) return { kind: "unreadable", reason: "the pass record store answered with an unexpected shape" };
   if (rows.length === 0) return { kind: "unknown" };
   const row = rows[0] as PassRowShape;
+  const perPayment = typeof row.max_per_call_usdc === "number" || typeof row.max_per_call_usdc === "string" ? String(row.max_per_call_usdc) : null;
+  const windowAmount = typeof row.max_per_day_usdc === "number" || typeof row.max_per_day_usdc === "string" ? String(row.max_per_day_usdc) : null;
   if (
     typeof row.id !== "string" ||
-    typeof row.max_per_call_usdc !== "string" ||
-    typeof row.max_per_day_usdc !== "string" ||
+    perPayment === null ||
+    windowAmount === null ||
     typeof row.expires_at !== "string" ||
     typeof row.created_at !== "string" ||
     !Number.isFinite(Date.parse(row.expires_at))
@@ -97,8 +99,8 @@ export async function readVouchPass(
     record: {
       id: row.id,
       status,
-      perPayment: row.max_per_call_usdc,
-      windowAmount: row.max_per_day_usdc,
+      perPayment,
+      windowAmount,
       expiresAt: row.expires_at,
       holderAddress: typeof row.holder_address === "string" && row.holder_address.length > 0 ? row.holder_address : null,
       createdAt: row.created_at,

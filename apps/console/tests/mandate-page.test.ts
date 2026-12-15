@@ -404,3 +404,25 @@ describe("a VouchGuard pass id resolves on /m/<id>", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
+
+describe("the pass row from PostgREST may carry numeric limits as numbers", () => {
+  it("renders a pass whose max_per_call/max_per_day are JSON numbers", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.test");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-key-for-test");
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse([
+      {
+        id: "5b686237-80a6-4f53-8c4c-3f8b01e6f818",
+        max_per_call_usdc: 0.5,
+        max_per_day_usdc: 5,
+        expires_at: "2027-01-14T23:59:59.999Z",
+        revoked_at: null,
+        holder_address: "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e",
+        created_at: "2026-12-15T02:46:58.865Z",
+      },
+    ])));
+    const html = await renderPage("5b686237-80a6-4f53-8c4c-3f8b01e6f818");
+    expect(html).toContain("$0.5");
+    expect(html).toContain("each purchase · $5 per 24h");
+    expect(html).not.toContain("Could not read the record");
+  });
+});
