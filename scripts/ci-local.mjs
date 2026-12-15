@@ -300,6 +300,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
     "check-socrata-snapshots.mjs",
+    /* #1265: the written licence allowlist is the one corpus admission rule — a source per id, and
+       SEE_TERMS_OF_USE plus an absent licence field refused as "licence not stated". Offline; no terms
+       page is fetched. */
+    "check-licence-allowlist.mjs",
     /* #669: the ETL contract — the served records, projection and diffs must re-derive
        byte-identically from the raw snapshots, every record must carry its snapshot_id, and a
        second write to an existing snapshot path must be refused. Offline; no network. */
@@ -474,6 +478,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #687: the diff on two fixtures, the hash definition, resolution at a date, and the manifest
      guard's negative cases — no network, no second snapshot seeded. */
   runFast("test scripts/socrata-snapshots", "node", ["--test", "scripts/socrata-snapshots.test.mjs"], ROOT);
+  /* #1265: the allowlist names its source per id, SEE_TERMS_OF_USE and an absent licence field are
+     refused as "licence not stated", and an id outside the list is never admitted. Offline. */
+  runFast("test scripts/licence-allowlist", "node", ["--test", "scripts/licence-allowlist.test.mjs"], ROOT);
   /* #669: the ETL contract — snapshot_id derived from hash and date, a byte-identical rebuild twice,
      and a write to an existing snapshot path refused with the original bytes intact. */
   runFast("test scripts/etl-contract", "node", ["--test", "scripts/etl-contract.test.mjs"], ROOT);
@@ -857,6 +864,10 @@ try {
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
     "check-socrata-snapshots.mjs",
+    /* #1265: the written licence allowlist is the one corpus admission rule — a source per id, and
+       SEE_TERMS_OF_USE plus an absent licence field refused as "licence not stated". Offline; no terms
+       page is fetched. */
+    "check-licence-allowlist.mjs",
     /* #669: the served records, projection and diffs must re-derive byte-identically from the raw
        snapshots; every record carries its snapshot_id and an existing path is never overwritten. */
     "check-etl-contract.mjs",

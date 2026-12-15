@@ -2,8 +2,35 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-03T18:18:49.812Z",
   "cap": 250,
-  "refused": [],
-  "note": "Dated, hashed captures of public Socrata datasets. The diff is a change record between two captures, not a claim about the source's accuracy. A first capture is a baseline with an empty diff; no second snapshot is seeded.",
+  "refused": [
+    {
+      "slug": "nyc-housing-violations",
+      "domain": "data.cityofnewyork.us",
+      "resourceId": "wvxf-dwi5",
+      "keyField": "violationid",
+      "at": "2026-12-15T08:24:09.000Z",
+      "licenceId": null,
+      "report": "licence not stated",
+      "reason": "the licence field is absent",
+      "priorSnapshots": [
+        "nyc-housing-violations@2026-12-03"
+      ]
+    },
+    {
+      "slug": "chicago-crimes",
+      "domain": "data.cityofchicago.org",
+      "resourceId": "ijzp-q8t2",
+      "keyField": "id",
+      "at": "2026-12-15T08:24:09.000Z",
+      "licenceId": "SEE_TERMS_OF_USE",
+      "report": "licence not stated",
+      "reason": "a pointer to a terms page, not a licence",
+      "priorSnapshots": [
+        "chicago-crimes@2026-12-03"
+      ]
+    }
+  ],
+  "note": "Dated, hashed captures of public Socrata datasets. A dataset is admitted only when its licenseId is on docs/state/licence-allowlist.json; SEE_TERMS_OF_USE and an absent field are refused as 'licence not stated'. The diff is a change record between two captures, not a claim about the source's accuracy. A first capture is a baseline with an empty diff; no second snapshot is seeded.",
   "datasets": [
     {
       "slug": "ramsey-unclaimed-money",
@@ -12,6 +39,11 @@
       "resourceId": "ea8s-irrm",
       "keyField": "payee_id",
       "licence": {
+        "licenseId": "PUBLIC_DOMAIN",
+        "admitted": true,
+        "report": null,
+        "reason": null,
+        "source": "data.texas.gov Socrata licenseId; also observed on data.ramseycountymn.gov, data.seattle.gov, data.colorado.gov and data.wa.gov",
         "published": true,
         "name": "Public Domain",
         "termsLink": null,
@@ -51,6 +83,11 @@
       "resourceId": "sfnk-6tdn",
       "keyField": "objectid",
       "licence": {
+        "licenseId": "PDDL",
+        "admitted": true,
+        "report": null,
+        "reason": null,
+        "source": "data.sfgov.org (data.sf.gov) Socrata licenseId",
         "published": true,
         "name": "Open Data Commons Public Domain Dedication and License",
         "termsLink": "http://opendatacommons.org/licenses/pddl/1.0/",
@@ -83,50 +120,17 @@
       ]
     },
     {
-      "slug": "nyc-housing-violations",
-      "name": "Housing Maintenance Code Violations",
-      "domain": "data.cityofnewyork.us",
-      "resourceId": "wvxf-dwi5",
-      "keyField": "violationid",
-      "licence": {
-        "published": false,
-        "name": null,
-        "termsLink": null,
-        "note": "the portal publishes no licence statement in its dataset metadata"
-      },
-      "sourceRowCount": 11498658,
-      "sourceRowCountAt": "2026-12-03T18:18:49.808Z",
-      "rowsUpdatedAt": "2026-12-03T15:57:14.000Z",
-      "apiUrl": "https://data.cityofnewyork.us/resource/wvxf-dwi5.json?%24order=violationid&%24limit=250",
-      "cap": 250,
-      "snapshots": [
-        {
-          "snapshotId": "nyc-housing-violations@2026-12-03",
-          "date": "2026-12-03",
-          "capturedAt": "2026-12-03T18:18:49.808Z",
-          "file": "docs/state/socrata/nyc-housing-violations/2026-12-03.json",
-          "contentHash": "sha256:3d8fcf8ddea83d4dbdb80e2a320d00ed181b932043de9eed4c4cb74d246acfe9",
-          "capturedRows": 250,
-          "sourceRowCount": 11498658,
-          "rowsUpdatedAt": "2026-12-03T15:57:14.000Z",
-          "diff": {
-            "status": "baseline",
-            "base": null,
-            "file": null,
-            "added": 0,
-            "removed": 0,
-            "changed": 0
-          }
-        }
-      ]
-    },
-    {
       "slug": "seattle-building-permits",
       "name": "Building Permits",
       "domain": "data.seattle.gov",
       "resourceId": "76t5-zqzr",
       "keyField": "permitnum",
       "licence": {
+        "licenseId": "PUBLIC_DOMAIN",
+        "admitted": true,
+        "report": null,
+        "reason": null,
+        "source": "data.texas.gov Socrata licenseId; also observed on data.ramseycountymn.gov, data.seattle.gov, data.colorado.gov and data.wa.gov",
         "published": true,
         "name": "Public Domain",
         "termsLink": null,
@@ -165,6 +169,11 @@
       "resourceId": "4ykn-tg5h",
       "keyField": "entityid",
       "licence": {
+        "licenseId": "PUBLIC_DOMAIN",
+        "admitted": true,
+        "report": null,
+        "reason": null,
+        "source": "data.texas.gov Socrata licenseId; also observed on data.ramseycountymn.gov, data.seattle.gov, data.colorado.gov and data.wa.gov",
         "published": true,
         "name": "Public Domain",
         "termsLink": null,
@@ -197,50 +206,17 @@
       ]
     },
     {
-      "slug": "chicago-crimes",
-      "name": "Crimes — 2001 to Present",
-      "domain": "data.cityofchicago.org",
-      "resourceId": "ijzp-q8t2",
-      "keyField": "id",
-      "licence": {
-        "published": true,
-        "name": "See Terms of Use",
-        "termsLink": null,
-        "note": null
-      },
-      "sourceRowCount": 8691568,
-      "sourceRowCountAt": "2026-12-03T18:17:58.605Z",
-      "rowsUpdatedAt": "2026-12-03T13:57:03.000Z",
-      "apiUrl": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24order=id&%24limit=250",
-      "cap": 250,
-      "snapshots": [
-        {
-          "snapshotId": "chicago-crimes@2026-12-03",
-          "date": "2026-12-03",
-          "capturedAt": "2026-12-03T18:17:58.605Z",
-          "file": "docs/state/socrata/chicago-crimes/2026-12-03.json",
-          "contentHash": "sha256:2c3b04d92cffdaa9bba8e46e0d1ce3153f0a8e8e661eb7b503e17e1060d69457",
-          "capturedRows": 250,
-          "sourceRowCount": 8691568,
-          "rowsUpdatedAt": "2026-12-03T13:57:03.000Z",
-          "diff": {
-            "status": "baseline",
-            "base": null,
-            "file": null,
-            "added": 0,
-            "removed": 0,
-            "changed": 0
-          }
-        }
-      ]
-    },
-    {
       "slug": "la-active-businesses",
       "name": "Listing of Active Businesses",
       "domain": "data.lacity.org",
       "resourceId": "6rrh-rzua",
       "keyField": "location_account",
       "licence": {
+        "licenseId": "CC0_10",
+        "admitted": true,
+        "report": null,
+        "reason": null,
+        "source": "data.sfgov.org, data.lacity.org Socrata licenseId",
         "published": true,
         "name": "Creative Commons 1.0 Universal (Public Domain Dedication)",
         "termsLink": "http://creativecommons.org/publicdomain/zero/1.0/legalcode",
@@ -279,6 +255,11 @@
       "resourceId": "qxh8-f4bd",
       "keyField": "credentialnumber",
       "licence": {
+        "licenseId": "PUBLIC_DOMAIN",
+        "admitted": true,
+        "report": null,
+        "reason": null,
+        "source": "data.texas.gov Socrata licenseId; also observed on data.ramseycountymn.gov, data.seattle.gov, data.colorado.gov and data.wa.gov",
         "published": true,
         "name": "Public Domain",
         "termsLink": null,

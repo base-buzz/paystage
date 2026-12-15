@@ -41,6 +41,25 @@ A dataset that refuses, times out or changes key shape is **recorded and skipped
 behind a block and never replaced with invented rows. LA and WA enter only if the capture probe
 confirms the key is unique; otherwise the manifest names the refusal and the set is six.
 
+## Licence admission (#1265)
+
+**A dataset is admitted only when its `licenseId` is on the written allowlist**
+(`docs/state/licence-allowlist.json`), and the allowlist names its source for every id. The field is
+read from the portal's own `/api/views/{id}.json` metadata at capture; the human-readable
+`license.name` and `termsLink` are display metadata only.
+
+- **`SEE_TERMS_OF_USE` is refused** — it is a pointer to a terms page, not a licence — and is
+  reported as **"licence not stated"**. No terms page is fetched or read.
+- **An absent licence field is refused** and reported the same way: **"licence not stated"**.
+- A `licenseId` outside the allowlist is refused as "licence not on the allowlist".
+
+Of the 2026-12-03 probe set, six datasets carry an admitted id (`PUBLIC_DOMAIN`, `PDDL`, `CC0_10`);
+`nyc-housing-violations` has no `licenseId` and `chicago-crimes` carries `SEE_TERMS_OF_USE`, so both
+are refused as **"licence not stated"** and are listed in the manifest's `refused` array rather than
+its admitted `datasets`. Their earlier raw snapshot files remain on disk as evidence of the
+pre-rule capture; they are not served or projected. The guard (`scripts/check-socrata-snapshots.mjs`)
+and `scripts/check-licence-allowlist.mjs` fail if a non-allowlisted id enters the admitted set.
+
 ## Why history, and not the current row
 
 - A Socrata resource endpoint (`/resource/<id>.json`) answers **the table as it is now**. It does
@@ -139,7 +158,7 @@ said then.
 1. **Only one capture exists today.** The diff is `baseline` and the page says so. A truthful
    empty diff is the deliverable; a fake second snapshot is not.
 2. **A capped window is not the whole dataset.** Changes outside the 250-row window are invisible.
-3. **Some portals publish no licence statement.** That is recorded as `none published`, not
-   inferred from "open data" language.
+3. **Some portals publish no licence statement.** That is refused as `licence not stated` under
+   #1265, not inferred from "open data" language.
 4. **Socrata can change a resource's schema or revoke it.** A capture that fails is recorded; the
    series continues from the last successful date, with the gap visible in the manifest.
