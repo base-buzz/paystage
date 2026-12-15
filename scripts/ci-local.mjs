@@ -211,6 +211,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        that lags a re-taken store (same rows, newer `at`) is a dated board, not drift. Both sources are under
        /work/ops, so a runner without the mount skips with a printed reason and exits 0. */
     "gen-loop-board.mjs --check",
+    /* #1202: the weekly loop series separates reliability (days with a closure) from throughput
+       (closures/day), carries open/available rows and the merge count beside closures, states whether
+       throughput doubled and by how much, and fails when a week has no entry. Static, committed bytes. */
+    "gen-loop-series.mjs --check",
+    "check-loop-series.mjs",
     /* #791: a page-derived price is emitted only when the path it belongs to answered. The three
        states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
     "gen-page-path-liveness.mjs --check",
@@ -506,6 +511,7 @@ const runFast = (label, command, commandArgs, cwd) => {
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
   runFast("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], ROOT);
+  runFast("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], ROOT);
   /* #685: the two new axes, the 10:1 combination bound, the resale rules and the manifest guard's
      negative cases — fixtures only, no network. */
   runFast("test scripts/alpha-manifest", "node", ["--test", "scripts/alpha-manifest.test.mjs"], ROOT);
@@ -703,6 +709,7 @@ try {
   run("test scripts/check-admin-tables", "node", ["--test", "scripts/check-admin-tables.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
+  run("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
   run("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], worktree);
   // #669: the ETL contract's refusal and byte-identical rebuild, in the clean checkout too.
@@ -829,6 +836,11 @@ try {
        postdates its source is red; a date lagging a re-taken store is a dated measurement, as in the fast pass.
        Both sources are under /work/ops, so a runner without the mount skips with a printed reason. */
     "gen-loop-board.mjs --check",
+    /* #1202: the weekly loop series separates reliability (days with a closure) from throughput
+       (closures/day), carries open/available rows and the merge count beside closures, states whether
+       throughput doubled and by how much, and fails when a week has no entry. Static, committed bytes. */
+    "gen-loop-series.mjs --check",
+    "check-loop-series.mjs",
     /* #791: the page-price classification and its refusal, in the clean checkout. */
     "gen-page-path-liveness.mjs --check",
     "check-page-path-liveness.mjs",
