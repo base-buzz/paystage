@@ -191,6 +191,27 @@ test("the body cap is 64 KiB, non-JSON bodies are hashed but never stored, and a
     /402 challenges only|never a page/,
   );
   assert.equal(auditChallengeArchive(root).ok, true);
+
+  /** A multi-byte code point cut at the 64 KiB boundary must not expand to U+FFFD and push the stored copy over the cap. */
+  for (const char of ["€", "😀"]) {
+    const multilingual = JSON.stringify({ x402Version: 2, note: char.repeat(Math.ceil(MAX_CHALLENGE_BYTES / 3) + 100) });
+    const stored = archiveChallenge({
+      root,
+      host: `multibyte-${char.codePointAt(0).toString(16)}.example`,
+      url: `https://multibyte-${char.codePointAt(0).toString(16)}.example/paid`,
+      path: "/paid",
+      status: 402,
+      body: multilingual,
+      readAt: "2026-12-15T11:03:00.000Z",
+      source: "test-probe",
+    });
+    assert.equal(stored.entry.bodyTruncated, true);
+    const storedBytes = Buffer.byteLength(stored.entry.body, "utf8");
+    assert.ok(storedBytes <= MAX_CHALLENGE_BYTES, `${char}: stored ${storedBytes} bytes exceeds the cap`);
+    assert.equal(stored.entry.storedBodyBytes, storedBytes);
+    assert.equal(stored.entry.bodySha256, sha256Hex(multilingual));
+  }
+  assert.equal(auditChallengeArchive(root).ok, true, auditChallengeArchive(root).problems.join("; "));
 });
 
 test("retention prunes day directories older than 90 days and keeps the boundary day", () => {

@@ -128,7 +128,19 @@ export function archiveHeaders(headers) {
 function truncateUtf8(text, maxBytes) {
   const buffer = Buffer.from(text, "utf8");
   if (buffer.length <= maxBytes) return { text, truncated: false, bytes: buffer.length };
-  const sliced = buffer.subarray(0, maxBytes).toString("utf8");
+  /**
+   * Slicing the buffer can land inside a multi-byte code point; decoding turns the partial
+   * sequence into U+FFFD (three bytes), which can push the stored copy back over the cap. Trim
+   * whole code points until the UTF-8 byte count fits again.
+   */
+  let sliced = buffer.subarray(0, maxBytes).toString("utf8");
+  let end = sliced.length;
+  while (Buffer.byteLength(sliced.slice(0, end), "utf8") > maxBytes) {
+    const last = sliced.charCodeAt(end - 1);
+    const width = last >= 0xdc00 && last <= 0xdfff && end >= 2 ? 2 : 1;
+    end -= width;
+  }
+  sliced = sliced.slice(0, end);
   return { text: sliced, truncated: true, bytes: Buffer.byteLength(sliced, "utf8") };
 }
 
