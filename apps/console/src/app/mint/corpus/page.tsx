@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import "../../landing.css";
 import "./corpus.css";
-import { corpusLicencePageData, type LicenceBlock } from "@/lib/mint/corpus-licence";
+import { corpusLicencePageData } from "@/lib/mint/corpus-licence";
+import { CorpusDatasetCard } from "@/components/mint/CorpusDatasetCard";
 
 export const metadata: Metadata = {
   title: { absolute: "Corpus licence page — mint402" },
@@ -19,121 +20,6 @@ export const metadata: Metadata = {
   },
 };
 
-function AttributionRow({ block }: { block: LicenceBlock }) {
-  const attribution = block.attribution;
-  if (attribution.source === "not_required") {
-    return <dd className="corpus-muted">Not required by this licence.</dd>;
-  }
-  return (
-    <dd>
-      {attribution.text}
-      {attribution.providerLink ? (
-        <>
-          {" "}
-          <a href={attribution.providerLink}>{attribution.providerLink}</a>
-        </>
-      ) : null}
-      <span className="corpus-inline-note">
-        {attribution.source === "provider"
-          ? `Provider statement read from ${block.portal} metadata${
-              attribution.required ? "" : " — the licence does not require attribution, but the portal supplies this credit"
-            }.`
-          : `Licence standard statement — ${block.portal} carries no per-dataset attribution field.`}
-      </span>
-    </dd>
-  );
-}
-
-function DatasetCard({ block }: { block: LicenceBlock }) {
-  return (
-    <article className="corpus-card" id={block.id} aria-labelledby={`${block.id}-title`}>
-      <div className="corpus-card-top">
-        <p className="corpus-card-id">
-          {block.id} · {block.portal} · {block.engine}
-        </p>
-        <span className="corpus-card-shape">{block.shape}</span>
-      </div>
-      <h3 id={`${block.id}-title`}>{block.title}</h3>
-      <p className="corpus-card-links">
-        <a href={block.sourceUrl}>{block.sourceUrl}</a>
-        {block.metadataUrl ? <a href={block.metadataUrl}>Catalogue record</a> : null}
-      </p>
-
-      <dl className="corpus-dl">
-        <dt>Licence</dt>
-        <dd>
-          <strong>{block.licenceLabel}</strong>{" "}
-          <code>{block.licenceId}</code>
-          {block.licenceUrl ? (
-            <>
-              {" — "}
-              <a href={block.licenceUrl} title={block.licenceUrl}>
-                Open licence ↗
-              </a>
-            </>
-          ) : (
-            <span className="corpus-inline-note">
-              No canonical licence URL is recorded in the allowlist for this id.
-            </span>
-          )}
-        </dd>
-
-        <dt>Attribution</dt>
-        <AttributionRow block={block} />
-
-        <dt>Non-endorsement</dt>
-        <dd>
-          {block.nonEndorsement ? (
-            <span className="corpus-notice">{block.nonEndorsement}</span>
-          ) : (
-            <span className="corpus-muted">No non-endorsement condition in this licence.</span>
-          )}
-        </dd>
-
-        <dt>Share-alike</dt>
-        <dd>
-          {block.shareAlike ? (
-            <span className="corpus-notice corpus-notice-share">{block.shareAlike}</span>
-          ) : (
-            <span className="corpus-muted">No share-alike condition in this licence.</span>
-          )}
-        </dd>
-
-        {block.sublicensable ? (
-          <>
-            <dt>Sublicensing</dt>
-            <dd>
-              <span className="corpus-notice">{block.sublicensable}</span>
-            </dd>
-          </>
-        ) : null}
-
-        {block.noAdditionalRestrictions ? (
-          <>
-            <dt>Additional restrictions</dt>
-            <dd>
-              <span className="corpus-notice">{block.noAdditionalRestrictions}</span>
-            </dd>
-          </>
-        ) : null}
-
-        <dt>Changes</dt>
-        <dd>{block.changes}</dd>
-      </dl>
-
-      <p className="corpus-card-foot">
-        Licence field read from {block.engine}{" "}
-        <code>
-          {block.licenceField.name} = {block.licenceField.value}
-        </code>
-        {block.provenance.providerAttributionReadAt
-          ? ` · provider attribution read ${block.provenance.providerAttributionReadAt}`
-          : ""}
-      </p>
-    </article>
-  );
-}
-
 export default function CorpusLicencePage() {
   const data = corpusLicencePageData();
   return (
@@ -144,8 +30,8 @@ export default function CorpusLicencePage() {
           <h1 className="corpus-h1">What the corpus owes each dataset it carries.</h1>
           <p className="corpus-lede">
             Every dataset here was admitted by the licence field its catalogue publishes. This page states, per
-            dataset, the attribution statement, the licence link, the non-endorsement line where the licence requires
-            one, and the share-alike notice where it applies.
+            dataset, the attribution statement, the licence name and URL, the changes statement, the non-endorsement
+            line where the licence requires one, and the share-alike notice where it applies.
           </p>
           <ul className="corpus-meta">
             <li>Allowlist measured {data.measured ?? "not dated"}</li>
@@ -173,6 +59,11 @@ export default function CorpusLicencePage() {
               {data.nonEndorsementIds.length} admitted ids), and the block always says when the condition is absent.
             </li>
             <li>
+              <strong>Changes</strong> states what the corpus did to the data (none, reformatted or subset) —
+              the indication the CC BY and ODC-BY licences ask for. The page reads the catalogue and links the
+              source; it does not alter the data.
+            </li>
+            <li>
               <strong>Share-alike</strong> is printed when the licence carries that condition (
               {data.shareAlikeIds.length} admitted id: {data.shareAlikeIds.join(", ")}). Any derivative database built
               from those rows must be offered under that licence.
@@ -184,12 +75,12 @@ export default function CorpusLicencePage() {
           <h2 id="datasets">Datasets in the corpus</h2>
           <p className="corpus-section-intro">
             Wave one of the corpus: {data.blocks.length} datasets admitted by the catalogue&rsquo;s own licence field.
-            Each block prints the attribution, licence link, non-endorsement line, share-alike notice and changes
-            statement beside the source it describes.
+            Each block prints the attribution, licence name and URL, non-endorsement line, share-alike notice and
+            changes statement beside the source it describes.
           </p>
           <div className="corpus-cards">
             {data.blocks.map((block) => (
-              <DatasetCard key={block.id} block={block} />
+              <CorpusDatasetCard key={block.id} block={block} />
             ))}
           </div>
         </section>

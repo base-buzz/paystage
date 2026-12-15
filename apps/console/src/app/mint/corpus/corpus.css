@@ -196,6 +196,12 @@
   text-underline-offset: 2px;
 }
 
+.corpus-dl code,
+.corpus-card-foot code,
+.corpus-nowrap {
+  white-space: nowrap;
+}
+
 .corpus-inline-note {
   display: block;
   margin-top: 3px;

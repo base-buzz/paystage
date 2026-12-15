@@ -33,7 +33,8 @@
         "no_additional_restrictions": true
       },
       "standard_attribution": "Creative Commons Attribution 4.0 International (CC BY 4.0): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by/4.0/), and indicate if changes were made.",
-      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "licence_url_source": "copied from standard_attribution prose (R425, 2026-12-15)"
     },
     {
       "id": "cc-by",
@@ -48,7 +49,8 @@
         "no_additional_restrictions": true
       },
       "standard_attribution": "Creative Commons Attribution (the CKAN license_id states no version): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by/), and indicate if changes were made.",
-      "licence_url": "https://creativecommons.org/licenses/by/"
+      "licence_url": "https://creativecommons.org/licenses/by/",
+      "licence_url_source": "copied from standard_attribution prose (R425, 2026-12-15)"
     },
     {
       "id": "qc-cc-by",
@@ -63,7 +65,8 @@
         "no_additional_restrictions": true
       },
       "standard_attribution": "Creative Commons Attribution 4.0 International — Québec (CC BY 4.0): give appropriate credit, provide a link to the licence (https://donneesquebec.ca/fr/licence/), and indicate if changes were made.",
-      "licence_url": "https://www.donneesquebec.ca/licence/"
+      "licence_url": "https://donneesquebec.ca/fr/licence/",
+      "licence_url_source": "copied from standard_attribution prose (R425, 2026-12-15)"
     },
     {
       "id": "CC-BY-SA-4.0",
@@ -79,7 +82,8 @@
         "no_additional_restrictions": true
       },
       "standard_attribution": "Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by-sa/4.0/), and indicate if changes were made, and distribute adaptations under the same licence.",
-      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "licence_url_source": "copied from standard_attribution prose (R425, 2026-12-15)"
     },
     {
       "id": "cc-zero",
@@ -136,7 +140,8 @@
         "no_additional_restrictions": false
       },
       "standard_attribution": "Open Data Commons Attribution License 1.0 (ODC-BY 1.0): include a copy of the licence or its URI (https://opendatacommons.org/licenses/by/1-0/) with the database and keep notices.",
-      "licence_url": "https://opendatacommons.org/licenses/by/1-0/"
+      "licence_url": "https://opendatacommons.org/licenses/by/1-0/",
+      "licence_url_source": "copied from standard_attribution prose (R425, 2026-12-15)"
     },
     {
       "id": "odc-pddl",
@@ -207,7 +212,9 @@
         "no_additional_restrictions": false
       },
       "standard_attribution": "Contains public sector information licensed under the Open Government Licence v3.0.",
-      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "licence_url_source": "CKAN license_url on open.canada.ca/data or data.gov.uk CKAN API (fetched 2026-12-15)",
+      "licence_url_checked": "2026-12-15"
     },
     {
       "id": "ca-ogl-lgo",
@@ -222,7 +229,9 @@
         "no_additional_restrictions": false
       },
       "standard_attribution": "Contains information licensed under the Open Government Licence – Canada.",
-      "licence_url": "https://open.canada.ca/en/open-government-licence-canada"
+      "licence_url": "https://open.canada.ca/en/open-government-licence-canada",
+      "licence_url_source": "CKAN license_url on open.canada.ca/data or data.gov.uk CKAN API (fetched 2026-12-15)",
+      "licence_url_checked": "2026-12-15"
     },
     {
       "id": "yk-oglyk",
@@ -236,7 +245,10 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – Yukon."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Yukon.",
+      "licence_url": "https://open.yukon.ca/open-government-licence-yukon",
+      "licence_url_source": "CKAN license_url on open.canada.ca/data or data.gov.uk CKAN API (fetched 2026-12-15)",
+      "licence_url_checked": "2026-12-15"
     },
     {
       "id": "ns-oglns",
@@ -250,7 +262,10 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – Nova Scotia."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Nova Scotia.",
+      "licence_url": "https://novascotia.ca/opendata/licence.asp",
+      "licence_url_source": "CKAN license_url on open.canada.ca/data or data.gov.uk CKAN API (fetched 2026-12-15)",
+      "licence_url_checked": "2026-12-15"
     },
     {
       "id": "nwt-tno",
@@ -264,7 +279,10 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – Northwest Territories."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Northwest Territories.",
+      "licence_url": "https://www.gov.nt.ca/en/open-government-licence-northwest-territories",
+      "licence_url_source": "CKAN license_url on open.canada.ca/data or data.gov.uk CKAN API (fetched 2026-12-15)",
+      "licence_url_checked": "2026-12-15"
     },
     {
       "id": "ab-ogla",
@@ -278,7 +296,10 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – Alberta."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Alberta.",
+      "licence_url": "https://open.alberta.ca/licence",
+      "licence_url_source": "CKAN license_url on open.canada.ca/data or data.gov.uk CKAN API (fetched 2026-12-15)",
+      "licence_url_checked": "2026-12-15"
     },
     {
       "id": "bc-oglbc",
@@ -293,7 +314,9 @@
         "no_additional_restrictions": false
       },
       "standard_attribution": "Contains information licensed under the Open Government Licence – British Columbia.",
-      "licence_url": "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/open-government-licence-bc"
+      "licence_url": "https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc",
+      "licence_url_source": "CKAN license_url on open.canada.ca/data or data.gov.uk CKAN API (fetched 2026-12-15)",
+      "licence_url_checked": "2026-12-15"
     },
     {
       "id": "nb-oglnb",
@@ -307,7 +330,10 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – New Brunswick."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – New Brunswick.",
+      "licence_url": "http://www.snb.ca/e/2000/data-E.html",
+      "licence_url_source": "CKAN license_url on open.canada.ca/data or data.gov.uk CKAN API (fetched 2026-12-15)",
+      "licence_url_checked": "2026-12-15"
     },
     {
       "id": "me-custom",
@@ -385,5 +411,6 @@
     "report": "licence not stated"
   },
   "basis_evidence": "docs/research/r386-the-three-bespoke-licences-permit-commercial-reuse-so-no-quoted-clause-registry.md",
-  "conditions_note": "The condition flags and standard_attribution are a reading of each licence text (R397, 2026-12-15), not legal advice and not a claim of compliance. A corpus row's flags are computed from these conditions by its licence_id; the allowlist is the source of truth. no_additional_restrictions covers the CC clause (five CC-family ids) and the equivalent no-downstream-restrictions clause in me-custom."
+  "conditions_note": "The condition flags and standard_attribution are a reading of each licence text (R397, 2026-12-15), not legal advice and not a claim of compliance. A corpus row's flags are computed from these conditions by its licence_id; the allowlist is the source of truth. no_additional_restrictions covers the CC clause (five CC-family ids) and the equivalent no-downstream-restrictions clause in me-custom.",
+  "licence_url_note": "The 5 CC/ODC licence_url values are copied verbatim from their standard_attribution prose (R425, 2026-12-15). The 8 OGL values are the CKAN license_url each portal publishes for that licence id, read from the open.canada.ca/data API and data.gov.uk CKAN on 2026-12-15 (uk-ogl 200; ca-ogl-lgo 200; bc-oglbc 200; ns-oglns 302 to support.novascotia.ca; nwt-tno 301 to its French page; yk-oglyk, ab-ogla and nb-oglnb 403 to a datacentre client but named by the portal's CKAN metadata). R418 quote for the OGL link: 'where possible, provide a link to this licence.' The 7 public-domain ids need no link and carry no licence_url."
 }

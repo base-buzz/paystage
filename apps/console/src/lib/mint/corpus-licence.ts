@@ -11,8 +11,10 @@ import waveOneJson from "../../../../../docs/state/mint402-corpus-wave-one.json"
  *     `/api/views/{id}.json`), otherwise the licence's standard statement from the allowlist. `rights`
  *     is never used as attribution (R409). A public-domain licence that does not require attribution
  *     still prints the provider's credit when the portal supplies one, labelled as not required.
- *   - **Licence link** comes from the allowlist entry's `licence_url` for the dataset's licence id —
- *     never from the portal's `license` text, which can be "See Terms of Use" (R418).
+ *   - **Licence line** is the allowlist entry's label plus its `licence_url` for the dataset's licence
+ *     id — never the portal's `license` title or text, which can be "See Terms of Use" (R418).
+ *   - **Changes** states what the corpus did to the data (none / reformatted / subset); the corpus
+ *     reads the dataset, it does not alter it.
  *   - **Non-endorsement** is printed when the licence carries that condition (10 of 23 admitted ids).
  *   - **Share-alike** is printed when the licence carries that condition (1 of 23: CC-BY-SA-4.0).
  *   - **Sublicensable** and **no-additional-restrictions** are printed beside the block when they apply,
@@ -38,6 +40,8 @@ export type AllowlistEntry = {
   conditions: LicenceConditions;
   standard_attribution: string | null;
   licence_url?: string | null;
+  licence_url_source?: string | null;
+  licence_url_checked?: string | null;
 };
 
 export type AllowlistRefusal = {
@@ -56,6 +60,7 @@ export type AllowlistDoc = {
   admitted: AllowlistEntry[];
   refused: AllowlistRefusal[];
   absent?: { field?: string; rows?: number; records?: number; reason?: string; report?: string };
+  licence_url_note?: string;
 };
 
 export type CorpusSource = {
@@ -251,7 +256,7 @@ export function buildLicenceBlock(
     sourceUrl: source.url,
     metadataUrl: cleanUrl(source.dataset?.metadataUrl) ?? cleanUrl(source.licence?.fieldUrl),
     licenceId: entry.id,
-    licenceLabel: entry.label ?? source.licence?.licenceLabel ?? entry.id,
+    licenceLabel: entry.label ?? entry.id,
     licenceUrl: licenceUrlFor(entry),
     licenceField: {
       name: source.licence?.field ?? (source.engine === "Socrata" ? "licenseId" : "license_id"),
@@ -320,15 +325,17 @@ export type LicenceBlockProblems = { problems: string[] };
 
 /**
  * Guard for the page's data. Exercised by the test and usable from a script: every wave-one source
- * must resolve to an admitted allowlist entry, every source whose licence requires attribution must
- * have a structured `licence_url` (never a link parsed out of prose), and every block must carry the
- * attribution statement and the applicable condition lines.
+ * must resolve to an admitted allowlist entry, every admitted id whose licence requires attribution
+ * must have a structured `licence_url` (never a link parsed out of prose), and every block must carry
+ * its three parts — attribution, licence name + URL, changes — plus the applicable condition lines.
  */
 export function validateLicencePageData(data: CorpusLicencePageData = corpusLicencePageData()): LicenceBlockProblems {
   const problems: string[] = [];
   if (data.blocks.length === 0) problems.push("corpus licence page has no datasets");
   for (const block of data.blocks) {
     if (!block.licenceId) problems.push(`${block.id}: licence id is missing`);
+    if (!block.licenceLabel) problems.push(`${block.id}: licence name is missing`);
+    if (!block.changes?.trim()) problems.push(`${block.id}: changes statement is missing`);
     if (!block.conditions) problems.push(`${block.id}: conditions are not computed`);
     if (block.attribution.required && !block.attribution.text) {
       problems.push(`${block.id}: licence requires attribution but the block has no statement`);
@@ -350,6 +357,11 @@ export function validateLicencePageData(data: CorpusLicencePageData = corpusLice
     }
     if (block.attribution.source === "provider" && !block.attribution.text) {
       problems.push(`${block.id}: provider attribution source is set with no text`);
+    }
+  }
+  for (const entry of data.admitted) {
+    if (entry.conditions.attribution_required && !licenceUrlFor(entry)) {
+      problems.push(`${entry.id}: licence requires attribution but has no licence_url`);
     }
   }
   if (data.shareAlikeIds.length === 0) {
