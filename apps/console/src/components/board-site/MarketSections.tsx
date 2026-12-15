@@ -7,6 +7,7 @@ import {
   type MarketView,
 } from "@/lib/board-model";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
+import { OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
@@ -144,8 +145,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         {market.summary.operatorSummary ? (
           <span className="board-section-sub" style={{ display: "block" }}>
             <strong>{market.summary.operatorSummary.hostnames.toLocaleString("en-US")} hostnames</strong> ·{" "}
-            <strong>{market.summary.operatorSummary.operators.toLocaleString("en-US")} operators</strong> — an operator is the registrable domain, except on
-            multi-tenant suffixes (`*.workers.dev`, `*.vercel.app`) where each subdomain is its own. Largest:{" "}
+            <strong>{market.summary.operatorSummary.operators.toLocaleString("en-US")} operators</strong> — {OPERATOR_RULE_DISCLOSURE}. Largest:{" "}
             {market.summary.operatorSummary.top.map((o, i) => (
               <span key={o.operator}>
                 {i > 0 ? " · " : ""}
