@@ -110,6 +110,10 @@ ${m.tools.length} for callers that want the whole gate.
   none), from GLEIF's CC0 Global LEI Index. A name that resolves to no single entity answers \`404 not_found\`,
   \`409 ambiguous\` with candidates, or \`503 upstream_unavailable\` before payment and costs nothing. Exact normalised
   legal-name match only; it is not a fuzzy score and not proof the entity exists or is solvent.
+- **Sanctions name screen: \`https://api.paystage.xyz/v1/screen\`** — POST \`{ "name": "…" }\` against the committed
+  OFAC SDN, EU Consolidated and UK Sanctions lists. A hit names the list, its list version, the source URL and
+  SHA-256, the index build timestamp and the record id; a clean name names the versions that were checked. It is free
+  for now. A missing index answers \`503 screen_index_unavailable\`, never \`no-match\`: "could not screen" is not "clean".
 - **Curated ChatGPT-facing subset: \`https://api.paystage.xyz/mcp/chatgpt\`** — the read-only payment tools only
   (gate, decode, verify), on the same free tier (1,000 calls/day per Worker instance); past the cap it says so and
   names the paid path. The testnet faucet writer and the trade preflight stay on \`/mcp\`, so "read-only" describes
@@ -225,6 +229,8 @@ An agent that reads only the API misses the pages a person reads. These are cano
 - https://paystage.xyz/llms-full.txt — this file with the full text instead of the map
 - https://paystage.xyz/docs — quickstart: evaluate, the hosted endpoint, verify a receipt
 - https://paystage.xyz/pricing — 0.002 USDC per hosted evaluation, and the free self-hosted path
+- https://paystage.xyz/developers — join the developer program with one wallet signature (no form); membership is stored server-side against the address
+- https://paystage.xyz/developers/resources — every endpoint in one list: price, free allowance and a copy-paste curl
 - https://paystage.xyz/unclaimed — unclaimed-property name screening at 10–25 cents per query, never per hit: the statutory fee cap, the assumed hit rate and the arithmetic, published before the product is live
 - https://vouchguard.app — the reference instance: a wallet pass carrying an SME's agent limits, plus the MIT brand pack to fork it
 - https://402board.com — 402board: x402 sellers ranked by attributed settlements on Base mainnet, with the method stated on the page
