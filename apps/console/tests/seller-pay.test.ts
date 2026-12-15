@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -47,6 +49,34 @@ describe("the 402 challenge is derived from the board's own row", () => {
       expect(challenge.priceLabel).toBe(formatPrice(row.priceUsd));
       expect(Number(challenge.amountAtomic) / 1_000_000).toBe(challenge.priceUsd);
       expect(formatPrice(Number(challenge.amountAtomic) / 1_000_000)).toBe(formatPrice(row.priceUsd));
+    }
+  });
+
+  it("matches the amount, asset and payee in the recorded 402 challenge header for every payable row", () => {
+    const probe = JSON.parse(
+      gunzipSync(readFileSync(new URL("../../../scripts/fixtures/checked-sellers-probe-2026-11-27.json.gz", import.meta.url))).toString("utf8"),
+    ) as {
+      rows: Array<{
+        resource: string;
+        challenge_headers: Record<string, string>;
+      }>;
+    };
+    const recorded = new Map(probe.rows.map((row) => [row.resource, row]));
+    for (const row of payableRows) {
+      const probeRow = recorded.get(row.resource);
+      expect(probeRow, `no recorded probe for ${row.resource}`).toBeDefined();
+      const header = probeRow!.challenge_headers?.["payment-required"];
+      expect(header, `no recorded 402 header for ${row.resource}`).toBeTruthy();
+      const body = JSON.parse(Buffer.from(header!, "base64").toString("utf8")) as {
+        accepts?: Array<{ scheme?: string; network?: string; asset?: string; amount?: string; payTo?: string }>;
+      };
+      const base = (body.accepts ?? []).find((accept) => accept.network === "eip155:8453" && accept.scheme === "exact");
+      expect(base, `no exact Base accept in the 402 for ${row.resource}`).toBeDefined();
+      const challenge = payChallengeForRow(row)!;
+      expect(challenge.amountAtomic).toBe(String(base!.amount));
+      expect(challenge.priceLabel).toBe(formatPrice(Number(base!.amount) / 1_000_000));
+      expect(challenge.asset).toBe(base!.asset);
+      expect(challenge.payTo.toLowerCase()).toBe(String(base!.payTo).toLowerCase());
     }
   });
 
