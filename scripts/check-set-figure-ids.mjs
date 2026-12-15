@@ -95,9 +95,9 @@ if (fixture) {
     registerFile = join(dir, "register.json");
   }
 } else {
-  findingsDir = flag("findings") ? resolve(process.cwd(), flag("findings")) : (process.env.FINDINGS_DIR ? resolve(process.env.FINDINGS_DIR) : DEFAULT_FINDINGS);
-  registerFile = flag("register") ? resolve(process.cwd(), flag("register")) : (process.env.FIGURE_REGISTER ? resolve(process.env.FIGURE_REGISTER) : DEFAULT_REGISTER);
-  registerRequired = Boolean(flag("register") || process.env.FIGURE_REGISTER);
+  findingsDir = flag("findings") ? resolve(process.cwd(), flag("findings")) : DEFAULT_FINDINGS;
+  registerFile = flag("register") ? resolve(process.cwd(), flag("register")) : DEFAULT_REGISTER;
+  registerRequired = Boolean(flag("register"));
 }
 
 const findings = readFindings(findingsDir);
