@@ -258,7 +258,7 @@ export function TrafficView({ data }: { data: TrafficData }) {
 }
 
 export async function TrafficTab({ window }: { window: OverviewWindow }) {
-  if (adminFixtureMode()) return <TrafficView data={{ ...fixtureTraffic(), window }} />;
+  if (adminFixtureMode()) return <TrafficView data={fixtureTraffic(window)} />;
   const data = await readTraffic(window);
   return <TrafficView data={data} />;
 }

@@ -275,7 +275,7 @@ export function MoneyView({ data }: { data: MoneyData }) {
 }
 
 export async function MoneyTab({ window }: { window: OverviewWindow }) {
-  if (adminFixtureMode()) return <MoneyView data={{ ...fixtureMoney(), window }} />;
+  if (adminFixtureMode()) return <MoneyView data={fixtureMoney(window)} />;
   const data = await readMoney(window);
   return <MoneyView data={data} />;
 }

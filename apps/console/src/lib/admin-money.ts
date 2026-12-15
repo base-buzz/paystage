@@ -1,6 +1,6 @@
 import "server-only";
 
-import { windowBounds, type OverviewWindow } from "@/lib/admin-overview";
+import { bucketIndexFor, seriesBuckets, windowBounds, type OverviewWindow } from "@/lib/admin-overview";
 import type { Bucket } from "@/lib/admin-format";
 import {
   emptyProvenanceCounts,
@@ -68,6 +68,13 @@ export interface PaidCallRow {
   payer: string | null;
 }
 
+export interface PaidCallDay {
+  /** Bucket key from `seriesBuckets` (UTC day, or hour for the 24h window). */
+  key: string;
+  counts: Record<ProvenanceLabel, number>;
+  usdc: Record<ProvenanceLabel, number>;
+}
+
 export interface PaidCallsRead {
   state: MoneyReadState;
   n: number | null;
@@ -75,6 +82,8 @@ export interface PaidCallsRead {
   truncated: boolean;
   counts: Record<ProvenanceLabel, number>;
   usdc: Record<ProvenanceLabel, number>;
+  /** Per-bucket paid-call counts, from the same rows as `counts`. Empty when the read failed. */
+  daily: PaidCallDay[];
 }
 
 export interface MoneyProvenance {
@@ -97,6 +106,15 @@ export interface MoneyExtras {
   ever?: MoneyEver;
 }
 
+/** One bucket of the Money tab's per-day series; all values come from the same rows as the cards. */
+export interface MoneyDailyPoint {
+  key: string;
+  settlements: number;
+  settlementUsdc: number;
+  settlementsBySource: Record<ProvenanceLabel, number>;
+  paidCallsBySource: Record<ProvenanceLabel, number>;
+}
+
 export interface MoneyData {
   window: OverviewWindow;
   readAt: string;
@@ -111,6 +129,8 @@ export interface MoneyData {
   /** Kept for callers of the first shape; `provenance` is the four-label split the view renders. */
   bySource: Bucket[];
   lastFive: Settlement[];
+  /** Per-bucket settlements and paid calls, derived inside this reader from the same rows. */
+  daily: MoneyDailyPoint[];
 }
 
 const PAGE_SIZE = 1_000;
@@ -132,6 +152,7 @@ export function emptyPaidCallsRead(state: MoneyReadState = "ok", n: number | nul
     truncated: false,
     counts: emptyProvenanceCounts(),
     usdc: emptyProvenanceCounts(),
+    daily: [],
   };
 }
 
@@ -177,6 +198,28 @@ export function summarisePaidRows(rows: PaidCallRow[]): { counts: Record<Provena
   return { counts, usdc };
 }
 
+function emptyPaidDay(key: string): PaidCallDay {
+  return { key, counts: emptyProvenanceCounts(), usdc: { ...emptyProvenanceCounts() } };
+}
+
+/** Tally paid-call rows into the window's buckets, using the same buckets and labels as the cards. */
+export function summarisePaidRowsByBucket(
+  rows: PaidCallRow[],
+  buckets: ReturnType<typeof seriesBuckets>,
+): PaidCallDay[] {
+  const daily = buckets.map((bucket) => emptyPaidDay(bucket.key));
+  for (const row of rows) {
+    const at = Date.parse(row.ts);
+    const index = bucketIndexFor(at, buckets);
+    if (index < 0) continue;
+    const label = normalizeSource(row.source);
+    const day = daily[index]!;
+    day.counts[label] += 1;
+    day.usdc[label] = roundSix(day.usdc[label] + amountOf(row));
+  }
+  return daily;
+}
+
 export function summariseMoney(
   read: MoneyRead,
   window: OverviewWindow,
@@ -205,6 +248,7 @@ export function summariseMoney(
       byNetwork: [],
       bySource: [],
       lastFive: [],
+      daily: [],
     };
   }
 
@@ -231,6 +275,28 @@ export function summariseMoney(
   }
   for (const label of PROVENANCE_LABELS) provenance.payers[label] = payerSets[label].size;
 
+  const buckets = seriesBuckets(window, now);
+  const daily: MoneyDailyPoint[] = buckets.map((bucket) => ({
+    key: bucket.key,
+    settlements: 0,
+    settlementUsdc: 0,
+    settlementsBySource: emptyProvenanceCounts(),
+    paidCallsBySource: emptyProvenanceCounts(),
+  }));
+  for (const row of read.settlements) {
+    const index = bucketIndexFor(Date.parse(row.ts), buckets);
+    if (index < 0) continue;
+    const day = daily[index]!;
+    day.settlements += 1;
+    day.settlementUsdc = roundSix(day.settlementUsdc + row.amountUsdc);
+    day.settlementsBySource[normalizeSource(row.source)] += 1;
+  }
+  const paidDailyByKey = new Map((paid.daily ?? []).map((day) => [day.key, day]));
+  for (const day of daily) {
+    const paidDay = paidDailyByKey.get(day.key);
+    if (paidDay) day.paidCallsBySource = { ...paidDay.counts };
+  }
+
   return {
     ...base,
     count: read.settlements.length,
@@ -242,6 +308,7 @@ export function summariseMoney(
     byNetwork: [...networks.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)),
     bySource: PROVENANCE_LABELS.map((label) => ({ key: label, count: provenance.counts[label] })),
     lastFive: read.settlements.slice(0, 5),
+    daily,
   };
 }
 
@@ -279,7 +346,10 @@ async function readSettlements(bounds: { start: number; end: number }, now: numb
   };
 }
 
-async function readPaidCalls(bounds: { start: number; end: number }): Promise<PaidCallsRead> {
+async function readPaidCalls(
+  bounds: { start: number; end: number },
+  buckets: ReturnType<typeof seriesBuckets>,
+): Promise<PaidCallsRead> {
   const from = new Date(bounds.start).toISOString();
   const to = new Date(bounds.end).toISOString();
   const rows: PaidCallRow[] = [];
@@ -289,7 +359,8 @@ async function readPaidCalls(bounds: { start: number; end: number }): Promise<Pa
     if (!result.ok) return emptyPaidCallsRead(result.reason, null);
     rows.push(...result.rows);
     if (rows.length >= MAX_ROWS) {
-      const split = summarisePaidRows(rows.slice(0, MAX_ROWS));
+      const capped = rows.slice(0, MAX_ROWS);
+      const split = summarisePaidRows(capped);
       return {
         state: "ok",
         n: rows.length,
@@ -297,6 +368,7 @@ async function readPaidCalls(bounds: { start: number; end: number }): Promise<Pa
         truncated: true,
         counts: split.counts,
         usdc: split.usdc,
+        daily: summarisePaidRowsByBucket(capped, buckets),
       };
     }
     if (result.rows.length < PAGE_SIZE) break;
@@ -310,6 +382,7 @@ async function readPaidCalls(bounds: { start: number; end: number }): Promise<Pa
     truncated: false,
     counts: split.counts,
     usdc: split.usdc,
+    daily: summarisePaidRowsByBucket(rows, buckets),
   };
 }
 
@@ -330,9 +403,10 @@ async function readMoneyEver(): Promise<MoneyEver> {
 
 export async function readMoney(window: OverviewWindow, now: number = Date.now()): Promise<MoneyData> {
   const bounds = windowBounds(window, now);
+  const buckets = seriesBuckets(window, now);
   const read = await readSettlements(bounds, now);
   if (read.state !== "ok") return summariseMoney(read, window, now);
-  const [paid, ever] = await Promise.all([readPaidCalls(bounds), readMoneyEver()]);
+  const [paid, ever] = await Promise.all([readPaidCalls(bounds, buckets), readMoneyEver()]);
   return summariseMoney(read, window, now, { paid, ever });
 }
 

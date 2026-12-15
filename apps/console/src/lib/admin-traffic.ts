@@ -1,7 +1,7 @@
 import "server-only";
 
 import { groupByChannel } from "@/lib/channel-counts";
-import { windowBounds, type OverviewWindow, type ReadFailureReason } from "@/lib/admin-overview";
+import { bucketIndexFor, seriesBuckets, windowBounds, type OverviewWindow, type ReadFailureReason } from "@/lib/admin-overview";
 import {
   emptyProvenanceCounts,
   normalizeSource,
@@ -30,6 +30,8 @@ export interface TrafficEventRow {
   client_package: string | null;
   payer: string | null;
   channel: string | null;
+  /** `events.tool`, used only to group requests/day by property; optional so older fixtures still typecheck. */
+  tool?: string | null;
 }
 
 export interface TrafficRead {
@@ -61,6 +63,14 @@ export interface TrafficChannels {
   provenance: Record<ProvenanceLabel, number>;
 }
 
+/** One bucket of the Traffic tab's per-day series. */
+export interface TrafficDailyPoint {
+  key: string;
+  total: number;
+  bySource: Record<ProvenanceLabel, number>;
+  byProperty: Record<string, number>;
+}
+
 export interface TrafficData {
   window: OverviewWindow;
   readAt: string;
@@ -72,6 +82,8 @@ export interface TrafficData {
   ever: TrafficEver;
   channels: TrafficChannels | null;
   downloads: DownloadsSummary;
+  /** Per-bucket requests from the same event rows; empty when the read failed. */
+  daily: TrafficDailyPoint[];
 }
 
 /**
@@ -117,6 +129,13 @@ export interface PackageDownload {
   aboveFloor: number | null;
 }
 
+/** One week of the npm download series (raw and above the shared CI floor). */
+export interface NpmWeeklyPoint {
+  week: string;
+  raw: number;
+  aboveFloor: number;
+}
+
 export interface DownloadsSummary {
   readAt: string;
   floorPerWeek: number;
@@ -129,6 +148,8 @@ export interface DownloadsSummary {
   unreachable: number;
   totalRaw: number | null;
   totalAboveFloor: number | null;
+  /** Twelve weekly points, oldest first. Empty when the range read did not answer. */
+  weekly: NpmWeeklyPoint[];
 }
 
 export function subtractCiFloor(raw: number, floor: number = NPM_CI_FLOOR_PER_WEEK): number {
@@ -140,6 +161,7 @@ export function summariseDownloads(
   results: Array<{ name: string; state: PackageDownloadState; rawWeek: number | null }>,
   readAt: string,
   floor: number = NPM_CI_FLOOR_PER_WEEK,
+  weekly: NpmWeeklyPoint[] = [],
 ): DownloadsSummary {
   const packages: PackageDownload[] = results.map((row) => {
     if (row.state !== "ok" || row.rawWeek === null || !Number.isFinite(row.rawWeek)) {
@@ -168,10 +190,12 @@ export function summariseDownloads(
     unreachable: packages.filter((pkg) => pkg.state === "unreachable").length,
     totalRaw,
     totalAboveFloor,
+    weekly,
   };
 }
 
 const DOWNLOAD_TIMEOUT_MS = 8_000;
+const DAY_MS = 86_400_000;
 
 /** Read last-week downloads for every released package, one request per package in parallel. */
 export async function readDownloads(
@@ -201,6 +225,69 @@ export async function readDownloads(
     }),
   );
   return summariseDownloads(results, new Date(now).toISOString());
+}
+
+const NPM_RANGE_WEEKS = 12;
+
+/**
+ * Twelve weekly download buckets from npm's range endpoint, above the shared CI floor.
+ *
+ * Same population and same per-package floor subtraction as `readDownloads`: a week's above-floor total is
+ * `sum(max(0, packageWeek - floor))`, never the raw sum minus one floor. The latest bucket is aligned to the
+ * live `/last-week` read in `readTraffic`, so the chart's last point cannot disagree with the Traffic tab.
+ */
+export async function readNpmWeekly(
+  fetchImpl: typeof fetch = fetch,
+  now: number = Date.now(),
+  packages: readonly string[] = NPM_PACKAGES,
+  floor: number = NPM_CI_FLOOR_PER_WEEK,
+): Promise<NpmWeeklyPoint[]> {
+  const end = new Date(now);
+  const start = new Date(end.getTime() - NPM_RANGE_WEEKS * 7 * DAY_MS);
+  const range = `${start.toISOString().slice(0, 10)}:${end.toISOString().slice(0, 10)}`;
+  try {
+    const perPackage = await Promise.all(
+      packages.map(async (name) => {
+        try {
+          const res = await fetchImpl(
+            `https://api.npmjs.org/downloads/range/${range}/${encodeURIComponent(name)}`,
+            { cache: "no-store", headers: { accept: "application/json" }, signal: AbortSignal.timeout(8_000) },
+          );
+          if (!res.ok) return new Map<string, number>();
+          const body = (await res.json()) as { downloads?: Array<{ day?: unknown; downloads?: unknown }> };
+          const byDay = new Map<string, number>();
+          for (const row of body.downloads ?? []) {
+            if (typeof row.day !== "string" || typeof row.downloads !== "number" || !Number.isFinite(row.downloads)) continue;
+            byDay.set(row.day, row.downloads);
+          }
+          return byDay;
+        } catch {
+          return new Map<string, number>();
+        }
+      }),
+    );
+    const points: NpmWeeklyPoint[] = [];
+    for (let w = NPM_RANGE_WEEKS - 1; w >= 0; w--) {
+      const endOfWeek = new Date(now - w * 7 * DAY_MS);
+      const startOfWeek = new Date(endOfWeek.getTime() - 7 * DAY_MS);
+      const fromDay = startOfWeek.toISOString().slice(0, 10);
+      const toDay = endOfWeek.toISOString().slice(0, 10);
+      let raw = 0;
+      let aboveFloor = 0;
+      for (const byDay of perPackage) {
+        let pkgRaw = 0;
+        for (const [day, count] of byDay) {
+          if (day > fromDay && day <= toDay) pkgRaw += count;
+        }
+        raw += pkgRaw;
+        aboveFloor += subtractCiFloor(pkgRaw, floor);
+      }
+      points.push({ week: toDay, raw, aboveFloor });
+    }
+    return points;
+  } catch {
+    return [];
+  }
 }
 
 export function isExternalCall(row: TrafficEventRow): boolean {
@@ -324,6 +411,51 @@ async function probeExists(filter: string): Promise<boolean | null> {
   return result.rows.length > 0;
 }
 
+/** Which of the project's properties a telemetry `tool` belongs to; `other` when it names none. */
+export function propertyOfTool(tool: string | null | undefined): string {
+  const value = (tool ?? "").trim().toLowerCase();
+  if (!value) return "unknown";
+  if (value.startsWith("intel402")) return "intel402.xyz";
+  if (value.startsWith("vouchguard")) return "vouchguard.app";
+  if (value.startsWith("mint")) return "mint402.xyz";
+  if (value.startsWith("board") || value.startsWith("402board")) return "402board.com";
+  if (value.startsWith("arena") || value.startsWith("pump")) return "the402pump.fun";
+  if (
+    value.startsWith("mcp") ||
+    value.startsWith("x402") ||
+    value.startsWith("guard") ||
+    value.startsWith("paystage") ||
+    value.startsWith("mandate") ||
+    value.startsWith("pass") ||
+    value.startsWith("verify") ||
+    value.startsWith("receipt")
+  ) {
+    return "paystage.xyz";
+  }
+  return "other";
+}
+
+/** Requests per bucket, split by provenance label and by property, from the same rows as the tab. */
+export function summariseTrafficDaily(rows: TrafficEventRow[], window: OverviewWindow, now: number): TrafficDailyPoint[] {
+  const buckets = seriesBuckets(window, now);
+  const daily: TrafficDailyPoint[] = buckets.map((bucket) => ({
+    key: bucket.key,
+    total: 0,
+    bySource: emptyProvenanceCounts(),
+    byProperty: {},
+  }));
+  for (const row of rows) {
+    const index = bucketIndexFor(Date.parse(row.ts), buckets);
+    if (index < 0) continue;
+    const day = daily[index]!;
+    day.total += 1;
+    day.bySource[normalizeSource(row.source)] += 1;
+    const property = propertyOfTool(row.tool);
+    day.byProperty[property] = (day.byProperty[property] ?? 0) + 1;
+  }
+  return daily;
+}
+
 export function summariseTraffic(
   rows: TrafficEventRow[],
   window: OverviewWindow,
@@ -344,6 +476,7 @@ export function summariseTraffic(
       ever: { events: null, externalCalls: null, externalPayers: null },
       channels: null,
       downloads,
+      daily: [],
     };
   }
 
@@ -361,6 +494,7 @@ export function summariseTraffic(
     ever,
     channels: summariseChannels(rows),
     downloads,
+    daily: summariseTrafficDaily(rows, window, now),
   };
 }
 
@@ -370,10 +504,19 @@ export async function readTraffic(
   fetchImpl: typeof fetch = fetch,
 ): Promise<TrafficData> {
   const bounds = windowBounds(window, now);
-  const [eventsRead, downloads] = await Promise.all([
+  const [eventsRead, downloadsBase, weekly] = await Promise.all([
     readTrafficEvents(bounds, now),
     readDownloads(fetchImpl, now),
+    readNpmWeekly(fetchImpl, now),
   ]);
+  const alignedWeekly = weekly.length > 0 && downloadsBase.measured > 0
+    ? weekly.map((point, index) =>
+        index === weekly.length - 1
+          ? { ...point, raw: downloadsBase.totalRaw ?? point.raw, aboveFloor: downloadsBase.totalAboveFloor ?? point.aboveFloor }
+          : point,
+      )
+    : weekly;
+  const downloads: DownloadsSummary = { ...downloadsBase, weekly: alignedWeekly };
 
   let ever: TrafficEver = { events: null, externalCalls: null, externalPayers: null };
   if (eventsRead.state === "ok") {
