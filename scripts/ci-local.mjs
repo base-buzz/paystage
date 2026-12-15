@@ -160,6 +160,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        count from the hits, requires search_context on every query, and proves a hit from
        another jurisdiction stays foreign. Static, no network; `--scan` is the live half. */
     "check-municipal-socrata.mjs",
+    /* #1263: wave one of the mint402 corpus — ten sources from the CKAN/Socrata portals with the
+       licence read from the field, shape/size/parses/columns/PII and endpoint answers, and a guard
+       that refuses a page-inferred licence. Static, no network. */
+    "check-mint402-corpus.mjs",
     /* #724: three published lists measure three different things, so the product is unclaimed
        property and a page may not use that name for a dataset #723 classifies as uncashed
        cheques. Reuses the artefact; static, no network. */
@@ -433,6 +437,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #661: mint reads a seller's catalogue and may not default, round or hide a price it cannot read.
      The fixtures pin the review diff, the atomic amounts and every refusal class; no network, temp --out. */
   runFast("test scripts/mint", "node", ["--test", "scripts/mint.test.mjs"], ROOT);
+  /* #1263: wave-one corpus — field-only licence admission, CSV/JSON/XLSX/ZIP parsing without a dependency,
+     PII verdicts that keep no values, and the mutations proving a page-inferred licence is refused. */
+  runFast("test scripts/mint402-corpus", "node", ["--test", "scripts/mint402-corpus.test.mjs"], ROOT);
   /**
    * #552: the decision log stopped taking rows for hours and nothing was red. The live check reads the events table,
    * so it cannot gate here — but the rule that makes it fail (a 20-minute off-peak ceiling, stale exits 10, unreadable
@@ -717,6 +724,8 @@ try {
   run("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
   run("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], worktree);
+  // #1263: wave-one corpus field-only licence rule, stdlib parsers and endpoint-answer guard, in the clean checkout too.
+  run("test scripts/mint402-corpus", "node", ["--test", "scripts/mint402-corpus.test.mjs"], worktree);
   // #669: the ETL contract's refusal and byte-identical rebuild, in the clean checkout too.
   run("test scripts/etl-contract", "node", ["--test", "scripts/etl-contract.test.mjs"], worktree);
   // #724: the three product names and the misuse rule's negative case, in the clean checkout too.
@@ -955,6 +964,9 @@ try {
     /* #723: the municipal scan artefact must re-derive, and its unpinned control must show
        more than one jurisdiction. Offline; the fast pass runs the same guard. */
     "check-municipal-socrata.mjs",
+    /* #1263: wave one of the mint402 corpus — field-only licence admission, shapes, parse, columns,
+       PII verdicts and endpoint answers; offline, same guard as the fast pass. */
+    "check-mint402-corpus.mjs",
     /* #724: the product naming rule, reusing #723's classification; offline, same guard as the fast pass. */
     "check-dataset-names.mjs",
     "check-unit-economics.mjs",
