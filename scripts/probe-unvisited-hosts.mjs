@@ -34,6 +34,13 @@ import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 import { classifyChallenge, readChallenge } from "./lib/challenge-reader.mjs";
 import { sampleRows } from "./lib/api-sample.mjs";
 import { writeProvenArtefact } from "./lib/provenance.mjs";
+import {
+  ARCHIVE_MARKER,
+  DEFAULT_ARCHIVE_ROOT,
+  archiveChallenge,
+  assertProbeChallengesArchived,
+  challengeArchivePointer,
+} from "./lib/challenge-archive.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LISTINGS = join(ROOT, "apps/console/src/lib/listings.generated.json");
@@ -133,6 +140,25 @@ async function probeTarget(target, probeDate) {
   const parsed = result.parsed ?? { source: null, version: null, accepts: [], payload: null };
   const classification = classifyChallenge(result, parsed, { listed: true });
   const answered402 = result.status === 402;
+  /** #1200: every 402 challenge is archived verbatim with the host, path, method and read time. */
+  const challengeArchive =
+    answered402
+      ? challengeArchivePointer(
+          archiveChallenge({
+            root: DEFAULT_ARCHIVE_ROOT,
+            host: target.row.host,
+            url: target.url,
+            path: target.path,
+            method: target.method,
+            status: result.status,
+            statusText: result.statusText,
+            headers: result.headers,
+            body: result.body,
+            readAt,
+            source: "probe-unvisited-hosts",
+          }),
+        )
+      : null;
   let failure = null;
   if (result.outcome === "not_found") failure = "page-listed path answered HTTP 404";
   else if (result.outcome === "timeout") failure = `no answer within ${TIMEOUT_MS} ms after ${result.attempts} attempt(s)`;
@@ -157,6 +183,7 @@ async function probeTarget(target, probeDate) {
     unreachable: !answered402,
     bucket: answered402 ? "sampled-reachable" : "checked-not-reachable",
     failure,
+    challengeArchive,
   };
 }
 
@@ -222,6 +249,7 @@ function deriveArtefact(probes) {
           acceptCount: probe.acceptCount,
           unreachable: probe.unreachable,
           failure: probe.failure,
+          challengeArchive: probe.challengeArchive ?? null,
         },
       };
     }
@@ -258,6 +286,7 @@ function deriveArtefact(probes) {
 
   return {
     schema: "paystage-unvisited-probe/v1",
+    challengeArchive: ARCHIVE_MARKER,
     probeDate,
     timeZone: "Pacific/Auckland",
     method:
@@ -367,6 +396,7 @@ console.error(
 );
 const probes = await runPool(targets, (target) => probeTarget(target, probeDate), CONCURRENCY);
 const finishedAt = new Date().toISOString();
+assertProbeChallengesArchived(probes, { label: "probe-unvisited-hosts" });
 const { payload, text } = render(probes, startedAt, finishedAt);
 
 if (payload.coverage.closes !== true) fail(1, "unvisited-probe: the three coverage buckets do not sum to the host count");

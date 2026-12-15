@@ -29,6 +29,13 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 import { classifyChallenge, readChallenge, summariseChallenges } from "./lib/challenge-reader.mjs";
+import {
+  ARCHIVE_MARKER,
+  DEFAULT_ARCHIVE_ROOT,
+  archiveChallenge,
+  assertProbeChallengesArchived,
+  challengeArchivePointer,
+} from "./lib/challenge-archive.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROVIDERS = join(ROOT, "apps/console/src/lib/provider-resources.generated.json");
@@ -91,6 +98,25 @@ async function probe(target) {
 
   const parsed = result.parsed ?? { source: null, version: null, accepts: [], payload: null };
   const classification = classifyChallenge(result, parsed, { listed: true });
+  /** #1200: keep the 402 challenge verbatim in the dated archive. */
+  const challengeArchive =
+    result.status === 402
+      ? challengeArchivePointer(
+          archiveChallenge({
+            root: DEFAULT_ARCHIVE_ROOT,
+            host: target.host,
+            url: target.url,
+            path: target.path,
+            method: target.method,
+            status: result.status,
+            statusText: result.statusText,
+            headers: result.headers,
+            body: result.body,
+            readAt,
+            source: "capture-advertised-prices",
+          }),
+        )
+      : null;
   let failure = null;
   if (result.outcome === "not_found") {
     failure = `page-listed path answered HTTP 404 — stale path, not a price failure (${result.bytes} bytes, ${result.attempts} attempt(s))`;
@@ -116,6 +142,7 @@ async function probe(target) {
     challengeSha256: parsed.payload === null ? null : sha256(JSON.stringify(parsed.payload)),
     accepts: parsed.accepts,
     failure,
+    challengeArchive,
   };
 }
 
@@ -131,10 +158,12 @@ async function main() {
     const status = result.status === null ? result.outcome : `HTTP ${result.status}`;
     console.log(`${status} · ${result.bytes} bytes · ${result.accepts.length > 0 ? `${result.accepts.length} accepts` : result.failure ?? "ok"}`);
   }
+  assertProbeChallengesArchived(probes, { label: "capture-advertised-prices" });
   const finishedAt = new Date().toISOString();
   const readDates = probes.map((p) => p.readDate).sort();
   const artefact = {
     schema: "paystage-advertised-prices/v1",
+    challengeArchive: ARCHIVE_MARKER,
     note: "One row per probe; each accepts[] entry is the seller's advertised payment option, never a settled price.",
     targetSource: {
       name: "provider-resources.generated.json quote paths + R122's two named routes",

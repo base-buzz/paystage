@@ -17,6 +17,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  ARCHIVE_MARKER,
+  DEFAULT_ARCHIVE_ROOT,
+  archiveChallenge,
+  assertProbeChallengesArchived,
+  challengeArchivePointer,
+} from "./lib/challenge-archive.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const RECORD = join(ROOT, "apps/console/src/lib/provider-resources.generated.json");
@@ -57,17 +64,51 @@ function amountsFromChallenge(body) {
 }
 
 async function check(provider) {
+  const method = String(provider.method || "GET").toUpperCase();
+  const readAt = new Date().toISOString();
   try {
     const response = await fetch(provider.url, {
-      method: provider.method,
-      headers: provider.method === "POST" ? { "content-type": "application/json" } : undefined,
-      body: provider.method === "POST" ? "{}" : undefined,
+      method,
+      headers: method === "POST" ? { "content-type": "application/json" } : undefined,
+      body: method === "POST" ? "{}" : undefined,
       signal: AbortSignal.timeout(15_000),
     });
+    const text = await response.text();
+    const path = (() => {
+      try {
+        return new URL(provider.url).pathname || "/";
+      } catch {
+        return "/";
+      }
+    })();
+    /** #1200: every 402 challenge is archived verbatim before the result is reported or written. */
+    const challengeArchive =
+      response.status === 402
+        ? challengeArchivePointer(
+            archiveChallenge({
+              root: DEFAULT_ARCHIVE_ROOT,
+              host: provider.host,
+              url: provider.url,
+              path,
+              method,
+              status: response.status,
+              statusText: response.statusText,
+              headers: response.headers,
+              body: text,
+              readAt,
+              source: "verify-provider-resources",
+            }),
+          )
+        : null;
     if (response.status !== 402) {
-      return { host: provider.host, url: provider.url, priceMicroUsd: provider.priceMicroUsd, status: response.status, verdict: "no-challenge" };
+      return { host: provider.host, url: provider.url, method, readAt, priceMicroUsd: provider.priceMicroUsd, status: response.status, verdict: "no-challenge", challengeArchive };
     }
-    let body = await response.json().catch(() => null);
+    let body = null;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = null;
+    }
     /**
      * x402 v2 allows the challenge to travel in a base64 `payment-required` header with an empty or
      * `{}` body — three of the first sample's "no amount" rows were this shape, not a price change.
@@ -88,15 +129,20 @@ async function check(provider) {
     return {
       host: provider.host,
       url: provider.url,
+      method,
+      readAt,
       priceMicroUsd: provider.priceMicroUsd,
       status: response.status,
       verdict: okay ? "matched" : "mismatch",
       observedMicroUsd: amounts.length ? Math.min(...amounts) : null,
+      challengeArchive,
     };
   } catch (error) {
     return {
       host: provider.host,
       url: provider.url,
+      method,
+      readAt,
       priceMicroUsd: provider.priceMicroUsd,
       status: null,
       verdict: "error",
@@ -107,6 +153,7 @@ async function check(provider) {
 
 const results = [];
 for (const provider of sample) results.push(await check(provider));
+assertProbeChallengesArchived(results, { label: "verify-provider-resources" });
 
 const matched = results.filter((r) => r.verdict === "matched").length;
 for (const r of results) {
@@ -120,6 +167,7 @@ if (write) {
     OUT,
     `${JSON.stringify(
       {
+        challengeArchive: ARCHIVE_MARKER,
         note: "A dated re-fetch of recorded resource paths: each row called the path and compared the live 402 amount to the recorded micro-USD. Not a CI gate — the endpoint belongs to another party.",
         checkedOn: new Date().toISOString().slice(0, 10),
         checked: results.length,

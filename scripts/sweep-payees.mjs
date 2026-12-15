@@ -43,6 +43,13 @@ import {
   payeeCountOf,
 } from "./lib/payee-sweep.mjs";
 import { writeProvenArtefact } from "./lib/provenance.mjs";
+import {
+  ARCHIVE_MARKER,
+  DEFAULT_ARCHIVE_ROOT,
+  archiveChallenge,
+  assertProbeChallengesArchived,
+  challengeArchivePointer,
+} from "./lib/challenge-archive.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROVIDERS = join(ROOT, "apps/console/src/lib/provider-resources.generated.json");
@@ -133,6 +140,25 @@ async function probe(target) {
 
   const parsed = result.parsed ?? { source: null, version: null, accepts: [], payload: null };
   const classification = classifyChallenge(result, parsed, { listed: true });
+  /** #1200: every 402 challenge is kept verbatim before the row can be written. */
+  const challengeArchive =
+    result.status === 402 && !DRY_RUN
+      ? challengeArchivePointer(
+          archiveChallenge({
+            root: DEFAULT_ARCHIVE_ROOT,
+            host: target.host,
+            url: target.url,
+            path: target.path,
+            method: target.method,
+            status: result.status,
+            statusText: result.statusText,
+            headers: result.headers,
+            body: result.body,
+            readAt,
+            source: "payee-sweep",
+          }),
+        )
+      : null;
   /** Every raw `payTo` the challenge published, then the count-able addresses among them. */
   const rawPayTo = parsed.accepts.map((accept) => accept.payTo).filter((value) => typeof value === "string");
   const payees = [...new Set(parsed.accepts.map((accept) => normalisePayee(accept?.payTo)).filter((value) => value !== null))].sort();
@@ -164,6 +190,7 @@ async function probe(target) {
     payToAll: [...new Set(rawPayTo)],
     acceptCount: parsed.accepts.length,
     failure,
+    challengeArchive,
   };
   row.noAddressCause = payees.length === 0 ? noAddressCauseOf(row) : null;
   return row;
@@ -200,6 +227,7 @@ function buildArtefact(rows, startedAt, finishedAt, sampleSize) {
   const sampled = rows.length < targets.length;
   return {
     schema: "paystage-payee-sweep/v1",
+    challengeArchive: ARCHIVE_MARKER,
     sweepDate: todayNz(),
     timeZone: "Pacific/Auckland",
     method:
@@ -323,6 +351,7 @@ for (const row of rows) {
   if (!row || typeof row !== "object" || typeof row.host !== "string") fail(1, "payee-sweep: a probe returned no record");
 }
 
+if (!DRY_RUN) assertProbeChallengesArchived(rows, { label: "payee-sweep" });
 const payload = buildArtefact(rows, startedAt, finishedAt, selected.length);
 const derived = derivePayeeSummary(rows);
 if (derived.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");

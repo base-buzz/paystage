@@ -21,6 +21,13 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  ARCHIVE_MARKER,
+  DEFAULT_ARCHIVE_ROOT,
+  archiveChallenge,
+  assertProbeChallengesArchived,
+  challengeArchivePointer,
+} from "./lib/challenge-archive.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SWEEP = join(ROOT, "apps/console/src/lib/payee-sweep.generated.json");
@@ -41,19 +48,48 @@ async function capture() {
   const entries = [];
   for (const target of list) {
     const response = await fetch(target.url, { headers: { accept: "application/json" }, redirect: "follow" });
-    const body = (await response.text()).slice(0, MAX_BYTES);
+    const raw = await response.text();
+    const body = raw.slice(0, MAX_BYTES);
+    const readAt = new Date().toISOString();
+    /** #1200: every 402 challenge is also kept verbatim in the dated challenge archive. */
+    const challengeArchive =
+      response.status === 402
+        ? challengeArchivePointer(
+            archiveChallenge({
+              root: DEFAULT_ARCHIVE_ROOT,
+              host: target.host,
+              url: target.url,
+              path: (() => {
+                try {
+                  return new URL(target.url).pathname || "/";
+                } catch {
+                  return "/";
+                }
+              })(),
+              method: "GET",
+              status: response.status,
+              statusText: response.statusText,
+              headers: response.headers,
+              body: raw,
+              readAt,
+              source: "capture-challenge-declarations",
+            }),
+          )
+        : null;
     entries.push({
       host: target.host,
       url: target.url,
       sweepStatus: target.sweepStatus,
       status: response.status,
-      readAt: new Date().toISOString(),
+      readAt,
       sha256: sha256(body),
       body,
+      challengeArchive,
     });
   }
   return {
     schema: SCHEMA,
+    challengeArchive: ARCHIVE_MARKER,
     at: new Date().toISOString().slice(0, 10),
     targetsFrom: "apps/console/src/lib/payee-sweep.generated.json rows whose noAddressCause is zero_address",
     method:
@@ -99,6 +135,7 @@ if (invokedDirectly) {
     process.exit(0);
   }
   const record = await capture();
+  assertProbeChallengesArchived(record.entries, { label: "capture-challenge-declarations" });
   const found = problems(record);
   if (found.length > 0) {
     for (const problem of found) console.error(`  FAIL ${problem}`);

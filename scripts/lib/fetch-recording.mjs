@@ -202,6 +202,7 @@ export async function fetchRecorded(url, options = {}) {
       url,
       method,
       status,
+      statusText: typeof response?.statusText === "string" ? response.statusText : null,
       bytes,
       body: text ?? "",
       headers: headersOut,

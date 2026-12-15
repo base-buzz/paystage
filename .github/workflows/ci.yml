@@ -128,6 +128,10 @@ jobs:
       # #788/R131: a 0-byte 200 is a fetch_failure with its status and size, a 404 is not_found, and a
       # timeout keeps its attempt count. Offline fixtures — no socket.
       - run: node --test scripts/fetch-recording.test.mjs
+      # #1200: the raw 402 challenge archive — dated append-only entries, manifests, query and the
+      # refusal when a probe records a 402 without storing its challenge. Offline.
+      - run: node scripts/check-challenge-archive.mjs
+      - run: node --test scripts/challenge-archive.test.mjs
       # #744: the holder prospect list is sorted, entirely under $10B, and every record has a
       # contact route; the first ten are pinned so a sort change cannot silently reorder the pitch.
       - run: node --test scripts/holder-prospects.test.mjs

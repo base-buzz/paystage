@@ -222,6 +222,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #803/R144: the published seller count re-derives from the payee sweep's stored addresses, the
        sample size is present beside it, and a host with no readable payTo is never counted as one. */
     "sweep-payees.mjs --check",
+    /* #1200: the raw 402 challenge archive — entries, body hashes, append-only dated directories,
+       per-day manifests (count/bytes/oldest), and no probe artefact recording a 402 bare. Static. */
+    "check-challenge-archive.mjs",
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
@@ -426,6 +429,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #803/R144: the seller count is distinct payees, a host without a payTo is a no-address host and
      never a seller, and a partial sweep must carry its sample size and reason. Offline fixtures. */
   runFast("test scripts/payee-sweep", "node", ["--test", "scripts/payee-sweep.test.mjs"], ROOT);
+  /* #1200: the raw 402 challenge archive — verbatim storage, dated append-only directories, the
+     64 KiB cap, daily manifests count/bytes/oldest, host+date queries, pruning and the 402 refusal. */
+  runFast("test scripts/challenge-archive", "node", ["--test", "scripts/challenge-archive.test.mjs"], ROOT);
   /* #809/R146: the zero address is no address, one row per distinct payee, and the top-two share
      re-derives from the payee rows and the committed sweep + volume capture. Offline. */
   runFast("test scripts/market-payees", "node", ["--test", "scripts/market-payees.test.mjs"], ROOT);
@@ -671,6 +677,8 @@ try {
   run("test scripts/fetch-recording", "node", ["--test", "scripts/fetch-recording.test.mjs"], worktree);
   // #790/R132: both protocol versions, the stale-path finding and the parse-failure class, in the clean checkout too.
   run("test scripts/challenge-reader", "node", ["--test", "scripts/challenge-reader.test.mjs"], worktree);
+  // #1200: the raw 402 challenge archive, in the clean checkout too.
+  run("test scripts/challenge-archive", "node", ["--test", "scripts/challenge-archive.test.mjs"], worktree);
   // #666: saved PVP fixtures only — the parser must not need the portal to pass.
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
@@ -782,6 +790,8 @@ try {
     /* #803/R144: the published seller count re-derives from the payee sweep's stored addresses, the
        sample size is present beside it, and a host with no readable payTo is never counted as one. */
     "sweep-payees.mjs --check",
+    /* #1200: the raw 402 challenge archive guard, in the clean checkout too. */
+    "check-challenge-archive.mjs",
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",

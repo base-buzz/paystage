@@ -28,6 +28,13 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deriveProviderPaths, parseEndpointPage } from "./lib/provider-paths.mjs";
 import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
+import {
+  ARCHIVE_MARKER,
+  DEFAULT_ARCHIVE_ROOT,
+  archiveChallenge,
+  assertProbeChallengesArchived,
+  challengeArchivePointer,
+} from "./lib/challenge-archive.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const RECORD = join(ROOT, "apps/console/src/lib/provider-resources.generated.json");
@@ -138,9 +145,30 @@ function readChallenge(result) {
 }
 
 async function probePath(path) {
+  const readAt = new Date().toISOString();
+  const host = new URL(path.url).host;
   const result = await fetchRecordedUrl(path.url, { method: path.method });
   const recorded = recordOf(result);
   let challenge = { status: result.status, amountsMicroUsd: [], source: null };
+  /** #1200: archive the raw 402 challenge before returning the probe record. */
+  const challengeArchive =
+    result.status === 402 && !dry
+      ? challengeArchivePointer(
+          archiveChallenge({
+            root: DEFAULT_ARCHIVE_ROOT,
+            host,
+            url: path.url,
+            path: path.path,
+            method: path.method,
+            status: result.status,
+            statusText: result.statusText,
+            headers: result.headers,
+            body: result.body,
+            readAt,
+            source: "capture-provider-paths",
+          }),
+        )
+      : null;
   if (result.status === 402) challenge = readChallenge(result);
   let root = { status: null, error: null, bytes: 0, outcome: "not_found", attempts: 0, elapsedMs: 0 };
   if (result.status === 404) {
@@ -156,6 +184,8 @@ async function probePath(path) {
       rootError: root.error ?? null,
       rootOutcome: root.outcome ?? null,
       readOn,
+      readAt,
+      challengeArchive,
     },
     challenge,
     error: result.error,
@@ -243,6 +273,7 @@ function classify(path) {
 
 const sampled = {
   schema: "paystage-provider-paths-sample/v1",
+  challengeArchive: ARCHIVE_MARKER,
   id: "r127",
   sampledOn: readOn,
   source: {
@@ -265,6 +296,22 @@ if (preview.population.pathsRead === 0) {
 }
 
 if (!dry) {
+  const probeRecords = [];
+  for (const provider of sampled.providers) {
+    for (const path of provider.paths) {
+      if (!path.probe) continue;
+      probeRecords.push({
+        host: provider.host,
+        url: path.url,
+        path: path.path,
+        method: path.method,
+        status: path.probe.pathStatus,
+        readAt: path.probe.readAt ?? path.probe.readOn,
+        challengeArchive: path.probe.challengeArchive ?? null,
+      });
+    }
+  }
+  assertProbeChallengesArchived(probeRecords, { label: "capture-provider-paths" });
   writeFileSync(OUT, `${JSON.stringify(sampled, null, 2)}\n`);
   console.error(`capture-provider-paths: wrote ${OUT}`);
 }

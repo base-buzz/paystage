@@ -1,0 +1,10 @@
+{
+  "schema": "paystage-challenge-archive-manifest/v1",
+  "kind": "archive",
+  "root": "data/challenge-archive",
+  "retentionDays": 90,
+  "bodyCapBytes": 65536,
+  "days": [],
+  "totalCount": 0,
+  "totalBytes": 0
+}

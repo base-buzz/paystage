@@ -26,6 +26,12 @@
  */
 
 import { readFile, writeFile } from "node:fs/promises";
+import {
+  DEFAULT_ARCHIVE_ROOT,
+  archiveChallenge,
+  assertProbeChallengesArchived,
+  challengeArchivePointer,
+} from "./lib/challenge-archive.mjs";
 
 const REGISTRY = new URL("../registry/services.json", import.meta.url);
 const TIMEOUT_MS = 12_000;
@@ -68,11 +74,34 @@ async function probeEntry(entry) {
       return { url: entry.url, ok: false, ms, status: res.status, reason: `expected 402, got ${res.status}` };
     }
 
+    /** #1200: every 402 challenge is archived verbatim before the verdict is computed. */
+    let parsedUrl = null;
+    try {
+      parsedUrl = new URL(entry.url);
+    } catch {
+      parsedUrl = null;
+    }
+    const challengeArchive = challengeArchivePointer(
+      archiveChallenge({
+        root: DEFAULT_ARCHIVE_ROOT,
+        host: parsedUrl?.host ?? "unknown-host",
+        url: entry.url,
+        path: parsedUrl?.pathname || "/",
+        method,
+        status: res.status,
+        statusText: res.statusText,
+        headers: res.headers,
+        body: text,
+        readAt: new Date().toISOString(),
+        source: "verify-registry",
+      }),
+    );
+
     let body;
     try {
       body = JSON.parse(text);
     } catch {
-      return { url: entry.url, ok: false, ms, status: 402, reason: "402 body is not JSON" };
+      return { url: entry.url, ok: false, ms, status: 402, reason: "402 body is not JSON", challengeArchive };
     }
 
     // x402 v2 may carry the challenge in the `PAYMENT-REQUIRED` header (base64 JSON)
@@ -104,6 +133,7 @@ async function probeEntry(entry) {
         ms,
         status: 402,
         reason: `no accepts on ${entry.network} (offered: ${networks})`,
+        challengeArchive,
       };
     }
 
@@ -114,6 +144,7 @@ async function probeEntry(entry) {
         ms,
         status: 402,
         reason: `payTo changed: registry ${entry.payTo}, live ${match.payTo}`,
+        challengeArchive,
       };
     }
 
@@ -126,10 +157,11 @@ async function probeEntry(entry) {
         ms,
         status: 402,
         reason: `price differs: registry ${entry.price}, live ${livePrice} USDC`,
+        challengeArchive,
       };
     }
 
-    return { url: entry.url, ok: true, ms, status: 402, price: `${livePrice} USDC` };
+    return { url: entry.url, ok: true, ms, status: 402, price: `${livePrice} USDC`, challengeArchive };
   } catch (error) {
     return {
       url: entry.url,
@@ -161,6 +193,10 @@ try {
 
 const results = [];
 for (const entry of entries) results.push({ name: entry.name, ...(await probeEntry(entry)) });
+assertProbeChallengesArchived(
+  results.map((result) => ({ host: result.name, status: result.status, challengeArchive: result.challengeArchive })),
+  { label: "verify-registry" },
+);
 
 const dead = results.filter((r) => !r.ok);
 const summary = {

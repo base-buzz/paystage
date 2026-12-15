@@ -30,6 +30,13 @@ import { amountsFromChallenge, parseEndpointPage } from "./lib/provider-paths.mj
 import { sampleRows } from "./lib/api-sample.mjs";
 import { classifyProbeFailure, isPricedRow } from "./lib/host-visits.mjs";
 import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
+import {
+  ARCHIVE_MARKER,
+  DEFAULT_ARCHIVE_ROOT,
+  archiveChallenge,
+  assertProbeChallengesArchived,
+  challengeArchivePointer,
+} from "./lib/challenge-archive.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LISTINGS = join(ROOT, "apps/console/src/lib/listings.generated.json");
@@ -203,8 +210,28 @@ async function probeTarget(target) {
     return { host, listedPath: null, page, probe: null };
   }
   await sleep(DELAY_MS);
+  const readAt = new Date().toISOString();
   const result = await call(listedPath.url, listedPath.method);
   const challenge = result.status === 402 ? readChallenge(result) : null;
+  /** #1200: every 402 challenge is archived verbatim; dry runs write nothing at all. */
+  const challengeArchive =
+    result.status === 402 && !dry
+      ? challengeArchivePointer(
+          archiveChallenge({
+            root: DEFAULT_ARCHIVE_ROOT,
+            host,
+            url: listedPath.url,
+            path: listedPath.path,
+            method: listedPath.method,
+            status: result.status,
+            statusText: result.statusText,
+            headers: result.headers,
+            body: result.body,
+            readAt,
+            source: "capture-host-visits",
+          }),
+        )
+      : null;
   const probe = {
     ...recordOf(result),
     method: listedPath.method,
@@ -216,6 +243,8 @@ async function probeTarget(target) {
     challenge,
     errorKind: classifyProbeFailure({ status: result.status, outcome: result.outcome, error: result.error, errorCode: result.errorCode }),
     readOn,
+    readAt,
+    challengeArchive,
   };
   return { host, listedPath, page, probe };
 }
@@ -284,6 +313,7 @@ if (previous) {
 
 const captured = {
   schema: "paystage-host-visits-capture/v1",
+  challengeArchive: ARCHIVE_MARKER,
   id: "r137",
   sampledOn: readOn,
   sampling: {
@@ -335,7 +365,17 @@ if (probes.length === 0) {
   process.exit(1);
 }
 
+const legacy402 = finalTargets.filter((row) => row.probe?.status === 402 && !row.probe.challengeArchive).length;
+if (legacy402 > 0) {
+  /** A --retry-failed run keeps earlier rows byte-for-byte; those rows predate the archive. */
+  captured.challengeArchive = { ...ARCHIVE_MARKER, required: false, legacyRows: legacy402 };
+}
+
 if (!dry) {
+  assertProbeChallengesArchived(
+    results.filter((row) => row.probe).map((row) => ({ ...row.probe, host: row.host })),
+    { label: "capture-host-visits" },
+  );
   writeFileSync(OUT, `${JSON.stringify(captured, null, 2)}\n`);
   console.error(`capture-host-visits: wrote ${OUT}`);
 }
