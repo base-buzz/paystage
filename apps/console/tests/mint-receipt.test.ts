@@ -127,8 +127,8 @@ describe("evaluateReceipt", () => {
     expect(markup).toContain("$0.003");
     expect(markup).toContain("Base (eip155:8453)");
     expect(markup).toContain("Source (seller-declared)");
-    expect(markup).toContain(ROW.wallet_address!);
-    expect(markup).toContain(ROW.terms_hash!);
+    expect(markup.replace(/<wbr\s*\/?>/g, "")).toContain(ROW.wallet_address!);
+    expect(markup.replace(/<wbr\s*\/?>/g, "")).toContain(ROW.terms_hash!);
   });
 
   it("rebuilds the challenge when the Worker cannot fetch its own public host (522)", async () => {

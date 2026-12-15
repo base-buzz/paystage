@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import "../../landing.css";
+
+import { WrappedValue } from "@/components/WrappedValue";
 import {
   ABUSE_FALLBACK_EMAIL,
   ABUSE_QUEUE_NAME,
@@ -168,8 +170,8 @@ export default function MintPolicyPage() {
             <p className="text-xs uppercase tracking-[0.08em] text-ink/50">
               Version <span className="font-mono text-ink/70">{MINT_TERMS_VERSION}</span>
             </p>
-            <p className="mt-1 break-all font-mono text-[11px] leading-relaxed text-ink/60">
-              sha256 {MINT_TERMS_HASH}
+            <p className="mt-1 font-mono text-[11px] leading-relaxed text-ink/60 [overflow-wrap:anywhere]">
+              sha256 <WrappedValue value={MINT_TERMS_HASH} breakEvery={16} />
             </p>
             <pre className="mt-4 whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-ink/80">
               {MINT_TERMS_TEXT}

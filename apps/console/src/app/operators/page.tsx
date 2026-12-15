@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import "../landing.css";
+
 import { HOSTED_BY_LABEL } from "@/lib/hosted-endpoints";
 import { listHostedEndpoints } from "@/lib/hosted-registry";
 import { OperatorsView } from "./OperatorsView";

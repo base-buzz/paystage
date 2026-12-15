@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { WrappedValue } from "@/components/WrappedValue";
+
 import {
   HOSTED_BY_LABEL,
   describeHandler,
@@ -57,16 +59,23 @@ export function OperatorsView({ rows }: { rows: HostedEndpoint[] }) {
               {source.kind === "declared" ? (
                 <>
                   {" — "}
-                  <a className="break-all underline" href={source.url} rel="noopener nofollow" target="_blank">
-                    {source.url}
+                  <a
+                    className="underline [overflow-wrap:anywhere]"
+                    href={source.url}
+                    rel="noopener nofollow"
+                    target="_blank"
+                  >
+                    <WrappedValue value={source.url} />
                   </a>
                 </>
               ) : (
                 <span className="text-ink/50"> — no upstream URL was declared for this endpoint</span>
               )}
             </p>
-            <p className="mt-2 text-sm text-ink/70">
-              <span className="font-mono">{describeHandler(row.handler)}</span>
+            <p className="mt-2 text-sm text-ink/70 [overflow-wrap:anywhere]">
+              <span className="font-mono">
+                <WrappedValue value={describeHandler(row.handler)} />
+              </span>
             </p>
             <p className="mt-1 text-xs text-ink/60">
               payout <span className="font-mono">{shortAddress(row.pay_to)}</span>

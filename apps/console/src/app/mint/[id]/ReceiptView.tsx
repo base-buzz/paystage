@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { WrappedValue } from "@/components/WrappedValue";
 import { formatPriceMicros, networkLabel } from "@/lib/hosted-endpoints";
 import { atomicUsdc } from "@/lib/mint/challenge";
 import type { MintRequestRow, ReceiptOutcome } from "@/lib/mint/receipt";
@@ -35,7 +36,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <>
       <dt className="text-[11px] uppercase tracking-[0.08em] text-black/60">{label}</dt>
-      <dd className="break-all font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
+      <dd className="font-mono text-[13px] leading-relaxed text-black/85 [overflow-wrap:anywhere]">{children}</dd>
     </>
   );
 }
@@ -90,13 +91,19 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
       </p>
 
       <dl className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
-        <Row label="Source (seller-declared)">{row.source_url}</Row>
-        <Row label="Fetched URL">{row.final_url}</Row>
-        <Row label="Endpoint URL">{row.endpoint_url}</Row>
+        <Row label="Source (seller-declared)">
+          <WrappedValue value={row.source_url} />
+        </Row>
+        <Row label="Fetched URL">
+          <WrappedValue value={row.final_url} />
+        </Row>
+        <Row label="Endpoint URL">
+          <WrappedValue value={row.endpoint_url} />
+        </Row>
         <Row label="payTo">{challenge.payTo ?? "not stated by the challenge"}</Row>
         <Row label="Listing">
           <Link className="underline" href={row.listing_url}>
-            {row.listing_url}
+            <WrappedValue value={row.listing_url} />
           </Link>
         </Row>
         <Row label="Price">{price}</Row>
@@ -107,12 +114,22 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
           {challenge.wwwAuthenticate ?? "not sent (x402 v2 carries the terms in PAYMENT-REQUIRED)"}
         </Row>
         <Row label="Accepted by wallet">
-          {row.wallet_address ?? "not recorded at mint (row predates terms acceptance)"}
+          {row.wallet_address ? <WrappedValue value={row.wallet_address} /> : "not recorded at mint (row predates terms acceptance)"}
         </Row>
         <Row label="Terms">
-          {row.terms_hash
-            ? `${row.terms_version ?? "version not recorded"} · sha256 ${row.terms_hash}${row.terms_accepted_at ? ` · accepted ${row.terms_accepted_at}` : ""}`
-            : "not recorded at mint (row predates terms acceptance)"}
+          {row.terms_hash ? (
+            <>
+              {row.terms_version ?? "version not recorded"} · sha256{" "}
+              <WrappedValue value={row.terms_hash} breakEvery={16} />
+              {row.terms_accepted_at ? (
+                <>
+                  {" "}· accepted <WrappedValue value={row.terms_accepted_at} />
+                </>
+              ) : null}
+            </>
+          ) : (
+            "not recorded at mint (row predates terms acceptance)"
+          )}
         </Row>
         <Row label="Request">{row.id}</Row>
       </dl>

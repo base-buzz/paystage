@@ -60,7 +60,7 @@ describe("hosted endpoint listings", () => {
     const html = renderToStaticMarkup(createElement(OperatorsView, { rows: ROWS }));
     expect(html).toContain("source:");
     expect(html).toContain(SOURCE_PROVENANCE_LABEL);
-    expect(html).toContain("https://example.com/declared-source");
+    expect(html.replace(/<wbr\s*\/?>/g, "")).toContain("https://example.com/declared-source");
     expect(html).toContain('data-source-provenance="declared"');
     // The static echo handler has no upstream URL, so the listing says so instead of inventing one.
     expect(html).toContain("not declared");

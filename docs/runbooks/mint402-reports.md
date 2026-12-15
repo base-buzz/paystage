@@ -45,8 +45,8 @@ The row records the deadline it was written with (`response_due_at`), not just a
    within **4 hours**. Known abuse material is matched by content hash (`content_hash`, SHA-256), never by asking a
    model to judge the content. Do not paste illegal material into a ticket, commit, chat message or database row.
 3. **Record the decision on the report row** (`status`, `decision`, `decided_by`, `decided_at`). A suspension or
-   takedown of the one endpoint is the reactive takedown lane's record (`docs/runbooks/mint402-takedown.md`); this row
-   is the complaint and the decision, not a second takedown register.
+   takedown of the one endpoint is the reactive takedown lane's record (#1243); this row is the complaint and
+   the decision, not a second takedown register.
 4. **Do not touch any other endpoint.** A report names one hosted endpoint. It is not a host-pattern ban, a review
    queue, or a data-quality gate.
 

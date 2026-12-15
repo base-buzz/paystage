@@ -31,7 +31,8 @@ describe("the mint402 policy page", () => {
 
   it("renders the exact terms version and hash the mint records", () => {
     expect(html).toContain(MINT_TERMS_VERSION);
-    expect(html).toContain(MINT_TERMS_HASH);
+    // Break opportunities are `<wbr>` hints; the value a reader copies is still the whole hash.
+    expect(html.replace(/<wbr\s*\/?>/g, "")).toContain(MINT_TERMS_HASH);
     expect(html).toContain(MINT_TERMS_TEXT.split("\n")[0]);
   });
 });

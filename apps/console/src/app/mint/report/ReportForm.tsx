@@ -110,7 +110,7 @@ export function ReportForm() {
           type="text"
           required
           maxLength={500}
-          placeholder="mint-16d26ba8, https://mint402.xyz/api/hosted/mint-16d26ba8, or a receipt URL"
+          placeholder="mint-16d26ba8 or an /api/hosted/ URL"
           value={endpoint}
           onChange={(event) => setEndpoint(event.target.value)}
         />
@@ -165,7 +165,7 @@ export function ReportForm() {
           name="reporterContact"
           type="text"
           maxLength={500}
-          placeholder="An email or a URL where we can reach you"
+          placeholder="Email or URL (optional)"
           value={reporterContact}
           onChange={(event) => setReporterContact(event.target.value)}
         />
