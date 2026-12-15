@@ -72,6 +72,7 @@ function formatMicroUsd(micros: number): string {
 export function MintWizard() {
   const router = useRouter();
   const [url, setUrl] = useState("");
+  const [payTo, setPayTo] = useState("");
   const [kind, setKind] = useState<MintKind>("current");
   const [paymentMode, setPaymentMode] = useState<HostedPaymentMode>("exact");
   const [busy, setBusy] = useState<"inspect" | "mint" | null>(null);
@@ -116,7 +117,9 @@ export function MintWizard() {
       const response = await fetch("/api/mint", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url, kind, paymentMode }),
+        body: JSON.stringify(
+          payTo.trim() ? { url, kind, paymentMode, pay_to: payTo.trim() } : { url, kind, paymentMode },
+        ),
       });
       const payload = (await response.json()) as
         | { ok: true; id: string; receiptUrl: string }
@@ -162,6 +165,25 @@ export function MintWizard() {
             {busy === "inspect" ? "Inspecting…" : "Inspect this URL"}
           </button>
         </div>
+        <label className="mt-6 block max-w-2xl text-sm font-medium text-ink/80" htmlFor="pay-to">
+          Payout address (optional)
+        </label>
+        <input
+          className={FIELD}
+          id="pay-to"
+          name="pay_to"
+          type="text"
+          inputMode="text"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="0x… — leave blank to use the deployment default"
+          value={payTo}
+          onChange={(event) => setPayTo(event.target.value)}
+        />
+        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-ink/55">
+          A 0x-prefixed 20-byte address on Base where you receive the USDC. Leave blank to name this deployment&rsquo;s
+          default treasury. We never hold the payment; the 402 challenge names the payee.
+        </p>
         <fieldset className="mt-6 max-w-2xl">
           <legend className="text-sm font-medium text-ink/90">This dataset is</legend>
           <div className="mt-3 grid auto-rows-fr items-stretch gap-3 sm:grid-cols-2">
@@ -308,11 +330,11 @@ export function MintWizard() {
             </h2>
             <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[11rem_1fr]">
               <dt className="text-ink/55">Final URL</dt>
-              <dd className="break-all font-mono text-ink/85">{quote.inspection.finalUrl}</dd>
+              <dd className="min-w-0 break-words font-mono text-ink/85">{quote.inspection.finalUrl}</dd>
               <dt className="text-ink/55">HTTP status</dt>
               <dd className="font-mono text-ink/85">{quote.inspection.status}</dd>
               <dt className="text-ink/55">Content type</dt>
-              <dd className="break-all font-mono text-ink/85">
+              <dd className="min-w-0 break-words font-mono text-ink/85">
                 {quote.inspection.contentType ? (
                   <span className="whitespace-nowrap">{quote.inspection.contentType}</span>
                 ) : (
@@ -382,7 +404,12 @@ export function MintWizard() {
             </h2>
             <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
               <dt className="text-ink/55">Payment goes to</dt>
-              <dd className="break-all font-mono text-ink/85">{quote.payTo}</dd>
+              <dd className="min-w-0 break-words font-mono text-ink/85">
+                {payTo.trim() || quote.payTo}
+                <span className="mt-1 block font-sans text-xs text-ink/55">
+                  {payTo.trim() ? "Your payout address (seller-supplied)." : "Deployment default (no seller address supplied)."}
+                </span>
+              </dd>
               <dt className="text-ink/55">Endpoint</dt>
               <dd className="text-ink/85">
                 A registered hosted 402 on this Worker; the URL is assigned at mint and printed on the receipt.

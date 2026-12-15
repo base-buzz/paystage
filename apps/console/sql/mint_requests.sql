@@ -35,6 +35,8 @@ create table if not exists public.mint_requests (
   -- The seller's mark on the dataset (#1249): current value or history series.
   data_kind text check (data_kind in ('current', 'history')),
   pay_to text not null,
+  -- #1295: whether pay_to was supplied by the seller or is the deployment's default (null on rows minted before it).
+  pay_to_source text check (pay_to_source in ('seller', 'default')),
   network text not null,
   -- The rail the seller selected at mint (#1287): exact (USDC only) or private (Privacy Pass blind token / Cashu ecash
   -- beside USDC exact). Old rows read as exact.
@@ -54,6 +56,7 @@ create table if not exists public.mint_requests (
 -- Existing deployments created the table before #1249; add the column in place. Old rows stay null rather than being
 -- retroactively called current.
 alter table public.mint_requests add column if not exists data_kind text check (data_kind in ('current', 'history'));
+alter table public.mint_requests add column if not exists pay_to_source text check (pay_to_source in ('seller', 'default'));
 
 comment on table public.mint_requests is
   'One row per mint402 mint (#923). The receipt page reads this row and then calls the endpoint live; a row is not a receipt.';

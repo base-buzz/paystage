@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { HOSTED_BY_LABEL, HOSTED_NETWORK, type HostedEndpoint } from "@/lib/hosted-endpoints";
+import { HOSTED_BY_LABEL, HOSTED_NETWORK, paidDataHandoffLinks, type HostedEndpoint } from "@/lib/hosted-endpoints";
 import {
   buildHostedChallenge,
   hostedFacilitatorUrl,
@@ -19,6 +19,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const NO_STORE = { "cache-control": "no-store" } as const;
+const HANDOFF_HEADERS = paidDataHandoffLinks();
 
 /**
  * `/api/hosted/<slug>` — the paid endpoint.
@@ -34,39 +35,6 @@ const NO_STORE = { "cache-control": "no-store" } as const;
  * the separated spend store, and the handler is served with no chain call and no deposit/tx written beside the
  * redemption. A replayed token is refused. The seller still sees the caller's IP, time and call content.
  */
-async function serveAnswer(
-  endpoint: HostedEndpoint,
-  request: Request,
-  body: { ok: true; body: string } | { ok: false; status: number },
-  headers: Record<string, string>,
-): Promise<Response> {
-  const staticPayload = staticPayloadFor(endpoint.handler);
-  if (staticPayload) {
-    return NextResponse.json(
-      { hosted_by: HOSTED_BY_LABEL, ...staticPayload },
-      {
-        status: 200,
-        headers: {
-          ...headers,
-          // The answer is a fixed document, so the paid copy can be cached without holding a payment response.
-          "cache-control": "public, max-age=60",
-          "x-hosted-by": HOSTED_BY_LABEL,
-          "x-hosted-static": HOSTED_STATIC_PAYLOAD_PATH,
-        },
-      },
-    );
-  }
-  const answer = await runHostedHandler(endpoint.handler, request, body.ok ? body.body : "");
-  const payload =
-    answer.body !== null && typeof answer.body === "object" && !Array.isArray(answer.body)
-      ? { hosted_by: HOSTED_BY_LABEL, ...(answer.body as Record<string, unknown>) }
-      : { hosted_by: HOSTED_BY_LABEL, result: answer.body };
-  return NextResponse.json(payload, {
-    status: answer.status,
-    headers: { ...headers, "x-hosted-by": HOSTED_BY_LABEL },
-  });
-}
-
 function challengeHeadersFor(challenge: HostedChallenge, endpointPrivate: boolean): Record<string, string> {
   return {
     ...NO_STORE,
@@ -152,6 +120,7 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
       : await redeemPrivacyPassToken(authorization, {
           store,
           endpointSlug: endpoint.slug,
+          priceMicroUsd: endpoint.price_micro_usd,
         });
 
     if (!result.ok) {
@@ -227,6 +196,45 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
     "payment-response": payment.responseHeader,
     "x-payment-transaction": payment.transaction,
     "x-payment-rail": "usdc-exact",
+  });
+}
+
+/**
+ * The paid answer for every rail (USDC `exact`, Privacy Pass, Cashu). A `json` handler's answer is a committed
+ * static asset (`lib/hosted-static.ts`), so it is served from those exact bytes after payment rather than
+ * re-assembled. The paid-data handoff links are a header on both paid branches, never on the 402 challenge.
+ */
+async function serveAnswer(
+  endpoint: HostedEndpoint,
+  request: Request,
+  body: { ok: true; body: string } | { ok: false; status: number },
+  headers: Record<string, string>,
+): Promise<Response> {
+  const staticPayload = staticPayloadFor(endpoint.handler);
+  if (staticPayload) {
+    return NextResponse.json(
+      { hosted_by: HOSTED_BY_LABEL, ...staticPayload },
+      {
+        status: 200,
+        headers: {
+          ...headers,
+          ...HANDOFF_HEADERS,
+          // The answer is a fixed document, so the paid copy can be cached without holding a payment response.
+          "cache-control": "public, max-age=60",
+          "x-hosted-by": HOSTED_BY_LABEL,
+          "x-hosted-static": HOSTED_STATIC_PAYLOAD_PATH,
+        },
+      },
+    );
+  }
+  const answer = await runHostedHandler(endpoint.handler, request, body.ok ? body.body : "");
+  const payload =
+    answer.body !== null && typeof answer.body === "object" && !Array.isArray(answer.body)
+      ? { hosted_by: HOSTED_BY_LABEL, ...(answer.body as Record<string, unknown>) }
+      : { hosted_by: HOSTED_BY_LABEL, result: answer.body };
+  return NextResponse.json(payload, {
+    status: answer.status,
+    headers: { ...headers, ...HANDOFF_HEADERS, "x-hosted-by": HOSTED_BY_LABEL },
   });
 }
 
