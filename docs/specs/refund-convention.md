@@ -77,9 +77,9 @@ rule: JSON with recursively sorted keys, no insignificant whitespace, `undefined
 | `payees` | yes | Non-empty, unique, lower-case EVM `0x…` addresses covered. A payment to another address is outside the promise. |
 | `networks` | yes | Non-empty CAIP-2 networks covered, e.g. `eip155:8453` for Base mainnet. |
 | `assets` | yes | Non-empty token contract addresses covered, e.g. Base USDC `0x833589fcd6edb6e08f4c7c32d4f71b54bda02913`. |
-| `paths` | no | Path prefixes covered on whole segments: `/api/x` covers `/api/x` and `/api/x/...`, never `/api/xy`; query/fragment ignored. Absent means every x402 resource on the listed hosts. |
+| `paths` | no | Path prefixes covered on whole segments: `/api/x` covers `/api/x` and `/api/x/...`, never `/api/xy`; query/fragment ignored. Dot segments, backslashes and percent-encoded `.`/`/` separators are refused as malformed rather than decoded. Absent means every x402 resource on the listed hosts. |
 | `schemes` | no | x402 schemes covered (`exact`, `upto`, …); absent means every scheme. |
-| `max_amount_atomic` | no | Cap in the asset's atomic units; a payment above the cap is outside the promise. |
+| `max_amount_atomic` | no | Per-payment cap in the asset's atomic units, a decimal string per x402 v2 §5.1.2; a payment above the cap is outside the promise. Not an aggregate cap across claims. `"0"` is invalid: a seller offering no refund publishes no promise (`not published`), not a zero-percent promise. |
 | `seller.name` | yes | Seller name as published. |
 | `seller.contact` | yes | Claim channel: `https://…` or `mailto:…` on the seller's own domain. |
 | `seller.url` | no | Seller home page. |
@@ -89,7 +89,7 @@ rule: JSON with recursively sorted keys, no insignificant whitespace, `undefined
 | `terms.window_from` | yes | `payment`, `delivery` or `discovery` — the anchor of the window. |
 | `terms.days_type` | yes | `calendar` or `business`. |
 | `terms.remedy.type` | yes | `refund`, `credit`, `redelivery` or `refund_or_credit`. For `refund_or_credit` the **buyer** chooses. |
-| `terms.remedy.percent` | yes | 1–100% of the payment amount covered by the remedy. |
+| `terms.remedy.percent` | yes | 1–100% of that one payment covered by the remedy; a seller with no refund obligation publishes no promise rather than 0%. |
 | `terms.remedy.credit_expires_after_days` | conditional | Required for `credit` and `refund_or_credit`: how long the buyer may redeem the credit. |
 | `terms.network_fee` | yes | `seller` or `buyer`. A buyer-paid fee cannot reduce the stated percent. |
 | `terms.proof_required` | yes | Subset of `tx_hash`, `receipt`, `payer_signature`, `request_url`, `description`. Must include `tx_hash` or `receipt`; a credit requires `payer_signature`. |
@@ -159,6 +159,11 @@ single-use, non-transferable **obligation** — an IOU from the seller to the or
 - **It is evidence, not settlement.** The credit is an obligation stated in a signed document. Evidence that
   the seller later paid or issued it is a separate record (a signed receipt-lifecycle statement, a transfer
   to the payer address, or both). The checker never reads a published promise as "already refunded".
+- **The cap is integer arithmetic in atomic units.** For a payment of `paid_atomic`, the maximum covered
+  amount is `floor(paid_atomic * percent / 100)` in the asset's atomic units, computed with integer (or
+  big-integer) arithmetic and compared against the atomic-unit claim amount. It is never computed in decimal
+  currency and rounded. `max_amount_atomic` is a per-payment cap, not an aggregate over claims; `single_use_claims`
+  separately bounds a payment to one claim.
 
 `credit_is_unsecured: true` is part of the signed payload because the point of the field is to prevent a
 reader from mistaking a credit for a funded balance.
@@ -207,7 +212,9 @@ command-line checker is [`scripts/check-refund-convention.mjs`](../../scripts/ch
 4. Check scope: `expectedHost` is in `hosts`; `expectedPayee` (if supplied) is in `payees`;
    `expectedNetwork`/`expectedAsset`/path/scheme/amount are in scope if supplied. A `paths` entry
    matches whole path segments (`/api/x` covers `/api/x` and `/api/x/...`, never `/api/xy`); query
-   strings and fragments are ignored. A key URL on another origin than the document is refused.
+   strings and fragments are ignored. A path with dot segments, a backslash, or a percent-encoded
+   `.`/`/` separator is refused as `malformed` rather than decoded or normalised, so `/api/x%2F..%2Fy`
+   and `/api/x/../y` can never be read as `/api/x`. A key URL on another origin than the document is refused.
 5. Check the clock: `issued_at` is parseable and not in the future beyond five minutes; `valid_until`, when
    present, is after `issued_at` and not past.
 6. Require the cross-field rules no JSON Schema can express: `resolve_within_days >= acknowledge_within_days`;
@@ -274,6 +281,19 @@ this promise says what the seller offers afterwards.
 7. Canonicalisation: this draft reuses the receipt rule (recursively sorted keys, no insignificant
    whitespace, `undefined` omitted) rather than pinning RFC 8785. Should v2 pin RFC 8785 explicitly and
    publish vectors for duplicate keys, `-0`/`1e2` and non-BMP key ordering?
+8. Percent cap arithmetic: this draft computes the covered amount as `floor(paid_atomic * percent / 100)`
+   in atomic units and treats `max_amount_atomic` as a **per-payment** cap, not an aggregate over claims.
+   Should the spec pin the integer formula and the per-payment wording, or leave rounding to the seller?
+   `"0"` is rejected on purpose: a seller that offers no refund publishes no promise rather than 0%.
+9. The delivery clock: `window_from: delivery` has no canonical timestamp unless a signed receipt supplies
+   one. Should v2 name that field (for example `receipt.settled_at`) and require the verifier to check it
+   lies inside the receipt's own scope, or restrict v1 to `payment`/`discovery`?
+10. Path normalisation: this draft refuses dot segments, backslashes and percent-encoded `.`/`/`
+    separators as malformed. Should the spec define a canonical path comparison (percent-decoding,
+    case, trailing slash) and publish fixtures for `%2F` and `..` so every checker agrees?
+11. Claim lifecycle: what should a second claim on the same `(promise_id, payment)` return, and where is
+    `single_use_claims` enforced — at the seller, at a directory, or only stated in the promise? A
+    domain-separated claim message and a signed claim id would make `already-consumed` checkable.
 
 ## Checkout
 

@@ -74,7 +74,7 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^/" },
-      "description": "Optional path prefixes covered, matched on whole path segments (/api/x covers /api/x and /api/x/..., never /api/xy; query/fragment ignored). Absent means every x402 resource on the listed hosts."
+      "description": "Optional path prefixes covered, matched on whole path segments (/api/x covers /api/x and /api/x/..., never /api/xy; query/fragment ignored). Dot segments, backslashes and percent-encoded ./slash separators are refused as malformed rather than decoded. Absent means every x402 resource on the listed hosts."
     },
     "schemes": {
       "type": "array",
@@ -86,7 +86,7 @@
     "max_amount_atomic": {
       "type": "string",
       "pattern": "^[1-9][0-9]*$",
-      "description": "Optional cap in the asset's atomic units. A payment above the cap is outside the promise."
+      "description": "Optional per-payment cap in the asset's atomic units, as a decimal string per x402 v2 section 5.1.2. A payment above the cap is outside the promise. It is not an aggregate cap across claims. \"0\" is deliberately invalid: a seller that offers no refund publishes no promise (displayed as not published) rather than a zero-percent promise."
     },
     "seller": {
       "type": "object",

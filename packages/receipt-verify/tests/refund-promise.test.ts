@@ -232,6 +232,41 @@ describe("@paystage/receipt-verify — refund promise convention", () => {
     });
   });
 
+  it("refuses dot segments and percent-encoded separators in paths instead of decoding them", async () => {
+    const keys = await keypair();
+    const signed = await issueRefundPromise(body({ paths: ["/api/x"] }), {
+      privateKey: keys.privateKey,
+      kid: keys.jwk.kid as string,
+    });
+    const options = { keys: [keys.jwk], now: NOW };
+
+    // A checker that decodes or normalises before matching would let these escape /api/x.
+    for (const path of [
+      "/api/x/../y",
+      "/api/x/%2e%2e/y",
+      "/api/x%2F..%2Fy",
+      "/api/x\\..\\y",
+    ]) {
+      await expect(verifyRefundPromise(signed, { ...options, expectedPath: path })).resolves.toMatchObject({
+        ok: false,
+        status: "malformed",
+      });
+    }
+
+    await expect(
+      issueRefundPromise(body({ paths: ["/api/x/../y"] }), {
+        privateKey: keys.privateKey,
+        kid: keys.jwk.kid as string,
+      }),
+    ).rejects.toThrow(/dot segments|percent-encoded/);
+    await expect(
+      issueRefundPromise(body({ paths: ["/api/x%2Fy"] }), {
+        privateKey: keys.privateKey,
+        kid: keys.jwk.kid as string,
+      }),
+    ).rejects.toThrow(/dot segments|percent-encoded/);
+  });
+
   it("requires the schema's alg and key_id length on a signed envelope", async () => {
     const keys = await keypair();
     const signed = await issueRefundPromise(body(), { privateKey: keys.privateKey, kid: keys.jwk.kid as string });

@@ -198,6 +198,9 @@ export function validateRefundPromise(value: unknown): string | null {
       return "paths, when present, must be a non-empty array of path prefixes starting with /";
     }
     if (!isUnique(value.paths)) return "paths contains a duplicate";
+    if (value.paths.some((p) => hasUnsafePathSyntax(p))) {
+      return "paths entries must not contain dot segments, backslashes or percent-encoded ./slash separators";
+    }
   }
   if (value.schemes !== undefined) {
     if (!Array.isArray(value.schemes) || value.schemes.length === 0 || !value.schemes.every((s) => typeof s === "string" && s.length > 0 && s.length <= 32)) {
@@ -295,6 +298,18 @@ export function validateRefundPromise(value: unknown): string | null {
     if (obligations[field] !== true) return `obligations.${field} must be true`;
   }
   return null;
+}
+
+/**
+ * Dot segments, backslashes and percent-encoded `.`/`/`/`\` are refused instead of being decoded or
+ * normalised: decoding before matching is how `/api/x%2F..%2Fy` becomes a path a server routes elsewhere
+ * while a prefix checker still says `/api/x`. A literal, unambiguous path is checked; anything else is
+ * malformed and fails closed.
+ */
+function hasUnsafePathSyntax(value: string): boolean {
+  const path = value.split(/[?#]/, 1)[0];
+  if (path.includes("\\") || /%2e|%2f|%5c/i.test(path)) return true;
+  return path.split("/").some((segment) => segment === "." || segment === "..");
 }
 
 /**
@@ -555,6 +570,13 @@ export async function verifyRefundPromise(
         ok: false,
         status: "malformed",
         reason: `expectedPath must start with /: ${JSON.stringify(options.expectedPath)}`,
+      };
+    }
+    if (hasUnsafePathSyntax(options.expectedPath)) {
+      return {
+        ok: false,
+        status: "malformed",
+        reason: `expectedPath must be a literal path with no dot segments or percent-encoded separators: ${JSON.stringify(options.expectedPath)}`,
       };
     }
     if (typed.paths !== undefined && !pathInScope(typed.paths, options.expectedPath)) {
