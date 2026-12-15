@@ -88,6 +88,7 @@ const STALE_CLAIMS = [
   /no payment should be sent/i,
   /route is not deployed/i,
   /returns the static site/i,
+  /once the routes are live/i,
 ];
 
 if (!existsSync(SITE) || !statSync(SITE).isDirectory()) {
@@ -333,6 +334,12 @@ if (!existsSync(join(SITE, "openapi.json"))) {
     const paths = Object.keys(document.paths ?? {});
     for (const route of ROUTE_PRICES.keys()) {
       if (!paths.includes(route)) fail(`openapi.json does not declare ${route}`);
+    }
+    // The free self-assay (#1308) is a documented, unpriced route: present in the contract, never carrying x-payment-info.
+    const assay = document.paths?.["/v1/intel402/assay"];
+    if (!assay) fail("openapi.json does not declare the free self-assay /v1/intel402/assay");
+    else if (assay.post?.["x-payment-info"] || assay.get?.["x-payment-info"]) {
+      fail("openapi.json prices the free self-assay — the probe is free and only the certificate is paid");
     }
   }
 }

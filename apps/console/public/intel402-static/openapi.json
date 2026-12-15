@@ -66,6 +66,23 @@
         },
         "x-payment-info": { "protocols": ["x402"], "network": "eip155:8453", "price": { "mode": "fixed", "currency": "USD", "amount": "0.01" } }
       }
+    },
+    "/v1/intel402/assay": {
+      "post": {
+        "summary": "Free self-assay: probe one endpoint against the x402 challenge",
+        "description": "Send one unpaid, read-only request to your own endpoint or a chosen host or URL and return what it saw: whether it answers 402, the x402 dialect (v2 or v1), the advertised price band and liveness. Free, capped at 10 probes per IP per instance per day (reset 00:00 UTC). It is NOT a certificate: it returns no price_paid and no receipt and reads nothing from the checked-sellers snapshot; the dated seller certificate is the separate paid route at $0.02.",
+        "operationId": "intel402_assay",
+        "parameters": [
+          { "name": "url", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Absolute http(s) URL to probe, e.g. https://api.example.com/fetch" },
+          { "name": "host", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Seller host to probe at https://<host>/ (give url or host)" },
+          { "name": "method", "in": "query", "required": false, "schema": { "type": "string", "enum": ["GET", "POST"], "default": "POST" }, "description": "Method the one unpaid probe sends" }
+        ],
+        "responses": {
+          "200": { "description": "What the one unpaid probe observed; no price_paid and no receipt, because nothing was charged.", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "400": { "description": "The url or host is missing or invalid, or the target is a loopback/private/metadata address." },
+          "429": { "description": "The stated daily self-assay allowance is spent; the body names the limit and the reset." }
+        }
+      }
     }
   }
 }
