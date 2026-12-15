@@ -438,6 +438,13 @@ export default async function LabPage() {
         <h2 style={{ fontSize: 15, margin: 0, textTransform: "uppercase", letterSpacing: "0.1em", opacity: 0.65 }}>
           Are we scoring better or worse?
         </h2>
+        {measured.length === 0 ? (
+          <p style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6, opacity: 0.8 }} data-lab-signal-empty>
+            {data.some((p) => p.failure !== null)
+              ? `No probe score can be shown: ${data.filter((p) => p.failure !== null).length} of the ${data.length} probes could not be read. A missing read is not a zero.`
+              : "No probe has run yet. The schedule stores a result after each run, so this section will show each score and its movement once the first run lands."}
+          </p>
+        ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 18, marginTop: 16 }}>
           {data.map((p) => {
             const latest = p.series.at(-1) ?? null;
@@ -486,6 +493,7 @@ export default async function LabPage() {
             );
           })}
         </div>
+        )}
         {stale.length > 0 ? (
           <p style={{ marginTop: 14, fontSize: 13, color: "var(--lp-amber, #b45309)" }}>
             Stale: {stale.map((p) => p.label).join(", ")} — no run in the last 48 hours. The score above is the last

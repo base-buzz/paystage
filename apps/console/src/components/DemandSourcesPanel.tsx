@@ -86,7 +86,7 @@ export function DemandSourcesPanel({ view, bazaar }: { view: DemandView; bazaar:
               <strong>Label:</strong> {label}
             </p>
           )}
-          <p style={{ margin: "6px 0 0", fontSize: 11.5, opacity: 0.55 }}>
+          <p style={{ margin: "6px 0 0", fontSize: 12, opacity: 0.55 }}>
             Sample measured {bazaar.measuredAt}.
           </p>
         </Column>

@@ -72,7 +72,7 @@ function FractionFigure({
     <div data-x402-share-fraction={fraction.kind}>
       <div style={LABEL_STYLE}>{fraction.kind === "count" ? "By count" : "By value"}</div>
       <div style={FRACTION_STYLE}>{fraction.text}</div>
-      <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.75 }}>
+      <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.5, opacity: 0.75 }}>
         <strong>{fraction.numeratorLabel}</strong> out of <strong>{fraction.denominatorLabel}</strong>,{" "}
         {windowText} (<strong>{fraction.percent}</strong>, {confidence}% CI {fraction.interval})
       </p>
@@ -132,7 +132,7 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
         <div>
           <div style={LABEL_STYLE}>Population seen</div>
           <div style={FRACTION_STYLE}>{formatCount(windowA.distinctRecipients)}</div>
-          <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.75 }}>
+          <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.5, opacity: 0.75 }}>
             distinct recipient addresses in the window, of which {formatCount(windowA.known.distinctRecipients)} are known
             x402 payTo addresses. Value is USDC at {share.asset.usdPeg}.
           </p>
@@ -148,7 +148,7 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
           : `The value share${reproduction.value.reproduced ? " falls" : " does not fall"} inside the first window's ${confidence}% interval; the count share${reproduction.count.reproduced ? " falls" : " does not"} (${countFractionB.text} against ${countFraction.text}${countRatio ? `, about ${countRatio.toFixed(1)}x lower in the second hour` : ""}). Both windows are published rather than choosing the steadier-looking one.`}
       </p>
 
-      <p style={{ margin: "6px 0 0", fontSize: 11.5, lineHeight: 1.6, opacity: 0.7 }}>
+      <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.7 }}>
         Method detail: {share.method}
       </p>
     </div>

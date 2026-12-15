@@ -111,7 +111,7 @@ export default async function ProspectsPage() {
           <p className="lp-note" data-income-repeat-sentence style={{ marginBottom: 10 }}>
             <strong>Observatory income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
           </p>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+          <table className="admin-table-stack" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <caption className="visually-hidden">Prospects from the checked-seller catalogue with market demand and operator score</caption>
             <thead>
               <tr>
@@ -127,22 +127,22 @@ export default async function ProspectsPage() {
                 const id = `score-${row.host.replace(/[^a-z0-9]+/gi, "-")}`;
                 return (
                   <tr key={row.host} data-prospect={row.host}>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+                    <td data-label="Host" style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
                       <strong>{row.name}</strong>
                       <div className="lp-note" style={{ margin: 0 }}>
                         {row.host} · {row.routes} route{row.routes === 1 ? "" : "s"}
                       </div>
                     </td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+                    <td data-label="Category" style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
                       {row.category}
                       {row.categories.length > 1 ? <div className="lp-note" style={{ margin: 0 }}>{row.categories.join(", ")}</div> : null}
                     </td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{price(row.minPriceUsd)}</td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{demand(row)}</td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{settlements(row)}</td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+                    <td data-label="Price" style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{price(row.minPriceUsd)}</td>
+                    <td data-label="x402scan demand" style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{demand(row)}</td>
+                    <td data-label="Observatory 7d" style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{settlements(row)}</td>
+                    <td data-label="Score" style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
                       <div>{scoreCell(row)}</div>
-                      <form action={`/api/prospects/${encodeURIComponent(row.host)}/score`} method="post" style={{ display: "flex", gap: 4, marginTop: 4 }}>
+                      <form action={`/api/prospects/${encodeURIComponent(row.host)}/score`} method="post" style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
                         <label className="visually-hidden" htmlFor={id}>
                           Score for {row.host}
                         </label>
@@ -162,7 +162,7 @@ export default async function ProspectsPage() {
                         </div>
                       ) : null}
                     </td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+                    <td data-label="Verified" style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
                       {row.lastVerifiedOn}
                       <div className="lp-note" style={{ margin: 0 }}>{row.verifiedSource}</div>
                     </td>

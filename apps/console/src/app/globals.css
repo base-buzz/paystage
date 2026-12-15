@@ -550,6 +550,48 @@ html[data-admin] .lp-wide {
   color: var(--muted);
 }
 
+/* On a phone the admin tables become one stacked record per row instead of a horizontally clipped grid.
+   Every data cell carries data-label, so the label is read before the value and no column is lost. */
+@media (max-width: 760px) {
+  .admin-table,
+  .admin-table-stack {
+    display: block;
+    width: 100%;
+  }
+  .admin-table thead,
+  .admin-table-stack thead {
+    display: none;
+  }
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table td,
+  .admin-table-stack tbody,
+  .admin-table-stack tr,
+  .admin-table-stack td {
+    display: block;
+    width: 100%;
+  }
+  .admin-table tr,
+  .admin-table-stack tr {
+    padding: var(--admin-gap-2) 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  }
+  .admin-table td,
+  .admin-table-stack td {
+    border: 0 !important;
+    padding: 3px var(--admin-cell-x) !important;
+  }
+  .admin-table td[data-label]::before,
+  .admin-table-stack td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-size: var(--admin-fs-label);
+    font-weight: 600;
+    letter-spacing: var(--admin-track-label);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}
+
 /* ── focus: visible on every interactive thing, once ────────────────────────────────────────────── */
 html[data-admin] a:focus-visible,
 html[data-admin] button:focus-visible,
@@ -575,11 +617,55 @@ html[data-admin] select:focus-visible {
 
 .admin-dl dd {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .admin-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px 0;
+  }
+  .admin-dl dd {
+    margin-bottom: var(--admin-gap-2);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-admin] * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+
+/* /history capture table: stack the row on a phone so the table is readable instead of clipped. */
+@media (max-width: 760px) {
+  .history-table {
+    min-width: 0 !important;
+    display: block;
+  }
+  .history-table thead {
+    display: none;
+  }
+  .history-table tbody,
+  .history-table tr,
+  .history-table td {
+    display: block;
+    width: 100%;
+  }
+  .history-table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-table td {
+    padding: 3px 0 !important;
+  }
+  .history-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 }

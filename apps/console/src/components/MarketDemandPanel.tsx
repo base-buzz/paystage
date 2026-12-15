@@ -83,7 +83,7 @@ export function MarketDemandPanel({ view }: { view: DemandView }) {
           <strong>Method:</strong> {DEMAND_METHOD}.
         </p>
         {methodNote ? (
-          <p style={{ fontSize: 11.5, margin: "2px 0 0", opacity: 0.55 }}>{methodNote}</p>
+          <p style={{ fontSize: 12, margin: "2px 0 0", opacity: 0.55 }}>{methodNote}</p>
         ) : null}
       </div>
 

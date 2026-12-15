@@ -227,5 +227,8 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Static icons and the header lockup are served from public/ on every host, including the admin
+  // host; the admin host rule 404s any path outside its allowlist, so they must bypass the matcher
+  // or the sidebar brand renders as a broken image.
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|favicon\\.svg|apple-touch-icon\\.png|icon-192\\.png|icon-512\\.png|mark-lockup(?:-inverse)?\\.svg).*)"],
 };

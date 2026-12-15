@@ -39,18 +39,22 @@ function limitText(metric: CostMetric): string {
   return unit === "bytes" ? `${metric.limitLabel} (${formatBytes(metric.limit)})` : metric.limitLabel;
 }
 
-function UsageCell({ metric }: { metric: CostMetric }) {
+function UsageCell({ metric, compact = false }: { metric: CostMetric; compact?: boolean }) {
   if (metric.usage.state === "unknown") {
     return (
       <div data-sift-cost-unknown={metric.id}>
         <strong>unknown</strong>
-        <div className="lp-note" style={{ margin: 0 }}>
-          {metric.usage.reason}
-        </div>
-        {metric.usage.missing.length > 0 ? (
-          <div className="lp-note" style={{ margin: 0 }}>
-            Missing: <code>{metric.usage.missing.join(", ")}</code>
-          </div>
+        {!compact ? (
+          <>
+            <div className="lp-note" style={{ margin: 0 }}>
+              {metric.usage.reason}
+            </div>
+            {metric.usage.missing.length > 0 ? (
+              <div className="lp-note" style={{ margin: 0 }}>
+                Missing: <code>{metric.usage.missing.join(", ")}</code>
+              </div>
+            ) : null}
+          </>
         ) : null}
       </div>
     );
@@ -88,7 +92,7 @@ function ProviderTable({ section }: { section: CostSection }) {
           {section.reason}
         </div>
       ) : null}
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+      <table className="admin-table-stack" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
         <caption className="visually-hidden">{section.provider} usage against free-tier limits</caption>
         <thead>
           <tr>
@@ -102,11 +106,11 @@ function ProviderTable({ section }: { section: CostSection }) {
         <tbody>
           {section.metrics.map((metric) => (
             <tr key={metric.id} data-sift-cost-metric={metric.id}>
-              <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{metric.label}</td>
-              <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
-                <UsageCell metric={metric} />
+              <td data-label="Metric" style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{metric.label}</td>
+              <td data-label="Usage against limit" style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+                <UsageCell metric={metric} compact={Boolean(section.reason)} />
               </td>
-              <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+              <td data-label="Limit source" style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
                 {metric.limitLabel}
                 <div className="lp-note" style={{ margin: 0 }}>
                   {metric.limitSource}

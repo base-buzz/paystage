@@ -53,11 +53,11 @@ export default async function DashboardPage() {
         The researched targets, by what they hold and how hard it is to reach. <Link href="/prospects">Open the table</Link>.
       </p>
       <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-        <BarChart title="By dataset type" data={stats.byCategory} />
-        <BarChart title="By state or jurisdiction" data={stats.byRegion.slice(0, 10)} />
-        <BarChart title="Time to monetise" data={stats.byMonetise} />
-        <BarChart title="Demand proxy (paying agents / 7d)" data={stats.demandBuckets} />
-        <BarChart title="Verdict" data={stats.byVerdict} />
+        <BarChart title="By dataset type" data={stats.byCategory} meta={`${stats.total} prospects · current read`} />
+        <BarChart title="By state or jurisdiction" data={stats.byRegion.slice(0, 10)} meta={`${stats.total} prospects · top 10 · current read`} />
+        <BarChart title="Time to monetise" data={stats.byMonetise} meta={`${stats.total} prospects · current read`} />
+        <BarChart title="Demand proxy (paying agents / 7d)" data={stats.demandBuckets} meta={`${stats.total} prospects · current read`} />
+        <BarChart title="Verdict" data={stats.byVerdict} meta={`${stats.total} prospects · current read`} />
       </div>
     </main>
   );

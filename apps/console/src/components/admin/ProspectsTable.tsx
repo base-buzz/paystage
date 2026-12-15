@@ -188,7 +188,14 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
       {!configured && <p className="admin-card admin-card-pad">The database is not configured here, so the table cannot be read.</p>}
 
       {rows.length > 0 && (
-        <div className="admin-card" style={{ overflowX: "auto" }}>
+        <div className="admin-card">
+          <div style={{ padding: "10px 12px 0" }}>
+            <h2 className="admin-section" style={{ margin: 0 }}>Prospects</h2>
+            <p className="admin-meta" style={{ marginBottom: 0 }}>
+              {rows.length} of {total} shown · demand is a domain proxy until #696
+            </p>
+          </div>
+          <div style={{ overflowX: "auto" }}>
           <table className="admin-table">
             <thead>
               <tr>
@@ -217,30 +224,31 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
                     }
                   }}
                 >
-                  <td>
+                  <td data-label="Source">
                     <strong>{r.name}</strong>
                     <div className="admin-cell-sub">{r.host}</div>
                   </td>
-                  <td>{r.dataset}</td>
-                  <td>
+                  <td data-label="Dataset">{r.dataset}</td>
+                  <td data-label="Location">
                     {r.region ?? (r.jurisdiction_level === "federal" ? "federal" : "—")}
                     <div className="admin-cell-sub">{r.country ?? "unverified"}{r.region_basis ? ` · ${r.region_basis}` : ""}</div>
                   </td>
-                  <td>
+                  <td data-label="Route to data">
                     {r.access_route ?? "—"}
                     {r.http_status && r.http_status !== 200 ? <div className="admin-cell-sub">HTTP {r.http_status}</div> : null}
                   </td>
-                  <td>{r.monetise_class ?? "—"}</td>
-                  <td>{r.ease === "E" ? "easy" : r.ease === "M" ? "medium" : r.ease === "H" ? "hard" : (r.ease ?? "—")}</td>
-                  <td>
+                  <td data-label="Time to monetise">{r.monetise_class ?? "—"}</td>
+                  <td data-label="Ease">{r.ease === "E" ? "easy" : r.ease === "M" ? "medium" : r.ease === "H" ? "hard" : (r.ease ?? "—")}</td>
+                  <td data-label="Demand (proxy)">
                     {r.domain_payers_7d ?? "—"}
                     {r.hits_are_proxy && <div className="admin-cell-sub">domain proxy</div>}
                   </td>
-                  <td>{r.verdict ? <span className="badge">{r.verdict}</span> : <span className="admin-meta">unreviewed</span>}</td>
+                  <td data-label="Verdict">{r.verdict ? <span className="badge">{r.verdict}</span> : <span className="admin-meta">unreviewed</span>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

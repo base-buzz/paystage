@@ -200,7 +200,7 @@ export function MarketMovementPanel({ series, reason }: { series: MarketSeries |
         ))}
       </div>
 
-      <p style={{ margin: "8px 0 0", fontSize: 11.5, opacity: 0.55, lineHeight: 1.5 }}>
+      <p style={{ margin: "8px 0 0", fontSize: 12, opacity: 0.55, lineHeight: 1.5 }}>
         A delta compares the latest measured day with the calendar day immediately before it. If that day has no row,
         or either value is unreadable, the cell says &quot;{NO_COMPARABLE_DAY}&quot; and no number is computed.
       </p>

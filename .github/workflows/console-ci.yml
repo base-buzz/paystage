@@ -84,6 +84,13 @@ jobs:
       - name: Build
         run: npm run build
 
+      # #1199: render every admin and paystage.xyz property route at 1624x1050 and 390x844 and fail
+      # when its pixels move more than 2% from the committed baseline. The runner provides Chrome;
+      # CHROME_PATH can point at another binary.
+      - name: Visual baseline
+        working-directory: .
+        run: node scripts/check-visual.mjs
+
       # The three agent-facing routes are the reason this check exists: they are
       # generated from one manifest and a broken generator is invisible in a
       # typecheck. Serve the built app and assert each one answers.

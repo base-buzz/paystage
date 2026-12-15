@@ -17,7 +17,10 @@
     "brand:pack-manifest": "node scripts/gen-brand-pack-manifest.mjs",
     "brand:pngs": "node scripts/gen-brand-png-module.mjs",
     "brand:verify": "node scripts/check-brand-assets.mjs",
-    "interop": "node scripts/interop-check.mjs"
+    "interop": "node scripts/interop-check.mjs",
+    "check:design": "node scripts/check-design.mjs",
+    "check:visual": "node scripts/check-visual.mjs",
+    "visual:update": "node scripts/visual-baselines.mjs --update"
   },
   "devDependencies": {
     "sharp": "^0.35.5",

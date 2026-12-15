@@ -48,7 +48,7 @@ export default function HistoryPage() {
           is never presented as the dataset.
         </p>
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
+          <table className="history-table w-full min-w-[52rem] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-ink/15 text-xs uppercase tracking-wide text-ink/50">
                 <th className="py-2 pr-4 font-medium">dataset</th>
@@ -63,23 +63,25 @@ export default function HistoryPage() {
             <tbody>
               {projection.datasets.map((dataset) => (
                 <tr key={dataset.slug} className="border-b border-ink/10 align-top">
-                  <td className="py-3 pr-4">
+                  <td data-label="Dataset" className="py-3 pr-4">
                     <span className="font-medium text-ink">{dataset.name}</span>
                     <span className="mt-1 block text-xs text-ink/50">{dataset.licence}</span>
                   </td>
-                  <td className="py-3 pr-4 text-xs text-ink/70">
+                  <td data-label="Portal · 4x4" className="py-3 pr-4 text-xs text-ink/70">
                     <a className="text-deep hover:underline" href={`https://${dataset.domain}/resource/${dataset.resourceId}.json`}>
                       {dataset.domain}
                     </a>
                     <span className="mt-1 block font-mono text-[11px] text-ink/50">{dataset.resourceId}</span>
                   </td>
-                  <td className="py-3 pr-4 font-mono text-xs text-ink/60">{dataset.keyField}</td>
-                  <td className="py-3 pr-4 text-xs text-ink/70">
+                  <td data-label="Key" className="py-3 pr-4 font-mono text-xs text-ink/60">{dataset.keyField}</td>
+                  <td data-label="Captured / source rows" className="py-3 pr-4 text-xs text-ink/70">
                     {dataset.capturedRows.toLocaleString("en-US")} / {dataset.sourceRowCount?.toLocaleString("en-US") ?? "—"}
                   </td>
-                  <td className="py-3 pr-4 text-xs text-ink/70">{dataset.captures}</td>
-                  <td className="py-3 pr-4 font-mono text-[11px] text-ink/60">{shortHash(dataset.latestHash)}</td>
-                  <td className="py-3 text-xs text-ink/70">
+                  <td data-label="Captures" className="py-3 pr-4 text-xs text-ink/70">{dataset.captures}</td>
+                  <td data-label="Latest hash" className="py-3 pr-4 font-mono text-xs text-ink/60">
+                    <span title={dataset.latestHash ?? undefined}>{shortHash(dataset.latestHash)}</span>
+                  </td>
+                  <td data-label="Diff" className="py-3 text-xs text-ink/70">
                     {dataset.diff.status === "baseline" ? (
                       <span>baseline — empty until the next capture</span>
                     ) : (

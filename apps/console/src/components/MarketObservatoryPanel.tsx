@@ -139,14 +139,14 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
           <div style={LABEL_STYLE}>Reported · {figures.windowDays} days</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(figures.reportedUsd)}</div>
           <CoverageLabel id="observatory.reported" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
-          <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{REPORTED_DEFINITION}</p>
+          <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.5, opacity: 0.7 }}>{REPORTED_DEFINITION}</p>
         </div>
         <div>
           <div style={LABEL_STYLE}>Organic · {figures.windowDays} days</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(figures.organicUsd)}</div>
           <CoverageLabel id="observatory.organic" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
-          <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{ORGANIC_DEFINITION}</p>
-          <p style={{ margin: "2px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>
+          <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.5, opacity: 0.7 }}>{ORGANIC_DEFINITION}</p>
+          <p style={{ margin: "2px 0 0", fontSize: 12, lineHeight: 1.5, opacity: 0.7 }}>
             reported {usd(figures.reportedUsd)} − {usd(figures.removedUsd)} = organic {usd(figures.organicUsd)}
           </p>
         </div>

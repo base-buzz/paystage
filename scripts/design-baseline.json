@@ -1,0 +1,115 @@
+{
+  "note": "Pre-existing design debt recorded by #1199. The floor only lowers: fix entries out; a new or altered violation is not in this file and fails the build.",
+  "entries": [
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/ai-sdk/page.tsx",
+      "message": "table cell is 57 characters (max 40): \"decision (pay / review / do_not_pay), reasons[] , summary\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/ai-sdk/page.tsx",
+      "message": "table cell is 60 characters (max 40): \"allowed , decision , reasons[] — for when reasoning is noise\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/backlog/sources/page.tsx",
+      "message": "table cell is 50 characters (max 40): \"· approx. rows: · approx. bytes: · update cadence:\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "table cell is 65 characters (max 40): \"Short map: what this is, the ten tools, install lines, endpo…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "table cell is 88 characters (max 40): \"Long form: tool schemas, verdict semantics, policy schema, e…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "table cell is 133 characters (max 40): \"Manifest: tool list, verdict enum, runtime dependencies, env…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "table cell is 85 characters (max 40): \"MCP Registry entry io.github.base-buzz/x402-payment-safety f…\""
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "card (lp-refusal-card) has no title heading"
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/pricing/page.tsx",
+      "message": "table cell is 70 characters (max 40): \"first 1,000 tx/month free, then $0.001 each (verification al…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/state-of-x402/page.tsx",
+      "message": "table cell is 59 characters (max 40): \"Unclassified no batch placed this row; rerunning retries it\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "table cell is 56 characters (max 40): \"assumption — no claims-distribution source has been read\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "table cell is 148 characters (max 40): \"assumption — this is a claim probability for a specific pers…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "table cell is 70 characters (max 40): \"city-qualified subset (the matching record also carries a us…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "table cell is 92 characters (max 40): \"exact given-name subset (a conservative floor: a record carr…\""
+    },
+    {
+      "rule": "enum-column-prose",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "enum column \"status\" holds free prose: \"verified — the statute, read\""
+    },
+    {
+      "rule": "enum-column-prose",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "enum column \"status\" holds free prose: \"assumption — no claims-distribution source has been read\""
+    },
+    {
+      "rule": "enum-column-prose",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "enum column \"status\" holds free prose: \"assumption — this is a claim probability for a specific pers\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/components/AgentFollowthroughPanel.tsx",
+      "message": "table cell is 103 characters (max 40): \"run(s) unclassified — a verdict this policy cannot produce. …\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/components/WalletCohortTable.tsx",
+      "message": "table cell is 70 characters (max 40): \"All measured seller paying wallets measured; cohorts sum to …\""
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/arena/ArenaPanels.tsx",
+      "message": "card (arena-card) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/board-site/BoardArena.tsx",
+      "message": "card (board-pipeline-card board-replay-card) has no title heading"
+    },
+    {
+      "rule": "card-no-meta",
+      "file": "apps/console/src/components/board-site/BoardArena.tsx",
+      "message": "card (board-pipeline-card board-replay-card) has no meta line"
+    }
+  ]
+}

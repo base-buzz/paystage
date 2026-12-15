@@ -1,0 +1,19 @@
+--- a/bin/lane-spawn.mjs
++++ b/bin/lane-spawn.mjs
+@@ -347,6 +347,16 @@
+ **It never pushes.** If it says the sha is not on origin, the push identity's \`bin/push-lanes.mjs\` sweep has
+ not pushed this branch yet — leave the row taken and say so in your report; do not force it. A proposed sha
+ that is not on origin is the \`no-sha-on-origin\` bounce the state machine is designed to refuse.
++
++## UI checklist — every lane answers this before its report
++
++Every UI lane attaches a 1624x1050 and a 390x844 screenshot to its report and names what a stranger would see at a glance. A lane cannot be briefed without this checklist.
++
++- [ ] Attach a **1624×1050** and a **390×844** screenshot rendered from this worktree (artefacts in `/work/.wt/${lane}/artefacts/`, never `/tmp`).
++- [ ] Name in one sentence what a stranger would see at a glance.
++- [ ] Send each screenshot to both `google/gemini-3-flash-preview` and `z-ai/glm-5.3-flash-ultrafast` through the gateway and quote both before/after.
++- [ ] Run `node scripts/check-design.mjs` and `node scripts/check-visual.mjs` — a pixel diff above 2% breaks the build.
++- [ ] Fix every visual defect they name, re-shoot, and re-run both models.
+ 
+ ## If this lane changes any UI (rule 42 — not optional)
+ 

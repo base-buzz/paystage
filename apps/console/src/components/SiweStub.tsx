@@ -118,7 +118,7 @@ export function SiweStub({ enabled }: { enabled: boolean }) {
           {signature ? (
             <p
               className="muted"
-              style={{ wordBreak: "break-all", fontSize: 11 }}
+              style={{ wordBreak: "break-all", fontSize: 12 }}
             >
               sig {signature.slice(0, 20)}…
             </p>

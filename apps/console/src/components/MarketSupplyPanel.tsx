@@ -142,7 +142,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
             </p>
             <PayeeAddressLine label="New" addresses={payeeDelta.newPayees} />
             <PayeeAddressLine label="Gone" addresses={payeeDelta.gonePayees} />
-            <p style={{ margin: "6px 0 0", fontSize: 11.5, opacity: 0.55, lineHeight: 1.5 }}>
+            <p style={{ margin: "6px 0 0", fontSize: 12, opacity: 0.55, lineHeight: 1.5 }}>
               Matched on the exact payee strings the catalogue returned. A walk that lost a page, or an address the
               catalogue re-cased, would show up here as new or gone; the set is only as complete as that day&apos;s
               catalogue read.
@@ -156,7 +156,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
         )}
       </div>
 
-      <p style={{ marginTop: 8, fontSize: 11.5, opacity: 0.55, lineHeight: 1.5 }}>
+      <p style={{ marginTop: 8, fontSize: 12, opacity: 0.55, lineHeight: 1.5 }}>
         Read {runDate}; {Number.isFinite(accepts) ? accepts.toLocaleString("en-US") : "?"} accepts in the catalogue
         that day. A payee is an address the catalogue lists, not an identified seller. A listing is a seller&apos;s
         claim; we have not paid these endpoints.
