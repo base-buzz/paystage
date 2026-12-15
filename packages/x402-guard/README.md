@@ -107,6 +107,37 @@ authority is still wrong. Three fixtures pin this in `tests/requirement-relative
 signature is valid per `viem`'s `verifyTypedData` and agrees with a weaker requirement, and each is
 refused.
 
+## Payout-proof identity check (opt-in, free mode)
+
+A 402 names a `payTo` address; the policy can allow that address, but nothing in the challenge says the address belongs to the seller. Set `trustGuard` to add that check through [`x402-trust-guard`](https://www.npmjs.com/package/x402-trust-guard) in **free mode** — its `trustGuardHook`, which reads the seller's signed `_x402-payto` DNS proof and public seller file without an API key or a paid check:
+
+```ts
+const guarded = guardFetch(fetch, {
+  policy,
+  trustGuard: true, // or an options object, e.g. { board, doh, fetch, cacheSeconds }
+});
+
+const res = await guarded("https://api.example.com/paid");
+```
+
+**The refusal.** If the seller has an `_x402-payto` proof in the quote's chain family and that proof does not list `payTo`, the 402 is refused before policy evaluation and before anything is signed:
+
+```
+status: 402
+x-paystage-verdict: do_not_pay
+x-paystage-reason-codes: payout proof mismatch: _x402-payto DNS proof for api.example.com does not cover payTo 0x… (dns_outcome=mismatch, dns_signature=valid, dns_issued=2026-12-01)
+```
+
+A proof that lists `payTo` passes (`dns_outcome=verified`). Nothing in the upstream DNS check blocks on a missing record or an unreachable resolver by itself: only `mismatch` is treated as a payout-proof mismatch. The rest of the upstream free-mode guard still applies (the board's public seller file can return `avoid`, and `onCaution` / `onUnknown` / `onError` are passed through as documented by that package).
+
+**Off by default, and no network on the default path.** `guardFetch(fetch, { policy })` performs no DNS lookup and no board request; only the local policy is evaluated. The check runs only when `trustGuard` is set. The option object accepts the upstream free-mode options (`board`, `doh`, `fetch`, `cacheSeconds`, `onCaution`, `onUnknown`, `onError`, `onNewPayout`, `onResult`, `manifests`, …). `mode`, `dnsProofs` and `onProofMismatch` are fixed to `"free"`, `true` and `"block"`, because those are what the guarantee rests on.
+
+The same option is available on the `@x402/core` client hook; its context must carry `paymentRequired.resource.url`, and it refuses when it cannot name the resource rather than skipping the check:
+
+```ts
+client.onBeforePaymentCreation(paystageClientHook({ policy, trustGuard: true }));
+```
+
 ## Why not just `maxValue`
 
 `maxValue` in `x402-fetch` is one number. A spend policy is not one number: it is who may
