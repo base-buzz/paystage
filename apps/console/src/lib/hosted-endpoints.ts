@@ -15,6 +15,8 @@
  * this lane does not pretend to have one.
  */
 
+import type { MintKind } from "./mint/kind";
+
 /** The sentence every hosted listing must show. Not optional; see the file header. */
 export const HOSTED_BY_LABEL = "hosted by 402board";
 
@@ -39,6 +41,10 @@ export interface HostedEndpoint {
   pay_to: string;
   network: string;
   created_at?: string | null;
+  /** The seller's mark: a current value, or a history series priced at 2.5× the comparable current price. */
+  data_kind?: MintKind | null;
+  /** The sentence printed on the listing so the price's basis travels with the number. */
+  price_basis?: string | null;
 }
 
 export interface HostedEndpointInput {

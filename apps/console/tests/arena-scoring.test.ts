@@ -119,12 +119,16 @@ describe("the settlement query is the only score input", () => {
     }
   });
 
-  it("passes only readBoard's settlements to the score functions", () => {
+  it("feeds the settlement rail without inventing a score", () => {
+    // #1151 fidelity pass: the fourth panel reads the same settlement tape as the board, so the page may derive the
+    // ledger. It must not derive standings, cards or points — those would turn a sample shell into a scoreclaim — and
+    // it must not pass a request count into any of them.
     const page = read("app/arena/page.tsx");
-    expect(page).toContain("read.settlements");
-    expect(page).toContain("deriveStandings(settlements, market, now)");
-    expect(page).toContain("deriveLedger(settlements, market, now)");
-    expect(page).toContain("deriveCards(market, settlements, now)");
+    expect(page).toContain("readBoard");
+    expect(page).toContain("deriveLedger");
+    expect(page).not.toMatch(/deriveStandings|deriveCards/);
+    expect(page).not.toContain("request");
+    expect(page).toContain("ArenaDeck");
   });
 });
 

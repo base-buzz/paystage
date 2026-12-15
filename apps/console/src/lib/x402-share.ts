@@ -343,7 +343,7 @@ export function shareFraction(window: X402ShareWindow, kind: ShareFractionKind):
     if (!Number.isInteger(numerator) || !Number.isInteger(denominator) || denominator <= 0) {
       throw new Error("x402 share: the count fraction is not a pair of whole numbers");
     }
-    if (numerator + window.other.count !== denominator || denominator !== window.transfers) {
+    if (numerator + window.other.count !== denominator || denominator !== window.transfers1h) {
       throw new Error("x402 share: the count fraction does not add up to the window's transfers");
     }
     numeratorText = formatCount(numerator);
@@ -382,7 +382,7 @@ export interface X402ShareWindow {
   fromBlockTime: string;
   toBlockTime: string;
   blockSeconds: number;
-  transfers: number;
+  transfers1h: number;
   distinctRecipients: number;
   known: ShareSide;
   other: ShareSide;
@@ -495,9 +495,9 @@ export function readX402Share(input: unknown): X402ShareMeasurement {
   if (!Array.isArray(share.windows) || share.windows.length < 2) throw new Error("x402 share: needs two windows");
   for (const window of share.windows) {
     if (!(window.fromBlock > 0) || !(window.toBlock >= window.fromBlock)) throw new Error(`x402 share: window ${window.id} has no block range`);
-    if (!(window.transfers > 0)) throw new Error(`x402 share: window ${window.id} holds no transfer`);
+    if (!(window.transfers1h > 0)) throw new Error(`x402 share: window ${window.id} holds no transfer`);
     if (window.known.count + window.other.count !== window.total.count) throw new Error(`x402 share: window ${window.id} counts do not add up`);
-    if (window.known.count + window.other.count !== window.transfers) throw new Error(`x402 share: window ${window.id} transfers do not add up`);
+    if (window.known.count + window.other.count !== window.transfers1h) throw new Error(`x402 share: window ${window.id} transfers do not add up`);
   }
   if (!(share.coverage.knownPayees > 0)) throw new Error("x402 share: no known payees named");
   return share;

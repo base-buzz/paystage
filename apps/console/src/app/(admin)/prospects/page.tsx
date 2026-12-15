@@ -24,7 +24,18 @@ export default async function ProspectsPage() {
       <h1 className="admin-title">
         Prospects <span className="admin-title-note">{total} sources, no API</span>
       </h1>
-      <p className="admin-lead">Public sources worth reaching — targets, not customers.</p>
+      <p className="admin-lead">
+        Public sources worth reaching — targets, not customers.
+      </p>
+      {/*
+        The dollar column is deliberately absent. The only formula the data supports is category × a shared price, which produces three
+        distinct values across 46 rows and ties every Texas property-tax row with every California registry row — a category sort with a
+        dollar sign. An empty column that says why is worth more than a full column that ties.
+      */}
+      <p className="admin-meta">
+        Potential revenue is not estimated yet: it needs a buyer count per prospect, which arrives with the demand log (#696). Nothing here
+        guesses one.
+      </p>
       <ProspectsTable />
     </main>
   );
