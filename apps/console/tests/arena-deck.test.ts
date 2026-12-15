@@ -139,8 +139,10 @@ describe("our content replaces the reference's, and HOT is defined", () => {
     expect(html).toContain("HOT");
     expect(html).toContain("3×");
     expect(html).toContain("aria-label=");
-    // No invented price or ticker: the row says the same `pts unknown` the page already stands behind.
-    expect(html).toContain("pts unknown");
+    // No invented price or ticker: the row explains the Season 1 points rule instead of printing an unknown.
+    expect(html).not.toContain("pts unknown");
+    expect(html).toContain("no pts");
+    expect(html).toContain("Season 1 points");
     expect(html).not.toMatch(/\$\d/);
   });
 });

@@ -205,6 +205,10 @@
   line-height: 1;
 }
 
+.deck-more:not([open]) .deck-more-menu {
+  display: none;
+}
+
 .deck-more-menu {
   position: absolute;
   top: 32px;
@@ -538,6 +542,12 @@
   flex-basis: 360px;
 }
 
+/* The seller row carries a token badge and two figures; a 6px gap keeps the host and the `no pts` label inside
+   371px at 1624 wide without truncating the label (#1309 vision review). */
+.deck-column--sellers .deck-row {
+  gap: 6px;
+}
+
 /* ---- column chrome: 44px + 1px header, 45px tabs ---------------------------------------------------- */
 
 .deck-column-header {
@@ -573,7 +583,7 @@
   padding: 1px 6px;
   border: 1px solid var(--deck-border);
   border-radius: 999px;
-  color: var(--deck-text-3);
+  color: var(--deck-text-2);
   font-size: 10px;
   line-height: 14px;
   font-weight: 600;
@@ -852,6 +862,24 @@
   white-space: nowrap;
 }
 
+/* When the primary figure is itself a link (a settlement amount → BaseScan), it sits above the row's cover link
+   so the amount is a real hit target while the rest of the row keeps its own cover. */
+.deck-row-primary-link {
+  position: relative;
+  z-index: 3;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  text-decoration: none;
+}
+
+.deck-row-primary-link:hover,
+.deck-row-primary-link:focus-visible {
+  color: var(--deck-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .deck-row-secondary {
   overflow: hidden;
   color: var(--deck-text-2);
@@ -911,6 +939,57 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* ---- top settlement + seller points rule (#1309) --------------------------------------------------- */
+
+/* The seller column leads with the Season 1 points rule; it is copy, so it wraps rather than clips at 390px. */
+.deck-sellers-rule {
+  padding: 8px var(--deck-row-edge);
+  border-bottom: 1px solid var(--deck-border);
+  color: var(--deck-text-2);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 500;
+}
+
+/* The largest real settlement in the window, with its amount as the BaseScan link. Same row rhythm as a deck row. */
+.deck-top-settlement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 8px var(--deck-row-edge);
+  border-bottom: 1px solid var(--deck-border);
+  background: var(--deck-panel);
+}
+
+.deck-top-settlement-label {
+  color: var(--deck-text-3);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.deck-top-settlement-amount {
+  width: fit-content;
+  max-width: 100%;
+  color: var(--deck-accent);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.deck-top-settlement-amount:hover,
+.deck-top-settlement-amount:focus-visible {
+  color: var(--deck-text);
+}
+
 
 /* ---- callout cards ---------------------------------------------------------------------------------- */
 
@@ -1130,7 +1209,7 @@
 
 .deck-tape-end-note {
   margin-top: 10px;
-  color: var(--deck-text-4);
+  color: var(--deck-text-3);
   font-size: 10px;
   line-height: 14px;
   letter-spacing: 0.04em;
@@ -1360,7 +1439,7 @@
   overflow: hidden;
   background: var(--deck-page);
   border-top: 1px solid var(--deck-border);
-  color: var(--deck-text-3);
+  color: var(--deck-text-2);
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
@@ -1455,6 +1534,15 @@
 
   .deck-ticker .arena-live-source {
     flex: 1 1 100%;
+  }
+
+  .deck-ticker .arena-live-connecting,
+  .deck-ticker .arena-live-empty,
+  .deck-ticker .arena-live-degraded {
+    flex: 1 1 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   /* The marquee is ambient desktop chrome; on a 390px screen its 8 wrapped rows take 40% of the first fold, so the

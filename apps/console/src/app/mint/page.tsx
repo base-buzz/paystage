@@ -66,6 +66,22 @@ export default function MintHomePage() {
 
         <FirstMint />
 
+        <section className="mt-14 max-w-2xl border-t border-[color:var(--lp-line)] pt-6" aria-labelledby="corpus-licences">
+          <h2 className="text-sm font-semibold text-ink" id="corpus-licences">
+            Every dataset&rsquo;s licence, stated.
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink/60">
+            The corpus admits a dataset only when the licence field its catalogue publishes is on the written allowlist.
+            The licence page prints each dataset&rsquo;s attribution statement, licence link, non-endorsement line and
+            share-alike notice — and says when a condition is absent.
+          </p>
+          <p className="mt-3 text-sm">
+            <Link className="font-medium underline underline-offset-2" href="/mint/corpus">
+              Read the corpus licence page →
+            </Link>
+          </p>
+        </section>
+
         <section className="mt-14 max-w-2xl border-t border-[color:var(--lp-line)] pt-6" aria-labelledby="what-this-does">
           <h2 className="text-sm font-semibold text-ink" id="what-this-does">
             What minting does, exactly

@@ -44,9 +44,13 @@ than marked.
 
 ## What is **not** mocked
 
-- The fourth column, `StocksColumn`: it reads the settlement tape through `readBoard()` / `deriveLedger()` and renders
-  recent USDC settlements with their network and time. Its `LIVE` chip is bound to the newest settlement's age
-  (`LIVE_WINDOW_MS = 10 minutes`), never a timer, and an unreadable read renders the absence, not zero rows.
+- The fourth column, `StocksColumn` (titled Ledger, `#ledger`): it reads the settlement tape through `readBoard()` /
+  `deriveLedger()` and renders recent USDC settlements with their network and time. Its `LIVE` chip is bound to the
+  newest settlement's age (`LIVE_WINDOW_MS = 10 minutes`), never a timer, and an unreadable read renders the absence,
+  not zero rows. Each amount links to its BaseScan transaction.
+- The top settlement line in the Sellers and Ledger columns and the Season 1 points rule beside the seller rows are
+  real (#1309): `deriveLedger()` returns the largest 7-day settlement with its tx hash, and the rule is the shipped
+  `SEASON_POINTS_NOTE` from `arena-social.ts` — not sample content.
 - The ticker band: it renders the existing live Base feed (`ArenaLive`), including its cursor, flash-on-diff and
   committed-capture fallback.
 - The shell: 64px top bar, 32px ticker, the `360 / 450 / 360` flex deck, 45px header and tab strip, 56px rows, 33px

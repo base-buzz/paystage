@@ -32,7 +32,8 @@
         "no_endorsement": false,
         "no_additional_restrictions": true
       },
-      "standard_attribution": "Creative Commons Attribution 4.0 International (CC BY 4.0): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by/4.0/), and indicate if changes were made."
+      "standard_attribution": "Creative Commons Attribution 4.0 International (CC BY 4.0): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by/4.0/), and indicate if changes were made.",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
     },
     {
       "id": "cc-by",
@@ -46,7 +47,8 @@
         "no_endorsement": false,
         "no_additional_restrictions": true
       },
-      "standard_attribution": "Creative Commons Attribution (the CKAN license_id states no version): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by/), and indicate if changes were made."
+      "standard_attribution": "Creative Commons Attribution (the CKAN license_id states no version): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by/), and indicate if changes were made.",
+      "licence_url": "https://creativecommons.org/licenses/by/"
     },
     {
       "id": "qc-cc-by",
@@ -60,7 +62,8 @@
         "no_endorsement": false,
         "no_additional_restrictions": true
       },
-      "standard_attribution": "Creative Commons Attribution 4.0 International — Québec (CC BY 4.0): give appropriate credit, provide a link to the licence (https://donneesquebec.ca/fr/licence/), and indicate if changes were made."
+      "standard_attribution": "Creative Commons Attribution 4.0 International — Québec (CC BY 4.0): give appropriate credit, provide a link to the licence (https://donneesquebec.ca/fr/licence/), and indicate if changes were made.",
+      "licence_url": "https://www.donneesquebec.ca/licence/"
     },
     {
       "id": "CC-BY-SA-4.0",
@@ -75,7 +78,8 @@
         "no_endorsement": false,
         "no_additional_restrictions": true
       },
-      "standard_attribution": "Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by-sa/4.0/), and indicate if changes were made, and distribute adaptations under the same licence."
+      "standard_attribution": "Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by-sa/4.0/), and indicate if changes were made, and distribute adaptations under the same licence.",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
     },
     {
       "id": "cc-zero",
@@ -131,7 +135,8 @@
         "no_endorsement": false,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Open Data Commons Attribution License 1.0 (ODC-BY 1.0): include a copy of the licence or its URI (https://opendatacommons.org/licenses/by/1-0/) with the database and keep notices."
+      "standard_attribution": "Open Data Commons Attribution License 1.0 (ODC-BY 1.0): include a copy of the licence or its URI (https://opendatacommons.org/licenses/by/1-0/) with the database and keep notices.",
+      "licence_url": "https://opendatacommons.org/licenses/by/1-0/"
     },
     {
       "id": "odc-pddl",
@@ -201,7 +206,8 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains public sector information licensed under the Open Government Licence v3.0."
+      "standard_attribution": "Contains public sector information licensed under the Open Government Licence v3.0.",
+      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
     },
     {
       "id": "ca-ogl-lgo",
@@ -215,7 +221,8 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – Canada."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Canada.",
+      "licence_url": "https://open.canada.ca/en/open-government-licence-canada"
     },
     {
       "id": "yk-oglyk",
@@ -285,7 +292,8 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – British Columbia."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – British Columbia.",
+      "licence_url": "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/open-government-licence-bc"
     },
     {
       "id": "nb-oglnb",

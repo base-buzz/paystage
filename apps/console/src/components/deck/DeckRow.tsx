@@ -24,21 +24,41 @@ export interface DeckRowProps {
   href: string;
   avatar: string;
   primary: string;
+  /** When set, the primary figure is its own link (the settlement amount opens its BaseScan transaction). */
+  primaryHref?: string;
   secondary: ReactNode;
+  secondaryTitle?: string;
   figures: DeckFigure[];
   badge?: ReactNode;
   rank?: string;
   label?: string;
+  /** External links open in a new tab; internal in-page anchors stay in the tab. */
+  external?: boolean;
   /** Panel-specific avatar shape: Sellers and Stocks are square, Standings are circles. */
   shape?: DeckAvatarShape;
 }
 
 export { avatarTint };
 
-export function DeckRow({ href, avatar, primary, secondary, figures, badge, rank, label, shape = "circle" }: DeckRowProps) {
+export function DeckRow({
+  href,
+  avatar,
+  primary,
+  primaryHref,
+  secondary,
+  secondaryTitle,
+  figures,
+  badge,
+  rank,
+  label,
+  external = false,
+  shape = "circle",
+}: DeckRowProps) {
+  const target = external ? "_blank" : undefined;
+  const rel = external ? "noopener noreferrer" : undefined;
   return (
     <li className="deck-row" data-mock="true" data-row-host={avatar}>
-      <a className="deck-row-cover" href={href} aria-label={label ?? `${primary} (sample row)`}>
+      <a className="deck-row-cover" href={href} aria-label={label ?? `${primary} (sample row)`} target={target} rel={rel}>
         <span className="deck-sr-only">{primary}</span>
       </a>
       {rank ? <span className={`deck-rank${rank === "1" || rank === "2" || rank === "3" ? " deck-rank-top" : ""}`}>{rank}</span> : null}
@@ -49,10 +69,24 @@ export function DeckRow({ href, avatar, primary, secondary, figures, badge, rank
           rest. The `title` is the honest half of that form: the full name is still one hover away, and the accessible
           name on the cover link already carries it in full.
         */}
-        <span className="deck-row-primary" title={primary}>
-          {primary}
+        {primaryHref ? (
+          <a
+            className="deck-row-primary deck-row-primary-link"
+            href={primaryHref}
+            target={target}
+            rel={rel}
+            title={primary}
+          >
+            {primary}
+          </a>
+        ) : (
+          <span className="deck-row-primary" title={primary}>
+            {primary}
+          </span>
+        )}
+        <span className="deck-row-secondary" title={secondaryTitle}>
+          {secondary}
         </span>
-        <span className="deck-row-secondary">{secondary}</span>
       </span>
       <span className="deck-row-figures">
         {figures.map((figure, index) => (
