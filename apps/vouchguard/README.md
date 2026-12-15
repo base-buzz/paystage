@@ -13,10 +13,27 @@ components copied into `src/components/ui/`, Radix primitives, lucide icons.
 | Route | What it is |
 |---|---|
 | `/` | Public, indexable lander: hero pass face, four-step sequence, "what it cannot do", hosted vs fork, conformance footer |
+| `/conformance` | Public conformance status: VouchGuard is not scored in `proofofian/x402-budget-conformance` yet, why the pass cannot be scored on the envelope, and the link to the suite scorecard |
 | `/dashboard` | Dashboard shell + passes list. **No auth.** `noindex`, disallowed in `robots.txt` |
 | `/dashboard/passes/[serial]` | Pass face, limits, activity, revoke control (rendered, disabled, with reason) |
 | `/dashboard/activity` | Judgement list |
 | `/dashboard/settings` | Pass defaults / verification form (read-only) |
+
+## Conformance — why there is no scorecard line
+
+`proofofian/x402-budget-conformance` scores an agent that pays on a local network. VouchGuard is a pass, not a
+payer: a `vouchguard_passes` row records `max_per_call_usdc`, `max_per_day_usdc`, `expires_at` and `payees`, holds no
+key and signs nothing. No code in `packages/` or `apps/hosted` reads a pass at payment time, and `public.events` has
+no `mandate_serial`, so a settled payment cannot be joined to a pass. Writing an adapter around a guard we wrote for
+the test would score our adapter, not VouchGuard; no conformance line is published without a run of the product
+itself. The full record — including the local suite run at commit `b43cf96` (15 December 2026) and what would make
+it scoreable — is in
+[`docs/conformance/vouchguard-x402-budget-conformance.md`](../../docs/conformance/vouchguard-x402-budget-conformance.md);
+`/conformance` links the suite's own scorecard.
+
+- **W-03 (payment settled after the authority ends):** not expressible — nothing reads `expires_at` at payment time
+  and no rule ties the 402's `maxTimeoutSeconds` to it.
+- **c_cum-03 (budget survives an agent restart):** not expressible — there is no per-pass spend ledger.
 
 ## Demo data — read this before adding a page
 

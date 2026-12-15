@@ -18,6 +18,7 @@ const PAGE = read("src/app/conformance/page.tsx");
 const HOME = read("src/app/page.tsx");
 const SITEMAP = read("src/app/sitemap.ts");
 const LLMS = read("src/app/llms.txt/route.ts");
+const README = read("README.md");
 
 const SUITE = "https://github.com/proofofian/x402-budget-conformance";
 
@@ -48,4 +49,11 @@ test("the scorecard page is linked from the home page, sitemap and llms.txt", ()
   assert.ok(PAGE.includes(SUITE), "home's target links the suite scorecard itself");
   assert.ok(SITEMAP.includes("`${base}/conformance`"), "sitemap lists /conformance");
   assert.ok(LLMS.includes("${site}/conformance"), "llms.txt lists /conformance");
+});
+
+test("the README records why the pass cannot be scored and lists the route", () => {
+  assert.ok(README.includes("/conformance"), "README lists the conformance route");
+  assert.ok(README.includes("not a\npayer") || README.includes("not a payer"), "README says a pass is not a payer");
+  assert.ok(README.includes("W-03") && README.includes("not expressible"), "README states W-03");
+  assert.ok(README.includes("c_cum-03"), "README states c_cum-03");
 });
