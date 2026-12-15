@@ -1,0 +1,45 @@
+{
+  "note": "The expected green shape for #1201: every instrument answered, every row belongs to the project (or is not the surface's signal). Used by the static check in ci-local and ci.yml.",
+  "surfaces": {
+    "paystage.xyz": {
+      "measured": true,
+      "rows": [
+        { "id": 18, "address": "0x3a457bbd9b60224603b7fe5dcda190dc3cd26d1b", "amount_usdc": 0.5, "tx_hash": "0xfixture-drip", "created_at": "2026-12-14T22:10:47Z" }
+      ]
+    },
+    "vouchguard.app": {
+      "measured": true,
+      "rows": [
+        { "id": "00000000-0000-4000-8000-000000000001", "owner_wallet": null, "created_at": "2026-12-12T18:30:31Z" },
+        { "id": "00000000-0000-4000-8000-000000000002", "owner_wallet": "eip155:8453:0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e", "created_at": "2026-12-12T19:07:44Z" }
+      ]
+    },
+    "402board.com": {
+      "measured": true,
+      "rows": [
+        { "id": "h1", "path": "/directory.json", "caller_class": "crawler", "at": "2026-12-14T12:00:00Z" }
+      ]
+    },
+    "intel402.xyz": {
+      "measured": true,
+      "rows": [
+        { "id": "e1", "ts": "2026-12-14T22:00:00Z", "tool": "intel402/seller", "decision": "settled", "source": "dev-loadgen", "caller_provenance": "own-loadgen", "amount_usdc": 0.02, "payer": "0xc64a71e150cd21ebc4b12695850bed6b067743bc" },
+        { "id": "e2", "ts": "2026-12-14T22:05:00Z", "tool": "intel402/seller", "decision": "settled", "source": "our-probe", "caller_provenance": "own-probe", "amount_usdc": 0.02, "payer": "0x73fb4a47f3afae0649f640e11a466bf89ad8def9" },
+        { "id": "e3", "ts": "2026-12-14T22:10:00Z", "tool": "intel402/seller", "decision": "settled", "source": "operator-agent", "caller_provenance": "unknown", "amount_usdc": 0.02, "payer": "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e" },
+        { "id": "e4", "ts": "2026-12-14T22:15:00Z", "tool": "intel402.seller", "decision": "answered", "source": "unknown-agent", "caller_provenance": "unknown", "amount_usdc": null, "payer": null }
+      ]
+    },
+    "the402pump.fun": {
+      "measured": true,
+      "rows": [
+        { "id": 1, "player": "fixture-own", "wallet": "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e", "created_at": "2026-12-14T22:20:00Z" }
+      ]
+    },
+    "mint402.xyz": {
+      "measured": true,
+      "rows": [
+        { "id": "m1", "run": "fixture-own-mint", "source": "our-probe", "at": "2026-12-14T22:30:00Z" }
+      ]
+    }
+  }
+}
