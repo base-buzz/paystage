@@ -33,6 +33,30 @@ export const HOSTED_PRICE_MAX_MICROS = 10_000 * 1_000_000;
 
 export type HostedHandler = "echo" | "json" | "sha256" | `fetch:${string}`;
 
+/**
+ * Which rails a seller's endpoint accepts (#1287).
+ *
+ * `exact` is the original x402 USDC rail only. `private` keeps USDC exact and adds two unlinkable bearer rails —
+ * Privacy Pass blind tokens (RFC 9577 `PrivateToken` / RFC 9578 issuance) and Cashu ecash — whose redemption is not
+ * written beside the deposit that bought them in the seller's own log. It is a seller's choice at mint time, never a
+ * default: a row with an absent or unknown value stays `exact`, so an old row cannot silently start accepting a rail
+ * its seller never selected.
+ */
+export type HostedPaymentMode = "exact" | "private";
+
+export const HOSTED_PAYMENT_MODES: readonly HostedPaymentMode[] = ["exact", "private"];
+
+export function isHostedPaymentMode(value: unknown): value is HostedPaymentMode {
+  return value === "exact" || value === "private";
+}
+
+/** Absent means `exact`; a supplied value outside the two modes is refused, not coerced. */
+export function parseHostedPaymentMode(value: unknown): { ok: true; mode: HostedPaymentMode } | { ok: false; detail: string } {
+  if (value === undefined || value === null || value === "") return { ok: true, mode: "exact" };
+  if (isHostedPaymentMode(value)) return { ok: true, mode: value };
+  return { ok: false, detail: `payment mode must be "exact" or "private", got ${JSON.stringify(value)}` };
+}
+
 export interface HostedEndpoint {
   slug: string;
   /** Dollars × 1,000,000. Integer so the challenge's atomic amount is exact, never re-derived from a float. */
@@ -45,6 +69,8 @@ export interface HostedEndpoint {
   data_kind?: MintKind | null;
   /** The sentence printed on the listing so the price's basis travels with the number. */
   price_basis?: string | null;
+  /** The rail the seller selected at mint (#1287); absent rows are `exact`. */
+  payment_mode?: HostedPaymentMode | null;
 }
 
 export interface HostedEndpointInput {
@@ -53,6 +79,7 @@ export interface HostedEndpointInput {
   handler: string;
   pay_to: string;
   network: string;
+  payment_mode?: HostedPaymentMode;
 }
 
 export type ParseHostedInput =
@@ -170,7 +197,10 @@ export function parseHostedEndpointInput(body: unknown): ParseHostedInput {
   const payToRaw = typeof value.payTo === "string" ? value.payTo.trim() : "";
   if (!ADDRESS_RE.test(payToRaw)) errors.push("payout address must be a 0x-prefixed 20-byte address");
 
-  if (errors.length > 0 || price === null || !parsedHandler.ok) return { ok: false, errors };
+  const paymentMode = parseHostedPaymentMode(value.paymentMode ?? value.payment_mode);
+  if (!paymentMode.ok) errors.push(paymentMode.detail);
+
+  if (errors.length > 0 || price === null || !parsedHandler.ok || !paymentMode.ok) return { ok: false, errors };
   return {
     ok: true,
     row: {
@@ -179,6 +209,7 @@ export function parseHostedEndpointInput(body: unknown): ParseHostedInput {
       handler: parsedHandler.handler,
       pay_to: payToRaw.toLowerCase(),
       network: HOSTED_NETWORK,
+      payment_mode: paymentMode.mode,
     },
   };
 }

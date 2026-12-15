@@ -48,6 +48,7 @@ export async function POST(request: Request): Promise<Response> {
       handler: parsed.row.handler,
       pay_to: parsed.row.pay_to,
       network: parsed.row.network,
+      payment_mode: parsed.row.payment_mode ?? "exact",
     },
     "slug",
   );

@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import "server-only";
 
 import { buildHostedChallenge } from "@/lib/hosted-challenge";
-import { HOSTED_NETWORK, type HostedEndpoint } from "@/lib/hosted-endpoints";
+import { HOSTED_NETWORK, type HostedEndpoint, type HostedPaymentMode } from "@/lib/hosted-endpoints";
 import { isSupabaseConfigured, insertRow, selectRowsStrict, upsertRow } from "@/lib/supabase";
 
 import { parseChallenge } from "./challenge";
@@ -29,6 +29,7 @@ export interface CreateMintInput {
   inspect: InspectResult;
   price: MintPrice;
   origin: string;
+  paymentMode?: HostedPaymentMode;
 }
 
 export type CreateMintResult =
@@ -79,6 +80,7 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
       network: HOSTED_NETWORK,
       data_kind: input.price.kind,
       price_basis: input.price.basis,
+      payment_mode: input.paymentMode ?? "exact",
     },
     "slug",
   );
@@ -104,8 +106,11 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
     const capturedAt = new Date().toISOString();
     const challenge = parseChallenge(
       402,
-      new Headers({ "payment-required": built.header }),
-      JSON.stringify(built.paymentRequired),
+      new Headers({
+        "payment-required": built.header,
+        ...(built.wwwAuthenticate ? { "www-authenticate": built.wwwAuthenticate } : {}),
+      }),
+      JSON.stringify({ ...built.paymentRequired, ...(built.privateRails ? { private_rails: built.privateRails } : {}) }),
       capturedAt,
     );
     if (challenge.challenged) {
@@ -132,6 +137,7 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
     price_micro_usd: input.price.priceMicroUsd,
     price_basis: input.price.basis,
     data_kind: input.price.kind,
+    payment_mode: input.paymentMode ?? "exact",
     pay_to: payTo,
     network: HOSTED_NETWORK,
     first_challenge_status: firstStatus,

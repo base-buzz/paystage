@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { parseHostedPaymentMode } from "@/lib/hosted-endpoints";
 import { inspectSourceDefault } from "@/lib/mint/inspect";
 import { parseMintKind } from "@/lib/mint/kind";
 import { mintPrice } from "@/lib/mint/pricing";
@@ -41,6 +42,16 @@ export async function POST(request: Request): Promise<Response> {
   if (!kind.ok) {
     return NextResponse.json({ ok: false, reason: "bad_kind", detail: kind.detail }, { status: 400, headers: NO_STORE });
   }
+  const paymentMode = parseHostedPaymentMode(
+    (body as { paymentMode?: unknown; payment_mode?: unknown } | null)?.paymentMode ??
+      (body as { payment_mode?: unknown } | null)?.payment_mode,
+  );
+  if (!paymentMode.ok) {
+    return NextResponse.json(
+      { ok: false, reason: "bad_payment_mode", detail: paymentMode.detail },
+      { status: 400, headers: NO_STORE },
+    );
+  }
   const outcome = await inspectSourceDefault(url);
   if (!outcome.ok) {
     const status = INPUT_FAILURES.has(outcome.reason) ? 400 : outcome.reason === "timeout" ? 504 : 422;
@@ -65,7 +76,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const origin = new URL(request.url).origin;
-  const created = await createMint({ inspect: outcome, price, origin });
+  const created = await createMint({ inspect: outcome, price, origin, paymentMode: paymentMode.mode });
   if (!created.ok) {
     const status = created.reason === "write_failed" ? 503 : created.reason === "bad_config" ? 500 : 503;
     return NextResponse.json({ ok: false, reason: created.reason, detail: created.detail }, { status, headers: NO_STORE });
@@ -78,6 +89,7 @@ export async function POST(request: Request): Promise<Response> {
       receiptUrl: `/mint/${created.row.id}`,
       endpointUrl: created.row.endpoint_url,
       listingUrl: created.row.listing_url,
+      paymentMode: created.row.payment_mode ?? "exact",
       firstChallenge: created.row.first_challenge_at
         ? { status: created.row.first_challenge_status, capturedAt: created.row.first_challenge_at }
         : null,

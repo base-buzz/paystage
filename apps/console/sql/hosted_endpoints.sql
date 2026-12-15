@@ -20,12 +20,16 @@ create table if not exists public.hosted_endpoints (
   -- the seller never chose.
   data_kind text check (data_kind in ('current', 'history')),
   -- The sentence that travels with the price onto the listing: for history it names the measured pair.
-  price_basis text
+  price_basis text,
+  -- The seller's rail choice at mint (#1287): `exact` is USDC USDC only; `private` adds Privacy Pass blind tokens
+  -- and Cashu ecash beside it. Absent/old rows read as `exact`.
+  payment_mode text not null default 'exact' check (payment_mode in ('exact', 'private'))
 );
 
 -- Existing deployments created the table before #1249; add the columns in place without inventing a kind for old rows.
 alter table public.hosted_endpoints add column if not exists data_kind text check (data_kind in ('current', 'history'));
 alter table public.hosted_endpoints add column if not exists price_basis text;
+alter table public.hosted_endpoints add column if not exists payment_mode text not null default 'exact' check (payment_mode in ('exact', 'private'));
 
 alter table public.hosted_endpoints enable row level security;
 
@@ -37,3 +41,5 @@ comment on column public.hosted_endpoints.data_kind is
   'current (one value) or history (a series); history mints default to 2.5× the comparable current price (#1249).';
 comment on column public.hosted_endpoints.price_basis is
   'The sentence carried from the mint onto the listing; a history listing names the one measured pair, not a market rate (#1249).';
+comment on column public.hosted_endpoints.payment_mode is
+  'exact (USDC only) or private (USDC exact plus Privacy Pass blind tokens and Cashu ecash), selected by the seller at mint (#1287).';

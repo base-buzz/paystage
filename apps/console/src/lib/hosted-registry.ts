@@ -2,7 +2,7 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 
-import { HOSTED_NETWORK, type HostedEndpoint } from "./hosted-endpoints";
+import { HOSTED_NETWORK, isHostedPaymentMode, type HostedEndpoint } from "./hosted-endpoints";
 import { isMintKind } from "./mint/kind";
 import { isSupabaseConfigured, selectRows } from "./supabase";
 
@@ -20,7 +20,7 @@ import { isSupabaseConfigured, selectRows } from "./supabase";
  * cannot supply it to a deployed process, so documenting it as a setting would claim a knob nobody can use.
  */
 
-const FIELDS = "slug,price_micro_usd,handler,pay_to,network,created_at,data_kind,price_basis";
+const FIELDS = "slug,price_micro_usd,handler,pay_to,network,created_at,data_kind,price_basis,payment_mode";
 
 export type HostedRegistrySource = "supabase" | "file";
 
@@ -57,6 +57,7 @@ function normaliseRow(raw: unknown): HostedEndpoint | null {
   const network = typeof row.network === "string" && row.network ? row.network : HOSTED_NETWORK;
   const dataKind = isMintKind(row.data_kind) ? row.data_kind : null;
   const priceBasis = typeof row.price_basis === "string" && row.price_basis.trim() ? row.price_basis : null;
+  const paymentMode = isHostedPaymentMode(row.payment_mode) ? row.payment_mode : "exact";
   return {
     slug: row.slug,
     price_micro_usd: price,
@@ -66,6 +67,7 @@ function normaliseRow(raw: unknown): HostedEndpoint | null {
     created_at: typeof row.created_at === "string" ? row.created_at : null,
     data_kind: dataKind,
     price_basis: priceBasis,
+    payment_mode: paymentMode,
   };
 }
 

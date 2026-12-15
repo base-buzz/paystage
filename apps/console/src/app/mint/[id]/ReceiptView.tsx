@@ -69,6 +69,7 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
   }
 
   const challenge = outcome.live;
+  const privateRail = row.payment_mode === "private";
   const amountUsd = atomicUsdc(challenge.amountAtomic);
   const price = amountUsd === null ? "not stated by the challenge" : formatPriceMicros(Math.round(amountUsd * 1_000_000));
   const payload = challenge.payload ? JSON.stringify(challenge.payload, null, 2) : null;
@@ -99,6 +100,11 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
           </Link>
         </Row>
         <Row label="Price">{price}</Row>
+        <Row label="Payment rail">
+          {privateRail
+            ? "Private rail — Privacy Pass blind token or Cashu ecash, beside USDC exact"
+            : "USDC exact only (x402 on Base)"}
+        </Row>
         {row.data_kind ? (
           <Row label="Dataset">{row.data_kind === "history" ? "history series" : "current value"}</Row>
         ) : null}
@@ -139,6 +145,16 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
         <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {payload ?? "the challenge body was not JSON"}
         </pre>
+
+        {privateRail ? (
+          <p className="mt-4 rounded border border-black/15 bg-black/[0.03] p-3 text-xs leading-relaxed text-black/70">
+            The private rail is advertised beside the USDC exact challenge: a <span className="font-mono">PrivateToken</span>{" "}
+            WWW-Authenticate header (RFC 9577) backed by RFC 9578 blind-token issuance, and Cashu ecash
+            (<span className="font-mono">cashuA</span>) at the endpoint&rsquo;s <span className="font-mono">/api/private-ecash/issue</span>.
+            A redeemed token is recorded only as a nullifier in the seller&rsquo;s spend store; the deposit row carries the tx
+            and amount and no token identifier. The seller still sees the caller&rsquo;s IP, timestamp and call content.
+          </p>
+        ) : null}
 
         <p className="mt-6 text-[11px] uppercase tracking-[0.12em] text-black/60">Verify it yourself</p>
         <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">

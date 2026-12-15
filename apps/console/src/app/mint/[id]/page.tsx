@@ -47,8 +47,11 @@ async function rebuildFromRegistry(row: MintRequestRow) {
   const built = await buildHostedChallenge(lookup.endpoint, row.endpoint_url);
   return parseChallenge(
     402,
-    new Headers({ "payment-required": built.header }),
-    JSON.stringify(built.paymentRequired),
+    new Headers({
+      "payment-required": built.header,
+      ...(built.wwwAuthenticate ? { "www-authenticate": built.wwwAuthenticate } : {}),
+    }),
+    JSON.stringify({ ...built.paymentRequired, ...(built.privateRails ? { private_rails: built.privateRails } : {}) }),
     new Date().toISOString(),
   );
 }

@@ -6,6 +6,8 @@ import {
   encodePaymentResponseHeader,
 } from "@x402/core/http";
 
+import { getCashuKeyset, CASHU_UNIT, CASHU_UNIT_SCALE } from "./private-rail/cashu";
+import { buildPrivacyPassChallengeHeader } from "./private-rail/privacy-pass";
 import { HOSTED_BY_LABEL, HOSTED_NETWORK, HOSTED_USDC, type HostedEndpoint } from "./hosted-endpoints";
 
 /**
@@ -65,10 +67,33 @@ async function getChallengeServer(): Promise<x402ResourceServer> {
   return challengeServer;
 }
 
+export interface HostedPrivateRails {
+  "privacy-pass": {
+    scheme: "PrivateToken";
+    issuer: string;
+    token_key: string;
+    max_age_seconds: number;
+    issuer_directory: string;
+    issuance_url: string;
+  };
+  cashu: {
+    format: "cashuA";
+    unit: string;
+    unit_scale: string;
+    keyset_id: string;
+    keys_url: string;
+    issue_url: string;
+  };
+}
+
 export interface HostedChallenge {
   paymentRequired: Awaited<ReturnType<x402ResourceServer["createPaymentRequiredResponse"]>>;
   /** Base64-encoded `PAYMENT-REQUIRED` header value. */
   header: string;
+  /** `WWW-Authenticate: PrivateToken …` when the seller selected the private rail at mint; null for exact-only. */
+  wwwAuthenticate: string | null;
+  /** What the extra rails are and where to buy them; null for an exact-only row. */
+  privateRails: HostedPrivateRails | null;
 }
 
 /**
@@ -101,7 +126,38 @@ export async function buildHostedChallenge(endpoint: HostedEndpoint, resourceUrl
     },
     "payment required",
   );
-  return { paymentRequired, header: encodePaymentRequiredHeader(paymentRequired) };
+  const base = new URL(resourceUrl).origin;
+  let wwwAuthenticate: string | null = null;
+  let privateRails: HostedPrivateRails | null = null;
+  if (endpoint.payment_mode === "private") {
+    const privacyPass = await buildPrivacyPassChallengeHeader();
+    const keyset = getCashuKeyset();
+    wwwAuthenticate = privacyPass.header;
+    privateRails = {
+      "privacy-pass": {
+        scheme: "PrivateToken",
+        issuer: privacyPass.issuerName,
+        token_key: privacyPass.tokenKey,
+        max_age_seconds: privacyPass.maxAgeSeconds,
+        issuer_directory: `${base}/.well-known/private-token-issuer-directory`,
+        issuance_url: `${base}/api/private-token/issue?slug=${encodeURIComponent(endpoint.slug)}`,
+      },
+      cashu: {
+        format: "cashuA",
+        unit: CASHU_UNIT,
+        unit_scale: CASHU_UNIT_SCALE,
+        keyset_id: keyset.id,
+        keys_url: `${base}/api/private-ecash/keys`,
+        issue_url: `${base}/api/private-ecash/issue?slug=${encodeURIComponent(endpoint.slug)}`,
+      },
+    };
+  }
+  return {
+    paymentRequired,
+    header: encodePaymentRequiredHeader(paymentRequired),
+    wwwAuthenticate,
+    privateRails,
+  };
 }
 
 /** Where verification and settlement are delegated. `FACILITATOR_URL` is already documented in SECURITY.md. */

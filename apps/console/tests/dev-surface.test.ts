@@ -84,6 +84,9 @@ const PUBLIC_API_PREFIXES = [
   "/api/developers",
   /** #1202: the public weekly reliability-vs-throughput series that /loop and the board read. */
   "/api/loop-series",
+  /** #1287: Privacy Pass issuance/issuer directory and Cashu keyset/issuance for minted private endpoints. */
+  "/api/private-token",
+  "/api/private-ecash",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

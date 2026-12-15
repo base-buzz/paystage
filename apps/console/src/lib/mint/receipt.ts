@@ -7,6 +7,7 @@
  * `no_challenge` is a complete answer, not a partial receipt with blanks.
  */
 import { parseChallenge, type ChallengeFacts } from "./challenge";
+import type { HostedPaymentMode } from "../hosted-endpoints";
 import type { MintKind } from "./kind";
 
 /** The row persisted by `POST /api/mint`, as the receipt page reads it. */
@@ -26,6 +27,8 @@ export interface MintRequestRow {
   price_basis: string;
   /** `current` or `history` when the seller marked the dataset; null for rows minted before the mark existed. */
   data_kind?: MintKind | null;
+  /** The rail selected at mint (#1287); absent rows are the USDC exact rail only. */
+  payment_mode?: HostedPaymentMode | null;
   pay_to: string;
   network: string;
   first_challenge_status: number | null;

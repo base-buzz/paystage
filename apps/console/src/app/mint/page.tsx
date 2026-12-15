@@ -53,6 +53,14 @@ export default function MintHomePage() {
           </h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink/60">
             <li>Registers a hosted endpoint on this Worker that answers a real x402 402 challenge.</li>
+            <li>
+              If you picked the private rail, the same 402 also advertises Privacy Pass blind tokens and Cashu ecash;
+              redemption is verified locally and stored without a token-to-deposit link.{" "}
+              <a className="underline" href="https://paystage.xyz/privacy">
+                What is private, and what is not
+              </a>
+              .
+            </li>
             <li>Forwards a paid call to the URL you pasted — https only, no redirects followed.</li>
             <li>Writes the request row the receipt reads, and captures the first challenge with its timestamp.</li>
           </ol>

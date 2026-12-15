@@ -13,6 +13,8 @@
     "deploy:prod": "npx opennextjs-cloudflare build && npx wrangler deploy"
   },
   "dependencies": {
+    "@cloudflare/privacypass-ts": "^0.9.0",
+    "@noble/curves": "^1.9.7",
     "@paystage/auth-watch": "file:../../packages/auth-watch",
     "@paystage/policy": "file:../../packages/policy",
     "@paystage/preflight": "file:../../packages/preflight",

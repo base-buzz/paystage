@@ -237,6 +237,16 @@ export async function middleware(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
+  /**
+   * Privacy Pass issuer directory (#1287). The App Router ignores dot-prefixed segments, so the handler lives at
+   * `/api/private-token/issuer-directory` and this rewrite gives it the RFC 9578 well-known path.
+   */
+  if (request.nextUrl.pathname === "/.well-known/private-token-issuer-directory") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/api/private-token/issuer-directory";
+    return NextResponse.rewrite(url);
+  }
+
   return NextResponse.next();
 }
 

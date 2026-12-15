@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import type { HostedPaymentMode } from "@/lib/hosted-endpoints";
 import { historyBasis, type MintKind } from "@/lib/mint/kind";
 
 /**
@@ -50,6 +51,7 @@ interface Quote {
   inspection: Inspection;
   price: Price;
   payTo: string;
+  paymentMode: HostedPaymentMode;
 }
 
 const FIELD =
@@ -71,6 +73,7 @@ export function MintWizard() {
   const router = useRouter();
   const [url, setUrl] = useState("");
   const [kind, setKind] = useState<MintKind>("current");
+  const [paymentMode, setPaymentMode] = useState<HostedPaymentMode>("exact");
   const [busy, setBusy] = useState<"inspect" | "mint" | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,16 +87,21 @@ export function MintWizard() {
       const response = await fetch("/api/mint/inspect", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url, kind }),
+        body: JSON.stringify({ url, kind, paymentMode }),
       });
       const payload = (await response.json()) as
-        | { ok: true; inspection: Inspection; price: Price; payTo: string }
+        | { ok: true; inspection: Inspection; price: Price; payTo: string; paymentMode: HostedPaymentMode }
         | { ok: false; reason: string; detail: string };
       if (!response.ok || !payload.ok) {
         setError("detail" in payload ? payload.detail : "the source could not be inspected");
         return;
       }
-      setQuote({ inspection: payload.inspection, price: payload.price, payTo: payload.payTo });
+      setQuote({
+        inspection: payload.inspection,
+        price: payload.price,
+        payTo: payload.payTo,
+        paymentMode: payload.paymentMode ?? paymentMode,
+      });
     } catch {
       setError("the request did not reach the inspector");
     } finally {
@@ -108,7 +116,7 @@ export function MintWizard() {
       const response = await fetch("/api/mint", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url, kind }),
+        body: JSON.stringify({ url, kind, paymentMode }),
       });
       const payload = (await response.json()) as
         | { ok: true; id: string; receiptUrl: string }
@@ -155,10 +163,10 @@ export function MintWizard() {
           </button>
         </div>
         <fieldset className="mt-6 max-w-2xl">
-          <legend className="text-sm font-medium text-ink/80">This dataset is</legend>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <legend className="text-sm font-medium text-ink/90">This dataset is</legend>
+          <div className="mt-3 grid auto-rows-fr items-stretch gap-3 sm:grid-cols-2">
             <label
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm ${
+              className={`flex h-full cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm ${
                 kind === "current"
                   ? "border-[color:var(--lp-mint)] bg-[color:var(--lp-surface)]"
                   : "border-[color:var(--lp-line)]"
@@ -177,13 +185,13 @@ export function MintWizard() {
               />
               <span>
                 <span className="block font-semibold text-ink">Current value</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/75">
                   One snapshot or lookup — the price reads now.
                 </span>
               </span>
             </label>
             <label
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm ${
+              className={`flex h-full cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm ${
                 kind === "history"
                   ? "border-[color:var(--lp-mint)] bg-[color:var(--lp-surface)]"
                   : "border-[color:var(--lp-line)]"
@@ -202,15 +210,81 @@ export function MintWizard() {
               />
               <span>
                 <span className="block font-semibold text-ink">History series</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/75">
                   Records over time. Defaults to 2.5× the comparable current price.
                 </span>
               </span>
             </label>
           </div>
           {kind === "history" ? (
-            <p className="mt-3 rounded-lg border border-[color:var(--lp-line)] bg-[color:var(--lp-surface)] p-3 text-xs leading-relaxed text-ink/65">
+            <p className="mt-3 rounded-lg border border-[color:var(--lp-line)] bg-[color:var(--lp-surface)] p-4 text-xs leading-relaxed text-ink/75">
               {historyBasis()}
+            </p>
+          ) : null}
+        </fieldset>
+        <fieldset className="mt-6 max-w-2xl">
+          <legend className="text-sm font-medium text-ink/90">Payment rails</legend>
+          <div className="mt-3 grid auto-rows-fr items-stretch gap-3 sm:grid-cols-2">
+            <label
+              className={`flex h-full cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm ${
+                paymentMode === "exact"
+                  ? "border-[color:var(--lp-mint)] bg-[color:var(--lp-surface)]"
+                  : "border-[color:var(--lp-line)]"
+              }`}
+            >
+              <input
+                checked={paymentMode === "exact"}
+                className="mt-1"
+                name="paymentMode"
+                onChange={() => {
+                  setPaymentMode("exact");
+                  setQuote(null);
+                }}
+                type="radio"
+                value="exact"
+              />
+              <span>
+                <span className="block font-semibold text-ink">USDC exact only</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/75">
+                  Standard x402 on Base. The deposit is on-chain and the seller can see the payer.
+                </span>
+              </span>
+            </label>
+            <label
+              className={`flex h-full cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm ${
+                paymentMode === "private"
+                  ? "border-[color:var(--lp-mint)] bg-[color:var(--lp-surface)]"
+                  : "border-[color:var(--lp-line)]"
+              }`}
+            >
+              <input
+                checked={paymentMode === "private"}
+                className="mt-1"
+                name="paymentMode"
+                onChange={() => {
+                  setPaymentMode("private");
+                  setQuote(null);
+                }}
+                type="radio"
+                value="private"
+              />
+              <span>
+                <span className="block font-semibold text-ink">Private rail</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/75">
+                  Privacy Pass blind token or Cashu ecash beside USDC exact. A redeemed token is not written beside the
+                  deposit in the seller&rsquo;s log; the seller still sees the caller&rsquo;s IP, time and request.
+                </span>
+              </span>
+            </label>
+          </div>
+          {paymentMode === "private" ? (
+            <p className="mt-3 border-l-2 border-[color:var(--lp-mint)] pl-3 text-xs leading-relaxed text-ink/75">
+              The private rail is unlinkability of the on-chain deposit from the call in the seller&rsquo;s own record &mdash;
+              not anonymity from the seller, the issuer or Cloudflare. A replayed token is refused.{" "}
+              <a className="underline" href="https://paystage.xyz/privacy">
+                What is private, and what is not
+              </a>
+              .
             </p>
           ) : null}
         </fieldset>
@@ -315,6 +389,12 @@ export function MintWizard() {
               </dd>
               <dt className="text-ink/55">Listing</dt>
               <dd className="text-ink/85">The hosted-endpoint list, linked from the receipt.</dd>
+              <dt className="text-ink/55">Payment rails</dt>
+              <dd className="text-ink/85">
+                {quote.paymentMode === "private"
+                  ? "Private rail — Privacy Pass blind token or Cashu ecash, beside USDC exact"
+                  : "USDC exact only (x402 on Base)"}
+              </dd>
             </dl>
             <button
               className="lp-btn lp-btn-primary mt-5 h-12 px-6"

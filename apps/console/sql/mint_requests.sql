@@ -36,6 +36,9 @@ create table if not exists public.mint_requests (
   data_kind text check (data_kind in ('current', 'history')),
   pay_to text not null,
   network text not null,
+  -- The rail the seller selected at mint (#1287): exact (USDC only) or private (Privacy Pass blind token / Cashu ecash
+  -- beside USDC exact). Old rows read as exact.
+  payment_mode text not null default 'exact' check (payment_mode in ('exact', 'private')),
 
   -- The first challenge, captured at mint. All three are null when the endpoint did not answer 402: absence is the fact.
   first_challenge_status integer,
@@ -54,6 +57,8 @@ alter table public.mint_requests add column if not exists data_kind text check (
 
 comment on table public.mint_requests is
   'One row per mint402 mint (#923). The receipt page reads this row and then calls the endpoint live; a row is not a receipt.';
+comment on column public.mint_requests.payment_mode is
+  'Seller rail choice at mint: exact (USDC only) or private (adds Privacy Pass blind tokens and Cashu ecash) (#1287).';
 
 alter table public.mint_requests enable row level security;
 

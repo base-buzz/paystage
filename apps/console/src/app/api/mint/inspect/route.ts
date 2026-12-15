@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { parseHostedPaymentMode } from "@/lib/hosted-endpoints";
 import { mintPayTo } from "@/lib/mint/config";
 import { inspectSourceDefault } from "@/lib/mint/inspect";
 import { parseMintKind } from "@/lib/mint/kind";
@@ -41,6 +42,16 @@ export async function POST(request: Request): Promise<Response> {
   if (!kind.ok) {
     return NextResponse.json({ ok: false, reason: "bad_kind", detail: kind.detail }, { status: 400, headers: NO_STORE });
   }
+  const paymentMode = parseHostedPaymentMode(
+    (body as { paymentMode?: unknown; payment_mode?: unknown } | null)?.paymentMode ??
+      (body as { payment_mode?: unknown } | null)?.payment_mode,
+  );
+  if (!paymentMode.ok) {
+    return NextResponse.json(
+      { ok: false, reason: "bad_payment_mode", detail: paymentMode.detail },
+      { status: 400, headers: NO_STORE },
+    );
+  }
   const outcome = await inspectSourceDefault(url);
   if (!outcome.ok) {
     const status = INPUT_FAILURES.has(outcome.reason) ? 400 : outcome.reason === "timeout" ? 504 : 422;
@@ -78,5 +89,5 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  return NextResponse.json({ ok: true, inspection: outcome, price, payTo }, { headers: NO_STORE });
+  return NextResponse.json({ ok: true, inspection: outcome, price, payTo, paymentMode: paymentMode.mode }, { headers: NO_STORE });
 }

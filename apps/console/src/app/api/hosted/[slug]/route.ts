@@ -1,10 +1,18 @@
 import { NextResponse } from "next/server";
 
-import { HOSTED_BY_LABEL, HOSTED_NETWORK } from "@/lib/hosted-endpoints";
-import { buildHostedChallenge, hostedFacilitatorUrl, verifyAndSettleHostedPayment } from "@/lib/hosted-challenge";
+import { HOSTED_BY_LABEL, HOSTED_NETWORK, type HostedEndpoint } from "@/lib/hosted-endpoints";
+import {
+  buildHostedChallenge,
+  hostedFacilitatorUrl,
+  verifyAndSettleHostedPayment,
+  type HostedChallenge,
+} from "@/lib/hosted-challenge";
 import { runHostedHandler, readBodyLimited } from "@/lib/hosted-handlers";
 import { readHostedEndpoint } from "@/lib/hosted-registry";
 import { HOSTED_STATIC_PAYLOAD_PATH, staticPayloadFor } from "@/lib/hosted-static";
+import { redeemCashuToken } from "@/lib/private-rail/cashu";
+import { redeemPrivacyPassToken } from "@/lib/private-rail/privacy-pass";
+import { getPrivateRailStore } from "@/lib/private-rail/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,9 +28,56 @@ const NO_STORE = { "cache-control": "no-store" } as const;
  * header alone is not payment — if the deployment has no `FACILITATOR_URL`, the route says verification is not
  * configured and serves no answer.
  *
- * The listing label travels on the response too (`x-hosted-by` and `hosted_by` in the body): a caller that found this
- * URL directly, without the page, still learns who the counterparty is.
+ * **Private rail (#1287).** A row minted with `payment_mode = 'private'` also advertises two unlinkable bearer
+ * rails in the same 402: Privacy Pass (`WWW-Authenticate: PrivateToken`, RFC 9577/9578) and Cashu ecash
+ * (`X-Cashu: cashuA…`). A valid token is verified locally against the issuer/mint key, its nullifier is recorded in
+ * the separated spend store, and the handler is served with no chain call and no deposit/tx written beside the
+ * redemption. A replayed token is refused. The seller still sees the caller's IP, time and call content.
  */
+async function serveAnswer(
+  endpoint: HostedEndpoint,
+  request: Request,
+  body: { ok: true; body: string } | { ok: false; status: number },
+  headers: Record<string, string>,
+): Promise<Response> {
+  const staticPayload = staticPayloadFor(endpoint.handler);
+  if (staticPayload) {
+    return NextResponse.json(
+      { hosted_by: HOSTED_BY_LABEL, ...staticPayload },
+      {
+        status: 200,
+        headers: {
+          ...headers,
+          // The answer is a fixed document, so the paid copy can be cached without holding a payment response.
+          "cache-control": "public, max-age=60",
+          "x-hosted-by": HOSTED_BY_LABEL,
+          "x-hosted-static": HOSTED_STATIC_PAYLOAD_PATH,
+        },
+      },
+    );
+  }
+  const answer = await runHostedHandler(endpoint.handler, request, body.ok ? body.body : "");
+  const payload =
+    answer.body !== null && typeof answer.body === "object" && !Array.isArray(answer.body)
+      ? { hosted_by: HOSTED_BY_LABEL, ...(answer.body as Record<string, unknown>) }
+      : { hosted_by: HOSTED_BY_LABEL, result: answer.body };
+  return NextResponse.json(payload, {
+    status: answer.status,
+    headers: { ...headers, "x-hosted-by": HOSTED_BY_LABEL },
+  });
+}
+
+function challengeHeadersFor(challenge: HostedChallenge, endpointPrivate: boolean): Record<string, string> {
+  return {
+    ...NO_STORE,
+    "payment-required": challenge.header,
+    ...(challenge.wwwAuthenticate ? { "www-authenticate": challenge.wwwAuthenticate } : {}),
+    ...(endpointPrivate ? { "x-private-rails": "privacy-pass,cashu" } : {}),
+    "access-control-expose-headers": `PAYMENT-REQUIRED, PAYMENT-RESPONSE${endpointPrivate ? ", X-PAYMENT-RAIL" : ""}`,
+    vary: endpointPrivate ? "PAYMENT-SIGNATURE, Authorization, X-Cashu" : "PAYMENT-SIGNATURE",
+  };
+}
+
 async function handle(request: Request, context: { params: Promise<{ slug: string }> }): Promise<Response> {
   const { slug } = await context.params;
   const lookup = await readHostedEndpoint(slug);
@@ -63,21 +118,74 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
 
   const origin = new URL(request.url).origin;
   const challenge = await buildHostedChallenge(endpoint, `${origin}/api/hosted/${endpoint.slug}`);
-  const challengeHeaders = {
-    ...NO_STORE,
-    "payment-required": challenge.header,
-    "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE",
-    vary: "PAYMENT-SIGNATURE",
-  };
+  const endpointPrivate = endpoint.payment_mode === "private";
+  const challengeHeaders = challengeHeadersFor(challenge, endpointPrivate);
+  const privateFields = { ...(challenge.privateRails ? { private_rails: challenge.privateRails } : {}) };
+
+  const authorization = request.headers.get("authorization");
+  const xCashu = request.headers.get("x-cashu");
+  const wantsPrivacyPass = Boolean(authorization && /^PrivateToken\b/i.test(authorization.trim()));
+  const wantsCashu = Boolean(xCashu && xCashu.trim());
+
+  if (endpointPrivate && (wantsPrivacyPass || wantsCashu)) {
+    if (wantsPrivacyPass && wantsCashu) {
+      return NextResponse.json(
+        {
+          ...challenge.paymentRequired,
+          ...privateFields,
+          error: "ambiguous_private_token",
+          detail: "send one private rail credential per call: either Authorization: PrivateToken or X-Cashu",
+          hosted_by: HOSTED_BY_LABEL,
+          handler: endpoint.handler,
+        },
+        { status: 402, headers: challengeHeaders },
+      );
+    }
+
+    const store = getPrivateRailStore();
+    const result = wantsCashu
+      ? await redeemCashuToken(xCashu!.trim(), {
+          store,
+          endpointSlug: endpoint.slug,
+          priceMicroUsd: endpoint.price_micro_usd,
+        })
+      : await redeemPrivacyPassToken(authorization, {
+          store,
+          endpointSlug: endpoint.slug,
+        });
+
+    if (!result.ok) {
+      return NextResponse.json(
+        {
+          ...challenge.paymentRequired,
+          ...privateFields,
+          error: "private_token_refused",
+          reason: result.reason,
+          detail: result.detail,
+          hosted_by: HOSTED_BY_LABEL,
+          handler: endpoint.handler,
+        },
+        { status: 402, headers: challengeHeaders },
+      );
+    }
+
+    return serveAnswer(endpoint, request, body, {
+      ...NO_STORE,
+      "x-payment-rail": result.rail,
+      "access-control-expose-headers": "X-PAYMENT-RAIL",
+    });
+  }
 
   const paymentSignature = request.headers.get("payment-signature");
   if (!paymentSignature) {
     return NextResponse.json(
       {
         ...challenge.paymentRequired,
+        ...privateFields,
         hosted_by: HOSTED_BY_LABEL,
         handler: endpoint.handler,
         price_micro_usd: endpoint.price_micro_usd,
+        payment_mode: endpoint.payment_mode ?? "exact",
       },
       { status: 402, headers: challengeHeaders },
     );
@@ -87,6 +195,7 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
     return NextResponse.json(
       {
         ...challenge.paymentRequired,
+        ...privateFields,
         error: "payment_verification_not_configured",
         detail:
           "this deployment can serve the 402 challenge and the handler, but has no facilitator to verify or settle a payment, so no answer is served. FACILITATOR_URL must be set for paid calls.",
@@ -102,6 +211,7 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
     return NextResponse.json(
       {
         ...challenge.paymentRequired,
+        ...privateFields,
         error: "payment_not_verified",
         detail: payment.reason,
         hosted_by: HOSTED_BY_LABEL,
@@ -111,45 +221,12 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
     );
   }
 
-  /**
-   * A `json` handler's answer is a committed static asset (`lib/hosted-static.ts`), so it is served from those exact
-   * bytes after settlement rather than re-assembled. The 402 challenge still travels in the `PAYMENT-REQUIRED` header
-   * on the unpaid response above; the asset is only handed out here, after the facilitator has settled.
-   */
-  const staticPayload = staticPayloadFor(endpoint.handler);
-  if (staticPayload) {
-    return NextResponse.json(
-      { hosted_by: HOSTED_BY_LABEL, ...staticPayload },
-      {
-        status: 200,
-        headers: {
-          ...challengeHeaders,
-          // The answer is a fixed document, so the paid copy can be cached without holding a payment response.
-          "cache-control": "public, max-age=60",
-          "payment-response": payment.responseHeader,
-          "x-hosted-by": HOSTED_BY_LABEL,
-          "x-hosted-static": HOSTED_STATIC_PAYLOAD_PATH,
-          "x-payment-transaction": payment.transaction,
-        },
-      },
-    );
-  }
-
-  const answer = await runHostedHandler(endpoint.handler, request, body.body);
-  const payload =
-    answer.body !== null && typeof answer.body === "object" && !Array.isArray(answer.body)
-      ? { hosted_by: HOSTED_BY_LABEL, ...(answer.body as Record<string, unknown>) }
-      : { hosted_by: HOSTED_BY_LABEL, result: answer.body };
-
-  return NextResponse.json(payload, {
-    status: answer.status,
-    headers: {
-      ...NO_STORE,
-      "payment-response": payment.responseHeader,
-      "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE",
-      "x-hosted-by": HOSTED_BY_LABEL,
-      "x-payment-transaction": payment.transaction,
-    },
+  return serveAnswer(endpoint, request, body, {
+    ...NO_STORE,
+    "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE",
+    "payment-response": payment.responseHeader,
+    "x-payment-transaction": payment.transaction,
+    "x-payment-rail": "usdc-exact",
   });
 }
 

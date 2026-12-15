@@ -29,6 +29,132 @@ export default function PrivacyPage() {
         page states exactly what a call records and exactly what an account would store.
       </p>
 
+      <h2>The private payment rail for x402 sellers</h2>
+      <p>
+        A seller on <a href="https://mint402.xyz/">mint402.xyz</a> can select the <strong>private rail</strong> at mint
+        time. The minted endpoint then accepts a <strong>Privacy Pass blind token</strong> (RFC 9577{" "}
+        <code>PrivateToken</code> HTTP authentication, RFC 9578 issuance, RFC 9474 RSA blind signatures) and/or a{" "}
+        <strong>Cashu ecash token</strong> beside the ordinary USDC <code>exact</code> rail. The property is narrow and
+        exact: <strong>the on-chain deposit that bought a token is not linked to the call that redeemed it in our own
+        application tables</strong> (<code>private_rail_deposits</code> and <code>private_rail_spends</code> below).
+        It is <strong>not</strong> anonymity from the seller, the issuer, Cloudflare or the network, and it holds only
+        under the logging assumptions stated here: our application writes neither the token nor its nullifier beside the
+        deposit, and neither the transaction nor the payer beside the redemption. Cloudflare/network access logs,
+        request metadata and timing remain visible and can correlate. The seller still knows who called and what was
+        asked.
+      </p>
+      <h3>What is private</h3>
+      <ul>
+        <li>
+          <strong>Deposit-to-call unlinkability in our log.</strong> A private call&rsquo;s redemption row records only a
+          token nullifier (a hash), the rail name, the endpoint slug and a timestamp. The deposit row records the USDC
+          transaction, payer and amount and has no token, proof, nullifier or secret column. The two rows are written to
+          separate tables and cannot be joined directly.
+        </li>
+        <li>
+          <strong>Blind issuance.</strong> With Privacy Pass the issuer signs a blinded message and later sees a separate
+          serialized token; the blind RSA signature is what makes the token unlinkable to its issuance request
+          cryptographically. With Cashu the mint signs blinded points and later verifies unblinded proofs; the deposit
+          and the proof share no stored identifier.
+        </li>
+        <li>
+          <strong>No chain call at redemption.</strong> A token is verified locally against the issuer or mint key, so
+          the paid call does not touch the chain or the facilitator. A replayed token or proof is refused: the spend
+          table&rsquo;s primary key (the nullifier) rejects it, and no handler answer is served.
+        </li>
+      </ul>
+      <h3>What is still observable</h3>
+      <ul>
+        <li>
+          <strong>The seller sees the caller&rsquo;s IP address, timestamp and call content.</strong> Cloudflare and our
+          Worker see the request line, headers (including the bearer token itself), query, body, response status and
+          latency. The token hides the deposit link, not the caller.
+        </li>
+        <li>
+          <strong>The issuer still sees the deposit.</strong> On the hosted deployment mint402 is both issuer and seller.
+          It sees the USDC payment and the issuance request at issuance time, and the redemption request later. The
+          cryptography prevents deriving the token from the blinded issuance; it does not prevent <em>timing
+          correlation</em>, especially with small batches, one buyer, a unique amount, or a single endpoint.
+        </li>
+        <li>
+          <strong>Cashu proofs are bearer ecash and disclose their denominations.</strong> A token covering the price
+          with power-of-two proofs reveals those amounts; overpayment is not refunded (there is no change), and a lost
+          token is lost value. Our Cashu keyset is the legacy v3 secp256k1 NUT-00 format, unit <code>usd</code> at
+          1e-6 USD, not the newer BLS12-381 v3 keysets.
+        </li>
+        <li>
+          <strong>Replays are visible as replays.</strong> Presenting the same token twice is refused; the refusal and
+          the original redemption carry the same nullifier. The refusal is also an oracle: a seller who already holds a
+          token can learn whether it was spent, and a token is refused at another endpoint because the nullifier key is
+          global in our store.
+        </li>
+        <li>
+          <strong>Traffic analysis, unique amounts and small sets.</strong> Request/response size and shape, a uniquely
+          priced endpoint, the one-buyer case, and the number of proofs in a Cashu token can fingerprint an issuance or
+          partition the anonymity set. Rotating issuer keys or <code>max-age</code>/challenge parameters frequently can
+          shrink that set; our issuer has one key and a one-hour <code>max-age</code>, and its redemption context is
+          empty so tokens can be cached across requests.
+        </li>
+        <li>
+          <strong>A shared backend or a misconfigured log can destroy the property.</strong> If the facilitator, issuer
+          and seller share a database or an access log that records the blinded message with the tx hash (or the
+          redemption with the deposit id), the rows can be joined outside these tables. The separation is in our code
+          and schema; it is not a claim about logs we do not control.
+        </li>
+        <li>
+          <strong>Bearer loss and cross-seller collusion.</strong> A token or Cashu proof is a bearer credential: losing
+          it loses the value. Two sellers that share an issuer key or nullifier store can link redemptions across
+          endpoints even though a deposit row has no token column.
+        </li>
+        <li>
+          <strong>USDC <code>exact</code> is unchanged.</strong> Paying on that rail writes the on-chain payer and
+          transaction to the payment path, so it does not give the unlinkability above.
+        </li>
+      </ul>
+      <h3>Which rail gives what</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Rail</th>
+            <th>Deposit</th>
+            <th>Call</th>
+            <th>Private property</th>
+            <th>Residual</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>USDC <code>exact</code> (x402)</td>
+            <td>On-chain payment, payer visible</td>
+            <td>Signed payment header per call</td>
+            <td>None: deposit and call are in the same payment path</td>
+            <td>Payer, payee, amount and tx are public on Base</td>
+          </tr>
+          <tr>
+            <td>Privacy Pass blind token</td>
+            <td>One x402 USDC payment buys a blind token</td>
+            <td><code>Authorization: PrivateToken</code>, verified locally against the issuer key</td>
+            <td>Cryptographically unlinkable to the blinded issuance; replay refused by nullifier</td>
+            <td>Caller IP/time/content; issuer timing and batch correlation; no refund for unused tokens</td>
+          </tr>
+          <tr>
+            <td>Cashu ecash (legacy v3 format)</td>
+            <td>One x402 USDC payment buys proofs</td>
+            <td><code>X-Cashu: cashuA…</code>, proofs verified locally and marked spent</td>
+            <td>Blinded proofs unlinkable to issuance; replay refused by secret hash</td>
+            <td>Caller IP/time/content; issuer timing correlation; proof denominations; bearer loss; no change</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        The standards advocacy note is{" "}
+        <a href="https://github.com/base-buzz/paystage/blob/main/docs/positions/privacy-for-x402-sellers.md">
+          Privacy for x402 sellers
+        </a>
+        . It names Privacy Pass and Cashu, and the x402 gap: x402 v2 has <code>exact</code>, <code>upto</code>,{" "}
+        <code>batch-settlement</code> and <code>auth-capture</code>, and no blind-token or ecash scheme of its own.
+      </p>
+
       <h2>What a call records</h2>
       <p>One row per call, in our own database:</p>
       <ul>
