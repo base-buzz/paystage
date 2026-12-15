@@ -12,7 +12,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const ITEMS = [
-  { href: "/dashboard", label: "Dashboard", hint: "the charts, at the root" },
+  { href: "/dashboard", label: "Dashboard", hint: "the nine tabs, at a glance" },
+  { href: "/charts", label: "Charts", hint: "the same nine tabs as charts" },
   { href: "/properties", label: "Properties", hint: "seven domains, one sentence each" },
   { href: "/documents", label: "Documents", hint: "the strategy documents, readable" },
   { href: "/plan", label: "Plan", hint: "the master plan, and its drift check" },
@@ -38,8 +39,8 @@ export function AdminNav() {
                 : "text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--text)]"
             }`}
           >
-            <span className="text-sm font-medium">{item.label}</span>
-            <span className="text-[11px] text-[var(--muted)]">{item.hint}</span>
+            <span className="text-sm font-medium leading-5">{item.label}</span>
+            <span className="text-[11px] leading-4 text-[var(--muted)]">{item.hint}</span>
           </Link>
         );
       })}
