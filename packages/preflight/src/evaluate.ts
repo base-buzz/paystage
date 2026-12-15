@@ -466,6 +466,27 @@ function findAsset(
 
 type RecordStep = (step: Omit<EvaluationStep, "seq">) => void;
 
+/**
+ * The channel a `batch-settlement` accept names, if any, and the deposit hint it carries.
+ * The x402 batch-settlement scheme settles per call with a cumulative EIP-712 voucher against
+ * one deposit channel rather than a per-call transaction; the verdict has to say so and name
+ * the channel instead of treating it as an exact transfer.
+ */
+function batchSettlementTerms(accept: AcceptOption): { channel: string | null; deposit: string | null } {
+  const extra = accept.extra ?? {};
+  const pick = (value: unknown): string | null =>
+    typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+  return {
+    channel:
+      pick(extra.channel) ??
+      pick(extra.channelContract) ??
+      pick(extra.channelId) ??
+      pick(extra.contract) ??
+      null,
+    deposit: pick(extra.minDeposit) ?? pick(extra.depositAmount) ?? null,
+  };
+}
+
 function evaluateAccept(
   accept: AcceptOption,
   policy: Policy,
@@ -563,6 +584,16 @@ function evaluateAccept(
     return deny("accept.amount", `invalid atomic amount ${accept.amount}`);
   }
   pass("accept.amount", `atomic amount ${accept.amount} parsed`);
+
+  if (accept.scheme === "batch-settlement") {
+    const { channel, deposit } = batchSettlementTerms(accept);
+    pass(
+      "accept.scheme.batch_settlement",
+      `batch-settlement names channel ${channel ?? "unstated"}` +
+        `${deposit === null ? "" : ` with minimum deposit ${deposit} atomic`}; ` +
+        "settlement is a cumulative voucher against the channel, not a per-call transaction",
+    );
+  }
 
   /**
    * Rule 4.5: the mandate (#412). A scoped authority is checked before the policy's own ceiling so a
@@ -1884,7 +1915,16 @@ export function evaluatePayment(
     const decimals = asset?.decimals ?? policy.max_amount.decimals;
     const human = atomicToHuman(BigInt(selectedAccept.amount), decimals);
     const symbol = asset?.symbol ?? policy.max_amount.asset;
-    summary = `Decision: ${decision}. Selected ${human} ${symbol} on ${selectedAccept.network} to ${selectedAccept.payTo}.`;
+    if (selectedAccept.scheme === "batch-settlement") {
+      const { channel, deposit } = batchSettlementTerms(selectedAccept);
+      summary =
+        `Decision: ${decision}. Selected ${human} ${symbol} on ${selectedAccept.network} to ${selectedAccept.payTo} ` +
+        `via batch-settlement channel ${channel ?? "unstated"}` +
+        `${deposit === null ? "" : ` (minimum deposit ${deposit} atomic)`}; ` +
+        "settlement is a cumulative voucher, not a per-call transaction.";
+    } else {
+      summary = `Decision: ${decision}. Selected ${human} ${symbol} on ${selectedAccept.network} to ${selectedAccept.payTo}.`;
+    }
   } else {
     summary = `Decision: ${decision}. No acceptable payment option.`;
   }

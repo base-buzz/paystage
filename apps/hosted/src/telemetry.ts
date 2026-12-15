@@ -202,6 +202,12 @@ export interface TelemetryEvent {
    * and never a bucket. This is attribution to a directory, not to a person: no IP, user agent or referrer is read.
    */
   channel?: string | null;
+  /** Batch-settlement channel (bytes32) when the payment settled by cumulative voucher. */
+  channel_id?: string | null;
+  /** `voucher` for batch-settlement calls, absent for exact per-call transactions. */
+  settlement_kind?: string | null;
+  /** Human-readable settlement statement for batch rows. */
+  settlement_statement?: string | null;
   /**
    * **The seller host an agent asked intel402 about (#662).** Null for every call that does not name one.
    *
@@ -340,6 +346,9 @@ export function recordEvent(
     client_package: event.client_package ?? null,
     client_version: event.client_version ?? null,
     channel: event.channel ?? null,
+    channel_id: event.channel_id ?? null,
+    settlement_kind: event.settlement_kind ?? null,
+    settlement_statement: event.settlement_statement ?? null,
     demand_host: event.demand_host ?? null,
     caller_provenance: event.caller_provenance ?? "unknown",
     facilitator_status: event.facilitator_status ?? null,
@@ -356,7 +365,14 @@ export function recordEvent(
    * whole window between code and schema. `caller_provenance` was added 2026-11-25 for the same reason (#430).
    * Remove each entry once its column exists everywhere.
    */
-  const DROPPABLE_FIELDS = new Set(["payer", "channel", "caller_provenance"]);
+  const DROPPABLE_FIELDS = new Set([
+    "payer",
+    "channel",
+    "caller_provenance",
+    "channel_id",
+    "settlement_kind",
+    "settlement_statement",
+  ]);
 
   const p: Promise<unknown> = (async () => {
     try {
