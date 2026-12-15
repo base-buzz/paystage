@@ -29,6 +29,28 @@ import { formatViolation, scanCountUnits } from "./lib/count-unit.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
+/**
+ * The committed resource-unit counts. A sentence that calls one of these values "sellers" fails even if
+ * the word "resources" is absent, which is the original "51,046 sellers" defect.
+ */
+function readResourceCountValues() {
+  const values = new Set(["51046"]);
+  try {
+    const snapshot = JSON.parse(readFileSync(join(ROOT, "apps/console/src/lib/host-coverage.generated.json"), "utf8"));
+    for (const source of snapshot.sources ?? []) {
+      for (const count of source.counts ?? []) {
+        if (/resources?|services?|endpoints?|routes?|origins?/i.test(String(count.unit ?? ""))) {
+          values.add(String(count.value));
+        }
+      }
+    }
+  } catch {
+    // The snapshot contract is checked elsewhere; this guard still holds the original subject count.
+  }
+  return values;
+}
+const RESOURCE_COUNT_VALUES = readResourceCountValues();
+
 /** The public copy surfaces the lane names. Options enable the two unit-rename rules. */
 const SURFACES = [
   { path: "apps/console/src/app/board-site", directory: true },
@@ -70,7 +92,7 @@ function walk(path, out = []) {
 }
 
 const COUNTISH =
-  /\b(?:count|counts|formatCount|formatHostCoverageCount|number|total|totals|resources|hosts|hostnames|payees|providers|sellers|rows|items|accepts|endpoints|services|origins|routes|captures|days|settlements|wallets|buyers|payers|addresses|operators|records|pages|sources|chains|networks|length|withDemand|withoutDemand|censusRows|notAnswered|probedSellers|sellersWithSettlements|unmatched|excluded|listings|members|entries|points|lines|files|schemas|packages|tools)\b/i;
+  /\b(?:count|counts|formatCount|formatHostCoverageCount|number|total|totals|resources|hosts|hostnames|payees|providers|sellers|rows|items|accepts|endpoints|services|origins|routes|captures|days|settlements|wallets|buyers|payers|addresses|operators|records|pages|sources|chains|networks|length|withDemand|withoutDemand|censusRows|notAnswered|probedSellers|sellersWithSettlements|populationValueLabel|unmatched|excluded|listings|members|entries|points|lines|files|schemas|packages|tools)\b/i;
 
 const NON_COUNT =
   /\b(?:formatUsd|formatUtc|formatAgo|formatDuration|formatCountdown|formatLongCountdown|formatPrice|formatBytes|money|priceLabel|usdLabel|Date|Math\.random|Date\.now|toFixed|slice|substring|padStart|width|height|fontSize|maxWidth|minWidth|margin|padding|gap|borderRadius|opacity|lineHeight|probePopulationLabel|probePopulationSentence|coverageHeadline|sourceUnitsSentence|sourceSummary|attributionSentence|sellerCountSentence|tabLabel|marketTabLabel|probeTabLabel|priceDate|seriesPriceDate|formatPriceWithSettlement|formatShare|formatUsdWhole)\b/i;
@@ -183,6 +205,7 @@ function scanTsFile(file, surface, violations) {
     file: rel,
     requireHostnameForHosts: Boolean(surface.requireHostnameForHosts),
     requireHostnameForProviders: Boolean(surface.requireHostnameForProviders),
+    resourceCountValues: RESOURCE_COUNT_VALUES,
   };
   const lineOf = (node) => sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
   const seen = new Set();
@@ -244,6 +267,7 @@ function scanMarkdownFile(file, surface, violations) {
       line: index + 1,
       requireHostnameForHosts: Boolean(surface.requireHostnameForHosts),
       requireHostnameForProviders: Boolean(surface.requireHostnameForProviders),
+      resourceCountValues: RESOURCE_COUNT_VALUES,
     })) {
       violations.push(violation);
     }

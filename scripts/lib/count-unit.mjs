@@ -45,6 +45,7 @@ const NEGATION_RE = /\b(?:not|never|no|nor|isn't|aren't|without)\b/i;
 
 const ALLOWED_NUMBERS = new Set(["402", "8453", "84532"]);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const PAYEE_RE = /\b(?:payees?|wallets?|payers?|addresses)\b/i;
 
 /** True when a sentence carries a count token this guard must see. */
 export function countTokens(text) {
@@ -84,7 +85,13 @@ export function sentencesOf(text) {
  * are enabled by the check on the directory and market-series surfaces.
  */
 export function scanCountUnits(text, opts = {}) {
-  const { file = "<text>", line = 1, requireHostnameForHosts = false, requireHostnameForProviders = false } = opts;
+  const {
+    file = "<text>",
+    line = 1,
+    requireHostnameForHosts = false,
+    requireHostnameForProviders = false,
+    resourceCountValues = null,
+  } = opts;
   const violations = [];
   const sentences = sentencesOf(text);
   for (const sentence of sentences) {
@@ -101,11 +108,14 @@ export function scanCountUnits(text, opts = {}) {
       });
     }
 
-    if (SELLER_RE.test(sentence) && RESOURCE_RE.test(sentence)) {
+    const resourceValueInSentence =
+      resourceCountValues !== null &&
+      tokens.some((entry) => entry.token !== "@N@" && resourceCountValues.has(entry.token.replace(/,/g, "")));
+    if (SELLER_RE.test(sentence) && (RESOURCE_RE.test(sentence) || resourceValueInSentence)) {
       // Allow the correction itself when it negates the equivalence ("not 51,129 sellers").
       const sellersIndex = sentence.search(SELLER_RE);
       const before = sentence.slice(Math.max(0, sellersIndex - 32), sellersIndex);
-      const allowNegated = NEGATION_RE.test(before) || NEGATION_RE.test(sentence);
+      const allowNegated = NEGATION_RE.test(before) || NEGATION_RE.test(sentence) || (!RESOURCE_RE.test(sentence) && PAYEE_RE.test(sentence));
       if (!allowNegated) {
         violations.push({
           file,

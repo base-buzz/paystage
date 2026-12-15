@@ -101,7 +101,7 @@ export default function PriceIndexPage() {
       <h1 className="text-3xl font-bold tracking-tight text-ink">The x402 price index</h1>
       <p className="mt-3 text-sm leading-relaxed text-ink/70">
         What a call costs on x402, measured from the settlements we can attribute — and the daily series behind it. This is the fifth property: the number is free and
-        the history is the asset, because a snapshot can be recomputed by anyone and **the past cannot**.
+        the history is the asset, because a snapshot can be recomputed by anyone and <strong>the past cannot</strong>.
       </p>
 
       <p className="mt-4 text-sm leading-relaxed text-ink/70">
@@ -182,8 +182,8 @@ export default function PriceIndexPage() {
           <strong>{seriesPriceDateSentence()}</strong>
         </p>
         <p className="mt-3 text-xs leading-relaxed text-ink/50">
-          <strong>The median and p90 columns</strong> are the percentiles of the **cheapest advertised call per seller**, over the priced sellers in each capture —
-          **never an average**, because one operator holds 15% of all transfers and would pull it far above the median of the same hosts — so the median is the figure shown
+          <strong>The median and p90 columns</strong> are the percentiles of the <strong>cheapest advertised call per seller</strong>, over the priced sellers in each capture —
+          <strong>never an average</strong>, because one operator holds 15% of all transfers and would pull it far above the median of the same hosts — so the median is the figure shown
           and no average is published here. A capture that predates the field reads{" "}
           <em>not captured</em> rather than showing a number it did not measure.
         </p>
@@ -552,7 +552,7 @@ export default function PriceIndexPage() {
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">What this page cannot say yet, and why</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          The percentile columns above are the **market's**, over every priced host. The split **by category** is the part still missing: the upstream feed carries no
+          The percentile columns above are the <strong>market&apos;s</strong>, over every priced host. The split <strong>by category</strong> is the part still missing: the upstream feed carries no
           category, and ours is derived in the repository from resource paths that feed does not publish, so the split waits on a host→category map rather than being
           guessed here — and a number invented to fill the column is the exact defect this project keeps fixing.
         </p>

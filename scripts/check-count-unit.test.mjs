@@ -23,6 +23,13 @@ test("#1304 sellers is not used for a resource count, but the correction is allo
     scanCountUnits("CDP's 51,129 resources are not 51,129 sellers.", { file: "fixture.tsx" }),
     [],
   );
+  // A known resource-unit count called sellers is refused even when the word "resources" is absent.
+  const bare = scanCountUnits("51,129 sellers in the discovery index.", {
+    file: "fixture.tsx",
+    resourceCountValues: new Set(["51129"]),
+  });
+  assert.equal(bare.length, 1);
+  assert.equal(bare[0].rule, "sellers-resource");
 });
 
 test("#1304 the directory says hostnames and the market series says hostname beside providers", () => {

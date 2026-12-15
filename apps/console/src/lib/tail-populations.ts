@@ -12,7 +12,7 @@
  *    listings capture, but that is a 2026-11-30 capture read against a 2026-11-20 record date and a
  *    different row set; joining it to the 2026-12-01 sweep is exactly the two-captures-as-one-series
  *    error this module refuses.
- *  - **never checked** is measured: 350 of 5,073 providers in `provider-resources.generated.json`
+ *  - **never checked** is measured: 350 of 5,073 hostnames in `provider-resources.generated.json`
  *    have no priced path because their per-provider detail answered 404 or published no priced
  *    endpoint. The artefact names the list capture (2026-12-01) and the detail read (2026-12-04).
  *
@@ -83,7 +83,7 @@ export const TAIL_POPULATIONS: readonly TailPopulation[] = [
     value: null,
     denominator: null,
     missingMeasurement:
-      "a payer-side call outcome joined per endpoint to the priced providers. The committed captures " +
+      "a payer-side call outcome joined per endpoint to the priced hostnames (providers). The committed captures " +
       "carry 7-day transfer totals per host and our own probe visits, and neither records a payer-side " +
       "call against a priced endpoint; with no payer-side call record a host nobody called cannot be told " +
       "from a host nobody could call. Measuring this needs a per-endpoint call capture with a payer and a " +
@@ -132,28 +132,28 @@ export const NEVER_CHECKED = TAIL_POPULATIONS.find((population) => population.id
 export const OBSERVATORY_FIELDS: readonly ObservatoryField[] = [
   {
     id: "observatory-providers",
-    field: "observatory provider count",
+    field: "observatory hostname count (providers)",
     value: format(observatoryProviders),
     observedOn: observatoryCapture,
     source: "market-observatory.generated.json — the observatory's provider probe",
   },
   {
     id: "sweep-providers",
-    field: "our sweep provider count",
+    field: "our sweep hostname count",
     value: format(providerPopulation.providersInSource),
     observedOn: sweepCapturedOn,
     source: "provider-resources.generated.json — provider list capture",
   },
   {
     id: "sweep-priced-paths",
-    field: "our sweep priced paths",
+    field: "our sweep hostnames with a priced path",
     value: format(providerPopulation.withPricedPath),
     observedOn: detailReadOn,
     source: "provider-resources.generated.json — per-provider detail read",
   },
   {
     id: "sweep-unresolved",
-    field: "our sweep unresolved (never checked)",
+    field: "our sweep unresolved hostnames (never checked)",
     value: format(providerPopulation.unresolved),
     observedOn: detailReadOn,
     source: "provider-resources.generated.json — per-provider detail read",
@@ -227,7 +227,7 @@ export function populationValueLabel(population: TailPopulation): string {
 /**
  * The probe-vs-sweep agreement, stated as the disagreement between two captures rather than a trend.
  *
- * The observatory counted 5,113 providers on 2026-12-06; our sweep counted 5,073 in the list it
+ * The observatory counted 5,113 hostnames (providers) on 2026-12-06; our sweep counted 5,073 in the list it
  * captured on 2026-12-01 (detail read 2026-12-04), of which 350 are unresolved. They are different
  * captures on different dates, so the 40-provider gap is not drift within one series.
  */

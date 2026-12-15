@@ -25,7 +25,7 @@ export function TailPopulationsPanel() {
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-ink/70" data-tail-intro>
         The unmeasured tail is not one population. It is three, and only one of them is measured in the
-        committed captures: <strong>never checked</strong> is {populationValueLabel(NEVER_CHECKED)} providers,
+        committed captures: <strong>never checked</strong> is {populationValueLabel(NEVER_CHECKED)} hostnames (providers),
         read from provider-resources.generated.json (list captured {SWEEP.capturedOn}, detail read{" "}
         {SWEEP.detailReadOn}). The other two are named and left unmeasured rather than given a figure the
         artefacts do not support.
@@ -46,7 +46,7 @@ export function TailPopulationsPanel() {
             >
               <h3 className="text-xs uppercase tracking-wide text-ink/50">{population.label}</h3>
               <p className="mt-1 text-2xl font-bold tabular-nums text-ink" data-population-count>
-                {populationValueLabel(population)}.
+                {populationValueLabel(population)}{measured ? " hostnames" : ""}.
               </p>
               {measured ? (
                 <p className="mt-2 text-xs leading-relaxed text-ink/60" data-population-provenance>
