@@ -61,6 +61,8 @@ describe("versioned MCP manifest", () => {
     }>;
     const http = transports.find((transport) => transport.type === "streamable-http");
     expect(http?.url).toBe("https://api.paystage.xyz/mcp");
+    // #1260: the registry-shaped `remotes` entry a crawler reads; it used to be absent, so remotes was null.
+    expect(body.remotes).toEqual([{ type: "streamable-http", url: "https://api.paystage.xyz/mcp" }]);
 
     const stdio = transports.find((transport) => transport.type === "stdio");
     // The package name and version an aggregator would install come from the package itself.

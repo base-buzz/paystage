@@ -45,9 +45,11 @@ describe("apex discovery files", () => {
     });
   }
 
-  it("serves the mcp server card with transports", () => {
+  it("serves the mcp server card with transports and a remotes entry", () => {
     expect(typeof mcpCard.name).toBe("string");
     expect(Array.isArray(mcpCard.transports)).toBe(true);
     expect(mcpCard.transports.length).toBeGreaterThan(0);
+    expect(Array.isArray(mcpCard.remotes)).toBe(true);
+    expect(mcpCard.remotes.length).toBeGreaterThan(0);
   });
 });

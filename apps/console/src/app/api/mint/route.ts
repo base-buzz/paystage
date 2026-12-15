@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { inspectSourceDefault } from "@/lib/mint/inspect";
+import { mintedEndpointCardUrl } from "@/lib/mint/mcp-card";
 import { mintPrice } from "@/lib/mint/pricing";
 import { createMint } from "@/lib/mint/store";
 
@@ -72,6 +73,7 @@ export async function POST(request: Request): Promise<Response> {
       id: created.row.id,
       receiptUrl: `/mint/${created.row.id}`,
       endpointUrl: created.row.endpoint_url,
+      cardUrl: mintedEndpointCardUrl(created.row.endpoint_url),
       listingUrl: created.row.listing_url,
       firstChallenge: created.row.first_challenge_at
         ? { status: created.row.first_challenge_status, capturedAt: created.row.first_challenge_at }

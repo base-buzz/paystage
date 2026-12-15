@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { devUnauthorized, isDevSurfacePath } from "@/lib/dev-surface";
+import { hostedCardSlugFromPath, MCP_CARD_PATH, MCP_SERVER_CARD_PATH } from "@/lib/mint/mcp-card";
 import { authorizeSiftRequest, isSiftPath, siftUnauthorized } from "@/lib/sift-auth";
 
 /**
@@ -183,6 +184,31 @@ export async function middleware(request: NextRequest) {
     url.host = "the402pump.fun";
     url.protocol = "https:";
     return NextResponse.redirect(url, 301);
+  }
+
+  /**
+   * #1260: the funnel host serves its own MCP card, not the parent's static file. `public/.well-known/mcp.json`
+   * is served host-blind by the filesystem, so on mint402.xyz it answered with PayStage's identity. The host rule
+   * runs before the filesystem, giving the funnel its own card while paystage.xyz keeps the parent's.
+   */
+  if (
+    MINT_HOSTS.has(host) &&
+    (request.nextUrl.pathname === MCP_CARD_PATH || request.nextUrl.pathname === MCP_SERVER_CARD_PATH)
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/mint402-card.json";
+    return NextResponse.rewrite(url);
+  }
+
+  /**
+   * #1260: a minted endpoint's own card lives beside it (`<endpoint-url>/.well-known/mcp.json`). The App
+   * Router ignores dot-prefixed segments, so the path is rewritten to the per-slug route handler.
+   */
+  const hostedCardSlug = hostedCardSlugFromPath(request.nextUrl.pathname);
+  if (hostedCardSlug !== null) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/api/hosted/${hostedCardSlug}/mcp-card`;
+    return NextResponse.rewrite(url);
   }
   if (onGameHost && request.nextUrl.pathname === "/llms.txt") {
     const url = request.nextUrl.clone();

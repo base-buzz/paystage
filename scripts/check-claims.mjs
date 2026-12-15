@@ -183,6 +183,13 @@ function checkMcpCards() {
   if (!statik.keywords?.includes("x402")) {
     problems.push("mcp.json keywords lost the words an agent searches with");
   }
+  // #1260: a card with no remotes tells an MCP-native crawler the server has no hosted endpoint.
+  if (!Array.isArray(statik.remotes) || statik.remotes.length === 0) {
+    problems.push("mcp.json has no remotes entry");
+  }
+  if (!/remotes:\s*\[/.test(worker)) {
+    problems.push("worker mcp card has no remotes entry");
+  }
   // The Worker derives both versions from the package at build time (#963); the static apex copy
   // cannot, so it is generated/checked against the same file rather than trusted.
   if (statik.version !== pkg.version) {

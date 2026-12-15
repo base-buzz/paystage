@@ -187,6 +187,9 @@ export function mcpManifest(version: string) {
     version,
     websiteUrl: "https://paystage.xyz",
     repository: { url: "https://github.com/base-buzz/paystage", source: "github" },
+    // The registry's own shape for a hosted endpoint (R373: 96 of 100 servers carry one). Our card
+    // named the remote only under `transports`, so a crawler reading `remotes` saw null (#1251).
+    remotes: [{ type: "streamable-http", url: "https://api.paystage.xyz/mcp" }],
     transports: [
       {
         type: "streamable-http",
