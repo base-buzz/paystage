@@ -62,4 +62,24 @@ describe("batch-settlement verdict (#1283)", () => {
     );
     expect(verdict.steps.some((s) => s.rule === "accept.scheme.batch_settlement")).toBe(false);
   });
+
+  it("evaluates the policy ceiling on the deposit, not the per-call price", () => {
+    // $0.002 call under a $0.005 cap would fit per call, but the deposit is $0.02.
+    const tight = {
+      ...policy,
+      max_amount: { value: "0.005", asset: "USDC", decimals: 6 },
+    };
+    const batch = evaluatePayment(challenge as never, tight);
+    expect(batch.decision).toBe("do_not_pay");
+    expect(batch.reasons.join(" ")).toMatch(/exceeds max_amount/);
+    expect(batch.reasons.join(" ")).toContain("0.02 USDC");
+    expect(batch.steps.find((s) => s.rule === "accept.max_amount")?.outcome).toBe("fail");
+
+    // The exact challenge at the same per-call price still fits the same tight cap.
+    const exact = {
+      ...challenge,
+      accepts: [{ ...challenge.accepts[0], scheme: "exact", extra: undefined }],
+    };
+    expect(evaluatePayment(exact as never, tight).decision).toBe("pay");
+  });
 });

@@ -20,6 +20,7 @@
 
 import { createRequire } from "node:module";
 import { evaluatePayment, normalizePaymentRequired } from "@paystage/preflight";
+import { batchSettlementDepositAmount } from "./batch-settlement.js";
 import { BuilderCodeClientExtension } from "@x402/extensions";
 import { parsePolicy } from "@paystage/policy";
 
@@ -207,7 +208,15 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       let decision: { decision: string; reasonCodes?: string[]; reasons?: string[]; matchedRule?: string };
       try {
         const normalized = normalizePaymentRequired(challenge as never);
-        decision = evaluatePayment(normalized, policy as never) as never;
+        // Evaluate each batch-settlement option on the deposit it requires, not its per-call price.
+        const evaluated = {
+          ...normalized,
+          accepts: normalized.accepts.map((accept) => {
+            const deposit = batchSettlementDepositAmount(accept);
+            return deposit === null ? accept : { ...accept, amount: deposit };
+          }),
+        };
+        decision = evaluatePayment(evaluated, policy as never) as never;
       } catch (error) {
         // If the challenge cannot be evaluated, refuse rather than guess. An agent that
         // pays what it could not parse is the failure this package exists to prevent.
