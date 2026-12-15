@@ -850,3 +850,11 @@ html {
     gap: 1px;
   }
 }
+
+/* #1185: the 404-class section names class tokens and header names; keep an inline code
+   token whole on a phone instead of breaking it mid-word at a hyphen. */
+[data-dead-path-section] code {
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
