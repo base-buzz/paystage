@@ -4,11 +4,13 @@
  *
  * Done-when #1251 asks that "the played-back entry can be called by a client that has never
  * installed the package". This script is that client: it imports only Node built-ins, reads
- * the registry entry (live by default, or `--entry <file>` for a saved playback fixture),
- * takes the Streamable HTTP remote from `remotes`, and speaks MCP `initialize` -> `tools/list`
- * -> `tools/call` over raw fetch. It never resolves or imports `@paystage/mcp`.
+ * the registry entry (live `xyz.paystage/mcp` by default, or `--entry <file>` for a saved
+ * playback fixture), takes the Streamable HTTP remote from `remotes`, and speaks MCP
+ * `initialize` -> `tools/list` -> `tools/call` over raw fetch. It never resolves or imports
+ * `@paystage/mcp`.
  *
- *   node scripts/mcp-registry-playback.mjs                         # live canonical registry entry
+ *   node scripts/mcp-registry-playback.mjs                         # live search=paystage compatibility entry
+ *   node scripts/mcp-registry-playback.mjs --name io.github.base-buzz/x402-payment-safety
  *   node scripts/mcp-registry-playback.mjs --entry registry/entries/io.github.base-buzz-x402-payment-safety.json
  *   node scripts/mcp-registry-playback.mjs --json
  *
@@ -16,7 +18,7 @@
  */
 import { readFileSync } from "node:fs";
 
-const CANONICAL = "io.github.base-buzz/x402-payment-safety";
+const DEFAULT_NAME = "xyz.paystage/mcp";
 const REGISTRY = "https://registry.modelcontextprotocol.io/v0/servers";
 const DRAINER = "0x6160000000000000000000000000000000003757";
 const TREASURY = "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE";
@@ -39,16 +41,20 @@ const drainerChallenge = {
 };
 
 function parseArgs(argv) {
-  const out = { entry: null, json: false };
+  const out = { entry: null, name: DEFAULT_NAME, json: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--entry" && argv[i + 1]) {
       out.entry = argv[i + 1];
       i += 1;
     } else if (arg.startsWith("--entry=")) out.entry = arg.slice("--entry=".length);
+    else if (arg === "--name" && argv[i + 1]) {
+      out.name = argv[i + 1];
+      i += 1;
+    } else if (arg.startsWith("--name=")) out.name = arg.slice("--name=".length);
     else if (arg === "--json") out.json = true;
     else if (arg === "--help" || arg === "-h") {
-      console.log("usage: node scripts/mcp-registry-playback.mjs [--entry <registry-entry.json>] [--json]");
+      console.log("usage: node scripts/mcp-registry-playback.mjs [--name <registry-server-name>] [--entry <registry-entry.json>] [--json]");
       process.exit(0);
     } else {
       console.error(`mcp-registry-playback: unknown argument ${arg}`);
@@ -97,7 +103,7 @@ export function entryServer(body) {
   return best;
 }
 
-async function loadServer({ entry }) {
+async function loadServer({ entry, name }) {
   if (entry) {
     let parsed;
     try {
@@ -109,7 +115,7 @@ async function loadServer({ entry }) {
     if (!server) throw new Error(`--entry ${entry} holds no MCP server entry`);
     return { server, source: entry };
   }
-  const url = `${REGISTRY}/${encodeURIComponent(CANONICAL)}/versions/latest`;
+  const url = `${REGISTRY}/${encodeURIComponent(name)}/versions/latest`;
   const response = await fetch(url, {
     signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: { accept: "application/json", "user-agent": "PayStage-mcp-playback/1.0" },

@@ -1,5 +1,5 @@
 {
-  "_comment": "Every PayStage server published to registry.modelcontextprotocol.io, and why it is either remote or stdio-only. scripts/check-registry-remotes.mjs asserts the live registry and every packages/*/server.json against this ledger. A server with no remotes must carry a non-empty stdioOnlyReason here (and in its local server.json _meta); a server with remotes must list the hosted URL and transport. Frozen entries under the retired xyz.paystage namespace cannot be republished from this repo: the DNS proof private key is not held here or in the vault.",
+  "_comment": "Every PayStage server published to registry.modelcontextprotocol.io, and why it is either remote or stdio-only. scripts/check-registry-remotes.mjs asserts the live registry, every packages/*/server.json, and registry/publish/xyz.paystage-mcp/server.json against this ledger. A server with no remotes must carry a non-empty stdioOnlyReason here (and in its local server.json _meta); a server with remotes must list the hosted URL and transport. xyz.paystage/mcp is republished as a remote-only compatibility entry so search=paystage resolves the hosted endpoint; the other xyz.paystage/* entries remain frozen retired state and are stdio-only by design. DNS publishing to xyz.paystage uses the MCP_REGISTRY_KEY GitHub secret (the key that published 0.3.2 on 2026-11-10), via .github/workflows/registry-xyz.yml.",
   "updated_at": "2026-12-15",
   "servers": {
     "io.github.base-buzz/mcp": {
@@ -52,27 +52,33 @@
     },
     "xyz.paystage/mcp": {
       "namespace": "xyz.paystage",
-      "status": "retired-dns-frozen",
-      "transport": "stdio-only",
-      "stdioOnlyReason": "Frozen at 0.3.2 from the retired DNS namespace (retired 2026-11-21), published before the remote field was added; the DNS proof private key is not held in this repo or the vault, so it cannot be republished. The canonical io.github.base-buzz/x402-payment-safety entry carries the remote https://api.paystage.xyz/mcp."
+      "status": "compatibility-remote",
+      "transport": "remote",
+      "remotes": [
+        {
+          "type": "streamable-http",
+          "url": "https://api.paystage.xyz/mcp"
+        }
+      ],
+      "note": "Republished 2026-12-15 as a remote-only compatibility entry so registry search=paystage (which matches names only) resolves the hosted endpoint instead of an npm install. Same Streamable HTTP remote as the canonical io.github.base-buzz/x402-payment-safety entry."
     },
     "xyz.paystage/auth-watch": {
       "namespace": "xyz.paystage",
       "status": "retired-dns-frozen",
       "transport": "stdio-only",
-      "stdioOnlyReason": "Frozen at 0.2.0 from the retired DNS namespace; cannot be republished because the DNS proof private key is not held. The canonical namespace is io.github.base-buzz."
+      "stdioOnlyReason": "Reads on-chain ERC-20, Permit2 and EIP-3009 authorisations for a wallet supplied in the tool call; it holds no hosted state, no keys and has no hosted MCP endpoint. Frozen under the retired xyz.paystage namespace; the canonical namespace is io.github.base-buzz."
     },
     "xyz.paystage/preflight": {
       "namespace": "xyz.paystage",
       "status": "retired-dns-frozen",
       "transport": "stdio-only",
-      "stdioOnlyReason": "Frozen at 0.2.2 from the retired DNS namespace; cannot be republished because the DNS proof private key is not held. The tool reads a local policy file and is stdio-only by design; the canonical namespace is io.github.base-buzz."
+      "stdioOnlyReason": "Reads a local policy file (PAYSTAGE_POLICY_PATH) on the caller's machine and makes no network call to decide, so there is no hosted MCP endpoint to name. Frozen under the retired xyz.paystage namespace; the canonical namespace is io.github.base-buzz."
     },
     "xyz.paystage/trade-preflight": {
       "namespace": "xyz.paystage",
       "status": "retired-dns-frozen",
       "transport": "stdio-only",
-      "stdioOnlyReason": "Frozen at 0.2.0 from the retired DNS namespace; cannot be republished because the DNS proof private key is not held. The tool evaluates a local TradePolicy and is stdio-only by design; the canonical namespace is io.github.base-buzz."
+      "stdioOnlyReason": "Evaluates a proposed HIP-3/trade.xyz order against a local TradePolicy supplied by the caller; deterministic and local with no hosted endpoint. Frozen under the retired xyz.paystage namespace; the canonical namespace is io.github.base-buzz."
     }
   }
 }

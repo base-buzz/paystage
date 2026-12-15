@@ -2,21 +2,22 @@
 /**
  * Every published PayStage MCP server must name either a remote endpoint or why it is stdio-only.
  *
- * R364/#1251 measured `search=paystage` and found 11 entries, `packages` in 11 of 11 and
- * `remotes` in 0 of 11. Two facts were missed in that reading: the registry search matches
- * server NAMES only (so `search=paystage` returned only the frozen retired DNS entries
- * `xyz.paystage/*`), while the canonical OIDC entries under `io.github.base-buzz/*` already
- * carry the Streamable HTTP remote — `io.github.base-buzz/x402-payment-safety` since 0.8.14
- * (2026-11-18).
+ * The registry search matches server NAMES only. `search=io.github.base-buzz` returns the
+ * canonical OIDC entries, whose umbrella server `io.github.base-buzz/x402-payment-safety`
+ * carries `remotes` streamable-http https://api.paystage.xyz/mcp. `search=paystage` returns
+ * the DNS-namespaced `xyz.paystage/*` entries; until 2026-12-15 all of them predated the
+ * remote field. The DNS proof key for xyz.paystage is held in the repository secret
+ * MCP_REGISTRY_KEY (it published 0.3.2 on 2026-11-10), so `xyz.paystage/mcp` is now
+ * republished as a remote-only compatibility entry via .github/workflows/registry-xyz.yml.
+ * The other xyz.paystage/* entries stay frozen retired state and are stdio-only by design.
  *
- * The retired `xyz.paystage/*` namespace cannot be republished from this repo: its DNS proof
- * private key is not held here or in the vault, and .github/workflows/registry-dns.yml is
- * inert. A forced new listing under another name would duplicate the server, so it is not
- * done. What this check enforces instead is the invariant an agent needs:
- *
- *   every PayStage server on the registry (latest version per server) carries `remotes`,
- *   or has a stated reason it is stdio-only in registry/mcp-servers.json; and every local
- *   packages/*\/server.json follows the same rule so the next publish cannot regress it.
+ * What this check enforces:
+ *   - every PayStage server on the registry (latest version per name) carries `remotes`,
+ *     or has a stated reason it is stdio-only in registry/mcp-servers.json;
+ *   - every local packages/*\/server.json follows that same rule;
+ *   - `search=paystage` returns `xyz.paystage/mcp` with the hosted remote;
+ *   - registry/publish/xyz.paystage-mcp/server.json stays remote-only and in sync with the
+ *     canonical manifest's version and remote.
  *
  *   node scripts/check-registry-remotes.mjs             # structural + live registry
  *   node scripts/check-registry-remotes.mjs --offline   # structural only (no network)
@@ -33,6 +34,9 @@ const LEDGER = join(ROOT, "registry/mcp-servers.json");
 const REGISTRY = "https://registry.modelcontextprotocol.io/v0/servers";
 const CANONICAL_REMOTE = { type: "streamable-http", url: "https://api.paystage.xyz/mcp" };
 const CANONICAL_NAME = "io.github.base-buzz/x402-payment-safety";
+const SEARCH_ALIAS = "xyz.paystage/mcp";
+const PUBLISH_MANIFEST = join(ROOT, "registry/publish/xyz.paystage-mcp/server.json");
+const CANONICAL_MANIFEST = join(ROOT, "packages/mcp/server.json");
 const PAYSTAGE_NAMESPACES = ["io.github.base-buzz/", "xyz.paystage/"];
 const MIN_REASON_CHARS = 20;
 
@@ -132,6 +136,66 @@ function manifestReason(server) {
   return typeof reason === "string" ? reason.trim() : "";
 }
 
+/** The publishable compatibility manifest for search=paystage must be remote-only and match the canonical release. */
+export function checkPublishManifest(publishManifest, canonicalManifest, ledger) {
+  const problems = [];
+  if (!publishManifest || typeof publishManifest !== "object") return ["registry/publish/xyz.paystage-mcp/server.json is not an object"];
+  if (publishManifest.name !== SEARCH_ALIAS) {
+    problems.push(`registry/publish/xyz.paystage-mcp/server.json: name is ${JSON.stringify(publishManifest.name)}, expected ${SEARCH_ALIAS}`);
+  }
+  if (Array.isArray(publishManifest.packages) && publishManifest.packages.length > 0) {
+    problems.push("registry/publish/xyz.paystage-mcp/server.json must be remote-only: an agent reading search=paystage must be handed the hosted endpoint, not an npm install");
+  }
+  problems.push(...validateRemoteList(publishManifest.remotes, "registry/publish/xyz.paystage-mcp/server.json"));
+  const hasHostedRemote =
+    Array.isArray(publishManifest.remotes) &&
+    publishManifest.remotes.some((r) => r?.type === CANONICAL_REMOTE.type && r?.url === CANONICAL_REMOTE.url);
+  if (!hasHostedRemote) {
+    problems.push(`registry/publish/xyz.paystage-mcp/server.json must carry ${CANONICAL_REMOTE.type} ${CANONICAL_REMOTE.url}`);
+  }
+  if (canonicalManifest && publishManifest.version !== canonicalManifest.version) {
+    problems.push(
+      `registry/publish/xyz.paystage-mcp/server.json version ${JSON.stringify(publishManifest.version)} does not match ` +
+        `packages/mcp/server.json version ${JSON.stringify(canonicalManifest.version)}; bump both together`,
+    );
+  }
+  const declaration = ledger?.servers?.[SEARCH_ALIAS];
+  if (!declaration) {
+    problems.push(`${SEARCH_ALIAS} is not declared in registry/mcp-servers.json`);
+  } else {
+    problems.push(...validateDeclaration(SEARCH_ALIAS, declaration));
+    if (declaration.transport !== "remote") problems.push(`${SEARCH_ALIAS} declaration must be transport remote for the hosted endpoint`);
+    const declared = declaration.remotes ?? [];
+    if (!declared.some((r) => r?.type === CANONICAL_REMOTE.type && r?.url === CANONICAL_REMOTE.url)) {
+      problems.push(`${SEARCH_ALIAS} declaration does not name ${CANONICAL_REMOTE.type} ${CANONICAL_REMOTE.url}`);
+    }
+  }
+  return problems;
+}
+
+/** Search=paystage must resolve the compatibility entry's hosted remote (R364/#1251 done-when). */
+export function evaluateSearchAlias(entries) {
+  const latest = latestByName(entries);
+  const alias = latest.get(SEARCH_ALIAS);
+  if (!alias) {
+    return {
+      problems: [`${SEARCH_ALIAS} is absent from search=paystage — the DNS-namespaced compatibility entry must resolve the hosted endpoint`],
+      alias: null,
+    };
+  }
+  const remotes = Array.isArray(alias.server.remotes) ? alias.server.remotes : [];
+  const problems = [];
+  if (remotes.length === 0) {
+    problems.push(`${SEARCH_ALIAS}@${alias.version} from search=paystage carries no remotes and does not name the hosted remote ${CANONICAL_REMOTE.type} ${CANONICAL_REMOTE.url}`);
+  } else {
+    problems.push(...validateRemoteList(remotes, `${SEARCH_ALIAS}@${alias.version} from search=paystage`));
+    if (!remotes.some((r) => r?.type === CANONICAL_REMOTE.type && r?.url === CANONICAL_REMOTE.url)) {
+      problems.push(`${SEARCH_ALIAS}@${alias.version} from search=paystage does not name the hosted remote ${CANONICAL_REMOTE.type} ${CANONICAL_REMOTE.url}`);
+    }
+  }
+  return { problems, alias };
+}
+
 /** Structural checks over packages/*\/server.json and the ledger. No network. */
 export function checkLocalManifests(manifestFiles, ledger) {
   const problems = [];
@@ -173,7 +237,7 @@ export function checkLocalManifests(manifestFiles, ledger) {
       }
     }
   }
-  // An unpublished canonical entry in the ledger is allowed; a retired xyz entry has no manifest.
+  // An unpublished canonical entry in the ledger is allowed; only xyz.paystage/mcp has a publish manifest, checked separately.
   for (const [name, declaration] of Object.entries(servers)) {
     if (isPayStageName(name) && declaration.status === undefined) {
       problems.push(`${name}: declaration has no status (canonical / canonical-legacy / canonical-unpublished / retired-dns-frozen)`);
@@ -265,6 +329,19 @@ async function main() {
   }
   const manifestFiles = dirs.map((d) => join(packagesDir, d, "server.json")).filter((f) => existsSync(f));
   const problems = checkLocalManifests(manifestFiles, ledger);
+  let publishManifest = null;
+  let canonicalManifest = null;
+  try {
+    publishManifest = JSON.parse(readFileSync(PUBLISH_MANIFEST, "utf8"));
+  } catch (error) {
+    problems.push(`registry/publish/xyz.paystage-mcp/server.json cannot be read — ${error.message}`);
+  }
+  try {
+    canonicalManifest = JSON.parse(readFileSync(CANONICAL_MANIFEST, "utf8"));
+  } catch (error) {
+    problems.push(`packages/mcp/server.json cannot be read — ${error.message}`);
+  }
+  if (publishManifest) problems.push(...checkPublishManifest(publishManifest, canonicalManifest, ledger));
   let networkSummary = "network comparison ran";
   let summary = [];
   let notes = [];
@@ -279,13 +356,11 @@ async function main() {
       problems.push(...live.problems);
       summary = live.summary;
       notes = live.notes;
-      const paystageLatest = latestByName(paystageEntries);
-      const remoteThere = [...paystageLatest.values()].filter((e) => (e.server.remotes ?? []).length > 0).length;
-      if (paystageLatest.size > 0 && remoteThere === 0) {
+      const searchAlias = evaluateSearchAlias(paystageEntries);
+      problems.push(...searchAlias.problems);
+      if (searchAlias.alias && searchAlias.problems.length === 0) {
         notes.push(
-          `search=paystage returns ${paystageLatest.size} latest PayStage server(s), 0 with remotes: the registry searches names only, ` +
-            `so the substring "paystage" matches the frozen retired xyz.paystage/* entries and never the canonical ` +
-            `${CANONICAL_NAME} (which carries the remote and is found by search=io.github.base-buzz).`,
+          `search=paystage resolves ${SEARCH_ALIAS}@${searchAlias.alias.version} with ${CANONICAL_REMOTE.type} ${CANONICAL_REMOTE.url}`,
         );
       }
     } catch (error) {
