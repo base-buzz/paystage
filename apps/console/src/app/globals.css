@@ -896,6 +896,19 @@ html[data-admin] [data-prospects-table] td {
   padding-right: var(--admin-gap-2);
 }
 
+/*
+ * The base table sets `overflow-wrap: anywhere`, which makes a column shrink to one character and splits host names
+ * ("www.cookcountyclerk.c / om") and badges ("UNREACHABL / E"). Break long words only when a whole one cannot fit,
+ * and keep the small status badges on one line.
+ */
+html[data-admin] [data-prospects-table] td {
+  overflow-wrap: break-word;
+}
+
+html[data-admin] [data-prospects-table] .badge {
+  white-space: nowrap;
+}
+
 html[data-admin] [data-prospects-table] th {
   white-space: normal;
   overflow-wrap: normal;
