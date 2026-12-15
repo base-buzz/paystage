@@ -269,6 +269,8 @@ html {
   color: var(--lp-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   font-size: 0.88em;
+  /* Long addresses and hashes wrap inside the prose column instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 
 .bs-prose ul,
@@ -838,11 +840,15 @@ html {
 [data-discovery-index-facts] {
   max-width: none;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  column-gap: 18px;
+  /* Rows too: on narrow boards the cards stack and must not share a rounded border seam. */
+  gap: 12px 18px;
 }
 
 [data-discovery-index-facts] > div {
   grid-template-columns: 1fr;
+  /* Keep the label and value at the top of equal-height cards; stretching the auto rows pushed
+     the values down by different amounts in each card. */
+  align-content: start;
   gap: 2px;
   padding: 12px 14px;
   border: 1px solid var(--lp-line);
