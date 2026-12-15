@@ -6,12 +6,14 @@ import {
   PROVIDER_PAYEE_GROUPS,
   PROVIDER_RESOURCES,
   PROVIDER_VERIFICATION,
+  sharedPayeeFigureGroups,
 } from "@/lib/provider-resources";
+import { PAYEE_SWEEP } from "@/lib/payee-sweep";
 
 /**
  * The whole provider record, with its provenance in the headers (#774).
  *
- * The page shows twelve linked sellers and the distribution; this serves every row so a reader can
+ * The page shows twelve linked host listings and the distribution; this serves every row so a reader can
  * re-derive the numbers and call any path. A static artefact, not a query: the record is the committed
  * observation, and the date travels in the body and in `x-provider-capture` so a saved copy keeps it.
  *
@@ -21,6 +23,8 @@ import {
  * #964: the body also carries `provenance` — the artefact path, the sha256 prefix of its committed bytes and
  * the read date taken from the artefact. The headers name the source and its dates; the block is what a saved
  * copy can hash. Additive: no existing field is altered.
+ * #1115: the response also carries every shared-payee figure group with its host listings, so the page can
+ * render one payee total once and a reader can still inspect every host listing behind it.
  */
 export const dynamic = "force-static";
 
@@ -47,6 +51,13 @@ export function GET(): Response {
     verification: PROVIDER_VERIFICATION,
     pathProbe: PROVIDER_PATHS,
     provenance: endpointProvenance("/api/provider-resources"),
+    sharedPayeeFigures: {
+      method:
+        "one group per payee address and identical transfers7d + income7dUsd; a listed figure is the payee's 7-day total, repeated on each host listing behind it, never summed per host",
+      population: "host listings in this record that share a payee address and report an identical 7-day figure pair",
+      payeeSweepDate: PAYEE_SWEEP.sweepDate,
+      groups: sharedPayeeFigureGroups(),
+    },
   };
   return new Response(JSON.stringify(body, null, 2), {
     headers: {

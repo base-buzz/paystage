@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import PriceIndexPage from "@/app/price-index/page";
+import { GET as getProviderResources } from "@/app/api/provider-resources/route";
 import {
   PROVIDER_RESOURCES,
   assertNoSharedPayeeAggregate,
@@ -65,6 +66,26 @@ describe("#1115 shared-payee figures are per-payee, never summed per host", () =
     expect(problems.length).toBeGreaterThan(0);
     expect(problems.some((problem) => problem.hosts.some((host) => host.endsWith("fmf-x402.workers.dev")))).toBe(true);
     expect(() => assertNoSharedPayeeAggregate(PROVIDER_RESOURCES.providers)).toThrow(/share one payee/);
+  });
+
+  it("serves every shared-payee group with its host listings from the provider record route", async () => {
+    const response = await getProviderResources();
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      sharedPayeeFigures?: {
+        population?: string;
+        payeeSweepDate?: string;
+        groups?: { payee: string; hosts: string[]; hostListings: number; label: string }[];
+      };
+    };
+    const groups = body.sharedPayeeFigures?.groups ?? [];
+    expect(groups).toHaveLength(sharedPayeeFigureGroups().length);
+    expect(body.sharedPayeeFigures?.population).toMatch(/host listings/);
+    expect(body.sharedPayeeFigures?.payeeSweepDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const fmf = groups.find((group) => group.hosts.some((host) => host.endsWith("fmf-x402.workers.dev")));
+    expect(fmf?.hostListings).toBe(68);
+    expect(fmf?.hosts).toHaveLength(68);
+    expect(fmf?.label).toBe("68 host listings · 1 payee · 388 transfers (payee total)");
   });
 
   it("a two-host fixture with one payee's numbers fails an aggregate and passes the label", () => {

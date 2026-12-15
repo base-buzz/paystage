@@ -124,6 +124,8 @@ const percentileMoney = (value: number | null | undefined) =>
   value === null || value === undefined
     ? "not recorded"
     : `$${(value >= 0.01 ? value.toFixed(2) : value.toFixed(3).replace(/0+$/, "").replace(/\.$/, ""))}`;
+/** A long payee address stays readable on a phone; the full value is in the title, aria-label and API record. */
+const shortPayee = (address: string) => (address.length <= 20 ? address : `${address.slice(0, 10)}…${address.slice(-6)}`);
 
 export default function PriceIndexPage() {
   const row = (id: string) => PROVENANCE_ROWS.find((candidate) => candidate.id === id);
@@ -449,60 +451,40 @@ export default function PriceIndexPage() {
             as a payee total — never added up across its host listings. The twelve groups with the most host listings
             are shown; the full record carries every row, including each group&apos;s host listings.
           </p>
-          <div className="mt-4 space-y-3 sm:hidden">
+          <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2" data-shared-payee-table>
             {sharedPayeeGroupsShown.map((group) => (
-              <article
+              <li
                 key={`${group.payee}|${group.transfers7d}|${group.income7dUsd}`}
-                className="rounded border border-ink/10 p-3"
+                className="rounded border border-ink/10 p-4"
                 data-shared-payee-group={group.payee}
                 data-host-listings={group.hostListings}
               >
-                <p className="text-xs font-semibold leading-snug" data-payee-total>
+                <p className="text-xs font-semibold leading-snug sm:text-sm" data-payee-total>
                   {group.label}
                 </p>
-                <p className="mt-2 break-all font-mono text-[10px] text-ink/60">{group.payee}</p>
-              </article>
+                <p
+                  className="mt-1.5 break-all font-mono text-[10px] leading-snug text-ink/60 sm:text-[11px]"
+                  title={group.payee}
+                  aria-label={`payee address ${group.payee}`}
+                >
+                  <span className="sm:hidden">{shortPayee(group.payee)}</span>
+                  <span className="hidden sm:inline">{group.payee}</span>
+                </p>
+              </li>
             ))}
-          </div>
-          <div className="mt-3 hidden overflow-x-auto sm:block">
-            <table className="w-full table-fixed border-collapse text-sm" data-shared-payee-table>
-              <caption className="pb-2 text-left text-xs text-ink/50">
-                Each row is one payee total: the payee address its host listings share, and the figure once.{" "}
-                {TRANSFERS_INDEX_LABEL} applies to every transfer count here.
-              </caption>
-              <thead>
-                <tr className="text-left align-top text-ink/50">
-                  <th className="w-[56%] py-2 pr-4 align-top text-left font-normal">figure (payee total)</th>
-                  <th className="w-[44%] py-2 align-top text-left font-normal">payee address</th>
-                </tr>
-              </thead>
-              <tbody className="text-ink/75">
-                {sharedPayeeGroupsShown.map((group) => (
-                  <tr
-                    key={`${group.payee}|${group.transfers7d}|${group.income7dUsd}`}
-                    className="border-t border-ink/10 align-top"
-                    data-shared-payee-group={group.payee}
-                    data-host-listings={group.hostListings}
-                  >
-                    <td className="py-2 pr-4 align-top text-left font-semibold" data-payee-total>
-                      {group.label}
-                    </td>
-                    <td className="py-2 align-top text-left break-all font-mono text-[11px] text-ink/60" title={group.payee}>
-                      {group.payee}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          </ul>
+          <p className="mt-3 text-xs leading-relaxed text-ink/50">
+            Each row is one payee total: the payee address its host listings share, and the figure once.{" "}
+            {TRANSFERS_INDEX_LABEL} applies to every transfer count here.
+          </p>
         </div>
         <p className="mt-4 text-xs leading-relaxed text-ink/50">
           <strong>The full record is downloadable:</strong>{" "}
           <a className="text-deep hover:underline" href="/api/provider-resources">
             /api/provider-resources
           </a>{" "}
-          carries every provider row and the unresolved list, so a reader can re-derive the distribution above and call any
-          path themselves. On {PROVIDER_VERIFICATION.checkedOn}, {PROVIDER_VERIFICATION.matched} of{" "}
+          carries every provider row, every shared-payee group with its host listings, and the unresolved list, so a reader
+          can re-derive the distribution above and call any path themselves. On {PROVIDER_VERIFICATION.checkedOn}, {PROVIDER_VERIFICATION.matched} of{" "}
           {PROVIDER_VERIFICATION.checked} sampled paths were re-fetched and quoted the recorded amount; that check is separate
           from CI because the endpoints belong to other people.
         </p>

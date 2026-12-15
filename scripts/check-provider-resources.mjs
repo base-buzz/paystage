@@ -301,6 +301,8 @@ if (page) {
   if (!/identical-figures proxy/i.test(page)) fail("the price-index page does not label the identical-figures grouping as a proxy");
   for (const problem of percentileSourceProblems(page)) fail(`price-index percentile without a population — ${problem}`);
 }
+if (route && !/sharedPayeeFigures\s*:/.test(route)) fail("the JSON route does not carry the shared-payee figure groups");
+if (route && !/groups\s*:\s*sharedPayeeFigureGroups\(\)/.test(route)) fail("the JSON route does not serve every shared-payee group");
 
 /** #1115: the price-index page renders shared-payee figures once with the per-payee label, and says host listings. */
 if (page) {
@@ -310,8 +312,9 @@ if (page) {
   if (!/\bhost listings\b/.test(page)) fail("the price-index page does not name its population as host listings");
   if (/\bsellers?\b/i.test(page)) fail("the price-index page says seller(s); the population is host listings");
   for (const [index, line] of page.split("\n").entries()) {
+    if (/\bkey\s*=/.test(line)) continue;
     if (
-      /\b(?:provider|row|record|entry|p)\.(?:transfers7d|income7dUsd)\b/.test(line) &&
+      /\.(?:transfers7d|income7dUsd)\b/.test(line) &&
       !/sharedPayee|payee total|payee label/i.test(line)
     ) {
       fail(`price-index page line ${index + 1} renders a per-host figure without the per-payee label: ${line.trim()}`);
