@@ -1,7 +1,8 @@
 /**
- * The two auth routes' contract, kept out of `route.ts` so it can be tested without Next (#607).
+ * The auth routes' contract, kept out of `route.ts` so it can be tested without Next (#607).
  *
- * `POST /api/auth/magic-link` and `GET /api/auth/callback` are thin adapters over this file, the same shape as
+ * `POST /api/auth/magic-link`, `GET /api/auth/callback` and `POST /api/auth/from-fragment` are thin adapters over this
+ * file, the same shape as
  * `lib/ask-server.ts`. Responses are plain Web `Response`s, so `node --test` exercises the exact bytes a browser gets:
  * the generic sentence, the redirect target and the `Set-Cookie` attributes.
  *
@@ -14,6 +15,7 @@ import {
   normaliseEmail,
   requestMagicLink,
   serializeSessionCookie,
+  sessionFromAccessToken,
   verifyMagicLink,
   verifyMagicLinkHash,
   type AuthEnv,
@@ -157,8 +159,49 @@ export async function handleAuthCallback(request: Request, options: HandlerOptio
   );
 }
 
-/** `POST /api/auth/sign-out` — clears the cookie and returns to the dashboard. */
-export function handleSignOut(request: Request): Response {
+/**
+ * `POST /api/auth/from-fragment`
+ *
+ * The additive half of sign-in. Supabase's default mailer returns the session in the link's URL **fragment**, which the
+ * server never receives; the browser reads it once and posts it here. The endpoint proves the access token with
+ * `GET /auth/v1/user` and only a 200 that names a uid sets the httpOnly cookie the `token_hash` callback also sets.
+ *
+ * Any other answer is a 401 with a fixed reason. The request body carries a token, so this function never logs its body,
+ * its headers, or the upstream response; the response body carries no token and no address.
+ */
+export async function handleAuthFromFragment(request: Request, options: HandlerOptions = {}): Promise<Response> {
+  if (request.method !== "POST") {
+    return json(405, { ok: false, error: "method-not-allowed", message: "Use POST." }, { Allow: "POST" });
+  }
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return json(400, { ok: false, error: "invalid-json", message: "Send a JSON body with an access token." });
+  }
+  const payload = (body ?? {}) as { access_token?: unknown; refresh_token?: unknown };
+  const env = options.env ?? (await runtimeEnv());
+  const exchange = await sessionFromAccessToken(payload.access_token, payload.refresh_token, { ...options, env });
+  if (!exchange.ok) {
+    // Only a token Supabase accepted can become a session; every refusal is one status so a caller cannot probe shapes.
+    const failure = exchange as AuthFailure;
+    return json(
+      401,
+      { ok: false, error: failure.reason, message: messageForSignInReason(failure.reason) },
+      { "Cache-Control": "no-store" },
+    );
+  }
+  return json(
+    200,
+    { ok: true, message: "Signed in." },
+    {
+      "Set-Cookie": serializeSessionCookie(exchange.session, process.env.NODE_ENV === "production"),
+      "Cache-Control": "no-store",
+    },
+  );
+}
+
+/** `POST /api/auth/sign-out` — clears the cookie and returns to the dashboard. */export function handleSignOut(request: Request): Response {
   if (request.method !== "POST") {
     return json(405, { ok: false, error: "method-not-allowed", message: "Use POST." }, { Allow: "POST" });
   }

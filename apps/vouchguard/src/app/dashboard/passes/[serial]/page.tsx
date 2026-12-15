@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Ban, Clock3, KeyRound, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Ban, Clock3, KeyRound, ShieldAlert, ShieldCheck } from "lucide-react";
 
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -16,8 +16,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { revokePassAction } from "@/app/dashboard/actions";
+import { getSession } from "@/lib/auth";
 import { DEMO_PASSES, activityForSerial, passBySerial, type Verdict } from "@/lib/demo-data";
 import { getLivePasses } from "@/lib/live-passes";
+import { getPass, messageForPassStoreReason, pkpassReadiness, type OwnedPass } from "@/lib/passes";
+import { runtimeEnv } from "@/lib/runtime-env";
 
 /**
  * Live serials are not known at build time — they are configured in `brand.json` and can change without a deploy of the
@@ -34,20 +38,208 @@ export async function generateMetadata({ params }: { params: Promise<{ serial: s
   };
 }
 
+
+/**
+ * The signed-in owner's view of one stored pass (#1036).
+ *
+ * The Wallet button is rendered only when all four signing secrets are present. When they are not, the page
+ * says `card=unavailable` and the exact reason — it never renders a button that would fail, and it never
+ * implies a card exists.
+ */
+function StoredPassDetail({
+  pass,
+  readiness,
+  query = {},
+}: {
+  pass: OwnedPass;
+  readiness: { ready: true } | { ready: false; reason: string };
+  query?: { error?: unknown; detail?: unknown; revoked?: unknown; already?: unknown; tag?: unknown };
+}) {
+  const download = `/dashboard/passes/${encodeURIComponent(pass.id)}/pkpass`;
+  const errorReason = typeof query.error === "string" ? query.error : null;
+  // A redirect parameter is attacker-editable; only a machine line that starts with an HTTP status is shown.
+  const errorDetail =
+    typeof query.detail === "string" && /^\d{3}(?: · [^\n]{1,200})?$/.test(query.detail) ? query.detail : null;
+  const tagWarning =
+    typeof query.tag === "string" && /^[a-z0-9-]{1,80}$/i.test(query.tag) ? query.tag : null;
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink">
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+          All passes
+        </Link>
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <h1 className="break-words font-mono text-sm font-bold tracking-tight text-ink sm:text-xl">{pass.id}</h1>
+          <StatusBadge status={pass.status} />
+        </div>
+        <p className="mt-1 text-sm text-ink/60">Issued by this account · {pass.payees.length} allowed payee(s)</p>
+      </div>
+
+      {errorReason ? (
+        <div role="alert" className="rounded-md border border-red/30 bg-red/5 px-4 py-3 text-sm text-ink">
+          <p>
+            <strong>Nothing was changed.</strong> {messageForPassStoreReason(errorReason)}
+          </p>
+          {errorDetail ? (
+            <p className="mt-1 break-words font-mono text-[11px] text-muted">Upstream: {errorDetail}</p>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Add to Apple Wallet</CardTitle>
+            <CardDescription>
+              {readiness.ready
+                ? "A real .pkpass, signed with the VouchGuard Pass Type ID."
+                : "The card cannot be built on this deployment yet."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {readiness.ready ? (
+              <>
+                <Button asChild className="w-full sm:w-auto">
+                  <a href={download} download={`${pass.id}.pkpass`}>
+                    Add to Apple Wallet
+                  </a>
+                </Button>
+                <p className="text-[11px] leading-relaxed text-muted">
+                  The QR opens <span className="font-mono">https://paystage.xyz/m/{pass.id}</span>. Wallet shows the
+                  limits and expiry below; the verification page is the live answer.
+                </p>
+              </>
+            ) : (
+              <div role="status" className="rounded-md border border-gold/50 bg-gold/10 px-3 py-2 text-xs leading-relaxed text-ink">
+                <p className="font-semibold">card=unavailable</p>
+                <p className="mt-1">{readiness.reason}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Limits</CardTitle>
+            <CardDescription>The stored row, which is also what the card carries as native fields.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Per purchase</p>
+              <p className="mt-1 text-2xl font-bold text-ink">${pass.maxPerCallUsdc}</p>
+            </div>
+            <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Per 24h window</p>
+              <p className="mt-1 text-2xl font-bold text-ink">
+                ${pass.maxPerDayUsdc}
+                <span className="ml-1 text-xs font-medium text-muted">per 24h</span>
+              </p>
+            </div>
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Expires</dt>
+              <dd className="mt-0.5 text-ink">{pass.expiresAt}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Issued</dt>
+              <dd className="mt-0.5 text-ink">{pass.createdAt}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Allowed payees</dt>
+              <dd className="mt-2 flex flex-wrap gap-1.5">
+                {pass.payees.map((payee) => (
+                  <Badge key={payee} variant="outline" className="font-mono text-[10px] font-medium">
+                    {payee}
+                  </Badge>
+                ))}
+              </dd>
+            </div>
+            {pass.revokedAt ? (
+              <div className="sm:col-span-2">
+                <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Revoked</dt>
+                <dd className="mt-0.5 text-ink">{pass.revokedAt}</dd>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="border-red/20">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <ShieldAlert aria-hidden="true" className="h-4 w-4 text-red" />
+            <CardTitle className="text-base">Revoke this pass</CardTitle>
+          </div>
+          <CardDescription>
+            A revoke is a signed statement, not a UI toggle: it binds this pass serial and owner to a revoke time,
+            and the next scan and download report it as voided.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {pass.revokedAt ? (
+            <div role="status" className="rounded-md border border-red/30 bg-red/5 px-3 py-2 text-sm text-ink">
+              <p className="font-semibold">Revoked at {pass.revokedAt}</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink/70">
+                This is terminal — a revoked pass cannot be un-revoked. The next scan says revoked and the next
+                .pkpass download is a voided card.
+              </p>
+              {tagWarning ? (
+                <p className="mt-1 text-xs leading-relaxed text-ink/60">
+                  Wallet update tag not moved ({tagWarning}); the pass is still revoked in the store.
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <p className="text-xs leading-relaxed text-ink/70">
+                Revoking is irreversible. The signed statement names this serial and your account; the next scan says
+                revoked, the next download is a voided card, and the Wallet update tag moves so a registered phone can
+                fetch it.
+              </p>
+              <form action={revokePassAction} className="flex">
+                <input type="hidden" name="id" value={pass.id} />
+                <Button type="submit" variant="destructive" className="w-full sm:w-auto">
+                  <Ban aria-hidden="true" />
+                  Revoke pass
+                </Button>
+              </form>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 const VERDICT_VARIANT: Record<Verdict, "active" | "gold" | "revoked"> = {
   pay: "active",
   review: "gold",
   "do not pay": "revoked",
 };
 
-export default async function PassDetailPage({ params }: { params: Promise<{ serial: string }> }) {
+export default async function PassDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ serial: string }>;
+  searchParams?: Promise<{ error?: string; detail?: string; revoked?: string; already?: string; tag?: string }>;
+}) {
   const { serial } = await params;
+  const query = searchParams ? await searchParams : {};
   const pass = passBySerial(serial);
 
-  // A serial this dashboard was not built with is a *live* one: read it from the API rather than 404. The fixtures stay
-  // for the artwork and the activity table (a real mandate has no activity yet); everything a mandate actually knows —
-  // principal, limits, expiry, verdict — comes from the record.
+  // A serial this dashboard was not built with is either one of this session's stored passes or a *live* mandate.
+  // The stored row is the thing issuing creates, so it is checked first and owns its own detail page: the limits and
+  // the download button are the row's, and the Add to Apple Wallet control must not appear unless the card is real.
   if (!pass) {
+    const session = await getSession();
+    if (session) {
+      const stored = await getPass(session, serial);
+      if (stored.ok) {
+        const readiness = pkpassReadiness(await runtimeEnv());
+        return <StoredPassDetail pass={stored.pass} readiness={readiness} query={query} />;
+      }
+    }
     const { passes, fetchedAt, error } = await getLivePasses();
     const live = passes.find((candidate) => candidate.serial === serial);
     if (error || !live) notFound();
@@ -92,10 +284,10 @@ export default async function PassDetailPage({ params }: { params: Promise<{ ser
               <dd className="mt-0.5 text-ink">{live.verdictForSeller ?? "—"}</dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Public page</dt>
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Public verification page</dt>
               <dd className="mt-0.5">
-                <Link href={`https://paystage.xyz/m/${live.serial}`} className="text-deep hover:underline">
-                  /m/{live.serial.slice(0, 12)}…
+                <Link href={`/verify?serial=${encodeURIComponent(live.serial)}`} className="text-deep hover:underline">
+                  /verify?serial={live.serial.slice(0, 12)}…
                 </Link>
               </dd>
             </div>
@@ -127,7 +319,15 @@ export default async function PassDetailPage({ params }: { params: Promise<{ ser
               {pass.teammate} · {pass.platform} · principal {pass.principal}
             </p>
           </div>
-          <p className="max-w-xs text-right text-xs leading-relaxed text-muted">{pass.statusNote}</p>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <p className="max-w-xs text-right text-xs leading-relaxed text-muted">{pass.statusNote}</p>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/verify?serial=${encodeURIComponent(pass.serial)}`}>
+                <ShieldCheck aria-hidden="true" />
+                Verify this pass
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -221,9 +421,9 @@ export default async function PassDetailPage({ params }: { params: Promise<{ ser
             </CardHeader>
             <CardContent className="space-y-3">
               <div id="revoke-reason" className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3 text-xs leading-relaxed text-ink/70">
-                <span className="font-semibold text-ink">Disabled in this preview.</span> Revoking writes a signed
-                statement to the mandate store, which does not exist yet (#423/#436). No request is sent from this
-                button.
+                <span className="font-semibold text-ink">Demo fixture, not a stored pass.</span> This illustrative
+                row has nothing to revoke. Sign in and open one of your own stored passes to use the live revoke
+                control.
               </div>
               <Button variant="destructive" disabled aria-describedby="revoke-reason" className="w-full sm:w-auto">
                 <Ban aria-hidden="true" />
@@ -231,7 +431,7 @@ export default async function PassDetailPage({ params }: { params: Promise<{ ser
               </Button>
               <p className="flex items-center gap-1.5 text-[11px] text-muted">
                 <Clock3 aria-hidden="true" className="h-3 w-3" />
-                No-op control — state is not changed anywhere.
+                Stored passes only — revoking changes the row and the next card.
               </p>
             </CardContent>
           </Card>

@@ -194,6 +194,26 @@ export default function PrivacyPage() {
         read this at all.
       </p>
 
+      <h2>Developer program membership</h2>
+      <p>
+        Joining the developer program is optional and uses the same wallet signature. The membership is a row in
+        our database against the address, not only a cookie:
+      </p>
+      <ul>
+        <li>
+          <strong>wallet address</strong> — the address that signed the SIWE message; it is already public on chain
+        </li>
+        <li>
+          <strong>created_at</strong> — when the membership was stored
+        </li>
+      </ul>
+      <p>
+        App records you create add a row in <code>developer_apps</code>: an app id, the owning wallet address, the
+        property it belongs to, the app name you choose, the displayed key prefix, a SHA-256 hash of the full app
+        key (never the full key), a created timestamp and a revoke timestamp when you revoke it. There is no email
+        field, no password and no second account system; revoking an app keeps the record with its revoke date.
+      </p>
+
       <h2>On-chain data is public</h2>
       <p>
         When a payment settles, the transaction — including the payer address, the payee and the amount — is public on
