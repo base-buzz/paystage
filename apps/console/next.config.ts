@@ -153,6 +153,8 @@ const nextConfig: NextConfig = {
       beforeFiles: [
         mintRewrite("/", MINT_PREFIX),
         mintRewrite("/llms.txt", `${MINT_PREFIX}/llms.txt`),
+        /* #1303: the corpus licence page lives at `/mint/corpus` on any host; mint402.xyz gets the clean `/corpus`. */
+        mintRewrite("/corpus", `${MINT_PREFIX}/corpus`),
 
         siftRewrite("/", "/sift/prospects"),
         siftRewrite("/prospects", "/sift/prospects"),
