@@ -37,11 +37,13 @@ export type {
   VerifyOptions,
 } from "./envelope.js";
 
-export { evaluateMandate } from "./evaluate.js";
+export { evaluateMandate, evaluateMandateGroup } from "./evaluate.js";
 export type {
+  EvaluateMandateGroupInput,
   EvaluateMandateInput,
   MandateEvaluation,
   MandatePayment,
   MandateRule,
   MandateSpend,
+  MandateSpendEntry,
 } from "./evaluate.js";

@@ -22,7 +22,7 @@ import type { ChainSplitSeller } from "@/lib/market-chain-split";
 
 export const NOT_MEASURED = "not measured";
 
-export type PayerRow = { transfers: number; valueAtomic: string };
+export type PayerRow = { transfers6h: number; valueAtomic: string };
 
 export type PayerChainCell = {
   chain: string;
@@ -30,7 +30,7 @@ export type PayerChainCell = {
   address: string | null;
   asset: string | null;
   status: "measured" | "not measured";
-  transfers: number | null;
+  transfers6h: number | null;
   valueAtomic: string | null;
   valueUsd: number | null;
   reason: string | null;
@@ -46,11 +46,11 @@ export type PayerApp = {
   status: "measured" | "not measured";
   reason: string | null;
   perChain: PayerChainCell[];
-  payers: Record<string, PayerRow> | null;
+  payers6h: Record<string, PayerRow> | null;
   distinctPayers: number | null;
   topPayerShare: number | null;
   topTenShare: number | null;
-  transfers: number | null;
+  transfers6h: number | null;
   valueUsd: number | null;
 };
 
@@ -83,7 +83,7 @@ export type PayerConcentration = {
     measuredApps: number;
     notMeasuredApps: number;
     distinctPayers: number;
-    transfers: number;
+    transfers6h: number;
     measuredChains: string[];
     notMeasuredChains: string[];
   };
@@ -113,20 +113,20 @@ export function formatUsd(value: number | null | undefined): string {
 /** The concentration of one app, from its payer rows. Null stays null. */
 export function concentrationOf(
   payers: Record<string, PayerRow> | null | undefined,
-): { distinctPayers: number | null; topPayerShare: number | null; topTenShare: number | null; transfers: number | null } {
-  if (!payers) return { distinctPayers: null, topPayerShare: null, topTenShare: null, transfers: null };
+): { distinctPayers: number | null; topPayerShare: number | null; topTenShare: number | null; transfers6h: number | null } {
+  if (!payers) return { distinctPayers: null, topPayerShare: null, topTenShare: null, transfers6h: null };
   const counts = Object.values(payers)
-    .map((row) => row.transfers)
+    .map((row) => row.transfers6h)
     .filter((value) => Number.isFinite(value))
     .sort((a, b) => b - a);
   const transfers = counts.reduce((sum, count) => sum + count, 0);
-  if (transfers <= 0) return { distinctPayers: counts.length, topPayerShare: null, topTenShare: null, transfers: 0 };
+  if (transfers <= 0) return { distinctPayers: counts.length, topPayerShare: null, topTenShare: null, transfers6h: 0 };
   const topTen = counts.slice(0, 10).reduce((sum, count) => sum + count, 0);
   return {
     distinctPayers: counts.length,
     topPayerShare: counts[0] / transfers,
     topTenShare: topTen / transfers,
-    transfers,
+    transfers6h: transfers,
   };
 }
 
@@ -149,7 +149,7 @@ export type PayerAddressRow = {
   distinctPayers: number | null;
   topPayerShare: number | null;
   topTenShare: number | null;
-  transfers: number | null;
+  transfers6h: number | null;
   valueUsd: number | null;
   incomeUsd: number;
   before: { rows: number; transfers: number; incomeUsd: number };
@@ -170,8 +170,8 @@ export function dedupeByPayoutAddress(apps: readonly PayerApp[]): PayerAddressRo
     const hosts = [...new Set(group.flatMap((app) => [app.host, ...(app.aliasHosts ?? [])]))];
     const counted = group.find((app) => app.status === "measured") ?? first;
     const measured = counted.status === "measured";
-    const transfers = measured ? counted.transfers : null;
-    const beforeTransfers = group.reduce((sum, app) => sum + (app.transfers ?? 0), 0);
+    const transfers = measured ? counted.transfers6h : null;
+    const beforeTransfers = group.reduce((sum, app) => sum + (app.transfers6h ?? 0), 0);
     const beforeIncomeUsd = group.reduce((sum, app) => sum + (app.income7dUsd ?? 0), 0);
     const incomeUsd = Math.max(...group.map((app) => app.income7dUsd ?? 0));
     return {
@@ -182,8 +182,8 @@ export function dedupeByPayoutAddress(apps: readonly PayerApp[]): PayerAddressRo
       distinctPayers: measured ? counted.distinctPayers : null,
       topPayerShare: measured ? counted.topPayerShare : null,
       topTenShare: measured ? counted.topTenShare : null,
-      transfers,
-      valueUsd: measured ? payerValueUsd(counted.payers) : null,
+      transfers6h: transfers,
+      valueUsd: measured ? payerValueUsd(counted.payers6h) : null,
       incomeUsd,
       before: { rows: group.length, transfers: beforeTransfers, incomeUsd: beforeIncomeUsd },
       duplicate: { transfers: beforeTransfers - (transfers ?? 0), incomeUsd: beforeIncomeUsd - incomeUsd },
