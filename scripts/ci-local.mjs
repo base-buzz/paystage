@@ -138,6 +138,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-copy.mjs",
     "check-doc-links.mjs",
     "check-count-claims.mjs",
+    /* #1226: a findings predicate that cites `R<n>` must point at a real `docs/research/r<n>-*.md`; one hop
+       only, and the back catalogue before R158 is grandfathered as #1187 does. Offline, fixture-tested. */
+    "check-finding-predicates.mjs",
     "check-claims.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
@@ -406,6 +409,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
+  runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
