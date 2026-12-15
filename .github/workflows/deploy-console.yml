@@ -40,6 +40,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: production
+    # #1229: the post-deploy probe opens a revert-candidate issue with the evidence when the live deploy is unhealthy.
+    permissions:
+      contents: read
+      issues: write
     # Job-level on purpose: the /api/build route is prerendered during `npm run build`, which happens several steps before the
     # OpenNext bundle step — so setting these on one step left the route with nulls and it reported source "local" from CI.
     env:
@@ -133,16 +137,23 @@ jobs:
           # Versions make a bad deploy revertible from the dashboard.
           wranglerVersion: "4"
 
-      - name: Smoke test the live apex
+      # **Every console deploy ends here, and a failure opens a revert candidate rather than waiting for a person to notice (#1229).**
+      #
+      # This replaces the old smoke test (same six paths, plus the page marker and the commit `/api/build` says is live) and
+      # leaves the evidence in `post-deploy-health.json` + the run summary + one `revert-candidate` issue per deployed sha.
+      # It never reverts: the inverse of the merge belongs to the push identity (rule 14), and the issue names the one command.
+      - name: Post-deploy health probe
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          sleep 10
-          for path in / /console /llms.txt /llms-full.txt /.well-known/paystage.json /api/build; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "https://paystage.xyz${path}")
-            [ "$code" = "200" ] || { echo "FAIL ${path} -> ${code}"; exit 1; }
-            echo "ok   ${path}"
-          done
-          echo "deployed: $(curl -s https://paystage.xyz/llms.txt | head -1)"
+          node scripts/post-deploy-health.mjs \
+            --expected-sha "${PAYSTAGE_BUILD_SHA}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --evidence post-deploy-health.json \
+            --summary "$GITHUB_STEP_SUMMARY"
 
   deploy-hosted:
     # api.paystage.xyz (mainnet) + sepolia.api.paystage.xyz. Separate from the
