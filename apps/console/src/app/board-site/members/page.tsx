@@ -159,9 +159,9 @@ export default function FoundationMembersPage() {
                 spec describes its APIs as payable over MPP (Machine Payments Protocol / Tempo), x402, and np.
               </p>
               <p>
-                <strong>A lead, not a seller.</strong> No <code>payTo</code>, no 402 challenge and no attributed
-                settlement was observed from Orthogonal in this scan. It is named here as a lead, not as a seller on
-                the board.
+                <strong>A lead, not a seller.</strong> No payment address (<code>payTo</code>) was observed from
+                Orthogonal in this scan — no 402 challenge and no attributed settlement. It is named here as a lead,
+                not as a seller on the board.
               </p>
               {lead.recheckPaths != null && lead.recheckPaths !== lead.paths ? (
                 <p className="bs-member-card-note">
@@ -205,7 +205,7 @@ export default function FoundationMembersPage() {
           </ul>
 
           <h3>Reachable, no discovery file ({withoutFiles.length})</h3>
-          <ul className="bs-member-compact-list">
+          <ul className="bs-member-compact-list bs-member-compact-grid">
             {withoutFiles.map((member) => (
               <CompactMemberRow key={member.host} member={member} />
             ))}

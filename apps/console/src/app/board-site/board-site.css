@@ -749,8 +749,8 @@ html {
 
 .bs-member {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
   align-items: start;
   padding: 11px 13px;
   border: 1px solid var(--lp-line);
@@ -952,9 +952,19 @@ a.bs-member-host:hover {
   .bs-member-layout {
     grid-template-columns: 1fr;
   }
+}
 
-  .bs-member {
-    grid-template-columns: 1fr;
+@media (min-width: 861px) {
+  .bs-member-compact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bs-member-compact-grid .bs-member-compact-row:nth-child(odd) {
+    border-right: 1px solid var(--lp-line-soft);
+  }
+
+  .bs-member-compact-grid .bs-member-compact-row:nth-last-child(-n + 2) {
+    border-bottom: 0;
   }
 }
 
@@ -994,8 +1004,12 @@ a.bs-member-host:hover {
     padding: 10px 11px;
   }
 
+  .bs-nav {
+    gap: 6px;
+  }
+
   .bs-nav a {
-    padding: 5px 7px;
+    padding: 7px;
     font-size: 12px;
   }
 
