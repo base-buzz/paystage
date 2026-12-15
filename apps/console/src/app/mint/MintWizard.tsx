@@ -185,7 +185,7 @@ export function MintWizard() {
           <h2 className="text-sm font-semibold text-ink" id="templates-heading">
             Template URLs
           </h2>
-          <p className="text-xs text-ink/55">Working public APIs, no key — click one to fill the source field.</p>
+          <p className="text-xs text-ink/70">Working public APIs, no key — click one to fill the source field.</p>
         </div>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {MINT_TEMPLATES.map((template) => (
@@ -198,10 +198,10 @@ export function MintWizard() {
               >
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span className="text-sm font-semibold text-ink">{template.label}</span>
-                  <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink/45">{template.source}</span>
+                  <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink/60">{template.source}</span>
                 </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">{template.what}</span>
-                <code className="mt-2 block break-all rounded-md border border-[color:var(--lp-line)] bg-black/15 px-2 py-1 font-mono text-[11px] leading-snug text-ink/55">{template.url}</code>
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">{template.what}</span>
+                <code className="mt-2 block break-all rounded-md border border-[color:var(--lp-line)] bg-black/15 px-2 py-1 font-mono text-[11px] leading-snug text-ink/70">{template.url}</code>
               </button>
             </li>
           ))}
