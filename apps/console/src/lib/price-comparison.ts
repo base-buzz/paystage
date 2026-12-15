@@ -101,7 +101,7 @@ export interface UnitGroup<T> {
   rows: T[];
 }
 
-/** `$0.05`, `$0.00124`, `$4.00` — exact, no cents rounding where the value is sub-cent. */
+/** `$0.05`, a sub-cent facilitator fee, `$4.00` — exact, no cents rounding where the value is sub-cent. */
 export function usd(value: number): string {
   const cents = Math.round(value * 100);
   if (Math.abs(value * 100 - cents) < 1e-9) return `$${value.toFixed(2)}`;

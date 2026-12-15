@@ -31,9 +31,18 @@ export interface ShareCardText {
 
 export const CARD_MARK = "402board";
 
+/**
+ * The web note carries `(breakeven $0.0012, read 2026-12-07)`. The card is 1200×630 and that parenthetical pushes the
+ * price band past the right edge, so the card keeps the dated observation and drops only the breakeven figure.
+ */
+function compactPriceBand(band: string | null | undefined): string {
+  if (typeof band !== "string") return "not quoted";
+  return band.replace(/ \(breakeven [^,]+, read (\d{4}-\d{2}-\d{2})\)$/, ", read $1");
+}
+
 export function cardText(host: string, read: BoardRead, sellers: Seller[]): ShareCardText {
   const seller = sellers.find((entry) => entry.host.toLowerCase() === host.toLowerCase()) ?? null;
-  const base = { host, price: seller ? priceBand(seller) : "not quoted", mark: CARD_MARK, known: seller !== null };
+  const base = { host, price: seller ? compactPriceBand(priceBand(seller)) : "not quoted", mark: CARD_MARK, known: seller !== null };
 
   if (!read.ok) {
     return {
@@ -55,7 +64,7 @@ export function cardText(host: string, read: BoardRead, sellers: Seller[]): Shar
       headline: `#${row.rank} today`,
       detail: `${row.settlements} attributed ${noun} in the last 24 hours`,
       settlements: String(row.settlements),
-      price: row.priceBand,
+      price: compactPriceBand(row.priceBand),
       date,
       ranked: true,
       known: true,
