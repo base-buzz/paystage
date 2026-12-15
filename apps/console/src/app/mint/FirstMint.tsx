@@ -139,7 +139,7 @@ export function FirstMint() {
         <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {walk.verify.curl}
         </pre>
-        <p className="mt-2 text-xs leading-relaxed text-black/60">
+        <p className="mt-2 break-words text-xs leading-relaxed text-black/60">
           Look for HTTP {walk.verify.expectStatus} and {walk.verify.lookFor}. That curl is the outside-the-Worker check
           the receipt page cannot make for itself.
         </p>

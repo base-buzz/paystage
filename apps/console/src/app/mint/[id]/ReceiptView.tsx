@@ -99,6 +99,10 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
           </Link>
         </Row>
         <Row label="Price">{price}</Row>
+        {row.data_kind ? (
+          <Row label="Dataset">{row.data_kind === "history" ? "history series" : "current value"}</Row>
+        ) : null}
+        {row.price_basis ? <Row label="Price basis">{row.price_basis}</Row> : null}
         <Row label="Network">{challenge.network ? networkLabel(challenge.network) : "not stated by the challenge"}</Row>
         <Row label="Challenge status">{challenge.status}</Row>
         <Row label="Captured at">{challenge.capturedAt}</Row>

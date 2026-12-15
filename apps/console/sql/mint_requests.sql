@@ -32,6 +32,8 @@ create table if not exists public.mint_requests (
   -- The price the challenge carries, in millionths of a USDC, and the sentence explaining where it came from.
   price_micro_usd bigint not null check (price_micro_usd > 0),
   price_basis text not null,
+  -- The seller's mark on the dataset (#1249): current value or history series.
+  data_kind text check (data_kind in ('current', 'history')),
   pay_to text not null,
   network text not null,
 
@@ -45,6 +47,10 @@ create table if not exists public.mint_requests (
     or (first_challenge_status = 402 and first_challenge_header is not null and first_challenge_at is not null)
   )
 );
+
+-- Existing deployments created the table before #1249; add the column in place. Old rows stay null rather than being
+-- retroactively called current.
+alter table public.mint_requests add column if not exists data_kind text check (data_kind in ('current', 'history'));
 
 comment on table public.mint_requests is
   'One row per mint402 mint (#923). The receipt page reads this row and then calls the endpoint live; a row is not a receipt.';
