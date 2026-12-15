@@ -261,7 +261,7 @@ for (const processName of PROCESS_NAMES) {
   const events = processName === "merge" ? mergeFixture : join(FIXTURES, `${processName}.jsonl`);
   const result = run(
     ["--process", processName, "--events", events, "--now", NOW, "--json"],
-    { PATH: `${trapDir}:${process.env.PATH ?? ""}`, RETROSPECTIVE_MERGE_LOG: "" },
+    { PATH: `${trapDir}:/usr/local/bin:/usr/bin:/bin`, RETROSPECTIVE_MERGE_LOG: "" },
   );
   if (result.status !== 0) {
     fail(`${processName}: retrospective exited ${result.status}: ${(result.stderr || "").trim().slice(0, 200)}`);
@@ -312,7 +312,7 @@ writeFileSync(hostileFixture, [
 ].map((line) => JSON.stringify(line)).join("\n") + "\n");
 const hostile = run(
   ["--process", "merge", "--events", hostileFixture, "--now", NOW, "--json"],
-  { PATH: `${trapDir}:${process.env.PATH ?? ""}` },
+  { PATH: `${trapDir}:/usr/local/bin:/usr/bin:/bin` },
 );
 if (hostile.status !== 0) {
   fail(`hostile fixture: retrospective exited ${hostile.status}`);
