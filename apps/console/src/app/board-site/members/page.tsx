@@ -93,7 +93,7 @@ export default function FoundationMembersPage() {
   const unreachable = [...FOUNDATION_UNREACHABLE_MEMBERS].sort(byHost);
 
   return (
-    <main className="board bs-page">
+    <main className="board bs-page bs-members-page">
       <header className="bs-page-head">
         <h1>Foundation member discovery</h1>
         <p>{FOUNDATION_DISCOVERY_HEADLINE}</p>

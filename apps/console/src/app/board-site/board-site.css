@@ -595,9 +595,18 @@ html {
   border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
 }
 
+.bs-members-page {
+  width: 100%;
+  max-width: var(--bs-max);
+  margin: 0 auto;
+  padding-left: var(--bs-gutter);
+  padding-right: var(--bs-gutter);
+  box-sizing: border-box;
+}
+
 .bs-member-layout {
   display: grid;
-  grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.8fr);
+  grid-template-columns: minmax(320px, 0.95fr) minmax(0, 1.75fr);
   gap: 24px;
   align-items: start;
   margin: 26px 0 0;
@@ -671,9 +680,8 @@ html {
 
 .bs-member-facts > div {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  align-items: baseline;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--lp-line-soft);
 }
@@ -975,11 +983,6 @@ a.bs-member-host:hover {
 
   .bs-routes li .bs-route-price {
     grid-column: 1 / -1;
-  }
-
-  .bs-member-facts > div {
-    grid-template-columns: 1fr;
-    gap: 2px;
   }
 
   .bs-member {
