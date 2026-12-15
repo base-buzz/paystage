@@ -58,6 +58,8 @@ export interface OwnedPass {
   createdAt: string;
   revokedAt: string | null;
   status: PassStatus;
+  /** The bound wallet, when there is one. The card's ACTING FOR names it instead of the filler "this account". */
+  holderAddress?: string | null;
 }
 
 /**
@@ -161,6 +163,7 @@ const SELECT_COLUMNS = [
   "id",
   "owner_id",
   "owner_email_hash",
+  "holder_address",
   "max_per_call_usdc",
   "max_per_day_usdc",
   "expires_at",
@@ -186,6 +189,7 @@ export function toOwnedPass(row: PassRow, now = new Date()): OwnedPass {
     createdAt: row.created_at,
     revokedAt: row.revoked_at,
     status: passStatus(row, now),
+    holderAddress: typeof row.holder_address === "string" && row.holder_address.length > 0 ? row.holder_address : null,
   };
 }
 
@@ -502,9 +506,10 @@ function bundledPassAssets(): PassAssets {
  * row's own numbers.
  */
 export function storedPassToRecord(pass: OwnedPass) {
+  const holder = pass.holderAddress ? `${pass.holderAddress.slice(0, 6)}…${pass.holderAddress.slice(-4)}` : "this account";
   return {
     serial: pass.id,
-    principal: "this account",
+    principal: holder,
     agent: "your agent",
     perPayment: pass.maxPerCallUsdc,
     windowAmount: pass.maxPerDayUsdc,
