@@ -10,6 +10,8 @@ import {
   formatUtc,
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import { MarketCountsPanel } from "@/components/MarketCountsPanel";
+import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { ENDPOINTS_FIELD_DEFINITION, publishedRoutesMethodSentence } from "@/lib/published-routes";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +46,8 @@ export default async function MethodPage() {
           probe snapshot.
         </p>
       </header>
+
+      <MarketCountsPanel className="bs-section market-counts-wide" />
 
       <section className="bs-section" aria-labelledby="rule">
         <h2 id="rule">The rule</h2>
@@ -91,7 +95,7 @@ export default async function MethodPage() {
         <h2 id="populations">The populations</h2>
         <dl className="bs-kv">
           <div>
-            <dt>Sellers probed</dt>
+            <dt>Host listings probed</dt>
             <dd>
               {read.ok
                 ? `${read.board.coverage.probedSellers} hosts with a Base payee answered our payment challenge on ${read.board.coverage.probeDate ?? "an unrecorded date"}.`
@@ -101,14 +105,14 @@ export default async function MethodPage() {
           <div>
             <dt>Ranked on the board</dt>
             <dd>
-              Sellers with at least one attributed settlement in the last 24 hours. A row exists only when it can link
+              Host listings with at least one attributed settlement in the last 24 hours. A row exists only when it can link
               to a transfer, which is why the board is not a directory.
             </dd>
           </div>
           <div>
             <dt>{STATUS.noSettlement}</dt>
             <dd>
-              Sellers in the probe with no transfer to their listed payee in the window. This is a fact about our index.
+              Host listings in the probe with no transfer to their listed payee in the window. This is a fact about our index.
               It does not mean the seller has no buyers, and it is not a verdict on the business.
             </dd>
           </div>
@@ -167,6 +171,8 @@ export default async function MethodPage() {
           </div>
         </dl>
       </section>
+
+      <DeadPathSection />
 
       <section className="bs-section" aria-labelledby="not">
         <h2 id="not">What the numbers do not mean</h2>

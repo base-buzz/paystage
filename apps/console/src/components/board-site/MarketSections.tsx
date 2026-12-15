@@ -1,12 +1,15 @@
 import Link from "next/link";
 import {
+  PROBE_SNAPSHOT_DATE,
   formatAgo,
   formatUtc,
   type MarketRow,
   type MarketView,
 } from "@/lib/board-model";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
+import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
+import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
@@ -26,6 +29,25 @@ function count(value: number | null): string {
   if (value === null) return "unknown";
   return value.toLocaleString("en-US");
 }
+
+/** A share of a whole, to one decimal. A missing denominator is "not measured", never 0.0%. */
+function share(part: number, whole: number): string {
+  if (!Number.isFinite(part) || !Number.isFinite(whole) || whole <= 0) return "not measured";
+  return `${((part / whole) * 100).toFixed(1)}%`;
+}
+
+/**
+ * **#926: the R152 coverage sweep, quoted rather than recomputed.**
+ *
+ * The sweep ran once on 2026-12-06 and counted the whole set — the operator's `docs/research/r152-the-full-sweep-and-the-prefix-bias.md`,
+ * with the row counts in `docs/state/host-sweep-2026-12-06.json` (`sourceTotal`, `fetched`, `complete`). Those counts live in
+ * `@/lib/r152-coverage.json` with that provenance, not in this file, because a count typed into board copy is the
+ * failure `scripts/check-board-numbers.mjs` exists to catch (#board-traceable).
+ *
+ * The `5,113` is also the observatory `providers` figure in the capture this tab dates 2026-12-06, so the two dates agree.
+ * The prefix samples R145/R150 estimated 1,450 and 1,130 sellers from the first 300 and 1,404 rows; the full set says
+ * 2,361, because the list is ordered by operator size. That is why the block says "not a sample".
+ */
 
 /**
  * The market tab's default table (#598). Every figure comes from the committed listings snapshot; the last column is
@@ -107,7 +129,7 @@ export function RaceStrip({ market }: { market: MarketView }) {
 
 /** The page's reported/organic pair, read from the committed capture — never fetched at request time (#671). */
 const COMMITTED_ORGANIC: OrganicFigures = organicForCommittedCapture(
-  (SNAPSHOT as { income: { countedUsd: number } }).income.countedUsd,
+  (SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd,
   Number((SNAPSHOT as { window?: string }).window?.match(/\d+/)?.[0] ?? 7),
 );
 
@@ -316,16 +338,16 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
     <>
       <p className="board-summary" data-market-scope>
         This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
-        {counts.total.toLocaleString("en-US")} host listings are listed, of which{" "}
-        <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> come from the{" "}
+        {counts.total.toLocaleString("en-US")} merged host listings in our {market.source.capturedOn} listings snapshot,
+        of which <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> came from the{" "}
         {market.source.source} — the rest are merged from other listings — and{" "}
         <strong>{SNAPSHOT.withTransfer.toLocaleString("en-US")}</strong> of the{" "}
         {SNAPSHOT.providers.toLocaleString("en-US")} hosts in the observatory&apos;s own capture on{" "}
-        <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days — the capture&apos;s figure, not our listings
-        snapshot&apos;s, which is a day behind by construction (#747). A host listing is not a seller: the seller count is published
-        above as distinct payees, with its sample and date. The count is a USDC transfer to the payee&apos;s payout address,{" "}
-        <strong>multi-chain (all networks)</strong> — the observatory&apos;s measurement, captured{" "}
-        {market.source.capturedOn}, not ours, and it publishes no per-chain split. The figures on this tab are{" "}
+        <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days. That figure and
+        its date are read together from the capture (#746/#747), not carried from our older listings snapshot. A host
+        listing is not a seller: the seller count is published above as distinct payees, with its sample and date. The
+        count is a USDC transfer to the payee&apos;s payout address, <strong>multi-chain (all networks)</strong> — the
+        observatory&apos;s measurement, not ours, and it publishes no per-chain split. The figures on this tab are{" "}
         <strong>not</strong> a Base-only market measure.
       </p>
       <p className="board-summary board-scope">
@@ -353,13 +375,54 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         <h2 id="market-coverage-heading">What this tab covers</h2>
         <span className="board-section-sub">the limits are part of the measurement</span>
       </div>
+      {/*
+        #939: the market as four counted numbers, each derived from a committed artefact and carrying that
+        artefact's own capture date. The numbers are the market's supply (accepts, concentration), its settled
+        activity (payee transfers) and what our probe can join (coverage) — four different questions, so the
+        four dates differ and each number says which date it is.
+      */}
+      <dl className="board-facts" data-market-four-numbers>
+        <div data-metric="accepts" data-capture={CENSUS.at}>
+          <dt>Accepts</dt>
+          <dd>
+            <strong>{count(CENSUS.supply.accepts)}</strong> accepts — items in the payee catalogue that name a
+            payee · capture {CENSUS.at}
+          </dd>
+        </div>
+        <div data-metric="payee-transfers" data-capture={SNAPSHOT.at}>
+          <dt>Payee transfers</dt>
+          <dd>
+            <strong>{count(SNAPSHOT.income7dUsd.validity.countedTransfers)}</strong> settled transfers to payout
+            addresses in the observatory&apos;s 7-day all-networks window, after its exclusions · capture{" "}
+            {SNAPSHOT.at}
+          </dd>
+        </div>
+        <div data-metric="coverage" data-capture={`${market.source.capturedOn} / ${PROBE_SNAPSHOT_DATE}`}>
+          <dt>Coverage</dt>
+          <dd>
+            <strong>{share(summary.withKnownPayee, summary.ranked)}</strong> of{" "}
+            {count(summary.ranked)} host listings are joinable to a payee (
+            {count(summary.withKnownPayee)}) · listings captured {market.source.capturedOn}, probe payee map{" "}
+            {PROBE_SNAPSHOT_DATE}
+          </dd>
+        </div>
+        <div data-metric="concentration" data-capture={CENSUS.at}>
+          <dt>Concentration</dt>
+          <dd>
+            <strong>{share(CENSUS.supply.topTenShare, 1)}</strong> top-10 share of accepts —{" "}
+            {count(CENSUS.supply.topTenAccepts)} of {count(CENSUS.supply.accepts)} · capture {CENSUS.at}
+          </dd>
+        </div>
+      </dl>
       <dl className="board-facts">
         <div>
           <dt>Market host listings</dt>
           <dd>
             {summary.marketSellers.toLocaleString("en-US")} host listings have a settlement in the observatory&apos;s
-            7-day window. All of them rank; the table above shows the top 25. These are hosts, not sellers — the
-            distinct-payee seller count and its sample are published above.
+            7-day window, in our listings snapshot captured {market.source.capturedOn} — the table&apos;s population,
+            not the current observatory capture dated above. All of them rank; the table above shows the top 25.
+            These are host listings, not distinct payees — the distinct-payee seller count and its sample are
+            published above.
           </dd>
         </div>
         <div>
@@ -388,6 +451,20 @@ export function MarketCoverage({ market }: { market: MarketView }) {
           </dd>
         </div>
       </dl>
+      {/*
+        #926: the four R152 counts, in one labelled block with the sweep's own date. "Not a sample" is the point
+        of the row: the earlier seller estimates came from prefixes of a list ordered by operator size, and every
+        one of them undercounted.
+      */}
+      <p className="board-note" data-r152-coverage>
+        <strong>
+          {R152_COVERAGE.sweep} coverage sweep — {R152_COVERAGE.date}.
+        </strong>{" "}
+        {count(R152_COVERAGE.counts.listed)} listed, {count(R152_COVERAGE.counts.reachable)} reachable,{" "}
+        {count(R152_COVERAGE.counts.charging)} charging, {count(R152_COVERAGE.counts.sellers)} distinct payees —{" "}
+        {R152_COVERAGE.label}. Every figure is a count from the same dated sweep of the whole listed set, not a
+        prefix or an extrapolation.
+      </p>
       {summary.truncated ? (
         <p className="board-note">
           The settlement read returned its row limit, so the join describes the most recent rows only.

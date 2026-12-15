@@ -23,7 +23,7 @@ import { LATEST } from "@/lib/market-chain-split";
  */
 describe("per-payer concentration", () => {
   const payerRows = (counts: number[]) =>
-    Object.fromEntries(counts.map((transfers, index) => [`0x${String(index + 1).padStart(40, "0")}`, { transfers, valueAtomic: "1000000" }]));
+    Object.fromEntries(counts.map((transfers, index) => [`0x${String(index + 1).padStart(40, "0")}`, { transfers6h: transfers, valueAtomic: "1000000" }]));
 
   it("gives a single payer 100% top-payer and 100% top-ten share", () => {
     const shares = concentrationOf(payerRows([42]));
@@ -56,12 +56,12 @@ describe("per-payer concentration", () => {
     expect(PAYER_CONCENTRATION.apps.length).toBeGreaterThan(0);
     for (const app of PAYER_CONCENTRATION.apps) {
       if (app.status === "not measured") {
-        expect(app.payers).toBeNull();
+        expect(app.payers6h).toBeNull();
         expect(app.topTenShare).toBeNull();
         continue;
       }
-      expect(app.payers).not.toBeNull();
-      const derived = concentrationOf(app.payers);
+      expect(app.payers6h).not.toBeNull();
+      const derived = concentrationOf(app.payers6h);
       expect(app.distinctPayers).toBe(derived.distinctPayers);
       expect(app.topPayerShare).toBe(derived.topPayerShare);
       expect(app.topTenShare).toBe(derived.topTenShare);
@@ -84,11 +84,11 @@ describe("one payout address is one payee", () => {
     status: "measured",
     reason: null,
     perChain: [],
-    payers: { "0x0000000000000000000000000000000000000001": { transfers, valueAtomic: "1000000" } },
+    payers6h: { "0x0000000000000000000000000000000000000001": { transfers6h: transfers, valueAtomic: "1000000" } },
     distinctPayers: 1,
     topPayerShare: 1,
     topTenShare: 1,
-    transfers,
+    transfers6h: transfers,
     valueUsd: 1,
   });
 
@@ -101,7 +101,7 @@ describe("one payout address is one payee", () => {
     expect(rows[0].hosts).toHaveLength(2);
     expect(rows[0].before.rows).toBe(2);
     expect(rows[0].before.transfers).toBe(1_800);
-    expect(rows[0].transfers).toBe(900);
+    expect(rows[0].transfers6h).toBe(900);
     expect(rows[0].duplicate.transfers).toBe(900);
     expect(rows[0].duplicate.transfers).toBeGreaterThan(0);
     expect(rows[0].before.incomeUsd).toBe(2_000);

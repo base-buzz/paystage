@@ -11,9 +11,9 @@
  * `APPLE_PASS_CERT_PASSWORD`. Values are never logged, and no key is written to disk.
  */
 
-import { readFile } from "node:fs/promises";
 import * as asn1js from "asn1js";
 import * as pkijs from "pkijs";
+import { APPLE_WWDR_G4_PEM } from "./wwdr.js";
 import {
   MissingPassCertificateError,
   MissingPassCertificatePasswordError,
@@ -22,17 +22,28 @@ import {
 } from "./errors.js";
 
 export const PASS_CERT_ENV = "APPLE_PASS_CERT";
-export const PASS_CERT_PASSWORD_ENV = "APPLE_PASS_CERT_PASSWORD";
+/** The same certificate as base64 — the shape a Worker secret can take, where there is no filesystem. */
+export const PASS_CERT_BASE64_ENV = "APPLE_PASS_P12_BASE64";
+export const PASS_CERT_PASSWORD_ENV = "APPLE_PASS_P12_PASSWORD";
+/** The path-based password name, kept for Node callers and the existing demo script. */
+export const PASS_CERT_PASSWORD_PATH_ENV = "APPLE_PASS_CERT_PASSWORD";
 
 /** Pass Type IDs are a UID in the certificate subject; the team id is the OU. */
 const UID_OID = "0.9.2342.19200300.100.1.1";
 const OU_OID = "2.5.4.11";
 
 export interface CertificateOptions {
-  /** A .p12/.pfx path. Defaults to `APPLE_PASS_CERT`. */
+  /** A .p12/.pfx path. Defaults to `APPLE_PASS_CERT`. Ignored when `certificateBase64` is supplied. */
   certificatePath?: string;
-  /** The .p12 password. Defaults to `APPLE_PASS_CERT_PASSWORD`. */
+  /** The .p12 bytes, base64. Defaults to `APPLE_PASS_P12_BASE64`. The Worker path. */
+  certificateBase64?: string;
+  /** The .p12 password. Defaults to `APPLE_PASS_P12_PASSWORD`, then `APPLE_PASS_CERT_PASSWORD`. */
   certificatePassword?: string;
+  /**
+   * Extra chain certificate(s), PEM. Defaults to the embedded Apple WWDR G4 intermediate; pass `null` to
+   * omit it (a self-signed test certificate has no use for Apple's chain). Never a secret.
+   */
+  intermediatePem?: string | null;
   /** Override the certificate's UID if it does not carry a Pass Type ID. */
   passTypeIdentifier?: string;
   /** Override the certificate's OU if it does not carry the Apple team id. */
@@ -53,6 +64,19 @@ export interface SigningIdentity {
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+/** Decode the body of a PEM certificate. Throws a named `PassCertificateError` on anything else. */
+function parsePemCertificate(pem: string): pkijs.Certificate {
+  const match = pem.match(/-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/);
+  if (!match) throw new PassCertificateError("an intermediate certificate in the bundle is not PEM");
+  const base64 = match[1].replace(/\s+/g, "");
+  try {
+    const bytes = Buffer.from(base64, "base64");
+    return pkijs.Certificate.fromBER(toArrayBuffer(bytes));
+  } catch {
+    throw new PassCertificateError("an intermediate certificate in the bundle could not be parsed");
+  }
 }
 
 function textOf(value: any): string | undefined {
@@ -91,17 +115,32 @@ async function importPrivateKey(pkcs8: ArrayBuffer): Promise<CryptoKey> {
  * the file contents never appear in an error.
  */
 export async function loadSigningIdentity(options: CertificateOptions = {}): Promise<SigningIdentity> {
-  const path = options.certificatePath ?? process.env.APPLE_PASS_CERT;
-  if (!path || path.trim() === "") throw new MissingPassCertificateError();
+  const base64 = options.certificateBase64 ?? process.env[PASS_CERT_BASE64_ENV];
+  const path = options.certificatePath ?? process.env[PASS_CERT_ENV];
+  if ((!base64 || base64.trim() === "") && (!path || path.trim() === "")) throw new MissingPassCertificateError();
 
-  const password = options.certificatePassword ?? process.env.APPLE_PASS_CERT_PASSWORD;
+  const password =
+    options.certificatePassword ??
+    process.env[PASS_CERT_PASSWORD_ENV] ??
+    process.env[PASS_CERT_PASSWORD_PATH_ENV];
   if (password === undefined) throw new MissingPassCertificatePasswordError();
 
   let bytes: Uint8Array;
-  try {
-    bytes = await readFile(path);
-  } catch {
-    throw new PassCertificateError(`could not read the file named by ${PASS_CERT_ENV}`);
+  if (base64 && base64.trim() !== "") {
+    try {
+      bytes = Buffer.from(base64.replace(/\s+/g, ""), "base64");
+    } catch {
+      bytes = new Uint8Array(0);
+    }
+    if (bytes.length === 0) throw new PassCertificateError(`the base64 in ${PASS_CERT_BASE64_ENV} did not decode to a file`);
+  } else {
+    try {
+      // Loaded lazily: the Worker path supplies base64 and must not require a filesystem module at startup.
+      const { readFile } = await import("node:fs/promises");
+      bytes = await readFile(path as string);
+    } catch {
+      throw new PassCertificateError(`could not read the file named by ${PASS_CERT_ENV}`);
+    }
   }
 
   let parsed: pkijs.PFX;
@@ -119,7 +158,7 @@ export async function loadSigningIdentity(options: CertificateOptions = {}): Pro
   } catch {
     // A wrong password and a malformed file are the same recovery, and the password must not be echoed.
     throw new PassCertificateError(
-      `the .p12 named by ${PASS_CERT_ENV} could not be opened with ${PASS_CERT_PASSWORD_ENV}`,
+      `the .p12 could not be opened with the configured password (${PASS_CERT_PASSWORD_ENV})`,
     );
   }
 
@@ -162,7 +201,27 @@ export async function loadSigningIdentity(options: CertificateOptions = {}): Pro
   const teamIdentifier = options.teamIdentifier ?? subjectValue(signingCertificate, OU_OID);
   if (!teamIdentifier) throw new MissingPassMetadataError("an Apple team id (subject OU)");
 
-  return { privateKey, signingCertificate, certificates, passTypeIdentifier, teamIdentifier };
+  /**
+   * Apple's WWDR G4 intermediate is part of the artefact, not an environment detail: a signature that
+   * omits it verifies only against a machine that already trusts it, and a phone does not. Embedding it
+   * also keeps the Worker free of a filesystem read. Deduplicate by serial so a `.p12` that already
+   * carries the intermediate does not emit it twice.
+   */
+  const intermediatePem =
+    options.intermediatePem === undefined ? APPLE_WWDR_G4_PEM : options.intermediatePem;
+  const chain = [...certificates];
+  if (intermediatePem) {
+    const intermediate = parsePemCertificate(intermediatePem);
+    const serial = intermediate.serialNumber.valueBlock.valueHexView;
+    const present = chain.some(
+      (certificate) =>
+        certificate.serialNumber.valueBlock.valueHexView.length === serial.length &&
+        certificate.serialNumber.valueBlock.valueHexView.every((byte, index) => byte === serial[index]),
+    );
+    if (!present) chain.push(intermediate);
+  }
+
+  return { privateKey, signingCertificate, certificates: chain, passTypeIdentifier, teamIdentifier };
 }
 
 export interface SignManifestOptions {

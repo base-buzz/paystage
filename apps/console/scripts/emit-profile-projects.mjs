@@ -6,8 +6,11 @@
  * `docs/state/profile-projects.json`, this copies it into the console's public assets on every build, and the profile page fetches it **in the browser** — so
  * the page is current whenever it is read, with no rebuild of that repo and no PAT.
  *
- * The shape is deliberately untouched: this copies bytes. `bin/gen-profile.mjs` is the only generator (the operator asked about duplication, and one
- * generator with a claim is the only version that stays true), and a second one here would eventually disagree with it about what a property is.
+ * The shape is deliberately untouched with one exception: **each property's `state` is derived from an HTTPS probe at
+ * emit time** (#1245). The generator owns the plan fields; the wire owns whether the site answers. On 2026-12-14
+ * mint402.xyz answered 200 while the portfolio rendered "no site yet" — a handwritten `state` could not disagree with
+ * a stale source, so now it cannot agree with a 200 without this build failing. `bin/gen-profile.mjs` remains the only
+ * generator of the plan fields; the probe only overwrites the one field the wire is authoritative for.
  *
  *   node apps/console/scripts/emit-profile-projects.mjs          # writes public/profile-projects.json
  *   node apps/console/scripts/emit-profile-projects.mjs --check  # exit 1 when it is missing or stale
@@ -15,6 +18,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { deriveProfile, probeAllProperties } from "../../../scripts/lib/profile-probes.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
@@ -58,14 +62,18 @@ if (!Array.isArray(parsed.properties) || typeof parsed.generatedAt !== "string")
 }
 
 /**
- * Same order, same bytes, plus the one field a build can add honestly: where it came from. The consumer shows `generatedAt` and `sourceHash` so freshness is
+ * Same order, same bytes, plus the fields a build can add honestly: where the plan fields came from, and the
+ * build-time probe status of every property. The consumer shows `generatedAt` and `sourceHash` so freshness is
  * visible rather than assumed, and the ordering is fixed so a diff means a change rather than a reshuffle.
  */
-const payload = {
-  ...parsed,
-  properties: [...parsed.properties].sort((a, b) => String(a.domain).localeCompare(String(b.domain))),
-  publishedFrom: "docs/state/profile-projects.json",
-};
+const probes = await probeAllProperties(parsed.properties);
+let payload;
+try {
+  payload = deriveProfile(parsed, probes);
+} catch (error) {
+  console.error(`profile-projects: ${error instanceof Error ? error.message : String(error)} — refusing to publish a profile that contradicts the wire`);
+  process.exit(1);
+}
 const text = `${JSON.stringify(payload, null, 2)}\n`;
 
 if (CHECK) {
@@ -77,10 +85,10 @@ if (CHECK) {
     console.error(`profile-projects: ${OUT} does not match the generated profile — re-emit it`);
     process.exit(1);
   }
-  console.log(`profile-projects: public/profile-projects.json matches the profile (${parsed.properties.length} properties, ${parsed.live} live)`);
+  console.log(`profile-projects: public/profile-projects.json matches the profile (${payload.properties.length} properties, ${payload.live} live, probe-derived status)`);
   process.exit(0);
 }
 
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(OUT, text);
-console.log(`profile-projects: wrote public/profile-projects.json — ${parsed.properties.length} properties (${parsed.live} live), ${text.length} bytes`);
+console.log(`profile-projects: wrote public/profile-projects.json — ${payload.properties.length} properties (${payload.live} live), ${text.length} bytes`);
