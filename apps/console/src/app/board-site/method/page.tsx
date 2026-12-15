@@ -163,7 +163,7 @@ export default async function MethodPage() {
           <strong>Published, not live or settled.</strong> {ROUTE_PROVENANCE_NOTICE}
         </p>
         <p className="bs-prose">
-          The tools atlas at <code>{ROUTE_SOURCE_FILE}</code> recorded{" "}
+          The tools atlas at <code className="bs-code-inline bs-route-nowrap">{ROUTE_SOURCE_FILE}</code> recorded{" "}
           {BOARD_ROUTES.totals.routeEntries.toLocaleString("en-US")} route entries across{" "}
           {BOARD_ROUTES.totals.originEntries.toLocaleString("en-US")} origin entries for{" "}
           {BOARD_ROUTES.totals.hosts.toLocaleString("en-US")} hostnames on {ROUTE_SNAPSHOT_DATE}. Collapsing repeated
