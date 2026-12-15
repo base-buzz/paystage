@@ -615,6 +615,10 @@ const runFast = (label, command, commandArgs, cwd) => {
   if (existsSync(join(ROOT, "examples/seller/seller.test.mjs"))) {
     runFast("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], ROOT);
   }
+  /* #1356: the seller index's schema, one-file-per-host and index freshness. Offline in the fast pass;
+     the live 402 probe is the merge gate in the cold pass and in CI. */
+  runFast("check seller index (schema + freshness)", "node", ["bin/check-seller-index.mjs", "--no-probe"], ROOT);
+  runFast("test bin/check-seller-index", "node", ["--test", "bin/check-seller-index.test.mjs"], ROOT);
   // Advisory: the gas wallet's balance needs Base's RPC. See runAdvisory for why it cannot gate.
   if (existsSync(join(ROOT, "scripts/check-facilitator-gas.mjs"))) {
     runAdvisory("check-facilitator-gas", "node", [join("scripts", "check-facilitator-gas.mjs")], ROOT);
@@ -729,6 +733,9 @@ try {
   if (existsSync(join(worktree, "examples/seller/seller.test.mjs"))) {
     run("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], worktree);
   }
+  // #1356: the seller index's merge gate — the live 402 probe over every profile, plus the offline fixtures.
+  run("test bin/check-seller-index", "node", ["--test", "bin/check-seller-index.test.mjs"], worktree);
+  run("check seller index", "node", ["bin/check-seller-index.mjs"], worktree);
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);

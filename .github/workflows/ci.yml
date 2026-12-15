@@ -63,6 +63,13 @@ jobs:
         run: |
           node scripts/check-examples.mjs
           node scripts/check-strikes.mjs || true
+      # #1356: the seller index's schema, one-file-per-host rule and freshness, plus its offline fixtures.
+      # The live 402 probe is the merge gate and runs in the full job; it is deliberately not skipped here
+      # for the index itself — a stale INDEX.md is red on the fast path too.
+      - name: seller index (schema, freshness, fixtures)
+        run: |
+          node bin/check-seller-index.mjs --no-probe
+          node --test bin/check-seller-index.test.mjs
 
   ci:
     needs: changes
@@ -270,6 +277,10 @@ jobs:
       # without naming the units.
       - run: node scripts/check-fleet-sellers.mjs
       - run: node --test scripts/check-fleet-sellers.test.mjs
+      # #1356: the seller index is self-declared, one file per host, and current. The merge gate is the
+      # live check: every listed host must answer a 402 to a read-only GET/HEAD. Offline fixtures are in the test.
+      - run: node --test bin/check-seller-index.test.mjs
+      - run: node bin/check-seller-index.mjs
       # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
       - run: node scripts/check-board-hosts.mjs
       - run: node --test scripts/check-board-site.test.mjs
