@@ -323,7 +323,7 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
                   </td>
                   <td data-label="Dataset">{r.dataset}</td>
                   <td data-label="Location">
-                    {r.region ?? (r.jurisdiction_level === "federal" ? "federal" : "—")}
+                    <span style={{ whiteSpace: "nowrap" }}>{r.region ?? (r.jurisdiction_level === "federal" ? "federal" : "—")}</span>
                     <div className="admin-cell-sub">{r.country ?? "unverified"}{r.region_basis ? ` · ${r.region_basis}` : ""}</div>
                   </td>
                   <td data-label="Route to data">

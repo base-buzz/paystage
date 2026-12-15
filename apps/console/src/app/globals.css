@@ -898,6 +898,8 @@ html[data-admin] [data-prospects-table] td {
 
 html[data-admin] [data-prospects-table] th {
   white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
   vertical-align: bottom;
 }
 
