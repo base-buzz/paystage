@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/base-buzz/paystage/raw/main/packages/receipt-verify/receipt.v1.schema.json",
+  "title": "PayStage portable receipt artifact v1 (receipt.v1.json)",
+  "description": "A self-contained hand-off document emitted by @paystage/receipt-verify. It carries the signed receipt payload, the signature, the public JWK that verifies it, optional settlement facts, and a verify command that needs no PayStage code. It proves the verdict and payment terms; it does not certify the seller's identity.",
+  "type": "object",
+  "required": [
+    "schema",
+    "v",
+    "issuedAt",
+    "challengeHash",
+    "payTo",
+    "asset",
+    "amount",
+    "network",
+    "txHash",
+    "block",
+    "verifier",
+    "verdict",
+    "signature",
+    "signedPayload",
+    "verify",
+    "scope"
+  ],
+  "properties": {
+    "schema": { "const": "paystage.receipt.v1" },
+    "v": { "const": 1 },
+    "issuedAt": { "type": "string", "format": "date-time" },
+    "challengeHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the canonical evaluation request (the receipt's request_sha256)."
+    },
+    "payTo": {
+      "type": ["string", "null"],
+      "description": "The payment payee from the signed payment block (the receipt's payment.payee). Not a seller-identity claim."
+    },
+    "asset": { "type": ["string", "null"] },
+    "amount": {
+      "type": ["string", "null"],
+      "description": "Atomic units as a decimal string, matching the signed payment block."
+    },
+    "network": { "type": ["string", "null"] },
+    "txHash": {
+      "type": ["string", "null"],
+      "description": "Optional settlement transaction hash. Not covered by the verdict signature unless also present in signedPayload; check on-chain."
+    },
+    "block": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Optional settlement block number. Not covered by the verdict signature unless also present in signedPayload."
+    },
+    "verifier": {
+      "type": "object",
+      "required": ["address", "keyId", "alg", "keyUrl", "publicKey", "keyFingerprint"],
+      "properties": {
+        "address": {
+          "type": ["string", "null"],
+          "description": "Optional verifier address supplied by the issuer/caller; never derived and never a seller-identity claim."
+        },
+        "keyId": { "type": ["string", "null"], "description": "The receipt's key_id (or the JWK's kid)." },
+        "alg": { "const": "ES256" },
+        "keyUrl": { "type": ["string", "null"], "description": "Where the key is published, for provenance." },
+        "publicKey": {
+          "type": "object",
+          "required": ["kty", "crv", "x", "y"],
+          "properties": {
+            "kty": { "const": "EC" },
+            "crv": { "const": "P-256" },
+            "x": { "type": "string" },
+            "y": { "type": "string" },
+            "kid": { "type": "string" },
+            "use": { "type": "string" },
+            "alg": { "type": "string" }
+          },
+          "additionalProperties": true
+        },
+        "keyFingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "SHA-256 over canonicalize(publicKey)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "verdict": {
+      "type": "object",
+      "required": ["decision"],
+      "properties": {
+        "decision": { "enum": ["pay", "review", "do_not_pay"] },
+        "reasons": { "type": "array", "items": { "type": "string" } },
+        "summary": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ES256 signature (base64url raw r||s) over canonicalize(signedPayload)."
+    },
+    "signedPayload": {
+      "type": "object",
+      "description": "Every field of the original receipt except signed, alg, key_id and signature. Canonical JSON (sorted keys, no insignificant whitespace) is what the signature covers.",
+      "required": ["v", "issuer", "issued_at", "verdict", "request_sha256", "policy_sha256"],
+      "additionalProperties": true
+    },
+    "verify": {
+      "type": "object",
+      "required": ["filename", "command"],
+      "properties": {
+        "filename": { "const": "receipt.v1.json" },
+        "command": {
+          "type": "string",
+          "description": "A Node 20+ command that verifies the saved artifact with no @paystage package installed."
+        }
+      },
+      "additionalProperties": false
+    },
+    "scope": {
+      "type": "object",
+      "required": ["proves", "doesNotProve"],
+      "properties": {
+        "proves": { "type": "array", "items": { "type": "string" } },
+        "doesNotProve": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

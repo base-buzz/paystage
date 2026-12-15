@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "x402Version": 2,
+  "resources": [
+    "https://api.paystage.xyz/v1/intel402/seller",
+    "https://api.paystage.xyz/v1/intel402/category",
+    "https://api.paystage.xyz/v1/intel402/cost"
+  ],
+  "links": {
+    "llms": "https://intel402.xyz/llms.txt",
+    "sitemap": "https://intel402.xyz/sitemap.xml",
+    "openapi": "https://intel402.xyz/openapi.json"
+  },
+  "instructions": "Read the 402 challenge first: it is the only universal discovery surface. Each resource answers an x402 v2 challenge in the Payment-Required header, paid in USDC on Base mainnet (eip155:8453). The other discovery surfaces are listed under links (read order: 402 challenge -> /.well-known/x402 -> /openapi.json -> /llms.txt -> /sitemap.xml)."
+}
