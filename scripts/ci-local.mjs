@@ -337,6 +337,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #951: the four discovery files are declared on the MCP host and the paid host — four files × two surfaces, and
        a missing one is a red assertion rather than a skip. Source only, no network; `--live` is the runtime half. */
     "check-agent-discovery.mjs",
+    /* #1275: the drop-in AGENTS.md block lives in docs/, @paystage/skill and /agents.md, names the evaluator and
+       says it is a routing instruction, not a guarantee; paystage.xyz links it beside llms.txt. Source only. */
+    "check-agents-md.mjs",
     /* The agent-facing endpoint lists and the OpenAPI document must be the same list. Sub-second, no network, and
        exactly the kind of hand-maintained surface that drifts while every local run is green. */
     "check-route-docs.mjs",
@@ -675,6 +678,8 @@ try {
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
+  // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
+  run("test scripts/check-agents-md", "node", ["--test", "scripts/check-agents-md.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
