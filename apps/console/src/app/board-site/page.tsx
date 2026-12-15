@@ -12,6 +12,7 @@ import {
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { DiscoveryIndexScale } from "@/components/board-site/DiscoveryIndexScale";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
@@ -118,6 +119,8 @@ export default async function BoardSiteHome({
         <BoardRefresh asOf={asOf} />
       </header>
 
+      <DiscoveryIndexScale />
+
       <nav className="board-tabs" aria-label="Populations">
         <Link className={tab === "market" ? "board-tab board-tab-active" : "board-tab"} href="/">
           {marketTabLabel()}
@@ -184,7 +187,8 @@ export default async function BoardSiteHome({
           <p className="board-summary board-scope">
             The <strong>probed sample</strong>: the {board.coverage.probedSellers} hosts our probe called and read a
             correct x402 challenge from on {board.coverage.probeDate ?? "an unrecorded date"}. It is a sample, not the
-            market — the default tab ranks the {MARKET_TOTAL}-host market.
+            full listings capture — the default tab ranks {MARKET_TOTAL} host listings, the unit this board counts,
+            not the population of x402.
           </p>
 
           <BoardMethodNote board={board} testnetSettled={read.testnetSettled} />

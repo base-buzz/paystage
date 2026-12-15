@@ -43,6 +43,7 @@ import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
+import { DISCOVERY_INDEXES, ourHostCount } from "@/lib/discovery-index";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -243,6 +244,42 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/listings.generated.json",
     derivation: "marketCounts().settledFlag",
     derive: () => marketCounts().settledFlag,
+  },
+  {
+    id: "discovery-index.cdp-resources",
+    surface: "402board — Coinbase CDP discovery index scale",
+    module: "discovery-index.ts",
+    value: 51147,
+    population: "resources in the Coinbase CDP x402 discovery index (pagination.total, one GET)",
+    captureDate: "2026-12-15",
+    exclusions: "resources (endpoints), not hosts and not payees; this is pagination.total, not the default 100-item page",
+    artefact: "apps/console/src/lib/discovery-index.generated.json",
+    derivation: "DISCOVERY_INDEXES cdp total",
+    derive: () => DISCOVERY_INDEXES.find((entry) => entry.id === "cdp")?.total ?? Number.NaN,
+  },
+  {
+    id: "discovery-index.circle-resources",
+    surface: "402board — Circle discovery index scale",
+    module: "discovery-index.ts",
+    value: 3857,
+    population: "resources in the Circle x402 discovery index (pagination.total, one GET)",
+    captureDate: "2026-12-15",
+    exclusions: "resources (endpoints), not hosts and not payees; this is pagination.total, not the default 50-item page",
+    artefact: "apps/console/src/lib/discovery-index.generated.json",
+    derivation: "DISCOVERY_INDEXES circle total",
+    derive: () => DISCOVERY_INDEXES.find((entry) => entry.id === "circle")?.total ?? Number.NaN,
+  },
+  {
+    id: "discovery-index.host-listings",
+    surface: "402board — the unit it counts beside the discovery indexes",
+    module: "discovery-index.ts",
+    value: 5705,
+    population: "host listings (hostnames) in our committed listings capture, the unit 402board counts",
+    captureDate: "2026-11-30",
+    exclusions: "host listings are not resources and not sellers; the count is not presented as the population of x402",
+    artefact: "apps/console/src/lib/listings.generated.json",
+    derivation: "ourHostCount().count",
+    derive: () => ourHostCount().count,
   },
   {
     id: "population.hostnames",

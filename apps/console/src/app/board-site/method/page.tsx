@@ -10,6 +10,7 @@ import {
   formatUtc,
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import { DiscoveryIndexScale } from "@/components/board-site/DiscoveryIndexScale";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -127,6 +128,8 @@ export default async function MethodPage() {
           </div>
         </dl>
       </section>
+
+      <DiscoveryIndexScale />
 
       <section className="bs-section" aria-labelledby="vocabulary">
         <h2 id="vocabulary">The three status words</h2>

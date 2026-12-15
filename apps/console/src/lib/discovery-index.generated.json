@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "fetchedAt": "2026-12-15T09:26:50.183Z",
+  "method": "One unauthenticated GET per public discovery index; the published figure is the response's pagination.total. No pagination walk, no key, no derived or merged total.",
+  "indexes": [
+    {
+      "id": "cdp",
+      "name": "Coinbase CDP discovery index",
+      "url": "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources",
+      "unit": "resources",
+      "quote": "pagination.total",
+      "total": 51147,
+      "fetchedAt": "2026-12-15T09:26:49.907Z",
+      "earlierReads": [
+        {
+          "fetchedAt": "2026-12-15",
+          "total": 51046,
+          "note": "R399 same-day read before the later fetch"
+        }
+      ]
+    },
+    {
+      "id": "circle",
+      "name": "Circle discovery index",
+      "url": "https://api.circle.com/v2/x402/discovery/resources",
+      "unit": "resources",
+      "quote": "pagination.total",
+      "total": 3857,
+      "fetchedAt": "2026-12-15T09:26:50.183Z"
+    }
+  ]
+}

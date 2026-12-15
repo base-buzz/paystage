@@ -810,3 +810,78 @@ html {
 .board-replay-tx:hover {
   color: var(--lp-text, #eceef4);
 }
+
+/* #1284: the discovery-index scale — readable copy on the full-width board and cards that wrap long public URLs. */
+[data-discovery-index-scale] .board-section-head {
+  justify-content: flex-start;
+  gap: 2px 12px;
+}
+
+[data-discovery-index-scale] .board-section-sub {
+  flex-basis: 100%;
+}
+
+[data-discovery-index-scale] .board-summary,
+[data-discovery-index-scale] .board-note {
+  max-width: 105ch;
+  color: var(--lp-dim);
+}
+
+[data-discovery-index-scale] .board-summary {
+  margin-bottom: 16px;
+}
+
+[data-discovery-index-scale] .nowrap {
+  white-space: nowrap;
+}
+
+[data-discovery-index-facts] {
+  max-width: none;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  column-gap: 18px;
+}
+
+[data-discovery-index-facts] > div {
+  grid-template-columns: 1fr;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--lp-line);
+  border-radius: 8px;
+  background: var(--lp-panel);
+}
+
+[data-discovery-index-facts] dt {
+  padding-top: 0;
+}
+
+[data-discovery-index-scale] .board-note {
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+[data-discovery-index-scale] .discovery-index-url {
+  display: block;
+  max-width: 100%;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  padding: 4px 4px 4px 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+[data-discovery-index-facts] > div,
+[data-discovery-index-facts] dd {
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  [data-discovery-index-facts] > div {
+    padding: 10px 10px;
+  }
+
+  [data-discovery-index-scale] .discovery-index-url {
+    font-size: 10px;
+  }
+}
