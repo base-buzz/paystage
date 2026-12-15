@@ -1,5 +1,6 @@
 import { readBoard } from "@/lib/board";
 import { BOARD_PAGES, BOARD_SITE, boardUrl, sellerPath } from "@/lib/board-site";
+import { FLEET_SELLERS } from "@/lib/fleet-sellers";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -35,6 +36,19 @@ export async function GET() {
         priority: "0.7",
       });
     }
+  }
+
+  /* A fleet seller card carries a dated snapshot, so the sitemap can list it even when no board row ranks it. */
+  const listed = new Set(entries.map((entry) => entry.loc));
+  for (const fleet of FLEET_SELLERS.fleets) {
+    const loc = boardUrl(sellerPath(fleet.payee));
+    if (listed.has(loc)) continue;
+    entries.push({
+      loc,
+      lastmod: fleet.census.measuredOn,
+      changefreq: "daily",
+      priority: "0.7",
+    });
   }
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
