@@ -81,7 +81,7 @@ export function SettlementsFeedSection({
   const windowLabel = feed.window
     ? `${feed.window.fromBlock.toLocaleString("en-US")}–${feed.window.toBlock.toLocaleString("en-US")} blocks`
     : "no window";
-  const transferNoun = feed.totals.transfers === 1 ? "transfer" : "transfers";
+  const transferNoun = feed.totals.transfers1h === 1 ? "transfer" : "transfers";
   const cardNoun = feed.cards.length === 1 ? "card" : "cards";
   return (
     <section className="board-section board-feed" aria-labelledby="feed-heading">
@@ -89,7 +89,7 @@ export function SettlementsFeedSection({
         <h2 id="feed-heading">Last hour, from Base</h2>
         <span className="board-section-sub">
           {feed.mode === "live" ? "live · " : ""}
-          {windowLabel} · {feed.totals.transfers} watched {transferNoun} · {feed.cards.length} {cardNoun}
+          {windowLabel} · {feed.totals.transfers1h} watched {transferNoun} · {feed.cards.length} {cardNoun}
         </span>
       </div>
 

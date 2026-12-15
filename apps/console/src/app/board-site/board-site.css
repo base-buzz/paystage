@@ -949,3 +949,43 @@ html {
 .board-replay-tx:hover {
   color: var(--lp-text, #eceef4);
 }
+
+@media (max-width: 560px) {
+  .board-pipeline-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+
+  .board-pipeline-amount {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .board-pipeline-time {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .board-pipeline-seller {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .board-pipeline-meta {
+    display: block;
+  }
+
+  .board-pipeline-counts {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px 6px;
+  }
+
+  .board-pipeline-counts div {
+    flex-direction: column;
+    gap: 1px;
+  }
+}

@@ -63,3 +63,10 @@ test("a discovery cell that drops the explicit not-published label is caught", (
   broken.files.set(key, broken.files.get(key).replaceAll("NOT_PUBLISHED_LABEL", '""'));
   assert.match(evaluate(broken).join("\n"), /not published/);
 });
+
+test("a board header that renders the season block again is caught (#1158)", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  broken.files.set(key, `${broken.files.get(key)}\n<SeasonCard board={board} />\n`);
+  assert.match(evaluate(broken).join("\n"), /season\/arena block/);
+});
