@@ -16,7 +16,7 @@ import { publicVerif } from "@cloudflare/privacypass-ts";
 import { MINT_HOST } from "@/lib/mint/config";
 
 export const PRIVACY_PASS_ISSUER_NAME = MINT_HOST;
-/** Empty redemption context: tokens can be fetched before a challenge and redeemed later, cross-request. */
+/** Token lifetime advertised in the challenge; the redemption context is derived per endpoint and price by the caller. */
 export const PRIVACY_PASS_MAX_AGE_SECONDS = 3600;
 
 export interface PrivacyPassIssuer {

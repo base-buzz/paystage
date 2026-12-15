@@ -57,6 +57,7 @@ create table if not exists public.mint_requests (
 -- retroactively called current.
 alter table public.mint_requests add column if not exists data_kind text check (data_kind in ('current', 'history'));
 alter table public.mint_requests add column if not exists pay_to_source text check (pay_to_source in ('seller', 'default'));
+alter table public.mint_requests add column if not exists payment_mode text not null default 'exact' check (payment_mode in ('exact', 'private'));
 
 comment on table public.mint_requests is
   'One row per mint402 mint (#923). The receipt page reads this row and then calls the endpoint live; a row is not a receipt.';

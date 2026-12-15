@@ -21,7 +21,7 @@ create table if not exists public.hosted_endpoints (
   data_kind text check (data_kind in ('current', 'history')),
   -- The sentence that travels with the price onto the listing: for history it names the measured pair.
   price_basis text,
-  -- The seller's rail choice at mint (#1287): `exact` is USDC USDC only; `private` adds Privacy Pass blind tokens
+  -- The seller's rail choice at mint (#1287): `exact` is USDC only; `private` adds Privacy Pass blind tokens
   -- and Cashu ecash beside it. Absent/old rows read as `exact`.
   payment_mode text not null default 'exact' check (payment_mode in ('exact', 'private'))
 );

@@ -162,6 +162,15 @@ describe("the seller selects the private rail at mint", () => {
     expect(((await inspected.json()) as { reason: string }).reason).toBe("bad_payment_mode");
   });
 
+  it("the SQL migrations add payment_mode to existing tables, not only fresh creates", () => {
+    for (const file of ["sql/hosted_endpoints.sql", "sql/mint_requests.sql"]) {
+      const sql = readFileSync(join(process.cwd(), file), "utf8");
+      expect(sql, `${file} must migrate an existing table`).toMatch(
+        /alter table public\.\w+ add column if not exists payment_mode/,
+      );
+    }
+  });
+
   it("the mint wizard offers both rails and sends paymentMode with inspect and mint", () => {
     const source = readFileSync(join(process.cwd(), "src/app/mint/MintWizard.tsx"), "utf8");
     expect(source).toContain('paymentMode === "private"');
