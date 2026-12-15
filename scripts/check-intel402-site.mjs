@@ -259,6 +259,61 @@ if (!existsSync(securityPath)) {
   if (!security.includes(`Canonical: ${HOST}/.well-known/security.txt`)) fail("security.txt: missing canonical URL");
 }
 
+// 7b. The four R344 discovery surfaces (#1149): each of llms.txt, sitemap.xml,
+//     .well-known/x402 and openapi.json exists and is structurally valid, the x402
+//     document links the other three, and the method page states the read order and that
+//     the 402 challenge is the only universal surface.
+if (!existsSync(join(SITE, ".well-known/x402"))) {
+  fail("missing .well-known/x402");
+} else {
+  let x402;
+  try {
+    x402 = JSON.parse(read(".well-known/x402"));
+  } catch {
+    fail(".well-known/x402 is not valid JSON");
+  }
+  if (x402) {
+    const valid = typeof x402.version === "number" && Array.isArray(x402.resources) && x402.resources.length > 0;
+    if (!valid) fail(".well-known/x402 is not structurally valid (needs version + non-empty resources)");
+    const links = x402.links ?? {};
+    for (const [key, path] of [
+      ["llms", "/llms.txt"],
+      ["sitemap", "/sitemap.xml"],
+      ["openapi", "/openapi.json"],
+    ]) {
+      if (links[key] !== `${HOST}${path}`) fail(`.well-known/x402 links.${key} is ${links[key] ?? "missing"}, expected ${HOST}${path}`);
+      if (!resolveInternal(path)) fail(`.well-known/x402 links.${key} points at ${path}, which has no file`);
+    }
+  }
+}
+if (!existsSync(join(SITE, "openapi.json"))) {
+  fail("missing openapi.json");
+} else {
+  let document;
+  try {
+    document = JSON.parse(read("openapi.json"));
+  } catch {
+    fail("openapi.json is not valid JSON");
+  }
+  if (document) {
+    if (typeof document.openapi !== "string") fail("openapi.json has no openapi field");
+    const paths = Object.keys(document.paths ?? {});
+    for (const route of ROUTE_PRICES.keys()) {
+      if (!paths.includes(route)) fail(`openapi.json does not declare ${route}`);
+    }
+  }
+}
+if (existsSync(join(SITE, "method.html"))) {
+  const methodText = read("method.html").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  if (!/402 challenge is the only universal discovery surface/i.test(methodText)) {
+    fail("method.html does not state that the 402 challenge is the only universal discovery surface");
+  }
+  const order = "402 challenge → /.well-known/x402 → /openapi.json → /llms.txt → /sitemap.xml";
+  if (!methodText.replace(/\s*→\s*/g, " → ").includes(order)) {
+    fail(`method.html does not state the read order (${order})`);
+  }
+}
+
 // 8. No external asset dependency and no script — system fonts, first-party files only.
 for (const file of htmlFiles) {
   const source = html.get(file);

@@ -67,34 +67,36 @@ function ServiceCard({ row }: { row: ServiceRow }) {
       </p>
 
       {priced ? (
-        <table className="mt-3 w-full text-sm">
-          <thead>
-            <tr className="text-left text-ink/50">
-              <th className="py-1 pr-3 font-normal">third party</th>
-              <th className="py-1 pr-3 font-normal">their price</th>
-              <th className="py-1 pr-3 font-normal">our price</th>
-              <th className="py-1 pr-3 font-normal">gross</th>
-              <th className="py-1 pr-3 font-normal">settlement</th>
-              <th className="py-1 font-normal">net margin</th>
-            </tr>
-          </thead>
-          <tbody className="text-ink/80">
-            {row.thirdParty.flatMap((thirdParty) =>
-              lines
-                .filter((line) => line.thirdPartyUsd === thirdParty.priceUsd)
-                .map((line) => (
-                  <tr key={`${thirdParty.name}-${line.ourUsd}`} className="border-t border-ink/10">
-                    <td className="py-1 pr-3">{thirdParty.name}</td>
-                    <td className="py-1 pr-3 tabular-nums">{money(thirdParty.priceUsd)}</td>
-                    <td className="py-1 pr-3 tabular-nums">{money(line.ourUsd)}</td>
-                    <td className="py-1 pr-3 tabular-nums">{signedMoney(line.grossUsd)}</td>
-                    <td className="py-1 pr-3 tabular-nums">{money(line.settlementUsd)}</td>
-                    <td className="py-1 tabular-nums font-medium text-ink">{marginLabel(line)}</td>
-                  </tr>
-                )),
-            )}
-          </tbody>
-        </table>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-1 pr-3 font-normal">third party</th>
+                <th className="py-1 pr-3 font-normal">their price</th>
+                <th className="py-1 pr-3 font-normal">our price</th>
+                <th className="py-1 pr-3 font-normal">gross</th>
+                <th className="py-1 pr-3 font-normal">settlement</th>
+                <th className="py-1 font-normal">net margin</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/80">
+              {row.thirdParty.flatMap((thirdParty) =>
+                lines
+                  .filter((line) => line.thirdPartyUsd === thirdParty.priceUsd)
+                  .map((line) => (
+                    <tr key={`${thirdParty.name}-${line.ourUsd}`} className="border-t border-ink/10">
+                      <td className="py-1 pr-3">{thirdParty.name}</td>
+                      <td className="py-1 pr-3 tabular-nums">{money(thirdParty.priceUsd)}</td>
+                      <td className="py-1 pr-3 tabular-nums">{money(line.ourUsd)}</td>
+                      <td className="py-1 pr-3 tabular-nums">{signedMoney(line.grossUsd)}</td>
+                      <td className="py-1 pr-3 tabular-nums">{money(line.settlementUsd)}</td>
+                      <td className="py-1 tabular-nums font-medium text-ink">{marginLabel(line)}</td>
+                    </tr>
+                  )),
+              )}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className="mt-3 text-sm leading-relaxed text-ink/80">
           <p>
