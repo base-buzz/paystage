@@ -40,6 +40,8 @@ wellKnownManifestRoutes.get("/.well-known/paystage.json", (c) => {
       mcp_card: `${BASE}/.well-known/mcp.json`,
       agent_registration: `${BASE}/.well-known/agent-registration.json`,
       openapi: `${BASE}/openapi.json`,
+      llms: `${BASE}/llms.txt`,
+      sitemap: `${BASE}/sitemap.xml`,
       health: `${BASE}/health`,
     },
     note: "The tool list is derived from the server's TOOL_NAMES. The canonical manifest is the apex copy; this host names the same tools rather than copying the prose.",
