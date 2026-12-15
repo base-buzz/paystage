@@ -14,8 +14,11 @@
     "payees": 1736,
     "hostSource": "data/discovery-index/census-hosts-2026-12-15.json",
     "payeeSource": "data/discovery-index/census-payees-2026-12-13.json",
-    "hostAt": "2026-12-15",
-    "payeeAt": "2026-12-13"
+    "hostsWithPayeeSet": 3902,
+    "hostsWithoutPayeeSet": 1809,
+    "hostsWithMultiplePayees": 1019,
+    "hostPayees": 2910,
+    "sharedPayees": 428
   },
   "indexes": {
     "cdp": {

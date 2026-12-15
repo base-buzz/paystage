@@ -52,7 +52,14 @@ export function HostCoveragePanel({ snapshot = HOST_COVERAGE_SNAPSHOT }: { snaps
 
       <p className="board-summary board-host-coverage-census" data-host-coverage-census>
         Census: <strong>{formatHostCoverageCount(snapshot.census.hosts)}</strong> hosts in the {snapshot.census.name} on{" "}
-        <span className="nowrap">{snapshot.census.date}</span> ·{" "}
+        <span className="nowrap">{snapshot.census.date}</span>
+        {snapshot.census.payees !== undefined ? (
+          <>
+            {" "}· <strong>{formatHostCoverageCount(snapshot.census.payees)}</strong> payees in the{" "}
+            <span className="nowrap">{snapshot.census.payeeDate ?? snapshot.census.date}</span> supply capture
+          </>
+        ) : null}{" "}
+        ·{" "}
         <a href={snapshot.census.url} rel="nofollow noopener" target="_blank" title={snapshot.census.url}>
           source
         </a>
@@ -91,6 +98,11 @@ export function HostCoveragePanel({ snapshot = HOST_COVERAGE_SNAPSHOT }: { snaps
           </li>
         ))}
       </ul>
+
+      <p className="board-note board-host-coverage-payees" data-host-coverage-payees>
+        Payees are reported only where the source publishes a payTo: Coinbase CDP and Circle today. PayAI, x402-list.com
+        and the tools atlas list hosts without addresses, so no payee count is printed for them.
+      </p>
 
       <p className="board-note board-host-coverage-caveat" data-host-coverage-caveat>
         {coverageCaveat(snapshot)}

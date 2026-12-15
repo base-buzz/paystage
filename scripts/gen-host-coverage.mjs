@@ -95,14 +95,55 @@ if (committedProblems.length > 0) {
 
 /** The census host set, used for every outside-census count. */
 function loadCensus() {
-  const path = join(ROOT, "apps/console/src/lib/market-observatory.providers.json");
-  if (!existsSync(path)) return null;
+  const candidates = [];
+  const providersPath = join(ROOT, "apps/console/src/lib/market-observatory.providers.json");
+  if (existsSync(providersPath)) candidates.push({ path: providersPath, kind: "providers" });
+  const censusDir = join(ROOT, "data/discovery-index");
+  if (existsSync(censusDir)) {
+    const newestCensus = readdirSync(censusDir)
+      .filter((name) => /^census-hosts-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+      .sort()
+      .at(-1);
+    if (newestCensus) candidates.push({ path: join(censusDir, newestCensus), kind: "hosts" });
+  }
+  let best = null;
+  for (const candidate of candidates) {
+    try {
+      const data = readJson(candidate.path);
+      const rows = candidate.kind === "hosts"
+        ? (Array.isArray(data?.hosts) ? data.hosts : Array.isArray(data?.rows) ? data.rows : [])
+        : (Array.isArray(data?.rows) ? data.rows : []);
+      const hosts = hostSet(
+        rows.map((row) => (typeof row === "string" ? row : row?.host)).filter(Boolean),
+      );
+      if (hosts.size === 0) continue;
+      const date =
+        dateOnly(data?.at) ??
+        dateOnly(candidate.path.match(/(\d{4}-\d{2}-\d{2})/)?.[1]);
+      if (!best || String(date ?? "") > String(best.date ?? "")) {
+        best = { hosts, date, path: candidate.path };
+      }
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return best;
+}
+
+/** The dated supply-capture payee list beside the census hosts (#1305). */
+function loadCensusPayees() {
+  const dir = join(ROOT, "data/discovery-index");
+  if (!existsSync(dir)) return null;
+  const name = readdirSync(dir)
+    .filter((entry) => /^census-payees-\d{4}-\d{2}-\d{2}\.json$/.test(entry))
+    .sort()
+    .at(-1);
+  if (!name) return null;
   try {
-    const data = readJson(path);
-    const rows = Array.isArray(data?.rows) ? data.rows : [];
-    const hosts = hostSet(rows.map((row) => row?.host).filter(Boolean));
-    if (hosts.size === 0) return null;
-    return { hosts, date: dateOnly(data.at), path };
+    const data = readJson(join(dir, name));
+    const payees = Array.isArray(data?.payees) ? data.payees.length : null;
+    if (!Number.isInteger(payees) || payees <= 0) return null;
+    return { payees, date: dateOnly(data?.at ?? name.match(/(\d{4}-\d{2}-\d{2})/)?.[1]) };
   } catch {
     return null;
   }
@@ -136,8 +177,16 @@ function loadDiscoveryIndex() {
   }
   const meta = {};
   if (summary && !Array.isArray(summary.indexes) && summary.indexes) {
-    meta.cdp = summary.indexes.cdp ?? null;
-    meta.circle = summary.indexes.circle ?? null;
+    for (const id of ["cdp", "circle"]) {
+      const typeCounts = { http: 0, mcp: 0, other: 0 };
+      for (const row of rows) {
+        if (row?.index !== id) continue;
+        if (row.type === "http") typeCounts.http += 1;
+        else if (row.type === "mcp") typeCounts.mcp += 1;
+        else typeCounts.other += 1;
+      }
+      meta[id] = { ...(summary.indexes[id] ?? {}), ...typeCounts };
+    }
   }
   return {
     hostsByIndex,
@@ -293,6 +342,7 @@ const censusUsable =
 const censusHosts = censusUsable ? censusArtifact.hosts : null;
 
 const discovery = loadDiscoveryIndex();
+const censusPayees = loadCensusPayees();
 const x402 = loadX402List();
 const payai = loadPayai();
 const atlas = loadAtlas();
@@ -340,6 +390,27 @@ for (const [id, artifact] of Object.entries(artifacts)) {
         if (countEntry) countEntry.value = resources;
         else target.counts = [...(target.counts ?? []), { unit: "resources", value: resources }];
       }
+      if (Number.isInteger(artifact.meta.mcp) && artifact.meta.mcp > 0) {
+        const mcpEntry = target.counts?.find((entry) => entry.unit === "mcp resources");
+        if (mcpEntry) mcpEntry.value = artifact.meta.mcp;
+        else target.counts = [...(target.counts ?? []), { unit: "mcp resources", value: artifact.meta.mcp }];
+      } else if (target.counts) {
+        target.counts = target.counts.filter((entry) => entry.unit !== "mcp resources");
+      }
+      if (Number.isInteger(artifact.meta.http) && Number.isInteger(artifact.meta.mcp) && Number.isInteger(artifact.meta.pages)) {
+        const resourceEntry = target.counts?.find((entry) => entry.unit === "resources");
+        if (resourceEntry) {
+          resourceEntry.note =
+            artifact.meta.mcp > 0
+              ? `${artifact.meta.http.toLocaleString("en-US")} http and ${artifact.meta.mcp} mcp resources across ${artifact.meta.pages} pages`
+              : `${artifact.meta.http.toLocaleString("en-US")} http resources across ${artifact.meta.pages} pages`;
+        }
+      }
+      if (Number.isInteger(artifact.meta.payees)) {
+        const payeeEntry = target.counts?.find((entry) => entry.unit === "payees");
+        if (payeeEntry) payeeEntry.value = artifact.meta.payees;
+        else target.counts = [...(target.counts ?? []), { unit: "payees", value: artifact.meta.payees }];
+      }
     }
     if (id === "x402-list") {
       if (Number.isInteger(artifact.services)) {
@@ -360,6 +431,14 @@ for (const [id, artifact] of Object.entries(artifacts)) {
     target.hostsOutsideCensus = artifact.recorded.hostsOutsideCensus;
     if (artifact.date) target.date = artifact.date;
     updatedIds.push(id);
+  }
+}
+
+if (censusPayees && Number.isInteger(censusPayees.payees)) {
+  const recordedDate = dateOnly(partial.census.payeeDate) ?? "";
+  if (!recordedDate || (censusPayees.date ?? "") >= recordedDate) {
+    partial.census.payees = censusPayees.payees;
+    if (censusPayees.date) partial.census.payeeDate = censusPayees.date;
   }
 }
 

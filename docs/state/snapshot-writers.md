@@ -46,6 +46,7 @@ scripts calling `writeFileSync` is below; the ones that write a *snapshot-like* 
 - `scripts/gen-reason-codes.mjs` — reason-code table
 - `scripts/gen-unclaimed-hit-rate.mjs` — derived hit rate
 - `scripts/gen-host-coverage.mjs` — #1299 derived union summary (reads dated source snapshots; no walk total of its own)
+- `scripts/gen-host-census.mjs` — #1305 derived census host payee rows (`payee_count`, `payee_set`, `top_payee`) re-derived from the dated discovery snapshot and census host list; no walk total of its own
 - `scripts/gen-verified-payees.mjs` — verified-payee table
 - `scripts/large-header-clients.mjs` — header-client snapshot
 - `scripts/loadgen-spend.mjs` — payments snapshot

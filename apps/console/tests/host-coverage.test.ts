@@ -49,9 +49,9 @@ describe("#1299 the committed coverage snapshot", () => {
     expect(html.match(/data-host-coverage-source=/g)?.length).toBe(5);
 
     const expected = [
-      ["cdp", "Coinbase CDP discovery", "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources", "3,995", "96", "2026-12-15", "51,129"],
+      ["cdp", "Coinbase CDP discovery", "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources", "3,990", "99", "2026-12-15", "51,140"],
       ["payai", "PayAI discovery", "https://facilitator.payai.network/discovery/resources", "2,378", "128", "2026-12-15", "21,672"],
-      ["circle", "Circle discovery", "https://api.circle.com/v2/x402/discovery/resources", "144", "34", "2026-12-15", "3,857"],
+      ["circle", "Circle discovery", "https://api.circle.com/v2/x402/discovery/resources", "144", "34", "2026-12-15", "3,812"],
       ["x402-list", "x402-list.com", "https://x402-list.com/api/v1/services", "2,141", "884", "2026-12-15", "1,770"],
       ["tools-atlas", "tools atlas", "https://paystage.xyz/directory", "1,237", "630", "2026-11-29", "399,638"],
     ];
@@ -69,6 +69,9 @@ describe("#1299 the committed coverage snapshot", () => {
     // The census itself is named, dated and linked too.
     expect(html).toContain("https://logicnodes.io/v1/observatory/providers");
     expect(text).toContain("Census: 5,711 hosts in the observatory census on 2026-12-15");
+    expect(text).toContain("2,924 payees");
+    expect(text).toContain("145 payees");
+    expect(text).toContain("1,736 payees in the 2026-12-13 supply capture");
   });
 
   it("carries the x402-list.com CC BY 4.0 attribution and carries no market total language", () => {
@@ -98,8 +101,9 @@ describe("#1299 the committed coverage snapshot", () => {
     const text = textOf(createElement(HostCoveragePanel, { snapshot: mutant }));
     expect(text).toContain(headline);
     expect(text).toContain("4,000 hosts 100 outside the census 99 resources dated 2027-01-02");
+    expect(text).toContain("Payees are reported only where the source publishes a payTo");
     expect(sourceSummary({ ...hostCoverageSource("cdp"), counts: undefined })).toBe(
-      `${formatHostCoverageCount(3_995)} hosts · ${formatHostCoverageCount(96)} outside the census · 2026-12-15`,
+      `${formatHostCoverageCount(3_990)} hosts · ${formatHostCoverageCount(99)} outside the census · 2026-12-15`,
     );
   });
 

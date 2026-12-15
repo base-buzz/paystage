@@ -135,8 +135,12 @@ test("#1299 the committed snapshot names all five sources, dates them and carrie
     assert.ok(source.hosts > 0);
   }
   const byId = Object.fromEntries(COMMITTED.sources.map((source) => [source.id, source]));
-  assert.equal(byId.cdp.hosts, 3995);
-  assert.equal(byId.cdp.hostsOutsideCensus, 96);
+  assert.equal(byId.cdp.hosts, 3990);
+  assert.equal(byId.cdp.hostsOutsideCensus, 99);
+  assert.equal(byId.cdp.counts.find((entry) => entry.unit === "payees").value, 2924);
+  assert.equal(byId.circle.counts.find((entry) => entry.unit === "payees").value, 145);
+  assert.equal(COMMITTED.census.payees, 1736);
+  assert.equal(COMMITTED.census.payeeDate, "2026-12-13");
   assert.equal(byId.payai.hosts, 2378);
   assert.equal(byId.circle.hosts, 144);
   assert.equal(byId["x402-list"].hosts, 2141);

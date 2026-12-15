@@ -176,6 +176,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        the census on host and payTo, and re-derived from the dated snapshot; the market series and the
        generated summaries must carry the same two index counts. Static, no network. */
     "check-discovery-index.mjs",
+    /* #1305: the census host rows carry payee_count, payee_set and top_payee from CDP/Circle; a shared
+       payee is visible; the coverage line names payees beside hosts; payoutAddressShared is not a
+       payee set. Static, re-derived from the committed snapshot. */
+    "gen-host-census.mjs --check",
+    "check-host-census.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -428,6 +433,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1286: the discovery-index pager — page-only requests, a partial page fails the walk, the shared
      request budget refuses an over-budget walk, dedupe/join/proof re-derive. Fixtures only, no socket. */
   runFast("test scripts/discovery-index", "node", ["--test", "scripts/discovery-index.test.mjs"], ROOT);
+  /* #1305: the census host payee rows — lower-cased sets, unknown != zero, shared payees and the
+     payoutAddressShared boundary. Fixtures only, no network. */
+  runFast("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], ROOT);
   /* #733: one verified pager — an exact walk passes, a short walk fails naming both counts, and a walk past
      the cap fails. Fixtures only, no network; the static case keeps every observatory walker on the module. */
   runFast("test scripts/verified-pager", "node", ["--test", "scripts/verified-pager.test.mjs"], ROOT);
@@ -661,6 +669,8 @@ try {
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
   // #1299: the host-coverage union derivation and its refusals, in the clean checkout too.
   run("test scripts/host-coverage", "node", ["--test", "scripts/host-coverage.test.mjs"], worktree);
+  // #1305: the census host payee rows and their refusals, in the clean checkout too.
+  run("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
@@ -755,6 +765,11 @@ try {
        the census on host and payTo, and re-derived from the dated snapshot; the market series and the
        generated summaries must carry the same two index counts. Static, no network. */
     "check-discovery-index.mjs",
+    /* #1305: the census host rows carry payee_count, payee_set and top_payee from CDP/Circle; a shared
+       payee is visible; the coverage line names payees beside hosts; payoutAddressShared is not a
+       payee set. Static, re-derived from the committed snapshot. */
+    "gen-host-census.mjs --check",
+    "check-host-census.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */

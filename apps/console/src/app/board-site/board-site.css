@@ -155,7 +155,7 @@ html {
 }
 
 .board-host-coverage-census .board-dim {
-  color: var(--lp-faint);
+  color: #b8bfcc;
 }
 
 .board-host-coverage-sources {
@@ -189,10 +189,14 @@ html {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
-  color: var(--lp-dim);
+  color: #b8bfcc;
   overflow-wrap: anywhere;
+}
+
+.board-host-coverage-nopayees {
+  color: #9aa0b0;
 }
 
 .board-host-coverage-meta > span {
@@ -211,26 +215,34 @@ html {
 .board-host-coverage-dates {
   margin: 0 0 10px;
   font-size: 12px;
-  color: var(--lp-faint);
+  color: #b8bfcc;
   text-wrap: pretty;
+}
+
+.board-host-coverage .board-section-sub,
+.board-host-coverage .board-note,
+.board-host-coverage .board-note.board-dim {
+  color: #b8bfcc;
+  font-size: 12.5px;
 }
 
 .board-host-coverage-note,
 .board-host-coverage-attribution {
-  font-size: 11px;
-  color: var(--lp-faint);
+  font-size: 11.5px;
+  color: #b8bfcc;
 }
 
 .board-host-coverage .nowrap {
   white-space: nowrap;
 }
 
-.board-host-coverage-caveat {
+.board-host-coverage-caveat,
+.board-host-coverage-payees {
   max-width: 105ch;
   margin: 0 0 4px;
   font-size: 12.5px;
   line-height: 1.65;
-  color: var(--lp-dim);
+  color: #b8bfcc;
 }
 
 .board-host-coverage .board-note {
@@ -244,14 +256,12 @@ html {
   }
 
   .board-host-coverage-line {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+    display: block;
     font-size: 16px;
   }
 
   .board-host-coverage-sep {
-    display: none;
+    display: inline;
   }
 
   .board-host-coverage-seg {
@@ -953,4 +963,172 @@ html {
 
 .board-replay-tx:hover {
   color: var(--lp-text, #eceef4);
+}
+
+/* #1305: the census host rows and their distinct payees, plus the shared-payee table. */
+.board-host-census .board-section-head {
+  justify-content: flex-start;
+  gap: 2px 12px;
+}
+
+.board-host-census .board-section-sub {
+  flex-basis: 100%;
+}
+
+.board-host-census .board-summary,
+.board-host-census .board-note {
+  max-width: 105ch;
+  line-height: 1.65;
+}
+
+.board-host-census .board-table-wrap {
+  margin-top: 12px;
+}
+
+.board-host-census .board-table {
+  width: 100%;
+  table-layout: auto;
+}
+
+.board-host-census {
+  scroll-margin-top: 72px;
+}
+
+.board-host-census .board-section-sub,
+.board-host-census .board-caption,
+.board-host-census .board-note,
+.board-host-census .board-summary {
+  color: #b8bfcc;
+}
+
+.board-host-census .board-section-sub {
+  font-size: 12.5px;
+}
+
+.board-host-census .board-caption {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.board-host-census .board-table th {
+  text-align: left;
+  vertical-align: bottom;
+  color: #aeb5c2;
+  font-size: 10.5px;
+}
+
+.board-host-census .board-table td {
+  vertical-align: middle;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.board-host-census .board-table td.board-num {
+  text-align: left;
+}
+
+.board-host-census .board-table th:first-child,
+.board-host-census .board-table td:first-child {
+  padding-left: 0;
+}
+
+.board-census-host {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.board-payee-set {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.board-payee-address {
+  display: block;
+  max-width: 100%;
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  word-break: break-all;
+  color: #c8ceda;
+}
+
+.board-payee-more {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: #b8bfcc;
+}
+
+.board-shared-hosts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  word-break: normal;
+  color: #c8ceda;
+}
+
+.board-shared-host {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media (max-width: 700px) {
+  .board-host-census .board-table,
+  .board-host-census .board-table tbody,
+  .board-host-census .board-table tr,
+  .board-host-census .board-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .board-host-census .board-table {
+    min-width: 0;
+  }
+
+  .board-host-census .board-table thead {
+    display: none;
+  }
+
+  .board-host-census .board-table tr {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: 8px;
+    background: var(--lp-panel);
+  }
+
+  .board-host-census .board-table td {
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .board-host-census .board-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: #aeb5c2;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .board-census-host {
+    font-size: 12px;
+  }
+
+  .board-payee-address {
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .board-shared-hosts {
+    font-size: 12px;
+  }
 }

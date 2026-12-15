@@ -107,6 +107,10 @@ export function validateHostCoverage(snapshot) {
     if (!/^https:\/\//.test(String(census.url ?? ""))) fail("census has no https source URL");
     if (!DATE.test(String(census.date ?? ""))) fail("census has no YYYY-MM-DD date");
     if (!Number.isInteger(census.hosts) || census.hosts <= 0) fail("census.hosts is not a positive integer");
+    if (census.payees !== undefined && (!Number.isInteger(census.payees) || census.payees <= 0)) {
+      fail("census.payees is not a positive integer");
+    }
+    if (census.payeeDate !== undefined && !DATE.test(String(census.payeeDate))) fail("census.payeeDate is not a YYYY-MM-DD date");
   }
 
   const sources = Array.isArray(snapshot.sources) ? snapshot.sources : null;

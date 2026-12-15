@@ -37,6 +37,9 @@ export interface HostCoverageCensus {
   url: string;
   date: string;
   hosts: number;
+  /** Distinct payees in the dated supply capture (#1305), when a payee list is committed. */
+  payees?: number;
+  payeeDate?: string;
   note?: string;
 }
 
@@ -70,6 +73,13 @@ export function readHostCoverage(record: unknown = GENERATED): HostCoverageSnaps
   if (!DATE.test(String(census.date ?? ""))) throw new Error("host-coverage: the census has no YYYY-MM-DD date");
   const censusHosts = readCount(census.hosts);
   if (censusHosts === null || censusHosts <= 0) throw new Error("host-coverage: census.hosts must be a positive integer");
+  if (census.payees !== undefined) {
+    const censusPayees = readCount(census.payees);
+    if (censusPayees === null || censusPayees <= 0) throw new Error("host-coverage: census.payees must be a positive integer");
+  }
+  if (census.payeeDate !== undefined && !DATE.test(String(census.payeeDate))) {
+    throw new Error("host-coverage: census.payeeDate must be a YYYY-MM-DD date");
+  }
   if (!Array.isArray(candidate.sources) || candidate.sources.length === 0) throw new Error("host-coverage: no sources in the snapshot");
 
   const ids = new Set<string>();
