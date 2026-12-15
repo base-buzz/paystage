@@ -1,0 +1,8 @@
+{
+  "schema": "fixture/v1",
+  "population": "5,073 provider records; the top 20 by income",
+  "method": {
+    "acceptsSource": "live 402 challenge probe",
+    "evmBase": "alchemy_getAssetTransfers"
+  }
+}
