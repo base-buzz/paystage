@@ -9,6 +9,7 @@
  * probe. The body is capped and the whole call is capped at five seconds; a body over the cap is refused rather than
  * truncated, because a title read from half a document is a fact about half a document.
  */
+import { countSnapshotRows } from "./tier";
 import {
   createDohResolver,
   resolveTarget,
@@ -65,7 +66,11 @@ export interface InspectResult {
   title: string | null;
   /** Bytes of the document body actually read. Not `content-length`, which can lie. */
   bytes: number;
+  /** Rows counted from a structured body, or null when the document has no readable row count. */
+  rows: number | null;
   bodyKind: "html" | "json" | "text" | "binary";
+  /** The captured body, present only when the caller asked to snapshot it (dataset mints). */
+  body?: Uint8Array;
   redirects: string[];
   surfaces: SurfaceCheck[];
   inspectedAt: string;
@@ -81,6 +86,8 @@ export interface InspectDeps {
   timeoutMs?: number;
   maxBytes?: number;
   maxRedirects?: number;
+  /** Keep the body on the result so a dataset mint can store the exact bytes it inspected. */
+  captureBody?: boolean;
 }
 
 function isRedirect(status: number): boolean {
@@ -307,6 +314,7 @@ export async function inspectSource(raw: unknown, deps: InspectDeps): Promise<In
         contentType: response.headers.get("content-type"),
         title: null,
         bytes: 0,
+        rows: null,
         bodyKind: "text",
         redirects,
         surfaces: [],
@@ -326,9 +334,11 @@ export async function inspectSource(raw: unknown, deps: InspectDeps): Promise<In
     }
 
     const contentType = response.headers.get("content-type");
-    const kind = classifyBody(contentType, new TextDecoder("utf-8", { fatal: false }).decode(body.bytes));
-    const text = kind === "binary" ? "" : new TextDecoder("utf-8", { fatal: false }).decode(body.bytes);
+    const decoded = new TextDecoder("utf-8", { fatal: false }).decode(body.bytes);
+    const kind = classifyBody(contentType, decoded);
+    const text = kind === "binary" ? "" : decoded;
     const title = kind === "html" ? decodeTitle(text) : null;
+    const rows = countSnapshotRows(body.bytes, contentType, kind);
 
     const surfaces =
       response.status < 400
@@ -343,7 +353,9 @@ export async function inspectSource(raw: unknown, deps: InspectDeps): Promise<In
       contentType,
       title,
       bytes: body.bytes.byteLength,
+      rows,
       bodyKind: kind,
+      ...(deps.captureBody ? { body: body.bytes } : {}),
       redirects,
       surfaces,
       inspectedAt: new Date().toISOString(),
@@ -352,6 +364,14 @@ export async function inspectSource(raw: unknown, deps: InspectDeps): Promise<In
 }
 
 /** The production inspector: the platform fetch plus DNS-over-HTTPS. */
-export function inspectSourceDefault(raw: unknown): Promise<InspectOutcome> {
-  return inspectSource(raw, { fetch, resolve: createDohResolver(fetch) });
+export function inspectSourceDefault(
+  raw: unknown,
+  options: { maxBytes?: number; captureBody?: boolean } = {},
+): Promise<InspectOutcome> {
+  return inspectSource(raw, {
+    fetch,
+    resolve: createDohResolver(fetch),
+    maxBytes: options.maxBytes,
+    captureBody: options.captureBody,
+  });
 }

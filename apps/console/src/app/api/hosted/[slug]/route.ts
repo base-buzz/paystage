@@ -5,6 +5,7 @@ import { buildHostedChallenge, hostedFacilitatorUrl, verifyAndSettleHostedPaymen
 import { runHostedHandler, readBodyLimited } from "@/lib/hosted-handlers";
 import { readHostedEndpoint } from "@/lib/hosted-registry";
 import { HOSTED_STATIC_PAYLOAD_PATH, staticPayloadFor } from "@/lib/hosted-static";
+import { supabaseSnapshotStore } from "@/lib/mint/snapshot-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -137,7 +138,24 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
     );
   }
 
-  const answer = await runHostedHandler(endpoint.handler, request, body.body);
+  const answer = await runHostedHandler(endpoint.handler, request, body.body, {
+    readSnapshot: (id) => supabaseSnapshotStore.get(id),
+  });
+  if (answer.raw) {
+    return new Response(answer.raw.bytes, {
+      status: answer.status,
+      headers: {
+        ...challengeHeaders,
+        ...answer.extraHeaders,
+        "content-type": answer.raw.contentType,
+        "payment-response": payment.responseHeader,
+        "x-hosted-by": HOSTED_BY_LABEL,
+        "x-payment-transaction": payment.transaction,
+        "access-control-expose-headers":
+          "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-SNAPSHOT-ID, X-SNAPSHOT-TOTAL-BYTES, X-SNAPSHOT-OFFSET, X-SNAPSHOT-NEXT-OFFSET, X-SNAPSHOT-EOF",
+      },
+    });
+  }
   const payload =
     answer.body !== null && typeof answer.body === "object" && !Array.isArray(answer.body)
       ? { hosted_by: HOSTED_BY_LABEL, ...(answer.body as Record<string, unknown>) }

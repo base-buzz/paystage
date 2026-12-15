@@ -52,7 +52,7 @@ export const HOSTED_PRICE_MIN_MICROS = 1;
 /** $10,000. A typo with an extra zero should be refused, not listed. */
 export const HOSTED_PRICE_MAX_MICROS = 10_000 * 1_000_000;
 
-export type HostedHandler = "echo" | "json" | "sha256" | `fetch:${string}`;
+export type HostedHandler = "echo" | "json" | "sha256" | `fetch:${string}` | `snapshot:${string}`;
 
 export interface HostedEndpoint {
   slug: string;
@@ -136,6 +136,9 @@ export function describeHandler(handler: string): string {
   if (handler === "json") return "returns a fixed JSON document";
   if (handler === "sha256") return "returns the SHA-256 of the request body, or of the URL when there is no body";
   if (handler.startsWith("fetch:")) return `fetches ${handler.slice("fetch:".length)} (https only, no redirects followed)`;
+  if (handler.startsWith("snapshot:")) {
+    return "serves the snapshot stored at mint; pass ?offset=<byte> or ?range=<start>-<end> to read through it (64 KB per paid call)";
+  }
   return handler;
 }
 
