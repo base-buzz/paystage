@@ -4,6 +4,7 @@ import { countRows, selectRowsStrict } from "@/lib/supabase";
 import { asAmount, asCount } from "@/lib/numeric";
 import type { TabId } from "@/lib/tabs";
 import { emptyProvenanceCounts, normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
+import { buildActions, readOpenBacklogRows, type ActionTable, type BacklogRead } from "@/lib/admin-actions";
 
 /**
  * The dashboard's opening question and its four numbers, from one server-side read.
@@ -43,8 +44,12 @@ const WINDOW_MS: Record<OverviewWindow, number> = {
 
 export const DEFAULT_OVERVIEW_WINDOW: OverviewWindow = "24h";
 
-/** The funnel's three decisions. `settled` carries the money; `pay` is the guard's approval; `do_not_pay` is the refusal. */
-const EVENT_DECISIONS = "(settled,pay,do_not_pay)";
+/**
+ * The decisions the page reads. `settled` carries the money; `pay` is the guard's approval; `review` is
+ * the queue between them; `do_not_pay` is the refusal. The stacked area prints pay/review/do_not_pay
+ * (plan §3); `settled` is read here for the USDC card's numerator and deliberately kept off that stack.
+ */
+const EVENT_DECISIONS = "(settled,pay,review,do_not_pay)";
 const EVENT_PAGE_SIZE = 1_000;
 /**
  * A guard against a runaway range, not a normal ceiling. 60 days of the three decisions measured 3,855 rows
@@ -71,6 +76,8 @@ export interface LoopHour {
   hour: string;
   closed_total: number;
   jam: number;
+  /** The queue depth the loop reported for that hour; null when the API does not report it. */
+  queue_waiting?: number | null;
 }
 
 export interface LoopTelemetry {
@@ -101,6 +108,56 @@ export interface KpiProvenance {
   values: Record<ProvenanceLabel, number>;
 }
 
+/** One stacked-area band: the decision, its label, and one count per bucket. */
+export interface DecisionSeries {
+  key: "pay" | "review" | "do_not_pay";
+  label: string;
+  values: number[];
+}
+
+export interface DecisionChart {
+  state: "ok" | "unavailable";
+  window: OverviewWindow;
+  computed_at: string | null;
+  /** Bucket labels, UTC — `HH:00Z` for a 24h window, `YYYY-MM-DD` for 7d/30d. */
+  buckets: string[];
+  series: DecisionSeries[];
+  /** Rows drawn in the stack (pay + review + do_not_pay), the printed total. */
+  total: number;
+  /** Rows the events read returned in the window, the sample size. */
+  n: number | null;
+  note?: string;
+}
+
+/** One bucket of the loop chart. `queue_waiting` is a level, not a count, so a missing hour is null. */
+export interface LoopChartPoint {
+  bucket: string;
+  closed_total: number;
+  queue_waiting: number | null;
+  jam: number;
+}
+
+export interface LoopChart {
+  state: "ok" | "unavailable";
+  window: OverviewWindow;
+  computed_at: string | null;
+  buckets: string[];
+  throughput: number[];
+  /** One level per bucket; null is "the API did not report this hour", never a zero. */
+  queue_waiting: (number | null)[];
+  jam: number[];
+  /** Indices into `buckets` whose hour jammed, for the shaded bands. */
+  jam_buckets: number[];
+  /** The acceptance, in data: two series, two axes, two line shapes. */
+  axes: ["closures", "queue_waiting"];
+  shapes: ["solid", "dashed"];
+  total_closures: number;
+  peak_queue: number | null;
+  jam_hours: number;
+  reported: number;
+  note?: string;
+}
+
 export interface Kpi {
   key: string;
   label: string;
@@ -129,6 +186,12 @@ export interface OverviewPayload {
   fire: Fire;
   kpis: Kpi[];
   zero_states: ZeroState[];
+  /** Plan §3 chart 1 — decisions over time, stacked. One read with the cards, not a chart-time fetch. */
+  decisions: DecisionChart;
+  /** Plan §3 chart 2 — loop throughput against queue depth, separate axes, jam shaded. */
+  loop_chart: LoopChart;
+  /** Plan §3 tier 3 — the actionable table, whole-row links to the underlying records. */
+  actions: ActionTable;
 }
 
 export interface WindowBounds {
@@ -138,7 +201,11 @@ export interface WindowBounds {
   previousEnd: number;
 }
 
-/** Unknown and absent windows both mean the default; the endpoint is a dashboard control, not an API contract to fail. */
+/**
+ * The page's control parser: an unknown value renders the default frame rather than throwing.
+ * **The BFF does not use this** — `parseWindowParam` below is the endpoint's contract, and an
+ * unknown window there is a 400 (row #1138), not a silent default.
+ */
 export function parseWindow(raw: string | null | undefined): OverviewWindow {
   return raw === "24h" || raw === "7d" || raw === "30d" ? raw : DEFAULT_OVERVIEW_WINDOW;
 }
@@ -152,6 +219,26 @@ export function resolveDashboardWindow(
 ): OverviewWindow {
   if (typeof raw === "string") return parseWindow(raw);
   return SEVEN_DAY_TABS.has(tab) ? "7d" : DEFAULT_OVERVIEW_WINDOW;
+}
+
+export type WindowParam =
+  | { ok: true; window: OverviewWindow }
+  | { ok: false; received: string; allowed: readonly OverviewWindow[] };
+
+/**
+ * The BFF's window contract. Absent means 24h (a browser can omit a control); **present and unknown
+ * is refused**, naming every allowed value, because a typo in an API call must not read as a
+ * measurement of a different window. `?window=` (present but empty) is treated as absent.
+ */
+export function parseWindowParam(raw: string | null | undefined): WindowParam {
+  if (raw === null || raw === undefined || raw.trim() === "") {
+    return { ok: true, window: DEFAULT_OVERVIEW_WINDOW };
+  }
+  const value = raw.trim();
+  if ((OVERVIEW_WINDOWS as readonly string[]).includes(value)) {
+    return { ok: true, window: value as OverviewWindow };
+  }
+  return { ok: false, received: value, allowed: OVERVIEW_WINDOWS };
 }
 
 export function windowBounds(window: OverviewWindow, now: number = Date.now()): WindowBounds {
@@ -222,6 +309,20 @@ export function bucketIndexFor(at: number, buckets: readonly SeriesBucket[]): nu
   // A timestamp equal to the final boundary belongs to the last bucket, not nowhere.
   if (at === buckets[buckets.length - 1]!.end) return buckets.length - 1;
   return -1;
+}
+
+/** The start of every bucket in [start, end), used for both the chart labels and the row binning. */
+export function bucketStarts(window: OverviewWindow, bounds: WindowBounds): number[] {
+  const count = bucketCount(window);
+  const width = (bounds.end - bounds.start) / count;
+  return Array.from({ length: count }, (_, index) => bounds.start + index * width);
+}
+
+/** UTC labels: an hour for 24h, a calendar day for 7d/30d. Printed under the axis, never hover-only. */
+export function bucketLabels(window: OverviewWindow, bounds: WindowBounds): string[] {
+  return bucketStarts(window, bounds).map((at) =>
+    window === "24h" ? `${new Date(at).toISOString().slice(11, 13)}:00Z` : new Date(at).toISOString().slice(0, 10),
+  );
 }
 
 /** A percentage needs a previous measurement. No previous value is `null`, not `100%` or `Infinity`. */
@@ -324,6 +425,146 @@ export function summariseEvents(rows: EventRow[], window: OverviewWindow, bounds
     provenance.usdcSettled[label] = roundSix(provenance.usdcSettled[label]);
   }
   return { totals, previous, series, n, provenance };
+}
+
+/**
+ * The stacked area's data (plan §3 chart 1). Counts only: the money series is the USDC card's job and
+ * belongs on its own axis, never stacked under a call count.
+ *
+ * Buckets are UTC and the same width the cards use, so the chart's total equals `paid_calls +
+ * refusals` and the reader can check it. A failed read is `unavailable` with the reason — never a
+ * stack of zeroes, which would be a chart claiming three quiet decisions.
+ */
+export function buildDecisionChart(state: ReadState<EventRow[]>, window: OverviewWindow, bounds: WindowBounds): DecisionChart {
+  const buckets = bucketLabels(window, bounds);
+  if (!state.ok) {
+    return {
+      state: "unavailable",
+      window,
+      computed_at: null,
+      buckets,
+      series: [],
+      total: 0,
+      n: null,
+      note: eventFailureNote(state.reason),
+    };
+  }
+
+  const count = buckets.length;
+  const width = (bounds.end - bounds.start) / count;
+  const pay = Array.from({ length: count }, () => 0);
+  const review = Array.from({ length: count }, () => 0);
+  const refused = Array.from({ length: count }, () => 0);
+  let n = 0;
+
+  for (const row of state.value) {
+    const at = timestampOf(row.ts);
+    if (at === null || at < bounds.start || at >= bounds.end) continue;
+    n += 1;
+    const bucket = Math.min(count - 1, Math.max(0, Math.floor((at - bounds.start) / width)));
+    const decision = (row.decision ?? "").trim();
+    if (decision === "pay") pay[bucket] += 1;
+    else if (decision === "review") review[bucket] += 1;
+    else if (decision === "do_not_pay") refused[bucket] += 1;
+  }
+
+  const series: DecisionSeries[] = [
+    { key: "pay", label: "Pay", values: pay },
+    { key: "review", label: "Review", values: review },
+    { key: "do_not_pay", label: "Refuse", values: refused },
+  ];
+  return {
+    state: "ok",
+    window,
+    computed_at: state.computedAt,
+    buckets,
+    series,
+    total: series.reduce((sum, band) => sum + band.values.reduce((a, b) => a + b, 0), 0),
+    n,
+  };
+}
+
+/**
+ * The loop chart (plan §3 chart 2): closures per bucket against the queue level, on separate axes
+ * because a closure count and a queue depth are different units and the plan refuses two series on
+ * one axis. `axes` and `shapes` are in the payload so the component (and a test) cannot drift from
+ * the acceptance: closures solid with point dots, queue waiting dashed, jam buckets shaded.
+ *
+ * Only buckets the loop actually reported are drawn. An hour it did not report is a gap, not a zero:
+ * a flat line at zero closures for an unmeasured hour is exactly the "empty chart with zero rows"
+ * failure §7 names.
+ */
+export function buildLoopChart(state: ReadState<LoopTelemetry>, window: OverviewWindow, bounds: WindowBounds): LoopChart {
+  const unavailable = (note: string): LoopChart => ({
+    state: "unavailable",
+    window,
+    computed_at: state.ok ? state.value.generated_at ?? state.computedAt : null,
+    buckets: [],
+    throughput: [],
+    queue_waiting: [],
+    jam: [],
+    jam_buckets: [],
+    axes: ["closures", "queue_waiting"],
+    shapes: ["solid", "dashed"],
+    total_closures: 0,
+    peak_queue: null,
+    jam_hours: 0,
+    reported: 0,
+    note,
+  });
+  if (!state.ok) return unavailable(loopFailureNote(state.reason));
+
+  const count = bucketCount(window);
+  const width = (bounds.end - bounds.start) / count;
+  const labels = bucketLabels(window, bounds);
+  const points = new Map<number, LoopChartPoint>();
+
+  for (const hour of state.value.hours) {
+    const at = timestampOf(hour.hour);
+    if (at === null || at < bounds.start || at >= bounds.end) continue;
+    const index = Math.min(count - 1, Math.max(0, Math.floor((at - bounds.start) / width)));
+    const existing = points.get(index);
+    if (!existing) {
+      points.set(index, {
+        bucket: labels[index],
+        closed_total: hour.closed_total,
+        // A queue depth is a level: the last reported hour in the bucket is the reading, not a sum.
+        queue_waiting: hour.queue_waiting ?? null,
+        jam: hour.jam > 0 ? 1 : 0,
+      });
+    } else {
+      existing.closed_total += hour.closed_total;
+      existing.jam += hour.jam > 0 ? 1 : 0;
+      if (hour.queue_waiting !== null && hour.queue_waiting !== undefined) existing.queue_waiting = hour.queue_waiting;
+    }
+  }
+
+  const indices = [...points.keys()].sort((a, b) => a - b);
+  const throughput = indices.map((index) => points.get(index)!.closed_total);
+  const queue = indices.map((index) => points.get(index)!.queue_waiting);
+  const jam = indices.map((index) => points.get(index)!.jam);
+  const reportedQueue = queue.filter((value): value is number => value !== null);
+  const notes: string[] = [];
+  if (indices.length < count) notes.push(`${indices.length} of ${count} ${window === "24h" ? "hours" : "days"} reported; unmeasured buckets are not drawn`);
+  if (state.value.hours.length > 0 && reportedQueue.length === 0) notes.push("the loop API did not report a queue depth");
+
+  return {
+    state: "ok",
+    window,
+    computed_at: state.value.generated_at ?? state.computedAt,
+    buckets: indices.map((index) => labels[index]),
+    throughput,
+    queue_waiting: queue,
+    jam,
+    jam_buckets: jam.flatMap((value, index) => (value > 0 ? [index] : [])),
+    axes: ["closures", "queue_waiting"],
+    shapes: ["solid", "dashed"],
+    total_closures: throughput.reduce((sum, value) => sum + value, 0),
+    peak_queue: reportedQueue.length > 0 ? Math.max(...reportedQueue) : null,
+    jam_hours: jam.reduce((sum, value) => sum + value, 0),
+    reported: indices.length,
+    ...(notes.length > 0 ? { note: notes.join("; ") } : {}),
+  };
 }
 
 function eventFailureNote(reason: ReadFailureReason): string {
@@ -532,6 +773,7 @@ export interface OverviewInput {
   incidents: ReadState<number>;
   livePages: ReadState<LivePageRow[]>;
   vouchguard: ReadState<number>;
+  actions: BacklogRead;
 }
 
 /** The pure assembly. Every reader is a named state so a test can prove a failure never becomes a zero. */
@@ -567,6 +809,9 @@ export function buildOverview(input: OverviewInput): OverviewPayload {
     // Contract order: paid calls, USDC settled, loop closures, guard refusals.
     kpis: [paid[0], paid[1], loop, paid[2]],
     zero_states: zeroStates,
+    decisions: buildDecisionChart(input.events, input.window, bounds),
+    loop_chart: buildLoopChart(input.loop, input.window, bounds),
+    actions: buildActions(input.actions, input.window, input.now),
   };
 }
 
@@ -626,8 +871,15 @@ async function readLoop(now: number): Promise<ReadState<LoopTelemetry>> {
       const hour = typeof row.hour === "string" ? row.hour : null;
       const closed = asCount(row.closed_total);
       const jam = asCount(row.jam);
+      const queue = typeof row.queue_waiting === "number" ? row.queue_waiting : Number(row.queue_waiting);
       if (!hour || closed === null) continue;
-      hours.push({ hour, closed_total: closed, jam: jam ?? 0 });
+      hours.push({
+        hour,
+        closed_total: closed,
+        jam: jam ?? 0,
+        // Absent is null, never 0: a queue depth the API did not report is not an empty queue.
+        queue_waiting: Number.isFinite(queue) ? Math.max(0, queue) : null,
+      });
     }
 
     const generatedAt = typeof record.generated_at === "string" && Number.isFinite(Date.parse(record.generated_at))
@@ -673,12 +925,13 @@ async function readLivePages(): Promise<ReadState<LivePageRow[]>> {
  */
 export async function readOverview(window: OverviewWindow, now: number = Date.now()): Promise<OverviewPayload> {
   const bounds = windowBounds(window, now);
-  const [events, loop, incidents, livePages, vouchguard] = await Promise.all([
+  const [events, loop, incidents, livePages, vouchguard, actions] = await Promise.all([
     readEvents(bounds, now),
     readLoop(now),
     readIncidents(),
     readLivePages(),
     readVouchguard(),
+    readOpenBacklogRows(),
   ]);
-  return buildOverview({ window, now, events, loop, incidents, livePages, vouchguard });
+  return buildOverview({ window, now, events, loop, incidents, livePages, vouchguard, actions });
 }

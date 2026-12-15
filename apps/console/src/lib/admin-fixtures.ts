@@ -160,6 +160,99 @@ export function fixtureOverview(): OverviewPayload {
             caption: "1 open incident, filed from the host bridge",
           },
         ],
+    // The fixture mirrors the BFF's shape, not a mock of the component: same state fields, same
+    // acceptance data (`axes`, `shapes`), so a screenshot exercises the real render path.
+    decisions: eventsMissing
+      ? {
+          state: "unavailable",
+          window: "24h",
+          computed_at: null,
+          buckets: [],
+          series: [],
+          total: 0,
+          n: null,
+          note: "events table not configured",
+        }
+      : {
+          state: "ok",
+          window: "24h",
+          computed_at: ANSWERED,
+          buckets: ["02:00Z", "03:00Z", "04:00Z", "05:00Z", "06:00Z", "07:00Z", "08:00Z", "09:00Z"],
+          series: [
+            { key: "pay", label: "Pay", values: [38, 44, 51, 47, 62, 58, 66, 46] },
+            { key: "review", label: "Review", values: [6, 5, 9, 7, 12, 8, 11, 9] },
+            { key: "do_not_pay", label: "Refuse", values: [3, 4, 5, 9, 6, 8, 7, 9] },
+          ],
+          total: 530,
+          n: 9_812,
+        },
+    loop_chart: loopMissing
+      ? {
+          state: "unavailable",
+          window: "24h",
+          computed_at: null,
+          buckets: [],
+          throughput: [],
+          queue_waiting: [],
+          jam: [],
+          jam_buckets: [],
+          axes: ["closures", "queue_waiting"],
+          shapes: ["solid", "dashed"],
+          total_closures: 0,
+          peak_queue: null,
+          jam_hours: 0,
+          reported: 0,
+          note: "loop API not configured",
+        }
+      : {
+          state: "ok",
+          window: "24h",
+          computed_at: "2026-12-14T08:00:00.000Z",
+          buckets: ["02:00Z", "03:00Z", "04:00Z", "05:00Z", "06:00Z", "07:00Z", "08:00Z", "09:00Z"],
+          throughput: [1, 2, 3, 4, 2, 3, 5, 3],
+          queue_waiting: [8, 11, 9, 16, 24, 31, 19, 14],
+          jam: [0, 0, 0, 0, 0, 1, 1, 0],
+          jam_buckets: [5, 6],
+          axes: ["closures", "queue_waiting"],
+          shapes: ["solid", "dashed"],
+          total_closures: 23,
+          peak_queue: 31,
+          jam_hours: 2,
+          reported: 8,
+          note: "8 of 24 hours reported; unmeasured buckets are not drawn",
+        },
+    actions: {
+      state: "ok",
+      window: "24h",
+      computed_at: ANSWERED,
+      n: 84,
+      rows: [
+        {
+          id: 1160,
+          title: "Ship the facilitator-cost block and schedule the generator",
+          gate: "money — the operator must approve the spend",
+          kind: "blocked",
+          rank: 16,
+          href: "/backlog#n1160",
+        },
+        {
+          id: 1002,
+          title: "List the PayStage MCP server in awesome-mcp-servers so agents can find it",
+          gate: "identity — https://lobehub.com/publish-mcp redirects",
+          kind: "blocked",
+          rank: 33,
+          href: "/backlog#n1002",
+        },
+        {
+          id: 1222,
+          title: "Fix the admin dashboard tabs: collapse empty cards, stop the overflow, and make each tab readable at a glance",
+          gate: "none",
+          kind: "claimable",
+          rank: 0,
+          href: "/backlog#n1222",
+        },
+      ],
+    },
   };
 }
 

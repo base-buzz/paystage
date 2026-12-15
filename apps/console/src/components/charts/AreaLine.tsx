@@ -22,10 +22,11 @@ const ApexChart = dynamic(() => import("react-apexcharts"), {
 
 export type AreaLineSeries = {
   name: string;
-  data: readonly number[];
+  /** `null` is a gap the source did not report — Apex draws a break, not a zero. */
+  data: readonly (number | null)[];
 };
 
-export type AreaLineKind = "area" | "line" | "bar" | "stacked-bar";
+export type AreaLineKind = "area" | "line" | "bar" | "stacked-bar" | "stacked-area";
 
 export type AreaLineProps = {
   series: readonly AreaLineSeries[];
@@ -42,6 +43,13 @@ export type AreaLineProps = {
    * named hours is the point of the axis.
    */
   tickAmount?: number;
+  /** Put the secondary series on its own y-axis (plan §8.4: two axes, not one). */
+  splitAxes?: boolean;
+  primaryAxisTitle?: string;
+  secondaryAxisTitle?: string;
+  /** Bucket indices to shade — the loop chart's jam hours. Geometry, not colour, so it survives greyscale. */
+  shadedBands?: readonly number[];
+  shadeLabel?: string;
   /** Decoration over a number the card already prints (KPI sparklines): no axes, no tooltip. */
   decorative?: boolean;
   ariaLabel?: string;
@@ -57,6 +65,7 @@ function chartTypeFor(kind: AreaLineKind): ApexChartType {
     case "line":
       return "line";
     case "area":
+    case "stacked-area":
     default:
       return "area";
   }
@@ -78,6 +87,11 @@ export function AreaLine({
   unit,
   secondary,
   tickAmount,
+  splitAxes = false,
+  primaryAxisTitle,
+  secondaryAxisTitle,
+  shadedBands,
+  shadeLabel,
   decorative = false,
   ariaLabel,
 }: AreaLineProps) {
@@ -107,39 +121,72 @@ export function AreaLine({
   const base = baseOptions(tokens);
   const baseYAxis = Array.isArray(base.yaxis) ? base.yaxis[0] : base.yaxis;
   const isBar = kind === "bar" || kind === "stacked-bar";
+  const isStacked = isBar || kind === "stacked-area";
   const chartType = other.length > 0 && kind === "area" ? "line" : chartTypeFor(kind);
 
   // Primary series keep their kind in a combo chart; the secondary is always an unfilled dashed line.
+  // With `splitAxes`, each series is also assigned a y-axis index, so closures and queue depth never
+  // share a scale.
   const apexSeries =
     other.length > 0
       ? [
-          ...primary.map((s) => ({ ...s, type: isBar ? ("bar" as const) : (chartTypeFor(kind) as "area" | "line") })),
-          ...other,
+          ...primary.map((s) => ({
+            ...s,
+            type: isBar ? ("bar" as const) : (chartTypeFor(kind) as "area" | "line"),
+            ...(splitAxes ? { yaxis: 0 } : {}),
+          })),
+          ...other.map((s) => ({ ...s, ...(splitAxes ? { yaxis: 1 } : {}) })),
         ]
       : primary;
+
+  // The stacked bands differ by fill opacity and stroke pattern as well as by palette step, so three
+  // bands stay separable in greyscale. The palette in `apex-theme` is already luminance-stepped.
+  const stackedDashes = [0, 6, 2];
+
+  const annotations: ApexOptions["annotations"] =
+    !decorative && shadedBands && shadedBands.length > 0
+      ? {
+          xaxis: shadedBands
+            .filter((index) => index >= 0 && index < categories.length)
+            .map((index) => ({
+              x: categories[index],
+              x2: categories[Math.min(index + 1, categories.length - 1)],
+              fillColor: tokens.muted,
+              opacity: 0.14,
+              borderColor: tokens.muted,
+              label: {
+                text: shadeLabel ?? "jam",
+                style: { color: tokens.muted, fontSize: "10px", background: "transparent" },
+              },
+            })),
+        }
+      : undefined;
 
   const options: ApexOptions = {
     ...base,
     chart: {
       ...base.chart,
       type: chartType,
-      stacked: kind === "stacked-bar",
+      stacked: isStacked,
       sparkline: { enabled: decorative },
     },
+    ...(annotations ? { annotations } : {}),
     series: apexSeries as ApexOptions["series"],
     stroke: {
       ...base.stroke,
       width: decorative ? 1.5 : 2,
-      dashArray: [...primary.map(() => 0), ...other.map(() => 5)],
+      dashArray: kind === "stacked-area" ? stackedDashes : [...primary.map(() => 0), ...other.map(() => 5)],
+      ...(splitAxes ? { show: true } : {}),
     },
     markers: {
-      size: decorative ? 1.6 : categories.length <= 24 ? 2.5 : 0,
+      // Point dots on the primary line are the geometry half of the dual-axis rule (§8.4).
+      size: decorative ? 1.6 : splitAxes ? 3 : categories.length <= 24 ? 2.5 : 0,
       strokeWidth: 0,
       hover: { size: decorative ? 1.6 : 3.5 },
     },
     fill: {
       ...base.fill,
-      opacity: kind === "area" ? 0.12 : 0,
+      opacity: kind === "stacked-area" ? 0.22 : kind === "area" ? 0.12 : 0,
     },
     plotOptions: {
       bar: {
@@ -171,15 +218,40 @@ export function AreaLine({
         trim: false,
       },
     },
-    yaxis: {
-      ...baseYAxis,
-      show: !decorative,
-      labels: {
-        ...baseYAxis?.labels,
-        show: !decorative,
-        formatter: (value: number) => withUnit(value, unit),
-      },
-    },
+    yaxis:
+      splitAxes && other.length > 0
+        ? [
+            {
+              ...baseYAxis,
+              show: !decorative,
+              title: primaryAxisTitle ? { text: primaryAxisTitle, style: { color: tokens.muted, fontSize: "10px" } } : undefined,
+              labels: {
+                ...baseYAxis?.labels,
+                show: !decorative,
+                formatter: (value: number) => withUnit(value, unit),
+              },
+            },
+            {
+              ...baseYAxis,
+              show: !decorative,
+              opposite: true,
+              title: secondaryAxisTitle ? { text: secondaryAxisTitle, style: { color: tokens.muted, fontSize: "10px" } } : undefined,
+              labels: {
+                ...baseYAxis?.labels,
+                show: !decorative,
+                formatter: (value: number) => withUnit(value, unit),
+              },
+            },
+          ]
+        : {
+            ...baseYAxis,
+            show: !decorative,
+            labels: {
+              ...baseYAxis?.labels,
+              show: !decorative,
+              formatter: (value: number) => withUnit(value, unit),
+            },
+          },
   };
 
   return (

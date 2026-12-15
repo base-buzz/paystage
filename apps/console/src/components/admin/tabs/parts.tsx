@@ -333,3 +333,27 @@ export function AdminTable({
     </div>
   );
 }
+
+/**
+ * A zero state, as the plan requires (§8.5): one compact pill, never an empty card drawn where a
+ * series would be. `data-zero-pill` is what the structural test walks, so "every zero is a pill" is
+ * checkable across the page rather than remembered per panel.
+ */
+export function ZeroPill({
+  id,
+  label,
+  children,
+  title,
+}: {
+  id: string;
+  /** The count/label, e.g. `Incidents: 0 — no open alerts`. */
+  label: string;
+  children?: ReactNode;
+  title?: string;
+}) {
+  return (
+    <span className="admin-chip" data-zero-pill={id} title={title ?? label}>
+      {children ?? label}
+    </span>
+  );
+}
