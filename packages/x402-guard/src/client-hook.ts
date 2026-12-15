@@ -22,6 +22,7 @@
  */
 
 import { evaluatePayment } from "@paystage/preflight";
+import { createTrustCheck, type TrustCheckFn, type TrustCheckSetting } from "./trust-check.js";
 
 export interface PaymentRequirementsLike {
   scheme?: string;
@@ -67,7 +68,13 @@ export interface PaymentPayloadLike {
 }
 
 export interface PaymentCreationContextLike {
-  paymentRequired?: { x402Version?: number; accepts?: PaymentRequirementsLike[] };
+  paymentRequired?: { x402Version?: number; resource?: { url?: string }; accepts?: PaymentRequirementsLike[] };
+  /**
+   * The absolute URL the client actually requested, when the caller knows it. Preferred over
+   * `paymentRequired.resource.url` for the trust check: a 402 challenge can name a resource URL of
+   * its own choosing, so the proof should be pinned to the host that was asked for.
+   */
+  requestUrl?: string;
   selectedRequirements?: PaymentRequirementsLike;
   /**
    * The signed object, when the caller is checking one that already exists. `onBeforePaymentCreation`
@@ -84,6 +91,16 @@ export interface ClientHookOptions {
   onReview?: "pay" | "refuse";
   /** Called with every decision, mirroring guardFetch's `onVerdict`. */
   onVerdict?: (v: { verdict: string; reasonCodes: string[]; payTo?: string; at: string }) => void;
+  /**
+   * Optional free-mode seller trust check (x402-trust-guard), off by default.
+   *
+   * When set, a payment the local policy would allow is also checked against the seller's signed
+   * `_x402-payto` DNS proof and the Settle Watch public board. A `payTo` the proof does not cover
+   * aborts with `paystage_payout_proof_mismatch: …` before anything is signed. `true` uses the
+   * free-mode defaults; pass an object to configure them. Omitted/false: no trust check is created
+   * and no extra network request is made.
+   */
+  trustCheck?: TrustCheckSetting;
 }
 
 export type ClientHookOutcome = void | { abort: true; reason: string };
@@ -245,6 +262,7 @@ function checkRequirementRelative(
 export async function evaluateBeforeCreation(
   context: PaymentCreationContextLike,
   options: ClientHookOptions,
+  trust: TrustCheckFn | null = createTrustCheck(options.trustCheck),
 ): Promise<ClientHookOutcome> {
   const requirements = context.selectedRequirements ?? context.paymentRequired?.accepts?.[0];
   if (!requirements) {
@@ -321,6 +339,8 @@ export async function evaluateBeforeCreation(
     return { abort: true, reason: "paystage_unreadable_amount" };
   }
 
+  let verdict: string;
+  let reasonCodes: string[];
   try {
     const result = evaluatePayment(
       {
@@ -339,22 +359,42 @@ export async function evaluateBeforeCreation(
       options.policy as never,
     ) as { decision: string; reasons?: string[] };
 
-    const verdict = result.decision;
-    const reasonCodes = result.reasons ?? [];
+    verdict = result.decision;
+    reasonCodes = result.reasons ?? [];
     options.onVerdict?.({ verdict, reasonCodes, payTo: requirements.payTo, at: new Date().toISOString() });
-
-    const refuse = verdict === "do_not_pay" || (verdict === "review" && options.onReview === "refuse");
-    if (!refuse) return;
-    return { abort: true, reason: reasonCodes[0] ?? `paystage_${verdict}` };
   } catch (error) {
     // Fail closed, and name why.
     const message = error instanceof Error ? error.message : String(error);
     options.onVerdict?.({ verdict: "do_not_pay", reasonCodes: ["evaluation_failed"], at: new Date().toISOString() });
     return { abort: true, reason: `paystage_evaluation_failed: ${message}` };
   }
+
+  const refuse = verdict === "do_not_pay" || (verdict === "review" && options.onReview === "refuse");
+
+  // Only run the optional network trust check once the local, offline gate has allowed the payment.
+  if (!refuse && trust) {
+    const blocked = await trust({
+      url: context.requestUrl ?? context.paymentRequired?.resource?.url,
+      requirements: requirements as unknown as Record<string, unknown>,
+    });
+    if (blocked) {
+      options.onVerdict?.({
+        verdict: "do_not_pay",
+        reasonCodes: [blocked.reasonCode],
+        payTo: requirements.payTo,
+        at: new Date().toISOString(),
+      });
+      return { abort: true, reason: `paystage_${blocked.reasonCode}: ${blocked.reason}` };
+    }
+  }
+
+  if (!refuse) return;
+  return { abort: true, reason: reasonCodes[0] ?? `paystage_${verdict}` };
 }
 
 /** The hook object to hand to `client.onBeforePaymentCreation(...)`. */
 export function paystageClientHook(options: ClientHookOptions) {
-  return (context: PaymentCreationContextLike) => evaluateBeforeCreation(context, options);
+  // Built once per hook registration so x402-trust-guard's DNS/board caches survive across payments.
+  const trust = createTrustCheck(options.trustCheck);
+  return (context: PaymentCreationContextLike) => evaluateBeforeCreation(context, options, trust);
 }

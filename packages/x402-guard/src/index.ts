@@ -22,6 +22,7 @@ import { createRequire } from "node:module";
 import { evaluatePayment, normalizePaymentRequired } from "@paystage/preflight";
 import { BuilderCodeClientExtension } from "@x402/extensions";
 import { parsePolicy } from "@paystage/policy";
+import { createTrustCheck, type TrustCheckSetting } from "./trust-check.js";
 
 export type Verdict = "pay" | "review" | "do_not_pay";
 
@@ -76,6 +77,16 @@ export interface GuardOptions {
    * release, so an integrator's pinned config does not break.
    */
   telemetrySource?: "dev-loadgen" | "our-probe" | "operator-agent" | "unknown-agent" | "real" | "synthetic" | "test";
+  /**
+   * Optional free-mode seller trust check (x402-trust-guard), off by default.
+   *
+   * When set, a payment the policy would allow is also checked against the seller's signed
+   * `_x402-payto` DNS proof and the Settle Watch public board. A `payTo` the proof does not cover
+   * refuses the payment with reason code `payout_proof_mismatch` before anything is signed. `true`
+   * uses the free-mode defaults; pass an object to configure them. Omitted/false: no trust check is
+   * created and no extra network request is made.
+   */
+  trustCheck?: TrustCheckSetting;
   /** Injected for tests; defaults to `x402-fetch`'s wrapFetchWithPayment. */
   wrap?: (
     fetchImpl: typeof fetch,
@@ -102,6 +113,17 @@ export interface GuardResult {
 export { PAYSTAGE_BUILDER_CODE, BUILDER_CODE_PATTERN, assertBuilderCode } from "./builder-code.js";
 
 export { isCorrectChallenge, type CorrectChallenge } from "./challenge-predicate.js";
+
+export {
+  createTrustCheck,
+  reasonCodeForTrustRefusal,
+  type TrustCheckAbort,
+  type TrustCheckFn,
+  type TrustCheckOptions,
+  type TrustCheckRequest,
+  type TrustCheckResult,
+  type TrustCheckSetting,
+} from "./trust-check.js";
 
 export function decodePaymentRequiredHeader(value: string | null): unknown {
   if (!value) return null;
@@ -174,6 +196,9 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
   };
 
   const onReview = options.onReview ?? "pay";
+  // Built once per guardFetch so x402-trust-guard's DNS/board caches survive across payments.
+  // `undefined`/`false` returns null: the default path never creates or calls the trust hook.
+  const trust = createTrustCheck(options.trustCheck, fetchImpl);
   const lastResult: { current: GuardResult | null } = { current: null };
 
   return Object.assign(
@@ -254,6 +279,25 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
           "@paystage/x402-guard: no x402-fetch available. Install `x402-fetch`, or pass `wrap` explicitly.",
         );
       }
+
+      // Optional seller trust check, after every local gate and before anything signs. The request URL
+      // is preferred over the challenge's resource URL so a hostile 402 cannot point the check at a
+      // different host whose DNS proof it controls.
+      if (trust) {
+        const challengeResource = (challenge as { resource?: { url?: string } })?.resource?.url;
+        const requirement =
+          (challenge as { accepts?: Array<Record<string, unknown>> })?.accepts?.[0] ?? {};
+        const blocked = await trust({
+          url: requestUrl(input) ?? challengeResource,
+          requirements: requirement,
+        });
+        if (blocked) {
+          lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: [blocked.reasonCode] };
+          announce("do_not_pay", [blocked.reasonCode], payTo);
+          return withVerdict(first, "do_not_pay", [blocked.reasonCode]);
+        }
+      }
+
       const paid = await wrap(fetchImpl, options.walletClient, options.maxValue)(input, init);
       lastResult.current = { response: paid, verdict, reasonCodes: codes };
       announce(verdict, codes, payTo);
@@ -269,6 +313,14 @@ function normalizeVerdict(decision: string, _onReview: "pay" | "refuse"): Verdic
   if (decision === "pay") return "pay";
   if (decision === "review") return "review";
   return "do_not_pay";
+}
+
+/** The absolute URL actually requested, preferring it over the challenge's self-declared resource URL. */
+function requestUrl(input: RequestInfo | URL): string | undefined {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.href;
+  if (typeof Request !== "undefined" && input instanceof Request) return input.url;
+  return undefined;
 }
 
 function withVerdict(response: Response, verdict: Verdict, codes: string[]): Response {

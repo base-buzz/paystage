@@ -75,6 +75,45 @@ authority is still wrong. Three fixtures pin this in `tests/requirement-relative
 signature is valid per `viem`'s `verifyTypedData` and agrees with a weaker requirement, and each is
 refused.
 
+## Optional payout-proof trust check
+
+`payTo` in a 402 is chosen by the server. A compromised server can swap it for its own address while
+still answering as the seller. `trustCheck` turns on `x402-trust-guard` in **free mode** to check the
+seller's signed `_x402-payto` DNS proof (and Settle Watch's public seller file) before signing:
+
+```ts
+const guarded = guardFetch(fetch, { walletClient, policy, trustCheck: true });
+// or configure the free-mode check:
+const guarded = guardFetch(fetch, {
+  walletClient,
+  policy,
+  trustCheck: { onError: "block", onUnknown: "block" },
+});
+```
+
+The same option is on the `@x402/core` hook:
+
+```ts
+client.onBeforePaymentCreation(paystageClientHook({ policy, trustCheck: true }));
+```
+
+When the seller's signed DNS proof does not cover the challenge's `payTo`, the payment is refused with
+reason code `payout_proof_mismatch` (and `paystage_payout_proof_mismatch: …` on the client hook)
+before anything is signed. A `payTo` the proof covers proceeds normally. The check uses free mode
+only — it never calls the paid check API or spends USDC — and is **off by default**: with
+`trustCheck` omitted or `false`, no trust hook is created and no extra network request is made.
+
+If the check is enabled but the payment has no absolute resource URL to check, it fails closed with
+`trust_check_unavailable`. `guardFetch` pins the check to the URL actually requested rather than a
+`resource.url` declared by the 402; `paystageClientHook` uses `paymentRequired.resource.url` and
+accepts an optional `requestUrl` on its context for callers that know the requested URL.
+
+`TrustCheckOptions` mirrors the free-mode subset of x402-trust-guard 0.13.0: `board`, `doh`,
+`fetch`, `cacheSeconds`, `dnsProofs`, `onProofMismatch` (default `"block"`), `onNewPayout` (default
+`"block"`), `onCaution` (default `"allow"`), `onUnknown` (default `"allow"`), `onError` (default
+`"allow"`, matching upstream free mode), and `onResult`. For a strictly fail-closed trust gate pass
+`onError: "block"` and `onUnknown: "block"`.
+
 ## Why not just `maxValue`
 
 `maxValue` in `x402-fetch` is one number. A spend policy is not one number: it is who may
