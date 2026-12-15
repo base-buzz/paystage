@@ -3517,7 +3517,8 @@ html[data-theme="light"] .lp-aurora span,
 /* ---------- /notes (writing surface: measurements and buyer checklists) ---------- */
 
 .notes-page {
-  --notes-dim: #c2c8d6;
+  /* Follows the theme tokens rather than a fixed hex: a scoped literal here stays light-grey on the light canvas. */
+  --notes-dim: var(--lp-dim);
   min-height: 100vh;
   padding: 56px 0 88px;
   color: var(--lp-text);
@@ -3674,6 +3675,10 @@ html[data-theme="light"] .lp-aurora span,
   text-underline-offset: 2px;
 }
 
+.notes-page .notes-read {
+  color: var(--lp-mint);
+}
+
 .notes-page .notes-read:hover {
   color: var(--lp-text);
 }
@@ -3773,7 +3778,8 @@ html[data-theme="light"] .lp-aurora span,
 .notes-binding code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
-  color: var(--lp-mint);
+  font-weight: 500;
+  color: var(--lp-text);
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -3832,13 +3838,16 @@ html[data-theme="light"] .lp-aurora span,
     padding: 0 20px;
   }
   .notes-back {
-    margin-bottom: 28px;
+    margin-bottom: 36px;
   }
   .notes-header {
     margin-bottom: 28px;
   }
+  .notes-header h1 {
+    line-height: 1.28;
+  }
   .notes-card {
-    padding: 18px;
+    padding: 20px;
   }
   .notes-card h2 {
     font-size: 19px;
@@ -3858,5 +3867,8 @@ html[data-theme="light"] .lp-aurora span,
   .notes-binding-kind {
     display: block;
     margin: 0 0 2px;
+  }
+  .notes-read {
+    margin-left: auto;
   }
 }
