@@ -1,0 +1,548 @@
+--- a/bin/lib/dead-lane.mjs
++++ b/bin/lib/dead-lane.mjs
+@@ -50,6 +50,82 @@
+   };
+ }
+ 
++/**
++ * Does the lane's branch still have a ref in its repo?
++ *
++ * The presence of the ref is the other half of the pair that proves a lease can never land (#1257): a missing worktree
++ * alone proves nothing, because `lane-collect` can still read a commit from the branch ref. Only when the worktree is
++ * gone **and** this says there is no `refs/heads/<branch>` is the lease orphaned. A repo that cannot be read is
++ * `known: false`, never proof that the branch is gone.
++ */
++export function branchRefStatus({ branch, repoPath, run = runGit, exists = existsSync } = {}) {
++  if (!branch) return { known: false, exists: null, reason: "no branch was recorded for this lane" };
++  if (!repoPath) return { known: false, exists: null, reason: `no repo path to check branch ${branch}` };
++  if (!exists(repoPath)) return { known: false, exists: null, reason: `repo ${repoPath} does not exist — cannot tell whether branch ${branch} has a ref` };
++  try {
++    run(["-C", repoPath, "show-ref", "--verify", "--quiet", `refs/heads/${branch}`]);
++    return { known: true, exists: true, reason: `branch ${branch} has a ref in ${repoPath}` };
++  } catch (error) {
++    // `show-ref --verify` exits 1 for a missing ref. A git that failed for another reason (128, ENOENT) cannot prove
++    // the branch is gone; only exit 1 can. An injected run that throws a plain Error is treated as the missing-ref
++    // case so the decision stays pure in tests.
++    const status = Number(error?.status ?? error?.code);
++    if (!Number.isFinite(status) || status === 1) {
++      return { known: true, exists: false, reason: `branch ${branch} has no ref in ${repoPath}` };
++    }
++    return { known: false, exists: null, reason: `cannot read branch ${branch} in ${repoPath} (git exit ${status})` };
++  }
++}
++
++/**
++ * The pair test (#1257): **no worktree and no branch ref means nothing can land.**
++ *
++ *   worktree gone, branch has a ref -> collectable, not released (collection reads the branch)
++ *   worktree present, branch gone    -> the worktree may still hold work, not released
++ *   worktree gone, branch gone       -> orphaned; the lease is worth releasing so the cap stops counting it
++ *
++ * The three cases are returned with the specific reason so the reclaimer can record it on the event and the summary
++ * can count releases by reason. An unreadable path or ref is `known: false` and never orphaned.
++ */
++export function orphanedLeaseVerdict({ worktree, branch, repoPath, exists = existsSync, run = runGit, branchRef = branchRefStatus } = {}) {
++  if (!worktree && !branch) {
++    return {
++      orphaned: false, known: false, worktree_exists: null, branch_exists: null,
++      reason: "no worktree or branch was recorded for this lane — not treated as an orphaned lease",
++    };
++  }
++  const wtExists = worktree ? Boolean(exists(worktree)) : null;
++  const ref = branchRef({ branch, repoPath, run, exists });
++  if (wtExists === null || !ref.known) {
++    return {
++      orphaned: false, known: false, worktree_exists: wtExists, branch_exists: ref.exists ?? null,
++      reason: `cannot read both the worktree${worktree ? ` ${worktree}` : ""} and branch ${branch ?? "(none)"} — not treated as an orphaned lease`,
++    };
++  }
++  if (!wtExists && !ref.exists) {
++    return {
++      orphaned: true, known: true, worktree_exists: false, branch_exists: false,
++      reason: `worktree ${worktree} does not exist and branch ${branch} has no ref — nothing can land`,
++    };
++  }
++  if (!wtExists && ref.exists) {
++    return {
++      orphaned: false, known: true, worktree_exists: false, branch_exists: true,
++      reason: `worktree ${worktree} does not exist but branch ${branch} still has a ref — collectable, not released`,
++    };
++  }
++  if (wtExists && !ref.exists) {
++    return {
++      orphaned: false, known: true, worktree_exists: true, branch_exists: false,
++      reason: `worktree ${worktree} exists; branch ${branch} has no ref — not released`,
++    };
++  }
++  return {
++    orphaned: false, known: true, worktree_exists: true, branch_exists: true,
++    reason: `worktree ${worktree} and branch ${branch} both exist`,
++  };
++}
++
+ /** The repo path a recorded `lane_spawn` evidence names; the ops tree is the default because that is where rows live. */
+ export function repoPathFor(repo) {
+   return repo === "paystage" ? "/work/paystage" : process.env.OPS_ROOT ?? new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
+--- a/bin/lib/reclaim.mjs
++++ b/bin/lib/reclaim.mjs
+@@ -4,27 +4,36 @@
+  * This module is the logic, and `bin/loop-reclaim.mjs` is the entry point that runs it as the schema owner. It lives here so
+  * the tests drive the same SQL the CLI does — a test that re-implements the release is a second writer in a costume.
+  *
+- * Two outcomes, and the distinction is the point:
++ * Three outcomes, and the distinction is the point:
+  *
+- *   released  attempt < 2. The lane died once. The row goes back to `queued`, the lease and the holder are cleared, and the
+- *             attempt counter moves so a second death is visible.
++ *   released  attempt < 2. The lane died once, or its worktree and branch are both gone (#1257). The row goes back to
++ *             `queued`, the lease and the holder are cleared, and the attempt counter moves so a second death is visible.
+  *   parked    attempt >= 2. Two lanes died holding this row. That is a fact about the row, not the lanes, so it does not get
+  *             a third blind claim: it goes to `blocked` with a reason and an ask for a person.
++ *   kept      a live lease that is not orphaned. Worktree gone alone is not death — the branch may still be collected;
++ *             branch gone alone is not death either — the worktree may still hold the work. Only *both* gone is a lease
++ *             that can never land (#1257).
+  *
+- * **The lease is cleared on both paths.** `items_check3` refuses a non-`taken` row that still holds a lease; leaving it set
+- * makes the next `queued` transition fail with a constraint error that reads like a code fault (hit on 2026-12-14).
++ * **The lease is cleared on both release paths.** `items_check3` refuses a non-`taken` row that still holds a lease; leaving
++ * it set makes the next `queued` transition fail with a constraint error that reads like a code fault (hit on 2026-12-14).
+  */
+ import { rewriteSchema, schemaName } from "./schema.mjs";
+-import { deadLaneVerdict, repoPathFor } from "./dead-lane.mjs";
++import { deadLaneVerdict, orphanedLeaseVerdict, repoPathFor } from "./dead-lane.mjs";
+ 
+ /** Where a second death parks the row: `attempt` counts deaths, not takes. */
+ export const PARK_AT_ATTEMPT = 2;
+ 
++/** The release reasons the summary counts separately; the event carries the full sentence. */
++export const RELEASE_REASONS = {
++  lease_expired: "lease expired",
++  worktree_and_branch_gone: "worktree and branch gone",
++};
++
+ const q = (db, text, params) => db.query(rewriteSchema(text), params);
+ 
+ /**
+- * The latest `lane_spawn` evidence per expired row: the worktree, branch and repo the dispatcher recorded. A row claimed
+- * before lane telemetry existed has none, and that is `unknown`, never `dead`.
++ * The latest `lane_spawn` evidence per row: the worktree, branch and repo the dispatcher recorded. A row claimed before
++ * lane telemetry existed has none, and that is `unknown`, never `dead` and never orphaned.
+  */
+ export async function laneEvidence(db, rowIds) {
+   const map = new Map();
+@@ -54,6 +63,27 @@
+   return Number(r.rows[0].id);
+ }
+ 
++/**
++ * Append the release reason on an event (#1257). The direct `loop.items` update cannot write a transition event, so the
++ * reason would otherwise live only on the row; `lane_spawn` + `released` records it where the tick and the yield proof
++ * read, with the worktree/branch evidence that justified the release. Best-effort for the same reason as `writeDead`.
++ */
++export async function writeReleaseEvent(db, { session, rowId, reason, reasonCode, evidence, verdict, row }) {
++  const r = await q(db, `select loop.lane_event($1,$2,$3,$4,$5::jsonb) as id`, [
++    session, rowId, "released", reason,
++    JSON.stringify({
++      lane: evidence?.lane ?? null, row_id: rowId, worktree: evidence?.worktree ?? null,
++      branch: evidence?.branch ?? null, brief: evidence?.brief ?? null, base: evidence?.base ?? "main",
++      reason_code: reasonCode,
++      worktree_exists: verdict?.worktree_exists ?? verdict?.worktree ?? null,
++      branch_exists: verdict?.branch_exists ?? verdict?.branch ?? null,
++      orphaned: Boolean(verdict?.orphaned),
++      late_min: row.late_min, attempt: row.attempt,
++    }),
++  ]);
++  return Number(r.rows[0].id);
++}
++
+ /** Every taken row whose lease is already in the past, oldest lease first. Read-only. */
+ export async function expiredClaims(db) {
+   const r = await q(db, `
+@@ -68,42 +98,106 @@
+ }
+ 
+ /**
+- * Release or park every expired claim. Idempotent: a row is updated only while it is `taken` *and* still past its lease, so a
+- * heartbeat that lands mid-pass is not overwritten. Returns counts and the per-row actions for the CLI to print.
++ * Every taken row, expired or not. The orphan pass needs the live leases too: the rows #1257 found were held `taken`
++ * while their worktrees and branches had both disappeared, and an expiry-only query never looked at them.
++ */
++export async function takenClaims(db) {
++  const r = await q(db, `
++    select row_id, attempt, taken_by, lease_expires_at,
++           (lease_expires_at is not null and lease_expires_at < now()) as expired,
++           round(extract(epoch from (now() - lease_expires_at)) / 60)::int as late_min
++      from loop.items
++     where state = 'taken'
++     order by lease_expires_at nulls last, row_id`);
++  return r.rows;
++}
++
++/**
++ * Release or park every expired claim, and release every taken row whose worktree does not exist **and** whose branch
++ * has no ref. Idempotent: a row is updated only while it is still `taken` (and, for an ordinary expiry, still past its
++ * lease), so a heartbeat that lands mid-pass is not overwritten. Returns counts, a per-reason breakdown, and the
++ * per-row actions for the CLI to print.
+  */
+ export async function reclaimExpired(db, {
+   dryRun = false,
+   parkAtAttempt = PARK_AT_ATTEMPT,
+   evidence = laneEvidence,
+   deadVerdict = deadLaneVerdict,
++  orphanVerdict = orphanedLeaseVerdict,
+   writeDead = writeDeadEvent,
++  writeRelease = writeReleaseEvent,
+ } = {}) {
+-  const expired = await expiredClaims(db);
+-  const lanes = await evidence(db, expired.map((r) => r.row_id));
++  const taken = await takenClaims(db);
++  const lanes = await evidence(db, taken.map((r) => r.row_id));
+   const actions = [];
+   let released = 0;
+   let parked = 0;
+   let missed = 0;
+   let dead = 0;
+   let unknown = 0;
++  const releasedByReason = {};
++  const parkedByReason = {};
+ 
+-  for (const row of expired) {
++  for (const row of taken) {
++    const expired = Boolean(row.expired);
+     const ev = lanes.get(Number(row.row_id)) ?? null;
+-    const verdict = ev
+-      ? deadVerdict({ worktree: ev.worktree, branch: ev.branch, repoPath: repoPathFor(ev.repo), base: ev.base ?? "main" })
+-      : { dead: false, known: false, commits: null, reason: "no lane_spawn evidence for this claim — not counted as dead" };
+-    if (!verdict.known) unknown += 1;
+-    if (verdict.dead) dead += 1;
++    const orphan = ev
++      ? orphanVerdict({ worktree: ev.worktree, branch: ev.branch, repoPath: repoPathFor(ev.repo) })
++      : { orphaned: false, known: false, worktree_exists: null, branch_exists: null, reason: "no lane_spawn evidence for this claim — not treated as orphaned" };
++    const orphaned = Boolean(orphan.orphaned);
++
++    if (!expired && !orphaned) {
++      // A live lease that can still land is not the reclaimer's row. Record what the pair check saw so the tick can
++      // tell "worktree gone but collectable" from "branch gone but the worktree exists" without releasing either.
++      if (ev && orphan.known) {
++        actions.push({
++          row_id: row.row_id, attempt: row.attempt, late_min: row.late_min,
++          action: orphan.worktree_exists === false ? "collectable" : "kept",
++          reason: orphan.reason, worktree_exists: orphan.worktree_exists, branch_exists: orphan.branch_exists,
++          known: true,
++        });
++      }
++      continue;
++    }
++
++    const verdict = expired
++      ? ev
++        ? deadVerdict({ worktree: ev.worktree, branch: ev.branch, repoPath: repoPathFor(ev.repo), base: ev.base ?? "main" })
++        : { dead: false, known: false, commits: null, reason: "no lane_spawn evidence for this claim — not counted as dead" }
++      : { dead: false, known: false, commits: null, reason: orphan.reason };
++    if (expired) {
++      if (!verdict.known) unknown += 1;
++      if (verdict.dead) dead += 1;
++    }
+     const park = Number(row.attempt) >= parkAtAttempt;
++    const reasonCode = orphaned ? "worktree_and_branch_gone" : "lease_expired";
+     const reason = park
+-      ? `parked: ${row.attempt} attempts died holding this row (lease expired ${row.late_min}m ago) — two attempts is a fact about the row, not the lane, so it needs a person to say what is blocking it`
+-      : `lease expired ${row.late_min}m ago with no heartbeat; released to queued by loop-reclaim`;
++      ? orphaned
++        ? `parked: ${orphan.reason} and ${row.attempt} attempts held this row — two attempts is a fact about the row, not the lane, so it needs a person to say what is blocking it`
++        : `parked: ${row.attempt} attempts died holding this row (lease expired ${row.late_min}m ago) — two attempts is a fact about the row, not the lane, so it needs a person to say what is blocking it`
++      : orphaned
++        ? `worktree and branch gone: ${orphan.reason}; released to queued by loop-reclaim`
++        : `lease expired ${row.late_min}m ago with no heartbeat; released to queued by loop-reclaim`;
+     if (dryRun) {
+-      actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: park ? "park" : "release", dead: verdict.dead, known: verdict.known, commits: verdict.commits });
+-      if (park) parked += 1; else released += 1;
++      actions.push({
++        row_id: row.row_id, attempt: row.attempt, late_min: row.late_min,
++        action: park ? "park" : "release", dead: verdict.dead, known: verdict.known, commits: verdict.commits,
++        reason, reason_code: reasonCode, worktree_exists: orphan.worktree_exists, branch_exists: orphan.branch_exists,
++      });
++      if (park) {
++        parked += 1;
++        parkedByReason[reasonCode] = (parkedByReason[reasonCode] ?? 0) + 1;
++      } else {
++        released += 1;
++        releasedByReason[reasonCode] = (releasedByReason[reasonCode] ?? 0) + 1;
++      }
+       continue;
+     }
+ 
++    // A live orphan is released by the pair test, not by the clock, so its update must not require an expired lease.
++    const leasePredicate = orphaned
++      ? `and state = 'taken' and lease_expires_at is not null`
++      : `and state = 'taken' and lease_expires_at is not null and lease_expires_at < now()`;
+     const result = park
+       ? await q(db, `
+           update loop.items
+@@ -116,9 +210,7 @@
+                  lease_expires_at = null,
+                  updated_at = now()
+            where row_id = $1
+-             and state = 'taken'
+-             and lease_expires_at is not null
+-             and lease_expires_at < now()`, [row.row_id, reason])
++             ${leasePredicate}`, [row.row_id, reason])
+       : await q(db, `
+           update loop.items
+              set state = 'queued',
+@@ -129,13 +221,31 @@
+                  reason = $2,
+                  updated_at = now()
+            where row_id = $1
+-             and state = 'taken'
+-             and lease_expires_at is not null
+-             and lease_expires_at < now()`, [row.row_id, reason]);
++             ${leasePredicate}`, [row.row_id, reason]);
+ 
+     if (result.rowCount === 1) {
+-      if (park) parked += 1; else released += 1;
+-      actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: park ? "parked" : "released", dead: verdict.dead, known: verdict.known, commits: verdict.commits });
++      if (park) {
++        parked += 1;
++        parkedByReason[reasonCode] = (parkedByReason[reasonCode] ?? 0) + 1;
++      } else {
++        released += 1;
++        releasedByReason[reasonCode] = (releasedByReason[reasonCode] ?? 0) + 1;
++      }
++      actions.push({
++        row_id: row.row_id, attempt: row.attempt, late_min: row.late_min,
++        action: park ? "parked" : "released", dead: verdict.dead, known: verdict.known, commits: verdict.commits,
++        reason, reason_code: reasonCode, worktree_exists: orphan.worktree_exists, branch_exists: orphan.branch_exists,
++      });
++      if (!park && row.taken_by) {
++        try {
++          await writeRelease(db, {
++            session: row.taken_by, rowId: row.row_id, reason, reasonCode,
++            evidence: ev, verdict: orphaned ? { ...orphan } : verdict, row,
++          });
++        } catch (error) {
++          actions.push({ row_id: row.row_id, attempt: row.attempt, late_min: row.late_min, action: "release event not written", error: String(error?.message ?? error).slice(0, 160) });
++        }
++      }
+       /**
+        * **A dead lane is a fact, not a disappearance.** The release moves the row; this appends the lane that died with
+        * no commit, so the tick can count started -> merged and show the gap. It is best-effort: the release already
+@@ -156,11 +266,23 @@
+   }
+ 
+   // "Still expired" is measured after the pass, not assumed from the counts: the whole point is that the lease is enforced.
+-  const stillExpired = dryRun ? expired.length : (await expiredClaims(db)).length;
+-  return { released, parked, stillExpired, missed, dead, unknown, actions, schema: schemaName() };
++  const stillExpired = dryRun ? taken.filter((r) => r.expired).length : (await expiredClaims(db)).length;
++  return {
++    released, released_by_reason: releasedByReason,
++    parked, parked_by_reason: parkedByReason,
++    stillExpired, missed, dead, unknown, actions, schema: schemaName(),
++  };
++}
++
++/** The breakdown `lane-start` and `formatReclaim` both print: `2 released (1 lease expired · 1 worktree and branch gone)`. */
++export function formatReleasedByReason(released, byReason = {}) {
++  const parts = Object.entries(byReason ?? {})
++    .filter(([, n]) => Number(n) > 0)
++    .map(([code, n]) => `${n} ${RELEASE_REASONS[code] ?? code.replaceAll("_", " ")}`);
++  return `${released} released${parts.length ? ` (${parts.join(" · ")})` : ""}`;
+ }
+ 
+ /** The one line the operator reads. `still expired` is the check, not decoration. */
+ export function formatReclaim(result, { dryRun = false } = {}) {
+-  return `released ${result.released} · parked ${result.parked} · ${result.dead ?? 0} dead lane(s) with no commit${result.unknown ? ` · ${result.unknown} unreadable` : ""} · still expired ${result.stillExpired}${dryRun ? " (dry run — nothing written)" : ""}`;
++  return `${formatReleasedByReason(result.released, result.released_by_reason)} · parked ${result.parked} · ${result.dead ?? 0} dead lane(s) with no commit${result.unknown ? ` · ${result.unknown} unreadable` : ""} · still expired ${result.stillExpired}${dryRun ? " (dry run — nothing written)" : ""}`;
+ }
+--- a/bin/lane-start.mjs
++++ b/bin/lane-start.mjs
+@@ -37,6 +37,7 @@
+ import { homedir, tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { pathToFileURL } from "node:url";
++import { formatReleasedByReason } from "./lib/reclaim.mjs";
+ 
+ export const ROOT = new URL("..", import.meta.url).pathname;
+ export const OPS_ROOT = process.env.OPS_ROOT ?? new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+@@ -220,7 +221,14 @@
+   if (r?.status !== 0 || !parsed) {
+     return { ok: false, released: 0, parked: 0, dead: 0, error: `reclaim exited ${r?.status ?? "?"}: ${String(r?.stderr ?? r?.stdout ?? "").trim().split("\n")[0].slice(0, 200)}` };
+   }
+-  return { ok: true, released: Number(parsed.released ?? 0), parked: Number(parsed.parked ?? 0), dead: Number(parsed.dead ?? 0), expired: Number(parsed.expired ?? 0) };
++  const releasedByReason = Object.fromEntries(
++    Object.entries(parsed.released_by_reason ?? {}).map(([code, n]) => [code, Number(n ?? 0)]),
++  );
++  return {
++    ok: true, released: Number(parsed.released ?? 0), released_by_reason: releasedByReason,
++    parked: Number(parsed.parked ?? 0), dead: Number(parsed.dead ?? 0),
++    expired: Number(parsed.expired ?? parsed.stillExpired ?? 0),
++  };
+ }
+ 
+ /**
+@@ -360,12 +368,12 @@
+     log("lane-start: falling back to the durable queue — prepared lanes are handed off, not faked");
+   }
+ 
+-  let reconciliation = { ok: true, released: 0, parked: 0, dead: 0, expired: 0 };
++  let reconciliation = { ok: true, released: 0, released_by_reason: {}, parked: 0, dead: 0, expired: 0 };
+   if (!args.noReclaim) {
+     reconciliation = reclaim({ env });
+     if (!reconciliation.ok) error(`lane-start: reclaim could not run — dead lanes may be uncounted this run: ${reconciliation.error}`);
+-    else if (reconciliation.expired > 0) {
+-      log(`lane-start: reclaimed ${reconciliation.released} released · ${reconciliation.parked} parked · ${reconciliation.dead} dead lane(s) with no commit`);
++    else if (reconciliation.released > 0 || reconciliation.parked > 0 || reconciliation.dead > 0) {
++      log(`lane-start: reclaimed ${formatReleasedByReason(reconciliation.released, reconciliation.released_by_reason)} · ${reconciliation.parked} parked · ${reconciliation.dead} dead lane(s) with no commit`);
+     }
+   }
+ 
+@@ -400,7 +408,7 @@
+   const skipped = Number(result.skipped ?? 0);
+   const prepared = Number(result.failed ?? 0);
+   if (spawned.length === 0) {
+-    log(`lane-start: 0 started · ${skipped} skipped · budget ${args.maxLanes} · reclaimed ${reconciliation.released} released/${reconciliation.parked} parked/${reconciliation.dead} dead · route ${modelRoute ?? "unresolved"}`);
++    log(`lane-start: 0 started · ${skipped} skipped · budget ${args.maxLanes} · reclaimed ${formatReleasedByReason(reconciliation.released, reconciliation.released_by_reason)} · ${reconciliation.parked} parked · ${reconciliation.dead} dead · route ${modelRoute ?? "unresolved"}`);
+     return EXIT.OK;
+   }
+ 
+@@ -449,7 +457,7 @@
+     await events.close();
+   }
+ 
+-  log(`lane-start: ${started} started · ${queued} handed-off · ${failed} failed · ${skipped} skipped · budget ${args.maxLanes} · reclaimed ${reconciliation.released} released/${reconciliation.parked} parked/${reconciliation.dead} dead · route ${modelRoute ?? "unresolved"}`);
++  log(`lane-start: ${started} started · ${queued} handed-off · ${failed} failed · ${skipped} skipped · budget ${args.maxLanes} · reclaimed ${formatReleasedByReason(reconciliation.released, reconciliation.released_by_reason)} · ${reconciliation.parked} parked · ${reconciliation.dead} dead · route ${modelRoute ?? "unresolved"}`);
+   if (handoff && queued > 0) return EXIT.HANDOFF;
+   return failed > 0 ? EXIT.FAILED : EXIT.OK;
+ }
+--- a/bin/lane-start.test.mjs
++++ b/bin/lane-start.test.mjs
+@@ -39,7 +39,7 @@
+       started.push(arg);
+       return { ok: true, pid: 4242, logPath: "/work/.wt/ops-1236/artefacts/lane-run.jsonl", errPath: "/work/.wt/ops-1236/artefacts/lane-run.err", command: ["dsh"] };
+     },
+-    reclaim: () => ({ ok: true, released: 1, parked: 0, dead: 2, expired: 3 }),
++    reclaim: () => ({ ok: true, released: 1, released_by_reason: { lease_expired: 1 }, parked: 0, dead: 2, expired: 3 }),
+     viability: () => ({ ok: true, reasons: [] }),
+     events: async () => ({ write: async (e) => { writes.push(e); return 7; }, close: async () => {} }),
+     queue: (arg) => { queued.push(arg); },
+@@ -76,10 +76,21 @@
+   assert.ok(h.errors.some((e) => /no lane was started/.test(e)));
+ });
+ 
+-test("a reclaimed dead lane is carried into the tick summary", async () => {
++test("a reclaimed dead lane is carried into the tick summary, counted by release reason", async () => {
+   const h = harness();
+   await run({ ...h.opts, argv: ["--count", "1"] });
+-  assert.ok(h.logs.some((l) => /reclaimed 1 released\/0 parked\/2 dead/.test(l)), h.logs.join("\n"));
++  assert.ok(h.logs.some((l) => /reclaimed 1 released \(1 lease expired\) · 0 parked · 2 dead/.test(l)), h.logs.join("\n"));
++});
++
++test("lane-start's summary counts releases by reason rather than one total", async () => {
++  const h = harness({
++    reclaim: () => ({
++      ok: true, released: 2, parked: 0, dead: 0, expired: 0,
++      released_by_reason: { lease_expired: 1, worktree_and_branch_gone: 1 },
++    }),
++  });
++  await run({ ...h.opts, argv: ["--count", "1"] });
++  assert.ok(h.logs.some((l) => /reclaimed 2 released \(1 lease expired · 1 worktree and branch gone\)/.test(l)), h.logs.join("\n"));
+ });
+ 
+ test("a started lane writes a lane_spawn event with the brief, route and worktree", async () => {
+@@ -195,8 +206,8 @@
+ 
+ test("reclaim JSON is parsed by its dead count, not by prose", () => {
+   assert.deepEqual(
+-    readReclaim('noise\n{"expired":2,"released":1,"parked":1,"dead":1,"unknown":0}\n'),
+-    { expired: 2, released: 1, parked: 1, dead: 1, unknown: 0 },
++    readReclaim('noise\n{"expired":2,"released":1,"released_by_reason":{"lease_expired":1},"parked":1,"dead":1,"unknown":0}\n'),
++    { expired: 2, released: 1, released_by_reason: { lease_expired: 1 }, parked: 1, dead: 1, unknown: 0 },
+   );
+   assert.equal(readReclaim("loop-reclaim: 0 expired claims"), null);
+ });
+--- a/test/loop/reclaim.test.mjs
++++ b/test/loop/reclaim.test.mjs
+@@ -7,6 +7,10 @@
+  *
+  *   LOOP_SCHEMA=loop_test_reclaim node test/loop/reclaim.test.mjs
+  */
++import { execFileSync } from "node:child_process";
++import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
+ import { openDb, makeSuite } from "./harness.mjs";
+ import { reclaimExpired } from "../../bin/lib/reclaim.mjs";
+ import { schemaName } from "../../bin/lib/schema.mjs";
+@@ -15,7 +19,11 @@
+ 
+ const ROOT = new URL("../..", import.meta.url).pathname;
+ const conn = await openDb({
+-  files: [`${ROOT}/docs/specs/loop-single-writer.ddl.sql`, `${ROOT}/docs/specs/loop-transition.sql`],
++  files: [
++    `${ROOT}/docs/specs/loop-single-writer.ddl.sql`,
++    `${ROOT}/docs/specs/loop-transition.sql`,
++    `${ROOT}/docs/specs/lane-telemetry.sql`,
++  ],
+ });
+ 
+ // The parked state and the human-queue columns are a later migration than this branch's DDL. Add them here, committed
+@@ -131,4 +139,59 @@
+   s.expect(r.unknown === 1, "the unknown lane is visible", `unknown ${r.unknown}`);
+ });
+ 
++
++await s.case("three stale leases: worktree gone, branch gone, both gone — only both gone is released", async (tx) => {
++  const base = mkdtempSync(join(tmpdir(), "reclaim-orphan-"));
++  const repo = join(base, "repo");
++  const wtPresent = join(base, "wt-still-there");
++  mkdirSync(repo, { recursive: true });
++  mkdirSync(wtPresent, { recursive: true });
++  const git = (...args) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
++  git("init", "-q", "-b", "main");
++  git("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-q", "--allow-empty", "-m", "base");
++  git("branch", "lane/911-worktree-gone");
++  const previousOpsRoot = process.env.OPS_ROOT;
++  process.env.OPS_ROOT = repo;
++  try {
++    await tx.exec(`
++      insert into ${S}.sessions (session_id, role, can_push)
++        values ('session-reclaimtest01', 'consumer', false) on conflict do nothing;
++      insert into ${S}.items (row_id, title, kind, repo, state, attempt, taken_by, taken_at, lease_expires_at)
++        values
++          (911, 'worktree gone, branch present', 'product', 'ops', 'taken', 1, 'session-reclaimtest01', now() - interval '5 minutes', now() + interval '50 minutes'),
++          (912, 'branch gone, worktree present', 'product', 'ops', 'taken', 1, 'session-reclaimtest01', now() - interval '5 minutes', now() + interval '50 minutes'),
++          (913, 'worktree and branch both gone', 'product', 'ops', 'taken', 1, 'session-reclaimtest01', now() - interval '5 minutes', now() + interval '50 minutes')
++        on conflict (row_id) do nothing;
++      insert into ${S}.events (kind, row_id, outcome, reason, evidence, session_id)
++        values
++          ('lane_spawn', 911, 'started', 'started', jsonb_build_object('lane', 'ops-911', 'worktree', '${base}/no-wt-911', 'branch', 'lane/911-worktree-gone', 'repo', 'ops', 'base', 'main'), 'session-reclaimtest01'),
++          ('lane_spawn', 912, 'started', 'started', jsonb_build_object('lane', 'ops-912', 'worktree', '${wtPresent}', 'branch', 'lane/912-branch-gone', 'repo', 'ops', 'base', 'main'), 'session-reclaimtest01'),
++          ('lane_spawn', 913, 'started', 'started', jsonb_build_object('lane', 'ops-913', 'worktree', '${base}/no-wt-913', 'branch', 'lane/913-both-gone', 'repo', 'ops', 'base', 'main'), 'session-reclaimtest01');
++    `);
++    const r = await reclaimExpired(tx);
++    const a = await row(tx, 911);
++    const b = await row(tx, 912);
++    const c = await row(tx, 913);
++    s.expect(a.state === 'taken' && Number(a.attempt) === 1, 'worktree gone alone is collectable, not released', `911 ${a.state} attempt ${a.attempt}`);
++    s.expect(b.state === 'taken' && Number(b.attempt) === 1, 'branch gone alone is not released', `912 ${b.state} attempt ${b.attempt}`);
++    s.expect(c.state === 'queued' && c.taken_by === null && c.lease_expires_at === null, 'both gone is released with its lease cleared', `913 ${c.state} holder ${c.taken_by} lease ${c.lease_expires_at}`);
++    s.expect(Number(c.attempt) === 2, 'the released orphan counts an attempt', `913 attempt ${c.attempt}`);
++    s.expect(/worktree .* does not exist and branch .* has no ref/.test(c.reason ?? ''), 'the row reason names the pair specifically', `reason ${c.reason}`);
++    const action911 = r.actions.find((x) => x.row_id === 911 && x.action === 'collectable');
++    const action912 = r.actions.find((x) => x.row_id === 912 && x.action === 'kept');
++    const action913 = r.actions.find((x) => x.row_id === 913 && x.action === 'released');
++    s.expect(action911 && /branch .* still has a ref/.test(action911.reason ?? ''), 'the worktree-gone row is named collectable by its branch', JSON.stringify(action911));
++    s.expect(action912 && /worktree .* exists/.test(action912.reason ?? ''), 'the branch-gone row is named by its existing worktree', JSON.stringify(action912));
++    s.expect(action913 && action913.reason_code === 'worktree_and_branch_gone', 'the released row carries the specific reason code', JSON.stringify(action913));
++    s.expect(r.released === 1 && r.released_by_reason?.worktree_and_branch_gone === 1, 'the release is counted under its reason', JSON.stringify(r.released_by_reason));
++    const ev = (await tx.query(`select outcome, reason, evidence from ${S}.events where row_id = 913 and outcome = 'released' order by id desc limit 1`)).rows[0];
++    s.expect(ev && /worktree .* does not exist and branch .* has no ref/.test(ev.reason ?? ''), 'the release event records the specific reason', JSON.stringify(ev));
++    const evEvidence = typeof ev?.evidence === 'string' ? JSON.parse(ev.evidence || '{}') : ev?.evidence;
++    s.expect(evEvidence?.reason_code === 'worktree_and_branch_gone', 'the event evidence names the reason code', String(ev?.evidence));
++  } finally {
++    if (previousOpsRoot === undefined) delete process.env.OPS_ROOT; else process.env.OPS_ROOT = previousOpsRoot;
++    rmSync(base, { recursive: true, force: true });
++  }
++});
++
+ process.exit(s.finish());
