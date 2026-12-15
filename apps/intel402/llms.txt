@@ -1,6 +1,6 @@
 # intel402 — intelligence about x402 sellers
 
-> Before an agent pays an unknown endpoint, someone has to know whether it answers, what it charges, and whether the price is normal. We probed 1,239 x402 origins.
+> Before an agent pays an unknown endpoint, someone has to know whether it answers, what it charges, and whether the price is normal. The snapshot covers 5,705 host listings in the 2026-12-01 census and 2,350 origins (399,638 routes) in the tools atlas dated 2026-11-29; the checked-sellers probe called 30 hosts.
 
 **Live: the three routes are served at https://api.paystage.xyz/v1/intel402.** An unpaid call answers 402 with a PAYMENT-REQUIRED challenge; a paid retry returns the body with price_paid and a settlement receipt.
 
@@ -8,7 +8,7 @@ Pay with USDC on Base only (eip155:8453) via x402. No account, no API key. Price
 
 ## Routes
 
-- POST /v1/intel402/seller?host=   $0.02 (2¢)   What one seller is: liveness and last verified, lowest price, category and median, x402scan income when it has one.
+- POST /v1/intel402/seller?host=   $0.02 (2¢)   What one seller is: in-census/probed state, route count and price band from the tools atlas, top routes, category and median, x402scan income when it has one. A census host the probe did not call says "in the census, not probed".
 - POST /v1/intel402/category?c=   $0.03 (3¢)   What a category costs: seller count, p50/p90 price, top sellers by x402scan attribution.
 - POST /v1/intel402/cost          $0.01 (1¢)   What N calls will cost here versus the category median (query: host, calls).
 
@@ -27,9 +27,10 @@ Pay with USDC on Base only (eip155:8453) via x402. No account, no API key. Price
 
 ## Status and honesty
 
-- Last sweep: 2026-11-29.
-- Origins covered: 1,239.
-- Liveness sample: 96 of 100 answered a v2 challenge.
+- Snapshot date: 2026-12-01 (census capture date, in every paid response as `snapshot.date`).
+- Census: 5,705 host listings, captured 2026-12-01.
+- Tools atlas: 2,350 origins, 399,638 routes, dated 2026-11-29.
+- Checked-sellers probe: 30 hosts, 96 of 100 resources answered a v2 challenge, dated 2026-11-27.
 - External callers: 0 as of 2026-11-29. The line changes when the number does, in both directions.
 
 ## Machine surfaces

@@ -254,7 +254,7 @@ td code {
 
 .code {
   margin: 16px 0 20px;
-  padding: 16px 18px;
+  padding: 16px 22px;
   overflow-x: auto;
   background: var(--code-bg);
   color: var(--code-ink);
@@ -268,7 +268,9 @@ td code {
   border: 0;
   padding: 0;
   color: inherit;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 /* Cards */
@@ -944,10 +946,13 @@ body {
 
 .cert-data dd {
   margin: 0;
+  min-width: 0;
+  padding-right: 4px;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .cert-stamp {
@@ -1301,7 +1306,20 @@ body {
   }
 }
 
+@media (max-width: 600px) {
+  h1 {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
+
 @media (max-width: 430px) {
+  .site-nav {
+    gap: 2px 8px;
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+  }
+
   .figures {
     grid-template-columns: 1fr;
   }
@@ -1335,5 +1353,56 @@ body {
 @media (max-width: 430px) {
   .footer-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* On a phone a three-column table either overflows or breaks code paths mid-word; stack the
+   labelled rows instead (status and method tables carry data-stack + data-label). */
+@media (max-width: 600px) {
+  .table-wrap[data-stack] {
+    border: 0;
+    overflow-x: visible;
+  }
+
+  .table-wrap[data-stack] table {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .table-wrap[data-stack] thead {
+    display: none;
+  }
+
+  .table-wrap[data-stack] tbody,
+  .table-wrap[data-stack] tr,
+  .table-wrap[data-stack] td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-wrap[data-stack] tr {
+    border-bottom: 1px solid var(--line);
+    padding: 8px 0;
+  }
+
+  .table-wrap[data-stack] tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table-wrap[data-stack] td {
+    border: 0;
+    padding: 4px 12px;
+  }
+
+  .table-wrap[data-stack] td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 }
