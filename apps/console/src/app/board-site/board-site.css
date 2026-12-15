@@ -5430,18 +5430,9 @@ a.scan-result-title:hover {
   border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
 }
 
-.bs-members-page {
-  width: 100%;
-  max-width: var(--bs-max);
-  margin: 0 auto;
-  padding-left: var(--bs-gutter);
-  padding-right: var(--bs-gutter);
-  box-sizing: border-box;
-}
-
 .bs-member-layout {
   display: grid;
-  grid-template-columns: minmax(320px, 0.95fr) minmax(0, 1.75fr);
+  grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.8fr);
   gap: 24px;
   align-items: start;
   margin: 26px 0 0;
@@ -5497,11 +5488,6 @@ a.scan-result-title:hover {
   overflow-wrap: anywhere;
 }
 
-.bs-member-card code.bs-member-code-nowrap {
-  white-space: nowrap;
-  overflow-wrap: normal;
-}
-
 .bs-member-lead-card {
   border-color: color-mix(in srgb, var(--lp-amber) 45%, var(--lp-line));
 }
@@ -5520,8 +5506,9 @@ a.scan-result-title:hover {
 
 .bs-member-facts > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--lp-line-soft);
 }
@@ -5584,8 +5571,8 @@ a.scan-result-title:hover {
 
 .bs-member {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px;
   align-items: start;
   padding: 11px 13px;
   border: 1px solid var(--lp-line);
@@ -5625,7 +5612,7 @@ a.scan-result-title:hover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 4px 12px;
+  gap: 4px 8px;
   min-width: 0;
 }
 
@@ -5742,29 +5729,101 @@ a.bs-member-host:hover {
   line-height: 1.45;
 }
 
+/* ---------- responsive ---------- */
+
 @media (max-width: 860px) {
+  .bs-header-inner {
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    padding-bottom: 14px;
+  }
+
+  .bs-nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .bs-nav a {
+    white-space: nowrap;
+  }
+
+  .bs-cta {
+    margin-left: auto;
+  }
+
+  .bs-seller {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bs-seller-meta {
+    grid-column: 1 / -1;
+  }
+
+  .bs-seller-card {
+    grid-template-columns: 1fr;
+  }
+
+  .bs-list-grid {
+    grid-template-columns: 1fr;
+  }
+
   .bs-member-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .bs-member {
     grid-template-columns: 1fr;
   }
 }
 
-@media (min-width: 861px) {
-  .bs-member-compact-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .bs-member-compact-grid .bs-member-compact-row:nth-child(odd) {
-    border-right: 1px solid var(--lp-line-soft);
-  }
-
-  .bs-member-compact-grid .bs-member-compact-row:nth-last-child(-n + 2) {
-    border-bottom: 0;
-  }
-}
-
 @media (max-width: 560px) {
+  :root {
+    --bs-gutter: 16px;
+  }
+
+  .bs-brand img {
+    width: 132px;
+  }
+
+  .bs-kv > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .bs-footer-links span {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .bs-evidence {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .bs-routes li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .bs-routes li .bs-route-price {
+    grid-column: 1 / -1;
+  }
+
+  .bs-member-facts > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
   .bs-member {
     padding: 10px 11px;
+  }
+
+  .bs-nav a {
+    padding: 5px 7px;
+    font-size: 12px;
   }
 
   .bs-member-facts dd code {
@@ -5774,4 +5833,169 @@ a.bs-member-host:hover {
   .bs-member-compact-list {
     grid-template-columns: minmax(0, 1fr);
   }
+
+}
+
+/* #632: the landing pipeline. A card animates once, on arrival, and then stops being special. */
+.board-pipeline-cards {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-pipeline-card {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--board-border, #2e3137);
+  border-radius: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-pipeline-card-fresh {
+  animation: board-card-arrive 620ms ease-out 1;
+}
+
+@keyframes board-card-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+    background: color-mix(in srgb, var(--board-accent, #8a4b2a) 16%, transparent);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-pipeline-card-fresh { animation: none; }
+}
+
+/* #632: the five counts the snapshot already derives. A strip, not a chart; each number carries the label that makes it readable. */
+.board-pipeline-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--board-border, #2e3137);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-pipeline-counts div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.board-pipeline-counts dt {
+  color: var(--board-muted, #8b919c);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.board-pipeline-counts dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.board-pipeline-buyer {
+  color: var(--board-muted, #8b919c);
+  font-size: 12px;
+}
+
+.board-pipeline-count {
+  color: var(--board-muted, #8b919c);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* #635: the Arena's block heartbeat. The number is the whole surface; no loop, no pulse timer, no fake increment. */
+.board-heartbeat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--board-border, #2e3137);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-heartbeat-label {
+  color: var(--board-muted, #8b919c);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.board-heartbeat-number {
+  color: var(--lp-text, #eceef4);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.board-heartbeat-heads,
+.board-heartbeat-time {
+  color: var(--board-muted, #8b919c);
+  font-size: 12px;
+}
+
+.board-heartbeat-note {
+  margin: 0;
+}
+
+[data-heartbeat-status="failed"] .board-heartbeat-number {
+  color: var(--lp-amber, #f5b544);
+}
+
+[data-heartbeat-transport="poll"] .board-heartbeat-number {
+  color: var(--lp-mint, #6ee7b7);
+}
+
+/* #635: the quiet replay. Same card vocabulary as the pipeline, plus the mandatory date label; no arrival flash. */
+.board-replay-note {
+  margin: 0 0 10px;
+  max-width: 78ch;
+  color: var(--board-muted, #8b919c);
+  font-size: 13px;
+}
+
+.board-replay-card {
+  grid-template-columns: auto 90px minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+
+.board-replay-label {
+  padding: 1px 6px;
+  border: 1px solid var(--lp-amber, #f5b544);
+  border-radius: 4px;
+  color: var(--lp-amber, #f5b544);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.board-replay-tx {
+  color: var(--board-muted, #8b919c);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-replay-tx:hover {
+  color: var(--lp-text, #eceef4);
 }
