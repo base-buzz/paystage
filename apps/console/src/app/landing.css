@@ -3517,8 +3517,9 @@ html[data-theme="light"] .lp-aurora span,
 /* ---------- /notes (writing surface: measurements and buyer checklists) ---------- */
 
 .notes-page {
+  --notes-dim: #c2c8d6;
   min-height: 100vh;
-  padding: 32px 0 88px;
+  padding: 56px 0 88px;
   color: var(--lp-text);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
@@ -3544,7 +3545,7 @@ html[data-theme="light"] .lp-aurora span,
 .notes-back {
   margin: 0 0 18px;
   font-size: 13.5px;
-  color: var(--lp-dim);
+  color: var(--notes-dim);
 }
 
 .notes-header {
@@ -3564,7 +3565,7 @@ html[data-theme="light"] .lp-aurora span,
   margin: 0 0 12px;
   font-size: 18px;
   line-height: 1.6;
-  color: var(--lp-dim);
+  color: var(--notes-dim);
   opacity: 1;
 }
 
@@ -3573,7 +3574,7 @@ html[data-theme="light"] .lp-aurora span,
   margin: 0;
   font-size: 13.5px;
   line-height: 1.6;
-  color: var(--lp-dim);
+  color: var(--notes-dim);
 }
 
 .notes-subscribe a,
@@ -3585,6 +3586,11 @@ html[data-theme="light"] .lp-aurora span,
   color: var(--lp-mint);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.notes-subscribe a,
+.notes-feed-footer a {
+  white-space: nowrap;
 }
 
 .notes-list {
@@ -3606,19 +3612,19 @@ html[data-theme="light"] .lp-aurora span,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
+  gap: 10px 16px;
   margin-bottom: 10px;
-  font-size: 12.5px;
-  color: var(--lp-dim);
+  font-size: 13px;
+  color: var(--notes-dim);
 }
 
 .notes-format {
   display: inline-block;
   border: 1px solid color-mix(in oklab, var(--lp-mint) 40%, transparent);
   border-radius: 9999px;
-  padding: 2px 9px;
-  font-size: 11px;
-  font-weight: 600;
+  padding: 3px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--lp-mint);
@@ -3636,29 +3642,31 @@ html[data-theme="light"] .lp-aurora span,
   font-size: 21px;
   line-height: 1.3;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .notes-summary {
   margin: 0 0 16px;
   font-size: 15px;
   line-height: 1.6;
-  color: var(--lp-dim);
+  color: var(--notes-dim);
+  text-wrap: pretty;
 }
 
 .notes-card-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
-  gap: 10px 16px;
-  font-size: 12.5px;
-  color: var(--lp-dim);
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-size: 13px;
+  color: var(--notes-dim);
 }
 
 .notes-read {
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  align-items: baseline;
+  gap: 5px;
   font-weight: 600;
   line-height: 1.2;
   color: var(--lp-mint);
@@ -3685,7 +3693,8 @@ html[data-theme="light"] .lp-aurora span,
   margin: 0 0 14px;
   font-size: 16px;
   line-height: 1.65;
-  color: var(--lp-dim);
+  color: var(--notes-dim);
+  text-wrap: pretty;
 }
 
 .notes-claims {
@@ -3704,7 +3713,7 @@ html[data-theme="light"] .lp-aurora span,
   border: 1px solid var(--lp-line);
   border-radius: 12px;
   background: var(--lp-panel);
-  padding: 16px 18px;
+  padding: 16px 18px 18px;
 }
 
 .notes-check,
@@ -3714,6 +3723,7 @@ html[data-theme="light"] .lp-aurora span,
   justify-content: center;
   min-width: 24px;
   min-height: 24px;
+  padding-top: 1px;
   border-radius: 7px;
   border: 1px solid var(--lp-line);
   background: var(--lp-panel-2);
@@ -3742,7 +3752,7 @@ html[data-theme="light"] .lp-aurora span,
   margin: 0;
   font-size: 12.5px;
   line-height: 1.55;
-  color: var(--lp-dim);
+  color: var(--notes-dim);
   overflow-wrap: anywhere;
 }
 
@@ -3752,7 +3762,7 @@ html[data-theme="light"] .lp-aurora span,
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--lp-dim);
+  color: var(--notes-dim);
 }
 
 .notes-binding a {
@@ -3769,9 +3779,13 @@ html[data-theme="light"] .lp-aurora span,
 }
 
 .notes-page .notes-binding a {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--lp-mint) 40%, transparent);
-  text-underline-offset: 2px;
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in oklab, var(--lp-mint) 40%, transparent);
+  padding-bottom: 1px;
+}
+
+.notes-page .notes-binding a:hover {
+  border-bottom-color: var(--lp-mint);
 }
 
 .notes-more {
@@ -3803,7 +3817,7 @@ html[data-theme="light"] .lp-aurora span,
 }
 
 .notes-more time {
-  color: var(--lp-dim);
+  color: var(--notes-dim);
 }
 
 .notes-feed-footer {
@@ -3812,10 +3826,16 @@ html[data-theme="light"] .lp-aurora span,
 
 @media (max-width: 640px) {
   .notes-page {
-    padding: 56px 0 64px;
+    padding: 32px 0 56px;
   }
   .notes-inner {
     padding: 0 20px;
+  }
+  .notes-back {
+    margin-bottom: 28px;
+  }
+  .notes-header {
+    margin-bottom: 28px;
   }
   .notes-card {
     padding: 18px;
@@ -3824,12 +3844,13 @@ html[data-theme="light"] .lp-aurora span,
     font-size: 19px;
   }
   .notes-claim-item {
-    padding: 14px;
+    padding: 14px 14px 16px;
   }
   .notes-card-foot {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
   }
   .notes-binding {
     display: block;

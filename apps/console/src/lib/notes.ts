@@ -1,7 +1,7 @@
 /**
  * The `/notes` writing surface: measured findings and buyer checklists.
  *
- * Two formats only — a measurement (usually a `docs/research/*` result) and a checklist a
+ * Two formats only — a published measurement and a checklist a
  * buyer can act on. An announcement is what the changelog already does. Every entry carries a
  * title, a date and at least one claim bound to a repository file or a check, so a reader can
  * open the proof rather than take the sentence on trust.
@@ -142,7 +142,7 @@ export const NOTES: readonly NoteEntry[] = [
       {
         statement:
           "Court-document retrieval is published as not resellable with no margin, because PACER's fee schedule disclaims redistribution and Docket Alarm's terms forbid reselling.",
-        boundTo: { kind: "file", path: "docs/research/r965-three-per-call-services.md" },
+        boundTo: { kind: "file", path: "apps/console/src/lib/human-services.json" },
       },
       {
         statement:
@@ -183,7 +183,7 @@ export const NOTES: readonly NoteEntry[] = [
       {
         statement:
           "Oklahoma name matches are recall, not precision: 638 of 1,000 names (63.8%) returned at least one record, and that figure is not a hit rate.",
-        boundTo: { kind: "file", path: "docs/research/r789-oklahoma-precision.md" },
+        boundTo: { kind: "file", path: "apps/console/src/lib/unclaimed-hit-rate.generated.json" },
       },
       {
         statement:
