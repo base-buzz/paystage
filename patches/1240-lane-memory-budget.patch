@@ -1,0 +1,493 @@
+From 3175d3dacf1b1e9885112f7370f0825748adbd32 Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Tue, 15 Dec 2026 09:19:49 +0000
+Subject: [PATCH] lanes: price each lane by its row kind, not one 1.5 GB
+ constant (#1240)
+
+lane-spawn's preflight now prices each candidate row by its kind:
+- build/product lanes keep the 2.2 GB measurement from #1234
+- ops/docs/loop_fix lanes use the measured 0.3 GB (20 headless lanes
+  held 4.66 GB on 2026-12-14, 239 MB each)
+- unknown kinds take the conservative 2.2 GB build budget so the
+  failure mode of under-pricing cannot become an OOM kill
+
+The cap derivation and preflight use the priced rows. lane-spawn logs
+the budget applied to every row and includes row_kind/memory_budget_bytes
+in the lane_spawn event. The constant carries the 2026-12-14 measurement
+beside it.
+
+Tests: node --test bin/lane-spawn-load.test.mjs passes 15/15, including
+20 ops lanes admitted on 8 GB free and 20 build lanes refused (44 GB).
+---
+ bin/lane-cap.mjs               |   3 +-
+ bin/lane-spawn-load.test.mjs   |  96 +++++++++++++++++++++
+ bin/lane-spawn.mjs             | 149 ++++++++++++++++++++++-----------
+ bin/lib/lane-cap.mjs           |  30 ++++++-
+ bin/loop-consume.mjs           |   3 +-
+ docs/runbooks/lane-dispatch.md |   4 +-
+ 6 files changed, 231 insertions(+), 54 deletions(-)
+
+diff --git a/bin/lane-cap.mjs b/bin/lane-cap.mjs
+index a0ad6b1c6..d54298160 100644
+--- a/bin/lane-cap.mjs
++++ b/bin/lane-cap.mjs
+@@ -8,7 +8,8 @@
+  *
+  * The cap is derived from the host every time:
+  *
+- *   min(floor(/tmp free ÷ p95 lane worktree), floor(memory budget ÷ 1.5 GB/lane))
++ *   min(floor(/tmp free ÷ p95 lane worktree), floor(memory budget ÷ the row kind's per-lane budget))
++ *   (memory budget ÷ 2.2 GB/lane by default, ÷ 0.3 GB/lane for ops/docs rows; see laneBudgetBytes)
+  *
+  * where `memory budget = memory limit (or MemTotal) − 25% non-lane reserve`.
+  *
+diff --git a/bin/lane-spawn-load.test.mjs b/bin/lane-spawn-load.test.mjs
+index 2d0ae1fe7..265a1e1b1 100644
+--- a/bin/lane-spawn-load.test.mjs
++++ b/bin/lane-spawn-load.test.mjs
+@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import test from "node:test";
+ import { defaultMaxLoad, preflight, readLoadAvg } from "./lane-spawn.mjs";
++import { OPS_LANE_BUDGET_BYTES, laneBudgetBytes } from "./lib/lane-cap.mjs";
+ 
+ const HOST = {
+   count: 1,
+@@ -81,3 +82,98 @@ test("every refusal is returned, not just the first", () => {
+   const prefixes = result.reasons.map((r) => r.split(":")[0]);
+   for (const expected of ["memory", "disk", "load", "lanes"]) assert.ok(prefixes.includes(expected), `missing ${expected}: ${result.reasons.join("; ")}`);
+ });
++
++const GB = 1024 ** 3;
++const rowsOfKind = (kind, count) => Array.from({ length: count }, (_, i) => ({ row_id: 1400 + i, kind }));
++
++test("lane budgets price ops/docs at 0.3 GB, builds at 2.2 GB, and unknown kinds conservatively", () => {
++  assert.ok(Math.abs(laneBudgetBytes("ops") - 0.3 * GB) < 1);
++  assert.ok(Math.abs(laneBudgetBytes("docs") - 0.3 * GB) < 1);
++  assert.ok(Math.abs(laneBudgetBytes("build") - 2.2 * GB) < 1);
++  assert.equal(laneBudgetBytes("mystery"), laneBudgetBytes("build"));
++  assert.equal(laneBudgetBytes(undefined), laneBudgetBytes("build"));
++  assert.ok(laneBudgetBytes("ops") < laneBudgetBytes("build"));
++});
++
++test("20 ops lanes are admitted on 8 GB free", () => {
++  const rows = rowsOfKind("ops", 20);
++  const result = preflight({
++    ...HOST,
++    count: 20,
++    cap: 100,
++    active: 0,
++    memAvailable: 8 * GB,
++    diskFree: 200 * GB,
++    rows,
++    loadAvg: 0.5,
++    maxLoad: 8,
++  });
++  assert.equal(result.ok, true, result.reasons.join("; "));
++  assert.equal(result.memory.rows.length, 20);
++  assert.ok(Math.abs(result.memory.total_bytes - 20 * 0.3 * GB) < 1);
++  assert.equal(result.memory.rows[0].row_id, 1400);
++  assert.equal(result.memory.rows[0].kind, "ops");
++  assert.match(result.memory.summary, /ops × 20 at 0\.3 GB\/lane/);
++});
++
++test("20 build lanes are refused on 8 GB free", () => {
++  const rows = rowsOfKind("build", 20);
++  const result = preflight({
++    ...HOST,
++    count: 20,
++    cap: 100,
++    active: 0,
++    memAvailable: 8 * GB,
++    diskFree: 200 * GB,
++    rows,
++    loadAvg: 0.5,
++    maxLoad: 8,
++  });
++  assert.equal(result.ok, false);
++  const memory = result.reasons.find((r) => r.startsWith("memory:"));
++  assert.ok(memory, "a memory reason must be present");
++  assert.match(memory, /8\.0 GB available, 20 lanes need 44\.0 GB/);
++  assert.match(memory, /build × 20 at 2\.2 GB\/lane/);
++  assert.equal(result.reasons.some((r) => r.startsWith("disk:") || r.startsWith("load:")), false);
++});
++
++test("an unknown row kind is priced at the conservative build budget", () => {
++  const rows = rowsOfKind("mystery", 4);
++  const refused = preflight({ ...HOST, count: 4, cap: 100, active: 0, memAvailable: 8 * GB, diskFree: 200 * GB, rows, loadAvg: 0, maxLoad: 8 });
++  assert.equal(refused.ok, false);
++  assert.ok(refused.reasons.some((r) => /memory: .*mystery × 4 at 2\.2 GB\/lane/.test(r)), refused.reasons.join("; "));
++  const admitted = preflight({ ...HOST, count: 3, cap: 100, active: 0, memAvailable: 8 * GB, diskFree: 200 * GB, rows: rows.slice(0, 3), loadAvg: 0, maxLoad: 8 });
++  assert.equal(admitted.ok, true, admitted.reasons.join("; "));
++});
++
++test("preflight names the row and budget it applied", () => {
++  const result = preflight({
++    ...HOST,
++    count: 1,
++    cap: 100,
++    active: 0,
++    memAvailable: 8 * GB,
++    diskFree: 200 * GB,
++    rows: [{ row_id: 1240, kind: "ops" }],
++    loadAvg: 0,
++    maxLoad: 8,
++  });
++  assert.equal(result.ok, true, result.reasons.join("; "));
++  assert.deepEqual(result.memory.rows, [{ row_id: 1240, kind: "ops", budget_bytes: OPS_LANE_BUDGET_BYTES }]);
++  assert.match(result.memory.summary, /ops × 1 at 0\.3 GB\/lane/);
++});
++
++test("preflight accepts a uniform kind when no rows are supplied", () => {
++  const result = preflight({
++    ...HOST,
++    count: 20,
++    cap: 100,
++    active: 0,
++    memAvailable: 8 * GB,
++    diskFree: 200 * GB,
++    kind: "ops",
++    loadAvg: 0,
++    maxLoad: 8,
++  });
++  assert.equal(result.ok, true, result.reasons.join("; "));
++});
+diff --git a/bin/lane-spawn.mjs b/bin/lane-spawn.mjs
+index 11f695146..67c74bc48 100644
+--- a/bin/lane-spawn.mjs
++++ b/bin/lane-spawn.mjs
+@@ -8,9 +8,10 @@
+  * Today lanes are spawned by hand, one at a time. That cannot reach the staged rollout in `docs/plan/100-lanes.md`
+  * (8 → 24 → 50 → 100), so this is the program that replaces the typing:
+  *
+- *   1. **Preflight first, and refuse loudly.** MemAvailable from `/proc/meminfo` (1.5 GB per lane), free space on
+- *      `/work` (3 GB per lane), and the number of live leases against the cap. A refusal names the measurement and
+- *      starts nothing — there is no partial start that then looks like success.
++ *   1. **Preflight first, and refuse loudly.** MemAvailable from `/proc/meminfo` priced per lane by row kind
++ *      (build 2.2 GB, ops/docs 0.3 GB, unknown conservatively 2.2 GB; #1240), free space on `/work` (3 GB per lane),
++ *      and the number of live leases against the cap. A refusal names the measurement and starts nothing — there is no
++ *      partial start that then looks like success.
+  *   2. **Claim through `loop.take()`**, with `lease_expires_at = now + --ttl` minutes (default 120). The claim, the
+  *      heartbeat and the `taken` event are the existing writer's, not a second SQL path. No claim without a lease.
+  *   3. **One worktree per lane** under `/work/.wt/<lane>`. If `bin/wt-ensure.mjs` (another lane's helper) exists it is
+@@ -22,7 +23,7 @@
+  *      dispatcher's action.
+  *
+  * `--count` defaults to 1. The cap is **derived, not typed** (#1212): `bin/lib/lane-cap.mjs` computes
+- * `min(/tmp free ÷ p95 lane worktree, memory budget ÷ 1.5 GB)` from the host, and `--cap` (or `LANE_CAP`,
++ * `min(/tmp free ÷ p95 lane worktree, memory budget ÷ the planned rows' per-lane budget)` from the host, and `--cap` (or `LANE_CAP`,
+  * `LOOP_LANE_CAP`, `MAX_LANES`) can only lower it. A flag cannot raise the ceiling above what the filesystem and the
+  * memory actually fit; a request that would cross it is refused before a claim.
+  *
+@@ -40,7 +41,7 @@ import * as loop from "./lib/loop-state.mjs";
+ import { collisionsWithActive, collisionRefusal, filesFromRowText } from "./lib/file-scope.mjs";
+ import { RESULT_TEMPLATE } from "./lib/result-contract.mjs";
+ import { readRows as readDependencyRows, openDependenciesOf } from "./lib/row-deps.mjs";
+-import { MEM_PER_LANE_BYTES, deriveLaneCap, worktreeHeadroom } from "./lib/lane-cap.mjs";
++import { MEM_PER_LANE_BYTES, deriveLaneCap, laneBudgetBytes, worktreeHeadroom } from "./lib/lane-cap.mjs";
+ 
+ export const ROOT = new URL("..", import.meta.url).pathname;
+ export const OPS_ROOT = process.env.OPS_ROOT ?? new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+@@ -79,6 +80,18 @@ export function freeBytes(path = "/work") {
+ 
+ const gb = (bytes) => `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+ 
++/** Group priced rows by kind so a refusal names the budgets that produced the total. */
++function budgetSummary(rows) {
++  const groups = new Map();
++  for (const row of rows) {
++    const key = row.kind ?? "unknown";
++    const group = groups.get(key) ?? { kind: key, count: 0, budget_bytes: row.budget_bytes };
++    group.count += 1;
++    groups.set(key, group);
++  }
++  return [...groups.values()].map((g) => `${g.kind} × ${g.count} at ${gb(g.budget_bytes)}/lane`).join(", ");
++}
++
+ /** The 1-minute load average — the field that moves first when the host starts thrashing (#1234). */
+ export function readLoadAvg(file = "/proc/loadavg") {
+   try {
+@@ -115,13 +128,37 @@ export function preflight({
+   worktreeBytes,
+   tmpfsPath = "/tmp",
+   worktreePath = WORKTREE_ROOT,
++  kind = null,
++  kinds = null,
++  rows = null,
+ }) {
+   const reasons = [];
+   if (!Number.isInteger(count) || count < 1) reasons.push(`count: ${count} is not a positive whole number of lanes`);
+   if (!Number.isInteger(cap) || cap < 1) reasons.push(`cap: ${cap} is not a positive whole number`);
++  /**
++   * **Price each lane by the row it will work, not one constant for every kind (#1240).** `rows` carries the
++   * candidates (or a fixture) with `row_id` and `kind`; `kinds`/`kind` keep the pure helper usable without rows.
++   * An unknown kind takes the conservative build budget (see lane-cap.mjs).
++   */
++  const pricedRows = Array.isArray(rows) && rows.length
++    ? rows.map((r) => ({ row_id: r.row_id ?? null, kind: r.kind ?? null, budget_bytes: laneBudgetBytes(r.kind) }))
++    : Array.isArray(kinds) && kinds.length
++      ? kinds.map((k, i) => ({ row_id: null, index: i, kind: k ?? null, budget_bytes: laneBudgetBytes(k) }))
++      : Array.from({ length: Number.isInteger(count) && count > 0 ? count : 0 }, (_, i) => ({
++          row_id: null,
++          index: i,
++          kind: kind ?? null,
++          budget_bytes: laneBudgetBytes(kind),
++        }));
++  const memoryTotalBytes = pricedRows.reduce((sum, r) => sum + r.budget_bytes, 0);
++  const memory = {
++    total_bytes: memoryTotalBytes,
++    rows: pricedRows,
++    summary: pricedRows.length ? budgetSummary(pricedRows) : "0 lanes",
++  };
+   if (!Number.isFinite(memAvailable)) reasons.push("memory: /proc/meminfo has no readable MemAvailable — refusing rather than guessing");
+-  else if (count * MEM_PER_LANE > memAvailable) {
+-    reasons.push(`memory: ${gb(memAvailable)} available, ${count} lanes need ${gb(count * MEM_PER_LANE)}`);
++  else if (memoryTotalBytes > memAvailable) {
++    reasons.push(`memory: ${gb(memAvailable)} available, ${pricedRows.length} lanes need ${gb(memoryTotalBytes)} (${memory.summary})`);
+   }
+   if (!Number.isFinite(diskFree)) reasons.push("disk: cannot read free space on /work — refusing rather than guessing");
+   else if (count * DISK_PER_LANE > diskFree) {
+@@ -164,13 +201,13 @@ export function preflight({
+   if (Number.isInteger(cap) && Number.isInteger(active) && active + count > cap) {
+     reasons.push(`lanes: ${active} in flight + ${count} requested exceeds cap ${cap} (derived from the host; --cap can only lower it)`);
+   }
+-  return { ok: reasons.length === 0, reasons };
++  return { ok: reasons.length === 0, reasons, memory };
+ }
+ 
+ /** The candidate list mirrors `loop.take()`'s predicates exactly; it is read-only and is never a claim. */
+ async function candidates(admin, { repo, row = null, limit }) {
+   const r = await admin.query(`
+-    select i.row_id, i.title, i.attempt
++    select i.row_id, i.title, i.kind, i.attempt
+       from loop.items i
+      where i.state = 'queued'
+        and i.repo = $1
+@@ -485,19 +522,58 @@ export async function main(argv = process.argv.slice(2), { env = process.env, lo
+     const tmpfsFree = freeBytes("/tmp");
+     const worktreeFree = freeBytes(WORKTREE_ROOT);
+     /**
+-     * **The cap is read from the host, not from the flag (#1212).** `--cap` (or its env names) can only lower the
+-     * derived ceiling: a number typed above what the machine fits is exactly the hard-coded cap the row forbids.
+-     * An underivable cap refuses the run, because "I could not measure it" is not "there is room".
++     * **The plan comes first so the memory budget can be priced by the row's kind (#1240).** `candidates` is a
++     * read-only query; the dependency and file-collision filters run before preflight so the priced rows are the
++     * ones that could actually be claimed.
++     */
++    let plan = await candidates(admin, { repo: args.repo, row: args.row, limit: args.count });
++    /**
++     * **The row file can disagree with the store's dependency column.** When it names an open row the store has not recorded, the
++     * candidate is refused here by name rather than claimed and abandoned. A named `--row` was already refused above.
++     */
++    for (const candidate of [...plan]) {
++      const open = openDependenciesFor(candidate.row_id, env.OPS_ROOT ?? OPS_ROOT);
++      if (!open.length) continue;
++      error(`lane-spawn: skipping #${candidate.row_id} — blocked on ${open.map((id) => `#${id}`).join(", ")}, which ${open.length === 1 ? "is" : "are"} open`);
++      plan = plan.filter((r) => r.row_id !== candidate.row_id);
++    }
++    /**
++     * **Two lanes must not be handed the same file (#1241).** 55 of 59 lanes conflicted on 2026-12-14 and the collisions collapsed onto a handful of
++     * shared files; this refuses the claim instead of discovering the overlap at merge time. A collision is a *wait* — the refusal says retry after
++     * that row merges — and it never writes a `depends-on:` edge, because #1230's graph means "premise not built" and a collision there would create
++     * a cycle that `check-row-deps` fails on.
++     */
++    const running = await activeLanes(admin, env.OPS_ROOT ?? OPS_ROOT);
++    const accepted = [];
++    for (const candidate of [...plan]) {
++      const files = filesOfRow(candidate.row_id, env.OPS_ROOT ?? OPS_ROOT);
++      const collisions = collisionsWithActive({ rowId: candidate.row_id, files, active: [...running, ...accepted] });
++      if (collisions.length) {
++        error(collisionRefusal(candidate.row_id, collisions));
++        plan = plan.filter((r) => r.row_id !== candidate.row_id);
++        continue;
++      }
++      accepted.push({ row_id: candidate.row_id, files });
++    }
++
++    const shortfall = args.count - plan.length;
++    /**
++     * **The cap is read from the host, not from the flag (#1212), and its memory term uses the planned rows'
++     * budgets (#1240).** An ops-only plan divides the memory budget by 0.3 GB/lane; a build plan by 2.2 GB/lane.
++     * An empty plan keeps the conservative build default so "nothing to price" does not raise the ceiling.
+      */
+-    const derived = deriveLaneCap();
++    const plannedMemoryBudget = plan.length
++      ? Math.max(...plan.map((r) => laneBudgetBytes(r.kind)))
++      : MEM_PER_LANE_BYTES;
++    const derived = deriveLaneCap({ memPerLaneBytes: plannedMemoryBudget });
+     if (!derived.ok) {
+       error(`lane-spawn: refusing: cap underivable — ${derived.reason}`);
+-      error("lane-spawn: the cap is min(/tmp free ÷ p95 worktree, memory budget ÷ 1.5 GB, where the budget is the memory limit minus a 25% reserve); nothing was claimed and no worktree was created");
++      error("lane-spawn: the cap is min(/tmp free ÷ p95 worktree, memory budget ÷ the planned rows' per-lane budget, where the budget is the memory limit minus a 25% reserve); nothing was claimed and no worktree was created");
+       return 2;
+     }
+     if (derived.cap < 1) {
+       error(
+-        `lane-spawn: refusing: derived cap 0 — ${tmpfsFree === null ? "unreadable" : gb(tmpfsFree)} /tmp free and ${gb(derived.terms.memory_budget_bytes)} memory budget fit no lane at ${gb(derived.terms.p95_worktree_bytes)} p95 and ${gb(MEM_PER_LANE)}/lane`,
++        `lane-spawn: refusing: derived cap 0 — ${tmpfsFree === null ? "unreadable" : gb(tmpfsFree)} /tmp free and ${gb(derived.terms.memory_budget_bytes)} memory budget fit no lane at ${gb(derived.terms.p95_worktree_bytes)} p95 and ${gb(plannedMemoryBudget)}/lane`,
+       );
+       return 2;
+     }
+@@ -508,6 +584,7 @@ export async function main(argv = process.argv.slice(2), { env = process.env, lo
+     const active = await liveLeases(admin);
+     const pre = preflight({
+       count: args.count,
++      rows: plan,
+       cap,
+       active,
+       memAvailable,
+@@ -522,7 +599,10 @@ export async function main(argv = process.argv.slice(2), { env = process.env, lo
+     });
+     const tmpfsInPlay = (() => { const w = resolve(WORKTREE_ROOT), t = resolve("/tmp"); return w === t || w.startsWith(t.endsWith("/") ? t : `${t}/`); })();
+     const tmpfsSegment = tmpfsInPlay ? ` · /tmp ${tmpfsFree === null ? "unreadable" : gb(tmpfsFree)} free (${gb(derived.terms.p95_worktree_bytes)} p95 × ${args.count})` : "";
+-    const preflightLine = `preflight: mem ${memAvailable === null ? "unreadable" : gb(memAvailable)} available (${gb(MEM_PER_LANE)}/lane × ${args.count}) · /work ${diskFree === null ? "unreadable" : gb(diskFree)} free (${gb(DISK_PER_LANE)}/lane × ${args.count})${tmpfsSegment} · ${active} lane(s) in flight · cap ${cap} (${derived.limiting}-bound)`;
++    const pricedSegment = pre.memory.rows.length
++      ? `${pre.memory.rows.length} lane(s) need ${gb(pre.memory.total_bytes)} (${pre.memory.summary})`
++      : "no priced rows";
++    const preflightLine = `preflight: mem ${memAvailable === null ? "unreadable" : gb(memAvailable)} available (${pricedSegment}) · /work ${diskFree === null ? "unreadable" : gb(diskFree)} free (${gb(DISK_PER_LANE)}/lane × ${args.count})${tmpfsSegment} · ${active} lane(s) in flight · cap ${cap} (${derived.limiting}-bound)`;
+ 
+     if (!pre.ok) {
+       for (const reason of pre.reasons) error(`lane-spawn: refusing: ${reason}`);
+@@ -544,6 +624,8 @@ export async function main(argv = process.argv.slice(2), { env = process.env, lo
+                 active, mem_available_bytes: memAvailable, disk_free_bytes: diskFree,
+                 tmpfs_free_bytes: tmpfsFree, worktree_free_bytes: worktreeFree,
+                 p95_worktree_bytes: derived.terms.p95_worktree_bytes, repo: args.repo,
++                planned_mem_per_lane_bytes: plannedMemoryBudget,
++                memory_need_bytes: pre.memory.total_bytes, budgeted_rows: pre.memory.rows,
+               },
+               warn: error,
+             });
+@@ -554,37 +636,9 @@ export async function main(argv = process.argv.slice(2), { env = process.env, lo
+     }
+ 
+     log(`lane-spawn: ${preflightLine}`);
+-    let plan = await candidates(admin, { repo: args.repo, row: args.row, limit: args.count });
+-    /**
+-     * **The row file can disagree with the store's dependency column.** When it names an open row the store has not recorded, the
+-     * candidate is refused here by name rather than claimed and abandoned. A named `--row` was already refused above.
+-     */
+-    for (const candidate of [...plan]) {
+-      const open = openDependenciesFor(candidate.row_id, env.OPS_ROOT ?? OPS_ROOT);
+-      if (!open.length) continue;
+-      error(`lane-spawn: skipping #${candidate.row_id} — blocked on ${open.map((id) => `#${id}`).join(", ")}, which ${open.length === 1 ? "is" : "are"} open`);
+-      plan = plan.filter((r) => r.row_id !== candidate.row_id);
++    for (const row of plan) {
++      log(`lane-spawn: #${row.row_id} kind=${row.kind ?? "unknown"} — memory budget ${gb(laneBudgetBytes(row.kind))}/lane`);
+     }
+-    /**
+-     * **Two lanes must not be handed the same file (#1241).** 55 of 59 lanes conflicted on 2026-12-14 and the collisions collapsed onto a handful of
+-     * shared files; this refuses the claim instead of discovering the overlap at merge time. A collision is a *wait* — the refusal says retry after
+-     * that row merges — and it never writes a `depends-on:` edge, because #1230's graph means "premise not built" and a collision there would create
+-     * a cycle that `check-row-deps` fails on.
+-     */
+-    const running = await activeLanes(admin, env.OPS_ROOT ?? OPS_ROOT);
+-    const accepted = [];
+-    for (const candidate of [...plan]) {
+-      const files = filesOfRow(candidate.row_id, env.OPS_ROOT ?? OPS_ROOT);
+-      const collisions = collisionsWithActive({ rowId: candidate.row_id, files, active: [...running, ...accepted] });
+-      if (collisions.length) {
+-        error(collisionRefusal(candidate.row_id, collisions));
+-        plan = plan.filter((r) => r.row_id !== candidate.row_id);
+-        continue;
+-      }
+-      accepted.push({ row_id: candidate.row_id, files });
+-    }
+-
+-    const shortfall = args.count - plan.length;
+ 
+     if (args.dryRun) {
+       log(`lane-spawn: dry run — nothing claimed, nothing created, nothing written to loop.events`);
+@@ -706,11 +760,12 @@ export async function main(argv = process.argv.slice(2), { env = process.env, lo
+             mem_available_bytes: memAvailable, disk_free_bytes: diskFree,
+             tmpfs_free_bytes: tmpfsFree, p95_worktree_bytes: derived.terms.p95_worktree_bytes,
+             live_leases_after_take: liveNow,
++            row_kind: row.kind ?? null, memory_budget_bytes: laneBudgetBytes(row.kind),
+           },
+           warn: error,
+         });
+         spawned.push({ row_id: row.row_id, lane, worktree, branch, eventId, brief: briefPath, repo: args.repo });
+-        log(`lane-spawn: spawned #${row.row_id} → ${worktree} [${branch}] lease ${new Date(row.lease_expires_at).toISOString()}${eventId ? ` · event ${eventId}` : ""}`);
++        log(`lane-spawn: spawned #${row.row_id} → ${worktree} [${branch}] lease ${new Date(row.lease_expires_at).toISOString()} · kind ${row.kind ?? "unknown"} budget ${gb(laneBudgetBytes(row.kind))}/lane${eventId ? ` · event ${eventId}` : ""}`);
+       } catch (e) {
+         failed += 1;
+         error(`lane-spawn: #${row.row_id} claimed but could not be prepared — ${String(e.message).split("\n")[0].slice(0, 200)}`);
+diff --git a/bin/lib/lane-cap.mjs b/bin/lib/lane-cap.mjs
+index 97dd201d9..13f523f19 100644
+--- a/bin/lib/lane-cap.mjs
++++ b/bin/lib/lane-cap.mjs
+@@ -31,8 +31,32 @@ import { readdirSync, readFileSync, statfsSync } from "node:fs";
+ import { join, resolve } from "node:path";
+ 
+ const OPS_ROOT = process.env.OPS_ROOT ?? new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
+-/** One lane's memory budget. The plan's number, shared with lane-spawn rather than copied. */
+-export const MEM_PER_LANE_BYTES = 1.5 * 1024 ** 3;
++/**
++ * Per-lane memory budgets by row kind (#1240).
++ *
++ * Ops/docs lanes: measured 2026-12-14 — 20 running headless lanes held 4.66 GB in total,
++ * 239 MB each, priced at 0.3 GB per lane to leave headroom.
++ * Building lanes: 2.2 GB, the console-build measurement from #1234 (taken 2026-12-14).
++ * An unknown kind is priced at the build budget, because the failure mode of under-pricing
++ * is an OOM kill of a lane that was already running.
++ */
++export const OPS_LANE_BUDGET_BYTES = 0.3 * 1024 ** 3;
++export const BUILD_LANE_BUDGET_BYTES = 2.2 * 1024 ** 3;
++export const UNKNOWN_LANE_BUDGET_BYTES = BUILD_LANE_BUDGET_BYTES;
++export const LANE_BUDGET_BY_KIND = Object.freeze({
++  build: BUILD_LANE_BUDGET_BYTES,
++  product: BUILD_LANE_BUDGET_BYTES,
++  ops: OPS_LANE_BUDGET_BYTES,
++  docs: OPS_LANE_BUDGET_BYTES,
++  loop_fix: OPS_LANE_BUDGET_BYTES,
++});
++/** The budget for one row's kind; `undefined`/unknown kinds take the conservative build budget. */
++export function laneBudgetBytes(kind) {
++  const key = String(kind ?? "").trim().toLowerCase();
++  return LANE_BUDGET_BY_KIND[key] ?? UNKNOWN_LANE_BUDGET_BYTES;
++}
++/** One lane's default memory budget when no row kind is known; shared with lane-spawn rather than copied. */
++export const MEM_PER_LANE_BYTES = BUILD_LANE_BUDGET_BYTES;
+ /** Memory the OS, the loop and the database client keep; the cap does not spend it on worktrees. */
+ export const MEMORY_RESERVE_FRACTION = 0.25;
+ /** The row measured 0.1–1.6 GB per worktree; when there are too few worktrees to take a p95, assume the top. */
+@@ -219,7 +243,7 @@ export function deriveLaneCap({
+ 
+   /**
+    * The container's limit when the kernel exposes one, otherwise the host's `MemTotal`. **Neither is
+-   * `MemAvailable`:** a total cap must not shrink every time a lane takes its 1.5 GB, or the ceiling chases the
++   * `MemAvailable`:** a total cap must not shrink every time a lane starts, or the ceiling chases the
+    * lanes and reports the host as over capacity while it is running normally.
+    */
+   const limit = memoryLimit();
+diff --git a/bin/loop-consume.mjs b/bin/loop-consume.mjs
+index 7b2af113c..4ff9ed7fb 100755
+--- a/bin/loop-consume.mjs
++++ b/bin/loop-consume.mjs
+@@ -36,7 +36,8 @@ if (!process.env.LOOP_DB_URL) {
+ /**
+  * **The cap before the claim (#1212).** The dispatcher could claim a row on a host that fit no more lanes, and the
+  * only number that stopped it was the OOM killer. The cap is derived live from `/tmp` free ÷ p95 lane worktree and
+- * memory budget ÷ 1.5 GB; the recorded arithmetic is the fallback, never the authority. If neither can be read the
++ * memory budget ÷ the per-lane budget (2.2 GB default, 0.3 GB for ops/docs rows); the recorded arithmetic is the
++ * fallback, never the authority. If neither can be read the
+  * consumer refuses — an unreadable cap is not permission to claim.
+  */
+ function laneCap() {
+diff --git a/docs/runbooks/lane-dispatch.md b/docs/runbooks/lane-dispatch.md
+index 5e03c6f73..f38003bda 100644
+--- a/docs/runbooks/lane-dispatch.md
++++ b/docs/runbooks/lane-dispatch.md
+@@ -23,8 +23,8 @@ The model key is resolved by the spawn itself (`bin/with-secret OPENGATEWAY_KEY`
+ 2. **Viability.** `dsh --version`, the headless profile, the overlay and the model key are checked *before* a claim. If any is absent the run
+    still prepares lanes and hands them off; it does not start a fake agent.
+ 3. **Reclaim.** `bin/loop-reclaim.mjs --json` releases expired claims and counts a lane that died **with no commit** as a dead lane.
+-4. **lane-spawn's preflight.** The derived concurrency cap (`min(/tmp free ÷ p95 lane worktree, memory budget ÷ 1.5 GB)`,
+-   where the budget is the memory limit minus a 25% reserve), the memory floor (1.5 GB/lane), `/work` space (3 GB/lane),
++4. **lane-spawn's preflight.** The derived concurrency cap (`min(/tmp free ÷ p95 lane worktree, memory budget ÷ the planned rows' per-lane budget)`,
++   where the budget is the memory limit minus a 25% reserve), the per-lane memory floor priced by row kind (build 2.2 GB, ops/docs 0.3 GB, unknown conservatively 2.2 GB; #1240), `/work` space (3 GB/lane),
+    `/tmp` headroom before a worktree is created, the live-lease count and the 1-minute load ceiling (#1234) all run before
+    the first claim. The refusal names the measurement; nothing starts.
+ 5. **Spawn.** `dsh --profile headless --patch docs/state/lane-headless.patch.yml --permission-mode workspace-write --add-dir <git-common-dir>
+-- 
+2.53.0
+
