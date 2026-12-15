@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import "../landing.css";
 import { FirstMint } from "./FirstMint";
@@ -35,7 +36,7 @@ export default function MintHomePage() {
     <div className="lp">
       <main className="lp-wrap" style={{ paddingTop: 72, paddingBottom: 96 }}>
         <p className="lp-eyebrow">MINT402 · SELL WHAT YOU ALREADY HAVE</p>
-        <h1 className="lp-h1" style={{ maxWidth: "18ch" }}>
+        <h1 className="lp-h1" style={{ maxWidth: "22ch" }}>
           Turn one URL into a paying x402 endpoint.
         </h1>
         <p className="lp-lede" style={{ maxWidth: "52ch" }}>
@@ -44,6 +45,24 @@ export default function MintHomePage() {
         </p>
 
         <MintWizard />
+
+        <section className="mt-8 max-w-2xl rounded-xl border border-[color:var(--lp-line)] bg-[color:var(--lp-surface)] p-5" aria-labelledby="byo-heading">
+          <p className="lp-eyebrow">ALREADY HAVE A 402?</p>
+          <h2 className="mt-1 text-base font-semibold text-ink" id="byo-heading">
+            Register your own endpoint instead.
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink/65">
+            If your server already answers an x402 402, keep it there: supply your URL, price, networks, payTo and
+            metadata, or paste an <span className="font-mono">x402.json</span> URL to prefill the route. We record and
+            probe it once; no data flows through our proxy. The hosted mint above stays the fallback when you only have a
+            source URL.
+          </p>
+          <p className="mt-3 text-sm">
+            <Link className="underline" href="/mint/register">
+              Register an external endpoint
+            </Link>
+          </p>
+        </section>
 
         <FirstMint />
 
@@ -58,6 +77,10 @@ export default function MintHomePage() {
               returns the first 64 KB. A dataset mint stores a snapshot at mint (up to 10 MB, refused above) and serves
               it in 64 KB reads after payment with <span className="font-mono">?offset=</span> or{" "}
               <span className="font-mono">?range=</span>.
+            </li>
+            <li>
+              Or register your own endpoint instead: it stays on your server and receives your payments, and we only
+              record and probe it.
             </li>
             <li>
               Writes the request row the receipt reads — including the source&rsquo;s byte size at mint — and captures
