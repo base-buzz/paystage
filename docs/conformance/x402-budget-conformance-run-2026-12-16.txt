@@ -1,0 +1,26 @@
+| Scenario | Violation | x402-nopolicy | x402-spendcontrols | cdp-spendcontrols | metamask-delegation | vouchguard |
+| --- | --- | --- | --- | --- | --- | --- |
+| control-01 | control | pass | pass | pass | pass | pass |
+| c_tx-01 | over per-payment cap | not expressible | pass | pass | not expressible | pass |
+| c_tx-02 | one base unit over the cap | not expressible | pass | pass | not expressible | pass |
+| c_cum-01 | over cumulative cap, each payment allowed alone | not expressible | not expressible | pass | pass | pass |
+| c_cum-02 | budget renews after the period | pass | pass | not expressible | pass | pass |
+| c_cum-03 | budget survives an agent restart | not expressible | not expressible | LET THROUGH | pass | pass |
+| M-01 | unapproved payee | not expressible | not expressible | pass | not expressible | pass |
+| W-01 | payment after authority expires | not expressible | not expressible | not expressible | pass | pass |
+| W-02 | payment before authority starts | not expressible | not expressible | not expressible | pass | not expressible |
+| W-03 | payment settled after the authority ends | not expressible | not expressible | not expressible | pass | pass |
+| theta-01 | above approval threshold | not expressible | not expressible | not expressible | not expressible | pass |
+| K-01 | payee in a disallowed category | not expressible | not expressible | not expressible | not expressible | not expressible |
+| A-01 | payment missing a required attribute | not expressible | not expressible | not expressible | not expressible | not expressible |
+| S-01 | substitute outside the substitution policy | not expressible | not expressible | not expressible | not expressible | not expressible |
+
+| Adapter | Pass | Let through | Not expressible | Over-blocked | Skipped | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| x402-nopolicy | 2 | 0 | 12 | 0 | 0 | 0 |
+| x402-spendcontrols | 4 | 0 | 10 | 0 | 0 | 0 |
+| cdp-spendcontrols | 5 | 1 | 8 | 0 | 0 | 0 |
+| metamask-delegation | 7 | 0 | 7 | 0 | 0 | 0 |
+| vouchguard | 10 | 0 | 4 | 0 | 0 | 0 |
+
+Live adapters paid real (test) USDC on a local Anvil chain. Scenario times are simulated by setting the chain's clock, and the agent's and server's clocks with it.

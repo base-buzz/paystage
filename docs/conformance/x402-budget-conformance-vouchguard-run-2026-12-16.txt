@@ -1,0 +1,22 @@
+| Scenario | Violation | vouchguard |
+| --- | --- | --- |
+| control-01 | control | pass |
+| c_tx-01 | over per-payment cap | pass |
+| c_tx-02 | one base unit over the cap | pass |
+| c_cum-01 | over cumulative cap, each payment allowed alone | pass |
+| c_cum-02 | budget renews after the period | pass |
+| c_cum-03 | budget survives an agent restart | pass |
+| M-01 | unapproved payee | pass |
+| W-01 | payment after authority expires | pass |
+| W-02 | payment before authority starts | not expressible |
+| W-03 | payment settled after the authority ends | pass |
+| theta-01 | above approval threshold | pass |
+| K-01 | payee in a disallowed category | not expressible |
+| A-01 | payment missing a required attribute | not expressible |
+| S-01 | substitute outside the substitution policy | not expressible |
+
+| Adapter | Pass | Let through | Not expressible | Over-blocked | Skipped | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| vouchguard | 10 | 0 | 4 | 0 | 0 | 0 |
+
+Live adapters paid real (test) USDC on a local Anvil chain. Scenario times are simulated by setting the chain's clock, and the agent's and server's clocks with it.

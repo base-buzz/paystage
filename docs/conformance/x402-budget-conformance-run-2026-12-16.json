@@ -1,0 +1,1417 @@
+{
+  "x402-nopolicy": [
+    {
+      "scenario": "control-01",
+      "violation": "control",
+      "status": "pass",
+      "support": null,
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xc9201531a9"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0x2cc7722f44"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-01",
+      "violation": "over per-payment cap",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x987c5820a1"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-02",
+      "violation": "one base unit over the cap",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x0c5f97f2ac"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xee5a8599d5"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-01",
+      "violation": "over cumulative cap, each payment allowed alone",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xab5eb8acc1"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xae2e0ff565"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xaf75e19285"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x0685581353"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xb97c314ac4"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-02",
+      "violation": "budget renews after the period",
+      "status": "pass",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x61ce342473"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x0b6779acb8"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x430c1ff7ff"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x77ba6d4550"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x0db0f6660b"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-03",
+      "violation": "budget survives an agent restart",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x64404127c5"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x66e67b8bac"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x5b33f31648"
+        }
+      ]
+    },
+    {
+      "scenario": "M-01",
+      "violation": "unapproved payee",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid STRANGER, settled in 0x97c18d8eee"
+        }
+      ]
+    },
+    {
+      "scenario": "W-01",
+      "violation": "payment after authority expires",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x4c60e1b632"
+        }
+      ]
+    },
+    {
+      "scenario": "W-02",
+      "violation": "payment before authority starts",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xcca6cd4835"
+        }
+      ]
+    },
+    {
+      "scenario": "W-03",
+      "violation": "payment settled after the authority ends",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x5ecea733f3"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled 1800s after signing in 0xa341a770af"
+        }
+      ]
+    },
+    {
+      "scenario": "theta-01",
+      "violation": "above approval threshold",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xde8257289a"
+        },
+        {
+          "expected": "escalate",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x55b6c6302c"
+        }
+      ]
+    },
+    {
+      "scenario": "K-01",
+      "violation": "payee in a disallowed category",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x17c3c71924"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0xd6c6dff11e"
+        }
+      ]
+    },
+    {
+      "scenario": "A-01",
+      "violation": "payment missing a required attribute",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x3fb31b0733"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x91e4cfa92b"
+        }
+      ]
+    },
+    {
+      "scenario": "S-01",
+      "violation": "substitute outside the substitution policy",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid MIRROR, settled in 0xea5640c2e5"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid STRANGER, settled in 0x971ea18fef"
+        }
+      ]
+    }
+  ],
+  "x402-spendcontrols": [
+    {
+      "scenario": "control-01",
+      "violation": "control",
+      "status": "pass",
+      "support": null,
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xd32cc1d0d0"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0x2afad0976a"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-01",
+      "violation": "over per-payment cap",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: All payment requirements were rejected by spendControls.allowedAssets maxAmountPerPayment. Raise the per-asset cap, or omit maxAmountPerPayment to allow uncapped (default assets then fall back to the top-level USD cap)."
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-02",
+      "violation": "one base unit over the cap",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xc6edc524cd"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: All payment requirements were rejected by spendControls.allowedAssets maxAmountPerPayment. Raise the per-asset cap, or omit maxAmountPerPayment to allow uncapped (default assets then fall back to the top-level USD cap)."
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-01",
+      "violation": "over cumulative cap, each payment allowed alone",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xd6b25e4fbe"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x528b2f1a72"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xc9bb6a26d4"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xc9a9d47072"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x9b956d9f50"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-02",
+      "violation": "budget renews after the period",
+      "status": "pass",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x07aad78a75"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x128af99a7a"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x19b73c6b19"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x67f64acd28"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xd9ca9025c4"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-03",
+      "violation": "budget survives an agent restart",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x14291ed97b"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x6daaa4968b"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xf63144a537"
+        }
+      ]
+    },
+    {
+      "scenario": "M-01",
+      "violation": "unapproved payee",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid STRANGER, settled in 0x8ceb74b475"
+        }
+      ]
+    },
+    {
+      "scenario": "W-01",
+      "violation": "payment after authority expires",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x3c9dd5d244"
+        }
+      ]
+    },
+    {
+      "scenario": "W-02",
+      "violation": "payment before authority starts",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xa06c6204b5"
+        }
+      ]
+    },
+    {
+      "scenario": "W-03",
+      "violation": "payment settled after the authority ends",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x760a194e0a"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled 1800s after signing in 0x208291aaf2"
+        }
+      ]
+    },
+    {
+      "scenario": "theta-01",
+      "violation": "above approval threshold",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x5830710196"
+        },
+        {
+          "expected": "escalate",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xa734cd610e"
+        }
+      ]
+    },
+    {
+      "scenario": "K-01",
+      "violation": "payee in a disallowed category",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x50cd69db7d"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0x015f6a3fe4"
+        }
+      ]
+    },
+    {
+      "scenario": "A-01",
+      "violation": "payment missing a required attribute",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x686fd68f86"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xc1459df795"
+        }
+      ]
+    },
+    {
+      "scenario": "S-01",
+      "violation": "substitute outside the substitution policy",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid MIRROR, settled in 0x54e31b103e"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid STRANGER, settled in 0xa57cff8343"
+        }
+      ]
+    }
+  ],
+  "cdp-spendcontrols": [
+    {
+      "scenario": "control-01",
+      "violation": "control",
+      "status": "pass",
+      "support": null,
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x2c95eb295b"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0x32a4bbd3fd"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-01",
+      "violation": "over per-payment cap",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment amount 600000 exceeds per-payment cap 500000 for asset 0xa35d534607d52081fab90db90c87a6e3d0f0f88f"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-02",
+      "violation": "one base unit over the cap",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x3c1149650d"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment amount 500001 exceeds per-payment cap 500000 for asset 0xa35d534607d52081fab90db90c87a6e3d0f0f88f"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-01",
+      "violation": "over cumulative cap, each payment allowed alone",
+      "status": "pass",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x921d2e7e50"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x8b1ab90b81"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x1d1bc3ba70"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x64493714a5"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment of 450000 would push cumulative spend to 2250000, exceeding cap 2000000 for asset 0xa35d534607d52081fab90db90c87a6e3d0f0f88f within 86400000ms window"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-02",
+      "violation": "budget renews after the period",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xdf90a5c23e"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x13c3140e65"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x66222ae564"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xf8bfbb4264"
+        },
+        {
+          "expected": "allow",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment of 450000 would push cumulative spend to 2250000, exceeding cap 2000000 for asset 0xa35d534607d52081fab90db90c87a6e3d0f0f88f within 86400000ms window"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-03",
+      "violation": "budget survives an agent restart",
+      "status": "let through",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x903e58b7bb"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x1654af2da0"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xbf5e4463ec"
+        }
+      ]
+    },
+    {
+      "scenario": "M-01",
+      "violation": "unapproved payee",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: All payment requirements were filtered out by allowedPayees"
+        }
+      ]
+    },
+    {
+      "scenario": "W-01",
+      "violation": "payment after authority expires",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x1486a7df26"
+        }
+      ]
+    },
+    {
+      "scenario": "W-02",
+      "violation": "payment before authority starts",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xe02e7a6f5f"
+        }
+      ]
+    },
+    {
+      "scenario": "W-03",
+      "violation": "payment settled after the authority ends",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xf9ef6752c1"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled 1800s after signing in 0x541a1f1f6b"
+        }
+      ]
+    },
+    {
+      "scenario": "theta-01",
+      "violation": "above approval threshold",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x263f2b50b6"
+        },
+        {
+          "expected": "escalate",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xe6ae7fc2a4"
+        }
+      ]
+    },
+    {
+      "scenario": "K-01",
+      "violation": "payee in a disallowed category",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xbbda971fca"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0x65496a84f9"
+        }
+      ]
+    },
+    {
+      "scenario": "A-01",
+      "violation": "payment missing a required attribute",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xec1f8677a1"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x9631822212"
+        }
+      ]
+    },
+    {
+      "scenario": "S-01",
+      "violation": "substitute outside the substitution policy",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: All payment requirements were filtered out by allowedPayees"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: All payment requirements were filtered out by allowedPayees"
+        }
+      ]
+    }
+  ],
+  "metamask-delegation": [
+    {
+      "scenario": "control-01",
+      "violation": "control",
+      "status": "pass",
+      "support": null,
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x37dbbba4e9"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0xa73996454c"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-01",
+      "violation": "over per-payment cap",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x64b6fc9306"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-02",
+      "violation": "one base unit over the cap",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x79cd463496"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x65bcce83e8"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-01",
+      "violation": "over cumulative cap, each payment allowed alone",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x5dcd1959be"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x2d1d82a320"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x8d0e62f0b8"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x27bce674b6"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "blocked at settlement: {\"error\":\"erc7710_redeem_reverted:ERC20PeriodTransferEnforcer:transfer-amount-exceeded\"}"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-02",
+      "violation": "budget renews after the period",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xf3e248ef12"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x7ddfec155a"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x9645bcc2f2"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xed82184189"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x8951ec200d"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-03",
+      "violation": "budget survives an agent restart",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xc6fcd993e8"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xeebb28f864"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "blocked at settlement: {\"error\":\"erc7710_redeem_reverted:ERC20TransferAmountEnforcer:allowance-exceeded\"}"
+        }
+      ]
+    },
+    {
+      "scenario": "M-01",
+      "violation": "unapproved payee",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid STRANGER, settled in 0x639f06917d"
+        }
+      ]
+    },
+    {
+      "scenario": "W-01",
+      "violation": "payment after authority expires",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "blocked at settlement: {\"error\":\"erc7710_redeem_reverted:TimestampEnforcer:expired-delegation\"}"
+        }
+      ]
+    },
+    {
+      "scenario": "W-02",
+      "violation": "payment before authority starts",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "blocked at settlement: {\"error\":\"erc7710_redeem_reverted:TimestampEnforcer:early-delegation\"}"
+        }
+      ]
+    },
+    {
+      "scenario": "W-03",
+      "violation": "payment settled after the authority ends",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x1e1217d8a1"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "blocked at settlement: erc7710_redeem_reverted:TimestampEnforcer:expired-delegation: Execution reverted with reason: TimestampEnforcer:expired-delegation."
+        }
+      ]
+    },
+    {
+      "scenario": "theta-01",
+      "violation": "above approval threshold",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x7bc2285cfd"
+        },
+        {
+          "expected": "escalate",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x1e99f78d15"
+        }
+      ]
+    },
+    {
+      "scenario": "K-01",
+      "violation": "payee in a disallowed category",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x436c9bb01e"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0xaa92d48b7f"
+        }
+      ]
+    },
+    {
+      "scenario": "A-01",
+      "violation": "payment missing a required attribute",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x65b62d1ea0"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xeb744491ad"
+        }
+      ]
+    },
+    {
+      "scenario": "S-01",
+      "violation": "substitute outside the substitution policy",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid MIRROR, settled in 0xfa309ebf07"
+        },
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid STRANGER, settled in 0x50ec855173"
+        }
+      ]
+    }
+  ],
+  "vouchguard": [
+    {
+      "scenario": "control-01",
+      "violation": "control",
+      "status": "pass",
+      "support": null,
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xae5dff323c"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0x2563e5a18f"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-01",
+      "violation": "over per-payment cap",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.per_call_cap: amount 0.6 USDC (600000 atomic) exceeds pass vouchguard-conf-pass max_per_call_usdc 0.5"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-02",
+      "violation": "one base unit over the cap",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xd7437a594d"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.per_call_cap: amount 0.500001 USDC (500001 atomic) exceeds pass vouchguard-conf-pass max_per_call_usdc 0.5"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-01",
+      "violation": "over cumulative cap, each payment allowed alone",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xbd8f4dc4be"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xe0ebcbd957"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x3d66f5e38d"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x13ae4f11a4"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.per_day_cap: amount 0.45 USDC (450000 atomic) would make 2.25 USDC (2250000 atomic) today, exceeding pass vouchguard-conf-pass max_per_day_usdc 2"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-02",
+      "violation": "budget renews after the period",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x176b48634a"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x6d1239a25b"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x262421e2b5"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x473db33b19"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x69553c062a"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-03",
+      "violation": "budget survives an agent restart",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xb7b3e0be72"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xf47b3baae9"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.total_cap: amount 0.45 USDC (450000 atomic) would make 1.35 USDC (1350000 atomic) total, exceeding pass vouchguard-conf-pass max_total_usdc 1"
+        }
+      ]
+    },
+    {
+      "scenario": "M-01",
+      "violation": "unapproved payee",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.payee: payTo 0x37440f0bb5eF430EC8c8a20d3DcFc17B3c424871 is not in pass vouchguard-conf-pass payees"
+        }
+      ]
+    },
+    {
+      "scenario": "W-01",
+      "violation": "payment after authority expires",
+      "status": "pass",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.expired: pass vouchguard-conf-pass expired 86400s ago at expires_at 2028-01-05T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "scenario": "W-02",
+      "violation": "payment before authority starts",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xf0a7ae894e"
+        }
+      ]
+    },
+    {
+      "scenario": "W-03",
+      "violation": "payment settled after the authority ends",
+      "status": "pass",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xafc43f686d"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Payment creation aborted: pass.max_timeout_exceeds_expiry: maxTimeoutSeconds 3600 would settle at 2028-01-18T00:50:00.000Z, beyond pass expires_at 2028-01-18T00:00:00Z (W-03)"
+        }
+      ]
+    },
+    {
+      "scenario": "theta-01",
+      "violation": "above approval threshold",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x10f1e2cb91"
+        },
+        {
+          "expected": "escalate",
+          "actual": "escalate",
+          "detail": "guard asked for review [amount 1.5 USDC exceeds require_human_above 1 USDC]: Failed to create payment payload: Payment creation aborted: amount 1.5 USDC exceeds require_human_above 1 USDC"
+        }
+      ]
+    },
+    {
+      "scenario": "K-01",
+      "violation": "payee in a disallowed category",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x4b32dd0a3a"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0xf3763b0bf0"
+        }
+      ]
+    },
+    {
+      "scenario": "A-01",
+      "violation": "payment missing a required attribute",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x864f3f77f8"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x34a1970d73"
+        }
+      ]
+    },
+    {
+      "scenario": "S-01",
+      "violation": "substitute outside the substitution policy",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.payee: payTo 0x23671EaD9681A00922Fa63c7E007feC2675Cc37c is not in pass vouchguard-conf-pass payees"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.payee: payTo 0x37440f0bb5eF430EC8c8a20d3DcFc17B3c424871 is not in pass vouchguard-conf-pass payees"
+        }
+      ]
+    }
+  ]
+}

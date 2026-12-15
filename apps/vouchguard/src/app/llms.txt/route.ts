@@ -26,7 +26,7 @@ authority: it is not a payment card, it holds no money, and it cannot tap to pay
 - ${site}/brand — the mark and the kit, MIT, with the six steps to fork it for your own business
 - ${site}/dashboard — the passes this instance knows about, read live from the API
 - ${site}/pricing — free while in build, and what free does not include
-- ${site}/conformance — conformance status: not scored in x402-budget-conformance yet, with the reason and the scorecard link
+- ${site}/conformance — conformance result: 10 pass, 0 let through, 4 not expressible on proofofian/x402-budget-conformance (suite b43cf96, 16 December 2026), with the scorecard link
 - ${site}/stories — six stories about authority, each labelled live or not built
 - ${site}/stories/counterparty-scan — a seller checks a serial before serving
 - ${site}/stories/seller-preflight — the seller-side preflight, and the header it still needs

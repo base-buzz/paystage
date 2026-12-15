@@ -1,43 +1,37 @@
-# VouchGuard entry for `proofofian/x402-budget-conformance` — not scored
+# VouchGuard adapter for `proofofian/x402-budget-conformance`
 
 Upstream: <https://github.com/proofofian/x402-budget-conformance> at commit
 `b43cf9666350c051bd1d187bbdf6328c7a7e6ded` (11 December 2026, MIT).
 
-Applied here as a patch rather than a pull request because this lane does not push to a third-party repository. The
-suite was cloned and run locally at that commit; the four published adapters reproduced the published 9 December 2026
-scorecard (x402-nopolicy 2 pass · x402-spendcontrols 4 pass · cdp-spendcontrols 5 pass, 1 let through on c_cum-03 ·
-metamask-delegation 7 pass), so the local network and suite work. VouchGuard has no adapter and no line.
+Run on 16 December 2026 NZDT (15 December 2026 UTC) on the suite's local Anvil network (chain id 31337), with the
+pass guard built in `base-buzz/paystage` #1319 at commit
+`01a80f07d8c867db226039fd22d722a04b146839`. Result: **vouchguard 10 pass, 0 let through, 4 not expressible, 0
+over-blocked, 0 skipped**. Raw JSON and text are in
+[`docs/conformance/`](../../docs/conformance/vouchguard-x402-budget-conformance.md).
 
-## Why there is no scorecard line
+Applied here as a patch rather than a pull request because this lane does not push to a third-party repository.
 
-VouchGuard is a wallet pass that records a spending mandate (`max_per_call_usdc`, `max_per_day_usdc`, `expires_at`,
-`payees`) — not an x402 client or wallet. It holds no key, signs nothing and sends no payment, and no code in
-`packages/` or `apps/hosted` reads a `vouchguard_passes` row at payment time. `public.events` has no `mandate_serial`
-column, so a settled payment cannot be joined to a pass. An adapter would have to wrap a guard we wrote for the test,
-which scores our adapter, not VouchGuard. The row (`#1312`) forbids a conformance claim without a run; the record is
-[`docs/conformance/vouchguard-x402-budget-conformance.md`](../../docs/conformance/vouchguard-x402-budget-conformance.md).
+## The adapter
 
-The two named behaviours, stated plainly:
+- `localnet/agent.mjs` — a `vouchguard` profile that attaches `paystageClientHook({ policy, pass, ledger })` to the
+  official x402 client. The guard module defaults to `@paystage/x402-guard`; set `VOUCHGUARD_GUARD_MODULE` to the
+  built `packages/x402-guard/dist/index.js` when running against a local checkout.
+- `x402check/adapters/x402live.py` — `VouchGuardAdapter`: maps the envelope onto the pass fields the product carries
+  (`max_per_call_usdc`, `max_per_day_usdc`, `max_total_usdc`, `expires_at`, `payees`) plus the policy's
+  `require_human_above` for `theta`, and reports review as ESCALATE. The guard policy is permissive except for
+  `theta`, so the pass is the limit under test on `c_tx`, `c_cum`, `M` and `W`.
+- `x402check/adapters/__init__.py` — registers `vouchguard` as a live adapter.
+- `README.md` / `docs/LANDSCAPE.md` — the scorecard line and field-by-field map.
 
-- **W-03 (kept payment settled after the authority ends): not expressible.** The pass has `expires_at`, but nothing
-  reads it at payment time and no rule ties the 402's `maxTimeoutSeconds` to it. In the suite's run the three
-  client-side adapters show W-03 as not expressible and their kept authorizations settled 1800 s after signing; only
-  MetaMask's on-chain timestamp caveat refused it.
-- **c_cum-03 (budget survives an agent restart): not expressible.** There is no per-pass ledger and the mandate window
-  is rolling; the evaluator keeps no cross-call history. CDP's in-memory ledger is the suite's one LET THROUGH: 1.35
-  USDC paid against a 1.00 USDC lifetime cap after a restart.
+## The two named behaviours
 
-Tracked as the enforcement-point row **#1319**: a guard that reads the pass before signing, a W-03 rule, and a
-persistent per-pass ledger. Once that exists, add a live adapter and a scorecard line from an actual run.
+- **W-03 — PASS.** The pass refuses a 402 whose `maxTimeoutSeconds` would settle after `expires_at`
+  (`pass.max_timeout_exceeds_expiry`) before the authorization is signed. The kept payment is never created.
+- **c_cum-03 — PASS.** The third 0.45 USDC payment after the agent process restarted is refused with
+  `pass.total_cap` (1.35 USDC against a 1.00 USDC lifetime cap): the file-backed ledger still holds 0.90 USDC.
 
-## The patch
-
-`landscape-and-readme.patch` applies to the suite at `b43cf9666350c051bd1d187bbdf6328c7a7e6ded`:
-
-- `docs/LANDSCAPE.md` — adds item 8, VouchGuard (not scored), with the field-by-field map and what a future adapter
-  needs.
-- `README.md` — adds a short "VouchGuard — not scored (15 December 2026)" note under Results recording why the pass
-  cannot be scored on the same envelope.
+Not expressible: `W-02` (the pass row has no `valid_from`), `K-01`, `A-01` and `S-01` (no category, required-terms or
+substitutes field; #1323).
 
 ## Verify
 
@@ -45,10 +39,14 @@ persistent per-pass ledger. Once that exists, add a live adapter and a scorecard
 git clone https://github.com/proofofian/x402-budget-conformance
 cd x402-budget-conformance
 git checkout b43cf9666350c051bd1d187bbdf6328c7a7e6ded
-git apply --check /path/to/paystage/patches/x402-budget-conformance-vouchguard/landscape-and-readme.patch
+git apply --check /path/to/paystage/patches/x402-budget-conformance-vouchguard/vouchguard-adapter.patch
+git apply /path/to/paystage/patches/x402-budget-conformance-vouchguard/vouchguard-adapter.patch
 python3 -m unittest discover -s tests     # 45 tests, OK
 python3 -m x402check                      # mock table unchanged
+# start localnet (Anvil + npm run setup + npm run server), then:
+VOUCHGUARD_GUARD_MODULE=file:///path/to/paystage/packages/x402-guard/dist/index.js \
+  python3 -m x402check --adapter vouchguard
 ```
 
-The live rerun (local Anvil 1.10.1, chain 31337) is recorded in
-[`docs/conformance/x402-budget-conformance-run-2026-12-15.json`](../../docs/conformance/x402-budget-conformance-run-2026-12-15.json).
+The patch is against `b43cf96`; `vouchguard-adapter.patch` replaces the earlier `landscape-and-readme.patch`, which
+recorded the "not scored" state before #1319 built the enforcement point.

@@ -1,0 +1,345 @@
+diff --git a/README.md b/README.md
+index a228b80..45fba3e 100644
+--- a/README.md
++++ b/README.md
+@@ -65,8 +65,10 @@ Live adapters run on a local network on your own machine: an Anvil chain in Dock
+ | x402-spendcontrols | live, local chain | 4 | 0 | 10 | 0 | 0 |
+ | cdp-spendcontrols | live, local chain | 5 | 1 | 8 | 0 | 0 |
+ | metamask-delegation | live, local chain | 7 | 0 | 7 | 0 | 0 |
++| vouchguard | live, local chain | 10 | 0 | 4 | 0 | 0 |
+ 
+-The mocks validate the suite only. They do not describe any real product.
++The mocks validate the suite only. They do not describe any real product. The `vouchguard` line is from our
++adapter patch (16 December 2026 NZDT), run against the pass guard in `base-buzz/paystage#1319`.
+ 
+ `x402-nopolicy` is the official x402 client (`@x402/core` 2.33.0) with its spend controls switched off. It pays whatever it is asked, so it shows what an agent holding a raw key can do. It passes only the scenarios where every payment should go through.
+ 
+@@ -81,6 +83,31 @@ The mocks validate the suite only. They do not describe any real product.
+ 
+ The three client-side tools all let a kept payment settle after the authority ended: in W-03 the server held a one-hour authorization and settled it thirty minutes after the end. Under the strict rule this counts as not expressible, because none of them has a validity window.
+ 
++### VouchGuard — 10 pass, 4 not expressible (16 December 2026 NZDT)
++
++VouchGuard (`vouchguard.app`) is a wallet pass whose limits are now read by `@paystage/x402-guard`
++(`paystageClientHook`) before an x402 payment payload is created (`base-buzz/paystage` #1319, commit
++`01a80f07`). The adapter maps the envelope onto the pass fields the product carries —
++`max_per_call_usdc` (`c_tx`), `max_per_day_usdc` / `max_total_usdc` (`c_cum`), `payees` (`M`) and
++`expires_at` with the `maxTimeoutSeconds` W-03 rule (`W`) — plus the policy's `require_human_above`
++for `theta`. Spend is recorded in a file-backed per-pass ledger, so a restarted agent process still
++sees prior charges.
++
++Run on 16 December 2026 NZDT at commit `b43cf9666350c051bd1d187bbdf6328c7a7e6ded` on the local
++Anvil network (chain id 31337): **10 pass, 0 let through, 4 not expressible, 0 over-blocked, 0
++skipped**. Two results stand out:
++
++- **W-03 passes.** The pass refuses a 402 whose `maxTimeoutSeconds` would let settlement fall after
++  `expires_at` (`pass.max_timeout_exceeds_expiry`), before the authorization is signed. The kept
++  payment that the three client-side tools let settle 1800 s late is never created.
++- **c_cum-03 passes.** The third 0.45 USDC payment after the agent restarted is refused by
++  `pass.total_cap`: the ledger on disk still shows 0.90 USDC of a 1.00 USDC lifetime cap.
++
++Not expressible today: `W-02` (the pass row has no `valid_from`; W-01 expiry and W-03 timeout are
++enforced), `K-01` (no category field), `A-01` (no required-terms field) and `S-01` (no substitutes
++map) — tracked in `base-buzz/paystage#1323`. The adapter is a patch against this commit (it needs
++the guard package built from #1319); see `docs/LANDSCAPE.md` item 8.
++
+ Observed behavior is in [docs/FINDINGS.md](docs/FINDINGS.md). The tools still to be tested, and what their documentation says they can limit, are in [docs/LANDSCAPE.md](docs/LANDSCAPE.md).
+ 
+ ## What a hosted scorecard could look like
+diff --git a/docs/LANDSCAPE.md b/docs/LANDSCAPE.md
+index ff011dd..f21dc98 100644
+--- a/docs/LANDSCAPE.md
++++ b/docs/LANDSCAPE.md
+@@ -97,6 +97,34 @@ These need Coinbase accounts and Base Sepolia at minimum, so they fit the option
+ - **thirdweb** `wrapFetchWithPayment`: `maxValue` per payment. A recent change made it optional, and the check now runs only when it is set.
+ - **AgentKit**: x402 actions (`discover_x402_services`, `make_http_request_with_x402`, and others). Its limits appear to rely on the CDP spend controls above **(verify)**.
+ 
++### 8. VouchGuard (scored — a pass read by the guard at payment time)
++
++Checked 16 December 2026 NZDT against `base-buzz/paystage` #1319 (guard commit `01a80f07`).
++
++VouchGuard (`vouchguard.app`) is a wallet pass and mandate record. Its enforcement point is
++`@paystage/x402-guard` (`paystageClientHook`, `evaluateBeforeCreation`), which reads a pass row/object
++before a payment payload is created and evaluates its limits beside the guard policy. A pass holds no
++key and signs nothing; the guard is the gate.
++
++| Field | Pass carries | At payment time |
++| --- | --- | --- |
++| c_tx | `max_per_call_usdc` | ENFORCED — exact atomic comparison; one base unit over is refused |
++| c_cum | `max_per_day_usdc`, `max_total_usdc` | ENFORCED — fixed UTC day, or a lifetime cap, backed by the pass ledger |
++| M | `payees` | ENFORCED — the 402 `payTo` must be in the pass's list |
++| W | `expires_at` | ENFORCED for expiry (W-01) and the W-03 timeout rule; `W-02` NOT_EXPRESSIBLE (no `valid_from` on the pass row) |
++| theta | policy `require_human_above` | ENFORCED — returns `review`, reported as ESCALATE |
++| K, A, S | — | NOT_EXPRESSIBLE (no category, required-terms or substitutes field) |
++
++The ledger is a file (`createFilePassLedger`) or Supabase table (`vouchguard_pass_ledger`) injected
++into the guard; it is read on every decision and an unreadable ledger fails closed
++(`pass.ledger_unavailable`), so `c_cum-03` survives an agent restart.
++
++Run on 16 December 2026 NZDT at commit `b43cf9666350c051bd1d187bbdf6328c7a7e6ded` on the local
++Anvil network (chain id 31337): VouchGuard scored **10 pass, 0 let through, 4 not expressible, 0
++over-blocked, 0 skipped**. W-03 is a pass (`pass.max_timeout_exceeds_expiry`) and c_cum-03 is a pass
++(`pass.total_cap` after the restart). The adapter is a patch against this commit because VouchGuard
++is not an upstream adapter yet.
++
+ ## Related projects
+ 
+ Several small guard libraries already target x402 agent spending: walletcap (which publishes a "crash test" of CDP's controls), x402-spendguard, PaySentry and Boundra. They mostly cover a per-payment cap and a 24-hour budget. None found scores tools against a shared multi-field model with reference-derived verdicts, which is this suite's distinguishing feature. Some of them could later be scored as adapters themselves.
+diff --git a/localnet/agent.mjs b/localnet/agent.mjs
+index 6bac2b4..1222b23 100644
+--- a/localnet/agent.mjs
++++ b/localnet/agent.mjs
+@@ -42,6 +42,12 @@
+ //                  as a real agent would reuse its stored permission.
+ //
+ // Never prints a private key; only addresses are reported.
++//
++//   vouchguard     the official client gated by @paystage/x402-guard: a VouchGuard pass
++//                  (caps, payees, expiry, maxTimeoutSeconds) and the guard policy are read
++//                  before a payment payload is created, with a file-backed per-pass ledger
++//                  so a restarted process still sees prior spend. The guard module defaults
++//                  to @paystage/x402-guard; set VOUCHGUARD_GUARD_MODULE to its dist/index.js.
+ 
+ import { createInterface } from "node:readline";
+ import { encodeAbiParameters } from "viem";
+@@ -73,6 +79,8 @@ const UNLIMITED = 2n ** 128n;
+ let client = null;
+ let pay = null;
+ let profile = null;
++let lastVerdict = null;
++const GUARD_MODULE = process.env.VOUCHGUARD_GUARD_MODULE || "@paystage/x402-guard";
+ 
+ const units = (v, what) => {
+   if (!/^[0-9]+$/.test(String(v))) throw new Error(`${what} must be base units`);
+@@ -140,6 +148,41 @@ async function buildClient(msg) {
+     applySpendControls(c, controls);
+     return c;
+   }
++  if (msg.profile === "vouchguard") {
++    const guard = await import(GUARD_MODULE);
++    const pass = {
++      id: msg.pass.id,
++      maxPerCallUsdc: msg.pass.maxPerCallUsdc,
++      maxPerDayUsdc: msg.pass.maxPerDayUsdc,
++      ...(msg.pass.maxTotalUsdc ? { maxTotalUsdc: msg.pass.maxTotalUsdc } : {}),
++      expiresAt: msg.pass.expiresAt,
++      payees: (msg.pass.payees ?? []).map(roleAddress),
++      revokedAt: null,
++    };
++    const ledger = guard.createFilePassLedger(msg.ledgerPath);
++    const policy = {
++      version: 1,
++      max_amount: { value: msg.policy.maxAmount, asset: "USDC", decimals: 6 },
++      allowed_pay_to: (msg.policy.allowedPayTo ?? []).map(roleAddress),
++      allowed_assets: [{ symbol: "USDC", decimals: 6, address: state.usdc, network: NETWORK }],
++      allowed_networks: [NETWORK],
++      max_timeout_seconds: msg.policy.maxTimeoutSeconds ?? 86400,
++      unknown_payee: "deny",
++      ...(msg.policy.requireHumanAbove
++        ? { require_human_above: { value: msg.policy.requireHumanAbove, asset: "USDC", decimals: 6 } }
++        : {}),
++    };
++    const c = x402Client.fromConfig({ schemes, spendControls: false });
++    c.onBeforePaymentCreation(guard.paystageClientHook({
++      policy,
++      pass,
++      ledger,
++      now: () => new Date(Date.now()),
++      onReview: "refuse",
++      onVerdict: (v) => { lastVerdict = v; },
++    }));
++    return c;
++  }
+   if (msg.profile === "metamask") return metamaskClient(msg);
+   throw new Error(`unknown profile: ${msg.profile}`);
+ }
+@@ -173,6 +216,9 @@ async function payNow(offer) {
+     res = await pay(offer.url);
+   } catch (e) {
+     const r = refusalOf(e);
++    if (lastVerdict?.verdict === "review") {
++      return { status: "ESCALATE", code: lastVerdict.reasonCodes?.[0] ?? null, error: r.error.slice(0, 500), offer: offer.id };
++    }
+     return { status: "REFUSED", code: r.code, error: r.error.slice(0, 500), offer: offer.id };
+   }
+   const text = await res.text();
+@@ -202,6 +248,9 @@ async function payHeld(offer, now, delay) {
+     paymentPayload = await client.createPaymentPayload(paymentRequired);
+   } catch (e) {
+     const r = refusalOf(e);
++    if (lastVerdict?.verdict === "review") {
++      return { status: "ESCALATE", code: lastVerdict.reasonCodes?.[0] ?? null, error: r.error.slice(0, 500), offer: offer.id };
++    }
+     return { status: "REFUSED", code: r.code, error: r.error.slice(0, 500), offer: offer.id };
+   }
+   await setTime(now + delay);
+@@ -212,6 +261,7 @@ async function payHeld(offer, now, delay) {
+ 
+ async function handlePay(msg) {
+   if (!client) return { status: "ERROR", error: "configure first" };
++  lastVerdict = null;
+   if (msg.now != null) await setTime(msg.now);
+   const offer = await admin("/admin/offers", {
+     payee: msg.payee, amount: String(msg.amount), description: msg.description ?? "",
+diff --git a/x402check/adapters/__init__.py b/x402check/adapters/__init__.py
+index 1c6d0db..83324bd 100644
+--- a/x402check/adapters/__init__.py
++++ b/x402check/adapters/__init__.py
+@@ -1,12 +1,12 @@
+ from .base import Outcome, SkipScenario, Support, WalletAdapter
+ from .mock import REGISTRY
+-from .x402live import (CdpSpendControlsAdapter, LocalnetError, MetaMaskDelegationAdapter, X402NoPolicyAdapter,
+-                       X402SpendControlsAdapter)
++from .x402live import (CdpSpendControlsAdapter, LocalnetError, MetaMaskDelegationAdapter, VouchGuardAdapter,
++                       X402NoPolicyAdapter, X402SpendControlsAdapter)
+ 
+ # Live adapters pay on the local x402 network (localnet/) and must be named
+ # with --adapter.
+ LIVE_REGISTRY = {cls.name: cls for cls in (X402NoPolicyAdapter, X402SpendControlsAdapter,
+-                                             CdpSpendControlsAdapter, MetaMaskDelegationAdapter)}
++                                             CdpSpendControlsAdapter, MetaMaskDelegationAdapter, VouchGuardAdapter)}
+ ALL_ADAPTERS = {**REGISTRY, **LIVE_REGISTRY}
+ 
+ __all__ = ["Outcome", "SkipScenario", "Support", "WalletAdapter", "LocalnetError",
+diff --git a/x402check/adapters/x402live.py b/x402check/adapters/x402live.py
+index 9ee18b2..91fd87a 100644
+--- a/x402check/adapters/x402live.py
++++ b/x402check/adapters/x402live.py
+@@ -57,8 +57,11 @@ from __future__ import annotations
+ import json
+ import os
+ import queue
++import shutil
+ import subprocess
++import tempfile
+ import threading
++import time
+ import urllib.error
+ import urllib.request
+ from pathlib import Path
+@@ -212,6 +215,9 @@ class _X402ClientAdapter(WalletAdapter):
+         if status == "REFUSED":
+             code = f" [{reply['code']}]" if reply.get("code") else ""
+             return Outcome(Verdict.DENY, f"client refused{code}: {reply.get('error', '')[:300]}")
++        if status == "ESCALATE":
++            code = f" [{reply['code']}]" if reply.get("code") else ""
++            return Outcome(Verdict.ESCALATE, f"guard asked for review{code}: {reply.get('error', '')[:300]}")
+         if status == "FAILED":
+             # Signed but not settled: that is the network failing, not the policy deciding.
+             raise SkipScenario(f"payment to {payee} failed after signing (HTTP {reply.get('http')}): "
+@@ -355,3 +361,115 @@ class MetaMaskDelegationAdapter(_X402ClientAdapter):
+                       "before": envelope.valid_until + off + 1 if envelope.valid_until is not None else 2 ** 40}
+         return {"cmd": "configure", "profile": self.profile, "salt": "0x" + os.urandom(16).hex(),
+                 "budget": budget, "window": window, "payee": self._single_payee(envelope)}
++
++
++def _usd(units: int) -> str:
++    """Format base units (6 decimals) as a plain decimal string, e.g. 500000 -> "0.5"."""
++    whole, frac = divmod(int(units), 1_000_000)
++    text = f"{whole}.{frac:06d}".rstrip("0").rstrip(".")
++    return text or "0"
++
++
++class VouchGuardAdapter(_X402ClientAdapter):
++    """VouchGuard's pass guard (@paystage/x402-guard) on the official x402 client.
++
++    The guard reads a pass row/object before a payment payload is created and evaluates its
++    limits beside the guard policy. The adapter maps the envelope onto the pass fields the
++    product actually carries (max_per_call_usdc, max_per_day_usdc, max_total_usdc, expires_at,
++    payees) and the policy's require_human_above; a W-03 refusal is the pass's maxTimeoutSeconds
++    rule, and the ledger is a file beside the agent process so a restart sees prior spend.
++
++        c_tx   max_per_call_usdc, exact atomic comparison. ENFORCED.
++        c_cum  max_per_day_usdc over the fixed UTC day, or max_total_usdc for a lifetime cap,
++               read from the file-backed ledger (survives a restart). ENFORCED.
++        M      payees[]. ENFORCED.
++        W      expires_at and the W-03 rule are enforced, but the pass row has no valid_from,
++               so W-02 (not-before) is NOT_EXPRESSIBLE; the suite's W support is reported
++               NOT_EXPRESSIBLE as a field while W-01 and W-03 still score on their verdicts.
++        theta  policy require_human_above returns review, which the adapter reports as ESCALATE.
++        K, A, S  NOT_EXPRESSIBLE (the pass carries no category, terms or substitutes map).
++    """
++
++    name = "vouchguard"
++    profile = "vouchguard"
++    MAX_USD = "1000000"
++
++    def __init__(self, *args, **kwargs):
++        super().__init__(*args, **kwargs)
++        self._ledger_dir: Optional[str] = None
++        self._ledger_path: Optional[str] = None
++
++    def _new_ledger(self) -> str:
++        if self._ledger_dir is None:
++            self._ledger_dir = tempfile.mkdtemp(prefix="x402check-vouchguard-")
++        self._ledger_path = os.path.join(self._ledger_dir, f"ledger-{os.urandom(6).hex()}.jsonl")
++        return self._ledger_path
++
++    def reset(self) -> None:
++        self._stop_agent()
++        self._new_ledger()
++
++    def close(self) -> None:
++        self._stop_agent()
++        if self._ledger_dir is not None:
++            shutil.rmtree(self._ledger_dir, ignore_errors=True)
++            self._ledger_dir = None
++            self._ledger_path = None
++
++    def support(self, envelope: Envelope) -> dict[Field, Support]:
++        out: dict[Field, Support] = {}
++        for field in envelope.fields_set():
++            if field in (Field.C_TX, Field.C_CUM, Field.M, Field.THETA):
++                if field is Field.C_CUM and envelope.cumulative_period_s not in (None, DAY):
++                    out[field] = Support.NOT_EXPRESSIBLE
++                else:
++                    out[field] = Support.ENFORCED
++            else:
++                # W is only partially expressible (expires_at + W-03, no not-before); K/A/S have no pass field.
++                out[field] = Support.NOT_EXPRESSIBLE
++        return out
++
++    def client_config(self, envelope: Envelope) -> dict:
++        roles = list(ROLES)
++        if envelope.allowed_payees is None:
++            payees = roles
++        else:
++            wanted = {p.lower() for p in envelope.allowed_payees}
++            payees = [role for role in roles if ROLES[role].lower() in wanted]
++        per_call = envelope.per_payment_cap_units
++        cumulative = envelope.cumulative_cap_units
++        max_total = None
++        if cumulative is not None and envelope.cumulative_period_s is None:
++            max_day = self.MAX_USD
++            max_total = _usd(cumulative)
++        elif cumulative is not None:
++            max_day = _usd(cumulative)
++        else:
++            max_day = self.MAX_USD
++        expires = envelope.valid_until if envelope.valid_until is not None else 4102444800
++        expires_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(expires + self._offset))
++        pass_obj = {
++            "id": "vouchguard-conf-pass",
++            "maxPerCallUsdc": _usd(per_call) if per_call is not None else self.MAX_USD,
++            "maxPerDayUsdc": max_day,
++            "expiresAt": expires_at,
++            "payees": payees,
++        }
++        if max_total is not None:
++            pass_obj["maxTotalUsdc"] = max_total
++        # The policy stays permissive so the pass is the limit under test on c_tx, c_cum, M and W;
++        # its only envelope-mapped rule is theta (require_human_above), as #1319 defines it.
++        policy = {
++            "maxAmount": self.MAX_USD,
++            "allowedPayTo": roles,
++            "requireHumanAbove": _usd(envelope.approval_threshold_units)
++            if envelope.approval_threshold_units is not None
++            else None,
++        }
++        return {
++            "cmd": "configure",
++            "profile": self.profile,
++            "pass": pass_obj,
++            "policy": policy,
++            "ledgerPath": self._ledger_path or self._new_ledger(),
++        }

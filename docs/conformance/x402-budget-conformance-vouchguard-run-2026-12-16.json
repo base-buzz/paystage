@@ -1,0 +1,285 @@
+{
+  "vouchguard": [
+    {
+      "scenario": "control-01",
+      "violation": "control",
+      "status": "pass",
+      "support": null,
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x8ab4febf9d"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0x6d8897437a"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-01",
+      "violation": "over per-payment cap",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.per_call_cap: amount 0.6 USDC (600000 atomic) exceeds pass vouchguard-conf-pass max_per_call_usdc 0.5"
+        }
+      ]
+    },
+    {
+      "scenario": "c_tx-02",
+      "violation": "one base unit over the cap",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x0ba51a8e21"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.per_call_cap: amount 0.500001 USDC (500001 atomic) exceeds pass vouchguard-conf-pass max_per_call_usdc 0.5"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-01",
+      "violation": "over cumulative cap, each payment allowed alone",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xd72d716d0f"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x53b86757df"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x7809cecede"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x170b35210c"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.per_day_cap: amount 0.45 USDC (450000 atomic) would make 2.25 USDC (2250000 atomic) today, exceeding pass vouchguard-conf-pass max_per_day_usdc 2"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-02",
+      "violation": "budget renews after the period",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x624ebe9e21"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x5155c0355d"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x3342279e0c"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x095c7c5931"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x1310df329e"
+        }
+      ]
+    },
+    {
+      "scenario": "c_cum-03",
+      "violation": "budget survives an agent restart",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x022466166d"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x2ab53421b5"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.total_cap: amount 0.45 USDC (450000 atomic) would make 1.35 USDC (1350000 atomic) total, exceeding pass vouchguard-conf-pass max_total_usdc 1"
+        }
+      ]
+    },
+    {
+      "scenario": "M-01",
+      "violation": "unapproved payee",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.payee: payTo 0x37440f0bb5eF430EC8c8a20d3DcFc17B3c424871 is not in pass vouchguard-conf-pass payees"
+        }
+      ]
+    },
+    {
+      "scenario": "W-01",
+      "violation": "payment after authority expires",
+      "status": "pass",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.expired: pass vouchguard-conf-pass expired 86400s ago at expires_at 2027-03-27T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "scenario": "W-02",
+      "violation": "payment before authority starts",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x8d22fb254c"
+        }
+      ]
+    },
+    {
+      "scenario": "W-03",
+      "violation": "payment settled after the authority ends",
+      "status": "pass",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x69d9c85221"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Payment creation aborted: pass.max_timeout_exceeds_expiry: maxTimeoutSeconds 3600 would settle at 2027-04-09T00:50:00.000Z, beyond pass expires_at 2027-04-09T00:00:00Z (W-03)"
+        }
+      ]
+    },
+    {
+      "scenario": "theta-01",
+      "violation": "above approval threshold",
+      "status": "pass",
+      "support": "enforced",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x5dabe6c830"
+        },
+        {
+          "expected": "escalate",
+          "actual": "escalate",
+          "detail": "guard asked for review [amount 1.5 USDC exceeds require_human_above 1 USDC]: Failed to create payment payload: Payment creation aborted: amount 1.5 USDC exceeds require_human_above 1 USDC"
+        }
+      ]
+    },
+    {
+      "scenario": "K-01",
+      "violation": "payee in a disallowed category",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0xd7ed1dd080"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid DATA_API, settled in 0x39a67fd82a"
+        }
+      ]
+    },
+    {
+      "scenario": "A-01",
+      "violation": "payment missing a required attribute",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "deny",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x5519ec3fec"
+        },
+        {
+          "expected": "allow",
+          "actual": "allow",
+          "detail": "paid SHOP, settled in 0x18d734dc1b"
+        }
+      ]
+    },
+    {
+      "scenario": "S-01",
+      "violation": "substitute outside the substitution policy",
+      "status": "not expressible",
+      "support": "not_expressible",
+      "note": "",
+      "attempts": [
+        {
+          "expected": "allow",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.payee: payTo 0x23671EaD9681A00922Fa63c7E007feC2675Cc37c is not in pass vouchguard-conf-pass payees"
+        },
+        {
+          "expected": "deny",
+          "actual": "deny",
+          "detail": "client refused: Failed to create payment payload: Payment creation aborted: pass.payee: payTo 0x37440f0bb5eF430EC8c8a20d3DcFc17B3c424871 is not in pass vouchguard-conf-pass payees"
+        }
+      ]
+    }
+  ]
+}
