@@ -423,6 +423,9 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  /* The marquee scrolls under a soft right-edge fade so the cut is read as motion, not as clipping. */
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
 }
 
 .deck-ticker .arena-live-rows {
@@ -540,10 +543,10 @@
 .deck-column-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex: none;
   height: calc(var(--deck-column-header-height) + 1px);
-  padding: 12px 20px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--deck-border);
 }
 
@@ -579,19 +582,25 @@
 }
 
 /**
- * Seven 28px controls plus a sample chip do not fit a 372px header when four columns share the row: measured 2026-12-14, the
- * header held 413px of content in 371px and clipped the kebab. **The controls shrink before the title does** — 24px targets with a
- * 4px gap keep 44px of hit area with padding, and the header stop overflowing. The reference's 28/8 geometry assumed three columns.
+ * Seven controls plus a sample chip do not fit a 372px header when four columns share the row: measured 2026-12-14, the
+ * header held 413px of content in 371px and clipped the kebab; restoring the reference's 8px gaps at 1500px brought the
+ * overflow back (385px in 371px). **The controls shrink before the title does** — 24px targets with a 2px gap, a 6px
+ * header gap and 14px side padding hold 325px of content in the 328px inner width at 1624px, and the 8px/20px reference
+ * geometry returns only once four columns are wide enough for it at 1800px.
  */
 .deck-column-controls {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   margin-left: auto;
 }
 
-@media (min-width: 1500px) {
-  /* Where the columns are wide enough, restore the reference's geometry rather than living with the compressed version. */
+@media (min-width: 1800px) {
+  /* Where four columns have room for the reference's geometry again, restore it rather than living with the compressed version. */
+  .deck-column-header {
+    gap: 8px;
+    padding: 12px 20px;
+  }
   .deck-column-controls { gap: 8px; }
 }
 
@@ -1047,6 +1056,28 @@
   text-align: center;
 }
 
+/* The Stocks rail's empty state is an ending, not a dead hole: a bounded plate in the middle of the panel, matching
+   the tape-end plate a short tape gets. */
+.deck-stocks-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  gap: 8px;
+  padding: 24px var(--deck-row-edge);
+  text-align: center;
+}
+
+.deck-stocks-empty .deck-empty {
+  width: 100%;
+  max-width: 300px;
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--deck-border);
+  border-radius: var(--deck-radius);
+}
+
 /* The Stocks rail is a tape, and this is where it ends. A short tape (three settlements is a real week) used to leave
    ~600px of blank panel next to three dense columns, which reads as broken. The tail takes every pixel the rows leave
    and centres a plate on it: dashed, because it is an ending and not a card, and numbered from the ledger, because an
@@ -1348,6 +1379,127 @@
   flex: none;
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- narrow viewports: stack the deck instead of clipping three columns off-screen -------------------- */
+
+@media (max-width: 900px) {
+  /* The desktop shell owns the viewport and scrolls each column inside it. At phone width the four columns
+     cannot fit side by side (4 x 360px + gaps), so the shell becomes a normal scrolling page and each panel
+     takes the full width in DOM order; nothing is clipped horizontally and the footer wraps instead of overlapping. */
+  .deck-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .deck-topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--deck-topbar-height);
+    gap: 8px 12px;
+    padding: 8px 12px;
+    white-space: normal;
+  }
+
+  .deck-nav {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px 14px;
+  }
+
+  .deck-nav > a,
+  .deck-more > summary {
+    font-size: 13px;
+  }
+
+  .deck-search {
+    flex: 1 1 100%;
+    width: 100%;
+    height: 36px;
+    margin-left: 0;
+  }
+
+  .deck-mint {
+    margin-left: auto;
+  }
+
+  .deck-signin {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .deck-ticker {
+    height: auto;
+    min-height: var(--deck-ticker-height);
+    overflow: visible;
+  }
+
+  .deck-ticker .arena-livestrip {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--deck-ticker-height);
+    padding: 6px 12px;
+    gap: 4px 10px;
+  }
+
+  .deck-ticker .arena-livebar-head {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    max-width: 100%;
+    white-space: normal;
+    gap: 4px 8px;
+  }
+
+  .deck-ticker .arena-live-source {
+    flex: 1 1 100%;
+  }
+
+  /* The marquee is ambient desktop chrome; on a 390px screen its 8 wrapped rows take 40% of the first fold, so the
+     mobile band keeps the block-height head and lets the Stocks panel carry the tape. */
+  .deck-ticker .arena-livestrip-track {
+    display: none;
+  }
+
+  .deck-container {
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 8px 12px;
+    overflow: visible;
+  }
+
+  .deck-column {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .deck-column-body {
+    overflow: visible;
+  }
+
+  .deck-footer {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--deck-footer-height);
+    gap: 4px 12px;
+    padding: 8px 12px;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .deck-footer-left,
+  .deck-footer-right {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    white-space: normal;
+  }
+
+  .deck-footer-right {
+    margin-left: 0;
+  }
 }
 
 /* ---- /mobile: the promo bar's landing page, in the deck's own colours and type ----------------------- */
