@@ -1,0 +1,113 @@
+{
+  "schema": "paystage-host-coverage/v1",
+  "at": "2026-12-15",
+  "census": {
+    "id": "census",
+    "name": "observatory census",
+    "url": "https://logicnodes.io/v1/observatory/providers",
+    "date": "2026-12-15",
+    "hosts": 5711,
+    "note": "hostnames in the 2026-12-15 logicnodes observatory provider snapshot"
+  },
+  "sources": [
+    {
+      "id": "cdp",
+      "name": "Coinbase CDP discovery",
+      "url": "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources",
+      "date": "2026-12-15",
+      "hosts": 3995,
+      "hostsOutsideCensus": 96,
+      "counts": [
+        {
+          "unit": "resources",
+          "value": 51129,
+          "note": "50,909 http and 220 mcp resources across 52 pages"
+        },
+        {
+          "unit": "mcp resources",
+          "value": 220
+        }
+      ]
+    },
+    {
+      "id": "payai",
+      "name": "PayAI discovery",
+      "url": "https://facilitator.payai.network/discovery/resources",
+      "date": "2026-12-15",
+      "hosts": 2378,
+      "hostsOutsideCensus": 128,
+      "counts": [
+        {
+          "unit": "resources",
+          "value": 21672,
+          "note": "21,448 http and 224 mcp resources across 22 pages"
+        },
+        {
+          "unit": "mcp resources",
+          "value": 224
+        }
+      ]
+    },
+    {
+      "id": "circle",
+      "name": "Circle discovery",
+      "url": "https://api.circle.com/v2/x402/discovery/resources",
+      "date": "2026-12-15",
+      "hosts": 144,
+      "hostsOutsideCensus": 34,
+      "counts": [
+        {
+          "unit": "resources",
+          "value": 3857,
+          "note": "3,857 http resources across 20 pages"
+        }
+      ]
+    },
+    {
+      "id": "x402-list",
+      "name": "x402-list.com",
+      "url": "https://x402-list.com/api/v1/services",
+      "date": "2026-12-15",
+      "hosts": 2141,
+      "hostsOutsideCensus": 884,
+      "counts": [
+        {
+          "unit": "services",
+          "value": 1770,
+          "note": "1,770 services across 18 pages"
+        },
+        {
+          "unit": "endpoints",
+          "value": 14951
+        }
+      ],
+      "license": "CC BY 4.0",
+      "attribution": "Data: x402-list.com (CC BY 4.0)"
+    },
+    {
+      "id": "tools-atlas",
+      "name": "tools atlas",
+      "url": "https://paystage.xyz/directory",
+      "date": "2026-11-29",
+      "hosts": 1237,
+      "hostsOutsideCensus": 630,
+      "counts": [
+        {
+          "unit": "origins",
+          "value": 1237,
+          "note": "1,237 distinct origins from 2,350 records"
+        },
+        {
+          "unit": "routes",
+          "value": 399638
+        }
+      ]
+    }
+  ],
+  "union": {
+    "hosts": 7449,
+    "hostsOutsideCensus": 1738
+  },
+  "method": "Hosts are distinct URL hostnames from each source's own records (base_url or website_url for x402-list.com, origin for the tools atlas, resource URL hostname for the discovery indexes), counted against the 2026-12-15 census of 5,711 hosts. The union is the census plus the hosts the sources carry that the census does not; it is not a count of live, paid or settled sellers.",
+  "note": "This is the union of the sources we fetch, not a market total — x402 is early and the discoverable supply is larger than any union we can fetch."
+}

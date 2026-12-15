@@ -14,6 +14,7 @@ import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { COMMITTED_OBSERVATORY_COVERAGE, indexPathCoverage, sellerCoverage } from "@/lib/network-coverage";
+import { HostCoveragePanel } from "@/components/board-site/HostCoveragePanel";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -332,6 +333,7 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
           </>
         ) : null}
       </p>
+      <HostCoveragePanel />
     </>
   );
 }
