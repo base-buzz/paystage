@@ -207,7 +207,7 @@ describe("burst collapse", () => {
     ];
     const { transfers, cards } = feedOf(logs);
     expect(cards[0].block).toBe(130);
-    expect(feedTotals(transfers, cards)).toMatchObject({ transfers: 2, cards: 2, addresses: 1, buyers: 1 });
+    expect(feedTotals(transfers, cards)).toMatchObject({ transfers1h: 2, cards: 2, addresses: 1, buyers: 1 });
     expect(feedTotals(transfers, cards).usdc).toBeCloseTo(0.004, 10);
   });
 });
@@ -221,7 +221,7 @@ describe("the cold-window contract", () => {
         generatedAt: "2026-12-02T21:00:00.000Z",
         window: { fromBlock: 1, toBlock: HOUR_BLOCKS, from: null, to: null },
         sources: "https://base-rpc.publicnode.com",
-        totals: { transfers: 3, cards: 1, usdc: 0.003, addresses: 1, buyers: 1 },
+        totals: { transfers1h: 3, cards: 1, usdc: 0.003, addresses: 1, buyers: 1 },
         cards: [],
       },
       "the RPC did not answer",
@@ -246,7 +246,7 @@ describe("the cold-window contract", () => {
     const { transfers, cards } = feedOf(logs);
     const feed = liveFeed(transfers, cards, { fromBlock: 100, toBlock: 200, from: null, to: null });
     expect(feed.cards).toHaveLength(FEED_CARD_LIMIT);
-    expect(feed.totals.transfers).toBe(FEED_CARD_LIMIT + 5);
+    expect(feed.totals.transfers1h).toBe(FEED_CARD_LIMIT + 5);
     expect(feed.totals.cards).toBe(FEED_CARD_LIMIT + 5);
   });
 });
@@ -273,12 +273,12 @@ describe("the committed fixtures", () => {
     const replay = replayJson as unknown as {
       generatedAt: string;
       window: { fromBlock: number; toBlock: number };
-      totals: { transfers: number; cards: number };
+      totals: { transfers1h: number; cards: number };
       cards: Array<{ kind: string; tx: string }>;
     };
     expect(replay.window.toBlock - replay.window.fromBlock + 1).toBe(HOUR_BLOCKS);
     expect(replay.generatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(replay.totals.transfers).toBeGreaterThan(0);
+    expect(replay.totals.transfers1h).toBeGreaterThan(0);
     expect(replay.cards.length).toBeGreaterThan(0);
     expect(replay.cards.length).toBeLessThanOrEqual(FEED_CARD_LIMIT);
     for (const card of replay.cards) expect(card.tx).toMatch(/^0x[0-9a-f]{64}$/);

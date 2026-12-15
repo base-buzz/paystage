@@ -58,6 +58,40 @@ if (scanned === 0) {
   process.exit(2);
 }
 
+/**
+ * #746: the rendered settled figure and its date come from **one** object — the observatory's own capture.
+ *
+ * `marketTabLabel()` renders the settled count in the tab and lives in `lib/listings.ts`, outside the component dirs
+ * above. Reading this snapshot's hand-carried `counts.settled` is the bug #746 exists for: it is the 2026-11-30 copy,
+ * not the observatory's figure, and a label with no date cannot show the reader how old it is. Number and date are
+ * read together from `market-observatory.generated.json`, or this check fails.
+ */
+const LISTINGS = join(ROOT, "apps/console/src/lib/listings.ts");
+if (!existsSync(LISTINGS)) {
+  console.error("board-numbers: apps/console/src/lib/listings.ts is missing — the #746 check cannot run");
+  process.exit(2);
+}
+const listingsSource = readFileSync(LISTINGS, "utf8");
+const labelBody = listingsSource.match(/export function marketTabLabel[\s\S]*?\n}/)?.[0] ?? "";
+if (!labelBody) {
+  console.error("board-numbers: marketTabLabel() not found — the #746 check cannot locate the rendered settled figure");
+  process.exit(2);
+}
+for (const field of ["SNAPSHOT.withTransfer", "SNAPSHOT.at"]) {
+  if (!labelBody.includes(field)) {
+    console.error(
+      `board-numbers: marketTabLabel() does not read ${field} — the settled figure and its date must come from the observatory capture (#746)`,
+    );
+    process.exit(1);
+  }
+}
+if (/counts\.settled/.test(labelBody)) {
+  console.error(
+    "board-numbers: marketTabLabel() reads counts.settled — the hand-carried listings count is not the published settled figure (#746)",
+  );
+  process.exit(1);
+}
+
 if (offenders.length > 0) {
   for (const o of offenders.slice(0, 12)) console.error(`board-numbers: ${o.file} contains the literal ${o.value} in public copy`);
   console.error(`board-numbers: ${offenders.length} hand-typed number(s) in board copy — derive them from the artefact, or the sentence invents them`);
