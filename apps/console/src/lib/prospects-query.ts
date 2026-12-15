@@ -10,6 +10,8 @@ import "server-only";
  * The decision this implements (2026-12-11): no JSON snapshot in the tree as a data source; the page reads the table, so it can join
  * `events.demand_host` when #696 lands, which a committed file never can.
  */
+import { conversionForHost, readProspectConversion } from "./prospect-conversion";
+import type { HostConversion } from "./prospect-conversion-model";
 import { selectRows } from "./supabase";
 
 export interface ProspectRow {
@@ -67,8 +69,11 @@ export interface ProspectQuery {
   pageSize?: number;
 }
 
+/** A prospect row plus the mint-conversion state (#1244). Conversion is state, not a sort key: the tab does not rank by it. */
+export type ProspectListRow = ProspectRow & HostConversion;
+
 export interface ProspectPage {
-  rows: readonly ProspectRow[];
+  rows: readonly ProspectListRow[];
   total: number;
   showing: { from: number; to: number };
   configured: boolean;
@@ -113,8 +118,20 @@ export async function queryProspects(input: ProspectQuery = {}): Promise<Prospec
 
   const rows = await selectRows<ProspectRow>("prospects", filters.join("&"));
   if (!rows) return { rows: [], total: 0, showing: { from: 0, to: 0 }, configured: false };
+  const conversion = rows.length > 0 ? await readProspectConversion(rows.map((row) => row.host)) : null;
+  const decorated: ProspectListRow[] = rows.map((row) => ({
+    ...conversionForHost(conversion, row.host),
+    ...row,
+  }));
   const total = await countProspects(input);
-  return { rows, total, showing: { from: rows.length ? from + 1 : 0, to: from + rows.length }, configured: true };
+  return { rows: decorated, total, showing: { from: rows.length ? from + 1 : 0, to: from + rows.length }, configured: true };
+}
+
+/** Every prospect host for the page-level conversion summary across the full 106; null when the table could not be read. */
+export async function prospectHosts(): Promise<string[] | null> {
+  const rows = await selectRows<{ host: string }>("prospects", "select=host");
+  if (!rows) return null;
+  return rows.map((row) => row.host).filter((host) => typeof host === "string" && host.trim() !== "");
 }
 
 const SELECT =

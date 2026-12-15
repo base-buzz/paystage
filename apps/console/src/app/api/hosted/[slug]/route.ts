@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { HOSTED_BY_LABEL, HOSTED_NETWORK } from "@/lib/hosted-endpoints";
 import { buildHostedChallenge, hostedFacilitatorUrl, verifyAndSettleHostedPayment } from "@/lib/hosted-challenge";
 import { runHostedHandler, readBodyLimited } from "@/lib/hosted-handlers";
+import { recordHostedPaidCall } from "@/lib/hosted-paid-events";
 import { readHostedEndpoint } from "@/lib/hosted-registry";
 import { HOSTED_STATIC_PAYLOAD_PATH, staticPayloadFor } from "@/lib/hosted-static";
 
@@ -24,6 +25,7 @@ const NO_STORE = { "cache-control": "no-store" } as const;
  * URL directly, without the page, still learns who the counterparty is.
  */
 async function handle(request: Request, context: { params: Promise<{ slug: string }> }): Promise<Response> {
+  const startedAt = Date.now();
   const { slug } = await context.params;
   const lookup = await readHostedEndpoint(slug);
   if (!lookup.ok) {
@@ -110,6 +112,20 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
       { status: 402, headers: challengeHeaders },
     );
   }
+
+  /**
+   * The payment has settled, so this is a paid call. Record it under `hosted:<slug>` before answering; the
+   * conversion count joins on that namespace and filters on the payer address. A logging failure must never
+   * fail an answer we already took money for, so the result is ignored here.
+   */
+  await recordHostedPaidCall({
+    endpoint,
+    transaction: payment.transaction,
+    payer: payment.payer,
+    sourceHeader: request.headers.get("x-paystage-source"),
+    requestId: request.headers.get("x-paystage-request-id"),
+    latencyMs: Date.now() - startedAt,
+  });
 
   /**
    * A `json` handler's answer is a committed static asset (`lib/hosted-static.ts`), so it is served from those exact
