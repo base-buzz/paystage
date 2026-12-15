@@ -141,6 +141,15 @@
       "navLabel": "Measurements"
     },
     {
+      "path": "/routes/prices",
+      "file": "routes/prices/page.tsx",
+      "title": "Route prices: document vs 402 challenge",
+      "description": "Each probed route's OpenAPI x-payment-info price beside its 402 challenge price, with disagreements flagged and raw-unit amounts converted by their asset's decimals. The challenge is the authority.",
+      "priority": "0.7",
+      "changeFrequency": "weekly",
+      "navLabel": "Prices"
+    },
+    {
       "path": "/about",
       "file": "about/page.tsx",
       "title": "About",

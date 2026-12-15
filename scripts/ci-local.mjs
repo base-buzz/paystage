@@ -466,6 +466,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
        host list, and the status stays x402-list.com's own field. Static, no network. */
     "check-x402-list.mjs",
+    /* #1326: the atlas reads x-payment-info and keeps the 402 challenge as the authority; the snapshot, the
+       document-vs-challenge rows, disagreements and asset-decimal conversion are static checks. */
+    "gen-atlas-route-prices.mjs --check",
+    "check-atlas-route-prices.mjs",
+    "check-alpha-manifest.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
        must require evidence of sending, and the compliance boundary may not weaken. Offline. */
@@ -648,6 +653,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], ROOT);
   /* #1336: the x402helper manifest read — app prefixes, duplicate route sets, origin unverified, no prefix hosts. */
   runFast("test scripts/x402helper-apps", "node", ["--test", "scripts/x402helper-apps.test.mjs"], ROOT);
+  /* #1326: document price vs 402 challenge — raw units convert by the asset's decimals, disagreements stay visible. */
+  runFast("test scripts/atlas-route-prices", "node", ["--test", "scripts/atlas-route-prices.test.mjs"], ROOT);
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
   runFast("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], ROOT);
@@ -1003,6 +1010,8 @@ try {
   run("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], worktree);
   // #1299: the host-coverage union derivation and its refusals, in the clean checkout too.
   run("test scripts/host-coverage", "node", ["--test", "scripts/host-coverage.test.mjs"], worktree);
+  // #1326: the atlas route price derivation and conversion guard, in the clean checkout as in the fast pass.
+  run("test scripts/atlas-route-prices", "node", ["--test", "scripts/atlas-route-prices.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
@@ -1352,6 +1361,11 @@ try {
        includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
        host list, and the status stays x402-list.com's own field. Static, no network. */
     "check-x402-list.mjs",
+    /* #1326: the atlas reads x-payment-info and keeps the 402 challenge as the authority; the snapshot, the
+       document-vs-challenge rows, disagreements and asset-decimal conversion are static checks. */
+    "gen-atlas-route-prices.mjs --check",
+    "check-atlas-route-prices.mjs",
+    "check-alpha-manifest.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
        must require evidence of sending, and the compliance boundary may not weaken. Offline. */
