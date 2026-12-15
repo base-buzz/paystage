@@ -83,6 +83,12 @@ contract SessionKeyValidator {
     mapping(bytes32 => Core) private _core;
     mapping(bytes32 => address[]) private _payees;
     mapping(bytes32 => bool) private _installed;
+    /**
+     * The rolling 24h ring is keyed by the **account-wide budget** — asset plus agent signer — not by
+     * the policy digest (#1180). A second mandate for the same account, asset and agent therefore
+     * shares one 24h ceiling instead of getting a fresh one, and revoking/replacing a mandate cannot
+     * reset the day.
+     */
     mapping(bytes32 => SessionKeyTypes.HistoryEntry[]) private _history;
     /// Index of the first possibly-live entry in `_history`. Entries before it are dead.
     mapping(bytes32 => uint256) private _head;
@@ -130,8 +136,8 @@ contract SessionKeyValidator {
     function revoke(bytes32 policyHash) external onlyAccount {
         delete _core[policyHash];
         delete _payees[policyHash];
-        delete _history[policyHash];
-        delete _head[policyHash];
+        // The shared per-day ring is deliberately kept: revoking one mandate must not reset the day
+        // for the account's other mandates or for a replacement one (#1180).
         _installed[policyHash] = false;
         emit Revoked(policyHash);
     }
@@ -167,14 +173,15 @@ contract SessionKeyValidator {
         if (rule != SessionKeyTypes.Rule.NONE) return SIG_VALIDATION_FAILED;
         if (!_verifySigner(policyHash, userOpHash, signature)) return SIG_VALIDATION_FAILED;
 
-        _record(policyHash, spend.amount, uint64(block.timestamp));
+        _record(_budgetKey(_core[policyHash]), spend.amount, uint64(block.timestamp));
         emit Spent(policyHash, spend.payee, spend.amount, uint64(block.timestamp));
         return SIG_VALIDATION_SUCCESS;
     }
 
-    /// Live (possibly still in-window) history for a policy, oldest first.
+    /// Live (possibly still in-window) history for a policy's account/asset/agent budget, oldest first.
     function historyOf(bytes32 policyHash) external view returns (SessionKeyTypes.HistoryEntry[] memory) {
-        return _historyFor(policyHash);
+        if (!_installed[policyHash]) return new SessionKeyTypes.HistoryEntry[](0);
+        return _historyFor(_budgetKey(_core[policyHash]));
     }
 
     // --------------------------------------------------------------------- internal
@@ -206,7 +213,15 @@ contract SessionKeyValidator {
         if (rule != SessionKeyTypes.Rule.NONE) return (rule, spend);
 
         spend.chainId = chainId;
-        rule = SessionKeyRules.evaluate(policy, spend, _historyFor(policyHash), nowTs);
+        rule = SessionKeyRules.evaluate(policy, spend, _historyFor(_budgetKey(c)), nowTs);
+    }
+
+    /**
+     * The shared budget key: the asset plus the agent's signer. `account` is the module's immutable
+     * account. Two mandates for the same account, asset and agent therefore share one 24h ring.
+     */
+    function _budgetKey(Core storage c) internal view returns (bytes32) {
+        return keccak256(abi.encode(c.asset, c.keyType, c.keyX, c.keyY, c.eoaKey));
     }
 
     function _verifySigner(bytes32 policyHash, bytes32 digest, bytes calldata signature)
@@ -269,9 +284,9 @@ contract SessionKeyValidator {
     }
 
     /// Append a settled amount to the bounded rolling ring, evicting anything at or before now - 86400s.
-    function _record(bytes32 policyHash, uint256 amount, uint64 at) internal {
-        SessionKeyTypes.HistoryEntry[] storage entries = _history[policyHash];
-        uint256 head = _head[policyHash];
+    function _record(bytes32 budgetKey, uint256 amount, uint64 at) internal {
+        SessionKeyTypes.HistoryEntry[] storage entries = _history[budgetKey];
+        uint256 head = _head[budgetKey];
 
         // Half-open boundary: an entry at `now - 86400s` no longer counts.
         while (head < entries.length && uint256(entries[head].at) + SessionKeyTypes.WINDOW_SECONDS <= at) {
@@ -290,15 +305,15 @@ contract SessionKeyValidator {
             head = 0;
             live = entries.length;
         }
-        if (live >= MAX_HISTORY) revert RingFull(policyHash);
+        if (live >= MAX_HISTORY) revert RingFull(budgetKey);
 
-        _head[policyHash] = head;
+        _head[budgetKey] = head;
         entries.push(SessionKeyTypes.HistoryEntry({at: at, amount: amount}));
     }
 
-    function _historyFor(bytes32 policyHash) internal view returns (SessionKeyTypes.HistoryEntry[] memory out) {
-        SessionKeyTypes.HistoryEntry[] storage entries = _history[policyHash];
-        uint256 head = _head[policyHash];
+    function _historyFor(bytes32 budgetKey) internal view returns (SessionKeyTypes.HistoryEntry[] memory out) {
+        SessionKeyTypes.HistoryEntry[] storage entries = _history[budgetKey];
+        uint256 head = _head[budgetKey];
         uint256 live = entries.length - head;
         out = new SessionKeyTypes.HistoryEntry[](live);
         for (uint256 i = 0; i < live; ++i) {

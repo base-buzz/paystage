@@ -112,7 +112,7 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
       zeroHosts += 1;
       zeroTransfers += finite(volume.transfers7d);
       zeroIncome += finite(volume.income7dUsd);
-      zeroHostnames.push({ host, transfers: finite(volume.transfers7d), incomeUsd: finite(volume.income7dUsd) });
+      zeroHostnames.push({ host, transfers7d: finite(volume.transfers7d), incomeUsd: finite(volume.income7dUsd) });
       noAddressHosts += 1;
       noAddressTransfers += finite(volume.transfers7d);
       noAddressIncome += finite(volume.income7dUsd);
@@ -146,12 +146,12 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
     .map(([address, entry]) => ({
       address,
       hosts: entry.hosts.size,
-      transfers: [...entry.observations.values()].reduce((sum, value) => sum + value, 0),
+      transfers7d: [...entry.observations.values()].reduce((sum, value) => sum + value, 0),
       incomeUsd: round2([...entry.incomes.values()].reduce((sum, value) => sum + value, 0)),
     }))
-    .sort((a, b) => b.transfers - a.transfers || a.address.localeCompare(b.address));
+    .sort((a, b) => b.transfers7d - a.transfers7d || a.address.localeCompare(b.address));
 
-  const totalTransfers = payees.reduce((sum, row) => sum + row.transfers, 0);
+  const totalTransfers = payees.reduce((sum, row) => sum + row.transfers7d, 0);
   const totalIncome = round2(payees.reduce((sum, row) => sum + row.incomeUsd, 0));
   const totalHosts = payees.reduce((sum, row) => sum + row.hosts, 0);
   if (totalTransfers === 0) throw new Error("market-payees: the joined market has no transfers, so no share can be stated");
@@ -179,7 +179,7 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
       rank: index + 1,
       address: row.address,
       hosts: row.hosts,
-      transfers: row.transfers,
+      transfers7d: row.transfers7d,
       incomeUsd: row.incomeUsd,
       shareOfIncome: round4(row.incomeUsd / totalIncome),
       hostOrderRank,
@@ -227,7 +227,7 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
     totals: {
       payees: payees.length,
       hosts: totalHosts,
-      transfers: totalTransfers,
+      transfers7d: totalTransfers,
       incomeUsd: totalIncome,
       hostsPerPayee: payees.length === 0 ? null : round2(joinedHosts / payees.length),
     },
@@ -236,39 +236,39 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
         ? {
             address: largest.address,
             hosts: largest.hosts,
-            transfers: largest.transfers,
+            transfers7d: largest.transfers7d,
             incomeUsd: largest.incomeUsd,
-            share: share(largest.transfers),
+            share: share(largest.transfers7d),
           }
         : null,
       second: second
         ? {
             address: second.address,
             hosts: second.hosts,
-            transfers: second.transfers,
+            transfers7d: second.transfers7d,
             incomeUsd: second.incomeUsd,
-            share: share(second.transfers),
+            share: share(second.transfers7d),
           }
         : null,
       topTwo:
         largest && second
           ? {
               addresses: [largest.address, second.address],
-              transfers: largest.transfers + second.transfers,
-              share: share(largest.transfers + second.transfers),
+              transfers7d: largest.transfers7d + second.transfers7d,
+              share: share(largest.transfers7d + second.transfers7d),
             }
           : null,
     },
     noAddress: {
       hostsWithVolume: noAddressHosts,
-      transfers: noAddressTransfers,
+      transfers7d: noAddressTransfers,
       incomeUsd: round2(noAddressIncome),
       causes: { ...noAddressCauses },
       zeroAddress: {
         address: "0x0000000000000000000000000000000000000000",
         hosts: zeroHosts,
         hostnames: zeroHostnames.sort((a, b) => a.host.localeCompare(b.host)),
-        transfers: zeroTransfers,
+        transfers7d: zeroTransfers,
         incomeUsd: round2(zeroIncome),
       },
     },
@@ -314,7 +314,7 @@ export function assertPayeeMarket(record) {
     if (seen.has(row.address)) throw new Error(`market-payees: ${row.address} appears twice — a total must be per distinct payee`);
     seen.add(row.address);
     if (!Number.isInteger(row.hosts) || row.hosts < 1) throw new Error(`market-payees: ${row.address} has no host count`);
-    if (!Number.isInteger(row.transfers) || row.transfers < 0) throw new Error(`market-payees: ${row.address} has no transfer count`);
+    if (!Number.isInteger(row.transfers7d) || row.transfers7d < 0) throw new Error(`market-payees: ${row.address} has no transfer count`);
     if (typeof row.incomeUsd !== "number" || !Number.isFinite(row.incomeUsd) || row.incomeUsd < 0) {
       throw new Error(`market-payees: ${row.address} has no income figure`);
     }
@@ -322,10 +322,10 @@ export function assertPayeeMarket(record) {
 
   const totals = record.totals ?? {};
   if (totals.payees !== rows.length) throw new Error(`market-payees: ${totals.payees} payees published, ${rows.length} rows`);
-  const transfers = rows.reduce((sum, row) => sum + row.transfers, 0);
+  const transfers = rows.reduce((sum, row) => sum + row.transfers7d, 0);
   const income = round2(rows.reduce((sum, row) => sum + row.incomeUsd, 0));
   const hosts = rows.reduce((sum, row) => sum + row.hosts, 0);
-  if (totals.transfers !== transfers) throw new Error(`market-payees: transfers ${totals.transfers}, rows sum to ${transfers}`);
+  if (totals.transfers7d !== transfers) throw new Error(`market-payees: transfers ${totals.transfers7d}, rows sum to ${transfers}`);
   if (Math.abs(totals.incomeUsd - income) > 0.01) throw new Error(`market-payees: income ${totals.incomeUsd}, rows sum to ${income}`);
   if (totals.hosts !== hosts) throw new Error(`market-payees: hosts ${totals.hosts}, rows sum to ${hosts}`);
 
@@ -341,16 +341,16 @@ export function assertPayeeMarket(record) {
   if (join.joinedHosts + noAddress.hostsWithVolume !== join.hostsWithVolume) {
     throw new Error("market-payees: the no-address block does not close the joined volume");
   }
-  if (totals.transfers > join.rawTransfers) throw new Error("market-payees: deduplicated transfers exceed the raw joined transfers");
+  if (totals.transfers7d > join.rawTransfers) throw new Error("market-payees: deduplicated transfers exceed the raw joined transfers");
   if (totals.incomeUsd > join.rawIncomeUsd + 0.01) throw new Error("market-payees: deduplicated income exceeds the raw joined income");
 
   const concentration = record.concentration ?? {};
-  const sorted = [...rows].sort((a, b) => b.transfers - a.transfers || a.address.localeCompare(b.address));
-  const share = (value) => round4(value / totals.transfers);
+  const sorted = [...rows].sort((a, b) => b.transfers7d - a.transfers7d || a.address.localeCompare(b.address));
+  const share = (value) => round4(value / totals.transfers7d);
   if (!concentration.largest || concentration.largest.address !== sorted[0].address) {
     throw new Error("market-payees: the largest payee does not re-derive from the rows");
   }
-  if (concentration.largest.transfers !== sorted[0].transfers || concentration.largest.share !== share(sorted[0].transfers)) {
+  if (concentration.largest.transfers7d !== sorted[0].transfers7d || concentration.largest.share !== share(sorted[0].transfers7d)) {
     throw new Error("market-payees: the largest payee's share does not re-derive from the rows");
   }
   const second = sorted[1] ?? null;
@@ -361,8 +361,8 @@ export function assertPayeeMarket(record) {
     throw new Error("market-payees: the top two do not re-derive from the rows");
   }
   if (second) {
-    const topTwo = sorted[0].transfers + second.transfers;
-    if (concentration.topTwo.transfers !== topTwo || concentration.topTwo.share !== share(topTwo)) {
+    const topTwo = sorted[0].transfers7d + second.transfers7d;
+    if (concentration.topTwo.transfers7d !== topTwo || concentration.topTwo.share !== share(topTwo)) {
       throw new Error("market-payees: the top-two share does not re-derive from the rows");
     }
   }
@@ -380,7 +380,7 @@ export function assertPayeeMarket(record) {
     const expected = byIncome[index];
     if (row.rank !== index + 1) throw new Error(`market-payees: income rank ${String(row.rank)} is not position ${index + 1}`);
     if (row.address !== expected.address) throw new Error("market-payees: the income ranking does not follow the payee income order");
-    if (row.incomeUsd !== expected.incomeUsd || row.hosts !== expected.hosts || row.transfers !== expected.transfers) {
+    if (row.incomeUsd !== expected.incomeUsd || row.hosts !== expected.hosts || row.transfers7d !== expected.transfers7d) {
       throw new Error(`market-payees: income rank ${row.rank} does not re-derive from the payee rows`);
     }
     if (row.shareOfIncome !== incomeShare(expected.incomeUsd)) {
@@ -400,7 +400,7 @@ export function assertPayeeMarket(record) {
 
   return {
     payees: rows.length,
-    transfers: totals.transfers,
+    transfers7d: totals.transfers7d,
     incomeUsd: totals.incomeUsd,
     topTwoShare: concentration.topTwo?.share ?? 0,
     largestShare: concentration.largest.share,
