@@ -379,6 +379,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-external-signal.mjs --fixture scripts/fixtures/external-signal-today.json",
     /* #1271: the board's stock/equity/RWA category re-derives its 16 hosts, two volumes and capture date from the committed artefact. */
     "gen-board-categories.mjs --check",
+    /* #1289: the host's own published route count sits beside the census endpoint count, as a floor when the
+       spec read is truncated; the method page states what endpoints counts. Offline, committed bytes only. */
+    "check-published-routes.mjs",
     /* #730: every published payer count says wallet, never buyers or agents. Exact-phrase allowlist with a reason;
        a count of addresses is not a count of people. Static, no network. */
     "check-wallet-noun.mjs",
@@ -629,6 +632,7 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/x402helper-apps", "node", ["--test", "scripts/x402helper-apps.test.mjs"], ROOT);
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
+  runFast("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
   /* #1924: the K-level attribution guard bites on a fixture page that omits the owner/agent statement. */
   runFast("test scripts/check-ax1-key-attribution", "node", ["--test", "scripts/check-ax1-key-attribution.test.mjs"], ROOT);
@@ -961,6 +965,7 @@ try {
   run("test scripts/check-board-sitemap", "node", ["--test", "scripts/check-board-sitemap.test.mjs"], worktree);
   // #1351: the fleet seller guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], worktree);
+  run("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
@@ -1266,6 +1271,9 @@ try {
     "check-board-numbers.mjs",
     /* #1271: the board's stock/equity/RWA category re-derives its 16 hosts, two volumes and capture date from the committed artefact. */
     "gen-board-categories.mjs --check",
+    /* #1289: the host's own published route count sits beside the census endpoint count, as a floor when the
+       spec read is truncated; the method page states what endpoints counts. Offline, committed bytes only. */
+    "check-published-routes.mjs",
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
