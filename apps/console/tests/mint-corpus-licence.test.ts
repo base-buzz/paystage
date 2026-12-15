@@ -20,10 +20,11 @@ import {
   validateLicencePageData,
   type CorpusSource,
   type LicenceBlock,
+  type ProviderAttributionsDoc,
 } from "@/lib/mint/corpus-licence";
 
 /**
- * #1303 — the corpus licence page.
+ * #1303 / #1317 — the corpus licence page and its attribution rule.
  *
  * The page's four per-dataset facts are built by one rule from the committed allowlist and wave-one
  * corpus: attribution (provider statement when the portal has one, else the licence's standard
@@ -111,6 +112,84 @@ describe("corpus licence block", () => {
     expect(block.attribution.providerLink).toContain("tsbvi.edu");
     // A public-domain licence needs no licence link, and the page must not invent one.
     expect(block.licenceUrl).toBeNull();
+  });
+
+  it("feeds one synthetic Socrata row and one CKAN row through the builder, never using rights", () => {
+    const socrataSource = syntheticSource({
+      id: "fixture-socrata",
+      portal: "data.texas.gov",
+      engine: "Socrata",
+      title: "Synthetic Socrata dataset",
+      url: "https://data.texas.gov/api/views/fixture/rows.csv?accessType=DOWNLOAD",
+      dataset: {
+        id: "fixture-socrata",
+        name: "fixture-socrata",
+        title: "Synthetic Socrata dataset",
+        metadataUrl: "https://data.texas.gov/api/views/fixture.json",
+      },
+      licence: {
+        field: "licenseId",
+        value: "PDDL",
+        title: "Public Domain Dedication and License",
+        fieldUrl: "https://data.texas.gov/api/views/fixture.json",
+        readFrom: "catalogue_field",
+        admitted: true,
+        matchedId: "PDDL",
+        licenceLabel: "Public Domain Dedication and License",
+      },
+    });
+    const ckanSource = syntheticSource({
+      id: "fixture-ckan",
+      portal: "data.gov.uk",
+      engine: "CKAN",
+      title: "Synthetic CKAN dataset",
+      url: "https://data.gov.uk/dataset/fixture.csv",
+      licence: {
+        field: "license_id",
+        value: "uk-ogl",
+        title: "UK Open Government Licence v3.0",
+        fieldUrl: "https://data.gov.uk/api/3/action/package_show?id=fixture-ckan",
+        readFrom: "catalogue_field",
+        admitted: true,
+        matchedId: "uk-ogl",
+        licenceLabel: "UK Open Government Licence v3.0",
+      },
+    });
+    const providerAttributions = {
+      schema: 1,
+      sources: {
+        "fixture-socrata": {
+          portal: "data.texas.gov",
+          engine: "Socrata",
+          attribution: "Texas Workforce Commission",
+          attributionLink: "https://www.twc.texas.gov/",
+          rights: "No restrictions on public use",
+          readAt: "2026-12-15",
+        },
+        "fixture-ckan": {
+          portal: "data.gov.uk",
+          engine: "CKAN",
+          attribution: null,
+          attributionLink: null,
+          rights: "No restrictions on public use",
+          readAt: "2026-12-15",
+        },
+      },
+    } as unknown as ProviderAttributionsDoc;
+
+    const socrata = buildLicenceBlock(socrataSource, { allowlist: ALLOWLIST, providerAttributions });
+    expect(socrata.attribution.source).toBe("provider");
+    expect(socrata.attribution.text).toBe("Texas Workforce Commission");
+    expect(socrata.attribution.providerLink).toBe("https://www.twc.texas.gov/");
+    expect(socrata.attribution.text).not.toContain("No restrictions on public use");
+
+    const ckan = buildLicenceBlock(ckanSource, { allowlist: ALLOWLIST, providerAttributions });
+    expect(ckan.attribution.source).toBe("licence_standard");
+    expect(ckan.attribution.text).toBe(
+      "Contains public sector information licensed under the Open Government Licence v3.0.",
+    );
+    expect(ckan.attribution.providerLink).toBeNull();
+    expect(ckan.attribution.text).not.toContain("No restrictions on public use");
   });
 
   it("never uses a `rights` field as attribution: fallback is the licence's standard statement", () => {
@@ -209,6 +288,8 @@ describe("corpus licence page", () => {
     expect(html).toContain("https://open.canada.ca/en/open-government-licence-canada");
     expect(html).toContain("https://creativecommons.org/licenses/by/4.0/");
     expect(html).toContain("Texas School for the Blind and Visually Impaired");
+    expect(html).toContain("https://www.tsbvi.edu/about/facts-visual-impairment-texas/student-data-program");
+    expect(html).not.toContain("No restrictions on public use");
     for (const source of WAVE_ONE.sources) {
       expect(html).toContain(source.id);
       expect(html).toContain(source.title.replaceAll("&", "&amp;").replaceAll("'", "&#x27;"));
