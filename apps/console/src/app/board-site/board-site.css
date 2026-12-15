@@ -605,27 +605,27 @@ html {
 
 .board-directory-income-table th:nth-child(1),
 .board-directory-income-table td:nth-child(1) {
-  width: 19%;
+  width: 13%;
 }
 
 .board-directory-income-table th:nth-child(2),
 .board-directory-income-table td:nth-child(2) {
-  width: 23%;
+  width: 15%;
 }
 
 .board-directory-income-table th:nth-child(3),
 .board-directory-income-table td:nth-child(3) {
-  width: 28%;
+  width: 21%;
 }
 
 .board-directory-income-table th:nth-child(4),
 .board-directory-income-table td:nth-child(4) {
-  width: 11%;
+  width: 8%;
 }
 
 .board-directory-income-table th:nth-child(5),
 .board-directory-income-table td:nth-child(5) {
-  width: 9%;
+  width: 7%;
 }
 
 .board-directory-income-table th:nth-child(6),
@@ -633,10 +633,51 @@ html {
   width: 10%;
 }
 
+.board-directory-income-table th:nth-child(7),
+.board-directory-income-table td:nth-child(7) {
+  width: 9%;
+}
+
+.board-directory-income-table th:nth-child(8),
+.board-directory-income-table td:nth-child(8) {
+  width: 8%;
+}
+
+.board-directory-income-table th:nth-child(9),
+.board-directory-income-table td:nth-child(9) {
+  width: 9%;
+}
+
 .board-directory-income-table .board-col-num {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.board-directory-income-table .board-col-flag {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.board-directory-income-self-flag {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--lp-amber, #f5b544) 45%, transparent);
+  border-radius: 999px;
+  color: var(--lp-amber, #f5b544);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.board-directory-income-overlap {
+  margin: 4px 0 6px;
+}
+
+.board-directory-income-payer-definition {
+  margin: 0 0 6px;
 }
 
 .board-directory-income-how {
@@ -698,7 +739,7 @@ html {
   }
 
   .board-directory-income-table td {
-    padding: 3px 0;
+    padding: 3px 4px;
     border-bottom: 0;
     text-align: left;
   }
@@ -713,7 +754,8 @@ html {
     text-transform: uppercase;
   }
 
-  .board-directory-income-table .board-col-num {
+  .board-directory-income-table .board-col-num,
+  .board-directory-income-table .board-col-flag {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -721,7 +763,8 @@ html {
     text-align: right;
   }
 
-  .board-directory-income-table .board-col-num::before {
+  .board-directory-income-table .board-col-num::before,
+  .board-directory-income-table .board-col-flag::before {
     margin-bottom: 0;
     padding-top: 2px;
   }
