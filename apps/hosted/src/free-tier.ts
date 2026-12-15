@@ -38,6 +38,12 @@ export const NZ_ENTITY_FREE_PATH = "/v1/nz/entity";
  */
 export const INTEL402_FREE_PATHS = ["/v1/intel402/seller", "/v1/intel402/category", "/v1/intel402/cost"];
 export const INTEL402_FREE_DAILY_LIMIT = 20;
+/**
+ * The free self-assay (#1308): **10 probes per IP per day**, kept in its own bucket so probing your own
+ * endpoint never spends the certificate preview's twenty calls (and vice versa). A probe is one
+ * outbound request, so its ceiling is about protecting the target and the Worker, not about selling.
+ */
+export const INTEL402_ASSAY_DAILY_LIMIT = 10;
 export const NZ_ENTITY_FREE_DAILY_LIMIT = 100;
 
 type Bucket = { day: number; used: number };
@@ -108,6 +114,13 @@ export function consumeIntel402FreeCall(req: Request, cfg: FreeTierConfig = {}):
   const limit = cfg.dailyLimit ?? INTEL402_FREE_DAILY_LIMIT;
   if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
   return consumeAllowance(req, limit, "intel402");
+}
+
+/** The free self-assay's allowance, separate from the three-route preview bucket. */
+export function consumeIntel402AssayCall(req: Request, cfg: FreeTierConfig = {}): FreeTierCall {
+  const limit = cfg.dailyLimit ?? INTEL402_ASSAY_DAILY_LIMIT;
+  if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
+  return consumeAllowance(req, limit, "intel402-assay");
 }
 
 /** Seconds until the per-instance daily allowance resets at 00:00 UTC. */

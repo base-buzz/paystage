@@ -26,6 +26,7 @@
       <a href="/seller">Seller</a>
       <a href="/category">Category</a>
       <a href="/cost">Cost</a>
+      <a href="/assay">Assay</a>
       <a href="/pricing">Pricing</a>
       <a href="/quickstart" aria-current="page">Quickstart</a>
       <a href="/method">Method</a>
@@ -79,6 +80,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp
     <tr><td><code>POST /v1/intel402/seller</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the certificate body paid.</td></tr>
     <tr><td><code>POST /v1/intel402/category</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the category body paid.</td></tr>
     <tr><td><code>POST /v1/intel402/cost</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the cost body paid.</td></tr>
+    <tr><td><code>POST /v1/intel402/assay</code></td><td><strong>Live · free</strong></td><td>Read-only probe of one host or URL: 402, x402 dialect, price band, liveness. 10 probes per IP per day; <a href="/assay">details</a>.</td></tr>
     <tr><td>Payments</td><td>Open</td><td>USDC on Base only (eip155:8453) via x402; the 402 challenge carries the price, payee and network.</td></tr>
   </tbody>
 </table>
@@ -105,6 +107,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp
         <li><a href="/seller">Seller · $0.02</a></li>
         <li><a href="/category">Category · $0.03</a></li>
         <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/assay">Self-assay · free</a></li>
         <li><a href="/pricing">Pricing</a></li>
       </ul>
     </div>

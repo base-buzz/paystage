@@ -26,6 +26,7 @@
       <a href="/seller">Seller</a>
       <a href="/category">Category</a>
       <a href="/cost">Cost</a>
+      <a href="/assay">Assay</a>
       <a href="/pricing" aria-current="page">Pricing</a>
       <a href="/quickstart">Quickstart</a>
       <a href="/method">Method</a>
@@ -72,7 +73,7 @@
 </div>
 
 <h2>There is no free tier on these routes</h2>
-<p>Every call is paid: an unpaid request gets the <code>402</code> challenge, never a free answer. Call the route yourself before paying anything — the challenge is free to read.</p>
+<p>Every paid certificate call is paid: an unpaid request gets the <code>402</code> challenge, never a free answer. Call the route yourself before paying anything — the challenge is free to read. The separate <a href="/assay">free self-assay</a> probes one host or URL against the x402 challenge (10 probes per IP per day, read-only) and issues no certificate.</p>
 <div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"   # $0.02
 curl -i -X POST "https://api.paystage.xyz/v1/intel402/category?c=search"           # $0.03
 curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp;calls=100"   # $0.01</code></div>
@@ -107,6 +108,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp
         <li><a href="/seller">Seller · $0.02</a></li>
         <li><a href="/category">Category · $0.03</a></li>
         <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/assay">Self-assay · free</a></li>
         <li><a href="/pricing">Pricing</a></li>
       </ul>
     </div>

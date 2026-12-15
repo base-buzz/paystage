@@ -36,6 +36,7 @@ const REQUIRED = new Map([
   ["/seller", "seller.html"],
   ["/category", "category.html"],
   ["/cost", "cost.html"],
+  ["/assay", "assay.html"],
   ["/pricing", "pricing.html"],
   ["/quickstart", "quickstart.html"],
   ["/method", "method.html"],
@@ -45,7 +46,7 @@ const REQUIRED = new Map([
 ]);
 
 /** The primary nav every page must carry; `/` is the brand link in the header. */
-const NAV = ["/seller", "/category", "/cost", "/pricing", "/quickstart", "/method", "/status"];
+const NAV = ["/seller", "/category", "/cost", "/assay", "/pricing", "/quickstart", "/method", "/status"];
 
 /** Pages whose copy quotes a price, and the route price each one must show. */
 const PRICE_PAGES = new Map([
@@ -53,6 +54,7 @@ const PRICE_PAGES = new Map([
   ["/seller", "$0.02"],
   ["/category", "$0.03"],
   ["/cost", "$0.01"],
+  ["/assay", "$0.02"],
   ["/pricing", "all"],
   ["/quickstart", "all"],
 ]);
@@ -71,6 +73,9 @@ const API_HOST = "https://api.paystage.xyz/v1/intel402";
 /** A page must name where the API lives, and a priced page must show how to call it. */
 const LIVE_LINE = /api\.paystage\.xyz\/v1\/intel402/;
 const CURL_EXAMPLE = /curl[^<]*api\.paystage\.xyz\/v1\/intel402/;
+/** A runnable example may name the base URL once and call it via $BASE on the curl line. */
+const BASE_CURL_EXAMPLE = /BASE="[^"]*api\.paystage\.xyz\/v1\/intel402[^"]*"[\s\S]{0,400}?curl[^<]*\$BASE/;
+const carriesCurlExample = (source) => CURL_EXAMPLE.test(source) || BASE_CURL_EXAMPLE.test(source);
 
 /**
  * The old honesty rule, inverted. These sentences were true until the routes shipped; leaving one
@@ -83,6 +88,7 @@ const STALE_CLAIMS = [
   /no payment should be sent/i,
   /route is not deployed/i,
   /returns the static site/i,
+  /once the routes are live/i,
 ];
 
 if (!existsSync(SITE) || !statSync(SITE).isDirectory()) {
@@ -186,12 +192,40 @@ for (const [url, file] of REQUIRED) {
   const source = html.get(file);
   if (PRICE_PATTERN.test(source)) pricedPages.push(url);
   if (!namesLiveHost(source)) fail(`${url} (${file}): does not name the host that serves the routes (${API_HOST})`);
-  if (PRICE_PAGES.has(url) && !CURL_EXAMPLE.test(source)) {
+  if (PRICE_PAGES.has(url) && !carriesCurlExample(source)) {
     fail(`${url} (${file}): prices a route but carries no curl example against ${API_HOST}`);
   }
   const stale = staleClaim(source);
   if (stale) fail(`${url} (${file}): still claims the routes are undeployed (matched ${stale})`);
 }
+/**
+ * 4b. The free self-assay (#1308): the home page links it, the page states its route and its rate limit,
+ * it is not a certificate, and the specimen stays the fixed api.arkm.com example.
+ */
+{
+  const index = html.get("index.html") ?? "";
+  const assay = html.get("assay.html") ?? "";
+  const seller = html.get("seller.html") ?? "";
+  if (!/class="cert-host">api\.arkm\.com</.test(index)) {
+    fail('index.html: the specimen host must stay the fixed example api.arkm.com');
+  }
+  if (!/"host": "api\.arkm\.com"/.test(seller)) {
+    fail('seller.html: the response specimen host must stay the fixed example api.arkm.com');
+  }
+  if (!/href="\/assay"/.test(index)) fail("index.html: does not link the free self-assay (/assay)");
+  if (!/api\.paystage\.xyz\/v1\/intel402\/assay/.test(assay)) {
+    fail("assay.html: does not name the free self-assay route (api.paystage.xyz/v1/intel402/assay)");
+  }
+  if (!/10\s+probes per IP per day/i.test(assay)) {
+    fail("assay.html: does not state the self-assay rate limit (10 probes per IP per day)");
+  }
+  if (!/not a (?:free )?certificate|no certificate/i.test(assay)) {
+    fail("assay.html: does not say the self-assay is not a certificate");
+  }
+  const llms = existsSync(join(SITE, "llms.txt")) ? read("llms.txt") : "";
+  if (!llms.includes("/v1/intel402/assay")) fail("llms.txt: does not list the free self-assay route");
+}
+
 for (const [url, expected] of PRICE_PAGES) {
   if (!pricedPages.includes(url)) fail(`${url}: expected a price but the check found none — is the copy missing or the price removed?`);
   const source = html.get(REQUIRED.get(url));
@@ -301,6 +335,12 @@ if (!existsSync(join(SITE, "openapi.json"))) {
     for (const route of ROUTE_PRICES.keys()) {
       if (!paths.includes(route)) fail(`openapi.json does not declare ${route}`);
     }
+    // The free self-assay (#1308) is a documented, unpriced route: present in the contract, never carrying x-payment-info.
+    const assay = document.paths?.["/v1/intel402/assay"];
+    if (!assay) fail("openapi.json does not declare the free self-assay /v1/intel402/assay");
+    else if (assay.post?.["x-payment-info"] || assay.get?.["x-payment-info"]) {
+      fail("openapi.json prices the free self-assay — the probe is free and only the certificate is paid");
+    }
   }
 }
 if (existsSync(join(SITE, "method.html"))) {
@@ -346,7 +386,7 @@ console.log(
 console.log(`  prices: ${[...ROUTE_PRICES].map(([route, price]) => `${route} ${price}`).join(" · ")}`);
 const pricedWithCurl = [...PRICE_PAGES.keys()].filter((url) => {
   const file = REQUIRED.get(url);
-  return file !== undefined && html.has(file) && CURL_EXAMPLE.test(html.get(file) ?? "");
+  return file !== undefined && html.has(file) && carriesCurlExample(html.get(file) ?? "");
 }).length;
 console.log(
   `  live host named on ${[...REQUIRED.values()].filter((f) => html.has(f) && namesLiveHost(html.get(f))).length}/${REQUIRED.size} required pages` +

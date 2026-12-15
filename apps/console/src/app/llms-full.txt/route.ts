@@ -266,6 +266,8 @@ different and usually false claim. \`/v1/intel402/cost\` takes \`?host=<seller h
 per-call price, the category median and the percentage difference. It is arithmetic on an advertised price, not a quote, and it excludes the buyer's gas and
 any upstream surcharge; the body's notes say so.
 
+\`/v1/intel402/assay\` is the free self-assay (#1308), not a fourth certificate: it takes \`?url=<absolute http(s) URL>\` or \`?host=<DNS name>\` (optional \`?method=GET|POST\`, default POST), sends one unpaid request, and returns whether a 402 came back, the x402 dialect (v2/v1/none), the advertised price band in atomic strings, and liveness. It is read-only, sends no payment header, looks nothing up in the seller snapshot, returns no \`price_paid\` and no receipt, and is capped at 10 probes per IP per instance per day (reset 00:00 UTC). The paid seller certificate is unchanged at $0.02.
+
 ## The shape of a paid answer
 
 Every paid 200 carries \`price_paid\` (amount in atomic units, asset, network) and a \`receipt\`, so an answer states what it cost and proves the payment. The
