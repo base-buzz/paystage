@@ -21,6 +21,7 @@ import { isSupabaseConfigured, insertRow, selectRowsStrict, upsertRow } from "@/
 
 import { parseChallenge } from "./challenge";
 import { mintPayTo } from "./config";
+import { recordHostedEndpointOutcome } from "./hosted-health";
 import type { InspectResult } from "./inspect";
 import type { MintPrice } from "./pricing";
 import type { MintRequestRow } from "./receipt";
@@ -143,6 +144,11 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
       reason: "write_failed",
       detail: `the mint request was not saved (${inserted.reason})`,
     };
+  }
+
+  // Seed the endpoint's uptime with the mint's own first challenge observation. Best effort, like every health write.
+  if (firstStatus === 402 && firstAt) {
+    await recordHostedEndpointOutcome(slug, true, 402, firstAt);
   }
 
   return { ok: true, row: inserted.row };

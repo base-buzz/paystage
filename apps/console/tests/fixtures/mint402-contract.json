@@ -1,0 +1,50 @@
+{
+  "endpoints": [
+    {
+      "slug": "mint-json-gdp",
+      "price_micro_usd": 3000,
+      "handler": "fetch:https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json",
+      "pay_to": "0x1111111111111111111111111111111111111111",
+      "network": "eip155:8453",
+      "created_at": "2026-12-14T00:00:00.000Z"
+    },
+    {
+      "slug": "mint-csv-roll",
+      "price_micro_usd": 5000,
+      "handler": "fetch:https://data.example.gov/nz-roll.csv",
+      "pay_to": "0x2222222222222222222222222222222222222222",
+      "network": "eip155:8453",
+      "created_at": "2026-12-14T00:01:00.000Z"
+    }
+  ],
+  "health": [
+    {
+      "slug": "mint-json-gdp",
+      "checks": 10,
+      "successes": 9,
+      "last_checked_at": "2026-12-14T05:00:00.000Z",
+      "last_success_at": "2026-12-14T04:59:00.000Z",
+      "last_status": 402
+    },
+    {
+      "slug": "mint-csv-roll",
+      "checks": 4,
+      "successes": 4,
+      "last_checked_at": "2026-12-14T05:01:00.000Z",
+      "last_success_at": "2026-12-14T05:01:00.000Z",
+      "last_status": 200
+    }
+  ],
+  "responses": {
+    "https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "{\"indicator\":\"NY.GDP.MKTP.CD\",\"country\":\"NZ\",\"results\":[{\"country\":\"NZ\",\"year\":2023,\"gdp_usd\":251000000000},{\"country\":\"NZ\",\"year\":2022,\"gdp_usd\":247000000000}]}"
+    },
+    "https://data.example.gov/nz-roll.csv": {
+      "status": 200,
+      "contentType": "text/csv; charset=utf-8",
+      "body": "country,year,gdp_usd\nNZ,2023,251000000000\nNZ,2022,247000000000\n"
+    }
+  }
+}
