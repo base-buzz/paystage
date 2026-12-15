@@ -13,6 +13,7 @@ components copied into `src/components/ui/`, Radix primitives, lucide icons.
 | Route | What it is |
 |---|---|
 | `/` | Public, indexable lander: hero pass face, four-step sequence, "what it cannot do", hosted vs fork, conformance footer |
+| `/verify` | Public seller check: enter a serial or the pass's QR link, see active/revoked/expired/unknown, limits, expiry and holder principal. No login; reads the same API `.well-known/vouchguard.json` names |
 | `/dashboard` | Dashboard shell + passes list. **No auth.** `noindex`, disallowed in `robots.txt` |
 | `/dashboard/passes/[serial]` | Stored pass detail: limits, expiry, payees, **Add to Apple Wallet** when the card can be built, and the owner-only **Revoke pass** control |
 | `/dashboard/passes/[serial]/pkpass` | The signed `.pkpass` download (`application/vnd.apple.pkpass`), owner-scoped; a revoked row downloads as a voided card |
@@ -43,6 +44,12 @@ mandate store (**#423 / #436**). Until then, the dashboard layout sets
 `/dashboard`.
 
 The account chip in the top bar is fake but labelled: "Demo account / not signed in".
+
+## Wallets
+
+Apple Wallet only. The pass is a signed `.pkpass`, which Apple Wallet opens; Google Wallet, Samsung Wallet and
+other wallet apps cannot hold this pass yet. The `/verify` page works in any phone browser, and the same line is
+rendered on the lander and the verify page from `src/lib/wallet-support.ts`.
 
 ## Shared tokens and brand
 
