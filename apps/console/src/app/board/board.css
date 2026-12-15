@@ -684,6 +684,17 @@
   word-break: break-word;
 }
 
+/* #1289: an inline field name in a section heading is text, not a boxed chip — keep it on the heading's baseline. */
+.board-method-page .bs-section h2 code {
+  font-size: inherit;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-transform: none;
+  vertical-align: baseline;
+}
+
 .board-lead {
   font-size: 16px;
   color: var(--lp-text, #eceef4);
