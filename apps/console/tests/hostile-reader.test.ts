@@ -46,6 +46,7 @@ import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
 import MARKET_COUNTS_RECORD from "@/lib/market-counts.record.json";
+import { FLEET_SELLERS } from "@/lib/fleet-sellers";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -613,6 +614,32 @@ const FIXTURE: readonly CountFixture[] = [
         (MARKET_COUNTS_RECORD as { counts: { id: string; value: number }[] }).counts.find((count) => count.id === "payee-addresses")
           ?.value,
       ),
+  },
+  {
+    id: "fleet-sellers.products",
+    surface: "402board seller fleet card — the fleet's own product count",
+    module: "fleet-sellers.ts",
+    value: 476,
+    population: "products in the fleet's own list Kopachelli/x402-fleet-docs pushed 2026-12-15",
+    captureDate: "2026-12-15",
+    exclusions:
+      "a product at a gateway path is a path on the gateway host, not a host; this is the fleet's self-reported list, not our measurement",
+    artefact: "apps/console/data/fleet-sellers.generated.json",
+    derivation: "FLEET_SELLERS.fleets[0].products.length",
+    derive: () => FLEET_SELLERS.fleets[0].products.length,
+  },
+  {
+    id: "fleet-sellers.hosts",
+    surface: "402board seller fleet card — the census host count",
+    module: "fleet-sellers.ts",
+    value: 364,
+    population: "hosts in the 2026-12-15 host census under *.kopachelli.workers.dev",
+    captureDate: "2026-12-15",
+    exclusions:
+      "products with no dedicated host are not counted as hosts; the gateway path is one host, not 427 products; hosts outside this census are not added",
+    artefact: "apps/console/data/fleet-sellers.generated.json",
+    derivation: "FLEET_SELLERS.fleets[0].census.hostRows.length",
+    derive: () => FLEET_SELLERS.fleets[0].census.hostRows.length,
   },
   {
     id: "market-counts.shipping-payees",
