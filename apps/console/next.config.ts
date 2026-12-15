@@ -152,6 +152,7 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         mintRewrite("/", MINT_PREFIX),
+        mintRewrite("/llms.txt", `${MINT_PREFIX}/llms.txt`),
 
         siftRewrite("/", "/sift/prospects"),
         siftRewrite("/prospects", "/sift/prospects"),

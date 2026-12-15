@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { historyBasis, type MintKind } from "@/lib/mint/kind";
+import { MINT_BYTE_CAPS_COPY } from "@/lib/mint/limits";
 
 /**
  * The wizard, in two steps and no more: paste a source, then mint what we saw.
@@ -216,7 +217,7 @@ export function MintWizard() {
         </fieldset>
         <p className="mt-4 max-w-2xl text-xs leading-relaxed text-ink/55">
           We fetch it from our server once: http(s) only, public addresses only, no redirects off the public internet,
-          a 5-second timeout and a 256 KB body cap.
+          and a 5-second timeout. {MINT_BYTE_CAPS_COPY}
         </p>
       </form>
 
