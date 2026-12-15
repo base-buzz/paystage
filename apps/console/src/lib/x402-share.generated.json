@@ -18,8 +18,9 @@
     "watchlistGeneratedAt": "2026-12-02T21:52:49.784Z",
     "floor": true,
     "label": "known-address coverage: a floor",
-    "statement": "826 known x402 payees (805 watched-payTo addresses plus 30 verified 402board directory payees; 5073 providers in the observatory, 484,655 of 5,011,498 listed weekly transfers covered) — a partial map. A transfer to a real x402 seller outside this map counts as other, and a known payTo can also receive non-x402 USDC, so this is the share of USDC transfers to known x402 addresses: a floor on the true share, not a count of verified x402 calls. Once one top seller is removed, the measured share falls to the excluding-top-seller figure published beside it.",
-    "distinctRecipients": 22392
+    "statement": "826 known x402 payees (805 watched-payTo addresses plus 30 verified 402board directory payees, 9 shared; 5073 providers in the observatory, 484,655 of 5,011,498 listed weekly transfers covered) \u2014 a partial map. A transfer to a real x402 seller outside this map counts as other, and a known payTo can also receive non-x402 USDC, so this is the share of USDC transfers to known x402 addresses: a floor on the true share, not a count of verified x402 calls. Once one top seller is removed, the measured share falls to the excluding-top-seller figure published beside it.",
+    "distinctRecipients": 22392,
+    "overlapPayees": 9
   },
   "windows": [
     {
@@ -31,7 +32,7 @@
       "fromBlockTime": "2026-12-15T07:00:00.000Z",
       "toBlockTime": "2026-12-15T07:59:59.000Z",
       "blockSeconds": 0.2,
-      "transfers": 153237,
+      "transfers1h": 153237,
       "distinctRecipients": 22392,
       "known": {
         "count": 15918,
@@ -52,7 +53,7 @@
         "distinctRecipients": 22392
       },
       "shareByCount": 0.10387830615321365,
-      "shareByValue": 3.033052682277893e-7,
+      "shareByValue": 3.033052682277893e-07,
       "concentration": {
         "distinctKnownPayees": 48,
         "topSeller": {
@@ -72,15 +73,15 @@
         "excludingTopSellerCount": 2620,
         "excludingTopSellerUsd": 56.534041,
         "excludingTopSellerShareByCount": 0.017097698336563622,
-        "excludingTopSellerShareByValue": 5.677630994128403e-8
+        "excludingTopSellerShareByValue": 5.677630994128403e-08
       },
       "countInterval": [
         0.10236058638748455,
         0.10541588669604621
       ],
       "valueInterval": [
-        1.9702549041349897e-7,
-        4.824588077543977e-7
+        1.9702549041349897e-07,
+        4.824588077543977e-07
       ],
       "partial": false,
       "chunks": 18,
@@ -98,7 +99,7 @@
       "fromBlockTime": "2026-12-15T06:00:00.000Z",
       "toBlockTime": "2026-12-15T06:59:59.000Z",
       "blockSeconds": 0.2,
-      "transfers": 170984,
+      "transfers1h": 170984,
       "distinctRecipients": 23353,
       "known": {
         "count": 16034,
@@ -119,7 +120,7 @@
         "distinctRecipients": 23353
       },
       "shareByCount": 0.09377485612688907,
-      "shareByValue": 4.7561890941274283e-7,
+      "shareByValue": 4.7561890941274283e-07,
       "concentration": {
         "distinctKnownPayees": 51,
         "topSeller": {
@@ -139,15 +140,15 @@
         "excludingTopSellerCount": 2457,
         "excludingTopSellerUsd": 46.936736,
         "excludingTopSellerShareByCount": 0.014369765592102185,
-        "excludingTopSellerShareByValue": 7.502598380635741e-8
+        "excludingTopSellerShareByValue": 7.502598380635741e-08
       },
       "countInterval": [
         0.09240218601235155,
         0.09516577963883897
       ],
       "valueInterval": [
-        4.2192398740131025e-7,
-        5.436225241095695e-7
+        4.2192398740131025e-07,
+        5.436225241095695e-07
       ],
       "partial": false,
       "chunks": 18,
@@ -171,12 +172,12 @@
     },
     "value": {
       "side": "value",
-      "firstShare": 3.033052682277893e-7,
+      "firstShare": 3.033052682277893e-07,
       "firstInterval": [
-        1.9702549041349897e-7,
-        4.824588077543977e-7
+        1.9702549041349897e-07,
+        4.824588077543977e-07
       ],
-      "secondShare": 4.7561890941274283e-7,
+      "secondShare": 4.7561890941274283e-07,
       "reproduced": true
     },
     "summary": "the adjacent hour does not reproduce the count share inside window A's 95% intervals; both windows are published with the discrepancy"

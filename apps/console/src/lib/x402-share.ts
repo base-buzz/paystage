@@ -407,9 +407,11 @@ export function topSellerLabel(concentration: WindowConcentration): string {
 }
 
 /**
- * The concentration clause a share sentence must carry (#1261): who the top seller is and what share
- * of the x402 side it holds. For `kind = "count"` it is the count concentration; for `"value"` it is
- * the value concentration. A window without a concentration throws, so a share cannot render bare.
+ * The concentration clause a share sentence must carry (#1261): the single seller's share of the x402
+ * side. For `kind = "count"` it is the count concentration; for `"value"` it is the value
+ * concentration. The seller's name is rendered once from the same window by the page, where it has
+ * room not to break mid-hostname. A window without a concentration throws, so a share cannot render
+ * bare.
  */
 export function concentrationClause(window: X402ShareWindow, kind: ShareFractionKind): string {
   const concentration = window.concentration;
@@ -417,7 +419,25 @@ export function concentrationClause(window: X402ShareWindow, kind: ShareFraction
     throw new Error("x402 share: the window carries no top-seller concentration");
   }
   const share = kind === "count" ? concentration.topSellerShareByCount : concentration.topSellerShareByValue;
-  return `top-seller ${topSellerLabel(concentration)}: ${formatSharePercent(share)} of the x402 ${kind}`;
+  return `top-seller ${formatSharePercent(share)} of the x402 ${kind}`;
+}
+
+/**
+ * The excluding-top-seller share, stated with both sides and the denominator it came from (#1261).
+ * `coverage.statement` says the measured share falls to this figure beside the top seller, so it must
+ * be published rather than only stored in the artefact. Every percentage follows its own `N of M`
+ * fraction, and the sentence names the top seller it excludes.
+ */
+export function excludingStatement(window: X402ShareWindow): string {
+  const concentration = window.concentration;
+  if (!concentration) throw new Error("x402 share: the window carries no top-seller concentration");
+  const countPercent = formatSharePercent(concentration.excludingTopSellerShareByCount);
+  const valuePercent = formatSharePercent(concentration.excludingTopSellerShareByValue);
+  return (
+    `Excluding the top seller, ${formatCount(concentration.excludingTopSellerCount)} of ${formatCount(window.total.count)} ` +
+    `transfers (${countPercent}) and ${formatUsd(concentration.excludingTopSellerUsd)} of ${formatUsd(window.total.usd)} ` +
+    `(${valuePercent}) remain.`
+  );
 }
 
 /**
@@ -479,7 +499,7 @@ export function shareFraction(window: X402ShareWindow, kind: ShareFractionKind):
     if (!Number.isInteger(numerator) || !Number.isInteger(denominator) || denominator <= 0) {
       throw new Error("x402 share: the count fraction is not a pair of whole numbers");
     }
-    if (numerator + window.other.count !== denominator || denominator !== window.transfers) {
+    if (numerator + window.other.count !== denominator || denominator !== window.transfers1h) {
       throw new Error("x402 share: the count fraction does not add up to the window's transfers");
     }
     numeratorText = formatCount(numerator);
@@ -518,7 +538,7 @@ export interface X402ShareWindow {
   fromBlockTime: string;
   toBlockTime: string;
   blockSeconds: number;
-  transfers: number;
+  transfers1h: number;
   distinctRecipients: number;
   known: ShareSide;
   other: ShareSide;
@@ -633,9 +653,9 @@ export function readX402Share(input: unknown): X402ShareMeasurement {
   if (!Array.isArray(share.windows) || share.windows.length < 2) throw new Error("x402 share: needs two windows");
   for (const window of share.windows) {
     if (!(window.fromBlock > 0) || !(window.toBlock >= window.fromBlock)) throw new Error(`x402 share: window ${window.id} has no block range`);
-    if (!(window.transfers > 0)) throw new Error(`x402 share: window ${window.id} holds no transfer`);
+    if (!(window.transfers1h > 0)) throw new Error(`x402 share: window ${window.id} holds no transfer`);
     if (window.known.count + window.other.count !== window.total.count) throw new Error(`x402 share: window ${window.id} counts do not add up`);
-    if (window.known.count + window.other.count !== window.transfers) throw new Error(`x402 share: window ${window.id} transfers do not add up`);
+    if (window.known.count + window.other.count !== window.transfers1h) throw new Error(`x402 share: window ${window.id} transfers do not add up`);
     const concentration = window.concentration;
     if (!concentration || typeof concentration !== "object") {
       throw new Error(`x402 share: window ${window.id} publishes no top-seller concentration`);
@@ -658,7 +678,7 @@ export function readX402Share(input: unknown): X402ShareMeasurement {
       if (top.count + concentration.excludingTopSellerCount !== window.known.count) {
         throw new Error(`x402 share: window ${window.id} top-seller exclusion count does not add up`);
       }
-      const exclShare = window.transfers > 0 ? concentration.excludingTopSellerCount / window.transfers : 0;
+      const exclShare = window.transfers1h > 0 ? concentration.excludingTopSellerCount / window.transfers1h : 0;
       if (Math.abs(concentration.excludingTopSellerShareByCount - exclShare) > 1e-12) {
         throw new Error(`x402 share: window ${window.id} top-seller exclusion count share does not re-derive`);
       }

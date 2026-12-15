@@ -88,6 +88,7 @@ if (!Array.isArray(directory.rows) || directory.rows.length === 0) {
 }
 /** The join covers the watched-payTo fixture and every payTo the verified 402board directory names. */
 const known = knownAddressSet(watchlist);
+const watched = new Set(known);
 const watchlistCount = known.size;
 const directoryPayees = new Set();
 const sellerHosts = new Map();
@@ -110,6 +111,7 @@ for (const row of directory.rows) {
   labelSeller(payTo, row.host);
   known.add(key);
 }
+const overlapPayees = [...directoryPayees].filter((payTo) => watched.has(payTo)).length;
 const coverage = watchlist.coverage ?? {};
 
 /** ------------------------------------------------------------------ offline check */
@@ -123,12 +125,12 @@ function validate(share) {
   const tolerance = 1e-9;
   for (const window of share.windows ?? []) {
     const total = window.known.count + window.other.count;
-    if (total !== window.transfers) problems.push(`window ${window.id}: known+other count ${total} != transfers ${window.transfers}`);
+    if (total !== window.transfers1h) problems.push(`window ${window.id}: known+other count ${total} != transfers ${window.transfers1h}`);
     if (Math.abs(window.known.usd + window.other.usd - window.total.usd) > Math.max(0.01, window.total.usd * tolerance)) {
       problems.push(`window ${window.id}: known+other USD does not equal total USD`);
     }
     if (window.known.atomic !== `${BigInt(window.known.atomic)}`) problems.push(`window ${window.id}: known atomic is not an integer string`);
-    if (Math.abs(window.shareByCount - (window.transfers > 0 ? window.known.count / window.transfers : 0)) > tolerance) {
+    if (Math.abs(window.shareByCount - (window.transfers1h > 0 ? window.known.count / window.transfers1h : 0)) > tolerance) {
       problems.push(`window ${window.id}: shareByCount does not re-derive`);
     }
     const [countLo, countHi] = window.countInterval ?? [];
@@ -155,7 +157,7 @@ function validate(share) {
         problems.push(`window ${window.id}: top-seller value share does not re-derive`);
       }
     }
-    if (Math.abs(concentration.excludingTopSellerShareByCount - concentration.excludingTopSellerCount / window.transfers) > tolerance) {
+    if (Math.abs(concentration.excludingTopSellerShareByCount - concentration.excludingTopSellerCount / window.transfers1h) > tolerance) {
       problems.push(`window ${window.id}: excluding-top-seller count share does not re-derive`);
     }
   }
@@ -376,7 +378,7 @@ async function measureWindow(id, fromSeconds, toSeconds) {
     fromBlockTime: new Date(first.timestamp * 1000).toISOString(),
     toBlockTime: new Date(last.timestamp * 1000).toISOString(),
     blockSeconds,
-    transfers: measurement.transfers,
+    transfers1h: measurement.transfers,
     distinctRecipients: measurement.distinctRecipients,
     known: measurement.known,
     other: measurement.other,
@@ -429,7 +431,7 @@ const summary = countCheck.reproduced && valueCheck.reproduced
   : `the adjacent hour does not reproduce ${[!countCheck.reproduced ? "the count share" : null, !valueCheck.reproduced ? "the value share" : null].filter(Boolean).join(" or ")} inside window A's ${Math.round(INTERVAL_CONFIDENCE * 100)}% intervals; both windows are published with the discrepancy`;
 
 const coverageStatement =
-  `${known.size} known x402 payees (${watchlist.addresses.length} watched-payTo addresses plus ${directoryPayees.size} verified 402board directory payees; ` +
+  `${known.size} known x402 payees (${watchlist.addresses.length} watched-payTo addresses plus ${directoryPayees.size} verified 402board directory payees, ${overlapPayees} shared; ` +
   `${coverage.providersInObservatory ?? "unknown"} providers in the observatory, ` +
   `${(coverage.transfers7dCovered ?? 0).toLocaleString("en-US")} of ${(coverage.transfers7dListed ?? 0).toLocaleString("en-US")} listed weekly transfers covered) — a partial map. ` +
   `A transfer to a real x402 seller outside this map counts as other, and a known payTo can also receive non-x402 USDC, so this is the share of USDC transfers to known x402 addresses: ` +
@@ -457,6 +459,7 @@ const output = {
     knownPayees: known.size,
     watchlistPayees: watchlistCount,
     directoryPayees: directoryPayees.size,
+    overlapPayees,
     directoryGeneratedAt: directory.generatedAt ?? null,
     providersListed: coverage.providersInObservatory ?? null,
     watchlistGeneratedAt: watchlist.generatedAt ?? null,
@@ -487,7 +490,7 @@ if (problems.length > 0) {
   process.exit(1);
 }
 const line = (window) =>
-  `${window.known.count}/${window.transfers} transfers (${(window.shareByCount * 100).toFixed(4)}%), ` +
+  `${window.known.count}/${window.transfers1h} transfers (${(window.shareByCount * 100).toFixed(4)}%), ` +
   `top seller ${window.concentration.topSeller?.payTo ?? "none"} ` +
   `${(window.concentration.topSellerShareByCount * 100).toFixed(1)}% of the x402 side, ` +
   `$${window.known.usd.toFixed(2)}/$${window.total.usd.toFixed(2)} value (${(window.shareByValue * 100).toExponential(2)}%)`;

@@ -99,11 +99,11 @@ if (json && watchlist) {
   for (const window of windows) {
     const at = `window ${window.id}`;
     if (!(window.fromBlock > 0) || !(window.toBlock >= window.fromBlock)) fail(`${at}: block range is invalid`);
-    if (window.known.count + window.other.count !== window.transfers) fail(`${at}: known + other counts do not equal transfers`);
+    if (window.known.count + window.other.count !== window.transfers1h) fail(`${at}: known + other counts do not equal transfers`);
     if (!close(window.known.usd + window.other.usd, window.total.usd, window.total.usd)) fail(`${at}: known + other value does not equal total value`);
     if (window.known.atomic !== BigInt(window.known.atomic).toString()) fail(`${at}: known atomic is not an integer string`);
     if (window.other.atomic !== BigInt(window.other.atomic).toString()) fail(`${at}: other atomic is not an integer string`);
-    if (Math.abs(window.shareByCount - window.known.count / window.transfers) > tolerance) fail(`${at}: count share does not re-derive`);
+    if (Math.abs(window.shareByCount - window.known.count / window.transfers1h) > tolerance) fail(`${at}: count share does not re-derive`);
     if (Math.abs(window.shareByValue - window.known.usd / window.total.usd) > tolerance) fail(`${at}: value share does not re-derive`);
     const [countLo, countHi] = window.countInterval ?? [];
     if (!(countLo <= window.shareByCount && window.shareByCount <= countHi)) fail(`${at}: count share is outside its interval`);
@@ -111,7 +111,7 @@ if (json && watchlist) {
     if (!(valueLo <= window.shareByValue && window.shareByValue <= valueHi)) fail(`${at}: value share is outside its interval`);
     if (window.partial === true && !(window.failedChunks > 0)) fail(`${at}: labeled partial but no failed chunk is counted`);
     if (window.partial === false && window.failedChunks > 0) fail(`${at}: ${window.failedChunks} chunks failed but the window is not labeled partial`);
-    if (!(window.transfers > 0)) fail(`${at}: no transfer — a share over nothing is not a measurement`);
+    if (!(window.transfers1h > 0)) fail(`${at}: no transfer — a share over nothing is not a measurement`);
     if (!Array.isArray(window.endpoints) || window.endpoints.length === 0) fail(`${at}: no endpoint named`);
     /** The block span must describe the clock window, not a 2 s assumption: 1 h at 0.2 s is ~18,000 blocks. */
     const spanSeconds = (window.toBlock - window.fromBlock + 1) * window.blockSeconds;
@@ -139,7 +139,7 @@ if (json && watchlist) {
         if (top.count + concentration.excludingTopSellerCount !== window.known.count) {
           fail(`${at}: top seller + rest does not equal the known count`);
         }
-        if (Math.abs(concentration.excludingTopSellerShareByCount - concentration.excludingTopSellerCount / window.transfers) > tolerance) {
+        if (Math.abs(concentration.excludingTopSellerShareByCount - concentration.excludingTopSellerCount / window.transfers1h) > tolerance) {
           fail(`${at}: excluding-top-seller count share does not re-derive`);
         }
       } else if (concentration.topSellerShareByCount !== 0) {
@@ -185,6 +185,7 @@ if (lib) {
     fail("shareStatement does not format `count X% · top-seller Y% · value Z%`");
   }
   if (!/export function concentrationClause/.test(lib)) fail("the pure module has no concentrationClause()");
+  if (!/export function excludingStatement/.test(lib)) fail("the pure module has no excludingStatement() even though the coverage text says the excluding figure is published beside it");
   if (!/publishes no top-seller concentration/.test(lib) || !/carries no top-seller concentration/.test(lib)) {
     fail("the pure module does not refuse a share with no concentration");
   }
@@ -215,6 +216,7 @@ if (component) {
   if (!/\{provenance\.floor\}/.test(component)) fail("the floor label is not rendered from shareProvenance");
   /* #1261: the concentration figure is rendered from the same artefact in the same sentence. */
   if (!/shareStatement\(windowA\)/.test(component)) fail("the component does not render shareStatement(windowA)");
+  if (!/excludingStatement\(windowA\)/.test(component)) fail("the component does not publish the excluding-top-seller figure its coverage sentence promises");
   if (!/data-x402-share-statement/.test(component)) fail("the component does not mark the count/top-seller/value statement");
   if (!/concentrationClause\(windowA, "count"\)/.test(component) || !/concentrationClause\(windowA, "value"\)/.test(component)) {
     fail("the component does not render the concentration clause beside the count and value fractions");

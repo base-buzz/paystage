@@ -4,6 +4,7 @@ import { CoverageLabel } from "@/components/CoverageLabel";
 import { COMMITTED_X402_COVERAGE } from "@/lib/network-coverage";
 import {
   concentrationClause,
+  excludingStatement,
   formatCount,
   formatUtcWindow,
   readX402Share,
@@ -60,6 +61,16 @@ function windowById(share: X402ShareMeasurement, id: string, fallback: number): 
 }
 
 /**
+ * The top seller's name kept whole on one line: a hostname broken at its hyphen reads as a different
+ * string. It fits the narrowest panel column; falls back to the payTo address when no host is known.
+ */
+function TopSellerMention({ concentration }: { concentration: X402ShareWindow["concentration"] }) {
+  return (
+    <span style={{ display: "inline-block", whiteSpace: "nowrap" }}>{topSellerLabel(concentration)}</span>
+  );
+}
+
+/**
  * **One published fraction: the number first, its two names, then the percentage in a parenthetical.**
  *
  * The denominator is the whole window — every USDC transfer seen, not a list length — and the
@@ -82,7 +93,7 @@ function FractionFigure({
     <div data-x402-share-fraction={fraction.kind}>
       <div style={LABEL_STYLE}>{fraction.kind === "count" ? "By count" : "By value"}</div>
       <div style={FRACTION_STYLE}>{fraction.text}</div>
-      <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.65, color: "#ffffff", overflowWrap: "break-word" }}>
+      <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.85, color: "#ffffff", overflowWrap: "break-word" }}>
         <strong>{fraction.percent}</strong> ({confidence}% CI {fraction.interval}) — {concentration};{" "}
         <strong>{fraction.numeratorLabel}</strong> out of <strong>{fraction.denominatorLabel}</strong>, over{" "}
         {windowText}
@@ -113,7 +124,7 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
       data-x402-share="true"
       style={{
         marginTop: 14,
-        padding: "12px 14px 14px",
+        padding: "14px 16px 20px",
         border: "1px solid rgba(128,128,128,0.3)",
         borderRadius: 6,
         overflowWrap: "break-word",
@@ -132,27 +143,29 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
       {/* (#974) The provenance line is derived from the artefact, never typed into the page. */}
       <p
         data-x402-share-provenance="true"
-        style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.75, color: "#ffffff" }}
+        style={{ margin: "12px 0 0", fontSize: 12, lineHeight: 1.85, color: "#ffffff" }}
       >
         Window <strong style={{ whiteSpace: "nowrap" }}>{provenance.window}</strong> · Method <strong>{provenance.method}</strong> · Read{" "}
         <strong style={{ whiteSpace: "nowrap" }}>{provenance.readDate}</strong>
       </p>
 
       {/* (#974) The floor label sits above the number, so the fraction is read as a lower bound. */}
-      <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.75, color: "#ffffff" }} data-x402-share-floor>
+      <p style={{ margin: "12px 0 0", fontSize: 12, lineHeight: 1.85, color: "#ffffff" }} data-x402-share-floor>
         <strong>{provenance.floor}.</strong> {coverage.statement}
       </p>
 
       {/* (#1261) The required one-line statement: count share, top-seller concentration, value share. */}
       <p
         data-x402-share-statement="true"
-        style={{ margin: "14px 0 0", fontSize: 13, lineHeight: 1.7, fontWeight: 600, color: "#f2f3f6" }}
+        style={{ margin: "16px 0 0", fontSize: 13, lineHeight: 1.8, fontWeight: 600, color: "#f2f3f6" }}
       >
         {countFraction.text} {countFraction.numeratorLabel} out of {countFraction.denominatorLabel} and{" "}
         {valueFraction.text} {valueFraction.numeratorLabel} out of {valueFraction.denominatorLabel}:{" "}
-        {shareStatement(windowA)}.
+        {shareStatement(windowA)} — top seller <TopSellerMention concentration={windowA.concentration} />.
+        <br />
+        {excludingStatement(windowA)}
       </p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 16, marginTop: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "18px 24px", marginTop: 18, alignItems: "start" }}>
         <FractionFigure
           fraction={countFraction}
           window={provenance.window}
@@ -168,25 +181,25 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
         <div>
           <div style={LABEL_STYLE}>Population seen</div>
           <div style={FRACTION_STYLE}>{formatCount(windowA.distinctRecipients)}</div>
-          <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.65, color: "#ffffff" }}>
+          <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.85, color: "#ffffff" }}>
             distinct recipient addresses in the window, of which {formatCount(windowA.known.distinctRecipients)} are known
             x402 payTo addresses. Value is USDC at {share.asset.usdPeg}.
           </p>
         </div>
       </div>
 
-      <p style={{ margin: "14px 0 0", fontSize: 12, lineHeight: 1.75, color: "#ffffff", paddingTop: 10, borderTop: "1px solid rgba(128,128,128,0.25)" }} data-x402-share-reproduction>
+      <p style={{ margin: "16px 0 0", fontSize: 12, lineHeight: 1.85, color: "#ffffff", paddingTop: 12, borderTop: "1px solid rgba(128,128,128,0.25)" }} data-x402-share-reproduction>
         <strong>Second window, adjacent hour:</strong> {formatUtcWindow(windowB.from, windowB.to)} measured{" "}
         <strong>{countFractionB.text}</strong> {countFractionB.numeratorLabel} out of {countFractionB.denominatorLabel} and{" "}
         <strong>{valueFractionB.text}</strong> {valueFractionB.numeratorLabel} out of {valueFractionB.denominatorLabel}:{" "}
-        <strong>{shareStatement(windowB)}</strong>, top-seller {topSellerLabel(windowB.concentration)}.
+        <strong>{shareStatement(windowB)}</strong> — top seller <TopSellerMention concentration={windowB.concentration} />.
         <br />
         {reproducedBoth
           ? `Both point estimates fall inside the first window's ${confidence}% intervals, so the share reproduces.`
           : `The value share${reproduction.value.reproduced ? " falls" : " does not fall"} inside the first window's ${confidence}% interval; the count share${reproduction.count.reproduced ? " falls" : " does not"} (${countFractionB.text} against ${countFraction.text}${countRatio ? `, about ${countRatio.toFixed(1)}x lower in the second hour` : ""}). Both windows are published rather than choosing the steadier-looking one.`}
       </p>
 
-      <p style={{ margin: "10px 0 0", fontSize: 11.5, lineHeight: 1.75, color: "#dfe3ec" }}>
+      <p style={{ margin: "16px 0 0", fontSize: 12, lineHeight: 1.85, color: "#f2f3f6" }}>
         Method detail: {share.method}
       </p>
     </div>

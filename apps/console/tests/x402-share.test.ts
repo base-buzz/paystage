@@ -18,6 +18,7 @@ import {
   formatUtcWindow,
   knownAddressSet,
   concentrationClause,
+  excludingStatement,
   readX402Share,
   reproductionCheck,
   shareFraction,
@@ -243,7 +244,7 @@ describe("committed JSON reader", () => {
         fromBlockTime: "2026-12-03T14:00:00.000Z",
         toBlockTime: "2026-12-03T14:59:59.800Z",
         blockSeconds: 0.2,
-        transfers: 3,
+        transfers1h: 3,
         distinctRecipients: 3,
         known: { count: 2, usd: 0.15, atomic: "150000", distinctRecipients: 2 },
         other: { count: 1, usd: 5, atomic: "5000000", distinctRecipients: 1 },
@@ -284,7 +285,7 @@ describe("committed JSON reader", () => {
         fromBlockTime: "2026-12-03T13:00:00.000Z",
         toBlockTime: "2026-12-03T13:59:59.800Z",
         blockSeconds: 0.2,
-        transfers: 3,
+        transfers1h: 3,
         distinctRecipients: 3,
         known: { count: 2, usd: 0.15, atomic: "150000", distinctRecipients: 2 },
         other: { count: 1, usd: 5, atomic: "5000000", distinctRecipients: 1 },
@@ -373,7 +374,7 @@ describe("published block (#974)", () => {
     expect(markup).toContain(formatReadDate(share.generatedAt));
     expect(markup).toContain(formatSharePercent(windowA.shareByCount));
     expect(markup).toContain(shareStatement(windowA));
-    expect(markup).toContain(topSellerLabel(windowA.concentration));
+    expect(plainText(markup)).toContain(topSellerLabel(windowA.concentration).replace(/\u00a0/g, " "));
     expect(markup).toMatch(/floor/i);
   });
 
@@ -716,8 +717,15 @@ describe("published concentration (#1261)", () => {
     expect(window.concentration.excludingTopSellerCount).toBe(window.known.count - (top?.count ?? 0));
     expect(window.concentration.excludingTopSellerShareByCount).toBeLessThan(window.shareByCount);
     const countClause = concentrationClause(window, "count");
-    expect(countClause).toContain(topSellerLabel(window.concentration));
     expect(countClause).toContain(formatSharePercent(window.concentration.topSellerShareByCount));
+    expect(countClause).not.toContain(topSellerLabel(window.concentration));
+    const html = renderToStaticMarkup(createElement(X402ShareFigure));
+    expect(plainText(html)).toContain(topSellerLabel(window.concentration).replace(/\u00a0/g, " "));
+    const excluding = excludingStatement(window);
+    expect(excluding).toContain(formatCount(window.concentration.excludingTopSellerCount));
+    expect(excluding).toContain(formatSharePercent(window.concentration.excludingTopSellerShareByCount));
+    expect(excluding).toContain(formatSharePercent(window.concentration.excludingTopSellerShareByValue));
+    expect(plainText(html)).toContain(excluding);
   });
 
   it("puts the concentration in the same sentence as every share in the rendered block", () => {

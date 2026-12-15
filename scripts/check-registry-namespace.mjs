@@ -5,25 +5,30 @@
  * The registry used to be split: `xyz.paystage/*` was written only by the manual
  * `registry-dns.yml` (which needed `MCP_REGISTRY_KEY`), while `release.yml` published
  * `io.github.base-buzz/*` with GitHub OIDC. Two namespaces meant two answers, and the
- * green one was the one nobody looked at. The DNS namespace is retired, the OIDC
- * namespace is canonical, and this is the guard that keeps both facts true.
+ * green one was the one nobody looked at. The OIDC namespace is canonical. On 2026-12-15
+ * `xyz.paystage/mcp` was republished as a remote-only compatibility entry (via
+ * `registry-xyz.yml` and the repository secret `MCP_REGISTRY_KEY`, the key that published
+ * 0.3.2 on 2026-11-10) so `search=paystage` resolves the hosted endpoint; the other three
+ * `xyz.paystage/*` entries remain frozen retired state.
  *
  *   node scripts/check-registry-namespace.mjs
  *   node scripts/check-registry-namespace.mjs --accept-retired   # CI: known-frozen DNS drift is printed, not failed
  *   node scripts/check-registry-namespace.mjs --offline          # structural checks only
  *
  * Rules
- *  1. Documentation must not cite `xyz.paystage/` as current. A file with an explicit
- *     archival/retired header, or a line that itself says retired/frozen/historical, is
- *     allowed to discuss the old name. CHANGELOG.md, RELEASE-*.md and docs/state/*.json
- *     are records and are excluded from the live-document rule.
+ *  1. Documentation must not cite `xyz.paystage/` as canonical/current. A file with an explicit
+ *     archival/retired header, or a line about retirement/freezing or the republished
+ *     compatibility alias, is allowed to discuss it. CHANGELOG.md, RELEASE-*.md and
+ *     docs/state/*.json are records and excluded from the live-document rule.
  *  2. The canonical name must be present where a reader or crawler meets it: README,
  *     the integrations record and its generated page, both server cards, the agent
  *     manifest, llms.txt, the lander and the progress strip. Every published
  *     `server.json` name and `package.json` `mcpName` must be `io.github.base-buzz/*`.
  *  3. `registry-dns.yml` must be inert: manual trigger only, no secrets, no publish.
+ *     `registry-xyz.yml` publishes only the remote-only compatibility manifest and is manual-only.
  *  4. When the network answers, both namespaces are read and every version is printed.
- *     Drift between the canonical entry and its retired counterpart FAILS by default,
+ *     `xyz.paystage/mcp` must carry the same hosted remote as the canonical umbrella entry.
+ *     Drift between a canonical entry and its frozen retired counterpart FAILS by default,
  *     so a difference is visible rather than asserted. `--accept-retired` turns the
  *     known-frozen retired entries into a printed FROZEN line instead of a failure;
  *     an unexpected change to a frozen entry still fails. Network failure is a printed
@@ -52,11 +57,14 @@ const notes = [];
  * retirement is leaking and the check says so instead of shrugging at "drift".
  */
 const FROZEN = {
-  "xyz.paystage/mcp": "0.3.2",
   "xyz.paystage/preflight": "0.2.2",
   "xyz.paystage/auth-watch": "0.2.0",
   "xyz.paystage/trade-preflight": "0.2.0",
 };
+
+/** The one retired-namespace name republished with the hosted remote for search=paystage. */
+const COMPAT_ALIAS = "xyz.paystage/mcp";
+const COMPAT_REMOTE = "https://api.paystage.xyz/mcp";
 
 /** Canonical server -> the retired entry it replaced. */
 const PAIRS = [
@@ -91,7 +99,7 @@ function hasArchivalHeader(text) {
   return /(retired|historical|frozen|archived)/i.test(text.slice(0, 1600));
 }
 
-const RETIREMENT_WORDS = /(retired|retirement|frozen|historical|archiv|no longer|superseded|old namespace|stale)/i;
+const RETIREMENT_WORDS = /(retired|retirement|frozen|historical|archiv|no longer|superseded|old namespace|stale|compatibility|republished|alias)/i;
 
 const files = trackedFiles();
 
@@ -185,6 +193,21 @@ if (dnsWorkflow) {
   if (!/login github-oidc/.test(release)) problems.push(".github/workflows/release.yml no longer authenticates the registry with github-oidc");
 }
 
+// Rule 3b: the compatibility publish workflow is manual-only and publishes only the xyz manifest.
+const XYZ_WORKFLOW = ".github/workflows/registry-xyz.yml";
+try {
+  const xyzWorkflow = read(XYZ_WORKFLOW);
+  const executableXyz = xyzWorkflow.split("\n").filter((line) => !/^\s*#/.test(line)).join("\n");
+  if (!/workflow_dispatch:/.test(executableXyz)) problems.push(`${XYZ_WORKFLOW} must be workflow_dispatch-only`);
+  if (/^\s*(push|pull_request|schedule):/m.test(executableXyz)) problems.push(`${XYZ_WORKFLOW} must not publish automatically on push/schedule`);
+  if (!/registry\/publish\/xyz\.paystage-mcp\/server\.json/.test(executableXyz)) {
+    problems.push(`${XYZ_WORKFLOW} does not publish registry/publish/xyz.paystage-mcp/server.json`);
+  }
+  if (!/MCP_REGISTRY_KEY/.test(executableXyz)) problems.push(`${XYZ_WORKFLOW} does not authenticate with MCP_REGISTRY_KEY`);
+} catch {
+  notes.push(`${XYZ_WORKFLOW} is absent — the republished compatibility entry has no manual publish path`);
+}
+
 // Rule 4: read both namespaces and print what each serves.
 function compareVersions(a, b) {
   const pa = String(a).split(/[.-]/);
@@ -216,14 +239,19 @@ async function readNamespace(prefix) {
     const server = entry.server ?? {};
     if (!String(server.name ?? "").startsWith(`${prefix}/`)) continue;
     const meta = entry._meta?.["io.modelcontextprotocol.registry/official"];
+    const info = {
+      version: server.version,
+      isLatest: Boolean(meta?.isLatest),
+      updatedAt: meta?.updatedAt ?? "unknown",
+      remotes: Array.isArray(server.remotes) ? server.remotes : [],
+    };
     const current = latest.get(server.name);
-    if (!current || compareVersions(server.version, current.version) > 0) {
-      latest.set(server.name, {
-        version: server.version,
-        isLatest: Boolean(meta?.isLatest),
-        updatedAt: meta?.updatedAt ?? "unknown",
-      });
+    if (!current) {
+      latest.set(server.name, info);
+      continue;
     }
+    if (info.isLatest && !current.isLatest) latest.set(server.name, info);
+    else if (info.isLatest === current.isLatest && compareVersions(info.version, current.version) > 0) latest.set(server.name, info);
   }
   return latest;
 }
@@ -254,9 +282,20 @@ if (OFFLINE) {
     for (const [name, info] of rows) {
       console.log(`    ${name.padEnd(50)} ${info.version.padEnd(10)} latest=${info.isLatest}`);
     }
-    console.log(`\n  ${RETIRED} (retired DNS, frozen published state)`);
+    console.log(`\n  ${RETIRED} (retired DNS; ${COMPAT_ALIAS} republished with the hosted remote, others frozen)`);
     const retiredRows = [...retiredMap.entries()].sort(([a], [b]) => a.localeCompare(b));
+    if (!retiredMap.has(COMPAT_ALIAS)) {
+      problems.push(`${COMPAT_ALIAS} is absent from ${RETIRED}; search=paystage must resolve the hosted endpoint`);
+    }
     for (const [name, info] of retiredRows) {
+      if (name === COMPAT_ALIAS) {
+        const hasRemote = info.remotes.some((r) => r?.type === "streamable-http" && r?.url === COMPAT_REMOTE);
+        console.log(`    ${name.padEnd(50)} ${info.version.padEnd(10)} compatibility-remote=${hasRemote}`);
+        if (!hasRemote) {
+          problems.push(`${name}@${info.version} is the search=paystage compatibility entry but does not carry streamable-http ${COMPAT_REMOTE}`);
+        }
+        continue;
+      }
       const frozen = FROZEN[name];
       const state = frozen ? (frozen === info.version ? "frozen" : `CHANGED (was ${frozen})`) : "UNEXPECTED";
       console.log(`    ${name.padEnd(50)} ${info.version.padEnd(10)} ${state}`);
@@ -270,6 +309,18 @@ if (OFFLINE) {
       const canonical = canonicalMap.get(canonicalName);
       const retired = retiredMap.get(retiredName);
       if (!canonical || !retired) continue;
+      if (retiredName === COMPAT_ALIAS) {
+        const canonicalHas = (canonical.remotes ?? []).some((r) => r?.type === "streamable-http" && r?.url === COMPAT_REMOTE);
+        const retiredHas = (retired.remotes ?? []).some((r) => r?.type === "streamable-http" && r?.url === COMPAT_REMOTE);
+        if (!canonicalHas) problems.push(`${canonicalName}@${canonical.version} does not carry streamable-http ${COMPAT_REMOTE}`);
+        if (!retiredHas) problems.push(`${retiredName}@${retired.version} does not carry streamable-http ${COMPAT_REMOTE}`);
+        if (canonical.version === retired.version) {
+          notes.push(`${canonicalName} ${canonical.version} and ${retiredName} ${retired.version} agree (compatibility alias)`);
+        } else {
+          notes.push(`${retiredName} ${retired.version} is the compatibility alias; ${canonicalName} ${canonical.version} is canonical — both name ${COMPAT_REMOTE}`);
+        }
+        continue;
+      }
       if (canonical.version === retired.version) {
         notes.push(`${canonicalName} ${canonical.version} and ${retiredName} ${retired.version} agree`);
       } else if (ACCEPT_RETIRED && FROZEN[retiredName] === retired.version) {
