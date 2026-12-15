@@ -3,31 +3,36 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/check-brand.mjs && node scripts/copy-pass-assets.mjs",
+    "predev": "node scripts/check-brand.mjs && node scripts/copy-pass-assets.mjs && node scripts/gen-pass-assets.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/check-brand.mjs && node scripts/copy-pass-assets.mjs && node ../../scripts/gen-build-info.mjs",
+    "prebuild": "node scripts/check-brand.mjs && node scripts/copy-pass-assets.mjs && node scripts/gen-pass-assets.mjs && node ../../scripts/gen-build-info.mjs",
     "build": "next build",
     "start": "next start",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test tests/*.test.mjs tests/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "deploy:prod": "node scripts/check-brand.mjs && node scripts/copy-pass-assets.mjs && node scripts/render-wrangler.mjs && npx opennextjs-cloudflare build && npx wrangler deploy",
-    "deploy": "node scripts/copy-pass-assets.mjs && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "preview": "node scripts/copy-pass-assets.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview"
+    "deploy:prod": "node scripts/check-brand.mjs && node scripts/copy-pass-assets.mjs && node scripts/gen-pass-assets.mjs && node scripts/render-wrangler.mjs && npx opennextjs-cloudflare build && npx wrangler deploy",
+    "deploy": "node scripts/copy-pass-assets.mjs && node scripts/gen-pass-assets.mjs && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "preview": "node scripts/copy-pass-assets.mjs && node scripts/gen-pass-assets.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "pretest": "node scripts/gen-pass-assets.mjs"
   },
   "dependencies": {
+    "@paystage/siwe": "file:../../packages/siwe",
     "@radix-ui/react-avatar": "^1.3.1",
     "@radix-ui/react-dropdown-menu": "^2.2.1",
     "@radix-ui/react-label": "^2.1.17",
     "@radix-ui/react-separator": "^1.2.0",
     "@radix-ui/react-slot": "^1.5.0",
     "@radix-ui/react-toast": "^1.3.1",
+    "asn1js": "^3.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.81.0",
     "next": "15.5.29",
+    "pkijs": "^3.4.3",
     "react": "19.0.0",
     "react-dom": "19.0.0",
-    "tailwind-merge": "^3.7.1"
+    "tailwind-merge": "^3.7.1",
+    "viem": "^2.57.13"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

@@ -69,9 +69,9 @@ if (publishedAddresses.size !== snapshotAddresses.size) fail("snapshot knownPaye
 for (const address of publishedAddresses) if (!snapshotAddresses.has(address)) fail(`snapshot is missing published address ${address}`);
 for (const address of snapshotAddresses) if (!publishedAddresses.has(address)) fail(`snapshot carries an address that is not published: ${address}`);
 
-const transfers = Array.isArray(snapshot.transfers) ? snapshot.transfers : [];
+const transfers = Array.isArray(snapshot.transfers30d) ? snapshot.transfers30d : [];
 if (transfers.length === 0) fail("snapshot has no transfers — an empty window must be stated, not hidden");
-if (snapshot.counts?.transfers !== transfers.length) fail(`counts.transfers ${snapshot.counts?.transfers} != ${transfers.length} rows`);
+if (snapshot.counts?.transfers30d !== transfers.length) fail(`counts.transfers30d ${snapshot.counts?.transfers30d} != ${transfers.length} rows`);
 
 const counts = { ours: 0, external: 0, unattributed: 0 };
 let totalAtomic = 0n;
@@ -104,7 +104,7 @@ for (const bucket of ["ours", "external"]) {
 if (snapshot.counts?.unattributed !== counts.unattributed) {
   fail(`counts.unattributed ${snapshot.counts?.unattributed} != ${counts.unattributed} external rows with no payer`);
 }
-if (snapshot.counts?.transfers !== counts.ours + counts.external) fail("counts do not sum to the row count");
+if (snapshot.counts?.transfers30d !== counts.ours + counts.external) fail("counts do not sum to the row count");
 if (counts.unattributed > counts.external) fail("more unattributed transfers than external transfers");
 if (snapshot.totals?.amountAtomic !== totalAtomic.toString()) fail(`totals.amountAtomic ${snapshot.totals?.amountAtomic} != ${totalAtomic}`);
 if (lastExternal === null) {
