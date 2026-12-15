@@ -6,6 +6,10 @@
 
 Pay with USDC on Base only (eip155:8453) via x402. No account, no API key. Prices are flat per call, with no volume tiers.
 
+## Read order
+
+Read the 402 challenge first. It is the only universal discovery surface: every x402 seller answers it, while the four discovery files are optional metadata. The read order is: 402 challenge → /.well-known/x402 → /openapi.json → /llms.txt → /sitemap.xml. Of the 20 largest x402 sellers measured on 2026-12-13, 13 published at least one discovery file and 7 published none; /openapi.json was the most common (12/20), /llms.txt 9/20, /.well-known/x402 7/20 and /sitemap.xml 7/20 (R344).
+
 ## Routes
 
 - POST /v1/intel402/seller?host=   $0.02 (2¢)   What one seller is: in-census/probed state, route count and price band from the tools atlas, top routes, category and median, x402scan income when it has one. A census host the probe did not call says "in the census, not probed".
@@ -35,7 +39,11 @@ Pay with USDC on Base only (eip155:8453) via x402. No account, no API key. Price
 
 ## Machine surfaces
 
+All four discovery surfaces are published on this host, and /.well-known/x402 links the other three:
+
 - https://intel402.xyz/llms.txt
 - https://intel402.xyz/sitemap.xml
+- https://intel402.xyz/.well-known/x402
+- https://intel402.xyz/openapi.json
 - https://intel402.xyz/robots.txt
 - https://intel402.xyz/.well-known/security.txt
