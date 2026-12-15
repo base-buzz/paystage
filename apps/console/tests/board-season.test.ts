@@ -6,6 +6,7 @@
  * featured slot is only called confirmed when the committed data says so.
  */
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 
 import {
   deriveBoard,
@@ -238,5 +239,15 @@ describe("the countdown is one formatted sample", () => {
     expect(formatLongCountdown(3_600_000 + 60_000 + 1_000)).toBe("01h 01m 01s");
     expect(formatLongCountdown(0)).toBe("00h 00m 00s");
     expect(formatLongCountdown(-5_000)).toBe("00h 00m 00s");
+  });
+});
+
+describe("the board header carries no season block (#1158)", () => {
+  it("does not render SeasonCard on either board surface — the game keeps its own host", () => {
+    for (const relative of ["../src/app/board-site/page.tsx", "../src/app/board/page.tsx"]) {
+      const source = readFileSync(new URL(relative, import.meta.url), "utf8");
+      expect(source).not.toMatch(/\bSeasonCard\b/);
+      expect(source).not.toMatch(/\bboard-season\b/);
+    }
   });
 });

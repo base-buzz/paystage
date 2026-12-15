@@ -112,38 +112,38 @@
     ]
   },
   "totals": {
-    "transfers": 348895,
+    "transfers7d": 348895,
     "usdc": 22400.60927,
     "atomic": "22400609270",
     "addresses": 491,
-    "payers": 1206
+    "payers7d": 1206
   },
   "split": [
     {
       "operator": "FluxA",
       "addresses": 6,
-      "transfers": 0,
+      "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
     },
     {
       "operator": "Meridian",
       "addresses": 2,
-      "transfers": 0,
+      "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
     },
     {
       "operator": "RelAI",
       "addresses": 1,
-      "transfers": 0,
+      "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
     }
   ],
   "unattributed": {
     "label": "unattributed — payer not on the facilitator map",
-    "transfers": 348895,
+    "transfers7d": 348895,
     "usdc": 22400.60927,
     "atomic": "22400609270",
     "shareOfTransfers": 1,
@@ -158,78 +158,78 @@
       "uncovered": []
     },
     "totals": {
-      "transfers": 817,
+      "transfers7d": 817,
       "usdc": 14564.769437,
       "atomic": "14564769437"
     },
     "toKnownSellers": {
-      "transfers": 0,
+      "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
     },
     "outsideSellerSet": {
-      "transfers": 817,
+      "transfers7d": 817,
       "usdc": 14564.769437,
       "atomic": "14564769437",
       "distinctPayees": 12,
       "topPayees": [
         {
           "payTo": "0x1cec447da1915f018bd74006ff6d695468b68dd4",
-          "transfers": 139,
+          "transfers7d": 139,
           "usdc": 2164.133215,
           "atomic": "2164133215"
         },
         {
           "payTo": "0x752f3f8641620b2e1cd586835425ea9b1aafe6a4",
-          "transfers": 139,
+          "transfers7d": 139,
           "usdc": 2117.426381,
           "atomic": "2117426381"
         },
         {
           "payTo": "0xa6a90366a307080bccb859642d3378121fe8809d",
-          "transfers": 135,
+          "transfers7d": 135,
           "usdc": 2032.939316,
           "atomic": "2032939316"
         },
         {
           "payTo": "0x593c8f423f64c1f0be76a2bdb68815d82eca4c89",
-          "transfers": 131,
+          "transfers7d": 131,
           "usdc": 2031.229586,
           "atomic": "2031229586"
         },
         {
           "payTo": "0x371dcbe398eedf7d8663b150c1b9dc0e8c6ead4b",
-          "transfers": 126,
+          "transfers7d": 126,
           "usdc": 1986.941013,
           "atomic": "1986941013"
         },
         {
           "payTo": "0x475436ef0a97286081d0fc2a762ad6296949327b",
-          "transfers": 125,
+          "transfers7d": 125,
           "usdc": 1882.443788,
           "atomic": "1882443788"
         },
         {
           "payTo": "0x1666b525967af8a3f90320874c22231e93daed4b",
-          "transfers": 7,
+          "transfers7d": 7,
           "usdc": 981.09,
           "atomic": "981090000"
         },
         {
           "payTo": "0x37e9ca7154f539113626903edf1f5a14714a0faa",
-          "transfers": 1,
+          "transfers7d": 1,
           "usdc": 513.770138,
           "atomic": "513770138"
         },
         {
           "payTo": "0xc2204317799b521cd1ff1f7c6cab84d3ac5f774e",
-          "transfers": 3,
+          "transfers7d": 3,
           "usdc": 438.57,
           "atomic": "438570000"
         },
         {
           "payTo": "0x7f219652fa3bde3d5c0cd30f0c0cfd87dfc4c605",
-          "transfers": 1,
+          "transfers7d": 1,
           "usdc": 300,
           "atomic": "300000000"
         }
@@ -239,7 +239,7 @@
       {
         "operator": "Meridian",
         "addresses": 2,
-        "transfers": 816,
+        "transfers7d": 816,
         "usdc": 14264.76943700001,
         "atomic": "14264769437",
         "toKnownSellerTransfers": 0,
@@ -249,7 +249,7 @@
       {
         "operator": "RelAI",
         "addresses": 1,
-        "transfers": 0,
+        "transfers7d": 0,
         "usdc": 0,
         "atomic": "0",
         "toKnownSellerTransfers": 0,
@@ -259,7 +259,7 @@
       {
         "operator": "FluxA",
         "addresses": 6,
-        "transfers": 1,
+        "transfers7d": 1,
         "usdc": 300,
         "atomic": "300000000",
         "toKnownSellerTransfers": 0,
