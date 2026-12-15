@@ -377,6 +377,8 @@ const runFast = (label, command, commandArgs, cwd) => {
        instruments measured, our own traffic excluded by construction; the unit test pins the missing-instrument
        (not measured, never zero), earliest-signal and incident-row rules. Offline; no network. */
     "check-external-signal.mjs --fixture scripts/fixtures/external-signal-today.json",
+    /* #1271: the board's stock/equity/RWA category re-derives its 16 hosts, two volumes and capture date from the committed artefact. */
+    "gen-board-categories.mjs --check",
     /* #730: every published payer count says wallet, never buyers or agents. Exact-phrase allowlist with a reason;
        a count of addresses is not a count of people. Static, no network. */
     "check-wallet-noun.mjs",
@@ -1259,6 +1261,8 @@ try {
     "check-published-profile.mjs",
     /* #board-traceable: a number in board copy comes from the artefact, or the sentence invents it. */
     "check-board-numbers.mjs",
+    /* #1271: the board's stock/equity/RWA category re-derives its 16 hosts, two volumes and capture date from the committed artefact. */
+    "gen-board-categories.mjs --check",
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
