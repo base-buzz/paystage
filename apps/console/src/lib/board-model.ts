@@ -24,7 +24,6 @@ import {
   type DirectorySnapshot,
 } from "@/lib/directory";
 import { withSettlementCost } from "@/lib/settlement-cost";
-import { summariseOperators } from "./market-operators";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
 import { EXCLUDED_ADDRESSES } from "@/lib/market-organic";
@@ -810,11 +809,6 @@ export interface MarketView {
      */
     excludedFromRanking?: number;
     /**
-     * Hostnames and operators, published together (#625): a seller can list many hosts and many hosts share one operator, so "providers" alone was ambiguous in
-     * exactly the way a count without a denominator is.
-     */
-    operatorSummary?: { hostnames: number; operators: number; sharedHostnames: number; top: { operator: string; hostnames: number }[] };
-    /**
      * The race (#631): the leader in the last hour, the gap to the next seller, and when the current run began.
      */
     king?: { host: string; settlementsLastHour: number; gap: number; since: number | null; runnerUp: string | null } | null;
@@ -886,11 +880,6 @@ export function deriveMarket(
     joined.set(host, entry);
   }
 
-  /**
-   * The pair, computed from the same listing set the ranking uses (#625) — so the two figures can never describe different populations.
-   */
-  const operatorSummary = summariseOperators(rankedSellers.map((seller) => seller.host));
-
   /** A seller's own hourly baseline over the window — the only fair comparison for "is this hot right now". */
   const hourlyBaseline = (settlements7d: number | null) => (settlements7d && settlements7d > 0 ? settlements7d / (7 * 24) : 0);
 
@@ -949,7 +938,6 @@ export function deriveMarket(
     rows,
     summary: {
       marketSellers: sellers.length,
-      operatorSummary,
       ranked: rows.length,
       excludedFromRanking: sellers.length - rankedSellers.length,
       withKnownPayee: rows.filter((row) => row.indexed !== null).length,

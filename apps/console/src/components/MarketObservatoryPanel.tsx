@@ -165,7 +165,7 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
         </span>
       </p>
       <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.85 }}>
-        <strong>Population, counted three ways:</strong> {populationSentence(pop)}. {rankingUnitSentence(pop)}
+        <strong>Population, counted two ways:</strong> {populationSentence(pop)} {rankingUnitSentence(pop)}
       </p>
       <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.8 }}>
         <strong>Exclusion list:</strong> <code style={{ fontSize: 11.5 }}>{figures.exclusionList.path}</code> v

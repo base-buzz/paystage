@@ -10,7 +10,9 @@
  * - every other host collapses to its **registrable domain** — the last two labels. That is deliberately cruder than the Public Suffix List: `foo.co.uk` would be
  *   read as `co.uk`, and this dataset has no such host, so the check is a fixture rather than an unread dependency.
  *
- * The two numbers are published **as a pair**, and the top operators are named, so a reader can see the concentration for themselves.
+ * **Not published (#1264):** the suffix rule needs a platform alias list plus a public-suffix list before an operator figure can be published — shared
+ * platforms and multi-label public suffixes are mis-grouped without them. No public surface publishes this figure; `population.ts` publishes only the two
+ * factual counts and the bracket between them.
  */
 
 /** Multi-tenant suffixes: the subdomain, not the registrable domain, is the operator. */
