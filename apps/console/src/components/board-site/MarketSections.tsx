@@ -10,6 +10,7 @@ import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
+import { hasRouteHost } from "@/lib/board-route-hosts";
 import { routeHostPath } from "@/lib/board-site";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
@@ -63,7 +64,13 @@ export function LastHourStrip({ market }: { market: MarketView }) {
       <span>
         {hot.map((seller) => (
           <span key={seller.host} className="board-last-hour-item">
-            <a href={routeHostPath(seller.host)}>{seller.host}</a>
+            {hasRouteHost(seller.host) ? (
+              <a href={routeHostPath(seller.host)}>{seller.host}</a>
+            ) : (
+              <a href={`https://${seller.host}`} rel="nofollow noopener">
+                {seller.host}
+              </a>
+            )}
             {seller.lastAt ? ` · ${new Date(seller.lastAt).toISOString().slice(11, 16)} UTC` : ""}
           </span>
         ))}
@@ -94,7 +101,14 @@ export function RaceStrip({ market }: { market: MarketView }) {
   return (
     <div className="board-race">
       <strong>
-        Leading: <a href={routeHostPath(king.host)}>{king.host}</a>
+        Leading:{" "}
+        {hasRouteHost(king.host) ? (
+          <a href={routeHostPath(king.host)}>{king.host}</a>
+        ) : (
+          <a href={`https://${king.host}`} rel="nofollow noopener">
+            {king.host}
+          </a>
+        )}
       </strong>
       <span>
         {king.settlementsLastHour} settlement{king.settlementsLastHour === 1 ? "" : "s"} in the last hour
@@ -168,6 +182,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
+      <p className="board-table-scroll-hint">Scroll the table sideways to see every column →</p>
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>
@@ -250,9 +265,15 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         <span className="board-route">
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
         </span>
-        <Link className="board-seller-card-link" href={routeHostPath(row.host)}>
-          published routes →
-        </Link>
+        {/*
+          * Only link a host that is in the published-route atlas (#1291). A market listing that is absent from the
+          * 2026-11-29 atlas would land on a 404, so it keeps the external hostname link above instead.
+          */}
+        {hasRouteHost(row.host) ? (
+          <Link className="board-seller-card-link" href={routeHostPath(row.host)}>
+            published routes →
+          </Link>
+        ) : null}
       </td>
       <td className="board-num">{count(row.settlements7d)}</td>
       <td className="board-num">{count(row.payers7d)}</td>

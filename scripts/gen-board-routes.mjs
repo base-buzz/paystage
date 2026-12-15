@@ -8,6 +8,9 @@
  *
  *   apps/console/src/lib/board-routes.generated.json      — the manifest: totals, source file and date, every origin
  *                                                           entry and every host's published-route count.
+ *   apps/console/src/lib/board-route-hosts.generated.json — just the atlas hostnames, so a page that only asks
+ *                                                           "does this host have a published-route page?" does not
+ *                                                           parse the full manifest.
  *   apps/console/public/board-routes/shard-NN.json.gz     — the browsable route rows, sharded so a host page loads
  *                                                           one small file and the search page loads them all.
  *
@@ -23,7 +26,6 @@
  *
  * Exit 0 ok · 1 out of step · 2 unreadable/invalid input.
  */
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +34,7 @@ import { gzipSync } from "node:zlib";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ATLAS = process.env.BOARD_ROUTES_ATLAS ?? "/work/ops/docs/state/tools-atlas.jsonl";
 const MANIFEST = join(ROOT, "apps/console/src/lib/board-routes.generated.json");
+const HOST_INDEX = join(ROOT, "apps/console/src/lib/board-route-hosts.generated.json");
 const SHARD_DIR = join(ROOT, "apps/console/public/board-routes");
 const CHECK = process.argv.includes("--check");
 
@@ -236,11 +239,14 @@ const manifest = {
 };
 
 const manifestText = `${JSON.stringify(manifest, null, 2)}\n`;
+const hostIndexText = `${JSON.stringify(sortedHosts.map((host) => host.host), null, 2)}\n`;
 
 if (CHECK) {
   const drift = [];
   if (!existsSync(MANIFEST)) drift.push("board-routes.generated.json is missing");
   else if (readFileSync(MANIFEST, "utf8") !== manifestText) drift.push("board-routes.generated.json differs from the atlas");
+  if (!existsSync(HOST_INDEX)) drift.push("board-route-hosts.generated.json is missing");
+  else if (readFileSync(HOST_INDEX, "utf8") !== hostIndexText) drift.push("board-route-hosts.generated.json differs from the atlas");
   if (!existsSync(SHARD_DIR)) drift.push("public/board-routes is missing");
   else {
     const present = new Set(readdirSync(SHARD_DIR).filter((name) => name.endsWith(".json.gz")));
@@ -273,6 +279,7 @@ for (const name of readdirSync(SHARD_DIR)) {
 }
 for (const [name, bytes] of shardFiles) writeFileSync(join(SHARD_DIR, name), bytes);
 writeFileSync(MANIFEST, manifestText);
+writeFileSync(HOST_INDEX, hostIndexText);
 console.log(
   `board-routes: wrote ${manifest.totals.routeEntries.toLocaleString("en-US")} route entries, ` +
     `${manifest.totals.distinctRoutes.toLocaleString("en-US")} distinct routes across ${manifest.totals.hosts.toLocaleString("en-US")} hostnames in ${manifest.totals.shards} shard(s)`,

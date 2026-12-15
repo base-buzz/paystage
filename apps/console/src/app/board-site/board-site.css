@@ -1102,7 +1102,29 @@ html {
   text-align: center;
 }
 
+/* The market table is wider than a phone; say so instead of letting the clipped columns read as a broken page. */
+.board-table-scroll-hint {
+  display: none;
+}
+
+/* Long network identifiers wrap rather than running into the next column at narrow widths. */
+.board-table .board-cat {
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 860px) {
+  .board-table-scroll-hint {
+    display: block;
+    margin: 4px 0 10px;
+    color: var(--lp-dim);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .board-table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+
   .bs-route-hosts li {
     grid-template-columns: minmax(0, 1fr) auto;
   }

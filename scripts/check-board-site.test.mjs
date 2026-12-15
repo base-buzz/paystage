@@ -57,3 +57,11 @@ test("a route view that loses the published-is-not-live sentence is caught", () 
   broken.files.set(key, broken.files.get(key).replaceAll("ROUTE_PROVENANCE_NOTICE", "no provenance"));
   assert.match(evaluate(broken).join("\n"), /ROUTE_PROVENANCE_NOTICE/);
 });
+
+test("a market row link no longer gated by hasRouteHost is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/components/board-site/MarketSections.tsx";
+  assert.ok(broken.files.has(key), "MarketSections.tsx must be part of the loaded tree");
+  broken.files.set(key, broken.files.get(key).replace(/hasRouteHost\(row\.host\)/g, "true"));
+  assert.match(evaluate(broken).join("\n"), /published-routes link is not gated/);
+});

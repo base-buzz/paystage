@@ -9,6 +9,7 @@ import {
   ROUTE_PROVENANCE_NOTICE,
   ROUTE_SNAPSHOT_DATE,
   ROUTE_SOURCE_FILE,
+  hasRouteHost,
   largestRouteHosts,
   normalizeRouteHost,
   routeHostSummary,
@@ -111,6 +112,17 @@ describe("the published-route catalogue re-derives from its committed shards", (
   it("says a published route is not a live or settled one", () => {
     expect(ROUTE_PROVENANCE_NOTICE).toMatch(/published route is not a live route and not a settled one/);
     expect(ROUTE_PROVENANCE_NOTICE).toMatch(/does not call the route/);
+  });
+
+  it("only claims a host route page for hosts actually in the atlas", () => {
+    expect(hasRouteHost("x402helper.xyz")).toBe(true);
+    expect(hasRouteHost("https://X402Helper.xyz/some/path")).toBe(true);
+    // ax1-new.vercel.app is the top market listing and is not in the 2026-11-29 route atlas; linking it to /host would 404.
+    expect(hasRouteHost("ax1-new.vercel.app")).toBe(false);
+    expect(hasRouteHost("")).toBe(false);
+    for (const host of BOARD_ROUTES.hosts) expect(hasRouteHost(host.host), host.host).toBe(true);
+    const distinctHosts = new Set(BOARD_ROUTES.hosts.map((host) => host.host));
+    expect(distinctHosts.size).toBe(BOARD_ROUTES.totals.hosts);
   });
 });
 

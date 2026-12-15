@@ -10,6 +10,9 @@
  * what a host publishes; the board counts what transferred.
  */
 import manifest from "@/lib/board-routes.generated.json";
+import { normalizeRouteHost } from "@/lib/board-route-hosts";
+
+export { hasRouteHost, normalizeRouteHost } from "@/lib/board-route-hosts";
 
 export interface RouteHostSummary {
   host: string;
@@ -63,18 +66,6 @@ export const ROUTE_PROVENANCE_NOTICE =
   "Each row is a route an origin's own OpenAPI or manifest advertised in the atlas on the snapshot date. " +
   "The atlas does not call the route, make a payment or observe a transfer: a published route is not a live route and not a settled one. " +
   "Settlements are measured separately on the board from Base mainnet USDC transfers.";
-
-/** Lower-case a hostname typed by a visitor; tolerate a pasted URL and a trailing path. */
-export function normalizeRouteHost(input: string): string {
-  const trimmed = input.trim().toLowerCase();
-  if (trimmed === "") return "";
-  try {
-    const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-    return new URL(withScheme).hostname.toLowerCase();
-  } catch {
-    return trimmed.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  }
-}
 
 export function routeHostSummary(host: string): RouteHostSummary | null {
   const clean = normalizeRouteHost(host);
