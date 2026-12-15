@@ -40,6 +40,7 @@ import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
+import { ROUTE_LEADERBOARD } from "@/lib/route-leaderboard";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
@@ -393,6 +394,66 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/provider-visits.generated.json",
     derivation: "PROVIDER_VISITS.providers.length",
     derive: () => PROVIDER_VISITS.providers.length,
+  },
+  {
+    id: "route-leaderboard.route-entries",
+    surface: "402board route leaderboard — atlas route entries",
+    module: "route-leaderboard.ts",
+    value: 399638,
+    population: "tool entries across every origin record in the tools atlas captured 2026-11-29",
+    captureDate: "2026-11-29",
+    exclusions: "none — every atlas tool entry is counted; duplicate host/method/path keys collapse to 276,551 distinct routes separately",
+    artefact: "apps/console/src/lib/route-leaderboard.generated.json",
+    derivation: "ROUTE_LEADERBOARD.population.routeEntries",
+    derive: () => ROUTE_LEADERBOARD.population.routeEntries,
+  },
+  {
+    id: "route-leaderboard.priced-entries",
+    surface: "402board route leaderboard — priced route entries",
+    module: "route-leaderboard.ts",
+    value: 149860,
+    population: "atlas route entries whose advertised value is a positive decimal",
+    captureDate: "2026-11-29",
+    exclusions: "entries with no advertised value or a malformed value are excluded from this count and kept visible in the malformed table",
+    artefact: "apps/console/src/lib/route-leaderboard.generated.json",
+    derivation: "ROUTE_LEADERBOARD.population.pricedEntries",
+    derive: () => ROUTE_LEADERBOARD.population.pricedEntries,
+  },
+  {
+    id: "route-leaderboard.clean-routes",
+    surface: "402board route leaderboard — clean distinct routes",
+    module: "route-leaderboard.ts",
+    value: 93614,
+    population: "distinct advertised routes that pass the sanity rule at the 2026-11-29 atlas snapshot",
+    captureDate: "2026-11-29",
+    exclusions: "2,073 routes above 100× their host median and 2,330 malformed routes are flagged and excluded from this count, not dropped from the view",
+    artefact: "apps/console/src/lib/route-leaderboard.generated.json",
+    derivation: "ROUTE_LEADERBOARD.population.cleanRoutes",
+    derive: () => ROUTE_LEADERBOARD.population.cleanRoutes,
+  },
+  {
+    id: "route-leaderboard.flagged-routes",
+    surface: "402board route leaderboard — flagged outlier routes",
+    module: "route-leaderboard.ts",
+    value: 2073,
+    population: "distinct positive-decimal advertised routes above 100× their own host median advertised price",
+    captureDate: "2026-11-29",
+    exclusions: "malformed advertised values are excluded and counted separately; all 2,073 flagged routes stay visible with their flag",
+    artefact: "apps/console/src/lib/route-leaderboard.generated.json",
+    derivation: "ROUTE_LEADERBOARD.population.flaggedRoutes",
+    derive: () => ROUTE_LEADERBOARD.population.flaggedRoutes,
+  },
+  {
+    id: "route-leaderboard.malformed-routes",
+    surface: "402board route leaderboard — malformed advertised values",
+    module: "route-leaderboard.ts",
+    value: 2330,
+    population: "distinct atlas routes whose advertised value is not a positive decimal",
+    captureDate: "2026-11-29",
+    exclusions: "valid positive-decimal routes are excluded from this count and counted in clean or flagged instead; every malformed value is grouped and kept visible",
+    artefact: "apps/console/src/lib/route-leaderboard.generated.json",
+    derivation: "ROUTE_LEADERBOARD.population.malformedRoutes",
+    derive: () => ROUTE_LEADERBOARD.population.malformedRoutes,
   },
   {
     id: "unvisited-probe.host-count",
