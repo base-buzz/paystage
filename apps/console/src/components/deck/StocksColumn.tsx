@@ -1,0 +1,123 @@
+import type { ArenaLedger } from "@/lib/arena";
+import { nzClock, nzStamp } from "@/lib/arena-time";
+import { BASESCAN_TX } from "@/lib/board-model";
+
+import { DeckColumn, type DeckControlId, type DeckTab } from "./DeckColumn";
+import { DeckRow } from "./DeckRow";
+
+/** The rail's header controls: the same measured set the other data panels carry. */
+const CONTROLS: DeckControlId[] = ["filters", "split-down", "split-right", "expand", "close", "kebab"];
+
+const TABS: DeckTab[] = [
+  { id: "tape", label: "Tape" },
+  { id: "networks", label: "Networks" },
+];
+
+/** A money figure the read did not give is `unknown`, never `0.00`: the same rule every other panel follows. */
+function money(value: number | null): string {
+  return value === null ? "unknown" : `${value.toFixed(2)} USDC`;
+}
+
+/** The LIVE state is a freshness fact, never a decoration: it is bound to the newest settlement's age. */
+export const LIVE_WINDOW_MS = 10 * 60 * 1000;
+
+export function isSettlementLive(newestAt: number | undefined, now: number): boolean {
+  return newestAt !== undefined && now - newestAt < LIVE_WINDOW_MS;
+}
+
+export interface StocksColumnProps {
+  ledger: ArenaLedger;
+  now: number;
+  unavailable: boolean;
+}
+
+/**
+ * Column 4 — STOCKS (the right-hand rail).
+ *
+ * The reference's fourth panel, with the same chrome and our content: the settlement tape, newest first. Each row is a
+ * real USDC settlement — amount, network and time — and the rail says `LIVE` only while the newest one is under ten
+ * minutes old. An unreadable read is an absence, not a zero: the rows disappear and the rail says so.
+ */
+export function StocksColumn({ ledger, now, unavailable }: StocksColumnProps) {
+  const rows = ledger.tape.slice(0, 12);
+  const newest = rows[0]?.at;
+  const live = isSettlementLive(newest, now);
+
+  return (
+    <DeckColumn
+      id="stocks"
+      title="Stocks"
+      controls={CONTROLS}
+      tabs={TABS}
+      defaultTab="tape"
+      sample={false}
+      aside={
+        <>
+          <span
+            className={live ? "deck-live-chip" : "deck-stale-chip"}
+            data-stocks-state={live ? "live" : newest === undefined ? "empty" : "stale"}
+            title={
+              newest === undefined
+                ? "No settlement in the window"
+                : `Newest settlement ${nzStamp(newest)} · ${live ? "under" : "over"} 10 minutes old`
+            }
+          >
+            {live ? <span className="deck-live-dot" aria-hidden="true" /> : null}
+            {live ? "LIVE" : "STALE"}
+          </span>
+          <span className="deck-count-chip" data-window="7d">
+            n {ledger.settlements ?? "unknown"}
+          </span>
+        </>
+      }
+    >
+      {rows.length === 0 ? (
+        <div className="deck-stocks-empty" data-stocks-empty={unavailable ? "unavailable" : "empty"}>
+          <p className="deck-tape-end-label">{unavailable ? "Tape unavailable" : "No tape"}</p>
+          <p className="deck-empty">
+            {unavailable
+              ? "the settlement read is unavailable — no tape to show, not an empty one"
+              : "no USDC settlement in the window"}
+          </p>
+        </div>
+      ) : (
+        <>
+          <ol className="deck-row-list" aria-label="Recent USDC settlements">
+            {rows.map((line) => (
+              <DeckRow
+                key={line.tx}
+                href={BASESCAN_TX(line.tx)}
+                avatar={line.host ?? line.payee}
+                shape="square"
+                primary={`${line.amountUsd.toFixed(2)} USDC`}
+                secondary={`Base · ${line.provenance}${line.host ? ` · ${line.host}` : ""}`}
+                figures={[{ value: nzClock(line.at), figure: "settlement-time" }]}
+                label={`${line.amountUsd.toFixed(2)} USDC on Base, ${line.provenance}, settled ${nzStamp(line.at)}`}
+              />
+            ))}
+          </ol>
+          {/*
+            The tape ends here, and the panel says so instead of leaving a void. A short tape (three settlements is a
+            real week) used to leave ~600px of nothing beside three dense columns, which reads as a broken panel. This
+            plate fills the remaining height with the window's own figures — the population the tape is the tail of —
+            so the emptiness is an ending with a number in it, not an absence.
+          */}
+          <div className="deck-tape-tail" data-tape-tail>
+            <div className="deck-tape-end">
+              <p className="deck-tape-end-label">End of tape</p>
+              <p className="deck-tape-end-line">
+                {rows.length}
+                {typeof ledger.settlements === "number" ? ` of ${ledger.settlements}` : ""} settlements ·{" "}
+                {money(ledger.grossUsd)} gross
+              </p>
+              <p className="deck-tape-end-line deck-tape-end-split">
+                external {money(ledger.externalUsd)} · self-funded {money(ledger.selfFundedUsd)}
+              </p>
+              <p className="deck-tape-end-note">newest first · Base mainnet · 7-day window</p>
+            </div>
+          </div>
+        </>
+      )}
+    </DeckColumn>
+  );
+}
