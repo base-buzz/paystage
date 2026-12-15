@@ -72,11 +72,14 @@ export function StocksColumn({ ledger, now, unavailable }: StocksColumnProps) {
       }
     >
       {rows.length === 0 ? (
-        <p className="deck-empty" data-stocks-empty={unavailable ? "unavailable" : "empty"}>
-          {unavailable
-            ? "the settlement read is unavailable — no tape to show, not an empty one"
-            : "no USDC settlement in the window"}
-        </p>
+        <div className="deck-stocks-empty" data-stocks-empty={unavailable ? "unavailable" : "empty"}>
+          <p className="deck-tape-end-label">{unavailable ? "Tape unavailable" : "No tape"}</p>
+          <p className="deck-empty">
+            {unavailable
+              ? "the settlement read is unavailable — no tape to show, not an empty one"
+              : "no USDC settlement in the window"}
+          </p>
+        </div>
       ) : (
         <>
           <ol className="deck-row-list" aria-label="Recent USDC settlements">
