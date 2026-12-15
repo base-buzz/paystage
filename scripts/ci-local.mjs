@@ -271,6 +271,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-published-profile.mjs",
     /* #board-traceable: a number in board copy comes from the artefact, or the sentence invents it. */
     "check-board-numbers.mjs",
+    /* #1289: the host's own published route count sits beside the census endpoint count, as a floor when the
+       spec read is truncated; the method page states what endpoints counts. Offline, committed bytes only. */
+    "check-published-routes.mjs",
     /* #730: every published payer count says wallet, never buyers or agents. Exact-phrase allowlist with a reason;
        a count of addresses is not a count of people. Static, no network. */
     "check-wallet-noun.mjs",
@@ -406,6 +409,7 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  runFast("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
@@ -645,6 +649,7 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  run("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
@@ -842,6 +847,9 @@ try {
     "check-published-profile.mjs",
     /* #board-traceable: a number in board copy comes from the artefact, or the sentence invents it. */
     "check-board-numbers.mjs",
+    /* #1289: the host's own published route count sits beside the census endpoint count, as a floor when the
+       spec read is truncated; the method page states what endpoints counts. Offline, committed bytes only. */
+    "check-published-routes.mjs",
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",

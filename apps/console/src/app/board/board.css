@@ -404,6 +404,7 @@
 .board-seller {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .board-cat {
@@ -419,7 +420,15 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--lp-faint, #7c8496);
-  word-break: break-all;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* #1289: the host's own published route count sits beside the census endpoint count, one line unit. */
+.board-routes {
+  margin-top: 2px;
+  color: var(--lp-dim, #9aa0b0);
+  line-height: 1.45;
 }
 
 .board-num {

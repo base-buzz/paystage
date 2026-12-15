@@ -39,6 +39,7 @@ import WATCHLIST_JSON from "@/lib/payto-watchlist.generated.json";
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
+import { PUBLISHED_ROUTES, censusEndpointCountFor } from "@/lib/published-routes";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
@@ -291,6 +292,31 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/provider-resources.generated.json",
     derivation: "providersInSource − withPricedPath",
     derive: () => PROVIDER_RESOURCES.population.providersInSource - PROVIDER_RESOURCES.population.withPricedPath,
+  },
+  {
+    id: "published-routes.x402helper-routes",
+    surface: "market host row — x402helper.xyz routes published",
+    module: "published-routes.ts",
+    value: 11500,
+    population: "path entries counted in the first 62.5 MB of x402helper.xyz's own OpenAPI document",
+    captureDate: "2026-12-15",
+    exclusions:
+      "floor — the read stops at the 62.5 MB byte budget of a 172 MB spec, so only complete entries in that slice are counted; the full Content-Length is shown beside it",
+    artefact: "apps/console/src/lib/published-routes.generated.json",
+    derivation: "routesPublished for x402helper.xyz in the committed published-routes snapshot",
+    derive: () => PUBLISHED_ROUTES.hosts.find((record) => record.host === "x402helper.xyz")?.routesPublished ?? Number.NaN,
+  },
+  {
+    id: "published-routes.x402helper-endpoints",
+    surface: "market host row — x402helper.xyz endpoints probed (census)",
+    module: "published-routes.ts",
+    value: 4,
+    population: "endpoint count the x402 Observatory records for x402helper.xyz in its provider detail",
+    captureDate: "2026-12-04",
+    exclusions: "none — this is the observatory's recorded probe count for the host, not the host's full published list",
+    artefact: "apps/console/src/lib/provider-resources.generated.json",
+    derivation: "censusEndpointCountFor('x402helper.xyz') from the committed provider record",
+    derive: () => censusEndpointCountFor("x402helper.xyz") ?? Number.NaN,
   },
   {
     id: "payee-sweep.distinct-payees",

@@ -10,6 +10,7 @@ import {
   formatUtc,
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import { ENDPOINTS_FIELD_DEFINITION, publishedRoutesMethodSentence } from "@/lib/published-routes";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -126,6 +127,18 @@ export default async function MethodPage() {
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section className="bs-section" aria-labelledby="endpoints-field">
+        <h2 id="endpoints-field">
+          What <code>endpoints</code> counts
+        </h2>
+        <p className="bs-prose" data-endpoints-definition>
+          {ENDPOINTS_FIELD_DEFINITION}
+        </p>
+        <p className="bs-prose" data-published-routes-definition>
+          {publishedRoutesMethodSentence()}
+        </p>
       </section>
 
       <section className="bs-section" aria-labelledby="vocabulary">

@@ -13,6 +13,7 @@ import { marketSources } from "@/lib/listings";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { censusEndpointCountFor, publishedRoutesSentence } from "@/lib/published-routes";
 import { COMMITTED_OBSERVATORY_COVERAGE, indexPathCoverage, sellerCoverage } from "@/lib/network-coverage";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
@@ -248,6 +249,13 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         ) : null}
         <span className="board-route">
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
+        </span>
+        <span
+          className="board-route board-routes"
+          data-published-routes={row.host}
+          data-endpoints-probed={censusEndpointCountFor(row.host) ?? "unknown"}
+        >
+          {publishedRoutesSentence(row.host)}
         </span>
       </td>
       <td className="board-num">{count(row.settlements7d)}</td>
