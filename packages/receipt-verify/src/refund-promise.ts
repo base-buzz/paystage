@@ -32,7 +32,7 @@ const CAIP2_RE = /^[-a-z0-9]{3,8}:[-a-zA-Z0-9]{1,32}$/;
 const ATOMIC_RE = /^[1-9][0-9]*$/;
 
 const BASIS = ["non-delivery", "described-difference", "satisfaction", "any"] as const;
-const WINDOW_FROM = ["payment", "delivery", "discovery"] as const;
+const WINDOW_FROM = ["payment", "discovery"] as const;
 const DAYS_TYPE = ["calendar", "business"] as const;
 const REMEDY_TYPES = ["refund", "credit", "redelivery", "refund_or_credit"] as const;
 const FEE_BEARERS = ["seller", "buyer"] as const;
@@ -199,7 +199,7 @@ export function validateRefundPromise(value: unknown): string | null {
     }
     if (!isUnique(value.paths)) return "paths contains a duplicate";
     if (value.paths.some((p) => hasUnsafePathSyntax(p))) {
-      return "paths entries must not contain dot segments, backslashes or percent-encoded ./slash separators";
+      return "paths entries must be literal paths with no dot segments, backslashes, percent-encoding or duplicate slashes";
     }
   }
   if (value.schemes !== undefined) {
@@ -301,14 +301,15 @@ export function validateRefundPromise(value: unknown): string | null {
 }
 
 /**
- * Dot segments, backslashes and percent-encoded `.`/`/`/`\` are refused instead of being decoded or
- * normalised: decoding before matching is how `/api/x%2F..%2Fy` becomes a path a server routes elsewhere
- * while a prefix checker still says `/api/x`. A literal, unambiguous path is checked; anything else is
- * malformed and fails closed.
+ * Paths are compared literally: percent-encoding is never decoded, duplicate slashes are never
+ * collapsed, and dot segments/backslashes are never normalised. Refusing every ambiguous form is how
+ * `/api/x%2F..%2Fy`, `/api//x` or `/api/%2e/x` cannot be read as `/api/x` by one checker and routed
+ * elsewhere by a server. A literal, unambiguous path is checked; anything else is malformed and fails
+ * closed. Trailing-slash equivalence is the only normalisation.
  */
 function hasUnsafePathSyntax(value: string): boolean {
   const path = value.split(/[?#]/, 1)[0];
-  if (path.includes("\\") || /%2e|%2f|%5c/i.test(path)) return true;
+  if (path.includes("\\") || path.includes("%") || path.includes("//")) return true;
   return path.split("/").some((segment) => segment === "." || segment === "..");
 }
 
@@ -576,7 +577,7 @@ export async function verifyRefundPromise(
       return {
         ok: false,
         status: "malformed",
-        reason: `expectedPath must be a literal path with no dot segments or percent-encoded separators: ${JSON.stringify(options.expectedPath)}`,
+        reason: `expectedPath must be a literal path with no dot segments, percent-encoding or duplicate slashes: ${JSON.stringify(options.expectedPath)}`,
       };
     }
     if (typed.paths !== undefined && !pathInScope(typed.paths, options.expectedPath)) {

@@ -1,6 +1,6 @@
 # The x402 refund convention — a signed promise a seller publishes
 
-**Draft v1, 2026-12-14. Row #1163.** **Proposed to the x402 spec repository in [x402-foundation/x402#4731](https://github.com/x402-foundation/x402/issues/4731).** GitHub Discussions are disabled on that repository, so the contribution is filed as a feature-proposal issue.
+**Draft v1, 2026-12-14; revised 2026-12-15. Row #1163.** **Proposed to the x402 spec repository in [x402-foundation/x402#4731](https://github.com/x402-foundation/x402/issues/4731).** GitHub Discussions are disabled on that repository, so the contribution is filed as a feature-proposal issue.
 
 ## The finding this answers
 
@@ -77,7 +77,7 @@ rule: JSON with recursively sorted keys, no insignificant whitespace, `undefined
 | `payees` | yes | Non-empty, unique, lower-case EVM `0x…` addresses covered. A payment to another address is outside the promise. |
 | `networks` | yes | Non-empty CAIP-2 networks covered, e.g. `eip155:8453` for Base mainnet. |
 | `assets` | yes | Non-empty token contract addresses covered, e.g. Base USDC `0x833589fcd6edb6e08f4c7c32d4f71b54bda02913`. |
-| `paths` | no | Path prefixes covered on whole segments: `/api/x` covers `/api/x` and `/api/x/...`, never `/api/xy`; query/fragment ignored. Dot segments, backslashes and percent-encoded `.`/`/` separators are refused as malformed rather than decoded. Absent means every x402 resource on the listed hosts. |
+| `paths` | no | Path prefixes covered on whole segments: `/api/x` covers `/api/x` and `/api/x/...`, never `/api/xy`; query/fragment ignored; a trailing slash is equivalent. Paths are compared literally — dot segments, backslashes, any percent-encoding and duplicate slashes are refused as malformed rather than decoded or normalised. Absent means every x402 resource on the listed hosts. |
 | `schemes` | no | x402 schemes covered (`exact`, `upto`, …); absent means every scheme. |
 | `max_amount_atomic` | no | Per-payment cap in the asset's atomic units, a decimal string per x402 v2 §5.1.2; a payment above the cap is outside the promise. Not an aggregate cap across claims. `"0"` is invalid: a seller offering no refund publishes no promise (`not published`), not a zero-percent promise. |
 | `seller.name` | yes | Seller name as published. |
@@ -86,7 +86,7 @@ rule: JSON with recursively sorted keys, no insignificant whitespace, `undefined
 | `seller.jurisdiction` | no | Optional place of business; not a claim that the promise is enforceable there. |
 | `terms.basis` | yes | `non-delivery`, `described-difference`, `satisfaction` or `any`. |
 | `terms.window_days` | yes | 1–365 days after `window_from` in which a claim may be raised. |
-| `terms.window_from` | yes | `payment`, `delivery` or `discovery` — the anchor of the window. |
+| `terms.window_from` | yes | `payment` or `discovery` — the anchor of the window. `delivery` is refused in v1 because it has no canonical signed clock. |
 | `terms.days_type` | yes | `calendar` or `business`. |
 | `terms.remedy.type` | yes | `refund`, `credit`, `redelivery` or `refund_or_credit`. For `refund_or_credit` the **buyer** chooses. |
 | `terms.remedy.percent` | yes | 1–100% of that one payment covered by the remedy; a seller with no refund obligation publishes no promise rather than 0%. |
@@ -148,9 +148,10 @@ single-use, non-transferable **obligation** — an IOU from the seller to the or
 - **Only the original payer can exercise it.** A claim names the payment (`tx_hash` or receipt), the
   `promise_id`, and proof of control of the paying address (`payer_signature`). A refund or credit payout
   goes only to that original payer address (`refund_only_to_original_payer`).
-- **It is single-use per payment.** `(promise_id, payment)` is the key. Once a credit is issued or a refund
-  is paid, that claim is consumed (`single_use_claims`); the seller must not let a second claimant spend the
-  same payment.
+- **It is single-use per payment.** Once a credit is issued or a refund is paid, that claim is consumed
+  (`single_use_claims`); the seller must not let a second claimant spend the same payment. The claim
+  lifecycle is specified below: replaying the same claim id is idempotent, while a different claim on a
+  consumed payment is rejected with `claim_already_used`.
 - **The buyer chooses how it is settled.** A buyer holding a credit may redeem it as (a) an on-chain transfer
   from the named payee address to the original payer, or (b) an offset against a future payment to the same
   seller. The seller cannot force an offset where the published remedy is `refund` or `refund_or_credit`.
@@ -192,8 +193,13 @@ By signing the envelope the seller commits to each of these; the checker require
    unsecured obligation of the seller, not a held balance or custodian claim.
 9. **Refund only the original payer.** `refund_only_to_original_payer: true`: no payment to a third party
    and no transferable credit.
-10. **Single use.** `single_use_claims: true`: one claim consumes one payment; a second refund or credit for
-    the same payment is refused.
+10. **Single use, idempotently.** `single_use_claims: true`: one claim consumes one payment. The seller keys
+    the used-set on `(promise_id, payee, payment identity, claim_id)` — payment identity is the `tx_hash` or receipt named
+    in the claim — and separates two cases. A replay of the same `claim_id` with the same claim body returns
+    the original claim receipt and moves no second transfer (idempotent). A different `claim_id` (or a
+    different body under the same id) against an already-consumed payment is refused with the stable code
+    `claim_already_used`. The seller persists the consumed/pending state **before** sending the refund
+    transfer; if the transfer fails, the claim stays pending and retryable, never reusable.
 
 A seller that cannot meet these obligations should publish no promise. **A missing document is displayed as
 `not published`, not as refusal to refund and not as a promise to refund.**
@@ -212,9 +218,11 @@ command-line checker is [`scripts/check-refund-convention.mjs`](../../scripts/ch
 4. Check scope: `expectedHost` is in `hosts`; `expectedPayee` (if supplied) is in `payees`;
    `expectedNetwork`/`expectedAsset`/path/scheme/amount are in scope if supplied. A `paths` entry
    matches whole path segments (`/api/x` covers `/api/x` and `/api/x/...`, never `/api/xy`); query
-   strings and fragments are ignored. A path with dot segments, a backslash, or a percent-encoded
-   `.`/`/` separator is refused as `malformed` rather than decoded or normalised, so `/api/x%2F..%2Fy`
-   and `/api/x/../y` can never be read as `/api/x`. A key URL on another origin than the document is refused.
+   strings and fragments are ignored and a trailing slash is equivalent to the bare prefix. Paths are
+   compared literally: any dot segment, backslash, percent-encoding (including `%2e`, `%2F` and
+   unreserved escapes such as `%41`) or duplicate slash is refused as `malformed` rather than decoded or
+   normalised, so `/api/x%2F..%2Fy`, `/api/%2e/x`, `/api/%41/x` and `/api//x` can never be read as
+   `/api/x`. A key URL on another origin than the document is refused.
 5. Check the clock: `issued_at` is parseable and not in the future beyond five minutes; `valid_until`, when
    present, is after `issued_at` and not past.
 6. Require the cross-field rules no JSON Schema can express: `resolve_within_days >= acknowledge_within_days`;
@@ -241,7 +249,7 @@ published term **"seller-published promise — unsecured, no funds held"** rathe
 |---|---|
 | A generous promise to attract payments, then ignored | The document is still valid; the board says *seller-published, unsecured*. It is not a safety score. |
 | A bystander spends another payer's credit | A credit requires `payer_signature`; payouts go only to the original payer address. |
-| Two claims on one payment | `single_use_claims`; the claim key is `(promise_id, payment)`. |
+| Two claims on one payment | `single_use_claims`; claim key `(promise_id, payee, payment, claim_id)`. Same `claim_id` + same body replays the original claim receipt; a different claim is `claim_already_used`. |
 | Seller changes terms after a payment | Clients pin `promise_id` and payload digest at payment time; `honour_prior_terms` and a retained prior document define the term. |
 | Key rotation or compromise | Rotation is additive with a new `kid`; a compromised key is a seller incident — old promises verify against the old key, and a new promise names the new key. |
 | A host returns a 200 HTML page or hotspot login at the path | Content-type/JSON parse failure is `not-published`/`unverified`, never a valid term. |
@@ -271,13 +279,12 @@ this promise says what the seller offers afterwards.
    signatures would make a promise checkable without trusting the host's TLS; host-bound ones survive a
    key rotation without moving the seller's funds. A future version can carry both.
 5. Claim signatures: should v2 define a domain-separated payer claim message over
-   `(promise_id, payment, claim_id)` rather than a bare address signature, so a signature harvested from a
+   `(promise_id, payee, payment, claim_id)` rather than a bare address signature, so a signature harvested from a
    payment authorization cannot be replayed as a claim? For an on-chain refund to the original payer, the
    sender is already on the transaction; should `payer_signature` be omitted there and required only for
    credit?
-6. `window_from: delivery` has no canonical delivery timestamp unless a signed receipt supplies one, and
-   `proof_required` admits `description` as a gate that a seller could reject on wording. Should v1 restrict
-   those or name the receipt field that supplies the clock?
+6. `proof_required` admits `description` as a gate that a seller could reject on wording. Should v1 restrict
+   it, or accept that the promise is only as good as its publisher?
 7. Canonicalisation: this draft reuses the receipt rule (recursively sorted keys, no insignificant
    whitespace, `undefined` omitted) rather than pinning RFC 8785. Should v2 pin RFC 8785 explicitly and
    publish vectors for duplicate keys, `-0`/`1e2` and non-BMP key ordering?
@@ -285,15 +292,16 @@ this promise says what the seller offers afterwards.
    in atomic units and treats `max_amount_atomic` as a **per-payment** cap, not an aggregate over claims.
    Should the spec pin the integer formula and the per-payment wording, or leave rounding to the seller?
    `"0"` is rejected on purpose: a seller that offers no refund publishes no promise rather than 0%.
-9. The delivery clock: `window_from: delivery` has no canonical timestamp unless a signed receipt supplies
-   one. Should v2 name that field (for example `receipt.settled_at`) and require the verifier to check it
-   lies inside the receipt's own scope, or restrict v1 to `payment`/`discovery`?
-10. Path normalisation: this draft refuses dot segments, backslashes and percent-encoded `.`/`/`
-    separators as malformed. Should the spec define a canonical path comparison (percent-decoding,
-    case, trailing slash) and publish fixtures for `%2F` and `..` so every checker agrees?
-11. Claim lifecycle: what should a second claim on the same `(promise_id, payment)` return, and where is
-    `single_use_claims` enforced — at the seller, at a directory, or only stated in the promise? A
-    domain-separated claim message and a signed claim id would make `already-consumed` checkable.
+9. The delivery clock: v1 refuses `window_from: delivery` because it has no canonical signed timestamp. If v2
+   adds it, which signed receipt field supplies the clock (for example `receipt.settled_at`), and must the
+   verifier read it from the signed receipt rather than a seller-filled field?
+10. Path normalisation: v1 compares literal paths (no percent-encoding, duplicate slashes, dot segments
+    or backslashes; trailing slash equivalent) and fails closed. Should v2 publish a full normalisation
+    table and fixtures for `%41`/`A`, `%2F`, `..`, `%2e` and duplicate slashes so every checker agrees?
+11. Claim lifecycle: v1 specifies the seller-side used-set key `(promise_id, payee, payment, claim_id)`, idempotent replay
+    of the same claim, `claim_already_used` for a different claim, and persisting consumed state before the
+    transfer. Should v2 define a signed, domain-separated claim envelope carrying `claim_id` so a directory
+    or verifier can check those rules instead of trusting the seller's assertion?
 
 ## Checkout
 

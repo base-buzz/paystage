@@ -74,7 +74,7 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^/" },
-      "description": "Optional path prefixes covered, matched on whole path segments (/api/x covers /api/x and /api/x/..., never /api/xy; query/fragment ignored). Dot segments, backslashes and percent-encoded ./slash separators are refused as malformed rather than decoded. Absent means every x402 resource on the listed hosts."
+      "description": "Optional path prefixes covered, compared literally on whole path segments (/api/x covers /api/x and /api/x/..., never /api/xy; query/fragment ignored; a trailing slash is equivalent). Dot segments, backslashes, percent-encoding and duplicate slashes are refused as malformed rather than decoded or normalised. Absent means every x402 resource on the listed hosts."
     },
     "schemes": {
       "type": "array",
@@ -114,8 +114,8 @@
         },
         "window_days": { "type": "integer", "minimum": 1, "maximum": 365 },
         "window_from": {
-          "enum": ["payment", "delivery", "discovery"],
-          "description": "The instant the claim window starts. Required, so two readers cannot disagree about the anchor."
+          "enum": ["payment", "discovery"],
+          "description": "The instant the claim window starts. v1 allows payment and discovery only; delivery has no canonical signed timestamp and is refused until a signed receipt field supplies it."
         },
         "days_type": {
           "enum": ["calendar", "business"],
@@ -180,7 +180,7 @@
         "credit_is_unsecured": { "const": true },
         "proof_limited_to_listed": { "const": true },
         "refund_only_to_original_payer": { "const": true },
-        "single_use_claims": { "const": true }
+        "single_use_claims": { "const": true, "description": "One claim consumes one payment. Claims are keyed by (promise_id, payment, claim_id); replaying the same claim_id with the same body returns the original claim receipt, and a different claim on a consumed payment is rejected with claim_already_used." }
       }
     },
     "signed": { "const": true },

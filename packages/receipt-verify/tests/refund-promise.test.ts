@@ -246,6 +246,9 @@ describe("@paystage/receipt-verify — refund promise convention", () => {
       "/api/x/%2e%2e/y",
       "/api/x%2F..%2Fy",
       "/api/x\\..\\y",
+      "/api/%2e/x",
+      "/api/%41/x",
+      "/api//x",
     ]) {
       await expect(verifyRefundPromise(signed, { ...options, expectedPath: path })).resolves.toMatchObject({
         ok: false,
@@ -258,13 +261,34 @@ describe("@paystage/receipt-verify — refund promise convention", () => {
         privateKey: keys.privateKey,
         kid: keys.jwk.kid as string,
       }),
-    ).rejects.toThrow(/dot segments|percent-encoded/);
+    ).rejects.toThrow(/literal paths/);
     await expect(
       issueRefundPromise(body({ paths: ["/api/x%2Fy"] }), {
         privateKey: keys.privateKey,
         kid: keys.jwk.kid as string,
       }),
-    ).rejects.toThrow(/dot segments|percent-encoded/);
+    ).rejects.toThrow(/literal paths/);
+    for (const path of ["/api/x%41", "/api//x"]) {
+      await expect(
+        issueRefundPromise(body({ paths: [path] }), {
+          privateKey: keys.privateKey,
+          kid: keys.jwk.kid as string,
+        }),
+      ).rejects.toThrow(/literal paths/);
+    }
+  });
+
+  it("refuses window_from delivery in v1 because delivery has no signed clock", async () => {
+    const keys = await keypair();
+    await expect(
+      issueRefundPromise(
+        body({ terms: { ...body().terms, window_from: "delivery" as never } }),
+        { privateKey: keys.privateKey, kid: keys.jwk.kid as string },
+      ),
+    ).rejects.toThrow(/payment, discovery/);
+    expect(validateRefundPromise(body({ terms: { ...body().terms, window_from: "delivery" as never } }))).toMatch(
+      /payment, discovery/,
+    );
   });
 
   it("requires the schema's alg and key_id length on a signed envelope", async () => {
