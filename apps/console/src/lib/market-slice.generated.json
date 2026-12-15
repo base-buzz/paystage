@@ -1,0 +1,177 @@
+{
+  "schema": "paystage-market-slice/v1",
+  "generatedAt": "2026-12-15T08:57:18.087Z",
+  "source": {
+    "marketSeries": "docs/state/market-series.jsonl",
+    "snapshots": "docs/state/market-snapshots",
+    "observatory": "https://logicnodes.io/v1/observatory/providers",
+    "query": "stock|equity|rwa|tokenized|shares",
+    "queryQuotedFrom": "R387, docs/research/r387-x402-settlement-for-tokenized-equities-verified-against-our-own-census.md",
+    "note": "One line per capture day, re-derived from that capture's stored provider rows. `sellers` is matched provider rows (aliases sharing a payout address are not collapsed), matching R387's headline count."
+  },
+  "trend": {
+    "from": "2026-12-03",
+    "to": "2026-12-14",
+    "captures": 7,
+    "sellers": {
+      "first": 15,
+      "last": 16,
+      "delta": 1,
+      "direction": "growing"
+    },
+    "shareOfProviders": {
+      "first": 0.002971473851030111,
+      "last": 0.0028169014084507044,
+      "delta": -0.00015457244257940667,
+      "direction": "shrinking"
+    },
+    "transfers7d": {
+      "first": 832,
+      "last": 815,
+      "delta": -17,
+      "direction": "shrinking"
+    },
+    "payers7d": {
+      "first": 91,
+      "last": 100,
+      "delta": 9,
+      "direction": "growing"
+    },
+    "income7dUsd": {
+      "first": 127.83,
+      "last": 48.94,
+      "delta": -78.89,
+      "direction": "shrinking"
+    }
+  },
+  "latest": {
+    "schema": "paystage-market-slice/v1",
+    "at": "2026-12-14",
+    "window": "7 days",
+    "providers": 5680,
+    "sellers": 16,
+    "shareOfProviders": 0.0028169014084507044,
+    "transfers7d": 815,
+    "payers7d": 100,
+    "income7dUsd": 48.94,
+    "summary": "16 sellers / $48.94 / 815 transfers7d / 100 payers7d",
+    "query": "stock|equity|rwa|tokenized|shares",
+    "match": "whole token in host or name (stocks/equities included)",
+    "snapshot": "docs/state/market-snapshots/2026-12-14-260f35c2bef1cbf6.json.gz",
+    "snapshotSha256": "260f35c2bef1cbf6"
+  },
+  "series": [
+    {
+      "schema": "paystage-market-slice/v1",
+      "at": "2026-12-03",
+      "window": "7 days",
+      "providers": 5048,
+      "sellers": 15,
+      "shareOfProviders": 0.002971473851030111,
+      "transfers7d": 832,
+      "payers7d": 91,
+      "income7dUsd": 127.83,
+      "summary": "15 sellers / $127.83 / 832 transfers7d / 91 payers7d",
+      "query": "stock|equity|rwa|tokenized|shares",
+      "match": "whole token in host or name (stocks/equities included)",
+      "snapshot": "docs/state/market-snapshots/2026-12-03-65cf47ac8411b7f3.json.gz",
+      "snapshotSha256": "65cf47ac8411b7f3"
+    },
+    {
+      "schema": "paystage-market-slice/v1",
+      "at": "2026-12-04",
+      "window": "7 days",
+      "providers": 5048,
+      "sellers": 15,
+      "shareOfProviders": 0.002971473851030111,
+      "transfers7d": 783,
+      "payers7d": 89,
+      "income7dUsd": 126.26,
+      "summary": "15 sellers / $126.26 / 783 transfers7d / 89 payers7d",
+      "query": "stock|equity|rwa|tokenized|shares",
+      "match": "whole token in host or name (stocks/equities included)",
+      "snapshot": "docs/state/market-snapshots/2026-12-04-d2139cbde74c37d2.json.gz",
+      "snapshotSha256": "d2139cbde74c37d2"
+    },
+    {
+      "schema": "paystage-market-slice/v1",
+      "at": "2026-12-05",
+      "window": "7 days",
+      "providers": 5092,
+      "sellers": 15,
+      "shareOfProviders": 0.002945797329143755,
+      "transfers7d": 949,
+      "payers7d": 96,
+      "income7dUsd": 130.3,
+      "summary": "15 sellers / $130.30 / 949 transfers7d / 96 payers7d",
+      "query": "stock|equity|rwa|tokenized|shares",
+      "match": "whole token in host or name (stocks/equities included)",
+      "snapshot": "docs/state/market-snapshots/2026-12-05-041c1ec16198a169.json.gz",
+      "snapshotSha256": "041c1ec16198a169"
+    },
+    {
+      "schema": "paystage-market-slice/v1",
+      "at": "2026-12-06",
+      "window": "7 days",
+      "providers": 5113,
+      "sellers": 15,
+      "shareOfProviders": 0.0029336984158028555,
+      "transfers7d": 999,
+      "payers7d": 96,
+      "income7dUsd": 30.49,
+      "summary": "15 sellers / $30.49 / 999 transfers7d / 96 payers7d",
+      "query": "stock|equity|rwa|tokenized|shares",
+      "match": "whole token in host or name (stocks/equities included)",
+      "snapshot": "docs/state/market-snapshots/2026-12-06-453d19154d458600.json.gz",
+      "snapshotSha256": "453d19154d458600"
+    },
+    {
+      "schema": "paystage-market-slice/v1",
+      "at": "2026-12-12",
+      "window": "7 days",
+      "providers": 5548,
+      "sellers": 17,
+      "shareOfProviders": 0.0030641672674837778,
+      "transfers7d": 888,
+      "payers7d": 109,
+      "income7dUsd": 49.09,
+      "summary": "17 sellers / $49.09 / 888 transfers7d / 109 payers7d",
+      "query": "stock|equity|rwa|tokenized|shares",
+      "match": "whole token in host or name (stocks/equities included)",
+      "snapshot": "docs/state/market-snapshots/2026-12-12-60d44850c0d8cfeb.json.gz",
+      "snapshotSha256": "60d44850c0d8cfeb"
+    },
+    {
+      "schema": "paystage-market-slice/v1",
+      "at": "2026-12-13",
+      "window": "7 days",
+      "providers": 5635,
+      "sellers": 16,
+      "shareOfProviders": 0.002839396628216504,
+      "transfers7d": 798,
+      "payers7d": 106,
+      "income7dUsd": 47.8,
+      "summary": "16 sellers / $47.80 / 798 transfers7d / 106 payers7d",
+      "query": "stock|equity|rwa|tokenized|shares",
+      "match": "whole token in host or name (stocks/equities included)",
+      "snapshot": "docs/state/market-snapshots/2026-12-13-3cea1eb790a4337e.json.gz",
+      "snapshotSha256": "3cea1eb790a4337e"
+    },
+    {
+      "schema": "paystage-market-slice/v1",
+      "at": "2026-12-14",
+      "window": "7 days",
+      "providers": 5680,
+      "sellers": 16,
+      "shareOfProviders": 0.0028169014084507044,
+      "transfers7d": 815,
+      "payers7d": 100,
+      "income7dUsd": 48.94,
+      "summary": "16 sellers / $48.94 / 815 transfers7d / 100 payers7d",
+      "query": "stock|equity|rwa|tokenized|shares",
+      "match": "whole token in host or name (stocks/equities included)",
+      "snapshot": "docs/state/market-snapshots/2026-12-14-260f35c2bef1cbf6.json.gz",
+      "snapshotSha256": "260f35c2bef1cbf6"
+    }
+  ]
+}
