@@ -1,0 +1,1383 @@
+{
+  "schemaVersion": 1,
+  "row": "#1263",
+  "wave": "wave-one",
+  "scannedAt": "2026-12-15T08:45:13.836Z",
+  "rule": "Chosen by shape (CSV, JSON, XLSX, ZIP, existing API), not by ease. A source enters only when its licence field on the portal (CKAN license_id or Socrata licenseId) is on the admitted allowlist; a licence inferred from a page is refused.",
+  "licenceReadRule": "CKAN license_id or Socrata licenseId from the portal's own metadata record; an absent field, SEE_TERMS_OF_USE, notspecified or an unknown id is refused as 'licence not stated'",
+  "allowlist": {
+    "path": "data/mint402-corpus/licence-allowlist.json",
+    "measured": "2026-12-15",
+    "admitted": 23,
+    "refused": 2
+  },
+  "productionMintWrite": "not performed for wave one: POST /api/mint registers a public hosted_endpoints row and lists it on /operators, and two wave-one sources carry PII (California catalog contact emails; New York City Record names in a description). mint inspect answered live from mint402.xyz; the 402 challenge answers are from mint's own hosted route run locally with HOSTED_ENDPOINTS_FILE.",
+  "portals": [
+    {
+      "id": "data.gov.uk",
+      "engine": "CKAN",
+      "baseUrl": "https://data.gov.uk",
+      "licenceField": "license_id"
+    },
+    {
+      "id": "open.canada.ca",
+      "engine": "CKAN",
+      "baseUrl": "https://open.canada.ca/data",
+      "licenceField": "license_id"
+    },
+    {
+      "id": "data.gov.ie",
+      "engine": "CKAN",
+      "baseUrl": "https://data.gov.ie",
+      "licenceField": "license_id"
+    },
+    {
+      "id": "data.ca.gov",
+      "engine": "CKAN",
+      "baseUrl": "https://data.ca.gov",
+      "licenceField": "license_id"
+    },
+    {
+      "id": "data.ny.gov",
+      "engine": "Socrata",
+      "baseUrl": "https://data.ny.gov",
+      "licenceField": "licenseId"
+    },
+    {
+      "id": "data.cityofchicago.org",
+      "engine": "Socrata",
+      "baseUrl": "https://data.cityofchicago.org",
+      "licenceField": "licenseId"
+    },
+    {
+      "id": "data.texas.gov",
+      "engine": "Socrata",
+      "baseUrl": "https://data.texas.gov",
+      "licenceField": "licenseId"
+    },
+    {
+      "id": "data.sf.gov",
+      "engine": "Socrata",
+      "baseUrl": "https://data.sf.gov",
+      "licenceField": "licenseId"
+    }
+  ],
+  "excludedPortals": [
+    {
+      "portal": "data.cityofchicago.org",
+      "reason": "sample of 40 datasets: licenseId is SEE_TERMS_OF_USE (29) or absent (11); no admitted field value",
+      "readAt": "2026-12-15"
+    }
+  ],
+  "sources": [
+    {
+      "id": "wave1-01",
+      "portal": "data.gov.uk",
+      "engine": "CKAN",
+      "dataset": {
+        "id": "6bd4d6e1-a238-4ab9-a8de-2f5c1f88b4f5",
+        "name": "financial-transactions-data-bcpft",
+        "title": "Spend over £25,000 in Black Country Healthcare NHS Foundation Trust",
+        "metadataUrl": "https://data.gov.uk/api/3/action/package_show?id=financial-transactions-data-bcpft"
+      },
+      "title": "Spend over £25,000 in Black Country Healthcare NHS Foundation Trust",
+      "url": "https://relay.blackcountryhealthcare.nhs.uk/transparency-returns/file/2020/Nov%2020.csv",
+      "shape": "csv",
+      "resourceName": "November 2020 >£25k Spend CSV Uploaded on Relay",
+      "resourceFormatDeclared": "CSV",
+      "sha256": "4b60ef43890526d21a31f5d4494e7b93ed0a7cdfa8c416d56a58a8ebb26fd2a9",
+      "licence": {
+        "field": "license_id",
+        "value": "uk-ogl",
+        "title": "UK Open Government Licence (OGL)",
+        "fieldUrl": "https://data.gov.uk/api/3/action/package_show?id=financial-transactions-data-bcpft",
+        "readFrom": "catalogue_field",
+        "admitted": true,
+        "matchedId": "uk-ogl",
+        "licenceLabel": "UK Open Government Licence"
+      },
+      "fetch": {
+        "requestedUrl": "https://relay.blackcountryhealthcare.nhs.uk/transparency-returns/file/2020/Nov%2020.csv",
+        "finalUrl": "https://relay.blackcountryhealthcare.nhs.uk/transparency-returns/file/2020/Nov%2020.csv",
+        "status": 200,
+        "contentType": "text/csv;charset=utf-8",
+        "bytes": 7390
+      },
+      "analysis": {
+        "shape": "csv",
+        "sizeBytes": 7390,
+        "contentType": "text/csv;charset=utf-8",
+        "parses": true,
+        "parseDetail": "CSV (RFC 4180), header at record 3, 7 columns, 50 data rows",
+        "columns": [
+          "Department Family",
+          "Entity",
+          "Payment Date",
+          "Expense Type",
+          "Supplier",
+          "Transaction Number",
+          "Sum of Amount"
+        ],
+        "rowCount": 50,
+        "pii": {
+          "verdict": "none_detected",
+          "matchedColumns": [],
+          "matchedValuePatterns": [],
+          "sampleRowsScanned": 25,
+          "method": "deterministic column-name patterns plus sample-value shape patterns; matched names/pattern labels only, no values retained"
+        }
+      },
+      "endpointAnswers": {
+        "source": {
+          "requestedUrl": "https://relay.blackcountryhealthcare.nhs.uk/transparency-returns/file/2020/Nov%2020.csv",
+          "finalUrl": "https://relay.blackcountryhealthcare.nhs.uk/transparency-returns/file/2020/Nov%2020.csv",
+          "status": 200,
+          "contentType": "text/csv;charset=utf-8",
+          "bytes": 7390
+        },
+        "mintInspect": {
+          "endpoint": "https://mint402.xyz/api/mint/inspect",
+          "httpStatus": 200,
+          "ok": true,
+          "status": 200,
+          "contentType": "text/csv;charset=utf-8",
+          "bytes": 7390,
+          "bodyKind": "text",
+          "finalUrl": "https://relay.blackcountryhealthcare.nhs.uk/transparency-returns/file/2020/Nov%2020.csv",
+          "title": null,
+          "redirects": [],
+          "surfacesFound": [],
+          "price": {
+            "kind": "current",
+            "priceMicroUsd": 5000,
+            "lowUsd": 0.005,
+            "highUsd": 0.05,
+            "text": "$0.005–$0.05",
+            "sample": 19,
+            "pair": "USDC on Base (eip155:8453)",
+            "readOn": "2026-12-05",
+            "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+          },
+          "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE"
+        },
+        "minted": {
+          "endpointUrl": "http://localhost:3127/api/hosted/mint-wave1-01",
+          "slug": "mint-wave1-01",
+          "mode": "local mint route (HOSTED_ENDPOINTS_FILE), not a production mint",
+          "status": 402,
+          "challenged": true,
+          "source": "header",
+          "x402Version": 2,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "amountAtomic": "5000",
+          "resource": "http://localhost:3127/api/hosted/mint-wave1-01",
+          "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cDovL2xvY2FsaG9zdDozMTI3L2FwaS9ob3N0ZWQvbWludC13YXZlMS0wMSIsImRlc2NyaXB0aW9uIjoibWludC13YXZlMS0wMSDigJQgZmV0Y2g6aHR0cHM6Ly9yZWxheS5ibGFja2NvdW50cnloZWFsdGhjYXJlLm5ocy51ay90cmFuc3BhcmVuY3ktcmV0dXJucy9maWxlLzIwMjAvTm92JTIwMjAuY3N2IGVuZHBvaW50IGhvc3RlZCBieSA0MDJib2FyZCIsIm1pbWVUeXBlIjoiYXBwbGljYXRpb24vanNvbiIsInNlcnZpY2VOYW1lIjoiNDAyYm9hcmQgaG9zdGVkIGVuZHBvaW50cyJ9LCJhY2NlcHRzIjpbeyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsImFtb3VudCI6IjUwMDAiLCJhc3NldCI6IjB4ODMzNTg5ZkNENmVEYjZFMDhmNGM3QzMyRDRmNzFiNTRiZEEwMjkxMyIsInBheVRvIjoiMHgxYjIyNzJhMmNhMTc5MmU4NDk3YThkNDVmZDNlYjg2NjVhZTg4ZmFlIiwibWF4VGltZW91dFNlY29uZHMiOjMwMCwiZXh0cmEiOnsidmVyaWZpZXIiOnsid2hvIjoiNDAyYm9hcmQiLCJ0ZXJtcyI6Imh0dHBzOi8vNDAyYm9hcmQuY29tL29wZXJhdG9ycyIsImNvdmVycyI6InNldHRsZW1lbnQgb25seTogYSBjaGFsbGVuZ2Ugc2F5cyB3aG8gd2lsbCBjb2xsZWN0IHRoZSBwYXltZW50LCBub3QgdGhhdCB0aGUgZW5kcG9pbnQncyBhbnN3ZXIgaXMgZ29vZC4gRm9yIGEgaG9zdGVkIGVuZHBvaW50IDQwMmJvYXJkIGlzIHRoZSBtZXJjaGFudCBvZiByZWNvcmQgZm9yIHRoZSBzZXR0bGVtZW50LiJ9fX1dfQ==",
+          "answeredAt": "2026-12-15T08:44:28.678Z"
+        }
+      }
+    },
+    {
+      "id": "wave1-02",
+      "portal": "open.canada.ca",
+      "engine": "CKAN",
+      "dataset": {
+        "id": "009f9a49-c2d9-4d29-a6d4-1a228da335ce",
+        "name": "009f9a49-c2d9-4d29-a6d4-1a228da335ce",
+        "title": "Proactive Disclosure - Travel Expenses",
+        "metadataUrl": "https://open.canada.ca/data/api/3/action/package_show?id=009f9a49-c2d9-4d29-a6d4-1a228da335ce"
+      },
+      "title": "Proactive Disclosure - Travel Expenses",
+      "url": "https://open.canada.ca/data/recombinant-published-schema/travelq.json",
+      "shape": "json",
+      "resourceName": "Data Schema",
+      "resourceFormatDeclared": "JSON",
+      "sha256": "e99d53eedce73a44e4b25ed97b78c999a138a576e0b49e5c9063d38aab7bafbe",
+      "licence": {
+        "field": "license_id",
+        "value": "ca-ogl-lgo",
+        "title": "Open Government Licence - Canada",
+        "fieldUrl": "https://open.canada.ca/data/api/3/action/package_show?id=009f9a49-c2d9-4d29-a6d4-1a228da335ce",
+        "readFrom": "catalogue_field",
+        "admitted": true,
+        "matchedId": "ca-ogl-lgo",
+        "licenceLabel": "Open Government Licence — Canada"
+      },
+      "fetch": {
+        "requestedUrl": "https://open.canada.ca/data/recombinant-published-schema/travelq.json",
+        "finalUrl": "https://open.canada.ca/data/recombinant/published-schema/travelq.json",
+        "status": 200,
+        "contentType": "application/json",
+        "bytes": 22399
+      },
+      "analysis": {
+        "shape": "json",
+        "sizeBytes": 22399,
+        "contentType": "application/json",
+        "parses": true,
+        "parseDetail": "JSON, schema resources[].fields[].id, 25 columns",
+        "columns": [
+          "ref_number",
+          "disclosure_group",
+          "title_en",
+          "title_fr",
+          "name",
+          "purpose_en",
+          "purpose_fr",
+          "start_date",
+          "end_date",
+          "destination_en",
+          "destination_fr",
+          "destination_2_en",
+          "destination_2_fr",
+          "destination_other_en",
+          "destination_other_fr",
+          "airfare",
+          "other_transport",
+          "lodging",
+          "meals",
+          "other_expenses",
+          "total",
+          "additional_comments_en",
+          "additional_comments_fr",
+          "year",
+          "month"
+        ],
+        "rowCount": null,
+        "pii": {
+          "verdict": "possible_pii",
+          "matchedColumns": [
+            {
+              "column": "name",
+              "category": "possible_possible_name_field"
+            }
+          ],
+          "matchedValuePatterns": [],
+          "sampleRowsScanned": 0,
+          "method": "deterministic column-name patterns plus sample-value shape patterns; matched names/pattern labels only, no values retained"
+        }
+      },
+      "endpointAnswers": {
+        "source": {
+          "requestedUrl": "https://open.canada.ca/data/recombinant-published-schema/travelq.json",
+          "finalUrl": "https://open.canada.ca/data/recombinant/published-schema/travelq.json",
+          "status": 200,
+          "contentType": "application/json",
+          "bytes": 22399
+        },
+        "mintInspect": {
+          "endpoint": "https://mint402.xyz/api/mint/inspect",
+          "httpStatus": 200,
+          "ok": true,
+          "status": 200,
+          "contentType": "application/json",
+          "bytes": 22399,
+          "bodyKind": "json",
+          "finalUrl": "https://open.canada.ca/data/recombinant/published-schema/travelq.json",
+          "title": null,
+          "redirects": [
+            "https://open.canada.ca/data/recombinant-published-schema/travelq.json"
+          ],
+          "surfacesFound": [],
+          "price": {
+            "kind": "current",
+            "priceMicroUsd": 5000,
+            "lowUsd": 0.005,
+            "highUsd": 0.05,
+            "text": "$0.005–$0.05",
+            "sample": 19,
+            "pair": "USDC on Base (eip155:8453)",
+            "readOn": "2026-12-05",
+            "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+          },
+          "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE"
+        },
+        "minted": {
+          "endpointUrl": "http://localhost:3127/api/hosted/mint-wave1-02",
+          "slug": "mint-wave1-02",
+          "mode": "local mint route (HOSTED_ENDPOINTS_FILE), not a production mint",
+          "status": 402,
+          "challenged": true,
+          "source": "header",
+          "x402Version": 2,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "amountAtomic": "5000",
+          "resource": "http://localhost:3127/api/hosted/mint-wave1-02",
+          "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cDovL2xvY2FsaG9zdDozMTI3L2FwaS9ob3N0ZWQvbWludC13YXZlMS0wMiIsImRlc2NyaXB0aW9uIjoibWludC13YXZlMS0wMiDigJQgZmV0Y2g6aHR0cHM6Ly9vcGVuLmNhbmFkYS5jYS9kYXRhL3JlY29tYmluYW50L3B1Ymxpc2hlZC1zY2hlbWEvdHJhdmVscS5qc29uIGVuZHBvaW50IGhvc3RlZCBieSA0MDJib2FyZCIsIm1pbWVUeXBlIjoiYXBwbGljYXRpb24vanNvbiIsInNlcnZpY2VOYW1lIjoiNDAyYm9hcmQgaG9zdGVkIGVuZHBvaW50cyJ9LCJhY2NlcHRzIjpbeyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsImFtb3VudCI6IjUwMDAiLCJhc3NldCI6IjB4ODMzNTg5ZkNENmVEYjZFMDhmNGM3QzMyRDRmNzFiNTRiZEEwMjkxMyIsInBheVRvIjoiMHgxYjIyNzJhMmNhMTc5MmU4NDk3YThkNDVmZDNlYjg2NjVhZTg4ZmFlIiwibWF4VGltZW91dFNlY29uZHMiOjMwMCwiZXh0cmEiOnsidmVyaWZpZXIiOnsid2hvIjoiNDAyYm9hcmQiLCJ0ZXJtcyI6Imh0dHBzOi8vNDAyYm9hcmQuY29tL29wZXJhdG9ycyIsImNvdmVycyI6InNldHRsZW1lbnQgb25seTogYSBjaGFsbGVuZ2Ugc2F5cyB3aG8gd2lsbCBjb2xsZWN0IHRoZSBwYXltZW50LCBub3QgdGhhdCB0aGUgZW5kcG9pbnQncyBhbnN3ZXIgaXMgZ29vZC4gRm9yIGEgaG9zdGVkIGVuZHBvaW50IDQwMmJvYXJkIGlzIHRoZSBtZXJjaGFudCBvZiByZWNvcmQgZm9yIHRoZSBzZXR0bGVtZW50LiJ9fX1dfQ==",
+          "answeredAt": "2026-12-15T08:44:33.465Z"
+        }
+      }
+    },
+    {
+      "id": "wave1-03",
+      "portal": "data.gov.uk",
+      "engine": "CKAN",
+      "dataset": {
+        "id": "69e41815-a3ef-4e4c-8034-4b14a578c636",
+        "name": "lps-call-handling-stats",
+        "title": "LPS Call handling stats and LPS Offices in-person visits",
+        "metadataUrl": "https://data.gov.uk/api/3/action/package_show?id=lps-call-handling-stats"
+      },
+      "title": "LPS Call handling stats and LPS Offices in-person visits",
+      "url": "https://admin.opendatani.gov.uk/dataset/69e41815-a3ef-4e4c-8034-4b14a578c636/resource/d8ca2790-6f1b-4b4b-bed4-c9922fdbfdd3/download/dataset-lps-call-handling-2023-24.xlsx",
+      "shape": "xlsx",
+      "resourceName": "LPS Call Handling Stats 2023-24 (xlsx; catalogued as CSV)",
+      "resourceFormatDeclared": "XLSX (declared CSV in catalogue)",
+      "sha256": "17112106a5c880824d192fe1cf811a31ae9536eb4eb5f04a1aeb533319ce6ee8",
+      "licence": {
+        "field": "license_id",
+        "value": "uk-ogl",
+        "title": "UK Open Government Licence (OGL)",
+        "fieldUrl": "https://data.gov.uk/api/3/action/package_show?id=lps-call-handling-stats",
+        "readFrom": "catalogue_field",
+        "admitted": true,
+        "matchedId": "uk-ogl",
+        "licenceLabel": "UK Open Government Licence"
+      },
+      "fetch": {
+        "requestedUrl": "https://admin.opendatani.gov.uk/dataset/69e41815-a3ef-4e4c-8034-4b14a578c636/resource/d8ca2790-6f1b-4b4b-bed4-c9922fdbfdd3/download/dataset-lps-call-handling-2023-24.xlsx",
+        "finalUrl": "https://83025b28472d6aa2bf5ae59f3724aa78.eu.r2.cloudflarestorage.com/dx-ni-prod/ni-prod/resources/d8ca2790-6f1b-4b4b-bed4-c9922fdbfdd3/dataset---lps-call-handling-2023-24.xlsx?response-content-disposition=attachment%3B%20filename%3Ddataset-lps-call-handling-2023-24.xlsx&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=70b4342a9a46783197a4d4ba8a09ea64%2F20261215%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261215T084437Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=4dcb02d49d393a050fdce1d158a765635095a9024eb603d7000cfcd8d8ee4e6e",
+        "status": 200,
+        "contentType": "application/octet-stream",
+        "bytes": 15270
+      },
+      "analysis": {
+        "shape": "xlsx",
+        "sizeBytes": 15270,
+        "contentType": "application/octet-stream",
+        "parses": true,
+        "parseDetail": "XLSX (1 sheet), sheet1 header at row 1, 5 columns, 46 data rows",
+        "columns": [
+          "Period",
+          "Queue",
+          "Calls offered",
+          "Calls handled",
+          "Calls abandoned"
+        ],
+        "rowCount": 46,
+        "pii": {
+          "verdict": "none_detected",
+          "matchedColumns": [],
+          "matchedValuePatterns": [],
+          "sampleRowsScanned": 25,
+          "method": "deterministic column-name patterns plus sample-value shape patterns; matched names/pattern labels only, no values retained"
+        }
+      },
+      "endpointAnswers": {
+        "source": {
+          "requestedUrl": "https://admin.opendatani.gov.uk/dataset/69e41815-a3ef-4e4c-8034-4b14a578c636/resource/d8ca2790-6f1b-4b4b-bed4-c9922fdbfdd3/download/dataset-lps-call-handling-2023-24.xlsx",
+          "finalUrl": "https://83025b28472d6aa2bf5ae59f3724aa78.eu.r2.cloudflarestorage.com/dx-ni-prod/ni-prod/resources/d8ca2790-6f1b-4b4b-bed4-c9922fdbfdd3/dataset---lps-call-handling-2023-24.xlsx?response-content-disposition=attachment%3B%20filename%3Ddataset-lps-call-handling-2023-24.xlsx&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=70b4342a9a46783197a4d4ba8a09ea64%2F20261215%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261215T084437Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=4dcb02d49d393a050fdce1d158a765635095a9024eb603d7000cfcd8d8ee4e6e",
+          "status": 200,
+          "contentType": "application/octet-stream",
+          "bytes": 15270
+        },
+        "mintInspect": {
+          "endpoint": "https://mint402.xyz/api/mint/inspect",
+          "httpStatus": 200,
+          "ok": true,
+          "status": 200,
+          "contentType": "application/octet-stream",
+          "bytes": 15270,
+          "bodyKind": "binary",
+          "finalUrl": "https://83025b28472d6aa2bf5ae59f3724aa78.eu.r2.cloudflarestorage.com/dx-ni-prod/ni-prod/resources/d8ca2790-6f1b-4b4b-bed4-c9922fdbfdd3/dataset---lps-call-handling-2023-24.xlsx?response-content-disposition=attachment%3B%20filename%3Ddataset-lps-call-handling-2023-24.xlsx&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=70b4342a9a46783197a4d4ba8a09ea64%2F20261215%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261215T084440Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=0877b086b96553ea10d592fc729020be1da9594cb9675c7996210416442886cf",
+          "title": null,
+          "redirects": [
+            "https://admin.opendatani.gov.uk/dataset/69e41815-a3ef-4e4c-8034-4b14a578c636/resource/d8ca2790-6f1b-4b4b-bed4-c9922fdbfdd3/download/dataset-lps-call-handling-2023-24.xlsx"
+          ],
+          "surfacesFound": [],
+          "price": {
+            "kind": "current",
+            "priceMicroUsd": 5000,
+            "lowUsd": 0.005,
+            "highUsd": 0.05,
+            "text": "$0.005–$0.05",
+            "sample": 19,
+            "pair": "USDC on Base (eip155:8453)",
+            "readOn": "2026-12-05",
+            "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+          },
+          "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE"
+        },
+        "minted": {
+          "endpointUrl": "http://localhost:3127/api/hosted/mint-wave1-03",
+          "slug": "mint-wave1-03",
+          "mode": "local mint route (HOSTED_ENDPOINTS_FILE), not a production mint",
+          "status": 402,
+          "challenged": true,
+          "source": "header",
+          "x402Version": 2,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "amountAtomic": "5000",
+          "resource": "http://localhost:3127/api/hosted/mint-wave1-03",
+          "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cDovL2xvY2FsaG9zdDozMTI3L2FwaS9ob3N0ZWQvbWludC13YXZlMS0wMyIsImRlc2NyaXB0aW9uIjoibWludC13YXZlMS0wMyDigJQgZmV0Y2g6aHR0cHM6Ly84MzAyNWIyODQ3MmQ2YWEyYmY1YWU1OWYzNzI0YWE3OC5ldS5yMi5jbG91ZGZsYXJlc3RvcmFnZS5jb20vZHgtbmktcHJvZC9uaS1wcm9kL3Jlc291cmNlcy9kOGNhMjc5MC02ZjFiLTRiNGItYmVkNC1jOTkyMmZkYmZkZDMvZGF0YXNldC0tLWxwcy1jYWxsLWhhbmRsaW5nLTIwMjMtMjQueGxzeD9yZXNwb25zZS1jb250ZW50LWRpc3Bvc2l0aW9uPWF0dGFjaG1lbnQlM0IlMjBmaWxlbmFtZSUzRGRhdGFzZXQtbHBzLWNhbGwtaGFuZGxpbmctMjAyMy0yNC54bHN4JlgtQW16LUFsZ29yaXRobT1BV1M0LUhNQUMtU0hBMjU2JlgtQW16LUNyZWRlbnRpYWw9NzBiNDM0MmE5YTQ2NzgzMTk3YTRkNGJhOGEwOWVhNjQlMkYyMDI2MTIxNSUyRmF1dG8lMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjYxMjE1VDA4NDQ0MFomWC1BbXotRXhwaXJlcz02MDQ4MDAmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0JlgtQW16LVNpZ25hdHVyZT0wODc3YjA4NmI5NjU1M2VhMTBkNTkyZmM3MjkwMjBiZTFkYTk1OTRjYjk2NzVjNzk5NjIxMDQxNjQ0Mjg4NmNmIGVuZHBvaW50IGhvc3RlZCBieSA0MDJib2FyZCIsIm1pbWVUeXBlIjoiYXBwbGljYXRpb24vanNvbiIsInNlcnZpY2VOYW1lIjoiNDAyYm9hcmQgaG9zdGVkIGVuZHBvaW50cyJ9LCJhY2NlcHRzIjpbeyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsImFtb3VudCI6IjUwMDAiLCJhc3NldCI6IjB4ODMzNTg5ZkNENmVEYjZFMDhmNGM3QzMyRDRmNzFiNTRiZEEwMjkxMyIsInBheVRvIjoiMHgxYjIyNzJhMmNhMTc5MmU4NDk3YThkNDVmZDNlYjg2NjVhZTg4ZmFlIiwibWF4VGltZW91dFNlY29uZHMiOjMwMCwiZXh0cmEiOnsidmVyaWZpZXIiOnsid2hvIjoiNDAyYm9hcmQiLCJ0ZXJtcyI6Imh0dHBzOi8vNDAyYm9hcmQuY29tL29wZXJhdG9ycyIsImNvdmVycyI6InNldHRsZW1lbnQgb25seTogYSBjaGFsbGVuZ2Ugc2F5cyB3aG8gd2lsbCBjb2xsZWN0IHRoZSBwYXltZW50LCBub3QgdGhhdCB0aGUgZW5kcG9pbnQncyBhbnN3ZXIgaXMgZ29vZC4gRm9yIGEgaG9zdGVkIGVuZHBvaW50IDQwMmJvYXJkIGlzIHRoZSBtZXJjaGFudCBvZiByZWNvcmQgZm9yIHRoZSBzZXR0bGVtZW50LiJ9fX1dfQ==",
+          "answeredAt": "2026-12-15T08:44:41.160Z"
+        }
+      }
+    },
+    {
+      "id": "wave1-04",
+      "portal": "open.canada.ca",
+      "engine": "CKAN",
+      "dataset": {
+        "id": "4eee1558-45b7-4484-9336-e692897d393f",
+        "name": "4eee1558-45b7-4484-9336-e692897d393f",
+        "title": "Historical Transfer Tables: 1980 to present",
+        "metadataUrl": "https://open.canada.ca/data/api/3/action/package_show?id=4eee1558-45b7-4484-9336-e692897d393f"
+      },
+      "title": "Historical Transfer Tables: 1980 to present",
+      "url": "https://open.canada.ca/data/dataset/4eee1558-45b7-4484-9336-e692897d393f/resource/5d329365-852c-4f5a-a3af-2d597fa3e0a4/download/hist-tab-eng.zip",
+      "shape": "zip",
+      "resourceName": "MAJOR FEDERAL TRANSFERS TO PROVINCES AND TERRITORIES",
+      "resourceFormatDeclared": "ZIP",
+      "sha256": "0e0c848616d7b12372aa26fd1b8bf468a2042f2ab00051ac7542d4e3bb852a6b",
+      "licence": {
+        "field": "license_id",
+        "value": "ca-ogl-lgo",
+        "title": "Open Government Licence - Canada",
+        "fieldUrl": "https://open.canada.ca/data/api/3/action/package_show?id=4eee1558-45b7-4484-9336-e692897d393f",
+        "readFrom": "catalogue_field",
+        "admitted": true,
+        "matchedId": "ca-ogl-lgo",
+        "licenceLabel": "Open Government Licence — Canada"
+      },
+      "fetch": {
+        "requestedUrl": "https://open.canada.ca/data/dataset/4eee1558-45b7-4484-9336-e692897d393f/resource/5d329365-852c-4f5a-a3af-2d597fa3e0a4/download/hist-tab-eng.zip",
+        "finalUrl": "https://opencanada.blob.core.windows.net/opengovprod/resources/5d329365-852c-4f5a-a3af-2d597fa3e0a4/hist-tab-eng.zip?se=2026-12-15T09%3A44%3A43Z&sp=r&sv=2024-08-04&sr=b&sig=4JTK8z1LjrcTsMgON4V4m0EXnkkDWtS3P8Iu7Q3ysFE%3D",
+        "status": 200,
+        "contentType": "application/zip",
+        "bytes": 37646
+      },
+      "analysis": {
+        "shape": "zip",
+        "sizeBytes": 37646,
+        "contentType": "application/zip",
+        "parses": true,
+        "parseDetail": "ZIP with 30 file(s); first tabular member \"en csv/associated-equalization.csv\" parsed as CSV (17 columns)",
+        "columns": [
+          "Year",
+          "NL",
+          "PE",
+          "NS",
+          "NB",
+          "QC",
+          "ON",
+          "MB",
+          "SK",
+          "AB",
+          "BC",
+          "Total Provinces",
+          "YT",
+          "NT",
+          "NU",
+          "Total Territories",
+          "Total Canada"
+        ],
+        "rowCount": 34,
+        "pii": {
+          "verdict": "none_detected",
+          "matchedColumns": [],
+          "matchedValuePatterns": [],
+          "sampleRowsScanned": 25,
+          "method": "deterministic column-name patterns plus sample-value shape patterns; matched names/pattern labels only, no values retained"
+        },
+        "zip": {
+          "memberCount": 30,
+          "members": [
+            {
+              "name": "en csv/associated-equalization.csv",
+              "size": 10843
+            },
+            {
+              "name": "en csv/cap-transfers-cash.csv",
+              "size": 5788
+            },
+            {
+              "name": "en csv/CHST_cash.csv",
+              "size": 3600
+            },
+            {
+              "name": "en csv/CHST_tax.csv",
+              "size": 3607
+            },
+            {
+              "name": "en csv/CHST_total.csv",
+              "size": 3694
+            },
+            {
+              "name": "en csv/cht_cash-component.csv",
+              "size": 10246
+            },
+            {
+              "name": "en csv/cht_tax-component.csv",
+              "size": 4315
+            },
+            {
+              "name": "en csv/Cover.csv",
+              "size": 11307
+            },
+            {
+              "name": "en csv/cst_cash-component.csv",
+              "size": 9516
+            },
+            {
+              "name": "en csv/cst_tax-component.csv",
+              "size": 8371
+            },
+            {
+              "name": "en csv/epf_cash.csv",
+              "size": 5912
+            },
+            {
+              "name": "en csv/epf_education-cash.csv",
+              "size": 5647
+            },
+            {
+              "name": "en csv/epf_education-tax.csv",
+              "size": 5680
+            },
+            {
+              "name": "en csv/epf_education-total.csv",
+              "size": 5842
+            },
+            {
+              "name": "en csv/epf_health-cash.csv",
+              "size": 5855
+            },
+            {
+              "name": "en csv/epf_health-tax.csv",
+              "size": 5805
+            },
+            {
+              "name": "en csv/epf_health-total.csv",
+              "size": 5982
+            },
+            {
+              "name": "en csv/epf_tax.csv",
+              "size": 5877
+            },
+            {
+              "name": "en csv/epf_total.csv",
+              "size": 6005
+            },
+            {
+              "name": "en csv/equalization.csv",
+              "size": 23355
+            },
+            {
+              "name": "en csv/health-reform-transfer-cash.csv",
+              "size": 1527
+            },
+            {
+              "name": "en csv/mft_cash-component.csv",
+              "size": 21343
+            },
+            {
+              "name": "en csv/mft_tax-component.csv",
+              "size": 13004
+            },
+            {
+              "name": "en csv/offshore-accords.csv",
+              "size": 12062
+            },
+            {
+              "name": "en csv/pop-federal-major-transfers.csv",
+              "size": 17508
+            }
+          ],
+          "columnsFrom": "en csv/associated-equalization.csv",
+          "columnsMemberShape": "csv"
+        }
+      },
+      "endpointAnswers": {
+        "source": {
+          "requestedUrl": "https://open.canada.ca/data/dataset/4eee1558-45b7-4484-9336-e692897d393f/resource/5d329365-852c-4f5a-a3af-2d597fa3e0a4/download/hist-tab-eng.zip",
+          "finalUrl": "https://opencanada.blob.core.windows.net/opengovprod/resources/5d329365-852c-4f5a-a3af-2d597fa3e0a4/hist-tab-eng.zip?se=2026-12-15T09%3A44%3A43Z&sp=r&sv=2024-08-04&sr=b&sig=4JTK8z1LjrcTsMgON4V4m0EXnkkDWtS3P8Iu7Q3ysFE%3D",
+          "status": 200,
+          "contentType": "application/zip",
+          "bytes": 37646
+        },
+        "mintInspect": {
+          "endpoint": "https://mint402.xyz/api/mint/inspect",
+          "httpStatus": 200,
+          "ok": true,
+          "status": 200,
+          "contentType": "application/zip",
+          "bytes": 37646,
+          "bodyKind": "binary",
+          "finalUrl": "https://opencanada.blob.core.windows.net/opengovprod/resources/5d329365-852c-4f5a-a3af-2d597fa3e0a4/hist-tab-eng.zip?se=2026-12-15T09%3A44%3A45Z&sp=r&sv=2024-08-04&sr=b&sig=ue2RHhebSMxA%2BbpecYRAtQJYCwn7ynbXOgg2SOvo8MM%3D",
+          "title": null,
+          "redirects": [
+            "https://open.canada.ca/data/dataset/4eee1558-45b7-4484-9336-e692897d393f/resource/5d329365-852c-4f5a-a3af-2d597fa3e0a4/download/hist-tab-eng.zip"
+          ],
+          "surfacesFound": [],
+          "price": {
+            "kind": "current",
+            "priceMicroUsd": 5000,
+            "lowUsd": 0.005,
+            "highUsd": 0.05,
+            "text": "$0.005–$0.05",
+            "sample": 19,
+            "pair": "USDC on Base (eip155:8453)",
+            "readOn": "2026-12-05",
+            "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+          },
+          "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE"
+        },
+        "minted": {
+          "endpointUrl": "http://localhost:3127/api/hosted/mint-wave1-04",
+          "slug": "mint-wave1-04",
+          "mode": "local mint route (HOSTED_ENDPOINTS_FILE), not a production mint",
+          "status": 402,
+          "challenged": true,
+          "source": "header",
+          "x402Version": 2,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "amountAtomic": "5000",
+          "resource": "http://localhost:3127/api/hosted/mint-wave1-04",
+          "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cDovL2xvY2FsaG9zdDozMTI3L2FwaS9ob3N0ZWQvbWludC13YXZlMS0wNCIsImRlc2NyaXB0aW9uIjoibWludC13YXZlMS0wNCDigJQgZmV0Y2g6aHR0cHM6Ly9vcGVuY2FuYWRhLmJsb2IuY29yZS53aW5kb3dzLm5ldC9vcGVuZ292cHJvZC9yZXNvdXJjZXMvNWQzMjkzNjUtODUyYy00ZjVhLWEzYWYtMmQ1OTdmYTNlMGE0L2hpc3QtdGFiLWVuZy56aXA/c2U9MjAyNi0xMi0xNVQwOSUzQTQ0JTNBNDVaJnNwPXImc3Y9MjAyNC0wOC0wNCZzcj1iJnNpZz11ZTJSSGhlYlNNeEElMkJicGVjWVJBdFFKWUN3bjd5bmJYT2dnMlNPdm84TU0lM0QgZW5kcG9pbnQgaG9zdGVkIGJ5IDQwMmJvYXJkIiwibWltZVR5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwic2VydmljZU5hbWUiOiI0MDJib2FyZCBob3N0ZWQgZW5kcG9pbnRzIn0sImFjY2VwdHMiOlt7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiYW1vdW50IjoiNTAwMCIsImFzc2V0IjoiMHg4MzM1ODlmQ0Q2ZURiNkUwOGY0YzdDMzJENGY3MWI1NGJkQTAyOTEzIiwicGF5VG8iOiIweDFiMjI3MmEyY2ExNzkyZTg0OTdhOGQ0NWZkM2ViODY2NWFlODhmYWUiLCJtYXhUaW1lb3V0U2Vjb25kcyI6MzAwLCJleHRyYSI6eyJ2ZXJpZmllciI6eyJ3aG8iOiI0MDJib2FyZCIsInRlcm1zIjoiaHR0cHM6Ly80MDJib2FyZC5jb20vb3BlcmF0b3JzIiwiY292ZXJzIjoic2V0dGxlbWVudCBvbmx5OiBhIGNoYWxsZW5nZSBzYXlzIHdobyB3aWxsIGNvbGxlY3QgdGhlIHBheW1lbnQsIG5vdCB0aGF0IHRoZSBlbmRwb2ludCdzIGFuc3dlciBpcyBnb29kLiBGb3IgYSBob3N0ZWQgZW5kcG9pbnQgNDAyYm9hcmQgaXMgdGhlIG1lcmNoYW50IG9mIHJlY29yZCBmb3IgdGhlIHNldHRsZW1lbnQuIn19fV19",
+          "answeredAt": "2026-12-15T08:44:46.582Z"
+        }
+      }
+    },
+    {
+      "id": "wave1-05",
+      "portal": "data.gov.ie",
+      "engine": "CKAN",
+      "dataset": {
+        "id": "da12d447-9972-4964-a75e-e7ddc098ff19",
+        "name": "eca09-ecosystem-extent-coastal-areas",
+        "title": "ECA09 - Ecosystem Extent, Coastal Areas",
+        "metadataUrl": "https://data.gov.ie/api/3/action/package_show?id=eca09-ecosystem-extent-coastal-areas"
+      },
+      "title": "ECA09 - Ecosystem Extent, Coastal Areas",
+      "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/ECA09/CSV/1.0/en",
+      "shape": "csv",
+      "resourceName": "Ecosystem Extent, Coastal Areas",
+      "resourceFormatDeclared": "CSV",
+      "sha256": "1cd427115fb353dba95793e3bdff675a8d6012a46bf1665484d3cb34ada8df05",
+      "licence": {
+        "field": "license_id",
+        "value": "CC-BY-4.0",
+        "title": "Creative Commons Attribution 4.0",
+        "fieldUrl": "https://data.gov.ie/api/3/action/package_show?id=eca09-ecosystem-extent-coastal-areas",
+        "readFrom": "catalogue_field",
+        "admitted": true,
+        "matchedId": "CC-BY-4.0",
+        "licenceLabel": "Creative Commons Attribution 4.0"
+      },
+      "fetch": {
+        "requestedUrl": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/ECA09/CSV/1.0/en",
+        "finalUrl": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/ECA09/CSV/1.0/en",
+        "status": 200,
+        "contentType": "text/csv",
+        "bytes": 4426
+      },
+      "analysis": {
+        "shape": "csv",
+        "sizeBytes": 4426,
+        "contentType": "text/csv",
+        "parses": true,
+        "parseDetail": "CSV (RFC 4180), header at record 1, 8 columns, 37 data rows",
+        "columns": [
+          "STATISTIC",
+          "Statistic Label",
+          "TLIST(A1)",
+          "Year",
+          "C04721V05509",
+          "Ecosystem type",
+          "UNIT",
+          "VALUE"
+        ],
+        "rowCount": 37,
+        "pii": {
+          "verdict": "none_detected",
+          "matchedColumns": [],
+          "matchedValuePatterns": [],
+          "sampleRowsScanned": 25,
+          "method": "deterministic column-name patterns plus sample-value shape patterns; matched names/pattern labels only, no values retained"
+        }
+      },
+      "endpointAnswers": {
+        "source": {
+          "requestedUrl": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/ECA09/CSV/1.0/en",
+          "finalUrl": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/ECA09/CSV/1.0/en",
+          "status": 200,
+          "contentType": "text/csv",
+          "bytes": 4426
+        },
+        "mintInspect": {
+          "endpoint": "https://mint402.xyz/api/mint/inspect",
+          "httpStatus": 200,
+          "ok": true,
+          "status": 200,
+          "contentType": "text/csv",
+          "bytes": 4426,
+          "bodyKind": "text",
+          "finalUrl": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/ECA09/CSV/1.0/en",
+          "title": null,
+          "redirects": [],
+          "surfacesFound": [],
+          "price": {
+            "kind": "current",
+            "priceMicroUsd": 5000,
+            "lowUsd": 0.005,
+            "highUsd": 0.05,
+            "text": "$0.005–$0.05",
+            "sample": 19,
+            "pair": "USDC on Base (eip155:8453)",
+            "readOn": "2026-12-05",
+            "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+          },
+          "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE"
+        },
+        "minted": {
+          "endpointUrl": "http://localhost:3127/api/hosted/mint-wave1-05",
+          "slug": "mint-wave1-05",
+          "mode": "local mint route (HOSTED_ENDPOINTS_FILE), not a production mint",
+          "status": 402,
+          "challenged": true,
+          "source": "header",
+          "x402Version": 2,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "amountAtomic": "5000",
+          "resource": "http://localhost:3127/api/hosted/mint-wave1-05",
+          "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cDovL2xvY2FsaG9zdDozMTI3L2FwaS9ob3N0ZWQvbWludC13YXZlMS0wNSIsImRlc2NyaXB0aW9uIjoibWludC13YXZlMS0wNSDigJQgZmV0Y2g6aHR0cHM6Ly93cy5jc28uaWUvcHVibGljL2FwaS5yZXN0ZnVsL1B4U3RhdC5EYXRhLkN1YmVfQVBJLlJlYWREYXRhc2V0L0VDQTA5L0NTVi8xLjAvZW4gZW5kcG9pbnQgaG9zdGVkIGJ5IDQwMmJvYXJkIiwibWltZVR5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwic2VydmljZU5hbWUiOiI0MDJib2FyZCBob3N0ZWQgZW5kcG9pbnRzIn0sImFjY2VwdHMiOlt7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiYW1vdW50IjoiNTAwMCIsImFzc2V0IjoiMHg4MzM1ODlmQ0Q2ZURiNkUwOGY0YzdDMzJENGY3MWI1NGJkQTAyOTEzIiwicGF5VG8iOiIweDFiMjI3MmEyY2ExNzkyZTg0OTdhOGQ0NWZkM2ViODY2NWFlODhmYWUiLCJtYXhUaW1lb3V0U2Vjb25kcyI6MzAwLCJleHRyYSI6eyJ2ZXJpZmllciI6eyJ3aG8iOiI0MDJib2FyZCIsInRlcm1zIjoiaHR0cHM6Ly80MDJib2FyZC5jb20vb3BlcmF0b3JzIiwiY292ZXJzIjoic2V0dGxlbWVudCBvbmx5OiBhIGNoYWxsZW5nZSBzYXlzIHdobyB3aWxsIGNvbGxlY3QgdGhlIHBheW1lbnQsIG5vdCB0aGF0IHRoZSBlbmRwb2ludCdzIGFuc3dlciBpcyBnb29kLiBGb3IgYSBob3N0ZWQgZW5kcG9pbnQgNDAyYm9hcmQgaXMgdGhlIG1lcmNoYW50IG9mIHJlY29yZCBmb3IgdGhlIHNldHRsZW1lbnQuIn19fV19",
+          "answeredAt": "2026-12-15T08:44:50.201Z"
+        }
+      }
+    },
+    {
+      "id": "wave1-06",
+      "portal": "data.ca.gov",
+      "engine": "CKAN",
+      "dataset": {
+        "id": "211bf5fa-5e7e-4872-9604-87fa044ce0ce",
+        "name": "regional-designations-among-california-governments",
+        "title": "Regional Designations Among California Governments",
+        "metadataUrl": "https://data.ca.gov/api/3/action/package_show?id=regional-designations-among-california-governments"
+      },
+      "title": "Regional Designations Among California Governments",
+      "url": "https://publish.data.ca.gov/dataset/211bf5fa-5e7e-4872-9604-87fa044ce0ce/resource/0224a2f0-9c47-4e2c-8b8f-2956ecb0e770/download/econ-regions-data-dataca-2022-06-17.xlsx",
+      "shape": "xlsx",
+      "resourceName": "Regional Designations Among California's Governments",
+      "resourceFormatDeclared": "XLSX",
+      "sha256": "fb781ee25b4a301fec2c1024fd3b0606733c2115b4a5e8a45bc105e1e52f663d",
+      "licence": {
+        "field": "license_id",
+        "value": "odc-by",
+        "title": "Open Data Commons Attribution License",
+        "fieldUrl": "https://data.ca.gov/api/3/action/package_show?id=regional-designations-among-california-governments",
+        "readFrom": "catalogue_field",
+        "admitted": true,
+        "matchedId": "odc-by",
+        "licenceLabel": "ODC Attribution"
+      },
+      "fetch": {
+        "requestedUrl": "https://publish.data.ca.gov/dataset/211bf5fa-5e7e-4872-9604-87fa044ce0ce/resource/0224a2f0-9c47-4e2c-8b8f-2956ecb0e770/download/econ-regions-data-dataca-2022-06-17.xlsx",
+        "finalUrl": "https://83025b28472d6aa2bf5ae59f3724aa78.us.r2.cloudflarestorage.com/ckan-cdt-prod/ckan-cdt-prod/resources/0224a2f0-9c47-4e2c-8b8f-2956ecb0e770/econ-regions-data-dataca-2022-06-17.xlsx?response-content-disposition=attachment%3B%20filename%3Decon-regions-data-dataca-2022-06-17.xlsx&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=c1c3b47dcee4d17af0d706a70528fcd6%2F20261215%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261215T084452Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=b1c5c5587286f5e7b2b32e53c2cd359e4c2c9201150a52313ef2971f7f1f6098",
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "bytes": 46972
+      },
+      "analysis": {
+        "shape": "xlsx",
+        "sizeBytes": 46972,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "parses": true,
+        "parseDetail": "XLSX (2 sheets), sheet1 header at row 1, 5 columns, 1211 data rows",
+        "columns": [
+          "COUNTIES",
+          "Attribute",
+          "Value - Unique",
+          "Value",
+          "Note"
+        ],
+        "rowCount": 1211,
+        "pii": {
+          "verdict": "none_detected",
+          "matchedColumns": [],
+          "matchedValuePatterns": [],
+          "sampleRowsScanned": 25,
+          "method": "deterministic column-name patterns plus sample-value shape patterns; matched names/pattern labels only, no values retained"
+        }
+      },
+      "endpointAnswers": {
+        "source": {
+          "requestedUrl": "https://publish.data.ca.gov/dataset/211bf5fa-5e7e-4872-9604-87fa044ce0ce/resource/0224a2f0-9c47-4e2c-8b8f-2956ecb0e770/download/econ-regions-data-dataca-2022-06-17.xlsx",
+          "finalUrl": "https://83025b28472d6aa2bf5ae59f3724aa78.us.r2.cloudflarestorage.com/ckan-cdt-prod/ckan-cdt-prod/resources/0224a2f0-9c47-4e2c-8b8f-2956ecb0e770/econ-regions-data-dataca-2022-06-17.xlsx?response-content-disposition=attachment%3B%20filename%3Decon-regions-data-dataca-2022-06-17.xlsx&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=c1c3b47dcee4d17af0d706a70528fcd6%2F20261215%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261215T084452Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=b1c5c5587286f5e7b2b32e53c2cd359e4c2c9201150a52313ef2971f7f1f6098",
+          "status": 200,
+          "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "bytes": 46972
+        },
+        "mintInspect": {
+          "endpoint": "https://mint402.xyz/api/mint/inspect",
+          "httpStatus": 200,
+          "ok": true,
+          "status": 200,
+          "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "bytes": 46972,
+          "bodyKind": "text",
+          "finalUrl": "https://83025b28472d6aa2bf5ae59f3724aa78.us.r2.cloudflarestorage.com/ckan-cdt-prod/ckan-cdt-prod/resources/0224a2f0-9c47-4e2c-8b8f-2956ecb0e770/econ-regions-data-dataca-2022-06-17.xlsx?response-content-disposition=attachment%3B%20filename%3Decon-regions-data-dataca-2022-06-17.xlsx&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=c1c3b47dcee4d17af0d706a70528fcd6%2F20261215%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261215T084454Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=140227182c3e34bdf686deef21f077942134b16e01b6c4c9ad4429245889098f",
+          "title": null,
+          "redirects": [
+            "https://publish.data.ca.gov/dataset/211bf5fa-5e7e-4872-9604-87fa044ce0ce/resource/0224a2f0-9c47-4e2c-8b8f-2956ecb0e770/download/econ-regions-data-dataca-2022-06-17.xlsx"
+          ],
+          "surfacesFound": [],
+          "price": {
+            "kind": "current",
+            "priceMicroUsd": 5000,
+            "lowUsd": 0.005,
+            "highUsd": 0.05,
+            "text": "$0.005–$0.05",
+            "sample": 19,
+            "pair": "USDC on Base (eip155:8453)",
+            "readOn": "2026-12-05",
+            "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+          },
+          "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE"
+        },
+        "minted": {
+          "endpointUrl": "http://localhost:3127/api/hosted/mint-wave1-06",
+          "slug": "mint-wave1-06",
+          "mode": "local mint route (HOSTED_ENDPOINTS_FILE), not a production mint",
+          "status": 402,
+          "challenged": true,
+          "source": "header",
+          "x402Version": 2,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "amountAtomic": "5000",
+          "resource": "http://localhost:3127/api/hosted/mint-wave1-06",
+          "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cDovL2xvY2FsaG9zdDozMTI3L2FwaS9ob3N0ZWQvbWludC13YXZlMS0wNiIsImRlc2NyaXB0aW9uIjoibWludC13YXZlMS0wNiDigJQgZmV0Y2g6aHR0cHM6Ly84MzAyNWIyODQ3MmQ2YWEyYmY1YWU1OWYzNzI0YWE3OC51cy5yMi5jbG91ZGZsYXJlc3RvcmFnZS5jb20vY2thbi1jZHQtcHJvZC9ja2FuLWNkdC1wcm9kL3Jlc291cmNlcy8wMjI0YTJmMC05YzQ3LTRlMmMtOGI4Zi0yOTU2ZWNiMGU3NzAvZWNvbi1yZWdpb25zLWRhdGEtZGF0YWNhLTIwMjItMDYtMTcueGxzeD9yZXNwb25zZS1jb250ZW50LWRpc3Bvc2l0aW9uPWF0dGFjaG1lbnQlM0IlMjBmaWxlbmFtZSUzRGVjb24tcmVnaW9ucy1kYXRhLWRhdGFjYS0yMDIyLTA2LTE3Lnhsc3gmWC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1jMWMzYjQ3ZGNlZTRkMTdhZjBkNzA2YTcwNTI4ZmNkNiUyRjIwMjYxMjE1JTJGYXV0byUyRnMzJTJGYXdzNF9yZXF1ZXN0JlgtQW16LURhdGU9MjAyNjEyMTVUMDg0NDU0WiZYLUFtei1FeHBpcmVzPTYwJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZYLUFtei1TaWduYXR1cmU9MTQwMjI3MTgyYzNlMzRiZGY2ODZkZWVmMjFmMDc3OTQyMTM0YjE2ZTAxYjZjNGM5YWQ0NDI5MjQ1ODg5MDk4ZiBlbmRwb2ludCBob3N0ZWQgYnkgNDAyYm9hcmQiLCJtaW1lVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJzZXJ2aWNlTmFtZSI6IjQwMmJvYXJkIGhvc3RlZCBlbmRwb2ludHMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1Ojg0NTMiLCJhbW91bnQiOiI1MDAwIiwiYXNzZXQiOiIweDgzMzU4OWZDRDZlRGI2RTA4ZjRjN0MzMkQ0ZjcxYjU0YmRBMDI5MTMiLCJwYXlUbyI6IjB4MWIyMjcyYTJjYTE3OTJlODQ5N2E4ZDQ1ZmQzZWI4NjY1YWU4OGZhZSIsIm1heFRpbWVvdXRTZWNvbmRzIjozMDAsImV4dHJhIjp7InZlcmlmaWVyIjp7IndobyI6IjQwMmJvYXJkIiwidGVybXMiOiJodHRwczovLzQwMmJvYXJkLmNvbS9vcGVyYXRvcnMiLCJjb3ZlcnMiOiJzZXR0bGVtZW50IG9ubHk6IGEgY2hhbGxlbmdlIHNheXMgd2hvIHdpbGwgY29sbGVjdCB0aGUgcGF5bWVudCwgbm90IHRoYXQgdGhlIGVuZHBvaW50J3MgYW5zd2VyIGlzIGdvb2QuIEZvciBhIGhvc3RlZCBlbmRwb2ludCA0MDJib2FyZCBpcyB0aGUgbWVyY2hhbnQgb2YgcmVjb3JkIGZvciB0aGUgc2V0dGxlbWVudC4ifX19XX0=",
+          "answeredAt": "2026-12-15T08:44:55.352Z"
+        }
+      }
+    },
+    {
+      "id": "wave1-07",
+      "portal": "data.ca.gov",
+      "engine": "CKAN",
+      "dataset": {
+        "id": "9fd92c59-86c5-442c-94e0-17378962adb9",
+        "name": "calhhs-dataset-catalog",
+        "title": "CalHHS Dataset Catalog",
+        "metadataUrl": "https://data.ca.gov/api/3/action/package_show?id=calhhs-dataset-catalog"
+      },
+      "title": "CalHHS Dataset Catalog",
+      "url": "https://data.chhs.ca.gov/dataset/fc35be35-be26-4862-853a-4b82050ff3d4/resource/fe07049b-5c95-4bc8-b6bf-a8cde21ff942/download/dataset-catalog-i8venssn.zip",
+      "shape": "zip",
+      "resourceName": "All resource data",
+      "resourceFormatDeclared": "ZIP",
+      "sha256": "a0d26dc71c61fc4f9d54b8d1afc3bfd054bda6cac6d5870623dabeec7e5e77b7",
+      "licence": {
+        "field": "license_id",
+        "value": "cc-by",
+        "title": "Creative Commons Attribution",
+        "fieldUrl": "https://data.ca.gov/api/3/action/package_show?id=calhhs-dataset-catalog",
+        "readFrom": "catalogue_field",
+        "admitted": true,
+        "matchedId": "cc-by",
+        "licenceLabel": "Creative Commons Attribution"
+      },
+      "fetch": {
+        "requestedUrl": "https://data.chhs.ca.gov/dataset/fc35be35-be26-4862-853a-4b82050ff3d4/resource/fe07049b-5c95-4bc8-b6bf-a8cde21ff942/download/dataset-catalog-i8venssn.zip",
+        "finalUrl": "https://s3.amazonaws.com/og-production-open-data-chelseama-892364687672/resources/fe07049b-5c95-4bc8-b6bf-a8cde21ff942/dataset-catalog-i8venssn.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA47RIURE4GBO7RAJI%2F20261215%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261215T084456Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=b77dd20c6aba53dab398d59ab06c9cd78082cca6d1b8158bfbb1dfac06e6075f",
+        "status": 200,
+        "contentType": "application/zip",
+        "bytes": 231288
+      },
+      "analysis": {
+        "shape": "zip",
+        "sizeBytes": 231288,
+        "contentType": "application/zip",
+        "parses": true,
+        "parseDetail": "ZIP with 2 file(s); first tabular member \"dataset-catalog\" parsed as CSV (28 columns)",
+        "columns": [
+          "_id",
+          "Title",
+          "Description",
+          "Department",
+          "Program",
+          "Contact Email",
+          "Homepage URL",
+          "Temporal Coverage",
+          "Spatial/Geographic Coverage",
+          "Geographic Granularity",
+          "Language",
+          "Frequency",
+          "De-Identification Method",
+          "Source Link",
+          "Data Collection Tool",
+          "License",
+          "Limitations",
+          "Additional Limitations",
+          "Additional Information",
+          "Related Resources",
+          "Secondary Sources",
+          "Citation",
+          "Created",
+          "Last Updated",
+          "Topic",
+          "Tags",
+          "Dataset URL",
+          "Dataset ID"
+        ],
+        "rowCount": 579,
+        "pii": {
+          "verdict": "pii_detected",
+          "matchedColumns": [
+            {
+              "column": "Contact Email",
+              "category": "email"
+            }
+          ],
+          "matchedValuePatterns": [
+            "email_value"
+          ],
+          "sampleRowsScanned": 25,
+          "method": "deterministic column-name patterns plus sample-value shape patterns; matched names/pattern labels only, no values retained"
+        },
+        "zip": {
+          "memberCount": 2,
+          "members": [
+            {
+              "name": "dataset-catalog",
+              "size": 1255758
+            },
+            {
+              "name": "datapackage.json",
+              "size": 3935
+            }
+          ],
+          "columnsFrom": "dataset-catalog",
+          "columnsMemberShape": "csv"
+        }
+      },
+      "endpointAnswers": {
+        "source": {
+          "requestedUrl": "https://data.chhs.ca.gov/dataset/fc35be35-be26-4862-853a-4b82050ff3d4/resource/fe07049b-5c95-4bc8-b6bf-a8cde21ff942/download/dataset-catalog-i8venssn.zip",
+          "finalUrl": "https://s3.amazonaws.com/og-production-open-data-chelseama-892364687672/resources/fe07049b-5c95-4bc8-b6bf-a8cde21ff942/dataset-catalog-i8venssn.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA47RIURE4GBO7RAJI%2F20261215%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261215T084456Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=b77dd20c6aba53dab398d59ab06c9cd78082cca6d1b8158bfbb1dfac06e6075f",
+          "status": 200,
+          "contentType": "application/zip",
+          "bytes": 231288
+        },
+        "mintInspect": {
+          "endpoint": "https://mint402.xyz/api/mint/inspect",
+          "httpStatus": 200,
+          "ok": true,
+          "status": 200,
+          "contentType": "application/zip",
+          "bytes": 231288,
+          "bodyKind": "binary",
+          "finalUrl": "https://s3.amazonaws.com/og-production-open-data-chelseama-892364687672/resources/fe07049b-5c95-4bc8-b6bf-a8cde21ff942/dataset-catalog-i8venssn.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA47RIURE4GBO7RAJI%2F20261215%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261215T084459Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=5a18aa0f2eec2d634d5ad7b92a3db7bb0333e907814c06284d2141ebcfed14f6",
+          "title": null,
+          "redirects": [
+            "https://data.chhs.ca.gov/dataset/fc35be35-be26-4862-853a-4b82050ff3d4/resource/fe07049b-5c95-4bc8-b6bf-a8cde21ff942/download/dataset-catalog-i8venssn.zip"
+          ],
+          "surfacesFound": [],
+          "price": {
+            "kind": "current",
+            "priceMicroUsd": 5000,
+            "lowUsd": 0.005,
+            "highUsd": 0.05,
+            "text": "$0.005–$0.05",
+            "sample": 19,
+            "pair": "USDC on Base (eip155:8453)",
+            "readOn": "2026-12-05",
+            "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+          },
+          "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE"
+        },
+        "minted": {
+          "endpointUrl": "http://localhost:3127/api/hosted/mint-wave1-07",
+          "slug": "mint-wave1-07",
+          "mode": "local mint route (HOSTED_ENDPOINTS_FILE), not a production mint",
+          "status": 402,
+          "challenged": true,
+          "source": "header",
+          "x402Version": 2,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "amountAtomic": "5000",
+          "resource": "http://localhost:3127/api/hosted/mint-wave1-07",
+          "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cDovL2xvY2FsaG9zdDozMTI3L2FwaS9ob3N0ZWQvbWludC13YXZlMS0wNyIsImRlc2NyaXB0aW9uIjoibWludC13YXZlMS0wNyDigJQgZmV0Y2g6aHR0cHM6Ly9zMy5hbWF6b25hd3MuY29tL29nLXByb2R1Y3Rpb24tb3Blbi1kYXRhLWNoZWxzZWFtYS04OTIzNjQ2ODc2NzIvcmVzb3VyY2VzL2ZlMDcwNDliLTVjOTUtNGJjOC1iNmJmLWE4Y2RlMjFmZjk0Mi9kYXRhc2V0LWNhdGFsb2ctaTh2ZW5zc24uemlwP1gtQW16LUFsZ29yaXRobT1BV1M0LUhNQUMtU0hBMjU2JlgtQW16LUNyZWRlbnRpYWw9QUtJQTQ3UklVUkU0R0JPN1JBSkklMkYyMDI2MTIxNSUyRnVzLWVhc3QtMSUyRnMzJTJGYXdzNF9yZXF1ZXN0JlgtQW16LURhdGU9MjAyNjEyMTVUMDg0NDU5WiZYLUFtei1FeHBpcmVzPTg2NDAwJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZYLUFtei1TaWduYXR1cmU9NWExOGFhMGYyZWVjMmQ2MzRkNWFkN2I5MmEzZGI3YmIwMzMzZTkwNzgxNGMwNjI4NGQyMTQxZWJjZmVkMTRmNiBlbmRwb2ludCBob3N0ZWQgYnkgNDAyYm9hcmQiLCJtaW1lVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJzZXJ2aWNlTmFtZSI6IjQwMmJvYXJkIGhvc3RlZCBlbmRwb2ludHMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1Ojg0NTMiLCJhbW91bnQiOiI1MDAwIiwiYXNzZXQiOiIweDgzMzU4OWZDRDZlRGI2RTA4ZjRjN0MzMkQ0ZjcxYjU0YmRBMDI5MTMiLCJwYXlUbyI6IjB4MWIyMjcyYTJjYTE3OTJlODQ5N2E4ZDQ1ZmQzZWI4NjY1YWU4OGZhZSIsIm1heFRpbWVvdXRTZWNvbmRzIjozMDAsImV4dHJhIjp7InZlcmlmaWVyIjp7IndobyI6IjQwMmJvYXJkIiwidGVybXMiOiJodHRwczovLzQwMmJvYXJkLmNvbS9vcGVyYXRvcnMiLCJjb3ZlcnMiOiJzZXR0bGVtZW50IG9ubHk6IGEgY2hhbGxlbmdlIHNheXMgd2hvIHdpbGwgY29sbGVjdCB0aGUgcGF5bWVudCwgbm90IHRoYXQgdGhlIGVuZHBvaW50J3MgYW5zd2VyIGlzIGdvb2QuIEZvciBhIGhvc3RlZCBlbmRwb2ludCA0MDJib2FyZCBpcyB0aGUgbWVyY2hhbnQgb2YgcmVjb3JkIGZvciB0aGUgc2V0dGxlbWVudC4ifX19XX0=",
+          "answeredAt": "2026-12-15T08:45:01.809Z"
+        }
+      }
+    },
+    {
+      "id": "wave1-08",
+      "portal": "data.texas.gov",
+      "engine": "Socrata",
+      "dataset": {
+        "id": "kknq-42cj",
+        "name": "kknq-42cj",
+        "title": "Registration of Deafblind Students in Texas: Statewide Section 504 Student Counts by ESC Region",
+        "metadataUrl": "https://data.texas.gov/api/views/kknq-42cj.json"
+      },
+      "title": "Registration of Deafblind Students in Texas: Statewide Section 504 Student Counts by ESC Region",
+      "url": "https://data.texas.gov/api/views/kknq-42cj/rows.csv?accessType=DOWNLOAD",
+      "shape": "csv",
+      "resourceName": "rows.csv?accessType=DOWNLOAD",
+      "resourceFormatDeclared": "CSV",
+      "sha256": "990edf528a443ea0b83912b354acc38668c13d34c2dbe834a2a858ebaca58ed7",
+      "licence": {
+        "field": "licenseId",
+        "value": "PDDL",
+        "title": "Open Data Commons Public Domain Dedication and License",
+        "fieldUrl": "https://data.texas.gov/api/views/kknq-42cj.json",
+        "readFrom": "catalogue_field",
+        "admitted": true,
+        "matchedId": "PDDL",
+        "licenceLabel": "Open Data Commons PDDL"
+      },
+      "fetch": {
+        "requestedUrl": "https://data.texas.gov/api/views/kknq-42cj/rows.csv?accessType=DOWNLOAD",
+        "finalUrl": "https://data.texas.gov/api/views/kknq-42cj/rows.csv?accessType=DOWNLOAD",
+        "status": 200,
+        "contentType": "text/csv; charset=utf-8",
+        "bytes": 1074
+      },
+      "analysis": {
+        "shape": "csv",
+        "sizeBytes": 1074,
+        "contentType": "text/csv; charset=utf-8",
+        "parses": true,
+        "parseDetail": "CSV (RFC 4180), header at record 1, 6 columns, 22 data rows",
+        "columns": [
+          "Education Service Center (ESC) Region or State School",
+          "2026 Deafblind Student Count",
+          "2025 Deafblind Student Count",
+          "2024 Deafblind Student Count",
+          "2023 Deafblind Student Count",
+          "2022 Deafblind Student Count"
+        ],
+        "rowCount": 22,
+        "pii": {
+          "verdict": "none_detected",
+          "matchedColumns": [],
+          "matchedValuePatterns": [],
+          "sampleRowsScanned": 22,
+          "method": "deterministic column-name patterns plus sample-value shape patterns; matched names/pattern labels only, no values retained"
+        }
+      },
+      "endpointAnswers": {
+        "source": {
+          "requestedUrl": "https://data.texas.gov/api/views/kknq-42cj/rows.csv?accessType=DOWNLOAD",
+          "finalUrl": "https://data.texas.gov/api/views/kknq-42cj/rows.csv?accessType=DOWNLOAD",
+          "status": 200,
+          "contentType": "text/csv; charset=utf-8",
+          "bytes": 1074
+        },
+        "mintInspect": {
+          "endpoint": "https://mint402.xyz/api/mint/inspect",
+          "httpStatus": 200,
+          "ok": true,
+          "status": 200,
+          "contentType": "text/csv; charset=utf-8",
+          "bytes": 1074,
+          "bodyKind": "text",
+          "finalUrl": "https://data.texas.gov/api/views/kknq-42cj/rows.csv?accessType=DOWNLOAD",
+          "title": null,
+          "redirects": [],
+          "surfacesFound": [],
+          "price": {
+            "kind": "current",
+            "priceMicroUsd": 5000,
+            "lowUsd": 0.005,
+            "highUsd": 0.05,
+            "text": "$0.005–$0.05",
+            "sample": 19,
+            "pair": "USDC on Base (eip155:8453)",
+            "readOn": "2026-12-05",
+            "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+          },
+          "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE"
+        },
+        "minted": {
+          "endpointUrl": "http://localhost:3127/api/hosted/mint-wave1-08",
+          "slug": "mint-wave1-08",
+          "mode": "local mint route (HOSTED_ENDPOINTS_FILE), not a production mint",
+          "status": 402,
+          "challenged": true,
+          "source": "header",
+          "x402Version": 2,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "amountAtomic": "5000",
+          "resource": "http://localhost:3127/api/hosted/mint-wave1-08",
+          "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cDovL2xvY2FsaG9zdDozMTI3L2FwaS9ob3N0ZWQvbWludC13YXZlMS0wOCIsImRlc2NyaXB0aW9uIjoibWludC13YXZlMS0wOCDigJQgZmV0Y2g6aHR0cHM6Ly9kYXRhLnRleGFzLmdvdi9hcGkvdmlld3Mva2tucS00MmNqL3Jvd3MuY3N2P2FjY2Vzc1R5cGU9RE9XTkxPQUQgZW5kcG9pbnQgaG9zdGVkIGJ5IDQwMmJvYXJkIiwibWltZVR5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwic2VydmljZU5hbWUiOiI0MDJib2FyZCBob3N0ZWQgZW5kcG9pbnRzIn0sImFjY2VwdHMiOlt7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiYW1vdW50IjoiNTAwMCIsImFzc2V0IjoiMHg4MzM1ODlmQ0Q2ZURiNkUwOGY0YzdDMzJENGY3MWI1NGJkQTAyOTEzIiwicGF5VG8iOiIweDFiMjI3MmEyY2ExNzkyZTg0OTdhOGQ0NWZkM2ViODY2NWFlODhmYWUiLCJtYXhUaW1lb3V0U2Vjb25kcyI6MzAwLCJleHRyYSI6eyJ2ZXJpZmllciI6eyJ3aG8iOiI0MDJib2FyZCIsInRlcm1zIjoiaHR0cHM6Ly80MDJib2FyZC5jb20vb3BlcmF0b3JzIiwiY292ZXJzIjoic2V0dGxlbWVudCBvbmx5OiBhIGNoYWxsZW5nZSBzYXlzIHdobyB3aWxsIGNvbGxlY3QgdGhlIHBheW1lbnQsIG5vdCB0aGF0IHRoZSBlbmRwb2ludCdzIGFuc3dlciBpcyBnb29kLiBGb3IgYSBob3N0ZWQgZW5kcG9pbnQgNDAyYm9hcmQgaXMgdGhlIG1lcmNoYW50IG9mIHJlY29yZCBmb3IgdGhlIHNldHRsZW1lbnQuIn19fV19",
+          "answeredAt": "2026-12-15T08:45:04.434Z"
+        }
+      }
+    },
+    {
+      "id": "wave1-09",
+      "portal": "data.ny.gov",
+      "engine": "Socrata",
+      "dataset": {
+        "id": "dg92-zbpx",
+        "name": "dg92-zbpx",
+        "title": "City Record Online",
+        "metadataUrl": "https://data.ny.gov/api/views/dg92-zbpx.json"
+      },
+      "title": "City Record Online",
+      "url": "https://data.ny.gov/resource/dg92-zbpx.json?$limit=20",
+      "shape": "api",
+      "resourceName": "resource/<id>.json?$limit=20",
+      "resourceFormatDeclared": "API JSON",
+      "sha256": "b11dd11ba79305e5683921554620f8cd85fa229a3e23f8656ff4cea438fea747",
+      "licence": {
+        "field": "licenseId",
+        "value": "PUBLIC_DOMAIN",
+        "title": "Public Domain",
+        "fieldUrl": "https://data.ny.gov/api/views/dg92-zbpx.json",
+        "readFrom": "catalogue_field",
+        "admitted": true,
+        "matchedId": "PUBLIC_DOMAIN",
+        "licenceLabel": "Public Domain"
+      },
+      "fetch": {
+        "requestedUrl": "https://data.ny.gov/resource/dg92-zbpx.json?$limit=20",
+        "finalUrl": "https://data.cityofnewyork.us/api/id/dg92-zbpx.json?$limit=20",
+        "status": 200,
+        "contentType": "application/json;charset=utf-8",
+        "bytes": 7789
+      },
+      "analysis": {
+        "shape": "api",
+        "sizeBytes": 7789,
+        "contentType": "application/json;charset=utf-8",
+        "parses": true,
+        "parseDetail": "API JSON response, array of records, 7 columns, 20 records",
+        "columns": [
+          "request_id",
+          "start_date",
+          "end_date",
+          "agency_name",
+          "short_title",
+          "section_name",
+          "additional_description_1"
+        ],
+        "rowCount": 20,
+        "pii": {
+          "verdict": "pii_detected",
+          "matchedColumns": [],
+          "matchedValuePatterns": [
+            "labelled_person_name"
+          ],
+          "sampleRowsScanned": 20,
+          "method": "deterministic column-name patterns plus sample-value shape patterns; matched names/pattern labels only, no values retained"
+        }
+      },
+      "endpointAnswers": {
+        "source": {
+          "requestedUrl": "https://data.ny.gov/resource/dg92-zbpx.json?$limit=20",
+          "finalUrl": "https://data.cityofnewyork.us/api/id/dg92-zbpx.json?$limit=20",
+          "status": 200,
+          "contentType": "application/json;charset=utf-8",
+          "bytes": 7789
+        },
+        "mintInspect": {
+          "endpoint": "https://mint402.xyz/api/mint/inspect",
+          "httpStatus": 200,
+          "ok": true,
+          "status": 200,
+          "contentType": "application/json;charset=utf-8",
+          "bytes": 7789,
+          "bodyKind": "json",
+          "finalUrl": "https://data.cityofnewyork.us/api/id/dg92-zbpx.json?$limit=20",
+          "title": null,
+          "redirects": [
+            "https://data.ny.gov/resource/dg92-zbpx.json?$limit=20"
+          ],
+          "surfacesFound": [],
+          "price": {
+            "kind": "current",
+            "priceMicroUsd": 5000,
+            "lowUsd": 0.005,
+            "highUsd": 0.05,
+            "text": "$0.005–$0.05",
+            "sample": 19,
+            "pair": "USDC on Base (eip155:8453)",
+            "readOn": "2026-12-05",
+            "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+          },
+          "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE"
+        },
+        "minted": {
+          "endpointUrl": "http://localhost:3127/api/hosted/mint-wave1-09",
+          "slug": "mint-wave1-09",
+          "mode": "local mint route (HOSTED_ENDPOINTS_FILE), not a production mint",
+          "status": 402,
+          "challenged": true,
+          "source": "header",
+          "x402Version": 2,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "amountAtomic": "5000",
+          "resource": "http://localhost:3127/api/hosted/mint-wave1-09",
+          "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cDovL2xvY2FsaG9zdDozMTI3L2FwaS9ob3N0ZWQvbWludC13YXZlMS0wOSIsImRlc2NyaXB0aW9uIjoibWludC13YXZlMS0wOSDigJQgZmV0Y2g6aHR0cHM6Ly9kYXRhLmNpdHlvZm5ld3lvcmsudXMvYXBpL2lkL2RnOTItemJweC5qc29uPyRsaW1pdD0yMCBlbmRwb2ludCBob3N0ZWQgYnkgNDAyYm9hcmQiLCJtaW1lVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJzZXJ2aWNlTmFtZSI6IjQwMmJvYXJkIGhvc3RlZCBlbmRwb2ludHMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1Ojg0NTMiLCJhbW91bnQiOiI1MDAwIiwiYXNzZXQiOiIweDgzMzU4OWZDRDZlRGI2RTA4ZjRjN0MzMkQ0ZjcxYjU0YmRBMDI5MTMiLCJwYXlUbyI6IjB4MWIyMjcyYTJjYTE3OTJlODQ5N2E4ZDQ1ZmQzZWI4NjY1YWU4OGZhZSIsIm1heFRpbWVvdXRTZWNvbmRzIjozMDAsImV4dHJhIjp7InZlcmlmaWVyIjp7IndobyI6IjQwMmJvYXJkIiwidGVybXMiOiJodHRwczovLzQwMmJvYXJkLmNvbS9vcGVyYXRvcnMiLCJjb3ZlcnMiOiJzZXR0bGVtZW50IG9ubHk6IGEgY2hhbGxlbmdlIHNheXMgd2hvIHdpbGwgY29sbGVjdCB0aGUgcGF5bWVudCwgbm90IHRoYXQgdGhlIGVuZHBvaW50J3MgYW5zd2VyIGlzIGdvb2QuIEZvciBhIGhvc3RlZCBlbmRwb2ludCA0MDJib2FyZCBpcyB0aGUgbWVyY2hhbnQgb2YgcmVjb3JkIGZvciB0aGUgc2V0dGxlbWVudC4ifX19XX0=",
+          "answeredAt": "2026-12-15T08:45:10.360Z"
+        }
+      }
+    },
+    {
+      "id": "wave1-10",
+      "portal": "data.sf.gov",
+      "engine": "Socrata",
+      "dataset": {
+        "id": "m3zg-hy69",
+        "name": "m3zg-hy69",
+        "title": "Citywide Nonprofit Monitoring and Capacity Building Program FY26 Annual Report",
+        "metadataUrl": "https://data.sf.gov/api/views/m3zg-hy69.json"
+      },
+      "title": "Citywide Nonprofit Monitoring and Capacity Building Program FY26 Annual Report",
+      "url": "https://data.sf.gov/resource/m3zg-hy69.json?$limit=20",
+      "shape": "api",
+      "resourceName": "resource/<id>.json?$limit=20",
+      "resourceFormatDeclared": "API JSON",
+      "sha256": "e807148880552af78eeb022ae98ad734c5d1bb9df2e0b9baff2023422c9355a9",
+      "licence": {
+        "field": "licenseId",
+        "value": "PDDL",
+        "title": "Open Data Commons Public Domain Dedication and License",
+        "fieldUrl": "https://data.sf.gov/api/views/m3zg-hy69.json",
+        "readFrom": "catalogue_field",
+        "admitted": true,
+        "matchedId": "PDDL",
+        "licenceLabel": "Open Data Commons PDDL"
+      },
+      "fetch": {
+        "requestedUrl": "https://data.sf.gov/resource/m3zg-hy69.json?$limit=20",
+        "finalUrl": "https://data.sf.gov/resource/m3zg-hy69.json?$limit=20",
+        "status": 200,
+        "contentType": "application/json;charset=utf-8",
+        "bytes": 9482
+      },
+      "analysis": {
+        "shape": "api",
+        "sizeBytes": 9482,
+        "contentType": "application/json;charset=utf-8",
+        "parses": true,
+        "parseDetail": "API JSON response, array of records, 10 columns, 20 records",
+        "columns": [
+          "contractor_name",
+          "fiscal_year",
+          "final_status_findings",
+          "final_status",
+          "standard_category",
+          "standard_id",
+          "review_type",
+          "standard_description",
+          "data_as_of",
+          "data_loaded_at"
+        ],
+        "rowCount": 20,
+        "pii": {
+          "verdict": "possible_pii",
+          "matchedColumns": [
+            {
+              "column": "contractor_name",
+              "category": "possible_possible_name_field"
+            }
+          ],
+          "matchedValuePatterns": [],
+          "sampleRowsScanned": 20,
+          "method": "deterministic column-name patterns plus sample-value shape patterns; matched names/pattern labels only, no values retained"
+        }
+      },
+      "endpointAnswers": {
+        "source": {
+          "requestedUrl": "https://data.sf.gov/resource/m3zg-hy69.json?$limit=20",
+          "finalUrl": "https://data.sf.gov/resource/m3zg-hy69.json?$limit=20",
+          "status": 200,
+          "contentType": "application/json;charset=utf-8",
+          "bytes": 9482
+        },
+        "mintInspect": {
+          "endpoint": "https://mint402.xyz/api/mint/inspect",
+          "httpStatus": 200,
+          "ok": true,
+          "status": 200,
+          "contentType": "application/json;charset=utf-8",
+          "bytes": 9482,
+          "bodyKind": "json",
+          "finalUrl": "https://data.sf.gov/resource/m3zg-hy69.json?$limit=20",
+          "title": null,
+          "redirects": [],
+          "surfacesFound": [],
+          "price": {
+            "kind": "current",
+            "priceMicroUsd": 5000,
+            "lowUsd": 0.005,
+            "highUsd": 0.05,
+            "text": "$0.005–$0.05",
+            "sample": 19,
+            "pair": "USDC on Base (eip155:8453)",
+            "readOn": "2026-12-05",
+            "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+          },
+          "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE"
+        },
+        "minted": {
+          "endpointUrl": "http://localhost:3127/api/hosted/mint-wave1-10",
+          "slug": "mint-wave1-10",
+          "mode": "local mint route (HOSTED_ENDPOINTS_FILE), not a production mint",
+          "status": 402,
+          "challenged": true,
+          "source": "header",
+          "x402Version": 2,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "amountAtomic": "5000",
+          "resource": "http://localhost:3127/api/hosted/mint-wave1-10",
+          "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cDovL2xvY2FsaG9zdDozMTI3L2FwaS9ob3N0ZWQvbWludC13YXZlMS0xMCIsImRlc2NyaXB0aW9uIjoibWludC13YXZlMS0xMCDigJQgZmV0Y2g6aHR0cHM6Ly9kYXRhLnNmLmdvdi9yZXNvdXJjZS9tM3pnLWh5NjkuanNvbj8kbGltaXQ9MjAgZW5kcG9pbnQgaG9zdGVkIGJ5IDQwMmJvYXJkIiwibWltZVR5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwic2VydmljZU5hbWUiOiI0MDJib2FyZCBob3N0ZWQgZW5kcG9pbnRzIn0sImFjY2VwdHMiOlt7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiYW1vdW50IjoiNTAwMCIsImFzc2V0IjoiMHg4MzM1ODlmQ0Q2ZURiNkUwOGY0YzdDMzJENGY3MWI1NGJkQTAyOTEzIiwicGF5VG8iOiIweDFiMjI3MmEyY2ExNzkyZTg0OTdhOGQ0NWZkM2ViODY2NWFlODhmYWUiLCJtYXhUaW1lb3V0U2Vjb25kcyI6MzAwLCJleHRyYSI6eyJ2ZXJpZmllciI6eyJ3aG8iOiI0MDJib2FyZCIsInRlcm1zIjoiaHR0cHM6Ly80MDJib2FyZC5jb20vb3BlcmF0b3JzIiwiY292ZXJzIjoic2V0dGxlbWVudCBvbmx5OiBhIGNoYWxsZW5nZSBzYXlzIHdobyB3aWxsIGNvbGxlY3QgdGhlIHBheW1lbnQsIG5vdCB0aGF0IHRoZSBlbmRwb2ludCdzIGFuc3dlciBpcyBnb29kLiBGb3IgYSBob3N0ZWQgZW5kcG9pbnQgNDAyYm9hcmQgaXMgdGhlIG1lcmNoYW50IG9mIHJlY29yZCBmb3IgdGhlIHNldHRsZW1lbnQuIn19fV19",
+          "answeredAt": "2026-12-15T08:45:13.836Z"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "sources": 10,
+    "admitted": 10,
+    "portalsCovered": 7,
+    "portalCounts": {
+      "data.ca.gov": 2,
+      "data.gov.ie": 1,
+      "data.gov.uk": 2,
+      "data.ny.gov": 1,
+      "data.sf.gov": 1,
+      "data.texas.gov": 1,
+      "open.canada.ca": 2
+    },
+    "shapes": {
+      "csv": 3,
+      "json": 1,
+      "xlsx": 2,
+      "zip": 2,
+      "api": 2
+    },
+    "parses": 10,
+    "failsToParse": 0,
+    "pii": {
+      "none_detected": 6,
+      "possible_pii": 2,
+      "pii_detected": 2
+    }
+  }
+}

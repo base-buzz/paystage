@@ -9,10 +9,10 @@
  * Two rules are enforced here, not in the renderer:
  *
  *  1. **A null stays null.** A chain that was not scanned, refused, or whose address is unknown carries
- *     `status: "not measured"`, `transfers: null`, `valueAtomic: null`, `valueUsd: null` and a reason. A zero
+ *     `status: "not measured"`, `transfers24h: null`, `valueAtomic: null`, `valueUsd: null` and a reason. A zero
  *     means "scanned and found none", which is a different claim.
  *  2. **A per-chain number is derived from raw transfer values, not typed.** `valuesAtomic` is the evidence:
- *     `transfers` must equal its length and `valueUsd` must equal its sum divided by the token's decimals. A
+ *     `transfers24h` must equal its length and `valueUsd` must equal its sum divided by the token's decimals. A
  *     published number that does not re-derive from that array is a defect.
  *
  * Nothing here reads the clock or the network; the scanner passes in bytes.
@@ -30,7 +30,7 @@ export function summarizeChainScan(valuesAtomic) {
     atomic += BigInt(value);
   }
   return {
-    transfers: valuesAtomic.length,
+    transfers24h: valuesAtomic.length,
     valueAtomic: atomic.toString(),
     valueUsd: Number(atomic) / 10 ** STABLE_DECIMALS,
   };
@@ -59,7 +59,7 @@ export function chainCell({ chain, chainName, address, asset, valuesAtomic, reas
     address: address ?? null,
     asset: asset ?? null,
     status: "not measured",
-    transfers: null,
+    transfers24h: null,
     valueAtomic: null,
     valueUsd: null,
     valuesAtomic: null,
@@ -118,11 +118,11 @@ export function measuredProblems(block) {
           continue;
         }
         const derived = summarizeChainScan(cell.valuesAtomic);
-        if (cell.transfers !== derived.transfers) problems.push(`${chainAt}: transfers does not re-derive from valuesAtomic`);
+        if (cell.transfers24h !== derived.transfers24h) problems.push(`${chainAt}: transfers does not re-derive from valuesAtomic`);
         if (String(cell.valueAtomic) !== derived.valueAtomic) problems.push(`${chainAt}: valueAtomic does not re-derive from valuesAtomic`);
         if (Math.abs(Number(cell.valueUsd) - derived.valueUsd) > 1e-6) problems.push(`${chainAt}: valueUsd does not re-derive from valuesAtomic`);
       } else {
-        if (cell.transfers !== null || cell.valueAtomic !== null || cell.valueUsd !== null) {
+        if (cell.transfers24h !== null || cell.valueAtomic !== null || cell.valueUsd !== null) {
           problems.push(`${chainAt}: not measured but carries a number instead of null`);
         }
         if (typeof cell.reason !== "string" || cell.reason.length === 0) problems.push(`${chainAt}: not measured without a reason`);
