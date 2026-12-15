@@ -1,4 +1,5 @@
 import type { ArenaLedger } from "@/lib/arena";
+import { topSettlementOf } from "@/lib/arena-ledger";
 
 import { CalloutsColumn } from "./CalloutsColumn";
 import { LeaderboardColumn } from "./LeaderboardColumn";
@@ -19,9 +20,10 @@ export interface ArenaDeckProps {
  * only panel reading a real settlement today; the other three are still the Lane A sample until Lane B lands.
  */
 export function ArenaDeck({ ledger, now, unavailable }: ArenaDeckProps) {
+  const topSettlement = topSettlementOf(ledger);
   return (
     <>
-      <SellersColumn />
+      <SellersColumn topSettlement={topSettlement} />
       <CalloutsColumn />
       <LeaderboardColumn />
       <StocksColumn ledger={ledger} now={now} unavailable={unavailable} />
