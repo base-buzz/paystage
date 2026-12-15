@@ -322,6 +322,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1268: RFC 9727 api-catalog on board/mint/paystage and the free query-driven /directory.json search. */
+    "check-api-catalog.mjs",
     "check-alpha-manifest.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
@@ -396,6 +398,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #572: the board host's rewrites must each have a page and every board page must be reachable — a dropped
        line breaks 402board.com while paystage.xyz/board keeps answering 200. Static, no server. */
     "check-board-hosts.mjs",
+    /* #1268: RFC 9727 /.well-known/api-catalog on the board, mint and paystage hosts; /directory.json stays free
+       and query-searchable. Static source checks; --live fetches both hosts and their spec/doc/health links. */
+    "check-api-catalog.mjs",
     /* #558: the intel402 site is plain HTML with no build step, so this checker is the only
        thing that notices a renamed page, a dead nav link or a priced page that lost the
        "not yet live" sentence. Static files only, no network. */
@@ -441,6 +446,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1268: the api-catalog guard's negative fixture — a dropped rewrite, a missing route or a lost relation must be red. */
+  runFast("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], ROOT);
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
@@ -709,6 +716,8 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  // #1268: the api-catalog and free-directory-search guard's negative fixture, in the clean checkout too.
+  run("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);

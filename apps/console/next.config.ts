@@ -152,6 +152,7 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         mintRewrite("/", MINT_PREFIX),
+        mintRewrite("/.well-known/api-catalog", `${MINT_PREFIX}/.well-known/api-catalog`),
 
         siftRewrite("/", "/sift/prospects"),
         siftRewrite("/prospects", "/sift/prospects"),
@@ -170,6 +171,7 @@ const nextConfig: NextConfig = {
         boardRewrite("/robots.txt", `${BOARD_PREFIX}/robots.txt`),
         boardRewrite("/llms.txt", `${BOARD_PREFIX}/llms.txt`),
         boardRewrite("/.well-known/security.txt", `${BOARD_PREFIX}/.well-known/security.txt`),
+        boardRewrite("/.well-known/api-catalog", `${BOARD_PREFIX}/.well-known/api-catalog`),
 
         /**
          * intel402's pages are static files copied in by `scripts/sync-intel402.mjs`. The explicit `.html` entries are listed rather than left to the catch-all

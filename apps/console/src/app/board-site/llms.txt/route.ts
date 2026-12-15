@@ -28,6 +28,12 @@ The method, the populations and the limits: ${boardUrl("/method")}
 
 ${pages}
 
+## Machine-readable
+
+- ${boardUrl("/.well-known/api-catalog")} — RFC 9727 API catalog linking this site's spec, docs and health.
+- ${boardUrl("/directory.json")} — the free x402 merchant directory; search over HTTP with \`?q=<text>\` (also \`?host=\`, \`?category=\`, \`?method=\`, \`?minPrice=\`, \`?maxPrice=\`). No payment challenge.
+- ${boardUrl("/llms.txt")} — this page.
+
 ## Add a project
 
 A place cannot be bought. Add an origin through the public issue template: ${BOARD_SITE.issueTemplate}

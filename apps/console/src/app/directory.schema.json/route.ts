@@ -12,7 +12,7 @@ const SCHEMA = {
   $id: "https://paystage.xyz/directory.schema.json",
   title: "PayStage x402 merchant directory",
   description:
-    "A dated census of x402 resources that answered a correct payment challenge. A listing is an observation, not a claim that anybody paid, and it is not an endorsement.",
+    "A dated census of x402 resources that answered a correct payment challenge. A listing is an observation, not a claim that anybody paid, and it is not an endorsement. The endpoint is free and searchable over HTTP with ?q=, ?host=, ?category=, ?method=, ?minPrice= and ?maxPrice=; a filtered response carries a `search` object and recomputes the row-facing counts.",
   type: "object",
   required: ["schema", "verifiedOn", "firstVerifiedOn", "source", "ordering", "taxonomy", "counts", "rows"],
   properties: {
@@ -96,6 +96,21 @@ const SCHEMA = {
         byCategory: { type: "object", additionalProperties: { type: "integer", minimum: 0 } },
         withDemand: { type: "integer", minimum: 0 },
         withoutDemand: { type: "integer", minimum: 0 },
+      },
+    },
+    search: {
+      type: "object",
+      description:
+        "Present only on a filtered response. `matched`/`total` say how many rows matched and how many the snapshot holds; counts.resources, counts.hosts, counts.byCategory, counts.withDemand, counts.withoutDemand and taxonomy counts describe the matched rows, while counts.censusRows and counts.notAnswered describe the source census. The search is free: no 402 challenge.",
+      properties: {
+        q: { type: ["string", "null"] },
+        host: { type: ["string", "null"] },
+        category: { type: ["string", "null"] },
+        method: { type: ["string", "null"] },
+        minPrice: { type: ["number", "null"] },
+        maxPrice: { type: ["number", "null"] },
+        matched: { type: "integer", minimum: 0 },
+        total: { type: "integer", minimum: 0 },
       },
     },
     rows: {

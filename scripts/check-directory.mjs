@@ -9,7 +9,10 @@
  *      read the committed snapshot, so a second copy cannot appear in either place;
  *   3. a demand figure is only allowed with `source: "x402scan"` and a `capturedOn` date; a row without one must carry
  *      `null`, which the page renders as `not known`;
- *   4. the counts, categories and stated order agree with the rows.
+ *   4. the counts, categories and stated order agree with the rows;
+ *   5. `/directory.json` accepts free HTTP search parameters (#1268) — the route reads searchParams through the
+ *      module's directorySearchPayload(), the schema documents the filtered `search` envelope, and the route does
+ *      not mention a 402 or use force-static (which would silently ignore the query string).
  *
  * It runs in `scripts/ci-local.mjs` before the build, so a hand-edited snapshot or a page that stopped agreeing with
  * the JSON is red here rather than on the runner.
@@ -25,6 +28,7 @@ const SNAPSHOT = join(ROOT, "apps/console/src/lib/directory.generated.json");
 const LIB = join(ROOT, "apps/console/src/lib/directory.ts");
 const PAGE = join(ROOT, "apps/console/src/app/directory/page.tsx");
 const ROUTE = join(ROOT, "apps/console/src/app/directory.json/route.ts");
+const SCHEMA = join(ROOT, "apps/console/src/app/directory.schema.json/route.ts");
 
 const failures = [];
 const fail = (message) => failures.push(message);
@@ -132,6 +136,7 @@ if (data) {
 const lib = read(LIB, "directory module");
 const page = read(PAGE, "directory page");
 const route = read(ROUTE, "directory.json route");
+const schemaRoute = read(SCHEMA, "directory schema route");
 if (lib && !/directory\.generated\.json/.test(lib)) fail("src/lib/directory.ts does not import the generated snapshot");
 if (page && !/from "@\/lib\/directory"/.test(page)) fail("the page does not import @/lib/directory");
 if (page && !/directoryView/.test(page)) fail("the page does not render directoryView()");
@@ -139,7 +144,18 @@ if (page && !/LISTING_MEANING/.test(page)) fail("the page does not carry the 'an
 if (page && !/not known/.test(page)) fail("the page does not say 'not known' for a missing demand figure");
 if (page && !/ORDER_EXPLANATION/.test(page)) fail("the page does not state the order");
 if (route && !/from "@\/lib\/directory"/.test(route)) fail("the JSON endpoint does not import @/lib/directory");
-if (route && !/directoryPayload/.test(route)) fail("the JSON endpoint does not serve directoryPayload()");
+if (route && !/directoryPayload/.test(route) && !/directorySearchPayload/.test(route)) {
+  fail("the JSON endpoint does not serve directoryPayload()/directorySearchPayload()");
+}
+if (route && !/searchParams/.test(route)) fail("the JSON endpoint ignores query parameters — /directory.json is not searchable over HTTP");
+if (route && !/directorySearchPayload/.test(route)) fail("the JSON endpoint does not filter through directorySearchPayload()");
+if (route && /export const dynamic = "force-static"/.test(route)) {
+  fail("the JSON endpoint is force-static, which would ignore the search query string");
+}
+if (route && /\b402\b/.test(route)) fail("the JSON endpoint mentions 402 — the directory and its search must stay free");
+if (lib && !/export function directorySearchPayload/.test(lib)) fail("directory.ts has no directorySearchPayload()");
+if (lib && !/parseDirectoryQuery/.test(lib)) fail("directory.ts has no parseDirectoryQuery()");
+if (schemaRoute && !/search:/.test(schemaRoute)) fail("the directory schema does not describe the filtered search envelope");
 
 if (failures.length > 0) {
   console.error("check-directory: FAIL");
@@ -149,5 +165,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `check-directory: ok — ${data.rows.length} rows, ${data.counts.withDemand} with x402scan demand (${data.source?.demand?.capturedOn}), ${data.counts.withoutDemand} not known; page and JSON read the same snapshot`,
+  `check-directory: ok — ${data.rows.length} rows, ${data.counts.withDemand} with x402scan demand (${data.source?.demand?.capturedOn}), ${data.counts.withoutDemand} not known; page and JSON read the same snapshot; /directory.json search is free and query-driven`,
 );

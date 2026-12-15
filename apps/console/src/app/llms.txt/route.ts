@@ -146,7 +146,10 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 ## Machine-readable
 
 - \`/directory\` — a dated catalogue of x402 sellers: what each sells, its price, method, chain and when we last checked. A listing
-  means the host answered a payment challenge; it does not mean anybody paid it. \`/directory.json\` is the same data for machines.
+  means the host answered a payment challenge; it does not mean anybody paid it. \`/directory.json\` is the same data for machines,
+  free and searchable over HTTP: \`/directory.json?q=<text>\` (also \`?host=\`, \`?category=\`, \`?method=\`, \`?minPrice=\`,
+  \`?maxPrice=\`). No payment challenge.
+- \`/.well-known/api-catalog\` — RFC 9727 API catalog linking the spec, docs and liveness (\`/api/health\`) on this host.
 - \`/.well-known/paystage.json\` — manifest: tools, verdicts, dependencies, env
   vars, endpoints, \`holds_keys\`, provenance and audit links.
 - \`/llms-full.txt\` — tool schemas, verdict semantics, policy schema, access surface.
