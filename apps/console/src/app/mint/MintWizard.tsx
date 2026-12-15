@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { parsePriceMicros } from "@/lib/hosted-endpoints";
 import { historyBasis, type MintKind } from "@/lib/mint/kind";
+import { DERIVED_RATE_NOTE, PREVIEW_TIER, derivedRateSentence } from "@/lib/mint/tier";
 
 /**
  * The wizard, in two steps and no more: paste a source, then mint what we saw.
@@ -66,7 +68,7 @@ type Quote =
 type MintMode = "preview" | "dataset";
 
 const FIELD =
-  "mt-2 w-full rounded-lg border border-[color:var(--lp-line)] bg-transparent px-4 py-3 text-base text-ink placeholder:text-ink/60 outline-none focus:border-[color:var(--lp-mint)]";
+  "mt-2 w-full rounded-lg border border-[color:var(--lp-line)] bg-transparent px-4 py-3 text-base text-ink placeholder:text-ink/70 outline-none focus:border-[color:var(--lp-mint)]";
 const CARD = "rounded-xl border border-[color:var(--lp-line)] bg-[color:var(--lp-surface)] p-5";
 
 function bytesLabel(bytes: number): string {
@@ -164,6 +166,9 @@ export function MintWizard() {
     }
   }
 
+  const datasetPriceMicros =
+    quote?.mode === "dataset" ? (parsePriceMicros(price) ?? quote.dataset.suggestedPriceMicroUsd) : null;
+
   return (
     <div className="mt-10">
       <form className="max-w-2xl" onSubmit={inspect}>
@@ -204,11 +209,11 @@ export function MintWizard() {
           inputMode="text"
           autoComplete="off"
           spellCheck={false}
-          placeholder="0x… — leave blank to use the deployment default"
+          placeholder="0x… — leave blank for default"
           value={payTo}
           onChange={(event) => setPayTo(event.target.value)}
         />
-        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-ink/55">
+        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-ink/70">
           A 0x-prefixed 20-byte address on Base where you receive the USDC. Leave blank to name this deployment&rsquo;s
           default treasury. We never hold the payment; the 402 challenge names the payee.
         </p>
@@ -233,7 +238,7 @@ export function MintWizard() {
               />
               <span>
                 <span className="block font-semibold text-ink">Preview mint</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">
                   A live fetch per paid call, returning the first 64 KB. Priced at the advertised median.
                 </span>
               </span>
@@ -255,9 +260,9 @@ export function MintWizard() {
               />
               <span>
                 <span className="block font-semibold text-ink">Dataset snapshot</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">
-                  Stores the source at mint (up to 10 MB). Paid reads advance with ?offset= or ?range= in 64 KB
-                  slices. You set the price.
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">
+                  Stores the source at mint (up to 10 MB). Paid reads advance with <span className="font-mono">?offset=</span> or{" "}
+                  <span className="font-mono">?range=</span> in 64 KB slices. You set the price.
                 </span>
               </span>
             </label>
@@ -287,7 +292,7 @@ export function MintWizard() {
               />
               <span>
                 <span className="block font-semibold text-ink">Current value</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">
                   One snapshot or lookup — the price reads now.
                 </span>
               </span>
@@ -312,7 +317,7 @@ export function MintWizard() {
               />
               <span>
                 <span className="block font-semibold text-ink">History series</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">
                   Records over time. Defaults to 2.5× the comparable current price.
                 </span>
               </span>
@@ -324,7 +329,7 @@ export function MintWizard() {
             </p>
           ) : null}
         </fieldset>
-        <p className="mt-4 max-w-2xl text-xs leading-relaxed text-ink/55">
+        <p className="mt-4 max-w-2xl text-xs leading-relaxed text-ink/70">
           {mode === "dataset"
             ? "We fetch it from our server once: http(s) only, public addresses only, no redirects off the public internet, a 5-second timeout and a 10 MB snapshot cap. The snapshot is stored at mint and served in 64 KB reads after payment; a larger source is refused."
             : "We fetch it from our server once: http(s) only, public addresses only, no redirects off the public internet, a 5-second timeout and a 256 KB body cap."}
@@ -344,11 +349,11 @@ export function MintWizard() {
               What we saw
             </h2>
             <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[11rem_1fr]">
-              <dt className="text-ink/55">Final URL</dt>
+              <dt className="text-ink/70">Final URL</dt>
               <dd className="min-w-0 break-words font-mono text-ink/85">{quote.inspection.finalUrl}</dd>
-              <dt className="text-ink/55">HTTP status</dt>
+              <dt className="text-ink/70">HTTP status</dt>
               <dd className="font-mono text-ink/85">{quote.inspection.status}</dd>
-              <dt className="text-ink/55">Content type</dt>
+              <dt className="text-ink/70">Content type</dt>
               <dd className="min-w-0 break-words font-mono text-ink/85">
                 {quote.inspection.contentType ? (
                   <span className="whitespace-nowrap">{quote.inspection.contentType}</span>
@@ -356,21 +361,21 @@ export function MintWizard() {
                   "not declared"
                 )}
               </dd>
-              <dt className="text-ink/55">Title</dt>
+              <dt className="text-ink/70">Title</dt>
               <dd className="text-ink/85">{quote.inspection.title ?? "no <title> element"}</dd>
-              <dt className="text-ink/55">Body size</dt>
+              <dt className="text-ink/70">Body size</dt>
               <dd className="font-mono text-ink/85">{bytesLabel(quote.inspection.bytes)}</dd>
-              <dt className="text-ink/55">Rows</dt>
+              <dt className="text-ink/70">Rows</dt>
               <dd className="font-mono text-ink/85">
                 {quote.inspection.rows === null
                   ? "not readable from this document"
                   : `${quote.inspection.rows.toLocaleString("en-US")} ${quote.inspection.rows === 1 ? "row" : "rows"}`}
               </dd>
-              <dt className="text-ink/55">Redirects</dt>
+              <dt className="text-ink/70">Redirects</dt>
               <dd className="font-mono text-ink/85">
                 {quote.inspection.redirects.length === 0 ? "none followed" : quote.inspection.redirects.join(" → ")}
               </dd>
-              <dt className="text-ink/55">Inspected at</dt>
+              <dt className="text-ink/70">Inspected at</dt>
               <dd className="font-mono text-ink/85">{quote.inspection.inspectedAt}</dd>
             </dl>
 
@@ -386,7 +391,7 @@ export function MintWizard() {
               ))}
             </ul>
             {quote.inspection.surfaces.length === 0 ? (
-              <p className="mt-2 text-sm text-ink/55">
+              <p className="mt-2 text-sm text-ink/70">
                 Not checked: the source did not answer a document status, so there was nothing to look beside.
               </p>
             ) : null}
@@ -399,7 +404,7 @@ export function MintWizard() {
               </h2>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-ink">
                 {quote.price.text}{" "}
-                <span className="text-sm font-normal text-ink/55">
+                <span className="text-sm font-normal text-ink/70">
                   per call · {quote.price.pair} ·{" "}
                   {quote.price.kind === "history" ? "history series" : "current value"}
                 </span>
@@ -413,7 +418,11 @@ export function MintWizard() {
                   : "the median of that population."}{" "}
                 The preview mint stays at that median; the receipt shows the price the challenge actually carries.
               </p>
-              <p className="mt-3 text-xs leading-relaxed text-ink/50">
+              <p className="mt-2 text-sm leading-relaxed text-ink/65">
+                <span className="font-mono">{derivedRateSentence(quote.price.priceMicroUsd, PREVIEW_TIER)}</span>.{" "}
+                {DERIVED_RATE_NOTE}
+              </p>
+              <p className="mt-3 text-xs leading-relaxed text-ink/65">
                 Licence: you are responsible for the rights to the source. mint402 does not license its data, does not
                 claim any rights in it, and does not check that you are allowed to resell it; the terms you publish are
                 your own.
@@ -425,17 +434,25 @@ export function MintWizard() {
                 Your price for this dataset
               </h2>
               <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
-                <dt className="text-ink/55">Size tier</dt>
+                <dt className="text-ink/70">Size tier</dt>
                 <dd className="font-mono text-ink/85">{quote.dataset.tier.label}</dd>
-                <dt className="text-ink/55">Snapshot</dt>
+                <dt className="text-ink/70">Derived $/MB</dt>
+                <dd className="min-w-0 break-words font-mono text-ink/85">
+                  {derivedRateSentence(
+                    datasetPriceMicros ?? quote.dataset.suggestedPriceMicroUsd,
+                    quote.dataset.tier,
+                  )}
+                  <span className="mt-1 block font-sans text-xs leading-relaxed text-ink/70">{DERIVED_RATE_NOTE}</span>
+                </dd>
+                <dt className="text-ink/70">Snapshot</dt>
                 <dd className="font-mono text-ink/85">{bytesLabel(quote.dataset.bytes)}</dd>
-                <dt className="text-ink/55">Rows</dt>
+                <dt className="text-ink/70">Rows</dt>
                 <dd className="font-mono text-ink/85">
                   {quote.dataset.rows === null
                     ? "not readable from this document"
                     : `${quote.dataset.rows.toLocaleString("en-US")} ${quote.dataset.rows === 1 ? "row" : "rows"}`}
                 </dd>
-                <dt className="text-ink/55">Storage cap</dt>
+                <dt className="text-ink/70">Storage cap</dt>
                 <dd className="font-mono text-ink/85">{quote.dataset.maxBytesLabel}</dd>
               </dl>
               <label className="mt-4 block text-sm font-medium text-ink/80" htmlFor="dataset-price">
@@ -450,7 +467,7 @@ export function MintWizard() {
                   onChange={(event) => setPrice(event.target.value)}
                   placeholder={quote.dataset.suggestedPriceText}
                 />
-                <span className="mt-0 text-xs text-ink/55">
+                <span className="mt-0 text-xs text-ink/70 sm:mt-2">
                   tier suggestion {quote.dataset.suggestedPriceText}
                 </span>
               </div>
@@ -462,7 +479,7 @@ export function MintWizard() {
                 . You set the price for this snapshot&rsquo;s size; it is not derived from the advertised-price median
                 (the preview mint stays at that median). The 402 challenge will carry exactly this price.
               </p>
-              <p className="mt-3 text-xs leading-relaxed text-ink/50">
+              <p className="mt-3 text-xs leading-relaxed text-ink/65">
                 Licence: you are responsible for the rights to the source. mint402 does not license its data, does not
                 claim any rights in it, and does not check that you are allowed to resell it; the terms you publish are
                 your own.
@@ -475,26 +492,29 @@ export function MintWizard() {
               Mint the endpoint
             </h2>
             <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
-              <dt className="text-ink/55">Payment goes to</dt>
+              <dt className="text-ink/70">Payment goes to</dt>
               <dd className="min-w-0 break-words font-mono text-ink/85">
                 {payTo.trim() || quote.payTo}
-                <span className="mt-1 block font-sans text-xs text-ink/55">
+                <span className="mt-1 block font-sans text-xs text-ink/70">
                   {payTo.trim() ? "Your payout address (seller-supplied)." : "Deployment default (no seller address supplied)."}
                 </span>
               </dd>
-              <dt className="text-ink/55">Endpoint</dt>
+              <dt className="text-ink/70">Endpoint</dt>
               <dd className="text-ink/85">
                 {quote.mode === "dataset"
                   ? "A registered hosted 402 on this Worker serving the stored snapshot in 64 KB range reads after payment; the URL is assigned at mint and printed on the receipt."
                   : "A registered hosted 402 on this Worker; the URL is assigned at mint and printed on the receipt."}
               </dd>
-              <dt className="text-ink/55">Price</dt>
+              <dt className="text-ink/70">Price</dt>
               <dd className="text-ink/85">
                 {quote.mode === "dataset"
-                  ? `Your price${price.trim() ? ` ($${price.trim()})` : ""} for the ${quote.dataset.tier.label} tier`
+                  ? `Your price${price.trim() ? ` ($${price.trim()})` : ""} for the ${quote.dataset.tier.label} tier — ${derivedRateSentence(
+                      datasetPriceMicros ?? quote.dataset.suggestedPriceMicroUsd,
+                      quote.dataset.tier,
+                    )}`
                   : `${formatMicroUsd(quote.price.priceMicroUsd)} per call — the advertised median`}
               </dd>
-              <dt className="text-ink/55">Listing</dt>
+              <dt className="text-ink/70">Listing</dt>
               <dd className="text-ink/85">The hosted-endpoint list, linked from the receipt.</dd>
             </dl>
             <button
@@ -505,7 +525,7 @@ export function MintWizard() {
             >
               {busy === "mint" ? "Minting…" : "Mint this endpoint"}
             </button>
-            <p className="mt-2 text-xs leading-relaxed text-ink/50">
+            <p className="mt-2 text-xs leading-relaxed text-ink/65">
               Minting writes the request row and registers the 402. It does not deploy a Worker, move money, or list the
               endpoint anywhere outside this project.
             </p>

@@ -59,7 +59,12 @@ export default function MintHomePage() {
               it in 64 KB reads after payment with <span className="font-mono">?offset=</span> or{" "}
               <span className="font-mono">?range=</span>.
             </li>
-            <li>Writes the request row the receipt reads, and captures the first challenge with its timestamp.</li>
+            <li>
+              Writes the request row the receipt reads — including the source&rsquo;s byte size at mint — and captures
+              the first challenge with its timestamp. The receipt and this page print a <em>derived</em> $/MB at the
+              tier&rsquo;s maximum: our arithmetic from the per-call price, not a market quote. No x402 seller we
+              measured quotes a price per MB; the market quotes per call.
+            </li>
           </ol>
           <p className="mt-3 text-xs leading-relaxed text-ink/65">
             It does not deploy a Worker per seller, move money, or list the endpoint on a third-party index. The receipt

@@ -22,9 +22,35 @@ import {
 /** The inspection cap of a preview mint. Kept in step with `INSPECT_MAX_BYTES` in inspect.ts. */
 export const PREVIEW_MAX_BYTES = 256 * 1024;
 
+/** The reply cap of one preview paid call. Kept in step with `MAX_UPSTREAM` in hosted-handlers.ts. */
+export const PREVIEW_REPLY_MAX_BYTES = 64 * 1024;
+
 /** The largest snapshot the mint storage holds. Refused above this, with the number named. */
 export const DATASET_MAX_BYTES = 10 * 1024 * 1024;
 export const DATASET_MAX_LABEL = "10 MB (10,485,760 bytes)";
+
+/**
+ * The arithmetic behind every $/MB on this page is our own: a per-call price divided by the tier's maximum bytes.
+ * R396 (2026-12-15) found no x402 seller quoting a price per MB, so the copy says which number is derived and
+ * never calls it a market rate.
+ */
+export const DERIVED_RATE_NOTE =
+  "Derived from the per-call price and the tier's maximum bytes; no x402 seller we measured quotes a price per MB.";
+
+export const BYTES_PER_MB = 1024 * 1024;
+
+export interface PayloadTier {
+  id: "preview" | DatasetTierId;
+  label: string;
+  maxBytes: number;
+}
+
+/** The preview paid reply is a size class too: one call returns at most 64 KB. */
+export const PREVIEW_TIER: PayloadTier = {
+  id: "preview",
+  label: "up to 64 KB",
+  maxBytes: PREVIEW_REPLY_MAX_BYTES,
+};
 
 export type DatasetTierId = "tier-1mb" | "tier-10mb";
 
@@ -70,6 +96,53 @@ export function datasetTierForBytes(bytes: number): DatasetTierLookup {
     };
   }
   return { ok: true, tier };
+}
+
+/**
+ * A derived $/MB: the per-call price in micro-USDC divided by how many MB the tier holds at its maximum.
+ *
+ * The arithmetic is exact integer nano-dollars per MB (rounded once), never a float dollar string, and trailing zeros
+ * are trimmed. The figure is a derivation for comparison, not a quoted market price.
+ */
+export function derivedPerMbNanoUsd(priceMicroUsd: number, maxBytes: number): bigint {
+  if (!Number.isSafeInteger(priceMicroUsd) || priceMicroUsd <= 0) {
+    throw new Error("derived $/MB needs a positive integer price in micro-USDC");
+  }
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+    throw new Error("derived $/MB needs a positive tier maximum in bytes");
+  }
+  const numerator = BigInt(priceMicroUsd) * BigInt(BYTES_PER_MB) * 1000n;
+  const denominator = BigInt(maxBytes);
+  return (numerator + denominator / 2n) / denominator;
+}
+
+/** `$0.025/MB` — the derived rate, never rounded into a market claim. */
+export function derivedPerMbText(priceMicroUsd: number, maxBytes: number): string {
+  const nano = derivedPerMbNanoUsd(priceMicroUsd, maxBytes);
+  const whole = nano / 1_000_000_000n;
+  const fraction = (nano % 1_000_000_000n).toString().padStart(9, "0").replace(/0+$/, "");
+  return `$${whole}${fraction ? `.${fraction}` : ""}/MB`;
+}
+
+/** `up to 10 MB — derived $0.025/MB at the tier maximum` — the sentence the receipt and mint page print. */
+export function derivedRateSentence(
+  priceMicroUsd: number,
+  tier: { label: string; maxBytes: number },
+): string {
+  return `${tier.label} — derived ${derivedPerMbText(priceMicroUsd, tier.maxBytes)} at the tier maximum`;
+}
+
+/**
+ * Which size tier a receipt row belongs to. Dataset mints carry the tier label in `price_basis`; a preview mint has
+ * no dataset tier and uses the preview reply's 64 KB size class. A row whose bytes fit no dataset tier gets null
+ * rather than a guessed rate.
+ */
+export function payloadTierForRow(row: { bytes: number; price_basis?: string | null }): PayloadTier | null {
+  if (/dataset tier/i.test(row.price_basis ?? "")) {
+    const lookup = datasetTierForBytes(row.bytes);
+    return lookup.ok ? { id: lookup.tier.id, label: lookup.tier.label, maxBytes: lookup.tier.maxBytes } : null;
+  }
+  return PREVIEW_TIER;
 }
 
 export type DatasetPriceInput = {

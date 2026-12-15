@@ -111,6 +111,9 @@ describe("createMint — dataset tier and unchanged preview", () => {
     expect(challenge.amountAtomic).toBe("120000");
     expect(created.row.price_micro_usd).toBe(120_000);
     expect(created.row.price_basis).toContain("14,000 rows");
+    // #1300: the request row records the source's bytes at mint.
+    expect(created.row.bytes).toBe(body.byteLength);
+    expect(inserted.find((entry) => entry.table === "mint_requests")?.row.bytes).toBe(body.byteLength);
   });
 
   it("leaves the preview mint as a 256 KB fetch: handler at the advertised median price", async () => {
@@ -137,5 +140,7 @@ describe("createMint — dataset tier and unchanged preview", () => {
     expect(endpoint?.price_micro_usd).toBe(median.priceMicroUsd);
     expect(endpoint?.price_micro_usd).toBe(5_000);
     expect(inserted.find((entry) => entry.table === "mint_requests")?.row.price_basis).toBe(median.basis);
+    // #1300: even a preview mint records the source's byte size on the request.
+    expect(created.row.bytes).toBe(body.byteLength);
   });
 });

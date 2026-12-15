@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { executeReviewQueryFromBytes, MAX_REVIEW_BYTES, REVIEW_OPS } from "./mint/review";
 import { sliceSnapshot, type SnapshotGetResult } from "./mint/snapshot";
+import { PREVIEW_REPLY_MAX_BYTES } from "./mint/tier";
 
 /**
  * What a hosted endpoint returns once its payment has settled.
@@ -12,7 +13,7 @@ import { sliceSnapshot, type SnapshotGetResult } from "./mint/snapshot";
  */
 
 const MAX_BODY = 65_536;
-const MAX_UPSTREAM = 65_536;
+const MAX_UPSTREAM = PREVIEW_REPLY_MAX_BYTES;
 const FETCH_TIMEOUT_MS = 5_000;
 
 export interface HostedHandlerResult {
