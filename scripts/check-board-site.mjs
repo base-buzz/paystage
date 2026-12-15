@@ -35,7 +35,7 @@ const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
 const REQUIRED = ["/", "/sellers", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
-const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
+const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/mcp-x402.json"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
 
@@ -129,6 +129,7 @@ export function evaluate(site) {
     "robots.txt/route.ts",
     "llms.txt/route.ts",
     ".well-known/security.txt/route.ts",
+    "mcp-x402.json/route.ts",
   ]) {
     if (!existsSync(join(APP, route))) fail(`machine file route is missing: ${route}`);
   }

@@ -1,0 +1,5973 @@
+{
+ "source": "cdp-discovery",
+ "label": "CDP x402 discovery — type=mcp",
+ "file": "cdp-discovery.json",
+ "url": "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources?type=mcp",
+ "readAt": "2026-12-15T10:41:03.604Z",
+ "readable": true,
+ "pages": 3,
+ "paginationTotal": 216,
+ "resources": 216,
+ "endpoints": [
+  {
+   "server": "proofprofile.it",
+   "url": "https://proofprofile.it/proofit",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xb210F630bdED86699916a4EebCea9185B0B00055",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "verify_recording",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T11:28:28.392Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "proofprofile.it",
+   "url": "https://proofprofile.it/proofit",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xb210F630bdED86699916a4EebCea9185B0B00055",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "verify_artist",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T11:28:42.395Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "racketeer-botapi.racketeer.workers.dev",
+   "url": "https://racketeer-botapi.racketeer.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xDa5a34368b88fC9a5B7Bae0d87DBbf58A2F6c7a6",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "5000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "881uh7rmxaJZKh3Ey3DiAyfcMYntcCWYfYX2akmy5e7e",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "priority_fee",
+   "date": "2026-12-05",
+   "sourceDate": "2026-12-05T15:06:59.923Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6ea154ecb4B8B9AB2429674E146C5DED20BB68b6",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "airquality#airquality",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T16:22:29.276Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6ea154ecb4B8B9AB2429674E146C5DED20BB68b6",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "weather#weather",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T16:22:13.689Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "placeprofile.net",
+   "url": "https://placeprofile.net/evidence",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xb210F630bdED86699916a4EebCea9185B0B00055",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_venue_tracks",
+   "date": "2026-11-30",
+   "sourceDate": "2026-11-30T13:34:29.766Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "placeprofile.net",
+   "url": "https://placeprofile.net/evidence",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xb210F630bdED86699916a4EebCea9185B0B00055",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "verify_venue",
+   "date": "2026-11-30",
+   "sourceDate": "2026-11-30T13:34:18.206Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "agent44labs.com",
+   "url": "https://agent44labs.com/mcp/x402",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "44000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6427fef195eb17a5d35cbf4659b6ce37c64aa8ad",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.044,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "test_website",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T00:03:23.727Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.crawlwitness.com",
+   "url": "https://api.crawlwitness.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa20F0b8ADf20Ed17a8d27B369B3058afdB71a5C5",
+     "maxTimeoutSeconds": 300
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "5000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "DEuats4W5mXoX1dZEb693q4Y4GT6mnZiwPjTN2GYFFrd",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_ai_consent",
+   "date": "2026-12-10",
+   "sourceDate": "2026-12-10T15:37:31.46Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ghostreports.com",
+   "url": "https://ghostreports.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf8d63c07b57e9263cd127b3020683c7ac059ffc3",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_package",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T00:26:01.337Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.balticheck.com",
+   "url": "https://api.balticheck.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xdd4e2AdF20A57d153D06f12443d5B4E11ECd124B",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_estonian_company",
+   "date": "2026-12-07",
+   "sourceDate": "2026-12-07T12:21:42.745Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.balticheck.com",
+   "url": "https://api.balticheck.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xdd4e2AdF20A57d153D06f12443d5B4E11ECd124B",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_estonian_company",
+   "date": "2026-12-07",
+   "sourceDate": "2026-12-07T12:21:41.875Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mentionforge.mentionforge.workers.dev",
+   "url": "https://mentionforge.mentionforge.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xBe578a4543904b4af3F27E3B0db73BC1B1e58F77",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "research_mentions",
+   "date": "2026-12-02",
+   "sourceDate": "2026-12-02T17:55:24.037Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "kristo-intelligence-api.onrender.com",
+   "url": "https://kristo-intelligence-api.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB4FcF8ef52b5DC275924AeD2baE94FE6cb7fC844",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_trading_signal",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T08:00:53.795Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ghostreports.com",
+   "url": "https://ghostreports.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf8d63c07b57e9263cd127b3020683c7ac059ffc3",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "20000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "Dnov59nf2f1wQyTrqa3fgrQTiZijsJ7XK3amLg3FVDrK",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_citation",
+   "date": "2026-12-13",
+   "sourceDate": "2026-12-13T23:17:18.333Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.teardrop.dev",
+   "url": "https://api.teardrop.dev/tools/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "15000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xF2Eec9De86274913F85A8aA6427Ad65a9B0bC90a",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.015,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "validate_opportunity",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T23:39:18.796Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.teardrop.dev",
+   "url": "https://api.teardrop.dev/tools/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xF2Eec9De86274913F85A8aA6427Ad65a9B0bC90a",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "simulate_transaction",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T23:39:09.414Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.teardrop.dev",
+   "url": "https://api.teardrop.dev/tools/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xF2Eec9De86274913F85A8aA6427Ad65a9B0bC90a",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_wallet_approvals",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T23:39:04.811Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.teardrop.dev",
+   "url": "https://api.teardrop.dev/tools/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xF2Eec9De86274913F85A8aA6427Ad65a9B0bC90a",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_liquidation_risk",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T23:39:00.549Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.teardrop.dev",
+   "url": "https://api.teardrop.dev/tools/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "25000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xF2Eec9De86274913F85A8aA6427Ad65a9B0bC90a",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.025,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "assess_market_resolution",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T23:38:54.796Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.teardrop.dev",
+   "url": "https://api.teardrop.dev/tools/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "35000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xF2Eec9De86274913F85A8aA6427Ad65a9B0bC90a",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.035,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "assess_counterparty_risk",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T23:38:50.326Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "d.zzx.lt",
+   "url": "https://d.zzx.lt/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "30000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x7d0945d7F5cBD91fb52fEe270aaB198ddC3e5354",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.03,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "are_registered",
+   "date": "2026-12-10",
+   "sourceDate": "2026-12-10T20:21:51.94Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "d.zzx.lt",
+   "url": "https://d.zzx.lt/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "50000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x7d0945d7F5cBD91fb52fEe270aaB198ddC3e5354",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.05,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_domains",
+   "date": "2026-12-10",
+   "sourceDate": "2026-12-10T20:21:48.332Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "80000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.08,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "business-entity-check#business-entity-check",
+   "date": "2026-12-09",
+   "sourceDate": "2026-12-09T20:57:25.875Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "gha-cost-checker.yuramelesh.workers.dev",
+   "url": "https://gha-cost-checker.yuramelesh.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x10882F6f3B56058F3d25AD38d61e08d2dB17d6Dc",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_workflow_costs",
+   "date": "2026-12-07",
+   "sourceDate": "2026-12-07T06:19:34.032Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "siteplumb.danit.dev",
+   "url": "https://siteplumb.danit.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "50000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xDf09B65b86dB927D7A6156F0f54a2385D8a572EA",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.05,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "full_audit",
+   "date": "2026-12-02",
+   "sourceDate": "2026-12-02T23:53:17.355Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "gas#gas",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T19:10:32.927Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "balance#balance",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T19:10:01.297Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "kristo-intelligence-api.onrender.com",
+   "url": "https://kristo-intelligence-api.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB4FcF8ef52b5DC275924AeD2baE94FE6cb7fC844",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_arbitrage_opportunities",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T07:50:59.516Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "kristo-intelligence-api.onrender.com",
+   "url": "https://kristo-intelligence-api.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "50000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB4FcF8ef52b5DC275924AeD2baE94FE6cb7fC844",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.05,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "verify_seller_receiver",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T06:52:00.408Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "kristo-intelligence-api.onrender.com",
+   "url": "https://kristo-intelligence-api.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB4FcF8ef52b5DC275924AeD2baE94FE6cb7fC844",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_whale_flow",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T06:51:53.574Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "kristo-intelligence-api.onrender.com",
+   "url": "https://kristo-intelligence-api.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB4FcF8ef52b5DC275924AeD2baE94FE6cb7fC844",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_bot_status",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T06:51:38.611Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "kristo-intelligence-api.onrender.com",
+   "url": "https://kristo-intelligence-api.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB4FcF8ef52b5DC275924AeD2baE94FE6cb7fC844",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_onchain_sales",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T06:51:30.869Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "kristo-intelligence-api.onrender.com",
+   "url": "https://kristo-intelligence-api.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB4FcF8ef52b5DC275924AeD2baE94FE6cb7fC844",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_market_stats",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T06:46:39.508Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "lfgbot.humbledigital.net",
+   "url": "https://lfgbot.humbledigital.net/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "3000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "DUSTR26SBu8KBhd4wvN4mM7TCyFNCBE3ppHzYcNJCNAr",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.003,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "tx_summary#tx_summary",
+   "date": "2026-12-15",
+   "sourceDate": "2026-12-15T00:35:55.492Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ghostreports.com",
+   "url": "https://ghostreports.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf8d63c07b57e9263cd127b3020683c7ac059ffc3",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_wallet",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T00:46:25.525Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ghostreports.com",
+   "url": "https://ghostreports.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf8d63c07b57e9263cd127b3020683c7ac059ffc3",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_statute",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T00:46:20.535Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ghostreports.com",
+   "url": "https://ghostreports.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf8d63c07b57e9263cd127b3020683c7ac059ffc3",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_company",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T00:46:09.527Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ghostreports.com",
+   "url": "https://ghostreports.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf8d63c07b57e9263cd127b3020683c7ac059ffc3",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_vulns",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T00:46:03.212Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ghostreports.com",
+   "url": "https://ghostreports.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf8d63c07b57e9263cd127b3020683c7ac059ffc3",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_paper",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T00:45:53.799Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.teardrop.dev",
+   "url": "https://api.teardrop.dev/tools/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xF2Eec9De86274913F85A8aA6427Ad65a9B0bC90a",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "token_safety_verdict",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T23:39:13.726Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "80000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.08,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "philippines-business-directory#philippines-business-directory",
+   "date": "2026-12-09",
+   "sourceDate": "2026-12-09T20:58:05.457Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "80000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.08,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "nm-contractor-licenses#nm-contractor-licenses",
+   "date": "2026-12-09",
+   "sourceDate": "2026-12-09T20:57:50.075Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "80000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.08,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "malaysia-business-directory#malaysia-business-directory",
+   "date": "2026-12-09",
+   "sourceDate": "2026-12-09T20:57:38.575Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.balticheck.com",
+   "url": "https://api.balticheck.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xdd4e2AdF20A57d153D06f12443d5B4E11ECd124B",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "screen_eu_sanctions",
+   "date": "2026-12-07",
+   "sourceDate": "2026-12-07T09:30:59.099Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.balticheck.com",
+   "url": "https://api.balticheck.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xdd4e2AdF20A57d153D06f12443d5B4E11ECd124B",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "validate_eu_vat",
+   "date": "2026-12-07",
+   "sourceDate": "2026-12-07T09:30:57.053Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.balticheck.com",
+   "url": "https://api.balticheck.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xdd4e2AdF20A57d153D06f12443d5B4E11ECd124B",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "search_estonian_companies",
+   "date": "2026-12-07",
+   "sourceDate": "2026-12-07T09:30:53.848Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "gha-cost-checker.yuramelesh.workers.dev",
+   "url": "https://gha-cost-checker.yuramelesh.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x10882F6f3B56058F3d25AD38d61e08d2dB17d6Dc",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "fix_workflow_costs",
+   "date": "2026-12-07",
+   "sourceDate": "2026-12-07T06:01:30.178Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "news.proofprofile.it",
+   "url": "https://news.proofprofile.it/newsproof",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xb210F630bdED86699916a4EebCea9185B0B00055",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "verify_article",
+   "date": "2026-12-06",
+   "sourceDate": "2026-12-06T12:07:33.023Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.crawlwitness.com",
+   "url": "https://api.crawlwitness.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa20F0b8ADf20Ed17a8d27B369B3058afdB71a5C5",
+     "maxTimeoutSeconds": 300
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "5000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "DEuats4W5mXoX1dZEb693q4Y4GT6mnZiwPjTN2GYFFrd",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_wallet",
+   "date": "2026-12-03",
+   "sourceDate": "2026-12-03T15:51:45.064Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.crawlwitness.com",
+   "url": "https://api.crawlwitness.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa20F0b8ADf20Ed17a8d27B369B3058afdB71a5C5",
+     "maxTimeoutSeconds": 300
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "2000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "DEuats4W5mXoX1dZEb693q4Y4GT6mnZiwPjTN2GYFFrd",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "can_ai_use",
+   "date": "2026-12-03",
+   "sourceDate": "2026-12-03T15:51:36.884Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "kristo-intelligence-api.onrender.com",
+   "url": "https://kristo-intelligence-api.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "250000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB4FcF8ef52b5DC275924AeD2baE94FE6cb7fC844",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.25,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_demand_census",
+   "date": "2026-12-02",
+   "sourceDate": "2026-12-02T13:14:25.966Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6ea154ecb4B8B9AB2429674E146C5DED20BB68b6",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "up#up",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T15:38:32.538Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6ea154ecb4B8B9AB2429674E146C5DED20BB68b6",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "headers#headers",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T15:38:10.511Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6ea154ecb4B8B9AB2429674E146C5DED20BB68b6",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "quote#quote",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T14:00:39.482Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6ea154ecb4B8B9AB2429674E146C5DED20BB68b6",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "tokenprice#tokenprice",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T14:00:20.309Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6ea154ecb4B8B9AB2429674E146C5DED20BB68b6",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "geocode#geocode",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T11:07:59.553Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "3000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.003,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "pdf#pdf",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T10:45:57.993Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "random#random",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T10:45:38.652Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "time#time",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T10:45:17.222Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "price#price",
+   "date": "2026-11-28",
+   "sourceDate": "2026-11-28T10:44:44.595Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6ea154ecb4B8B9AB2429674E146C5DED20BB68b6",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "image#image",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T22:39:15.526Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "token#token",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T19:10:19.979Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "tx#tx",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T18:02:21.288Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "3000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.003,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "chat#chat",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:53:01.601Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "3000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.003,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "translate#translate",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:52:47.845Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "ask#ask",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:52:23.587Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "summarize#summarize",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:52:09.133Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "ens#ens",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:51:54.796Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "fx#fx",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:49:17.487Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "whois#whois",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:49:04.201Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "dns#dns",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:48:50.076Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "links#links",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:48:33.865Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "meta#meta",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:48:12.035Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "pagetext-mcp.yashil.workers.dev",
+   "url": "https://pagetext-mcp.yashil.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x81a7031258011929544B25983c803F1D21DA673f",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "extract#extract",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T17:47:35.615Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "fourzerotwo.app",
+   "url": "https://fourzerotwo.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xEfc229bCe73E7e9ae8CD8fd0CF3EbA6c4D336120",
+     "maxTimeoutSeconds": 300
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:137",
+     "amount": "5000",
+     "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+     "payTo": "0xEfc229bCe73E7e9ae8CD8fd0CF3EbA6c4D336120",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_page_history#get_page_history",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T07:56:59.063Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "fourzerotwo.app",
+   "url": "https://fourzerotwo.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xEfc229bCe73E7e9ae8CD8fd0CF3EbA6c4D336120",
+     "maxTimeoutSeconds": 300
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:137",
+     "amount": "20000",
+     "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+     "payTo": "0xEfc229bCe73E7e9ae8CD8fd0CF3EbA6c4D336120",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_changes#get_changes",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T07:56:37.804Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "fourzerotwo.app",
+   "url": "https://fourzerotwo.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xEfc229bCe73E7e9ae8CD8fd0CF3EbA6c4D336120",
+     "maxTimeoutSeconds": 300
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:137",
+     "amount": "20000",
+     "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+     "payTo": "0xEfc229bCe73E7e9ae8CD8fd0CF3EbA6c4D336120",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_price_changes#get_price_changes",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T07:56:22.973Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "fourzerotwo.app",
+   "url": "https://fourzerotwo.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xEfc229bCe73E7e9ae8CD8fd0CF3EbA6c4D336120",
+     "maxTimeoutSeconds": 300
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:137",
+     "amount": "10000",
+     "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+     "payTo": "0xEfc229bCe73E7e9ae8CD8fd0CF3EbA6c4D336120",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_ai_price_history#get_ai_price_history",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T07:55:31.87Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "fourzerotwo.app",
+   "url": "https://fourzerotwo.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xEfc229bCe73E7e9ae8CD8fd0CF3EbA6c4D336120",
+     "maxTimeoutSeconds": 300
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:137",
+     "amount": "10000",
+     "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+     "payTo": "0xEfc229bCe73E7e9ae8CD8fd0CF3EbA6c4D336120",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_ai_prices#get_ai_prices",
+   "date": "2026-11-27",
+   "sourceDate": "2026-11-27T07:54:57.675Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.immuta.app",
+   "url": "https://api.immuta.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB60a3181303953E6F909ba4d3b09282BEefCDD6B",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "pulsechain_block_by_timestamp#pulsechain_block_by_timestamp",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T15:49:46.885Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.immuta.app",
+   "url": "https://api.immuta.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB60a3181303953E6F909ba4d3b09282BEefCDD6B",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "seal_document#seal_document",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T15:49:40.421Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "80000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.08,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "va-contractor-licenses#va-contractor-licenses",
+   "date": "2026-11-22",
+   "sourceDate": "2026-11-22T06:06:47.538Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "60000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.06,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "prediction-markets#prediction-markets",
+   "date": "2026-11-22",
+   "sourceDate": "2026-11-22T06:06:45.864Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "60000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.06,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "edgar-signals#edgar-signals",
+   "date": "2026-11-22",
+   "sourceDate": "2026-11-22T06:06:42.535Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "60000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.06,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "crexi-listings#crexi-listings",
+   "date": "2026-11-22",
+   "sourceDate": "2026-11-22T06:06:39.883Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "40000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.04,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "ca-contractor-lookup#ca-contractor-lookup",
+   "date": "2026-11-22",
+   "sourceDate": "2026-11-22T06:06:35.819Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "40000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.04,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "ca-contractor-directory#ca-contractor-directory",
+   "date": "2026-11-22",
+   "sourceDate": "2026-11-22T06:06:32.343Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.scrapebench.dev",
+   "url": "https://api.scrapebench.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "60000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1bd1e9431c00ba6ff992a3dda541282079d02abf",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.06,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "business-registrations#business-registrations",
+   "date": "2026-11-22",
+   "sourceDate": "2026-11-22T06:06:27.545Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "screwtape.ai",
+   "url": "https://screwtape.ai/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x028Bb9A57B8C27c22f6B39dd00e7eFF1FB60344B",
+     "maxTimeoutSeconds": 300
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "2000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "56cBfPbDrz3DGnGD8xUfkuffYS6qMXqXFfQY3KnE1YpL",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "budget_ledger",
+   "date": "2026-11-20",
+   "sourceDate": "2026-11-20T19:01:30.513Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "kristo-intelligence-api.onrender.com",
+   "url": "https://kristo-intelligence-api.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB4FcF8ef52b5DC275924AeD2baE94FE6cb7fC844",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_whale_flow#get_whale_flow",
+   "date": "2026-11-17",
+   "sourceDate": "2026-11-17T06:31:02.511Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10621",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_vault_daily_flow_history",
+   "date": "2026-11-30",
+   "sourceDate": "2026-11-30T13:00:21.958Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "50000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.05",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "53920",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 5.0000000000000004e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_xrp_market_briefing",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:53:10.983Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "250000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.25",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "269600",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 2.5e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_wallet_check",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:52:58.12Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10784",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_trust_permissioned_activity",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:51:44.334Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10773",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_trust_operator_attribution",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:51:19.131Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10773",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_trust_jurisdictions",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:50:53.76Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107730",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_trust_get_domain",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:50:41.261Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107730",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_trust_credential_issuers",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:50:28.686Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10781",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_telemetry_settlement_series",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:50:03.27Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10781",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_telemetry_liquidity",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:49:51.333Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10781",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_telemetry_exchange_flow_history",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:49:39.459Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10781",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_telemetry_dex_pair_volume",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:49:27.415Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "150000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.15",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "161551",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.5e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_rwa_token_report",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:48:36.693Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10770",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_whale_flow_history",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:47:57.411Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10777",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_whale_flow_24h",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:47:44.455Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10777",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_whale_census",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:47:32.497Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10777",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_top_destinations",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:47:19.56Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "500000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.50",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "538851",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 5e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_stream_purchase",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:46:53.732Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10792",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_rwa_summary",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:46:28.694Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10792",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_ripple_topology",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:46:03.377Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10792",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_ripple_counterparty_graph",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:45:51.317Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10795",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_ripple_counterparties",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:45:37.482Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107951",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_recent_events",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:45:25.27Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10795",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_recent_choreographies",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:45:13.204Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10795",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_moex_xrp_index",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:45:00.819Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10796",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_exchange_flow_delta",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:44:34.333Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10796",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_escrow_calendar",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:44:08.926Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10796",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_entity_positioning",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:43:56.805Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10796",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_cex_attribution",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:43:45.009Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107945",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_permissioned_venue_report",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:43:31.415Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107945",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_network_snapshot",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:43:18.221Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107945",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_fund_flow_report",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:42:46.379Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10808",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_flows_launch_impact",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:42:18.514Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10808",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_flows_etf_flow_summary",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:42:03.672Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10808",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_flows_etf_candidates",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:41:51.333Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10808",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_flows_cross_border_flow",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:41:38.308Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10808",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_flows_correlation",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:41:26.147Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10815",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_desk_briefing",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:41:11.027Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "solana_stablecoin",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:17:02.987Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "solana_address_kind",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:16:55.13Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "solana_fee_readiness",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:16:38.791Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "solana_token",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:16:14.246Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "29040",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "24200",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.02904",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 2.904e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "solana_transfer_readiness",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:16:06.03Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "43560",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "36300",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.04356",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 4.356e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_metrics_liquidity_stress",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:15:55.197Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "43560",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "36300",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.04356",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 4.356e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_metrics_arbitrage",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:15:46.388Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "43560",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "36300",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.04356",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 4.356e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_metrics_peg",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:15:30.121Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_metrics_pressure",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:15:21.888Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "29040",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "24200",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.02904",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 2.904e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_account_commitments",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:15:12.035Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "43560",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "36300",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.04356",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 4.356e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_account_offers",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:15:03.236Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "29040",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "24200",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.02904",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 2.904e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_domain_eligibility",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:14:54.688Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "43560",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "36300",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.04356",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 4.356e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_x402_preflight",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:14:46.364Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_payment_verify",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:14:37.928Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_stablecoin",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:14:26.329Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_address_kind",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:14:17.428Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_mpt",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:14:09.67Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "43560",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "36300",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.04356",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 4.356e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_payment_readiness",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:13:34.587Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "29040",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "24200",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.02904",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 2.904e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_token",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:13:24.822Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_account_transactions",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:13:16.196Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_account_lines",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:13:07.986Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_account_summary",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:12:59.934Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_amm",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:12:49.847Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "29040",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "24200",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.02904",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 2.904e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_slippage",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:12:41.121Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "14520",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "12100",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01452",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 1.452e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_orderbook",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:12:31.977Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ask.singitai.app",
+   "url": "https://ask.singitai.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xC23d1Dc0f5fCe1abfFB051e06cB93f0329968B4e",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "2000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "4an2sqamWWhny9mjLsMtGXCDXakeNtg6vSLq4QvhdmQu",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "spend_limits",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T01:59:28.283Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ask.singitai.app",
+   "url": "https://ask.singitai.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "upto",
+     "network": "eip155:8453",
+     "amount": "1500",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xC23d1Dc0f5fCe1abfFB051e06cB93f0329968B4e",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "upto",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "2019",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "4an2sqamWWhny9mjLsMtGXCDXakeNtg6vSLq4QvhdmQu",
+     "maxTimeoutSeconds": 300
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1500",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xC23d1Dc0f5fCe1abfFB051e06cB93f0329968B4e",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "2003",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "4an2sqamWWhny9mjLsMtGXCDXakeNtg6vSLq4QvhdmQu",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.0015,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "chat",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T01:59:27.051Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.hassan-bot.com",
+   "url": "https://mcp.hassan-bot.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf67de5aef1ded64cc58717e3ade6c60490dd7c84",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "wallet_risk_profile",
+   "date": "2026-12-05",
+   "sourceDate": "2026-12-05T08:34:17.931Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.hassan-bot.com",
+   "url": "https://mcp.hassan-bot.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf67de5aef1ded64cc58717e3ade6c60490dd7c84",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "wallet_risk_profile#wallet_risk_profile",
+   "date": "2026-12-05",
+   "sourceDate": "2026-12-05T08:14:06.48Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.hassan-bot.com",
+   "url": "https://mcp.hassan-bot.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf67de5aef1ded64cc58717e3ade6c60490dd7c84",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "gov_contracts_search",
+   "date": "2026-12-05",
+   "sourceDate": "2026-12-05T08:35:38.222Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.hassan-bot.com",
+   "url": "https://mcp.hassan-bot.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf67de5aef1ded64cc58717e3ade6c60490dd7c84",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "competitor_price_feed",
+   "date": "2026-12-05",
+   "sourceDate": "2026-12-05T08:35:36.272Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.hassan-bot.com",
+   "url": "https://mcp.hassan-bot.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf67de5aef1ded64cc58717e3ade6c60490dd7c84",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "whale_wallet_tracker",
+   "date": "2026-12-05",
+   "sourceDate": "2026-12-05T08:35:34.255Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.hassan-bot.com",
+   "url": "https://mcp.hassan-bot.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "30000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf67de5aef1ded64cc58717e3ade6c60490dd7c84",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.03,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "defi_yield_scanner",
+   "date": "2026-12-05",
+   "sourceDate": "2026-12-05T08:34:24.712Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.hassan-bot.com",
+   "url": "https://mcp.hassan-bot.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf67de5aef1ded64cc58717e3ade6c60490dd7c84",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "sec_filings_alerts",
+   "date": "2026-12-05",
+   "sourceDate": "2026-12-05T08:34:22.191Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.hassan-bot.com",
+   "url": "https://mcp.hassan-bot.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "50000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf67de5aef1ded64cc58717e3ade6c60490dd7c84",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.05,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "token_fundamentals_report",
+   "date": "2026-12-05",
+   "sourceDate": "2026-12-05T08:34:19.778Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.immuta.app",
+   "url": "https://api.immuta.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xB60a3181303953E6F909ba4d3b09282BEefCDD6B",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "pulsechain_head#pulsechain_head",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T15:49:42.821Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107840",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_vault_scan",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:52:39.277Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107805",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_telemetry_snapshot",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:50:16.375Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107898",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_sentinel_scan_history",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:49:14.626Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107898",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_sentinel_scan",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:49:01.433Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10770",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_xls85_totals",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:48:09.964Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10777",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_token_health",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:47:06.172Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10792",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_rwa_supply_history",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:46:41.145Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10792",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_rlusd_distribution",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:46:15.852Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.01",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "10795",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_exchange_net_flow",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:44:46.942Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107956",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_pulse_events_by_address",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:44:21.342Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "108003",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_ledger_statement",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:43:05.76Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.xrpl-utilities.io",
+   "url": "https://mcp.xrpl-utilities.io/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.10",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "107945",
+     "asset": "XRP",
+     "payTo": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+     "maxTimeoutSeconds": 600
+    }
+   ],
+   "priceUsd": 1.0000000000000001e-7,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_flows_scan",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T18:42:32.586Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp-x402-production.up.railway.app",
+   "url": "https://mcp-x402-production.up.railway.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xAe94Cc8080c9DcAF97Dda998F926ec52AF968d61",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "consultar_ia",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T09:45:14.907Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.criptonlabs.com",
+   "url": "https://api.criptonlabs.com/mcp/pro",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "72600",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "60500",
+     "asset": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+     "payTo": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+     "maxTimeoutSeconds": 60
+    },
+    {
+     "scheme": "exact",
+     "network": "xrpl:0",
+     "amount": "0.0726",
+     "asset": "524C555344000000000000000000000000000000",
+     "payTo": "raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 7.26e-8,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "xrpl_paths",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T07:14:01.338Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ask.singitai.app",
+   "url": "https://ask.singitai.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "3000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xC23d1Dc0f5fCe1abfFB051e06cB93f0329968B4e",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "3000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "4an2sqamWWhny9mjLsMtGXCDXakeNtg6vSLq4QvhdmQu",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.003,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "sec_filings",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T01:59:31.514Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "ask.singitai.app",
+   "url": "https://ask.singitai.app/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "3000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xC23d1Dc0f5fCe1abfFB051e06cB93f0329968B4e",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "3000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "4an2sqamWWhny9mjLsMtGXCDXakeNtg6vSLq4QvhdmQu",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.003,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "sec_facts",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T01:59:29.625Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "x402-borme.onrender.com",
+   "url": "https://x402-borme.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "50000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x8Ec0756900C466bB98D73284d62646F2332F959c",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.05,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "vigilar_cartera",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T14:05:15.937Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "x402-borme.onrender.com",
+   "url": "https://x402-borme.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x8Ec0756900C466bB98D73284d62646F2332F959c",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "subastas_del_dia",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T14:05:09.853Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "design-drift.llmpreneur.com",
+   "url": "https://design-drift.llmpreneur.com/x402/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x2EbFFa8Fb4A118c75beBb0AE234bF654533cdA7c",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "extract_design_system",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T05:07:41.011Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "api.arcnm.io",
+   "url": "https://api.arcnm.io/mcp-server/pay/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "980000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xfa789b3bd1b54112150b4da9f25b305d37957453",
+     "maxTimeoutSeconds": 1800
+    }
+   ],
+   "priceUsd": 0.98,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "price_parts",
+   "date": "2026-11-25",
+   "sourceDate": "2026-11-25T20:13:12.848Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "x402-borme.onrender.com",
+   "url": "https://x402-borme.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x8Ec0756900C466bB98D73284d62646F2332F959c",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "estado_empresa",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T14:05:06.981Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mtfit-mcp.mtfit-mcp.workers.dev",
+   "url": "https://mtfit-mcp.mtfit-mcp.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "50000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x2eDB61aE5aAAfDC59b715C2cBB5672cA0C402B80",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.05,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "adjust_program",
+   "date": "2026-11-17",
+   "sourceDate": "2026-11-17T06:46:26.106Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mtfit-mcp.mtfit-mcp.workers.dev",
+   "url": "https://mtfit-mcp.mtfit-mcp.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x2eDB61aE5aAAfDC59b715C2cBB5672cA0C402B80",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "build_program",
+   "date": "2026-11-17",
+   "sourceDate": "2026-11-17T06:46:16.834Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "design-drift.llmpreneur.com",
+   "url": "https://design-drift.llmpreneur.com/x402/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x2EbFFa8Fb4A118c75beBb0AE234bF654533cdA7c",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "extract_motion",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T05:08:55.59Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "design-drift.llmpreneur.com",
+   "url": "https://design-drift.llmpreneur.com/x402/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x2EbFFa8Fb4A118c75beBb0AE234bF654533cdA7c",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "check_design_drift",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T05:07:42.868Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "design-drift.llmpreneur.com",
+   "url": "https://design-drift.llmpreneur.com/x402/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "100000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x2EbFFa8Fb4A118c75beBb0AE234bF654533cdA7c",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.1,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_design_files",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T05:07:41.987Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "cyprus-name-resolver.andrewsphani.workers.dev",
+   "url": "https://cyprus-name-resolver.andrewsphani.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6a00570ab2ece69b4549c66eb960aa87d0308aeb",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "cyprus_bus_journeys",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T22:16:16.856Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "cyprus-name-resolver.andrewsphani.workers.dev",
+   "url": "https://cyprus-name-resolver.andrewsphani.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "3000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6a00570ab2ece69b4549c66eb960aa87d0308aeb",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.003,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "cyprus_bus_departures",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T22:16:15.457Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "cyprus-name-resolver.andrewsphani.workers.dev",
+   "url": "https://cyprus-name-resolver.andrewsphani.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6a00570ab2ece69b4549c66eb960aa87d0308aeb",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "find_cyprus_bus_stops",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T22:16:15.183Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "cyprus-name-resolver.andrewsphani.workers.dev",
+   "url": "https://cyprus-name-resolver.andrewsphani.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6a00570ab2ece69b4549c66eb960aa87d0308aeb",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "nearest_cyprus_duty_pharmacies",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T20:54:43.581Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "cyprus-name-resolver.andrewsphani.workers.dev",
+   "url": "https://cyprus-name-resolver.andrewsphani.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6a00570ab2ece69b4549c66eb960aa87d0308aeb",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "cyprus_duty_pharmacies",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T20:54:41.506Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "cyprus-name-resolver.andrewsphani.workers.dev",
+   "url": "https://cyprus-name-resolver.andrewsphani.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6a00570ab2ece69b4549c66eb960aa87d0308aeb",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "list_cyprus_places_in_district",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T20:38:24.155Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "cyprus-name-resolver.andrewsphani.workers.dev",
+   "url": "https://cyprus-name-resolver.andrewsphani.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6a00570ab2ece69b4549c66eb960aa87d0308aeb",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "nearest_cyprus_places",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T20:38:21.678Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "cyprus-name-resolver.andrewsphani.workers.dev",
+   "url": "https://cyprus-name-resolver.andrewsphani.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6a00570ab2ece69b4549c66eb960aa87d0308aeb",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "get_cyprus_place",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T20:38:21.397Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "cyprus-name-resolver.andrewsphani.workers.dev",
+   "url": "https://cyprus-name-resolver.andrewsphani.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "3000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x6a00570ab2ece69b4549c66eb960aa87d0308aeb",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.003,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "resolve_cyprus_place",
+   "date": "2026-12-12",
+   "sourceDate": "2026-12-12T20:38:20.491Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "x402-borme.onrender.com",
+   "url": "https://x402-borme.onrender.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x8Ec0756900C466bB98D73284d62646F2332F959c",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "concursos_del_dia",
+   "date": "2026-11-24",
+   "sourceDate": "2026-11-24T09:01:57.386Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.ipfacts.com",
+   "url": "https://mcp.ipfacts.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x9b98695Fc3a1616edE9605416B7D2bB90Fec0ace",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.002,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "ip_threat_check",
+   "date": "2026-11-20",
+   "sourceDate": "2026-11-20T12:37:01.59Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mcp.ipfacts.com",
+   "url": "https://mcp.ipfacts.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "1000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x9b98695Fc3a1616edE9605416B7D2bB90Fec0ace",
+     "maxTimeoutSeconds": 60
+    }
+   ],
+   "priceUsd": 0.001,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "ip_facts_full",
+   "date": "2026-11-20",
+   "sourceDate": "2026-11-20T12:36:49.087Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mtfit-mcp.mtfit-mcp.workers.dev",
+   "url": "https://mtfit-mcp.mtfit-mcp.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x2eDB61aE5aAAfDC59b715C2cBB5672cA0C402B80",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "swap_exercise",
+   "date": "2026-11-17",
+   "sourceDate": "2026-11-17T06:46:44.372Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "mtfit-mcp.mtfit-mcp.workers.dev",
+   "url": "https://mtfit-mcp.mtfit-mcp.workers.dev/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x2eDB61aE5aAAfDC59b715C2cBB5672cA0C402B80",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "calculate_macros",
+   "date": "2026-11-17",
+   "sourceDate": "2026-11-17T06:46:35.386Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "demo.quinnsconveyance.com",
+   "url": "https://demo.quinnsconveyance.com/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x3a97d5F616D26876020568bD631492F59cFB428C",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "fix_comfyui_api_prompt_error",
+   "date": "2026-11-16",
+   "sourceDate": "2026-11-16T19:06:41.22Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "vanbornlabs.com",
+   "url": "https://vanbornlabs.com/mcp?tool=dns_lookup",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x890c6Ce32c638300DaEF35604B4e7Eba2e16A2De",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "10000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "2NMvRcKWwjF1dZe7tR1JYCLYTJJSQ2Jy5KQmHG8fSpxc",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:137",
+     "amount": "10000",
+     "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+     "payTo": "0x890c6Ce32c638300DaEF35604B4e7Eba2e16A2De",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:42161",
+     "amount": "10000",
+     "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+     "payTo": "0x890c6Ce32c638300DaEF35604B4e7Eba2e16A2De",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "dns_lookup",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T16:47:02.397Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "vanbornlabs.com",
+   "url": "https://vanbornlabs.com/mcp?tool=token_safety_check",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x890c6Ce32c638300DaEF35604B4e7Eba2e16A2De",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "10000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "2NMvRcKWwjF1dZe7tR1JYCLYTJJSQ2Jy5KQmHG8fSpxc",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:137",
+     "amount": "10000",
+     "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+     "payTo": "0x890c6Ce32c638300DaEF35604B4e7Eba2e16A2De",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:42161",
+     "amount": "10000",
+     "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+     "payTo": "0x890c6Ce32c638300DaEF35604B4e7Eba2e16A2De",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "token_safety_check",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T16:47:00.749Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "vanbornlabs.com",
+   "url": "https://vanbornlabs.com/mcp?tool=error_triage",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x890c6Ce32c638300DaEF35604B4e7Eba2e16A2De",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "amount": "10000",
+     "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "payTo": "2NMvRcKWwjF1dZe7tR1JYCLYTJJSQ2Jy5KQmHG8fSpxc",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:137",
+     "amount": "10000",
+     "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+     "payTo": "0x890c6Ce32c638300DaEF35604B4e7Eba2e16A2De",
+     "maxTimeoutSeconds": 120
+    },
+    {
+     "scheme": "exact",
+     "network": "eip155:42161",
+     "amount": "10000",
+     "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+     "payTo": "0x890c6Ce32c638300DaEF35604B4e7Eba2e16A2De",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "error_triage",
+   "date": "2026-12-14",
+   "sourceDate": "2026-12-14T05:34:08.921Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "extract.sentinelintel.org",
+   "url": "https://extract.sentinelintel.org/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "3000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf5e00B25443D446524Dbba13c01aBea3A6f17665",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.003,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "grounded_screen",
+   "date": "2026-12-06",
+   "sourceDate": "2026-12-06T01:03:14.062Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "extract.sentinelintel.org",
+   "url": "https://extract.sentinelintel.org/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "5000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xf5e00B25443D446524Dbba13c01aBea3A6f17665",
+     "maxTimeoutSeconds": 300
+    }
+   ],
+   "priceUsd": 0.005,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "grounded_extract",
+   "date": "2026-12-06",
+   "sourceDate": "2026-12-06T01:03:12.216Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "seenly-kit-finder.vercel.app",
+   "url": "https://seenly-kit-finder.vercel.app/api/preflight/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "preflight_data",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T16:23:34.276Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "seenly-kit-finder.vercel.app",
+   "url": "https://seenly-kit-finder.vercel.app/api/preflight/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "30000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.03,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "preflight_deep",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T16:09:50.852Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "seenly-kit-finder.vercel.app",
+   "url": "https://seenly-kit-finder.vercel.app/api/preflight/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "preflight_sign",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T16:09:44.496Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "seenly-kit-finder.vercel.app",
+   "url": "https://seenly-kit-finder.vercel.app/api/preflight/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.01,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "preflight_pay",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T16:09:35.423Z",
+   "discoveryType": "mcp"
+  },
+  {
+   "server": "seenly-kit-finder.vercel.app",
+   "url": "https://seenly-kit-finder.vercel.app/api/preflight/mcp",
+   "transport": "streamable-http",
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+     "maxTimeoutSeconds": 120
+    }
+   ],
+   "priceUsd": 0.02,
+   "x402Basis": "declares x402 accepts",
+   "toolName": "preflight_swap",
+   "date": "2026-12-01",
+   "sourceDate": "2026-12-01T16:09:29.562Z",
+   "discoveryType": "mcp"
+  }
+ ]
+}
