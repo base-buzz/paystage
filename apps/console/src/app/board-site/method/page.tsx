@@ -11,6 +11,7 @@ import {
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
+import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -157,6 +158,8 @@ export default async function MethodPage() {
           </div>
         </dl>
       </section>
+
+      <DeadPathSection />
 
       <section className="bs-section" aria-labelledby="not">
         <h2 id="not">What the numbers do not mean</h2>
