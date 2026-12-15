@@ -71,6 +71,18 @@ const INTERNAL = new Set([
    * local build can be looked at without a sign-in. The deployed app never sets it; a reader cannot supply it.
    */
   "DEVELOPER_FIXTURES",
+  /**
+   * #1293 MCP x402 superset generator/guard overrides: point the builder and its check at the ops artefacts, a
+   * fixture directory or a narrower sweep. Read only by `scripts/gen-mcp-x402-superset.mjs` and
+   * `scripts/check-mcp-x402-superset.mjs`; nothing deployed reads them and a reader cannot set them.
+   */
+  "MCP_SUPERSET_ATLAS",
+  "MCP_SUPERSET_LISTINGS",
+  "MCP_SUPERSET_CANDIDATES",
+  "MCP_SUPERSET_CONCURRENCY",
+  "MCP_SUPERSET_TIMEOUT_MANIFEST",
+  "MCP_SUPERSET_TIMEOUT_MCP",
+  "MCP_SUPERSET_DIR",
 ]);
 
 function walk(dir, out = []) {
