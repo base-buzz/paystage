@@ -131,7 +131,8 @@ export default function FoundationMembersPage() {
               <div>
                 <dt>Probe</dt>
                 <dd>
-                  {scan.probedOn} · {counts.probes} probes · {counts.paths200} HTTP 200s
+                  <span>{scan.probedOn}</span> · <span>{counts.probes} probes</span> ·{" "}
+                  <span>{counts.paths200} HTTP 200s</span>
                 </dd>
               </div>
               <div>
