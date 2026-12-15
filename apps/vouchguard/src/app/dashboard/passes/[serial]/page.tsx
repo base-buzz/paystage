@@ -16,10 +16,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { revokePassAction } from "@/app/dashboard/actions";
 import { getSession } from "@/lib/auth";
 import { DEMO_PASSES, activityForSerial, passBySerial, type Verdict } from "@/lib/demo-data";
 import { getLivePasses } from "@/lib/live-passes";
-import { getPass, pkpassReadiness, type OwnedPass } from "@/lib/passes";
+import { getPass, messageForPassStoreReason, pkpassReadiness, type OwnedPass } from "@/lib/passes";
 import { runtimeEnv } from "@/lib/runtime-env";
 
 /**
@@ -48,11 +49,19 @@ export async function generateMetadata({ params }: { params: Promise<{ serial: s
 function StoredPassDetail({
   pass,
   readiness,
+  query = {},
 }: {
   pass: OwnedPass;
   readiness: { ready: true } | { ready: false; reason: string };
+  query?: { error?: unknown; detail?: unknown; revoked?: unknown; already?: unknown; tag?: unknown };
 }) {
   const download = `/dashboard/passes/${encodeURIComponent(pass.id)}/pkpass`;
+  const errorReason = typeof query.error === "string" ? query.error : null;
+  // A redirect parameter is attacker-editable; only a machine line that starts with an HTTP status is shown.
+  const errorDetail =
+    typeof query.detail === "string" && /^\d{3}(?: · [^\n]{1,200})?$/.test(query.detail) ? query.detail : null;
+  const tagWarning =
+    typeof query.tag === "string" && /^[a-z0-9-]{1,80}$/i.test(query.tag) ? query.tag : null;
   return (
     <div className="space-y-6">
       <div>
@@ -61,11 +70,22 @@ function StoredPassDetail({
           All passes
         </Link>
         <div className="mt-3 flex flex-wrap items-center gap-2.5">
-          <h1 className="break-all font-mono text-lg font-bold tracking-tight text-ink sm:text-xl">{pass.id}</h1>
+          <h1 className="break-words font-mono text-sm font-bold tracking-tight text-ink sm:text-xl">{pass.id}</h1>
           <StatusBadge status={pass.status} />
         </div>
         <p className="mt-1 text-sm text-ink/60">Issued by this account · {pass.payees.length} allowed payee(s)</p>
       </div>
+
+      {errorReason ? (
+        <div role="alert" className="rounded-md border border-red/30 bg-red/5 px-4 py-3 text-sm text-ink">
+          <p>
+            <strong>Nothing was changed.</strong> {messageForPassStoreReason(errorReason)}
+          </p>
+          {errorDetail ? (
+            <p className="mt-1 break-words font-mono text-[11px] text-muted">Upstream: {errorDetail}</p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <Card>
@@ -143,6 +163,50 @@ function StoredPassDetail({
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-red/20">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <ShieldAlert aria-hidden="true" className="h-4 w-4 text-red" />
+            <CardTitle className="text-base">Revoke this pass</CardTitle>
+          </div>
+          <CardDescription>
+            A revoke is a signed statement, not a UI toggle: it binds this pass serial and owner to a revoke time,
+            and the next scan and download report it as voided.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {pass.revokedAt ? (
+            <div role="status" className="rounded-md border border-red/30 bg-red/5 px-3 py-2 text-sm text-ink">
+              <p className="font-semibold">Revoked at {pass.revokedAt}</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink/70">
+                This is terminal — a revoked pass cannot be un-revoked. The next scan says revoked and the next
+                .pkpass download is a voided card.
+              </p>
+              {tagWarning ? (
+                <p className="mt-1 text-xs leading-relaxed text-ink/60">
+                  Wallet update tag not moved ({tagWarning}); the pass is still revoked in the store.
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <p className="text-xs leading-relaxed text-ink/70">
+                Revoking is irreversible. The signed statement names this serial and your account; the next scan says
+                revoked, the next download is a voided card, and the Wallet update tag moves so a registered phone can
+                fetch it.
+              </p>
+              <form action={revokePassAction} className="flex">
+                <input type="hidden" name="id" value={pass.id} />
+                <Button type="submit" variant="destructive" className="w-full sm:w-auto">
+                  <Ban aria-hidden="true" />
+                  Revoke pass
+                </Button>
+              </form>
+            </>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -153,8 +217,15 @@ const VERDICT_VARIANT: Record<Verdict, "active" | "gold" | "revoked"> = {
   "do not pay": "revoked",
 };
 
-export default async function PassDetailPage({ params }: { params: Promise<{ serial: string }> }) {
+export default async function PassDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ serial: string }>;
+  searchParams?: Promise<{ error?: string; detail?: string; revoked?: string; already?: string; tag?: string }>;
+}) {
   const { serial } = await params;
+  const query = searchParams ? await searchParams : {};
   const pass = passBySerial(serial);
 
   // A serial this dashboard was not built with is either one of this session's stored passes or a *live* mandate.
@@ -166,7 +237,7 @@ export default async function PassDetailPage({ params }: { params: Promise<{ ser
       const stored = await getPass(session, serial);
       if (stored.ok) {
         const readiness = pkpassReadiness(await runtimeEnv());
-        return <StoredPassDetail pass={stored.pass} readiness={readiness} />;
+        return <StoredPassDetail pass={stored.pass} readiness={readiness} query={query} />;
       }
     }
     const { passes, fetchedAt, error } = await getLivePasses();
@@ -342,9 +413,9 @@ export default async function PassDetailPage({ params }: { params: Promise<{ ser
             </CardHeader>
             <CardContent className="space-y-3">
               <div id="revoke-reason" className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3 text-xs leading-relaxed text-ink/70">
-                <span className="font-semibold text-ink">Disabled in this preview.</span> Revoking writes a signed
-                statement to the mandate store, which does not exist yet (#423/#436). No request is sent from this
-                button.
+                <span className="font-semibold text-ink">Demo fixture, not a stored pass.</span> This illustrative
+                row has nothing to revoke. Sign in and open one of your own stored passes to use the live revoke
+                control.
               </div>
               <Button variant="destructive" disabled aria-describedby="revoke-reason" className="w-full sm:w-auto">
                 <Ban aria-hidden="true" />
@@ -352,7 +423,7 @@ export default async function PassDetailPage({ params }: { params: Promise<{ ser
               </Button>
               <p className="flex items-center gap-1.5 text-[11px] text-muted">
                 <Clock3 aria-hidden="true" className="h-3 w-3" />
-                No-op control — state is not changed anywhere.
+                Stored passes only — revoking changes the row and the next card.
               </p>
             </CardContent>
           </Card>

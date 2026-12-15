@@ -14,8 +14,8 @@ components copied into `src/components/ui/`, Radix primitives, lucide icons.
 |---|---|
 | `/` | Public, indexable lander: hero pass face, four-step sequence, "what it cannot do", hosted vs fork, conformance footer |
 | `/dashboard` | Dashboard shell + passes list. **No auth.** `noindex`, disallowed in `robots.txt` |
-| `/dashboard/passes/[serial]` | Stored pass detail: limits, expiry, payees, and **Add to Apple Wallet** when the card can be built |
-| `/dashboard/passes/[serial]/pkpass` | The signed `.pkpass` download (`application/vnd.apple.pkpass`), owner-scoped |
+| `/dashboard/passes/[serial]` | Stored pass detail: limits, expiry, payees, **Add to Apple Wallet** when the card can be built, and the owner-only **Revoke pass** control |
+| `/dashboard/passes/[serial]/pkpass` | The signed `.pkpass` download (`application/vnd.apple.pkpass`), owner-scoped; a revoked row downloads as a voided card |
 | `/dashboard/activity` | Judgement list |
 | `/dashboard/settings` | Pass defaults / verification form (read-only) |
 
@@ -139,6 +139,21 @@ build the chain without a file on the Worker. The package's tests pin its SHA-25
 The pass content is a `storeCard`: the serial is the row id, the QR is `https://paystage.xyz/m/<serial>` and
 `altText` is the same serial, the limits are `max_per_call_usdc` / `max_per_day_usdc`, `expirationDate` is the
 row's `expires_at`, and a row with `revoked_at` is emitted with `voided: true` rather than presented as fresh.
+
+## Revoking a pass (#1306)
+
+The detail page's **Revoke pass** button posts to the `revokePassAction` server action, which reads the session
+itself (never an owner from the form), signs a revocation statement naming the pass serial, owner and revoke instant
+(`src/lib/revocation.ts`), and writes `revoked_at` with an owner-scoped PATCH. Another owner's pass is a 404 and no PATCH
+is sent; a repeated revoke returns the first timestamp and writes nothing; there is no un-revoke path. After the write the
+Wallet web-service update tag moves (`src/lib/pass-updates.ts` → `pass_registrations.updated_tag`), so the next fetch can
+see the change, and the next `.pkpass` download is a voided card.
+
+The optional schema migration is `sql/pass_revocation.sql`: it adds `revocation_statement`, the owner-scoped UPDATE
+policy and a trigger that refuses un-revoking. Without it the revoke still writes `revoked_at` (the app retries without
+the new column); with it the signed statement and database-level terminal guard are present. The signing key reads
+`VOUCHGUARD_REVOCATION_KEY`, falling back to `SIWE_SESSION_SECRET`, `VOUCHGUARD_EMAIL_SALT` and `SURVEY_IP_SALT`; a
+wallet session's revoke uses `VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY` (already required for wallet issuing).
 
 The app passes the pass images in as bytes from `src/lib/pass-assets.generated.ts` (generated from
 `packages/pass/assets/` by `scripts/gen-pass-assets.mjs`), because a Worker has no filesystem at request time.

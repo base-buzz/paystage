@@ -36,8 +36,11 @@ create index if not exists vouchguard_passes_owner_created_idx
 
 The Worker uses the **anon key plus the user's access token** — never a service-role key on a public path (the app
 refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read and insert
-their own rows, and nothing else. There is no update or delete policy yet: revoke is a signed statement that this lane
-does not implement, and a blanket update policy would let a revoked row be un-revoked by its owner.
+their own rows, and nothing else. Revoking needs the owner-scoped update policy and terminal trigger in
+[`apps/vouchguard/sql/pass_revocation.sql`](../../apps/vouchguard/sql/pass_revocation.sql); the policy repeats
+`owner_id = auth.uid()` on both `using` and `with check`, and the trigger refuses any change to a non-null `revoked_at`
+so a blanket update cannot un-revoke the row. A wallet session has no Supabase JWT, so `revokePass` writes with the
+server-side service key and sends `holder_address=eq.<signed address>`; it never trusts a posted owner.
 
 ```sql
 alter table public.vouchguard_passes enable row level security;
@@ -79,9 +82,12 @@ The auth code reads, in order:
 | Project URL | `VOUCHGUARD_SUPABASE_URL`, `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SURVEY_SUPABASE_URL` |
 | Anon key | `VOUCHGUARD_SUPABASE_ANON_KEY`, `SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SURVEY_SUPABASE_ANON_KEY` |
 | Email-hash salt | `VOUCHGUARD_EMAIL_SALT`, `SURVEY_IP_SALT` |
+| Revocation-statement signing key | `VOUCHGUARD_REVOCATION_KEY`, `SIWE_SESSION_SECRET`, `VOUCHGUARD_EMAIL_SALT`, `SURVEY_IP_SALT` |
+| Server-side service key (wallet issue and wallet revoke) | `VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
 
 The fallbacks mean the deployment needs **no new secret**: the brand site's existing three are reused. A service-role key
-is refused (`readAuthConfig` returns `null`), because it would make every RLS policy irrelevant.
+is refused on the public read path (`readAuthConfig` returns `null`), because it would make every RLS policy irrelevant;
+the two server-only write paths (wallet issue, wallet revoke) read it directly instead.
 
 ## The magic-link email template
 
@@ -120,17 +126,37 @@ exact `wrangler secret put` / `.dev.vars` names are in `apps/vouchguard/README.m
 embedded in the package (public certificate, pinned fingerprints), not set as a secret. If any secret is absent the route
 answers `503` naming it and the page keeps saying `card=unavailable` with that reason.
 
+## Revoking a stored pass (#1306)
+
+`POST`-less here on purpose: the dashboard's server action `revokePassAction` calls `revokePass(session, id)` from
+`lib/passes.ts`, and `lib/revocation.ts` signs a statement naming `{ serial, owner, revoked_at }` with HMAC-SHA-256 over
+canonical JSON. The owner is taken from the session (Supabase user id for a magic-link session, lower-cased holder
+address for a SIWE session) and never from the form.
+
+- **Write:** the PATCH filters `id=eq.<serial>&revoked_at=is.null` plus the session's owner (`owner_id=eq.<user>` or
+  `holder_address=eq.<wallet>`), sets `revoked_at` and stores the signed statement in `revocation_statement` when the
+  optional column exists (the app retries `revoked_at` alone on a pre-migration table). The echoed row's owner and time
+  are checked again before success.
+- **Terminal:** a revoked row returns its first `revoked_at` on a repeat click with no second PATCH; the
+  `revoked_at=is.null` filter prevents a race from overwriting it; the SQL trigger refuses any un-revoke.
+- **Next scan and download:** `/m/<uuid>` reads `revoked_at` and renders revoked (`apps/console/src/lib/vouchguard-pass.ts`);
+  the next `GET /dashboard/passes/<serial>/pkpass` builds `pass.json` with `voided: true`.
+- **Phone update:** after the write, `lib/pass-updates.ts` moves `updated_tag` in `pass_registrations` for the pass type
+  and serial (#719), so the next Wallet list/fetch sees the change. APNs push remains the separate, unavailable seam;
+  a failed tag move is reported in the result and does not roll back the revoke.
+
+The migration is `apps/vouchguard/sql/pass_revocation.sql`; it is additive and hand-applied like the rest. The app
+works before it is applied, but the trigger (and stored statement) only exist once it is. A dedicated
+`VOUCHGUARD_REVOCATION_KEY` is recommended: rotating a fallback secret only makes older stored statements fail
+verification, not the row's `revoked_at` or the terminal trigger.
+
 ## What this block does not do
 
 - It does not create the Supabase project, enable email auth, or set an SMTP sender; those already exist.
-- It does not implement revoke or refresh of a stored card; `revoked_at` exists and a revoked row downloads as a voided
-  pass, but there is no PassKit web service pushing an update to an already-installed card (#1038 owns that decision).
-
-- It does not issue a `.pkpass`. `apps/vouchguard` does not depend on `@paystage/pass` and has no Apple Pass Type ID
-  certificate, so `buildPkpass` in `lib/passes.ts` returns `null` and the dashboard says the row is real while the card
-  is not. Wiring it in means adding that package to this app and a certificate binding; no schema change is needed
-  (`pass_bytes` is already there).
-- It does not implement revoke or refresh of `pass_bytes`; `revoked_at` exists so a later revoke statement has a home.
+- It does not send an APNs push to an installed phone; it moves the update tag so the next fetch sees the revoke
+  (#1038/#719 own the push key and HTTP/2 provider).
+- It does not link a pass row to a hosted mandate serial; that is #1111. A pass revoke therefore uses the pass's own
+  signed statement, not `POST /v1/mandate/:serial/revoke`.
 
 ## Wallet holder binding and the SIWE lookup (#1256)
 
