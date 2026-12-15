@@ -34,7 +34,7 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/scan", "/sellers", "/payers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list", "/market"];
+const REQUIRED = ["/", "/scan", "/sellers", "/payers", "/members", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list", "/market"];
 const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/market.json", "/mcp-x402.json"];
 /**
  * The free APIs the row names (#1173): the directory JSON (linked on the board and named in llms.txt) and /lists
