@@ -253,6 +253,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-brand-assets.mjs",
     "check-brand-commands.mjs",
     "check-hardcoded-paths.mjs",
+    /* #1207: the weekly merge retrospective is read-only and never edits its own success test. This guard
+       fails if it gains a write, a process spawn, a network call or a git mutation, or proposes a criteria change. */
+    "check-merge-retrospective.mjs",
     /* #497: the directory page and its JSON must read one snapshot, every row must be dated and sourced, and a demand
        figure may not appear without x402scan's name and capture date. */
     "check-directory.mjs",
@@ -461,6 +464,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #690: the network-coverage guard's negative cases — a lost label, a reattached Base claim,
      an off-Base x402 share and a drifted split amount must each turn it red. */
   runFast("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], ROOT);
+  /* #1207: the merge retrospective's weekly window, cause counts, two-row cap, count-per-proposal and recursion guard.
+     Offline fixtures for all five processes; no network. */
+  runFast("test scripts/merge-retrospective", "node", ["--test", "scripts/merge-retrospective.test.mjs"], ROOT);
   /* #691: the split's arithmetic and its refusals — a multi-chain seller may not carry a per-chain number,
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
@@ -647,6 +653,8 @@ try {
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
+  // #1207: the merge retrospective's weekly window, cause counts and recursion guard, in the clean checkout too.
+  run("test scripts/merge-retrospective", "node", ["--test", "scripts/merge-retrospective.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
@@ -871,6 +879,8 @@ try {
     "check-tests-read-tracked.mjs",
     "check-workspace-pins.mjs",
     "check-workflows.mjs",
+    /* #1207: the retrospective's read-only and recursion-guard check, in the clean checkout too. */
+    "check-merge-retrospective.mjs",
     "check-script-bins.mjs",
     "check-hosted-deps.mjs",
     "check-i18n-discovery.mjs",

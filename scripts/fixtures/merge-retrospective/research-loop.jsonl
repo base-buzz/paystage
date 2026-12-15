@@ -1,0 +1,4 @@
+{"at":"2026-12-10T01:00:00.000Z","subject":"R401","row_filed":false}
+{"at":"2026-12-10T02:00:00.000Z","subject":"R402","row_filed":false}
+{"at":"2026-12-10T03:00:00.000Z","subject":"R403","startable":false,"reason":"row-not-startable"}
+{"at":"2026-12-10T04:00:00.000Z","subject":"R404","row_filed":true,"outcome":"filed"}

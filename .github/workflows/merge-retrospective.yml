@@ -1,0 +1,33 @@
+# #1207 — the weekly merge retrospective.
+#
+# Read-only by construction: the script never writes, never merges and never pushes, and this workflow asks for
+# `contents: read` only. Its output is a report of cause counts and at most two row proposals; filing a proposal is
+# the normal row path, not a commit from this job.
+#
+# On the host the merge queue writes `/work/ops/.git/merge-queue-events.jsonl` and
+# `/work/paystage/.git/merge-queue-events.jsonl`; `--events` or `RETROSPECTIVE_MERGE_LOG` points at a mounted log.
+# A runner without the log reports a zero-event week honestly rather than failing or inventing events.
+
+name: merge-retrospective
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays, 18:17 NZDT — off the hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retrospective:
+    name: retrospective
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run the weekly merge retrospective
+        run: node scripts/merge-retrospective.mjs --process merge --days 7
+      - name: Check the recursion guard
+        run: node scripts/check-merge-retrospective.mjs

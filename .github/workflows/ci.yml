@@ -149,6 +149,10 @@ jobs:
       - run: node scripts/check-version-parity.mjs
       - run: node scripts/check-env-vars.mjs
       - run: node scripts/check-workflows.mjs
+      # #1207: the weekly merge retrospective reads the merge log and emits counted row proposals only.
+      # This guard fails if it gains a write, spawn, network call or git mutation, or proposes a criteria change.
+      - run: node --test scripts/merge-retrospective.test.mjs
+      - run: node scripts/check-merge-retrospective.mjs
       - run: node scripts/check-script-bins.mjs
       - run: node scripts/check-route-docs.mjs
       - run: node scripts/check-openapi-parity.mjs
