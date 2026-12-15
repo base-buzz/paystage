@@ -23,7 +23,7 @@ function wrapBase64(value: string): string {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <>
-      <dt className="text-[11px] uppercase tracking-[0.08em] text-black/60">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-[0.08em] text-black/75">{label}</dt>
       <dd className="break-all font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
     </>
   );
@@ -99,14 +99,14 @@ export function FirstMint() {
 
       <article className={`mt-10 scroll-mt-24 ${PAPER}`} id="first-receipt-card" aria-labelledby="first-receipt">
         <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/15 pb-4">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-black/60">mint402 · receipt</p>
-          <p className="font-mono text-[11px] text-black/60">captured {walk.challenge.capturedAt}</p>
+          <p className="text-[11px] uppercase tracking-[0.14em] text-black/75">mint402 · receipt</p>
+          <p className="font-mono text-[11px] text-black/75">captured {walk.challenge.capturedAt}</p>
         </header>
 
         <h3 className="mt-5 font-serif text-2xl font-semibold leading-snug" id="first-receipt">
           {walk.source.what}
         </h3>
-        <p className="mt-1 text-xs text-black/60">
+        <p className="mt-1 text-xs text-black/75">
           source read {walk.inspect.status} · {walk.inspect.contentType}
         </p>
 
@@ -125,26 +125,26 @@ export function FirstMint() {
           <Row label="Request">{walk.mint.id}</Row>
         </dl>
 
-        <p className="mt-6 text-[11px] uppercase tracking-[0.06em] text-black/60">PAYMENT-REQUIRED (as received)</p>
+        <p className="mt-6 text-[11px] uppercase tracking-[0.06em] text-black/75">PAYMENT-REQUIRED (as received)</p>
         <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {wrapBase64(walk.challenge.header)}
         </pre>
 
-        <p className="mt-4 text-[11px] uppercase tracking-[0.06em] text-black/60">Decoded payload</p>
+        <p className="mt-4 text-[11px] uppercase tracking-[0.06em] text-black/75">Decoded payload</p>
         <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {JSON.stringify(walk.challenge.payload, null, 2)}
         </pre>
 
-        <p className="mt-6 text-[11px] uppercase tracking-[0.12em] text-black/60">Verify it yourself</p>
+        <p className="mt-6 text-[11px] uppercase tracking-[0.12em] text-black/75">Verify it yourself</p>
         <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {walk.verify.curl}
         </pre>
-        <p className="mt-2 break-words text-xs leading-relaxed text-black/60">
+        <p className="mt-2 break-words text-xs leading-relaxed text-black/75">
           Look for HTTP {walk.verify.expectStatus} and {walk.verify.lookFor}. That curl is the outside-the-Worker check
           the receipt page cannot make for itself.
         </p>
 
-        <footer className="mt-8 border-t border-black/15 pt-4 text-xs leading-relaxed text-black/60">
+        <footer className="mt-8 border-t border-black/15 pt-4 text-xs leading-relaxed text-black/75">
           This receipt records a 402 challenge observed by calling the endpoint above at {walk.challenge.capturedAt}. It
           is evidence of the payment terms, not a payment, not a settlement, and not a listing on a third-party index.
           The price is what the challenge carried; the source remains {walk.source.publisher}&rsquo;s.

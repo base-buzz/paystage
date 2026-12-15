@@ -22,18 +22,39 @@ import { isSupabaseConfigured, insertRow, selectRowsStrict, upsertRow } from "@/
 import { parseChallenge } from "./challenge";
 import { mintPayTo } from "./config";
 import type { InspectResult } from "./inspect";
-import type { MintPrice } from "./pricing";
+import type { MintKind } from "./kind";
+import { supabaseSnapshotStore } from "./snapshot-store";
+import type { SnapshotStore } from "./snapshot";
 import type { MintRequestRow } from "./receipt";
+import type { DatasetTier } from "./tier";
+
+export interface MintPricing {
+  kind: MintKind;
+  priceMicroUsd: number;
+  basis: string;
+}
+
+export interface DatasetMintInput {
+  tier: DatasetTier;
+  /** The exact bytes captured by `inspectSource` at mint; stored, not re-fetched. */
+  bytes: Uint8Array;
+  rows: number | null;
+  sellerSet: boolean;
+  /** Test/local injection. Production uses the Supabase snapshot store. */
+  store?: SnapshotStore;
+}
 
 export interface CreateMintInput {
   inspect: InspectResult;
-  price: MintPrice;
+  price: MintPricing;
   origin: string;
+  /** Present for a dataset tier mint; absent for the unchanged preview mint. */
+  dataset?: DatasetMintInput;
 }
 
 export type CreateMintResult =
   | { ok: true; row: MintRequestRow }
-  | { ok: false; reason: "not_configured" | "write_failed" | "bad_config"; detail: string };
+  | { ok: false; reason: "not_configured" | "write_failed" | "bad_config" | "too_large"; detail: string };
 
 /** `mint-` + the first eight hex characters of a UUID: 13 characters, inside the hosted slug rule. */
 function slugFor(id: string): string {
@@ -67,13 +88,32 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
   const endpointUrl = new URL(endpointPath, input.origin).href;
   const listingUrl = new URL(`/operators#endpoint-${slug}`, input.origin).href;
 
+  let handler = `fetch:${input.inspect.finalUrl}`;
+  if (input.dataset) {
+    const store = input.dataset.store ?? supabaseSnapshotStore;
+    const stored = await store.put({
+      id,
+      bytes: input.dataset.bytes,
+      contentType: input.inspect.contentType,
+      rows: input.dataset.rows,
+      createdAt: new Date().toISOString(),
+    });
+    if (!stored.ok) {
+      return {
+        ok: false,
+        reason: stored.reason === "too_large" ? "too_large" : "write_failed",
+        detail: stored.detail,
+      };
+    }
+    handler = `snapshot:${id}`;
+  }
+
   const endpoint = await upsertRow<HostedEndpoint>(
     "hosted_endpoints",
     {
       slug,
-      // The source is what the paid handler fetches. `fetch:` already refuses non-https and obvious private hosts;
-      // `inspectSource` has already resolved this exact URL and refused private answers.
-      handler: `fetch:${input.inspect.finalUrl}`,
+      // A preview mint fetches the live source; a dataset mint serves the snapshot stored above.
+      handler,
       price_micro_usd: input.price.priceMicroUsd,
       pay_to: payTo,
       network: HOSTED_NETWORK,
