@@ -16,8 +16,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getSession } from "@/lib/auth";
 import { DEMO_PASSES, activityForSerial, passBySerial, type Verdict } from "@/lib/demo-data";
 import { getLivePasses } from "@/lib/live-passes";
+import { getPass, pkpassReadiness, type OwnedPass } from "@/lib/passes";
+import { runtimeEnv } from "@/lib/runtime-env";
 
 /**
  * Live serials are not known at build time — they are configured in `brand.json` and can change without a deploy of the
@@ -34,6 +37,116 @@ export async function generateMetadata({ params }: { params: Promise<{ serial: s
   };
 }
 
+
+/**
+ * The signed-in owner's view of one stored pass (#1036).
+ *
+ * The Wallet button is rendered only when all four signing secrets are present. When they are not, the page
+ * says `card=unavailable` and the exact reason — it never renders a button that would fail, and it never
+ * implies a card exists.
+ */
+function StoredPassDetail({
+  pass,
+  readiness,
+}: {
+  pass: OwnedPass;
+  readiness: { ready: true } | { ready: false; reason: string };
+}) {
+  const download = `/dashboard/passes/${encodeURIComponent(pass.id)}/pkpass`;
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink">
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+          All passes
+        </Link>
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <h1 className="break-all font-mono text-lg font-bold tracking-tight text-ink sm:text-xl">{pass.id}</h1>
+          <StatusBadge status={pass.status} />
+        </div>
+        <p className="mt-1 text-sm text-ink/60">Issued by this account · {pass.payees.length} allowed payee(s)</p>
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Add to Apple Wallet</CardTitle>
+            <CardDescription>
+              {readiness.ready
+                ? "A real .pkpass, signed with the VouchGuard Pass Type ID."
+                : "The card cannot be built on this deployment yet."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {readiness.ready ? (
+              <>
+                <Button asChild className="w-full sm:w-auto">
+                  <a href={download} download={`${pass.id}.pkpass`}>
+                    Add to Apple Wallet
+                  </a>
+                </Button>
+                <p className="text-[11px] leading-relaxed text-muted">
+                  The QR opens <span className="font-mono">https://paystage.xyz/m/{pass.id}</span>. Wallet shows the
+                  limits and expiry below; the verification page is the live answer.
+                </p>
+              </>
+            ) : (
+              <div role="status" className="rounded-md border border-gold/50 bg-gold/10 px-3 py-2 text-xs leading-relaxed text-ink">
+                <p className="font-semibold">card=unavailable</p>
+                <p className="mt-1">{readiness.reason}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Limits</CardTitle>
+            <CardDescription>The stored row, which is also what the card carries as native fields.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Per purchase</p>
+              <p className="mt-1 text-2xl font-bold text-ink">${pass.maxPerCallUsdc}</p>
+            </div>
+            <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Per 24h window</p>
+              <p className="mt-1 text-2xl font-bold text-ink">
+                ${pass.maxPerDayUsdc}
+                <span className="ml-1 text-xs font-medium text-muted">per 24h</span>
+              </p>
+            </div>
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Expires</dt>
+              <dd className="mt-0.5 text-ink">{pass.expiresAt}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Issued</dt>
+              <dd className="mt-0.5 text-ink">{pass.createdAt}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Allowed payees</dt>
+              <dd className="mt-2 flex flex-wrap gap-1.5">
+                {pass.payees.map((payee) => (
+                  <Badge key={payee} variant="outline" className="font-mono text-[10px] font-medium">
+                    {payee}
+                  </Badge>
+                ))}
+              </dd>
+            </div>
+            {pass.revokedAt ? (
+              <div className="sm:col-span-2">
+                <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Revoked</dt>
+                <dd className="mt-0.5 text-ink">{pass.revokedAt}</dd>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 const VERDICT_VARIANT: Record<Verdict, "active" | "gold" | "revoked"> = {
   pay: "active",
   review: "gold",
@@ -44,10 +157,18 @@ export default async function PassDetailPage({ params }: { params: Promise<{ ser
   const { serial } = await params;
   const pass = passBySerial(serial);
 
-  // A serial this dashboard was not built with is a *live* one: read it from the API rather than 404. The fixtures stay
-  // for the artwork and the activity table (a real mandate has no activity yet); everything a mandate actually knows —
-  // principal, limits, expiry, verdict — comes from the record.
+  // A serial this dashboard was not built with is either one of this session's stored passes or a *live* mandate.
+  // The stored row is the thing issuing creates, so it is checked first and owns its own detail page: the limits and
+  // the download button are the row's, and the Add to Apple Wallet control must not appear unless the card is real.
   if (!pass) {
+    const session = await getSession();
+    if (session) {
+      const stored = await getPass(session, serial);
+      if (stored.ok) {
+        const readiness = pkpassReadiness(await runtimeEnv());
+        return <StoredPassDetail pass={stored.pass} readiness={readiness} />;
+      }
+    }
     const { passes, fetchedAt, error } = await getLivePasses();
     const live = passes.find((candidate) => candidate.serial === serial);
     if (error || !live) notFound();

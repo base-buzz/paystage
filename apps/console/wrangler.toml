@@ -48,6 +48,14 @@ custom_domain = true
 pattern = "the402pump.fun"
 custom_domain = true
 
+# mint402.xyz is the seller funnel (#923). The apex is rewritten to `/mint` by the host rule in `next.config.ts`.
+# Declared here for the same reason as every other host above: a `wrangler deploy` replaces the Worker's custom
+# domains with this file, so a domain attached by hand is pruned by the next console deploy. `custom_domain = true`
+# creates the DNS record as part of the attach; the operator runs that deploy, not the app.
+[[routes]]
+pattern = "mint402.xyz"
+custom_domain = true
+
 # intel402.xyz is NOT attached yet (#622). The attempt failed with: `Hostname 'intel402.xyz' already has externally managed DNS records (A, CNAME, etc).
 # Delete them first or try a different hostname.` Those records belong to the `intel402` **Pages project**, so attaching the Worker needs the Pages custom
 # domain released first — a DNS change, which the operator owns. Leaving the route here would fail every console deploy, so it comes back when the host is free.

@@ -1,3 +1,0 @@
-# The listings file the board must read (#598)
-
-`/work/ops/docs/state/listings.json` (generated 2026-11-30T22:00:37Z by `bin/ingest-listings.mjs`) holds one record per host — 5,705 total, 3,787 with `settled: true` (a settlement in the last 7 days) — with fields `host, listed, settled, provenance[], name, live, uptime72h, responseMs, cheapestUsd, transfers7d, payers7d, income7dUsd, networks[], sharedPayout, verifiedBy, checkedAt`, plus `routes, minPriceUsd, toolList` on the 1,237 atlas-sourced hosts. It carries **no payee address**, so the board's default ranking must use its settlement count (`transfers7d`) and attribute `events` rows only by host where a committed host↔payee index supplies one; the probe's own 27–30 hosts come from `directory.generated.json`.

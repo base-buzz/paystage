@@ -92,7 +92,7 @@ export interface SettlingEntry {
 
 interface ActivityRow {
   operator: string;
-  transfers: number;
+  transfers7d: number;
   usdc: number;
   atomic: string;
 }
@@ -162,7 +162,7 @@ export function facilitatorSettlingRows(
     const name = disclosureRow.name;
     const activity = activityFor(name);
     const addresses = entriesFor(name);
-    const transfers = activity?.transfers ?? 0;
+    const transfers = activity?.transfers7d ?? 0;
     const observed = transfers > 0 && addresses.length > 0;
     rows.push({
       facilitator: name,

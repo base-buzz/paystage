@@ -29,7 +29,7 @@ const NOT_MEASURED_REASON = "not measured — no payout address in committed sou
 function cell(
   chain: string,
   address: string | null,
-  transfers: number | null,
+  transfers24h: number | null,
   valueUsd: number | null,
   status: "measured" | "not measured" = "measured",
 ): MeasuredChainCell {
@@ -39,7 +39,7 @@ function cell(
     address,
     asset: status === "measured" ? "0x0000000000000000000000000000000000000000" : null,
     status,
-    transfers,
+    transfers24h,
     valueAtomic: valueUsd === null ? null : String(Math.round(valueUsd * 1_000_000)),
     valueUsd,
     valuesAtomic: status === "measured" ? [] : null,
@@ -91,7 +91,7 @@ function weekWith(sellers: MeasuredBlock["sellers"], overrides: Partial<Measured
         note: "test",
       },
       sizing: [],
-      sample: { measuredSellers: sellers.length, chains: measuredChains.length, transfers: 0, byChain: {} },
+      sample: { measuredSellers: sellers.length, chains: measuredChains.length, transfers24h: 0, byChain: {} },
       coverage: {
         candidateSellers: sellers.length,
         measuredSellers: sellers.length,
