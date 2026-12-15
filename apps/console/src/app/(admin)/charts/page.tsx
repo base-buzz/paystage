@@ -21,6 +21,7 @@ import {
 } from "@/lib/admin-charts";
 import {
   adminFixtureMode,
+  fixtureAdminDaily,
   fixtureMachine,
   fixtureMarket,
   fixtureMoney,
@@ -31,6 +32,7 @@ import {
   fixtureSpend,
   fixtureTraffic,
 } from "@/lib/admin-fixtures";
+import { readAdminDaily } from "@/lib/admin-daily";
 import { readMachine } from "@/lib/admin-machine";
 import { readMarket } from "@/lib/admin-market";
 import { readMoney } from "@/lib/admin-money";
@@ -110,7 +112,7 @@ async function readTabCharts(tab: TabId, window: OverviewWindow): Promise<TabCha
       case "machine":
         return machineCharts(fixtureMachine());
       case "queue":
-        return queueCharts(fixtureQueue(window));
+        return queueCharts(fixtureQueue(window), fixtureAdminDaily(window));
       case "research":
         return researchCharts(fixtureResearch(window));
       case "market":
@@ -120,7 +122,7 @@ async function readTabCharts(tab: TabId, window: OverviewWindow): Promise<TabCha
       case "spend":
         return spendCharts(fixtureSpend());
       case "properties":
-        return propertiesCharts(fixturePropertyPerformance());
+        return propertiesCharts(fixturePropertyPerformance(), fixtureAdminDaily(window));
     }
   }
   switch (tab) {
@@ -131,7 +133,7 @@ async function readTabCharts(tab: TabId, window: OverviewWindow): Promise<TabCha
     case "machine":
       return machineCharts(await readMachine());
     case "queue":
-      return queueCharts(await readQueue(window));
+      return queueCharts(await readQueue(window), await readAdminDaily(window));
     case "research":
       return researchCharts(await readResearch(window));
     case "market":
@@ -141,7 +143,7 @@ async function readTabCharts(tab: TabId, window: OverviewWindow): Promise<TabCha
     case "spend":
       return spendCharts(await readSpend());
     case "properties":
-      return propertiesCharts(await readPropertyPerformance());
+      return propertiesCharts(await readPropertyPerformance(), await readAdminDaily(window));
   }
 }
 

@@ -7,6 +7,7 @@ import type { ResearchData } from "@/lib/admin-research";
 import type { MarketData } from "@/lib/admin-market";
 import type { SpendData } from "@/lib/admin-spend";
 import type { PropertyPerformanceData } from "@/lib/property-performance";
+import { ADMIN_DAILY_READERS, type AdminDailyData, type DailySeries } from "@/lib/admin-daily";
 import { TABS, type TabId } from "@/lib/tabs";
 import { formatDay, formatInteger, formatPercent, formatSpendUsd, formatUsdc } from "@/lib/admin-format";
 import { PROVENANCE_LABELS, type ProvenanceLabel } from "@/lib/provenance";
@@ -246,6 +247,34 @@ function emptyChart(input: {
 
 function lineSeries(key: string, label: string, points: ChartPoint[]): ChartSeries {
   return { key, label, points };
+}
+
+/** A daily rollup series on the requested window's UTC days; a day with no row stays null, never zero. */
+function dailySeriesToChart(series: DailySeries, days: string[]): ChartSeries {
+  const byDay = new Map(series.points.map((point) => [point.day, point.value]));
+  return {
+    key: series.key,
+    label: series.label,
+    points: days.map((day) => {
+      const value = byDay.get(day);
+      return { key: day, label: dayKeyLabel(day), value: value === undefined ? null : value };
+    }),
+  };
+}
+
+function latestDailyCaptured(seriesList: DailySeries[]): string | null {
+  let best: string | null = null;
+  let bestAt = Number.NEGATIVE_INFINITY;
+  for (const series of seriesList) {
+    for (const point of series.points) {
+      const at = Date.parse(point.capturedAt);
+      if (Number.isFinite(at) && at > bestAt) {
+        bestAt = at;
+        best = point.capturedAt;
+      }
+    }
+  }
+  return best;
 }
 
 function seriesFromValues(key: string, label: string, values: number[], labels: Array<{ key: string; label: string }>): ChartSeries {
@@ -838,7 +867,7 @@ export function machineCharts(data: MachineData): TabCharts {
 
 /* ── Queue ────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function queueCharts(data: QueueData): TabCharts {
+export function queueCharts(data: QueueData, daily?: AdminDailyData): TabCharts {
   const { telemetry, backlog, window } = data;
   const loopOk = telemetry.state === "ok";
   const backlogOk = backlog.state === "ok";
@@ -852,6 +881,13 @@ export function queueCharts(data: QueueData): TabCharts {
   const stateTotal = telemetry.byState.reduce((sum, row) => sum + row.count, 0);
   const gated = backlog.openByGate.reduce((sum, row) => sum + row.count, 0);
   const oldestClaim = backlog.oldestClaim ?? null;
+  const dailyDays = daily?.days ?? [];
+  const queueDays = daily?.recordedDaysByFamily.queueStates ?? 0;
+  const oldestDays = daily?.recordedDaysByFamily.oldestClaimAge ?? 0;
+  const queueStateSeries = (daily?.queueStates ?? []).filter((series) => series.points.length > 0);
+  const queueStateReady = queueDays >= 7 && queueStateSeries.length > 0;
+  const oldestDaily = daily?.oldestClaimAge ?? null;
+  const oldestClaimReady = oldestDays >= 7 && oldestDaily !== null && oldestDaily.points.length > 0;
 
   const scorecards: ScorecardSpec[] = [
     {
@@ -991,20 +1027,86 @@ export function queueCharts(data: QueueData): TabCharts {
     );
   }
 
-  charts.push(
-    emptyChart({
-      id: "queue-oldest-claim-age",
-      title: "Oldest-claim age",
-      meaning: "How long the oldest active claim has been held, per UTC day.",
-      format: "integer",
-      window,
-      asOf: data.readAt,
-      n: null,
-      source: "loop.items.closed_at (backfill)",
-      recordingSince: data.readAt,
-      note: "claim age over time needs the admin_daily rollup; the scorecard above shows today's value",
-    }),
-  );
+  if (queueStateReady) {
+    const stateSeries = queueStateSeries.map((series) => dailySeriesToChart(series, dailyDays));
+    const latestTotal = queueStateSeries.reduce((sum, series) => sum + (series.latest?.value ?? 0), 0);
+    charts.push(
+      finishChart({
+        id: "queue-state-mix-day",
+        title: "Queue state mix / day",
+        meaning: "How many loop items sit in each queue state on each UTC day, from the daily rollup.",
+        kind: "stacked-bars",
+        format: "integer",
+        series: stateSeries,
+        bars: [],
+        window,
+        asOf: latestDailyCaptured(queueStateSeries) ?? daily?.readAt ?? data.readAt,
+        n: Math.max(...queueStateSeries.map((series) => series.points.length)),
+        nLabel: "days recorded",
+        source: ADMIN_DAILY_READERS.queueState.reader,
+        valueText: formatInteger(latestTotal),
+        valueRaw: latestTotal,
+        recordingSince: daily?.recordingSince ?? data.readAt,
+        note: "each day's row mirrors the Queue tab's open-by-state reader (loop.items grouped by state)",
+      }),
+    );
+  } else {
+    charts.push(
+      emptyChart({
+        id: "queue-state-mix-day",
+        title: "Queue state mix / day",
+        meaning: "How many loop items sit in each queue state on each UTC day, from the daily rollup.",
+        kind: "stacked-bars",
+        format: "integer",
+        window,
+        asOf: daily?.readAt ?? data.readAt,
+        n: queueDays > 0 ? queueDays : null,
+        nLabel: "days recorded",
+        source: ADMIN_DAILY_READERS.queueState.reader,
+        recordingSince: daily?.recordingSince ?? data.readAt,
+        note: queueDays > 0 ? `recording queue state mix — ${queueDays} of 7 UTC days recorded` : "no admin_daily rows yet; recording since today",
+      }),
+    );
+  }
+
+  if (oldestClaimReady && oldestDaily) {
+    charts.push(
+      finishChart({
+        id: "queue-oldest-claim-age",
+        title: "Oldest-claim age",
+        meaning: "How long the oldest live claim has been held, in minutes, per UTC day.",
+        kind: "line",
+        format: "integer",
+        series: [dailySeriesToChart(oldestDaily, dailyDays)],
+        bars: [],
+        window,
+        asOf: oldestDaily.latest?.capturedAt ?? daily?.readAt ?? data.readAt,
+        n: oldestDaily.points.length,
+        nLabel: "days recorded",
+        source: ADMIN_DAILY_READERS.oldestClaimAge.reader,
+        valueText: `${formatInteger(Math.round(oldestDaily.latest?.value ?? 0))} min`,
+        valueRaw: oldestDaily.latest?.value ?? null,
+        recordingSince: daily?.recordingSince ?? data.readAt,
+        note: "mirrors loop API /telemetry · merge_health.lanes.oldest_claim_minutes (live taken claims with an unexpired lease)",
+      }),
+    );
+  } else {
+    charts.push(
+      emptyChart({
+        id: "queue-oldest-claim-age",
+        title: "Oldest-claim age",
+        meaning: "How long the oldest live claim has been held, in minutes, per UTC day.",
+        format: "integer",
+        window,
+        asOf: daily?.readAt ?? data.readAt,
+        n: oldestDays > 0 ? oldestDays : null,
+        nLabel: "days recorded",
+        source: ADMIN_DAILY_READERS.oldestClaimAge.reader,
+        recordingSince: daily?.recordingSince ?? data.readAt,
+        note: oldestDays > 0 ? `recording oldest-claim age — ${oldestDays} of 7 UTC days recorded` : "no admin_daily rows yet; recording since today",
+      }),
+    );
+  }
 
   return {
     tab: "queue",
@@ -1625,7 +1727,7 @@ export function spendCharts(data: SpendData): TabCharts {
 
 /* ── Properties ──────────────────────────────────────────────────────────────────────────────────── */
 
-export function propertiesCharts(data: PropertyPerformanceData): TabCharts {
+export function propertiesCharts(data: PropertyPerformanceData, daily?: AdminDailyData): TabCharts {
   const scorecards: ScorecardSpec[] = data.rows.map((row) => {
     const numeric = row.metrics.find((metric) => metric.state === "measured" && metric.numeric);
     const stateFact = row.metrics.find((metric) => metric.state === "measured");
@@ -1645,20 +1747,69 @@ export function propertiesCharts(data: PropertyPerformanceData): TabCharts {
     };
   });
 
-  const gaps: Array<{ id: string; title: string; meaning: string; source: string }> = [
-    {
-      id: "properties-requests-day",
-      title: "Requests / day per property",
-      meaning: "Daily requests each property served, from its own instrument.",
-      source: "property-performance",
-    },
-    {
+  const dailyWindow = daily?.window ?? "7d";
+  const dailyDays = daily?.days ?? [];
+  const propertyTrafficSeries = (daily?.propertyTraffic ?? []).filter((series) => series.points.length > 0);
+  const propertyDays = daily?.recordedDaysByFamily.propertyTraffic ?? 0;
+  const propertyTrafficReady = propertyDays >= 7 && propertyTrafficSeries.length > 0;
+
+  const charts: ChartSpec[] = [];
+  if (propertyTrafficReady) {
+    const series = propertyTrafficSeries.map((entry) => dailySeriesToChart(entry, dailyDays));
+    const latestTotal = propertyTrafficSeries.reduce((sum, entry) => sum + (entry.latest?.value ?? 0), 0);
+    charts.push(
+      finishChart({
+        id: "properties-requests-day",
+        title: "Requests / day per property",
+        meaning: "Daily requests each property served, from the shared events reader by tool prefix.",
+        kind: "stacked-bars",
+        format: "integer",
+        series,
+        bars: [],
+        window: dailyWindow,
+        asOf: latestDailyCaptured(propertyTrafficSeries) ?? daily?.readAt ?? data.readAt,
+        n: Math.max(...propertyTrafficSeries.map((entry) => entry.points.length)),
+        nLabel: "days recorded",
+        source: ADMIN_DAILY_READERS.propertyTraffic.reader,
+        valueText: formatInteger(latestTotal),
+        valueRaw: latestTotal,
+        recordingSince: daily?.recordingSince ?? data.readAt,
+        note: "the six property rows sum to the Traffic tab's events total for the same UTC day",
+      }),
+    );
+  } else {
+    charts.push(
+      emptyChart({
+        id: "properties-requests-day",
+        title: "Requests / day per property",
+        meaning: "Daily requests each property served, from the shared events reader by tool prefix.",
+        kind: "stacked-bars",
+        format: "integer",
+        window: dailyWindow,
+        asOf: daily?.readAt ?? data.readAt,
+        n: propertyDays > 0 ? propertyDays : null,
+        nLabel: "days recorded",
+        source: ADMIN_DAILY_READERS.propertyTraffic.reader,
+        recordingSince: daily?.recordingSince ?? data.readAt,
+        note: propertyDays > 0 ? `recording property traffic — ${propertyDays} of 7 UTC days recorded` : "no admin_daily rows yet; recording since today",
+      }),
+    );
+  }
+
+  charts.push(
+    emptyChart({
       id: "properties-deploys-day",
       title: "Deploys / day",
       meaning: "Deploys per day per property, from the deploy ledger.",
+      format: "integer",
+      window: "current read",
+      asOf: data.readAt,
+      n: null,
       source: "deploys.jsonl (not reachable from the Worker)",
-    },
-  ];
+      recordingSince: data.readAt,
+      note: "the deploy ledger is not reachable from the Worker, so no deploy series is drawn",
+    }),
+  );
 
   return {
     tab: "properties",
@@ -1666,24 +1817,11 @@ export function propertiesCharts(data: PropertyPerformanceData): TabCharts {
     window: "current read",
     asOf: data.readAt,
     scorecards,
-    charts: gaps.map((gap) =>
-      emptyChart({
-        id: gap.id,
-        title: gap.title,
-        meaning: gap.meaning,
-        format: "integer",
-        window: "current read",
-        asOf: data.readAt,
-        n: null,
-        source: gap.source,
-        recordingSince: data.readAt,
-        note: "per-property history needs the admin_daily rollup",
-      }),
-    ),
+    charts,
   };
 }
 
-export function buildTabCharts(tab: TabId, data: unknown): TabCharts {
+export function buildTabCharts(tab: TabId, data: unknown, daily?: AdminDailyData): TabCharts {
   switch (tab) {
     case "now":
       return nowCharts(data as OverviewPayload);
@@ -1692,7 +1830,7 @@ export function buildTabCharts(tab: TabId, data: unknown): TabCharts {
     case "machine":
       return machineCharts(data as MachineData);
     case "queue":
-      return queueCharts(data as QueueData);
+      return queueCharts(data as QueueData, daily);
     case "research":
       return researchCharts(data as ResearchData);
     case "market":
@@ -1702,7 +1840,7 @@ export function buildTabCharts(tab: TabId, data: unknown): TabCharts {
     case "spend":
       return spendCharts(data as SpendData);
     case "properties":
-      return propertiesCharts(data as PropertyPerformanceData);
+      return propertiesCharts(data as PropertyPerformanceData, daily);
   }
 }
 

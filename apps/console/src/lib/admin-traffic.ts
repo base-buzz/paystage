@@ -411,7 +411,15 @@ async function probeExists(filter: string): Promise<boolean | null> {
   return result.rows.length > 0;
 }
 
-/** Which of the project's properties a telemetry `tool` belongs to; `other` when it names none. */
+/**
+ * Which of the project's properties a telemetry `tool` belongs to.
+ *
+ * The mapping is duplicated in `public.admin_daily_capture_traffic` (apps/console/sql/admin_daily.sql)
+ * so the Traffic chart, the Properties chart and the `property.traffic.<domain>` rollup all attribute a
+ * row to the same property. apps/hosted is paystage.xyz and is the only writer to events for our API,
+ * so an unrecognised tool falls to paystage.xyz rather than an unlabelled "other" bucket (which would
+ * make the six properties fail to sum to the Traffic tab's total).
+ */
 export function propertyOfTool(tool: string | null | undefined): string {
   const value = (tool ?? "").trim().toLowerCase();
   if (!value) return "unknown";
@@ -419,8 +427,11 @@ export function propertyOfTool(tool: string | null | undefined): string {
   if (value.startsWith("vouchguard")) return "vouchguard.app";
   if (value.startsWith("mint")) return "mint402.xyz";
   if (value.startsWith("board") || value.startsWith("402board")) return "402board.com";
-  if (value.startsWith("arena") || value.startsWith("pump")) return "the402pump.fun";
+  if (value.startsWith("arena") || value.startsWith("the402pump") || value.startsWith("pump")) return "the402pump.fun";
+  // paystage.xyz's own hosted tools, including the landing page view row.
   if (
+    value.startsWith("evaluate") ||
+    value.startsWith("paid/") ||
     value.startsWith("mcp") ||
     value.startsWith("x402") ||
     value.startsWith("guard") ||
@@ -428,11 +439,14 @@ export function propertyOfTool(tool: string | null | undefined): string {
     value.startsWith("mandate") ||
     value.startsWith("pass") ||
     value.startsWith("verify") ||
-    value.startsWith("receipt")
+    value.startsWith("receipt") ||
+    value === "nz_entity" ||
+    value === "screen" ||
+    value === "view"
   ) {
     return "paystage.xyz";
   }
-  return "other";
+  return "paystage.xyz";
 }
 
 /** Requests per bucket, split by provenance label and by property, from the same rows as the tab. */
