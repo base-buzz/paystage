@@ -331,7 +331,13 @@ const policyRefine: Refinement = (value, sink: SchemaSink): void => {
         });
         continue;
       }
-      if (!policy.allowed_pay_to.some((allowed) => allowed.toLowerCase() === key.toLowerCase())) {
+      // EVM addresses compare case-insensitively; Solana base58 is case-sensitive. Matching the
+      // evaluator's `addressEq` here keeps a wrong-case base58 key from parsing and then failing
+      // every substitution at payment time.
+      const keyAllowed = allEvm.test(key)
+        ? policy.allowed_pay_to.some((allowed) => allowed.toLowerCase() === key.toLowerCase())
+        : policy.allowed_pay_to.includes(key);
+      if (!keyAllowed) {
         sink.soft({
           code: "custom",
           path: ["substitutes", key],

@@ -94,6 +94,18 @@ describe("#1323: allowed_categories needs an attested category", () => {
     expect(step?.detail).toContain("not a verification");
   });
 
+  it("pays a matching third-party attested category and keeps the attester", () => {
+    const thirdParty: CategoryAttestation = {
+      category: "data",
+      attested_by: "registry.example",
+      source: "third-party",
+    };
+    const result = evaluatePayment(request(), p, { category: thirdParty });
+    expect(result.decision).toBe("pay");
+    expect(result.category).toEqual(thirdParty);
+    expect(result.steps.find((s) => s.rule === "request.category")?.detail).toContain("third-party");
+  });
+
   it("refuses a payment with no category attestation", () => {
     const result = evaluatePayment(request(), p);
     expect(result.decision).toBe("do_not_pay");

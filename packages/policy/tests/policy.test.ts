@@ -226,6 +226,24 @@ describe("#1323: the four fields the pass cannot express", () => {
     ).toThrow(/not in allowed_pay_to/);
   });
 
+  it("compares a Solana substitutes key case-sensitively, matching the evaluator", () => {
+    const solanaPayee = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp";
+    expect(() =>
+      parsePolicy({
+        ...validPolicy,
+        allowed_pay_to: [solanaPayee],
+        substitutes: { [solanaPayee.toLowerCase()]: [PAYEE_B] },
+      }),
+    ).toThrow(/not in allowed_pay_to/);
+    expect(() =>
+      parsePolicy({
+        ...validPolicy,
+        allowed_pay_to: [solanaPayee],
+        substitutes: { [solanaPayee]: [PAYEE_B] },
+      }),
+    ).not.toThrow();
+  });
+
   it("rejects a non-address substitutes key and a non-address stand-in", () => {
     expect(() =>
       parsePolicy({

@@ -215,7 +215,10 @@ export const PolicySchema = BasePolicySchema.superRefine((p, ctx) => {
         });
         continue;
       }
-      if (!p.allowed_pay_to.some((allowed) => allowed.toLowerCase() === key.toLowerCase())) {
+      const keyAllowed = allEvm.test(key)
+        ? p.allowed_pay_to.some((allowed) => allowed.toLowerCase() === key.toLowerCase())
+        : p.allowed_pay_to.includes(key);
+      if (!keyAllowed) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["substitutes", key],
