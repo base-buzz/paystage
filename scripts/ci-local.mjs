@@ -216,6 +216,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        that lags a re-taken store (same rows, newer `at`) is a dated board, not drift. Both sources are under
        /work/ops, so a runner without the mount skips with a printed reason and exits 0. */
     "gen-loop-board.mjs --check",
+    /* #1202: the weekly loop series separates reliability (days with a closure) from throughput
+       (closures/day), carries open/available rows and the merge count beside closures, states whether
+       throughput doubled and by how much, and fails when a week has no entry. Static, committed bytes. */
+    "gen-loop-series.mjs --check",
+    "check-loop-series.mjs",
     /* #791: a page-derived price is emitted only when the path it belongs to answered. The three
        states are live / stale path / dead host, and the committed R133 sample carries the counts. Static. */
     "gen-page-path-liveness.mjs --check",
@@ -225,6 +230,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        never the root. Static, no network. */
     "gen-provider-paths.mjs --check",
     "check-provider-paths.mjs",
+    /* #1185/R348: the 404 class is probed with GET, POST with an empty JSON body and redirects
+       followed; a 402 is payable, a 405 is alive-method-mismatch and never dead, every row names
+       the shape that produced its final status, and the dead count states the shapes tried. Static. */
+    "check-dead-path-probe.mjs",
     /* #795/R137: confirmed / visited-unpriced / never-visited, last status stored, unvisited probed. */
     "gen-host-visits.mjs --check",
     "check-host-visits.mjs",
@@ -453,6 +462,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #790/R132: the reader accepts x402 v1 and v2 with the version recorded, a page-listed 404 is
      stale_path, and an unparseable v2 is parse_failure — three classes, no `failed` bucket. Offline. */
   runFast("test scripts/challenge-reader", "node", ["--test", "scripts/challenge-reader.test.mjs"], ROOT);
+  /* #1185/R348: both methods and redirects before a final status; a 402 is payable, a 405 is
+     alive-method-mismatch and never dead, and the dead count states the shapes tried. Offline. */
+  runFast("test scripts/dead-path-probe", "node", ["--test", "scripts/dead-path-probe.test.mjs"], ROOT);
   /* #803/R144: the seller count is distinct payees, a host without a payTo is a no-address host and
      never a seller, and a partial sweep must carry its sample size and reason. Offline fixtures. */
   runFast("test scripts/payee-sweep", "node", ["--test", "scripts/payee-sweep.test.mjs"], ROOT);
@@ -506,6 +518,7 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], ROOT);
   /* #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures. */
   runFast("test scripts/market-shape", "node", ["--test", "scripts/market-shape.test.mjs"], ROOT);
+  runFast("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], ROOT);
   /* #685: the two new axes, the 10:1 combination bound, the resale rules and the manifest guard's
      negative cases — fixtures only, no network. */
   runFast("test scripts/alpha-manifest", "node", ["--test", "scripts/alpha-manifest.test.mjs"], ROOT);
@@ -705,6 +718,7 @@ try {
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
   // #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures.
   run("test scripts/market-shape", "node", ["--test", "scripts/market-shape.test.mjs"], worktree);
+  run("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
   run("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], worktree);
   // #669: the ETL contract's refusal and byte-identical rebuild, in the clean checkout too.
@@ -727,6 +741,8 @@ try {
   run("test scripts/fetch-recording", "node", ["--test", "scripts/fetch-recording.test.mjs"], worktree);
   // #790/R132: both protocol versions, the stale-path finding and the parse-failure class, in the clean checkout too.
   run("test scripts/challenge-reader", "node", ["--test", "scripts/challenge-reader.test.mjs"], worktree);
+  // #1185/R348: both methods and redirects before a final status, in the clean checkout too.
+  run("test scripts/dead-path-probe", "node", ["--test", "scripts/dead-path-probe.test.mjs"], worktree);
   // #666: saved PVP fixtures only — the parser must not need the portal to pass.
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
@@ -834,12 +850,19 @@ try {
        postdates its source is red; a date lagging a re-taken store is a dated measurement, as in the fast pass.
        Both sources are under /work/ops, so a runner without the mount skips with a printed reason. */
     "gen-loop-board.mjs --check",
+    /* #1202: the weekly loop series separates reliability (days with a closure) from throughput
+       (closures/day), carries open/available rows and the merge count beside closures, states whether
+       throughput doubled and by how much, and fails when a week has no entry. Static, committed bytes. */
+    "gen-loop-series.mjs --check",
+    "check-loop-series.mjs",
     /* #791: the page-price classification and its refusal, in the clean checkout. */
     "gen-page-path-liveness.mjs --check",
     "check-page-path-liveness.mjs",
     /* #778/R127: the path list, the re-derived 402 and the path-based liveness, in the clean checkout. */
     "gen-provider-paths.mjs --check",
     "check-provider-paths.mjs",
+    /* #1185/R348: the 404 class probed with both methods and redirects, in the clean checkout. */
+    "check-dead-path-probe.mjs",
     /* #795/R137: confirmed / visited-unpriced / never-visited, last status stored, unvisited probed. */
     "gen-host-visits.mjs --check",
     "check-host-visits.mjs",

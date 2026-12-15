@@ -256,3 +256,48 @@ test("amounts and payees are normalised, not coerced", () => {
   assert.deepEqual(normalisePayees("A.example\nb.example,A.example"), ["a.example", "b.example"]);
   assert.equal(normalisePayees(Array.from({ length: 21 }, (_, i) => `h${i}.example`)), null);
 });
+
+const WALLET = {
+  userId: "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e",
+  accessToken: "",
+  refreshToken: null,
+  expiresAt: Date.now() + 3_600_000,
+  emailHash: null,
+  walletAddress: "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e",
+};
+const WALLET_ENV = { ...ENV, VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY: "service-key-for-test" };
+
+test("a wallet session issues a pass held by the signing wallet, ignoring a posted holder", async () => {
+  const fetchImpl = fakeFetch([], { insert: (body) => [body] });
+  const result = await issuePass(
+    WALLET,
+    {
+      maxPerCallUsdc: "0.50",
+      maxPerDayUsdc: "5",
+      expiresAt: "2027-01-01",
+      payees: "api.vendor-a.example",
+      holderAddress: "0x1111111111111111111111111111111111111111",
+    },
+    { env: WALLET_ENV, fetchImpl, now: NOW },
+  );
+  assert.equal(result.ok, true);
+  const [call] = fetchImpl.calls;
+  const sent = JSON.parse(call.init.body);
+  assert.equal(sent.owner_id, null);
+  assert.equal(sent.owner_email_hash, null);
+  assert.equal(sent.holder_address, WALLET.walletAddress);
+  assert.equal(call.init.headers.Authorization, "Bearer service-key-for-test");
+  assert.equal(call.init.headers.apikey, "service-key-for-test");
+});
+
+test("a wallet session without the service key is refused by name before anything is written", async () => {
+  const fetchImpl = fakeFetch([]);
+  const result = await issuePass(
+    WALLET,
+    { maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: "a.example" },
+    { env: ENV, fetchImpl, now: NOW },
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "wallet-issuing-not-configured");
+  assert.equal(fetchImpl.calls.length, 0);
+});

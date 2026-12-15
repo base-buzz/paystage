@@ -32,6 +32,7 @@ import { describe, expect, it } from "vitest";
 import { marketCounts } from "@/lib/listings";
 import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
+import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
 import { PAYEE_MARKET } from "@/lib/market-payees";
 import { readX402Share, knownAddressSet } from "@/lib/x402-share";
 import X402_SHARE_JSON from "@/lib/x402-share.generated.json";
@@ -319,6 +320,54 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/payee-sweep.generated.json",
     derivation: "rows[] minus rows with a non-zero payee",
     derive: () => derivePayeeSweep(PAYEE_SWEEP.rows).noAddress,
+  },
+  {
+    id: "dead-path-probe.dead",
+    surface: "method — the 404 class dead count",
+    module: "dead-path-probe.ts",
+    value: DEAD_PATH_PROBE.summary.dead,
+    population: "the 370 hosts recorded as HTTP 404 in the 2026-12-06 host sweep, re-probed with GET, POST with an empty JSON body and redirects followed",
+    captureDate: "2026-12-15",
+    exclusions: "payable 402s, 405 alive-method-mismatch rows and other classes are not dead; the dead count is a floor because a bodiless POST still reads 404 on a body-requiring endpoint",
+    artefact: "apps/console/src/lib/dead-path-probe.generated.json",
+    derivation: "rows where statusClass === 'dead'",
+    derive: () => DEAD_PATH_PROBE.rows.filter((row) => row.statusClass === "dead").length,
+  },
+  {
+    id: "dead-path-probe.payable",
+    surface: "method — the 404 class recovered payable count",
+    module: "dead-path-probe.ts",
+    value: DEAD_PATH_PROBE.summary.payable,
+    population: "the 370 hosts recorded as HTTP 404 in the 2026-12-06 host sweep that answered 402 to GET or to POST with an empty JSON body",
+    captureDate: "2026-12-15",
+    exclusions: "405 alive-method-mismatch rows, dead 404s and other failures are not payable; a payable challenge without a payee in the body is still not addressable from the body",
+    artefact: "apps/console/src/lib/dead-path-probe.generated.json",
+    derivation: "rows where statusClass === 'payable'",
+    derive: () => DEAD_PATH_PROBE.rows.filter((row) => row.statusClass === "payable").length,
+  },
+  {
+    id: "dead-path-probe.alive-method-mismatch",
+    surface: "method — the 404 class 405 alive-method-mismatch count",
+    module: "dead-path-probe.ts",
+    value: DEAD_PATH_PROBE.summary.aliveMethodMismatch,
+    population: "the 370 hosts recorded as HTTP 404 in the 2026-12-06 host sweep that answered 405 to GET or POST",
+    captureDate: "2026-12-15",
+    exclusions: "a 405 is alive, wrong method, never dead; it is excluded from the dead count",
+    artefact: "apps/console/src/lib/dead-path-probe.generated.json",
+    derivation: "rows where statusClass === 'alive-method-mismatch'",
+    derive: () => DEAD_PATH_PROBE.rows.filter((row) => row.statusClass === "alive-method-mismatch").length,
+  },
+  {
+    id: "dead-path-probe.other",
+    surface: "method — the 404 class other count",
+    module: "dead-path-probe.ts",
+    value: DEAD_PATH_PROBE.summary.other,
+    population: "the 370 hosts recorded as HTTP 404 in the 2026-12-06 host sweep that ended in an auth wall, server error or no connection",
+    captureDate: "2026-12-15",
+    exclusions: "not dead, payable or alive-method-mismatch; kept as their own class rather than folded into dead",
+    artefact: "apps/console/src/lib/dead-path-probe.generated.json",
+    derivation: "rows where statusClass === 'other'",
+    derive: () => DEAD_PATH_PROBE.rows.filter((row) => row.statusClass === "other").length,
   },
   {
     id: "market-payees.totals.payees",

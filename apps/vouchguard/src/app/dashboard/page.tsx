@@ -312,26 +312,6 @@ async function SignedInPasses({
         </Card>
       </div>
 
-      {session.walletAddress ? (
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Send aria-hidden="true" className="h-4 w-4 text-deep" />
-              <CardTitle className="text-base">Issuing is an email-session action</CardTitle>
-            </div>
-            <CardDescription>
-              This session is the wallet <span className="font-mono text-[11px]">{session.walletAddress}</span>, which can
-              read the passes it holds. Issuing writes an owner row, so it stays with the email account that signed up.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs leading-relaxed text-muted">
-              Sign out, then use the email link to issue another pass. Nothing about this wallet session is lost by doing
-              that — the pass is held by the address, not by the cookie.
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
@@ -339,8 +319,17 @@ async function SignedInPasses({
             <CardTitle className="text-base">Issue a pass</CardTitle>
           </div>
           <CardDescription>
-            One row in <span className="font-mono text-[11px]">vouchguard_passes</span>, owned by this session. The card
-            itself needs the signing certificate; the mandate does not.
+            {session.walletAddress ? (
+              <>
+                One row in <span className="font-mono text-[11px]">vouchguard_passes</span>, held by this wallet. The card
+                itself needs the signing certificate; the mandate does not.
+              </>
+            ) : (
+              <>
+                One row in <span className="font-mono text-[11px]">vouchguard_passes</span>, owned by this session. The card
+                itself needs the signing certificate; the mandate does not.
+              </>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -357,19 +346,28 @@ async function SignedInPasses({
               <Label htmlFor="expires_at">Expires</Label>
               <Input id="expires_at" name="expires_at" type="date" defaultValue={defaultExpiry} required />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="holder_address">Holder wallet (optional)</Label>
-              <Input
-                id="holder_address"
-                name="holder_address"
-                placeholder="0x…"
-                pattern="^0x[0-9a-fA-F]{40}$"
-                spellCheck={false}
-              />
-              <p className="text-[11px] text-muted">
-                The address that may sign in with this pass. Leave empty for an email-only pass.
-              </p>
-            </div>
+            {session.walletAddress ? (
+              <div className="space-y-1.5">
+                <Label>Holder wallet</Label>
+                <p className="break-all font-mono text-[11px] text-ink">{session.walletAddress}</p>
+                <input type="hidden" name="holder_address" value={session.walletAddress} />
+                <p className="text-[11px] text-muted">The wallet that signed this session will hold the pass.</p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="holder_address">Holder wallet (optional)</Label>
+                <Input
+                  id="holder_address"
+                  name="holder_address"
+                  placeholder="0x…"
+                  pattern="^0x[0-9a-fA-F]{40}$"
+                  spellCheck={false}
+                />
+                <p className="text-[11px] text-muted">
+                  The address that may sign in with this pass. Leave empty for an email-only pass.
+                </p>
+              </div>
+            )}
             <div className="space-y-1.5 sm:row-span-2">
               <Label htmlFor="payees">Allowed payees</Label>
               <textarea
@@ -390,7 +388,6 @@ async function SignedInPasses({
           </form>
         </CardContent>
       </Card>
-      )}
 
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0">
