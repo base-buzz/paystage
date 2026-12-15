@@ -34,6 +34,9 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #1321: the daily x402helper discovery log — one dated line per day.
+      - run: node scripts/check-x402helper-discovery.mjs --check
+      - run: node --test scripts/check-x402helper-discovery.test.mjs
       # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
       # numbers are worse than none, so a content change without regeneration fails here.
       - run: node scripts/check-provenance-table.mjs
