@@ -41,7 +41,7 @@ export function payerWindows(seconds, now = new Date()) {
 export function payerCounts(payers) {
   if (!payers || typeof payers !== "object") return null;
   const counts = Object.values(payers)
-    .map((row) => (row && typeof row.transfers === "number" ? row.transfers : null))
+    .map((row) => (row && typeof row.transfers6h === "number" ? row.transfers6h : null))
     .filter((value) => value !== null);
   return counts.sort((a, b) => b - a);
 }
@@ -52,15 +52,15 @@ export function payerCounts(payers) {
  */
 export function concentrationOf(payers) {
   const counts = payerCounts(payers);
-  if (!counts) return { distinctPayers: null, topPayerShare: null, topTenShare: null, transfers: null, valueUsd: null };
+  if (!counts) return { distinctPayers: null, topPayerShare: null, topTenShare: null, transfers6h: null, valueUsd: null };
   const transfers = counts.reduce((sum, count) => sum + count, 0);
-  if (transfers <= 0) return { distinctPayers: counts.length, topPayerShare: null, topTenShare: null, transfers: 0, valueUsd: null };
+  if (transfers <= 0) return { distinctPayers: counts.length, topPayerShare: null, topTenShare: null, transfers6h: 0, valueUsd: null };
   const topTen = counts.slice(0, 10).reduce((sum, count) => sum + count, 0);
   return {
     distinctPayers: counts.length,
     topPayerShare: counts[0] / transfers,
     topTenShare: topTen / transfers,
-    transfers,
+    transfers6h: transfers,
     valueUsd: null,
   };
 }
@@ -91,10 +91,10 @@ export function dedupeByPayoutAddress(apps) {
   return [...groups.values()].map((group) => {
     const first = group[0];
     const hosts = [...new Set(group.flatMap((app) => [app.host, ...(app.aliasHosts ?? [])]))];
-    const beforeTransfers = group.reduce((sum, app) => sum + (app.transfers ?? 0), 0);
+    const beforeTransfers = group.reduce((sum, app) => sum + (app.transfers6h ?? 0), 0);
     const beforeIncomeUsd = group.reduce((sum, app) => sum + (app.income7dUsd ?? 0), 0);
     const counted = group.find((app) => app.status === "measured") ?? first;
-    const transfers = counted.status === "measured" ? counted.transfers : null;
+    const transfers = counted.status === "measured" ? counted.transfers6h : null;
     const incomeUsd = Math.max(...group.map((app) => app.income7dUsd ?? 0));
     return {
       host: first.host,
@@ -105,7 +105,7 @@ export function dedupeByPayoutAddress(apps) {
       topPayerShare: counted.status === "measured" ? counted.topPayerShare : null,
       topTenShare: counted.status === "measured" ? counted.topTenShare : null,
       transfers,
-      valueUsd: counted.status === "measured" ? payerValueUsd(counted.payers) : null,
+      valueUsd: counted.status === "measured" ? payerValueUsd(counted.payers6h) : null,
       incomeUsd,
       before: {
         rows: group.length,
@@ -153,31 +153,31 @@ export function payerProblems(block) {
     if (seenHosts.has(app.host)) problems.push(`${at}: duplicate app host`);
     seenHosts.add(app.host);
     if (app.status === "measured") {
-      if (!app.payers || typeof app.payers !== "object") {
+      if (!app.payers6h || typeof app.payers6h !== "object") {
         problems.push(`${at}: measured without payer evidence`);
         continue;
       }
-      const derived = concentrationOf(app.payers);
-      for (const key of ["distinctPayers", "topPayerShare", "topTenShare", "transfers"]) {
+      const derived = concentrationOf(app.payers6h);
+      for (const key of ["distinctPayers", "topPayerShare", "topTenShare", "transfers6h"]) {
         if (app[key] !== derived[key]) problems.push(`${at}: ${key} ${JSON.stringify(app[key])} does not re-derive (${JSON.stringify(derived[key])})`);
       }
-      if (derived.transfers <= 0) problems.push(`${at}: a measured app must have at least one transfer`);
+      if (derived.transfers6h <= 0) problems.push(`${at}: a measured app must have at least one transfer`);
       if (derived.topPayerShare === null || derived.topPayerShare > 1) problems.push(`${at}: top payer share ${derived.topPayerShare} is not a share`);
       if (derived.topTenShare === null || derived.topTenShare > 1) problems.push(`${at}: top-ten share ${derived.topTenShare} exceeds 100%`);
       if (derived.topTenShare < derived.topPayerShare) problems.push(`${at}: top-ten share is below the top payer share`);
-      for (const [address, row] of Object.entries(app.payers)) {
+      for (const [address, row] of Object.entries(app.payers6h)) {
         if (!/^0x[0-9a-f]{40}$/.test(address)) problems.push(`${at}: payer is not an address: ${address}`);
-        if (!row || !Number.isInteger(row.transfers) || row.transfers <= 0) problems.push(`${at}: payer ${address} has no transfer count`);
+        if (!row || !Number.isInteger(row.transfers6h) || row.transfers6h <= 0) problems.push(`${at}: payer ${address} has no transfer count`);
         if (!row || typeof row.valueAtomic !== "string" || !/^\d+$/.test(row.valueAtomic)) problems.push(`${at}: payer ${address} has no atomic value`);
       }
       for (const cell of app.perChain ?? []) {
-        if (cell.status === "measured" && (cell.transfers === null || cell.valueUsd === null)) {
+        if (cell.status === "measured" && (cell.transfers6h === null || cell.valueUsd === null)) {
           problems.push(`${at}: ${cell.chain} is measured without a transfer count or value`);
         }
       }
     } else if (app.status === "not measured") {
-      if (app.payers !== null) problems.push(`${at}: not measured but carries payer rows`);
-      for (const key of ["distinctPayers", "topPayerShare", "topTenShare", "transfers"]) {
+      if (app.payers6h !== null) problems.push(`${at}: not measured but carries payer rows`);
+      for (const key of ["distinctPayers", "topPayerShare", "topTenShare", "transfers6h"]) {
         if (app[key] !== null) problems.push(`${at}: not measured but ${key} is ${JSON.stringify(app[key])}`);
       }
       if (!app.reason) problems.push(`${at}: not measured without a reason`);
@@ -190,8 +190,8 @@ export function payerProblems(block) {
   if (block.sample) {
     if (block.sample.measuredApps !== measured.length) problems.push("sample.measuredApps does not match the app rows");
     if (block.sample.notMeasuredApps !== block.apps.length - measured.length) problems.push("sample.notMeasuredApps does not match the app rows");
-    const transfers = measured.reduce((sum, app) => sum + (app.transfers ?? 0), 0);
-    if (block.sample.transfers !== transfers) problems.push("sample.transfers does not re-derive from the app rows");
+    const transfers = measured.reduce((sum, app) => sum + (app.transfers6h ?? 0), 0);
+    if (block.sample.transfers6h !== transfers) problems.push("sample.transfers6h does not re-derive from the app rows");
   }
   return problems;
 }

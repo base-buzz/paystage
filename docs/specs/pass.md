@@ -23,16 +23,19 @@ exist. Flipping the flag without those is how a release job fails on a package n
 The archive is written in this order, and the order is asserted by a test:
 
 1. `pass.json` — Apple PassKit `storeCard`. `serialNumber` is the **mandate serial**, so every pass
-   carries the mandate id and a seller can verify it independently. Fields: `UP TO` per payment,
-   `PRINCIPAL`, `EXPIRES`, `WINDOW`, `SERIAL`; back fields repeat the serial as
-   `MANDATE ID`, carry the verification URL, the short code (`altText`), the combined limits and the
-   revocation caveat.
+   carries the mandate id (or the stored-pass id) and a seller can verify it independently. The face is
+   `UP TO` per payment as the primary — Wallet paints the primary over the strip, so the strip is a plain
+   teal band — with `DAILY CAP`, `EXPIRES`, `ACTING FOR` as secondary fields and `ISSUED BY`, `FUNDED BY`
+   as auxiliary. The header is the logo with no `logoText`. Back fields repeat the serial as `PASS ID`,
+   carry the full verification URL, the combined limits and the revocation caveat. The QR's `altText`
+   is the serial (the full id for a stored pass).
 2. `icon.png` (29×29), `logo.png` (160×50), `strip.png` (375×123) — Apple's sizes. `icon` and
    `strip` are the rendered Vouch assets from
    [`apps/console/public/pass/`](../../apps/console/public/pass/) and a test compares them byte-for-byte
-   with the originals. `logo` is the **Vouch** wordmark (`passLogoSvg({ wordmark: "VOUCH" })`), not the
-   PayStage site logo: the pass is a sibling brand, and PayStage appears only in `logoText` as
-   "vouched by PayStage" and on the back field.
+   with the originals. `logo` is the **Vouch** wordmark (`passLogoSvg({ ink: "deep" })`), not the
+   PayStage site logo: the pass is a sibling brand, and the deep ink is what makes it readable on the
+   white Wallet header. PayStage is named on the back ("ISSUED BY" and the back fields), not in a
+   `logoText` line.
 3. `manifest.json` — a JSON object mapping every file above to its **SHA-1**, exactly as Apple
    requires. `manifest.json` itself and `signature` are not in the manifest.
 4. `signature` — a **detached PKCS#7/CMS SignedData** over the exact `manifest.json` bytes, produced
@@ -54,21 +57,28 @@ The dependency is used for exactly two RFCs: PKCS#12 (RFC 7292) and CMS (RFC 565
 
 | Variable | Meaning |
 |---|---|
-| `APPLE_PASS_CERT` | Path to the `.p12`/`.pfx`. Never committed. |
-| `APPLE_PASS_CERT_PASSWORD` | Its password. Never logged. |
+| `APPLE_PASS_P12_BASE64` | The `.p12`/`.pfx` as base64. The Worker path; never committed. |
+| `APPLE_PASS_P12_PASSWORD` | Its password. Never logged. |
+| `APPLE_PASS_CERT` | A `.p12` path, for a Node caller. Never committed. |
+| `APPLE_PASS_CERT_PASSWORD` | The path-based password fallback. Never logged. |
 
 The Pass Type ID and team id come from the certificate subject (`UID` and `OU`, respectively), with
 `passTypeIdentifier` / `teamIdentifier` options as overrides. `organizationName` defaults to `Vouch`.
+
+Apple's **WWDR G4 intermediate** is embedded as PEM in `src/wwdr.ts` (public download from
+<https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer>) and added to the PKCS#7 chain, so the
+archive carries the signer plus the intermediate. Its SHA-256 and SHA-1 fingerprints are pinned by the
+package tests.
 
 ### Named failures
 
 - `InvalidMandateError` (`invalid-mandate`) — the object is not shaped like a signed mandate (no
   `signature`, missing serial/principal/scope). The generator does not verify the ES256 signature; it
   refuses to print a pass for an object with no signature at all.
-- `MissingPassCertificateError` (`missing-pass-certificate`) — no `APPLE_PASS_CERT`. The message names
-  both variables and says the generator will not emit an unsigned or self-signed `.pkpass`.
+- `MissingPassCertificateError` (`missing-pass-certificate`) — no base64 or path certificate. The message
+  names the variables and says the generator will not emit an unsigned or self-signed `.pkpass`.
 - `MissingPassCertificatePasswordError` (`missing-pass-certificate-password`) — certificate present,
-  `APPLE_PASS_CERT_PASSWORD` absent.
+  `APPLE_PASS_P12_PASSWORD` (or the path fallback) absent.
 - `PassCertificateError` (`invalid-pass-certificate`) — unreadable `.p12`, no key, no certificate.
 - `MissingPassMetadataError` (`missing-pass-metadata`) — the certificate carries no Pass Type ID/team id.
 - `InactiveMandateError` (`mandate-not-active`) — revoked, expired or not yet valid. No pass is produced.
