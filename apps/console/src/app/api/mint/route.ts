@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { resolveMintPayTo } from "@/lib/mint/config";
 import { inspectSourceDefault } from "@/lib/mint/inspect";
 import { parseMintKind } from "@/lib/mint/kind";
 import { mintPrice } from "@/lib/mint/pricing";
@@ -36,10 +37,20 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ ok: false, reason: "invalid_json", detail: "the body is not JSON" }, { status: 400, headers: NO_STORE });
   }
 
-  const url = (body as { url?: unknown; kind?: unknown } | null)?.url;
-  const kind = parseMintKind((body as { kind?: unknown } | null)?.kind);
+  const payload = (body ?? {}) as { url?: unknown; kind?: unknown; pay_to?: unknown; payTo?: unknown };
+  const url = payload.url;
+  const kind = parseMintKind(payload.kind);
   if (!kind.ok) {
     return NextResponse.json({ ok: false, reason: "bad_kind", detail: kind.detail }, { status: 400, headers: NO_STORE });
+  }
+  const payToInput = payload.pay_to !== undefined ? payload.pay_to : payload.payTo;
+  const payTo = resolveMintPayTo(payToInput);
+  if (!payTo.ok) {
+    const status = payTo.reason === "bad_config" ? 500 : 400;
+    return NextResponse.json(
+      { ok: false, reason: payTo.reason, detail: payTo.detail },
+      { status, headers: NO_STORE },
+    );
   }
   const outcome = await inspectSourceDefault(url);
   if (!outcome.ok) {
@@ -65,9 +76,14 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const origin = new URL(request.url).origin;
-  const created = await createMint({ inspect: outcome, price, origin });
+  const created = await createMint({ inspect: outcome, price, origin, payTo: payToInput });
   if (!created.ok) {
-    const status = created.reason === "write_failed" ? 503 : created.reason === "bad_config" ? 500 : 503;
+    const status =
+      created.reason === "write_failed" || created.reason === "not_configured"
+        ? 503
+        : created.reason === "invalid_pay_to" || created.reason === "unsupported_pay_to_chain"
+          ? 400
+          : 500;
     return NextResponse.json({ ok: false, reason: created.reason, detail: created.detail }, { status, headers: NO_STORE });
   }
 
@@ -78,6 +94,8 @@ export async function POST(request: Request): Promise<Response> {
       receiptUrl: `/mint/${created.row.id}`,
       endpointUrl: created.row.endpoint_url,
       listingUrl: created.row.listing_url,
+      payTo: created.row.pay_to,
+      payToSource: created.row.pay_to_source ?? "default",
       firstChallenge: created.row.first_challenge_at
         ? { status: created.row.first_challenge_status, capturedAt: created.row.first_challenge_at }
         : null,
