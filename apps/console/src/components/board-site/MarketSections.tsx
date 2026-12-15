@@ -84,6 +84,8 @@ export function MarketTabContent({
     </>
   );
 }
+import { censusEndpointCountFor, publishedRoutesSentence } from "@/lib/published-routes";
+import { COMMITTED_OBSERVATORY_COVERAGE, indexPathCoverage, sellerCoverage } from "@/lib/network-coverage";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -513,6 +515,13 @@ function MarketRowView({
         ) : null}
         <span className="board-route">
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
+        </span>
+        <span
+          className="board-route board-routes"
+          data-published-routes={row.host}
+          data-endpoints-probed={censusEndpointCountFor(row.host) ?? "unknown"}
+        >
+          {publishedRoutesSentence(row.host)}
         </span>
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
