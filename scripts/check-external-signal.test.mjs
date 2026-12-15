@@ -178,20 +178,24 @@ test("each of the six surface selectors names its exact signal and excludes our 
   assert.equal(faucet.signals[0].surface, "paystage.xyz");
   assert.equal(faucet.excludedOwn, 1);
 
-  // vouchguard.app: a wallet-less email pass is not this signal; an own wallet is excluded; a stranger wallet signals.
+  // vouchguard.app: a wallet-less email pass is not this signal; an own holder wallet is excluded; a stranger holder
+  // wallet signals. Production stores the holder in holder_address (#1256); owner_wallet stays a readable fallback.
   const passes = selectVouchguardPasses(
     [
-      { id: "p1", owner_wallet: null, created_at: "2026-12-14T01:00:00Z" },
-      { id: "p2", owner_wallet: `eip155:8453:${OWN[0]}`, created_at: "2026-12-14T01:01:00Z" },
-      { id: "p3", owner_wallet: `eip155:8453:${STRANGER}`, created_at: "2026-12-14T01:02:00Z" },
+      { id: "p1", holder_address: null, created_at: "2026-12-14T01:00:00Z" },
+      { id: "p2", holder_address: OWN[0], created_at: "2026-12-14T01:01:00Z" },
+      { id: "p3", holder_address: STRANGER, created_at: "2026-12-14T01:02:00Z" },
+      { id: "p4", owner_wallet: `eip155:8453:${OWN[0]}`, created_at: "2026-12-14T01:03:00Z" },
+      { id: "p5", owner_wallet: `eip155:8453:${STRANGER}`, created_at: "2026-12-14T01:04:00Z" },
     ],
     OWN,
   );
-  assert.equal(passes.signals.length, 1);
+  assert.equal(passes.signals.length, 2);
   assert.equal(passes.signals[0].surface, "vouchguard.app");
   assert.equal(passes.signals[0].fact.wallet, STRANGER);
+  assert.match(passes.signals[0].evidence, /^vouchguard_passes#p3 holder_address=0x1111/);
   assert.equal(passes.excludedNoWallet, 1);
-  assert.equal(passes.excludedOwn, 1);
+  assert.equal(passes.excludedOwn, 2);
 
   // 402board.com: a crawler reading directory.json is not a signal; a browser is; a /seller/<address> page (the live
   // route) and a legacy /p/<address> page are both signals.
@@ -290,7 +294,7 @@ test("the CLI opens one incident row for a hit and does not repeat it on the nex
         ...Object.fromEntries(SURFACES.map((surface) => [surface.id, { measured: true, rows: [] }])),
         "vouchguard.app": {
           measured: true,
-          rows: [{ id: "pass-7", owner_wallet: `eip155:8453:${STRANGER}`, created_at: "2026-12-14T09:09:09Z" }],
+          rows: [{ id: "pass-7", holder_address: STRANGER, created_at: "2026-12-14T09:09:09Z" }],
         },
       },
     }),
@@ -313,6 +317,33 @@ test("the CLI opens one incident row for a hit and does not repeat it on the nex
   assert.equal(second.status, 10, second.stderr);
   assert.match(second.stdout, /incident: already open/);
   assert.equal(readFileSync(log, "utf8").trim().split("\n").length, 1);
+});
+
+test("a hit whose incident row cannot be opened exits 11 instead of reading as not measured", () => {
+  const dir = mkdtempSync(join(tmpdir(), "external-signal-incident-fail-"));
+  const fixture = join(dir, "hit.json");
+  // A directory cannot be appended to as a JSONL file — the write fails, and the hit must stay loud.
+  const unwritableLog = mkdtempSync(join(tmpdir(), "external-signal-log-dir-"));
+  writeFileSync(
+    fixture,
+    JSON.stringify({
+      surfaces: {
+        ...Object.fromEntries(SURFACES.map((surface) => [surface.id, { measured: true, rows: [] }])),
+        "paystage.xyz": {
+          measured: true,
+          rows: [{ id: 42, address: STRANGER, tx_hash: "0xdead", amount_usdc: 0.5, created_at: "2026-12-14T08:08:08Z" }],
+        },
+      },
+    }),
+    "utf8",
+  );
+
+  const result = runCli(["--fixture", fixture, "--incident-log", unwritableLog, "--now", "2026-12-15T01:00:00Z"]);
+  assert.equal(result.status, 11, result.stderr);
+  assert.match(result.stderr, /signal found but the incident row could not be opened/);
+  assert.match(result.stderr, /incident: FAILED/);
+  assert.match(result.stdout, /external-signal: EXTERNAL SIGNAL/);
+  assert.doesNotMatch(result.stdout, /^external-signal: not measured/);
 });
 
 test("the CLI writes the incident to Supabase and deduplicates by title against an existing row", async () => {

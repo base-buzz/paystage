@@ -167,7 +167,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit 0
       - name: Open one incident issue on a signal
-        if: steps.signal.outputs.exit == '10'
+        # exit 11 is a signal whose own incident row failed to open — the issue is then the fallback row,
+        # and "Fail on an external signal or an unexpected error" below still turns the job red.
+        if: steps.signal.outputs.exit == '10' || steps.signal.outputs.exit == '11'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

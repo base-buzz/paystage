@@ -13,8 +13,8 @@
     "vouchguard.app": {
       "measured": true,
       "rows": [
-        { "id": "00000000-0000-4000-8000-000000000001", "owner_wallet": null, "created_at": "2026-12-12T18:30:31Z" },
-        { "id": "00000000-0000-4000-8000-000000000002", "owner_wallet": "eip155:8453:0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e", "created_at": "2026-12-12T19:07:44Z" }
+        { "id": "00000000-0000-4000-8000-000000000001", "holder_address": null, "created_at": "2026-12-12T18:30:31Z" },
+        { "id": "00000000-0000-4000-8000-000000000002", "holder_address": "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e", "created_at": "2026-12-12T19:07:44Z" }
       ]
     },
     "402board.com": {

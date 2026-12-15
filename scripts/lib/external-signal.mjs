@@ -86,7 +86,7 @@ export const SURFACES = Object.freeze([
     id: "vouchguard.app",
     property: "vouchguard.app",
     signal: "a pass issued by a wallet we did not create",
-    instrument: "vouchguard_passes.owner_wallet compared with the published own-address list",
+    instrument: "vouchguard_passes.holder_address (owner_wallet/wallet fallback) compared with the published own-address list",
     nextLane: "lane/vouchguard-app-first-external-wallet-pass",
     nextAction: "aim the next lane at the vouchguard.app wallet door — a wallet we did not create issued a pass.",
   }),
@@ -257,13 +257,17 @@ export function selectVouchguardPasses(rows, ownAddresses) {
       excludedOwnLabels += 1;
       continue;
     }
-    const rawWallet = row?.owner_wallet ?? row?.wallet ?? null;
-    if (rawWallet === null || rawWallet === undefined || String(rawWallet).trim() === "") {
+    // Production stores the holder wallet in holder_address (#1256/ff9b3577); owner_wallet/wallet are accepted as
+    // legacy/alternate spellings so an older or synthetic row still resolves to its wallet.
+    const rawWallet = [row?.holder_address, row?.owner_wallet, row?.wallet].find(
+      (value) => value !== null && value !== undefined && String(value).trim() !== "",
+    );
+    if (rawWallet === undefined) {
       withoutWallet += 1;
       continue;
     }
     const wallet = normaliseAddress(rawWallet);
-    if (!wallet) return notMeasured(`vouchguard_passes row ${row?.id ?? "?"} has an unreadable owner_wallet`);
+    if (!wallet) return notMeasured(`vouchguard_passes row ${row?.id ?? "?"} has an unreadable holder_address`);
     if (own.has(wallet)) {
       excludedOwn += 1;
       continue;
@@ -274,12 +278,12 @@ export function selectVouchguardPasses(rows, ownAddresses) {
       makeSignal("vouchguard.app", {
         time,
         row,
-        fact: { id: row.id ?? null, owner_wallet: rawWallet, wallet },
+        fact: { id: row.id ?? null, holder_address: rawWallet, wallet },
         evidence: evidenceOf(
           "vouchguard_passes",
           row,
           compact([
-            { key: "owner_wallet", value: rawWallet },
+            { key: "holder_address", value: rawWallet },
             { key: "created_at", value: time.iso },
           ]),
         ),

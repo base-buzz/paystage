@@ -8,6 +8,7 @@
  *   exit 10  `EXTERNAL SIGNAL` — the earliest hit, with its surface, evidence row, time and next lane;
  *            the hit opens an incident row (Supabase `incidents`, or a local JSONL ledger)
  *   exit 2   `not measured` — no hit, but at least one instrument is missing/unreadable; never read as zero
+ *   exit 11  `EXTERNAL SIGNAL` — a hit was found but its incident row could not be opened; never silent
  *
  * Usage:
  *   node scripts/check-external-signal.mjs
@@ -17,7 +18,7 @@
  *   node scripts/check-external-signal.mjs --dry-run --json
  *
  * Live mode reads the Supabase REST tables the existing instruments own: `faucet_drips`,
- * `vouchguard_passes`, `events` (intel402), `arena_beacons` and `mint_requests` (mint402,
+ * `vouchguard_passes` (holder_address), `events` (intel402), `arena_beacons` and `mint_requests` (mint402,
  * compared with the published own-mint-run list because the table stores no runner
  * provenance). `402board.com`'s per-path pageview / directory.json read log has no
  * instrument today (the live seller page is `/seller/<address>`; `/p/<address>` answers 404)
@@ -59,7 +60,7 @@ if (has("--help") || has("-h")) {
   console.log(
     "usage: check-external-signal.mjs [--fixture FILE] [--now ISO] [--dry-run] [--no-incident] " +
       "[--incident-log FILE] [--known-payers FILE] [--json]\n" +
-      "exit: 0 no external signal yet (all measured) · 10 external signal (earliest reported, incident opened) · 2 not measured\n",
+      "exit: 0 no external signal yet (all measured) · 10 external signal (earliest reported, incident opened) · 11 signal but incident failed · 2 not measured\n",
   );
   process.exit(0);
 }
@@ -138,7 +139,7 @@ async function readLiveSurfaces(config) {
 
   const [faucet, passes, intel, pump, mints] = await Promise.all([
     source(`faucet_drips?select=id,address,amount_usdc,tx_hash,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "faucet_drips"),
-    source(`vouchguard_passes?select=id,owner_wallet,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "vouchguard_passes"),
+    source(`vouchguard_passes?select=id,holder_address,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "vouchguard_passes"),
     source(`events?select=id,ts,tool,decision,source,caller_provenance,amount_usdc,payer&tool=like.intel402*&order=ts.asc&limit=${PAGE_LIMIT}`, "events (intel402)"),
     source(`arena_beacons?select=id,player,wallet,agent_key,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "arena_beacons"),
     source(
@@ -294,7 +295,7 @@ async function main() {
         console.log(formatReport(result));
         console.error(`incident: FAILED — ${incident.error}`);
       }
-      process.exit(2);
+      process.exit(11);
     }
   }
 
