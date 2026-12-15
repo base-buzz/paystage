@@ -36,15 +36,23 @@ export default function SignInPage() {
   }
 
   return (
-    <main style={{ maxWidth: 520, margin: "12vh auto", padding: 24, fontFamily: "system-ui, sans-serif" }}>
-      <h1 style={{ fontSize: 20, marginBottom: 8 }}>Operator sign-in</h1>
-      <p style={{ color: "#555", marginBottom: 20, lineHeight: 1.5 }}>
+    <main style={{ maxWidth: 520, margin: "12vh auto", padding: 24, fontFamily: "system-ui, sans-serif", color: "var(--text)" }}>
+      <h1 style={{ fontSize: 20, marginBottom: 8, color: "var(--text)" }}>Operator sign-in</h1>
+      <p style={{ color: "var(--muted)", marginBottom: 20, lineHeight: 1.5 }}>
         This host serves the operator dashboard only. Connect the wallet on the operator allowlist and sign the message.
       </p>
       <button
         onClick={signIn}
         disabled={busy}
-        style={{ padding: "10px 16px", fontSize: 15, cursor: busy ? "progress" : "pointer" }}
+        style={{
+          padding: "10px 16px",
+          fontSize: 15,
+          cursor: busy ? "progress" : "pointer",
+          color: "var(--text)",
+          background: "var(--panel-2)",
+          border: "1px solid var(--border)",
+          borderRadius: 6,
+        }}
       >
         {busy ? "Waiting for the wallet…" : "Connect wallet and sign in"}
       </button>

@@ -12,6 +12,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export const ADMIN_NAV_ITEMS = [
+  { href: "/dashboard", label: "Dashboard", hint: "the charts, at the root" },
+  { href: "/properties", label: "Properties", hint: "seven domains, one sentence each" },
+  { href: "/documents", label: "Documents", hint: "the strategy documents, readable" },
+  { href: "/plan", label: "Plan", hint: "the master plan, and its drift check" },
   { href: "/prospects", label: "Prospects", hint: "targets, no API" },
   { href: "/sellers", label: "Sellers", hint: "the market, measured demand" },
   { href: "/costs", label: "Costs", hint: "usage against free tiers" },
@@ -47,14 +51,14 @@ export function AdminNav() {
 export function AdminNavMobile() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Admin sections" className="flex gap-1 overflow-x-auto border-b border-[var(--border)] bg-[var(--panel)] px-3 py-2 md:hidden">
+    <nav aria-label="Admin sections" className="flex flex-wrap gap-1 border-b border-[var(--border)] bg-[var(--panel)] px-3 py-2 md:hidden">
       {ADMIN_NAV_ITEMS.map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`shrink-0 rounded-md px-2 py-1 text-xs no-underline ${
+            className={`rounded-md px-2 py-1 text-xs no-underline ${
               active ? "bg-[var(--panel-2)] text-[var(--text)]" : "text-[var(--muted)]"
             }`}
           >
@@ -64,4 +68,12 @@ export function AdminNavMobile() {
       })}
     </nav>
   );
+}
+
+/** The current page's name in the top bar, so a Costs page never reads "Dashboard". */
+export function AdminHeaderTitle() {
+  const pathname = usePathname();
+  const match = ADMIN_NAV_ITEMS.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const label = match?.label ?? (pathname === "/signin" ? "Sign in" : "Dashboard");
+  return <span className="text-sm font-medium">{label}</span>;
 }

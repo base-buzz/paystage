@@ -33,7 +33,7 @@ describe("board settlements cursor", () => {
 
   it("serves the five totals the pipeline strip prints, and no sixth", async () => {
     const { body } = await get();
-    expect(Object.keys(body.totals).sort()).toEqual(["addresses", "buyers", "cards", "transfers", "usdc"]);
+    expect(Object.keys(body.totals).sort()).toEqual(["addresses", "buyers", "cards", "transfers1h", "usdc"]);
   });
 
   it("returns the window when the cursor belongs to a snapshot we no longer have", async () => {

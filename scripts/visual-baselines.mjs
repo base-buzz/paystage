@@ -60,6 +60,27 @@ export function fixtureSessionToken({ address = OPERATOR, secret = SESSION_SECRE
   return `v1.${Buffer.from(payload).toString("base64url")}.${exp}.${mac}`;
 }
 
+const MINT_SAMPLE_ROW = {
+  id: "11111111-1111-4111-8111-111111111111",
+  created_at: "2026-12-14T02:07:32.719Z",
+  source_url: "https://example.com/data",
+  final_url: "https://example.com/data",
+  status_code: 200,
+  content_type: "text/html; charset=utf-8",
+  title: "Example data",
+  bytes: 120,
+  endpoint_slug: "mint-11111111",
+  endpoint_url: "http://127.0.0.1:1/api/hosted/mint-11111111",
+  listing_url: "https://mint402.xyz/operators#endpoint-mint-11111111",
+  price_micro_usd: 3000,
+  price_basis: "p50–p90 of 21 Base USDC prices advertised by x402 sellers, read 2026-12-05.",
+  pay_to: "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+  network: "eip155:8453",
+  first_challenge_status: null,
+  first_challenge_header: null,
+  first_challenge_at: null,
+};
+
 function startMockSupabase() {
   const rows = JSON.parse(readFileSync(FIXTURES, "utf8"));
   const server = createServer((req, res) => {
@@ -81,6 +102,16 @@ function startMockSupabase() {
       if (host?.startsWith("eq.")) out = out.filter((row) => row.host === decodeURIComponent(host.slice(3)));
       const limit = Number(url.searchParams.get("limit") ?? rows.length);
       if (Number.isFinite(limit)) out = out.slice(0, limit);
+      return send(200, out);
+    }
+    if (table === "mint_requests") {
+      if (req.method === "HEAD") {
+        res.writeHead(200, { "content-range": "0-0/1" });
+        res.end();
+        return;
+      }
+      const id = url.searchParams.get("id");
+      const out = id?.startsWith("eq.") && decodeURIComponent(id.slice(3)) !== MINT_SAMPLE_ROW.id ? [] : [MINT_SAMPLE_ROW];
       return send(200, out);
     }
     if (req.method === "HEAD") {

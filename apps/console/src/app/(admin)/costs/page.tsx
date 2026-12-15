@@ -92,7 +92,7 @@ function ProviderTable({ section }: { section: CostSection }) {
           {section.reason}
         </div>
       ) : null}
-      <table className="admin-table-stack" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+      <table className="admin-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
         <caption className="visually-hidden">{section.provider} usage against free-tier limits</caption>
         <thead>
           <tr>

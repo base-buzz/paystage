@@ -100,6 +100,21 @@ jobs:
           printf '%s' "$SURVEY_SUPABASE_ANON_KEY"  | npx wrangler secret put SURVEY_SUPABASE_ANON_KEY --config wrangler.toml
           printf '%s' "$SURVEY_IP_SALT"            | npx wrangler secret put SURVEY_IP_SALT --config wrangler.toml
 
+      # The wallet door's writer key: a wallet session has no Supabase JWT, so issuing writes with the service-role key.
+      # Skipped, not failed, when the repository secret is absent — email issuing still works and the wallet page names the gap.
+      - name: Wallet issuing binding
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "no VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY configured — a wallet session cannot issue; the page says so"
+            exit 0
+          fi
+          printf '%s' "$VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY" | npx wrangler secret put VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY --config wrangler.toml
+
       - name: Build the site
         run: npm run build
 

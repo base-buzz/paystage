@@ -40,7 +40,9 @@ function samplePath(path) {
     .replace(/\[idea\]/g, "courts-dockets")
     .replace(/\[serial\]/g, "vch-demo")
     .replace(/\[host\]/g, "example.com")
-    .replace(/\[address\]/g, "0x1111111111111111111111111111111111111111");
+    .replace(/\[address\]/g, "0x1111111111111111111111111111111111111111")
+    .replace(/\[id\]/g, "11111111-1111-4111-8111-111111111111")
+    .replace(/\[\.\.\.[^\]]+\]/g, "docs/plan/master-plan.md");
 }
 
 export function slugFor(path) {
@@ -68,6 +70,16 @@ export function deriveVisualRoutes(root = APP_ROOT) {
       host,
       path: concrete,
       source: `apps/console/src/app/${rel}`,
+    });
+  }
+  // The admin host's `/` is a middleware rewrite to /dashboard (main #1134); keep it covered so the rewrite cannot silently regress.
+  if (!routes.some((r) => r.group === "admin" && r.path === "/")) {
+    routes.push({
+      id: "admin-root",
+      group: "admin",
+      host: "admin.paystage.xyz",
+      path: "/",
+      source: "apps/console/src/middleware.ts → apps/console/src/app/(admin)/dashboard/page.tsx",
     });
   }
   // The admin door is the public /signin page mounted on the admin host too.

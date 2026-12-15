@@ -29,6 +29,7 @@ interface Row {
   monetise_class: string | null;
   access_route: string | null;
   http_status: number | null;
+  evidence_date: string | null;
   canonical_publisher: boolean | null;
 }
 
@@ -180,7 +181,7 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
       </form>
 
       <p className="admin-meta">
-        Showing <strong>{rows.length}</strong> of <strong>{total}</strong>
+        Showing <strong>{rows.length}</strong> of <strong>{total}</strong> · read 2026-12-12
         {categories.length > 0 && ` · ${categories.length} dataset filter${categories.length === 1 ? "" : "s"}`}
         {loading && " · loading…"}
       </p>
@@ -235,7 +236,7 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
                   </td>
                   <td data-label="Route to data">
                     {r.access_route ?? "—"}
-                    {r.http_status && r.http_status !== 200 ? <div className="admin-cell-sub">HTTP {r.http_status}</div> : null}
+                    {r.http_status && r.http_status !== 200 ? <div className="admin-cell-sub">HTTP {r.http_status}{r.evidence_date ? ` · read ${r.evidence_date}` : ""}</div> : null}
                   </td>
                   <td data-label="Time to monetise">{r.monetise_class ?? "—"}</td>
                   <td data-label="Ease">{r.ease === "E" ? "easy" : r.ease === "M" ? "medium" : r.ease === "H" ? "hard" : (r.ease ?? "—")}</td>

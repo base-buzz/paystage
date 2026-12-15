@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { AdminNav, AdminNavMobile } from "@/components/admin/AdminNav";
+import { AdminHeaderTitle, AdminNav, AdminNavMobile } from "@/components/admin/AdminNav";
 import { AdminThemeToggle } from "./AdminThemeToggle";
 
 /**
@@ -33,7 +33,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-14 min-w-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--panel)] px-3 md:gap-3 md:px-6">
-          <span className="text-sm font-medium">Dashboard</span>
+          <AdminHeaderTitle />
           <span className="hidden text-[11px] text-[var(--muted)] sm:inline">operator dashboard</span>
           <span className="flex-1" />
           <AdminThemeToggle />

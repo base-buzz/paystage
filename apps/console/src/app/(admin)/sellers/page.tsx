@@ -111,7 +111,7 @@ export default async function ProspectsPage() {
           <p className="lp-note" data-income-repeat-sentence style={{ marginBottom: 10 }}>
             <strong>Observatory income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
           </p>
-          <table className="admin-table-stack" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+          <table className="admin-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <caption className="visually-hidden">Prospects from the checked-seller catalogue with market demand and operator score</caption>
             <thead>
               <tr>

@@ -27,13 +27,15 @@ UI work is not finished on a data test alone. Three checks run in CI:
 `scripts/visual-routes.mjs` derives the list from the App Router: every admin route (the `(admin)`
 group plus the admin `/signin` door) and every `paystage.xyz` route. Routes owned by the other
 properties served by the same Worker (`402board.com`, `the402pump.fun`) are out of this baseline.
+The admin host's `/` is a middleware rewrite to `/dashboard`, so it is listed as `admin-root`.
 Dynamic segments use stable samples (`/prospects/example.com`, `/backlog/courts-dockets`,
-`/m/vch-demo`, `/v/vch-demo`).
+`/m/vch-demo`, `/v/vch-demo`, `/mint/11111111-1111-4111-8111-111111111111`, and
+`/documents/docs/plan/master-plan.md`).
 
 ## Regenerating
 
 ```sh
-# capture all 116 images (needs a build: npm run build in apps/console, and Chromium/Chrome)
+# capture every image (needs a build: npm run build in apps/console, and Chromium/Chrome)
 npm run visual:update
 # or capture just a changed route while iterating
 node scripts/visual-baselines.mjs --route admin-prospects --out artefacts/visual-current
@@ -44,10 +46,8 @@ The capture uses the deterministic fixture `scripts/fixtures/visual-prospects.js
 PostgREST and a signed fixture SIWE session, so two runs see the same rows. Compare after every UI
 change; commit the regenerated PNGs with the change that moved them.
 
-## Known route anomaly on main
+## Admin root
 
-The admin host's `/` is also declared by `apps/console/src/app/page.tsx` (the public landing page),
-so Next resolves the duplicate root to the public page and `(admin)/page.tsx` is unreachable while
-`next build` warns about copying its traced files. The `admin-root` baseline records what the server
-actually serves today rather than a hand-made dashboard screenshot; fixing the duplicate route is a
-separate admin-shell change.
+`apps/console/src/app/(admin)/dashboard/page.tsx` is the admin dashboard; the middleware rewrites
+`admin.paystage.xyz/` to `/dashboard`, and the duplicate `(admin)/page.tsx` root that used to shadow it
+is gone. The `admin-root` baseline records the served rewrite, not a hand-made copy.
