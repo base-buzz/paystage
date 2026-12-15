@@ -34,7 +34,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-[var(--border)] bg-[var(--panel)] px-4 md:px-6">
           <span className="text-sm font-medium">Dashboard</span>
-          <span className="text-[11px] text-[var(--muted)]">operator dashboard</span>
+          <span className="hidden text-[11px] text-[var(--muted)] sm:inline">operator dashboard</span>
           <span className="flex-1" />
           <AdminThemeToggle />
         </header>
