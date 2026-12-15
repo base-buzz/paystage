@@ -179,6 +179,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #579/#581: /lab publishes the observatory row's four supply/demand figures. A snapshot that drifts from the
        committed source row, or a row whose counted total collapses back to the naive sum, is red here. */
     "gen-market-observatory.mjs --check",
+    /* #1286: the Coinbase CDP and Circle discovery indexes are captured whole, deduped by URL, joined to
+       the census on host and payTo, and re-derived from the dated snapshot; the market series and the
+       generated summaries must carry the same two index counts. Static, no network. */
+    "check-discovery-index.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -465,6 +469,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/income-validity", "node", ["--test", "scripts/income-validity.test.mjs"], ROOT);
   /* #726: the capture's refusal — a diverging fixture must name the field and leave the (temp) series untouched. */
   runFast("test scripts/gen-market-series", "node", ["--test", "scripts/gen-market-series.test.mjs"], ROOT);
+  /* #1286: the discovery-index pager — page-only requests, a partial page fails the walk, the shared
+     request budget refuses an over-budget walk, dedupe/join/proof re-derive. Fixtures only, no socket. */
+  runFast("test scripts/discovery-index", "node", ["--test", "scripts/discovery-index.test.mjs"], ROOT);
   /* #733: one verified pager — an exact walk passes, a short walk fails naming both counts, and a walk past
      the cap fails. Fixtures only, no network; the static case keeps every observatory walker on the module. */
   runFast("test scripts/verified-pager", "node", ["--test", "scripts/verified-pager.test.mjs"], ROOT);
@@ -819,6 +826,10 @@ try {
     /* #579/#581: /lab publishes the observatory row's four supply/demand figures. A snapshot that drifts from the
        committed source row, or a row whose counted total collapses back to the naive sum, is red here. */
     "gen-market-observatory.mjs --check",
+    /* #1286: the Coinbase CDP and Circle discovery indexes are captured whole, deduped by URL, joined to
+       the census on host and payTo, and re-derived from the dated snapshot; the market series and the
+       generated summaries must carry the same two index counts. Static, no network. */
+    "check-discovery-index.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
