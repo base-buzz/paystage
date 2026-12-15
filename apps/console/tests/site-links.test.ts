@@ -54,6 +54,14 @@ const LINK_SOURCES = [
   ...LEGAL.map((route) => join(APP, route, "page.tsx")),
 ];
 
+/**
+ * #1259 moved the shared header's primary nav into the property registry, so the literals in SiteHeader.tsx are no
+ * longer the whole header. Every internal nav href in properties.json is still a route claim and is checked here.
+ */
+const PROPERTIES = JSON.parse(readFileSync(join(CONSOLE, "src/lib/properties.json"), "utf8")) as {
+  properties: Record<string, { nav: { href: string }[] }>;
+};
+
 describe("site links resolve", () => {
   it("every literal internal href in the footer, header and legal pages has a route or asset behind it", () => {
     const dead: string[] = [];
@@ -61,6 +69,13 @@ describe("site links resolve", () => {
       const source = readFileSync(file, "utf8");
       for (const match of source.matchAll(/href="(\/[^"]*)"/g)) {
         if (!resolves(match[1])) dead.push(`${file.replace(`${CONSOLE}/`, "")} -> ${match[1]}`);
+      }
+    }
+    for (const [property, config] of Object.entries(PROPERTIES.properties)) {
+      for (const link of config.nav) {
+        if (link.href.startsWith("/") && !link.href.startsWith("//") && !resolves(link.href)) {
+          dead.push(`properties.json:${property} -> ${link.href}`);
+        }
       }
     }
     expect(dead).toEqual([]);

@@ -127,6 +127,22 @@ body {
   color: var(--text);
 }
 
+.site-attribution {
+  /* The one cross-host link a property's shared header may carry: an explicit attribution, never a nav destination. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--lp-dim, var(--muted));
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.site-attribution:hover,
+.site-attribution:focus-visible {
+  color: var(--lp-text, var(--text));
+  text-decoration: underline;
+}
+
 .site-brand-lockup {
   /* 40 px tall is 121.5 px wide — the spec's 120 px lockup floor. Painted from the generated SVG as a mask so
      `currentColor` makes it ink on paper or paper on ink from the header's own text colour; no second drawing. */

@@ -124,6 +124,10 @@ jobs:
           check /llms-full.txt 200
           check /.well-known/paystage.json 200
 
+          # #1259: every host in the middleware map is fetched and its shared nav must stay on its own host,
+          # except mint402's attested PayStage attribution link.
+          node scripts/check-property-nav.mjs --base http://127.0.0.1:3007
+
           curl -fsS http://localhost:3007/.well-known/paystage.json \
             | node -e '
               let raw = "";

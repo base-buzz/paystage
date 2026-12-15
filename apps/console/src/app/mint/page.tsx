@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import "../landing.css";
+import { mintPrice } from "@/lib/mint/pricing";
+import { usd } from "@/lib/price-comparison";
 import { FirstMint } from "./FirstMint";
 import { MintWizard } from "./MintWizard";
 
@@ -31,6 +33,8 @@ export const metadata: Metadata = {
  * seller, not the game.
  */
 export default function MintHomePage() {
+  const price = mintPrice();
+
   return (
     <div className="lp">
       <main className="lp-wrap" style={{ paddingTop: 72, paddingBottom: 96 }}>
@@ -43,9 +47,30 @@ export default function MintHomePage() {
           and put a 402 in front of it — then mint a paper receipt with the first challenge as proof.
         </p>
 
-        <MintWizard />
+        {/* The nav's "How to mint" lands on the wizard, not on an anchor that does not exist on this host. */}
+        <section id="how" className="scroll-mt-24" aria-label="How to mint">
+          <MintWizard />
+        </section>
 
         <FirstMint />
+
+        <section
+          id="pricing"
+          className="mt-14 max-w-2xl scroll-mt-24 border-t border-[color:var(--lp-line)] pt-6"
+          aria-labelledby="pricing-heading"
+        >
+          <p className="lp-eyebrow">WHAT IT COSTS</p>
+          <h2 className="lp-h2" id="pricing-heading">
+            A per-call price from advertised market prices.
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-ink/70">
+            The recommended price is <span className="font-mono">{usd(price.priceMicroUsd / 1_000_000)}</span> per call —
+            the median of {price.sample} advertised prices. The band is <span className="font-mono">{price.text}</span>{" "}
+            per call, {price.pair}. You set the price yourself after minting; the receipt shows the price the challenge
+            actually carries.
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-ink/60">{price.basis}</p>
+        </section>
 
         <section className="mt-14 max-w-2xl border-t border-[color:var(--lp-line)] pt-6" aria-labelledby="what-this-does">
           <h2 className="text-sm font-semibold text-ink" id="what-this-does">

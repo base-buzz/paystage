@@ -4,14 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { WalletChip } from "@/components/WalletChip";
+import { navForProperty, type PropertyId } from "@/lib/properties";
 
 /**
- * One header for every route.
+ * One header, only for properties that explicitly opt in.
  *
- * It used to live inside the landing page, so `/privacy`, `/glossary` and `/try` had no navigation at all. Anchors are
- * now absolute (`/#how`) because the same nav renders on pages that have no such section.
+ * #1259 inverted this component's default. It used to render the PayStage marketing nav on every host and let each
+ * property opt out with a hand-written `return null` — 402board and the402pump.fun had one, mint402 never did, so the
+ * funnel wore the parent's nav and every link left the host. `src/lib/properties.json` now maps each host to a
+ * property and an explicit `sharedNav` opt-in; the root layout passes the resolved property, and no property means no
+ * header. One component still serves every property, driven by its config: a brand and its own nav links.
  *
- * Three controls, and only three:
+ * Three controls, and only three on PayStage:
  *   ⋯      theme, language, docs — the things a visitor changes once
  *   wallet the only identity this product has; a chip, not a profile picture, because there is no account
  */
@@ -30,17 +34,11 @@ function applyTheme(theme: Theme) {
   }
 }
 
-export function SiteHeader({ property = "paystage" }: { property?: "paystage" | "mint402" }) {
+export function SiteHeader({ property }: { property?: PropertyId | null }) {
   // Language comes from the route, not a prop: the header renders once, in the root layout, and a nested layout that
   // rendered a second one would put two headers on /zh.
   const pathname = usePathname();
   const lang: "en" | "zh" = pathname?.startsWith("/zh") ? "zh" : "en";
-  /**
-   * #670: the arena carries its own 56 px app bar, so the umbrella header (150 px, and it wraps) does not render there.
-   * The row asked for the app bar to *replace* the umbrella nav, not to sit under it — two bars stacked is the state the row
-   * exists to end. Hooks above run unconditionally, so the rule-of-hooks order is unchanged.
-   */
-  const isArena = pathname?.startsWith("/arena") ?? false;
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>("system");
   const [scrolled, setScrolled] = useState(false);
@@ -76,130 +74,134 @@ export function SiteHeader({ property = "paystage" }: { property?: "paystage" | 
   }, [menuOpen]);
 
   /**
-   * `/board` is 402board (#553) — a separate product on its own domain, served from this build so it reuses the
-   * settlement query and the committed probe snapshot instead of standing up a second data path. PayStage's site nav
-   * belongs to paystage.xyz; rendering it above a board that disclaims every seller would blur which brand is
-   * speaking. Placed after every hook, so both branches keep the same hook order.
-   */
-  if (pathname?.startsWith("/board")) return null;
-
-  /**
-   * `/arena` is the402pump — a different property on its own host, and a full-bleed board that owns the whole viewport.
-   * PayStage's nav above it would blur which brand is speaking, and a centred header on a page whose entire spec is "no
-   * centred container" is the exact thing the reference measured pump.fun not doing. Host-scoped in `middleware.ts`;
-   * hidden here so the localhost build renders the same page the game's host does.
-   */
-  if (pathname?.startsWith("/arena")) return null;
-
-  /**
    * `/mobile` is the deck promo bar's landing page: it carries the deck's own colours and type, not the marketing
-   * header. The game host hides this header in the root layout already; this rule covers the same page on localhost
-   * and on any host that is not the game's.
+   * header. The game host has no opt-in and never gets a header anyway; this covers the same page on paystage.xyz.
+   * Placed after every hook, so every branch keeps the same hook order.
    */
   if (pathname === "/mobile") return null;
 
-  if (isArena) return null;
-
   /**
-   * On mint402.xyz the marketing header stays, but its links belong to the marketing site. A relative `/#how` on the
-   * funnel host would point at the funnel's own root, where the section does not exist — the header would look fine
-   * and navigate nowhere. The brand links home to the funnel; every other link is absolute.
+   * Default-deny: no property means no shared header. The host map decides, not this component and not a pathname.
    */
-  const mint = property === "mint402";
-  const navHref = (path: string) => (mint ? `https://paystage.xyz${path}` : path);
+  if (!property) return null;
+  const config = navForProperty(property);
+  if (!config) return null;
+
+  const langHref = (en: string, zh?: string) => (lang === "zh" && zh ? zh : en);
+  const langLabel = (en: string, zh?: string) => (lang === "zh" && zh ? zh : en);
 
   return (
-    <header className="site-header" data-scrolled={scrolled ? "true" : "false"}>
+    <header className="site-header" data-scrolled={scrolled ? "true" : "false"} data-property={property}>
       <div className="site-header-inner">
-        <Link className="site-brand" href={mint ? "/" : lang === "zh" ? "/zh" : "/"} aria-label={mint ? "mint402" : "PayStage"}>
+        <Link
+          className="site-brand"
+          href={langHref(config.brand.href, config.brand.hrefZh)}
+          aria-label={langLabel(config.brand.label, config.brand.labelZh)}
+        >
           {/* The lockup is the generated asset, not a second drawing: the header cannot drift from the favicon.
               It is painted with `currentColor` as a mask, so the same file is ink on paper in light mode and paper
               on ink in dark mode — including /console, which never imports the landing palette. */}
-          {mint ? (
-            <span className="site-brand-text">mint402</span>
-          ) : (
+          {property === "paystage" ? (
             <span className="site-brand-lockup" aria-hidden="true" />
+          ) : (
+            <span className="site-brand-text">{langLabel(config.brand.label, config.brand.labelZh)}</span>
           )}
         </Link>
 
         <nav className="site-nav" aria-label={lang === "zh" ? "主导航" : "Primary"}>
-          <Link href={navHref(lang === "zh" ? "/zh#how" : "/#how")}>{lang === "zh" ? "工作原理" : "How it works"}</Link>
-          <Link href={navHref(lang === "zh" ? "/zh#why" : "/#why")}>{lang === "zh" ? "为什么现在" : "Why now"}</Link>
-          <Link href={navHref(lang === "zh" ? "/zh#agents" : "/#agents")}>{lang === "zh" ? "面向智能体" : "For agents"}</Link>
-          <Link href={navHref("/lists")}>{lang === "zh" ? "名单" : "Lists"}</Link>
-          <Link href={navHref("/glossary")}>{lang === "zh" ? "术语表" : "Glossary"}</Link>
-          <Link href={navHref("/console")}>{lang === "zh" ? "控制台" : "Console"}</Link>
-          <Link href={navHref("/developers")}>{lang === "zh" ? "开发者" : "Developers"}</Link>
-          <Link href={navHref("/verify")}>{lang === "zh" ? "验证" : "Verify"}</Link>
+          {config.nav.map((item) => (
+            <Link key={item.href} href={langHref(item.href, item.hrefZh)}>
+              {langLabel(item.label, item.labelZh)}
+            </Link>
+          ))}
         </nav>
 
         <div className="site-actions" ref={menuRef}>
-          <button
-            type="button"
-            className="site-icon-button"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            aria-label={lang === "zh" ? "更多" : "More"}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            ⋯
-          </button>
+          {config.attribution ? (
+            <a
+              className="site-attribution"
+              href={config.attribution.href}
+              data-attribution="true"
+              rel="noopener noreferrer"
+            >
+              {config.attribution.label}
+            </a>
+          ) : null}
 
-          {menuOpen && (
-            <div className="site-menu" role="menu">
-              <div className="site-menu-group">
-                <span className="site-menu-label">{lang === "zh" ? "主题" : "Theme"}</span>
-                {(["system", "light", "dark"] as Theme[]).map((option) => (
-                  <button
-                    key={option}
-                    role="menuitemradio"
-                    aria-checked={theme === option}
-                    className={theme === option ? "is-active" : undefined}
-                    onClick={() => {
-                      setTheme(option);
-                      applyTheme(option);
-                    }}
-                  >
-                    {option === "system" ? (lang === "zh" ? "跟随系统" : "System") : option === "light" ? (lang === "zh" ? "浅色" : "Light") : lang === "zh" ? "深色" : "Dark"}
-                  </button>
-                ))}
-              </div>
+          {config.menu ? (
+            <>
+              <button
+                type="button"
+                className="site-icon-button"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label={lang === "zh" ? "更多" : "More"}
+                onClick={() => setMenuOpen((v) => !v)}
+              >
+                ⋯
+              </button>
 
-              <div className="site-menu-group">
-                <span className="site-menu-label">{lang === "zh" ? "语言" : "Language"}</span>
-                <Link role="menuitemradio" aria-checked={lang === "en"} href={navHref("/")} className={lang === "en" ? "is-active" : undefined}>
-                  English
-                </Link>
-                {/* A real route, not a relabelled page: /zh exists and is translated. */}
-                <Link role="menuitemradio" aria-checked={lang === "zh"} href={navHref("/zh")} className={lang === "zh" ? "is-active" : undefined}>
-                  简体中文
-                </Link>
-              </div>
+              {menuOpen && (
+                <div className="site-menu" role="menu">
+                  <div className="site-menu-group">
+                    <span className="site-menu-label">{lang === "zh" ? "主题" : "Theme"}</span>
+                    {(["system", "light", "dark"] as Theme[]).map((option) => (
+                      <button
+                        key={option}
+                        role="menuitemradio"
+                        aria-checked={theme === option}
+                        className={theme === option ? "is-active" : undefined}
+                        onClick={() => {
+                          setTheme(option);
+                          applyTheme(option);
+                        }}
+                      >
+                        {option === "system" ? (lang === "zh" ? "跟随系统" : "System") : option === "light" ? (lang === "zh" ? "浅色" : "Light") : lang === "zh" ? "深色" : "Dark"}
+                      </button>
+                    ))}
+                  </div>
 
-              <div className="site-menu-group site-menu-mobile-nav">
-                <span className="site-menu-label">{lang === "zh" ? "导航" : "Navigate"}</span>
-                <Link href={navHref(lang === "zh" ? "/zh#how" : "/#how")}>{lang === "zh" ? "工作原理" : "How it works"}</Link>
-                <Link href={navHref(lang === "zh" ? "/zh#why" : "/#why")}>{lang === "zh" ? "为什么现在" : "Why now"}</Link>
-                <Link href={navHref(lang === "zh" ? "/zh#agents" : "/#agents")}>{lang === "zh" ? "面向智能体" : "For agents"}</Link>
-                <Link href={navHref("/console")}>{lang === "zh" ? "控制台" : "Console"}</Link>
-                <Link href={navHref("/developers")}>{lang === "zh" ? "开发者" : "Developers"}</Link>
-                <Link href={navHref("/verify")}>{lang === "zh" ? "验证" : "Verify"}</Link>
-              </div>
+                  {property === "paystage" ? (
+                    <div className="site-menu-group">
+                      <span className="site-menu-label">{lang === "zh" ? "语言" : "Language"}</span>
+                      <Link role="menuitemradio" aria-checked={lang === "en"} href="/" className={lang === "en" ? "is-active" : undefined}>
+                        English
+                      </Link>
+                      {/* A real route, not a relabelled page: /zh exists and is translated. */}
+                      <Link role="menuitemradio" aria-checked={lang === "zh"} href="/zh" className={lang === "zh" ? "is-active" : undefined}>
+                        简体中文
+                      </Link>
+                    </div>
+                  ) : null}
 
-              <div className="site-menu-group">
-                <span className="site-menu-label">{lang === "zh" ? "文档" : "Docs"}</span>
-                <Link href={navHref("/privacy")}>{lang === "zh" ? "隐私" : "Privacy"}</Link>
-                <Link href={navHref("/terms")}>{lang === "zh" ? "条款" : "Terms"}</Link>
-                <Link href={navHref("/support")}>{lang === "zh" ? "支持" : "Support"}</Link>
-                <Link href={navHref("/contact")}>{lang === "zh" ? "联系" : "Contact"}</Link>
-                <Link href={navHref("/lists")}>{lang === "zh" ? "名单" : "Lists"}</Link>
-                <Link href={navHref("/glossary")}>{lang === "zh" ? "术语表" : "Glossary"}</Link>
-                <a href="https://github.com/base-buzz/paystage/blob/main/LIMITS.md">LIMITS.md</a>
-              </div>
-            </div>
-          )}
+                  {/* The bar hides its primary nav under 720px; the menu carries the property's own destinations. */}
+                  <div className="site-menu-group site-menu-mobile-nav">
+                    <span className="site-menu-label">{lang === "zh" ? "导航" : "Navigate"}</span>
+                    {config.nav.map((item) => (
+                      <Link key={item.href} href={langHref(item.href, item.hrefZh)}>
+                        {langLabel(item.label, item.labelZh)}
+                      </Link>
+                    ))}
+                  </div>
 
-          <WalletChip />
+                  {property === "paystage" ? (
+                    <div className="site-menu-group">
+                      <span className="site-menu-label">{lang === "zh" ? "文档" : "Docs"}</span>
+                      <Link href="/privacy">{lang === "zh" ? "隐私" : "Privacy"}</Link>
+                      <Link href="/terms">{lang === "zh" ? "条款" : "Terms"}</Link>
+                      <Link href="/support">{lang === "zh" ? "支持" : "Support"}</Link>
+                      <Link href="/contact">{lang === "zh" ? "联系" : "Contact"}</Link>
+                      <Link href="/lists">{lang === "zh" ? "名单" : "Lists"}</Link>
+                      <Link href="/glossary">{lang === "zh" ? "术语表" : "Glossary"}</Link>
+                      <a href="https://github.com/base-buzz/paystage/blob/main/LIMITS.md">LIMITS.md</a>
+                    </div>
+                  ) : null}
+                </div>
+              )}
+            </>
+          ) : null}
+
+          {config.wallet ? <WalletChip /> : null}
         </div>
       </div>
     </header>

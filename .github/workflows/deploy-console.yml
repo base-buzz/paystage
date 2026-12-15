@@ -105,6 +105,9 @@ jobs:
             echo "ok   ${path}"
           done
 
+          # #1259: the same rendered-page nav guard the PR workflow runs.
+          node scripts/check-property-nav.mjs --base http://127.0.0.1:3007
+
       # **The manifest key survives every deploy, rather than depending on someone remembering a `wrangler secret put`.**
       #
       # `/api/seeds` POST and PATCH are key-protected; without `MANIFEST_KEY` on the Worker they answer 503 by design (which is the safe direction, but it also means an idea

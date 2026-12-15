@@ -1,0 +1,48 @@
+{
+  "$comment": "The host map and the shared-header opt-in (#1259). A host renders no shared nav unless it explicitly opts in here; a property that owns its own chrome (402board, the402pump.fun, admin, Sift, intel402) stays out, and a new third property that needs this app cannot inherit the wrong brand by omission. The guard in scripts/check-property-nav.mjs fetches every host in this map and fails on a cross-host nav link other than the attested attribution link.",
+  "hosts": {
+    "paystage.xyz": { "property": "paystage", "sharedNav": true },
+    "www.paystage.xyz": { "property": "paystage", "sharedNav": false },
+    "mint402.xyz": { "property": "mint402", "sharedNav": true },
+    "www.mint402.xyz": { "property": "mint402", "sharedNav": false },
+    "402board.com": { "property": "402board", "sharedNav": false },
+    "www.402board.com": { "property": "402board", "sharedNav": false },
+    "402board.xyz": { "property": "402board", "sharedNav": false },
+    "www.402board.xyz": { "property": "402board", "sharedNav": false },
+    "the402pump.fun": { "property": "the402pump", "sharedNav": false },
+    "www.the402pump.fun": { "property": "the402pump", "sharedNav": false },
+    "sift402.com": { "property": "sift402", "sharedNav": false },
+    "www.sift402.com": { "property": "sift402", "sharedNav": false },
+    "admin.paystage.xyz": { "property": "admin", "sharedNav": false }
+  },
+  "properties": {
+    "paystage": {
+      "brand": { "label": "PayStage", "href": "/", "labelZh": "PayStage", "hrefZh": "/zh" },
+      "nav": [
+        { "href": "/#how", "hrefZh": "/zh#how", "label": "How it works", "labelZh": "工作原理" },
+        { "href": "/#why", "hrefZh": "/zh#why", "label": "Why now", "labelZh": "为什么现在" },
+        { "href": "/#agents", "hrefZh": "/zh#agents", "label": "For agents", "labelZh": "面向智能体" },
+        { "href": "/lists", "label": "Lists", "labelZh": "名单" },
+        { "href": "/glossary", "label": "Glossary", "labelZh": "术语表" },
+        { "href": "/console", "label": "Console", "labelZh": "控制台" },
+        { "href": "/developers", "label": "Developers", "labelZh": "开发者" },
+        { "href": "/verify", "label": "Verify", "labelZh": "验证" }
+      ],
+      "attribution": null,
+      "wallet": true,
+      "menu": true
+    },
+    "mint402": {
+      "brand": { "label": "mint402", "href": "/" },
+      "nav": [
+        { "href": "/#how", "label": "How to mint" },
+        { "href": "/#pricing", "label": "What it costs" },
+        { "href": "/operators", "label": "Minted list" },
+        { "href": "/console", "label": "Console" }
+      ],
+      "attribution": { "label": "PayStage", "href": "https://paystage.xyz" },
+      "wallet": false,
+      "menu": true
+    }
+  }
+}

@@ -10,7 +10,8 @@
     "preview:cf": "npx opennextjs-cloudflare build && npx wrangler deploy -c wrangler.preview.toml",
     "pages:dev": "npx wrangler pages dev",
     "test": "vitest run",
-    "deploy:prod": "npx opennextjs-cloudflare build && npx wrangler deploy"
+    "deploy:prod": "npx opennextjs-cloudflare build && npx wrangler deploy",
+    "check:nav": "node scripts/check-property-nav.mjs"
   },
   "dependencies": {
     "@paystage/auth-watch": "file:../../packages/auth-watch",

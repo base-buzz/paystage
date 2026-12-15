@@ -5,6 +5,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ThemeScript } from "@/components/ThemeScript";
 import { ALTERNATE_TYPES } from "@/lib/discovery-links";
+import { propertyForHost } from "@/lib/properties";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://paystage.xyz"),
@@ -51,22 +52,20 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   /**
-   * The game host is rewritten to `/arena` inside this build (see `next.config.ts`), so the browser's pathname there
-   * is `/`, not `/arena`. `SiteHeader` hides itself by pathname for direct `/arena` visits; the host check here covers
-   * the rewrite, where the pathname never says "arena". `headers()` makes the root dynamic, which is the cost of
-   * keeping the marketing chrome out of the server HTML instead of hiding it after paint.
+   * Host-scoped chrome, default-deny (#1259). `headers()` makes the root dynamic, which is the cost of keeping the
+   * marketing chrome out of the server HTML instead of hiding it after paint. Only a host that explicitly opts in in
+   * `src/lib/properties.json` gets a shared header: paystage.xyz and mint402.xyz opt in, while 402board.com,
+   * the402pump.fun, admin.paystage.xyz, Sift and intel402 own their chrome and render none.
    */
   const host = ((await headers()).get("host") ?? "").split(":")[0].toLowerCase();
-  const onGameHost = host === "the402pump.fun";
-  // The marketing header stays on mint402.xyz; only its links and wordmark change (see `SiteHeader`).
-  const onMintHost = host === "mint402.xyz" || host === "www.mint402.xyz";
+  const property = propertyForHost(host);
 
   return (
     <html lang="en">
       <body>
         <ThemeScript />
-        {/* Kept in the root layout for every marketing route. The arena's own segment layout owns that shell. */}
-        {onGameHost ? null : <SiteHeader property={onMintHost ? "mint402" : "paystage"} />}
+        {/* Kept in the root layout for every marketing route; no property inherits it by omission. */}
+        {property ? <SiteHeader property={property} /> : null}
         {children}
       </body>
     </html>
