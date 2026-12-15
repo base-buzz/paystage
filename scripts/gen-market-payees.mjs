@@ -68,7 +68,7 @@ if (check) {
   }
   const summary = assertPayeeMarket(JSON.parse(published));
   console.log(
-    `gen-market-payees: ok — ${summary.payees.toLocaleString("en-US")} payees, ${summary.transfers.toLocaleString("en-US")} transfers, ` +
+    `gen-market-payees: ok — ${summary.payees.toLocaleString("en-US")} payees, ${summary.transfers7d.toLocaleString("en-US")} transfers, ` +
       `top two ${(summary.topTwoShare * 100).toFixed(2)}%, largest ${(summary.largestShare * 100).toFixed(2)}%`,
   );
   process.exit(0);
@@ -77,7 +77,7 @@ if (check) {
 writeFileSync(OUTPUT_FILE, text);
 const summary = assertPayeeMarket(record);
 console.log(
-  `gen-market-payees: wrote ${record.payees.length.toLocaleString("en-US")} payees, ${record.totals.transfers.toLocaleString("en-US")} transfers, ` +
+  `gen-market-payees: wrote ${record.payees.length.toLocaleString("en-US")} payees, ${record.totals.transfers7d.toLocaleString("en-US")} transfers, ` +
     `top two ${(record.concentration.topTwo.share * 100).toFixed(2)}%, ${record.noAddress.zeroAddress.hosts} zero-address hosts excluded ` +
     `($${Math.round(record.noAddress.zeroAddress.incomeUsd).toLocaleString("en-US")} income)`,
 );

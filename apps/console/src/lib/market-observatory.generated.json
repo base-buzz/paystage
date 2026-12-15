@@ -55,7 +55,7 @@
     "value": null,
     "reason": "the series records totals and a concentration share, not a percentile"
   },
-  "income": {
+  "income7dUsd": {
     "countedUsd": 586811,
     "naiveUsd": 1230960325,
     "excludedUsd": 1230373514,
@@ -423,8 +423,8 @@
       "provenance": "Income from payable 402 challenges only; 3 example/template or zero-payTo entries excluded ($1,230,373,514.03), 1 declaring itself an example, template, demo or unpayable; 39 hosts above the $5.01 99th-percentile income-per-transfer ceiling are flagged."
     },
     "definitions": {
-      "transfers": "USDC transfers to payout addresses, all networks, not x402 calls",
-      "income": "per payout address; shared addresses excluded from the count"
+      "transfers7d": "USDC transfers to payout addresses, all networks, not x402 calls",
+      "income7dUsd": "per payout address; shared addresses excluded from the count"
     }
   },
   "generatedAt": "2026-12-15T10:11:42.552Z",

@@ -171,7 +171,7 @@ export function deriveObservatory(row, validity = null) {
       value: null,
       reason: MEDIAN_UNKNOWN_REASON,
     },
-    income: {
+    income7dUsd: {
       countedUsd,
       naiveUsd,
       excludedUsd,

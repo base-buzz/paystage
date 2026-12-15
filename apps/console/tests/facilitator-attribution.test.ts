@@ -117,14 +117,14 @@ describe("summariseAttribution", () => {
       MAP,
     );
 
-    expect(summary.totals).toMatchObject({ transfers: 4, usdc: 9.5, atomic: "9500000" });
+    expect(summary.totals).toMatchObject({ transfers7d: 4, usdc: 9.5, atomic: "9500000" });
     expect(summary.split).toEqual([
-      { operator: "Meridian", addresses: 2, transfers: 2, usdc: 5, atomic: "5000000" },
-      { operator: "FluxA", addresses: 1, transfers: 1, usdc: 0.5, atomic: "500000" },
+      { operator: "Meridian", addresses: 2, transfers7d: 2, usdc: 5, atomic: "5000000" },
+      { operator: "FluxA", addresses: 1, transfers7d: 1, usdc: 0.5, atomic: "500000" },
     ]);
     expect(summary.unattributed).toMatchObject({
       label: ATTRIBUTION_REMAINDER_LABEL,
-      transfers: 1,
+      transfers7d: 1,
       usdc: 4,
       atomic: "4000000",
       shareOfTransfers: 0.25,
@@ -143,9 +143,9 @@ describe("summariseAttribution", () => {
       [transfer({ from: MERIDIAN_1, amountAtomic: "1000000", amountUsdc: 1 }), ...Array.from({ length: 9 }, () => transfer())],
       MAP,
     );
-    expect(summary.split[0]).toMatchObject({ operator: "Meridian", transfers: 1, usdc: 1 });
-    expect(summary.split[1]).toMatchObject({ operator: "FluxA", transfers: 0, usdc: 0 });
-    expect(summary.unattributed.transfers).toBe(9);
+    expect(summary.split[0]).toMatchObject({ operator: "Meridian", transfers7d: 1, usdc: 1 });
+    expect(summary.split[1]).toMatchObject({ operator: "FluxA", transfers7d: 0, usdc: 0 });
+    expect(summary.unattributed.transfers7d).toBe(9);
     expect(summary.unattributed.usdc).toBe(9);
     expect(summary.coverage.attributedShareOfTransfers).toBeCloseTo(0.1, 8);
   });
@@ -159,22 +159,22 @@ describe("summariseAttribution", () => {
     const summary = summariseAttribution(transfers, MAP);
     const splitAtomic = summary.split.reduce((total, row) => total + BigInt(row.atomic), 0n);
     expect(splitAtomic + BigInt(summary.unattributed.atomic)).toBe(BigInt(summary.totals.atomic));
-    expect(summary.split.reduce((total, row) => total + row.transfers, 0) + summary.unattributed.transfers).toBe(
-      summary.totals.transfers,
+    expect(summary.split.reduce((total, row) => total + row.transfers7d, 0) + summary.unattributed.transfers7d).toBe(
+      summary.totals.transfers7d,
     );
-    expect(summary.totals.transfers).toBe(3);
+    expect(summary.totals.transfers7d).toBe(3);
   });
 
   it("reports a zero remainder explicitly when every transfer is attributed", () => {
     const summary = summariseAttribution([transfer({ from: FLUXA })], MAP);
-    expect(summary.unattributed.transfers).toBe(0);
+    expect(summary.unattributed.transfers7d).toBe(0);
     expect(summary.unattributed.usdc).toBe(0);
     expect(summary.unattributed.label).toBe(ATTRIBUTION_REMAINDER_LABEL);
   });
 
   it("reports null shares rather than NaN when the window held nothing", () => {
     const summary = summariseAttribution([], MAP);
-    expect(summary.totals.transfers).toBe(0);
+    expect(summary.totals.transfers7d).toBe(0);
     expect(summary.unattributed.shareOfTransfers).toBeNull();
     expect(summary.coverage.attributedShareOfTransfers).toBeNull();
   });
@@ -247,7 +247,7 @@ describe("attributionProblems", () => {
 
   it("rejects a split that does not add up to the volume", () => {
     const file = valid();
-    file.split[0] = { ...file.split[0], transfers: 99 };
+    file.split[0] = { ...file.split[0], transfers7d: 99 };
     expect(attributionProblems(file).join("\n")).toMatch(/split \+ remainder/);
   });
 
@@ -269,22 +269,22 @@ describe("attributionProblems", () => {
   it("accepts the committed generated file — the output the page would publish", () => {
     expect(attributionProblems(generated)).toEqual([]);
     expect(generated.split).toHaveLength(3);
-    expect(generated.unattributed.transfers).toBe(generated.totals.transfers - generated.split.reduce((total, row) => total + row.transfers, 0));
+    expect(generated.unattributed.transfers7d).toBe(generated.totals.transfers7d - generated.split.reduce((total, row) => total + row.transfers7d, 0));
   });
 
   it("rejects a settler-activity diagnostic whose counts do not add up", () => {
     const file = valid() as ReturnType<typeof valid> & { facilitatorActivity?: unknown };
     file.facilitatorActivity = {
-      totals: { transfers: 3, atomic: "3" },
-      toKnownSellers: { transfers: 1, atomic: "1" },
-      outsideSellerSet: { transfers: 2, atomic: "2" },
+      totals: { transfers7d: 3, atomic: "3" },
+      toKnownSellers: { transfers7d: 1, atomic: "1" },
+      outsideSellerSet: { transfers7d: 2, atomic: "2" },
       perOperator: [
-        { operator: "Meridian", transfers: 2, atomic: "2", toKnownSellerTransfers: 1, toKnownSellerAtomic: "1" },
-        { operator: "FluxA", transfers: 1, atomic: "1", toKnownSellerTransfers: 0, toKnownSellerAtomic: "0" },
+        { operator: "Meridian", transfers7d: 2, atomic: "2", toKnownSellerTransfers: 1, toKnownSellerAtomic: "1" },
+        { operator: "FluxA", transfers7d: 1, atomic: "1", toKnownSellerTransfers: 0, toKnownSellerAtomic: "0" },
       ],
     };
     expect(attributionProblems(file)).toEqual([]);
-    file.facilitatorActivity = { ...(file.facilitatorActivity as object), toKnownSellers: { transfers: 2, atomic: "2" } };
+    file.facilitatorActivity = { ...(file.facilitatorActivity as object), toKnownSellers: { transfers7d: 2, atomic: "2" } };
     expect(attributionProblems(file).join("\n")).toContain("toKnownSellerTransfers do not add up");
   });
 });
