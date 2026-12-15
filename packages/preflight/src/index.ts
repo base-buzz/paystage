@@ -13,6 +13,7 @@ export type {
   StepUpRequirement,
   StepUpTrigger,
   PaymentHistory,
+  SecuritiesSettlementClaim,
   MandateEvaluationInput,
   RepeatCheck,
 } from "./evaluate.js";
@@ -97,6 +98,8 @@ export {
 } from "./known-drainers.js";
 export type { KnownDrainerCitation, KnownDrainerSource } from "./known-drainers.js";
 export { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
+export { REGULATED_INSTRUMENTS, regulatedInstrumentFor } from "./regulated-instruments.js";
+export type { RegulatedInstrument } from "./regulated-instruments.js";
 // The verified host → payee registry, generated from `registry/services.json`. Exported because a
 // surface that names a business counterparty must reuse a recorded mapping rather than invent a name
 // (#725, the period statement).

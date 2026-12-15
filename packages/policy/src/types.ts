@@ -12,6 +12,14 @@ export interface Asset {
   address: string;
   /** Omitted means "this address on any network the policy allows" (#37). */
   network?: string;
+  /**
+   * True when this asset is a regulated instrument (for example a tokenized security, #1272).
+   *
+   * The preflight evaluator still never refuses such an asset automatically: it returns `review`
+   * unless the caller supplies a verifiable credential or an explicit geography and KYC claim.
+   * Defaults to false/absent so every existing policy keeps its exact verdict and transcript.
+   */
+  regulated?: boolean;
 }
 
 

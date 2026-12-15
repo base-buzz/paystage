@@ -82,6 +82,11 @@ const asset: Schema = {
      * listed.
      */
     { key: "network", schema: networkId, optional: true },
+    /**
+     * A regulated instrument (for example a tokenized security, #1272). Absent means false, so
+     * an existing policy is unchanged and the evaluator adds no rule transcript for it.
+     */
+    { key: "regulated", schema: { kind: "boolean" }, optional: true },
   ],
 };
 

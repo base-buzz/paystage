@@ -7,6 +7,7 @@ import {
   type StepUpAnswer,
 } from "@paystage/policy";
 import { isKnownDrainer, isNonReceivable } from "./known-drainers.js";
+import { regulatedInstrumentFor } from "./regulated-instruments.js";
 import type { PayerAgeInput } from "./payer-first-seen.js";
 import { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
 import {
@@ -138,6 +139,24 @@ export interface PaymentHistory {
   payees: readonly string[];
   /** How many settled payments this payer has made. `0` is the cold start. */
   paymentCount: number;
+}
+
+/**
+ * What the caller presents when paying a regulated instrument (#1272).
+ *
+ * The evaluator checks that a claim is present; it does not verify a credential, verify identity,
+ * or call a KYC provider. An opaque credential (a reference string or a small claim object) is
+ * enough, and so is an explicit `geography` together with an explicit `kyc` statement. Absent or
+ * empty fields are missing claims, never implicit truth — a missing claim produces `review`, never
+ * an automatic refusal.
+ */
+export interface SecuritiesSettlementClaim {
+  /** A verifiable credential presented with the payment. Evaluated as a claim, not verified. */
+  credential?: string | Record<string, unknown>;
+  /** An explicit geography statement (jurisdiction code, residency claim, or geo-policy statement). */
+  geography?: string;
+  /** An explicit KYC statement (attestation reference, accreditation claim, or seller KYC policy). */
+  kyc?: string;
 }
 
 export interface AcceptResult {
@@ -345,6 +364,33 @@ function reasonIncludesStepUp(reason: string): boolean {
   );
 }
 
+/** A claim is present only when it carries something; empty strings/objects are missing, not a pass. */
+function claimPresent(value: unknown): boolean {
+  if (value === undefined || value === null || value === false) return false;
+  if (typeof value === "string") return value.trim().length > 0;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "object") return Object.keys(value as Record<string, unknown>).length > 0;
+  return true;
+}
+
+/**
+ * Which of the three settlement claims a regulated instrument still needs (#1272).
+ *
+ * A verifiable credential satisfies the rule on its own; otherwise both an explicit geography and
+ * an explicit KYC statement are required. Every missing claim is named, so the review reason says
+ * what the caller has to supply rather than a generic "not allowed".
+ */
+function missingSettlementClaims(claim: SecuritiesSettlementClaim | undefined): string[] {
+  if (claimPresent(claim?.credential)) return [];
+  const geography = claimPresent(claim?.geography);
+  const kyc = claimPresent(claim?.kyc);
+  if (geography && kyc) return [];
+  const missing = ["credential"];
+  if (!geography) missing.push("geography");
+  if (!kyc) missing.push("KYC");
+  return missing;
+}
+
 /**
  * `allowed_networks` entries are exact CAIP-2 ids, except `solana:*`, which is the wildcard
  * `@x402/svm` itself registers for v2 clients. An EVM entry always matches exactly.
@@ -477,6 +523,7 @@ function evaluateAccept(
   history: PaymentHistory | undefined,
   payerAge: PayerAgeInput | undefined,
   mandate: MandateEvaluationInput | undefined,
+  securitiesSettlement: SecuritiesSettlementClaim | undefined,
   now: Date | undefined,
 ): AcceptResult {
   const reasons: string[] = [];
@@ -722,13 +769,50 @@ function evaluateAccept(
   const payeeAllowed = policy.allowed_pay_to.some((p) =>
     addressEq(accept.network, p, accept.payTo),
   );
-  if (!payeeAllowed) {
-    if (policy.unknown_payee === "deny") {
-      return deny(
-        "accept.payee_allowlist",
-        `payTo ${accept.payTo} not in allowed_pay_to (deny)`,
+  if (!payeeAllowed && policy.unknown_payee === "deny") {
+    return deny(
+      "accept.payee_allowlist",
+      `payTo ${accept.payTo} not in allowed_pay_to (deny)`,
+    );
+  }
+
+  /**
+   * Rule 7b3: securities settlement (#1272).
+   *
+   * A challenge whose asset is a regulated instrument returns `review` unless the caller presents
+   * a verifiable credential or explicit geography and KYC statements. It refuses nothing
+   * automatically: the evaluator evaluates the claim, it does not verify identity. A non-regulated
+   * asset produces neither a step nor a reason, so every existing verdict and transcript is
+   * unchanged. Detection is the policy's `regulated: true` flag or the curated Base tokenized-stock
+   * registry; either way the decision stays one of pay / review / do_not_pay, never a fourth verdict.
+   *
+   * Runs after the hard payee deny and before the allowlist `review` / step-up paths so a
+   * securities-shaped challenge names the missing claim rather than the generic unknown-payee
+   * review.
+   */
+  const assetIsRegulated = asset.regulated === true;
+  const instrument = assetIsRegulated
+    ? undefined
+    : regulatedInstrumentFor(accept.network, accept.asset);
+  if (assetIsRegulated || instrument !== undefined) {
+    const label = instrument
+      ? `${instrument.symbol} (${instrument.name})`
+      : `${asset.symbol} at ${accept.asset}`;
+    const missing = missingSettlementClaims(securitiesSettlement);
+    if (missing.length > 0) {
+      const missingList = missing.join(", ");
+      return hold(
+        "accept.securities_settlement",
+        `securities settlement: ${label} is a regulated instrument and the claim is missing ${missingList} — present a verifiable credential or an explicit geography and KYC statement`,
       );
     }
+    pass(
+      "accept.securities_settlement",
+      `securities settlement: ${label} is a regulated instrument and the settlement claim is present`,
+    );
+  }
+
+  if (!payeeAllowed) {
     /**
      * An unknown payee is already a `review` under `unknown_payee: "review"`. When the policy configures
      * `step_up.unknown_payee`, that review becomes a step-up: the reason names the novelty threshold and the result
@@ -1170,6 +1254,13 @@ export function buildReviewPacket(
     }
   }
 
+  if (reason.startsWith("securities settlement:")) {
+    checked.push("securities settlement: asset is a regulated instrument and the claim did not satisfy it");
+    notChecked.push(
+      "securities credential, geography and KYC: evaluated as claims only — the evaluator does not verify identity or credentials",
+    );
+  }
+
   if (options.expectedCompared) {
     notChecked.push(
       "catalogue trustworthiness: a matching catalogue is not an honest payee — it says the address is the one the catalogue meant, nothing about whether that address is trustworthy",
@@ -1539,6 +1630,12 @@ export interface EvaluateOptions {
    */
   payerAge?: PayerAgeInput;
   /**
+   * The settlement claim for a regulated instrument (#1272). Required for a `pay` when the asset is
+   * a regulated instrument; absent/partial claims produce `review` naming which of credential,
+   * geography or KYC is missing. The evaluator evaluates the claim, not the buyer's identity.
+   */
+  securitiesSettlement?: SecuritiesSettlementClaim;
+  /**
    * The client-supplied payment identifier from the x402 payment-identifier extension.
    *
    * When present, a `pay` verdict for an identifier we have already approved inside the window becomes `review` instead. The evaluator is stateless by design, and that statelessness
@@ -1740,6 +1837,7 @@ export function evaluatePayment(
       options.paymentHistory,
       options.payerAge,
       options.mandate,
+      options.securitiesSettlement,
       options.now,
     ),
   );

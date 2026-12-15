@@ -37,6 +37,8 @@ const policy = parsePolicy({
   max_amount: { value: "1.00", asset: "USDC", decimals: 6 },
   allowed_networks: ["eip155:8453"],
   // `network` is optional: an entry without one matches this address on any network the policy allows (#37).
+  // `regulated: true` marks a regulated instrument (for example a tokenized security, #1272): preflight
+  // returns `review` for it unless a credential or explicit geography/KYC claim is supplied.
   allowed_assets: [
     { symbol: "USDC", decimals: 6, address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
   ],
