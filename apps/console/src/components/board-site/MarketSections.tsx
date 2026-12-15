@@ -238,6 +238,9 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
           {row.host}
         </a>
+        <Link className="board-seller-card-link" href={`/routes?origin=${encodeURIComponent(row.host)}`}>
+          advertised route prices →
+        </Link>
         {row.name ? <span className="board-route">{row.name}</span> : null}
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two

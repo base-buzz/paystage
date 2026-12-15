@@ -25,6 +25,15 @@
       "indexable": false
     },
     {
+      "path": "/routes",
+      "file": "routes/page.tsx",
+      "title": "Most expensive routes — advertised x402 prices",
+      "description": "The tools atlas sorted by advertised x402 route price, with a sanity rule that flags values above 100x the host median or malformed strings.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Prices"
+    },
+    {
       "path": "/method",
       "file": "method/page.tsx",
       "title": "How attribution works",

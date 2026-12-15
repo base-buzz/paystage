@@ -198,6 +198,13 @@ export default async function SellerPage({ params }: PageProps) {
 
         <section className="bs-section" aria-labelledby="routes-heading">
           <h2 id="routes-heading">Routes in the probe</h2>
+          {seller ? (
+            <p className="bs-prose">
+              <Link href={`/routes?origin=${encodeURIComponent(seller.host)}`}>
+                Advertised route prices in the tools atlas →
+              </Link>
+            </p>
+          ) : null}
           {routes.length > 0 ? (
             <ul className="bs-routes">
               {routes.map((row) => (

@@ -122,6 +122,9 @@ export default async function SellersPage() {
                         >
                           last tx {row.lastTx.slice(0, 8)}…
                         </a>
+                        <Link className="bs-seller-tx" href={`/routes?origin=${encodeURIComponent(seller.host)}`}>
+                          route prices →
+                        </Link>
                         <Link className="bs-seller-tx" href={sellerPath(seller.payees[0])}>
                           card →
                         </Link>
@@ -130,9 +133,14 @@ export default async function SellersPage() {
                   ) : (
                     <>
                       <span className="bs-seller-none">{read.ok ? STATUS.noSettlement : "not measured — index unreadable"}</span>
-                      <Link className="bs-seller-tx" href={sellerPath(seller.payees[0])}>
-                        card →
-                      </Link>
+                      <span className="bs-seller-links">
+                        <Link className="bs-seller-tx" href={`/routes?origin=${encodeURIComponent(seller.host)}`}>
+                          route prices →
+                        </Link>
+                        <Link className="bs-seller-tx" href={sellerPath(seller.payees[0])}>
+                          card →
+                        </Link>
+                      </span>
                     </>
                   )}
                 </li>
