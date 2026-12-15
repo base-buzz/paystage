@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { HOSTED_BY_LABEL, HOSTED_NETWORK } from "@/lib/hosted-endpoints";
+import { HOSTED_BY_LABEL, HOSTED_NETWORK, declaredSource } from "@/lib/hosted-endpoints";
 import { buildHostedChallenge, hostedFacilitatorUrl, verifyAndSettleHostedPayment } from "@/lib/hosted-challenge";
 import { runHostedHandler, readBodyLimited } from "@/lib/hosted-handlers";
 import { readHostedEndpoint } from "@/lib/hosted-registry";
@@ -53,6 +53,12 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
     );
   }
 
+  const source = declaredSource(endpoint);
+  const provenance =
+    source.kind === "declared"
+      ? { source: source.label, source_url: source.url }
+      : { source: source.label, source_url: null };
+
   const body = await readBodyLimited(request);
   if (!body.ok) {
     return NextResponse.json(
@@ -76,6 +82,7 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
       {
         ...challenge.paymentRequired,
         hosted_by: HOSTED_BY_LABEL,
+        ...provenance,
         handler: endpoint.handler,
         price_micro_usd: endpoint.price_micro_usd,
       },
@@ -138,8 +145,8 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
   const answer = await runHostedHandler(endpoint.handler, request, body.body);
   const payload =
     answer.body !== null && typeof answer.body === "object" && !Array.isArray(answer.body)
-      ? { hosted_by: HOSTED_BY_LABEL, ...(answer.body as Record<string, unknown>) }
-      : { hosted_by: HOSTED_BY_LABEL, result: answer.body };
+      ? { hosted_by: HOSTED_BY_LABEL, ...provenance, ...(answer.body as Record<string, unknown>) }
+      : { hosted_by: HOSTED_BY_LABEL, ...provenance, result: answer.body };
 
   return NextResponse.json(payload, {
     status: answer.status,

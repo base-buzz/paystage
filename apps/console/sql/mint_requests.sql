@@ -24,6 +24,13 @@ create table if not exists public.mint_requests (
   title text,
   bytes integer not null check (bytes >= 0),
 
+  -- The mint-time terms acceptance (#1258): the wallet that accepted, the exact terms text version/hash, and when.
+  -- The source URL is already `source_url` above; all four are recorded on the row, not on a page.
+  wallet_address text not null check (wallet_address ~ '^0x[0-9a-f]{40}$'),
+  terms_hash text not null check (terms_hash ~ '^[0-9a-f]{64}$'),
+  terms_version text not null,
+  terms_accepted_at timestamptz not null,
+
   -- The registered 402 endpoint and where it is listed.
   endpoint_slug text not null unique,
   endpoint_url text not null,
@@ -48,6 +55,17 @@ create table if not exists public.mint_requests (
 
 comment on table public.mint_requests is
   'One row per mint402 mint (#923). The receipt page reads this row and then calls the endpoint live; a row is not a receipt.';
+
+-- Existing databases predate the acceptance columns (#1258). Add them in place; new rows always carry them, and a
+-- legacy row reads as an honest null rather than a fabricated acceptance.
+alter table public.mint_requests add column if not exists wallet_address text;
+alter table public.mint_requests add column if not exists terms_hash text;
+alter table public.mint_requests add column if not exists terms_version text;
+alter table public.mint_requests add column if not exists terms_accepted_at timestamptz;
+comment on column public.mint_requests.wallet_address is
+  'The seller wallet that accepted the mint402 terms at mint (#1258). Recorded, not verified as an identity (no sign-in yet).';
+comment on column public.mint_requests.terms_hash is
+  'SHA-256 of the accepted terms text (#1258); `terms_version` names the text and `terms_accepted_at` is the acceptance time.';
 
 alter table public.mint_requests enable row level security;
 

@@ -14,8 +14,16 @@ create table if not exists public.hosted_endpoints (
   handler text not null,
   pay_to text not null,
   network text not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+
+  -- The buyer-visible provenance (#1258). A minted endpoint carries the URL the seller gave us and the label
+  -- `seller-declared`; that is a fact on the listing, not a verification claim.
+  source_url text,
+  source_provenance text
 );
+
+alter table public.hosted_endpoints add column if not exists source_url text;
+alter table public.hosted_endpoints add column if not exists source_provenance text;
 
 alter table public.hosted_endpoints enable row level security;
 
@@ -23,3 +31,7 @@ comment on table public.hosted_endpoints is
   'Hosted x402 endpoints: what a slug costs, where it pays, and which handler serves it. Read by /operators and by the mint receipt.';
 comment on column public.hosted_endpoints.price_micro_usd is
   'Price in micro-USDC (1e-6). Integer on purpose: a price must not be a float.';
+comment on column public.hosted_endpoints.source_url is
+  'The source URL the seller declared at mint (#1258). Published on /operators with source_provenance = seller-declared.';
+comment on column public.hosted_endpoints.source_provenance is
+  'Plain provenance label for source_url: seller-declared. Not a verification or quality judgement.';

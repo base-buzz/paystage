@@ -19,7 +19,7 @@ import { isSupabaseConfigured, selectRows } from "./supabase";
  * cannot supply it to a deployed process, so documenting it as a setting would claim a knob nobody can use.
  */
 
-const FIELDS = "slug,price_micro_usd,handler,pay_to,network,created_at";
+const FIELDS = "slug,price_micro_usd,handler,pay_to,network,created_at,source_url,source_provenance";
 
 export type HostedRegistrySource = "supabase" | "file";
 
@@ -61,6 +61,8 @@ function normaliseRow(raw: unknown): HostedEndpoint | null {
     pay_to: row.pay_to.toLowerCase(),
     network,
     created_at: typeof row.created_at === "string" ? row.created_at : null,
+    source_url: typeof row.source_url === "string" && row.source_url ? row.source_url : null,
+    source_provenance: typeof row.source_provenance === "string" && row.source_provenance ? row.source_provenance : null,
   };
 }
 

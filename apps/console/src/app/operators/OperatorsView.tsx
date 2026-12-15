@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   HOSTED_BY_LABEL,
   describeHandler,
+  declaredSource,
   formatPriceMicros,
   networkLabel,
   shortAddress,
@@ -28,32 +29,52 @@ export function OperatorsView({ rows }: { rows: HostedEndpoint[] }) {
 
   return (
     <ul className="mt-8 space-y-3">
-      {rows.map((row) => (
-        <li
-          key={row.slug}
-          id={`endpoint-${row.slug}`}
-          data-endpoint={row.slug}
-          className="rounded-lg border border-white/10 p-4"
-        >
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <Link className="font-mono text-base underline" href={`/api/hosted/${row.slug}`}>
-              {row.slug}
-            </Link>
-            <span className="rounded border border-cyan-400/40 px-2 py-0.5 text-xs uppercase tracking-wide text-cyan-300">
-              {HOSTED_BY_LABEL}
-            </span>
-            <span className="text-sm font-semibold">{formatPriceMicros(row.price_micro_usd)}</span>
-            <span className="text-xs text-ink/60">{networkLabel(row.network)}</span>
-          </div>
-          <p className="mt-2 text-sm text-ink/70">
-            <span className="font-mono">{describeHandler(row.handler)}</span>
-          </p>
-          <p className="mt-1 text-xs text-ink/60">
-            payout <span className="font-mono">{shortAddress(row.pay_to)}</span>
-            {row.created_at ? ` · registered ${row.created_at.slice(0, 10)}` : " · registration date unknown"}
-          </p>
-        </li>
-      ))}
+      {rows.map((row) => {
+        const source = declaredSource(row);
+        return (
+          <li
+            key={row.slug}
+            id={`endpoint-${row.slug}`}
+            data-endpoint={row.slug}
+            className="rounded-lg border border-white/10 p-4"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <Link className="font-mono text-base underline" href={`/api/hosted/${row.slug}`}>
+                {row.slug}
+              </Link>
+              <span className="rounded border border-cyan-400/40 px-2 py-0.5 text-xs uppercase tracking-wide text-cyan-300">
+                {HOSTED_BY_LABEL}
+              </span>
+              <span className="text-sm font-semibold">{formatPriceMicros(row.price_micro_usd)}</span>
+              <span className="text-xs text-ink/60">{networkLabel(row.network)}</span>
+            </div>
+            <p
+              className="mt-2 break-words text-xs leading-relaxed text-ink/70"
+              data-source-provenance={source.kind}
+            >
+              source:{" "}
+              <span className="font-mono text-ink/85">{source.label}</span>
+              {source.kind === "declared" ? (
+                <>
+                  {" — "}
+                  <a className="break-all underline" href={source.url} rel="noopener nofollow" target="_blank">
+                    {source.url}
+                  </a>
+                </>
+              ) : (
+                <span className="text-ink/50"> — no upstream URL was declared for this endpoint</span>
+              )}
+            </p>
+            <p className="mt-2 text-sm text-ink/70">
+              <span className="font-mono">{describeHandler(row.handler)}</span>
+            </p>
+            <p className="mt-1 text-xs text-ink/60">
+              payout <span className="font-mono">{shortAddress(row.pay_to)}</span>
+              {row.created_at ? ` · registered ${row.created_at.slice(0, 10)}` : " · registration date unknown"}
+            </p>
+          </li>
+        );
+      })}
     </ul>
   );
 }

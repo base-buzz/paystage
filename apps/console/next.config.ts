@@ -152,6 +152,10 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         mintRewrite("/", MINT_PREFIX),
+        /** #1258: the policy page, report form and accepted terms get clean URLs on the funnel's own host. */
+        mintRewrite("/policy", "/mint/policy"),
+        mintRewrite("/terms", "/mint/policy"),
+        mintRewrite("/report", "/mint/report"),
 
         siftRewrite("/", "/sift/prospects"),
         siftRewrite("/prospects", "/sift/prospects"),

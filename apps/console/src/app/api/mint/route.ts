@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { inspectSourceDefault } from "@/lib/mint/inspect";
 import { mintPrice } from "@/lib/mint/pricing";
 import { createMint } from "@/lib/mint/store";
+import { checkMintAcceptance } from "@/lib/mint/terms";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,6 +27,10 @@ const INPUT_FAILURES = new Set([
  * endpoint's `fetch:` handler must describe a URL this server saw, not one a browser claimed to see. Then the 402
  * endpoint is registered, the request row is written, and the first challenge is captured. The response carries the
  * receipt URL; nothing is deployed and no payment is moved.
+ *
+ * **Terms acceptance is a required part of the request (#1258).** The body must carry the accepting wallet, an
+ * explicit acceptance flag and the hash of the terms version the seller read. The wallet, hash, version, source URL
+ * and acceptance timestamp are written on the mint row, so the disclaimer is backed by a record rather than a page.
  */
 export async function POST(request: Request): Promise<Response> {
   let body: unknown;
@@ -35,8 +40,21 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ ok: false, reason: "invalid_json", detail: "the body is not JSON" }, { status: 400, headers: NO_STORE });
   }
 
-  const url = (body as { url?: unknown } | null)?.url;
-  const outcome = await inspectSourceDefault(url);
+  const record = (body ?? {}) as { url?: unknown; wallet?: unknown; termsAccepted?: unknown; termsHash?: unknown };
+  const acceptance = checkMintAcceptance({
+    wallet: record.wallet,
+    termsAccepted: record.termsAccepted,
+    termsHash: record.termsHash,
+  });
+  if (!acceptance.ok) {
+    const status = acceptance.reason === "terms_changed" ? 409 : 400;
+    return NextResponse.json(
+      { ok: false, reason: acceptance.reason, detail: acceptance.detail },
+      { status, headers: NO_STORE },
+    );
+  }
+
+  const outcome = await inspectSourceDefault(record.url);
   if (!outcome.ok) {
     const status = INPUT_FAILURES.has(outcome.reason) ? 400 : outcome.reason === "timeout" ? 504 : 422;
     return NextResponse.json(
@@ -60,7 +78,16 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const origin = new URL(request.url).origin;
-  const created = await createMint({ inspect: outcome, price, origin });
+  const created = await createMint({
+    inspect: outcome,
+    price,
+    origin,
+    acceptance: {
+      wallet: acceptance.wallet,
+      termsHash: acceptance.termsHash,
+      termsVersion: acceptance.termsVersion,
+    },
+  });
   if (!created.ok) {
     const status = created.reason === "write_failed" ? 503 : created.reason === "bad_config" ? 500 : 503;
     return NextResponse.json({ ok: false, reason: created.reason, detail: created.detail }, { status, headers: NO_STORE });
@@ -76,6 +103,13 @@ export async function POST(request: Request): Promise<Response> {
       firstChallenge: created.row.first_challenge_at
         ? { status: created.row.first_challenge_status, capturedAt: created.row.first_challenge_at }
         : null,
+      accepted: {
+        wallet: created.row.wallet_address,
+        termsHash: created.row.terms_hash,
+        termsVersion: created.row.terms_version,
+        termsAcceptedAt: created.row.terms_accepted_at,
+        sourceUrl: created.row.source_url,
+      },
     },
     { status: 201, headers: NO_STORE },
   );

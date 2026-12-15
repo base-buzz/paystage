@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import "../landing.css";
 import { FirstMint } from "./FirstMint";
@@ -59,6 +60,20 @@ export default function MintHomePage() {
           <p className="mt-3 text-xs leading-relaxed text-ink/50">
             It does not deploy a Worker per seller, move money, or list the endpoint on a third-party index. The receipt
             says so too, because a proof that overstates what happened is not a proof.
+          </p>
+          <p className="mt-3 text-xs leading-relaxed text-ink/50">
+            Minting requires accepting the{" "}
+            <Link className="underline" href="/mint/policy">
+              terms and policy
+            </Link>
+            : we record the wallet, source URL, acceptance time and terms hash. We do not verify that the data is
+            accurate, lawful to resell or yours to sell — quality is the market&rsquo;s job, while illegal content can
+            be{" "}
+            <Link className="underline" href="/mint/report">
+              reported to the named queue
+            </Link>
+            . The listing shows{" "}
+            <span className="font-mono">source: seller-declared</span> with your URL.
           </p>
         </section>
       </main>

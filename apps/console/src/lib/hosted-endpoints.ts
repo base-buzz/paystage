@@ -18,6 +18,13 @@
 /** The sentence every hosted listing must show. Not optional; see the file header. */
 export const HOSTED_BY_LABEL = "hosted by 402board";
 
+/**
+ * The buyer-visible provenance label (#1258). `seller-declared` is a fact about where the URL came from, not a
+ * judgement about whether the data is good or lawful to resell. Every listing with a source URL prints it.
+ */
+export const SOURCE_PROVENANCE_LABEL = "seller-declared";
+export const NO_SOURCE_PROVENANCE = "not declared";
+
 /** Base mainnet. The only network this lane registers; the challenge test asserts the row and header agree. */
 export const HOSTED_NETWORK = "eip155:8453";
 
@@ -39,6 +46,10 @@ export interface HostedEndpoint {
   pay_to: string;
   network: string;
   created_at?: string | null;
+  /** The URL the seller gave us at mint (#1258). Null on rows minted before the field existed or registered without one. */
+  source_url?: string | null;
+  /** Always `seller-declared` when source_url is present; never a quality or legality verdict. */
+  source_provenance?: string | null;
 }
 
 export interface HostedEndpointInput {
@@ -110,6 +121,37 @@ export function describeHandler(handler: string): string {
   if (handler === "sha256") return "returns the SHA-256 of the request body, or of the URL when there is no body";
   if (handler.startsWith("fetch:")) return `fetches ${handler.slice("fetch:".length)} (https only, no redirects followed)`;
   return handler;
+}
+
+/**
+ * What the listing can honestly say about an endpoint's source.
+ *
+ * A mint writes `source_url` + `source_provenance = seller-declared`. Older rows and hand-registered `fetch:` rows
+ * have no explicit column, so the handler's own URL is the declared source; static handlers have none and say so
+ * instead of inventing one. Only http(s) URLs are ever returned for a link.
+ */
+export type DeclaredSource =
+  | { kind: "declared"; label: typeof SOURCE_PROVENANCE_LABEL; url: string }
+  | { kind: "none"; label: typeof NO_SOURCE_PROVENANCE; url: null };
+
+function httpUrlOrNull(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function declaredSource(endpoint: Pick<HostedEndpoint, "source_url" | "source_provenance" | "handler">): DeclaredSource {
+  const explicit = httpUrlOrNull(endpoint.source_url);
+  if (explicit) return { kind: "declared", label: SOURCE_PROVENANCE_LABEL, url: explicit };
+  if (endpoint.handler.startsWith("fetch:")) {
+    const fromHandler = httpUrlOrNull(endpoint.handler.slice("fetch:".length).trim());
+    if (fromHandler) return { kind: "declared", label: SOURCE_PROVENANCE_LABEL, url: fromHandler };
+  }
+  return { kind: "none", label: NO_SOURCE_PROVENANCE, url: null };
 }
 
 /**

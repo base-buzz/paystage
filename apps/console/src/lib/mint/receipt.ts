@@ -18,6 +18,11 @@ export interface MintRequestRow {
   content_type: string | null;
   title: string | null;
   bytes: number;
+  /** Recorded at mint (#1258): the accepting wallet, terms version/hash and acceptance time. Null on legacy rows. */
+  wallet_address?: string | null;
+  terms_hash?: string | null;
+  terms_version?: string | null;
+  terms_accepted_at?: string | null;
   endpoint_slug: string;
   endpoint_url: string;
   listing_url: string;
