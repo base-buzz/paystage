@@ -35,7 +35,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <>
       <dt className="text-[11px] uppercase tracking-[0.08em] text-black/60">{label}</dt>
-      <dd className="break-all font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
+      <dd className="break-words font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
     </>
   );
 }
@@ -48,7 +48,10 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
         <h1 className="mt-2 font-serif text-2xl font-semibold" id="no-receipt">
           No receipt was issued.
         </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-black/70">{outcome.detail}.</p>
+        <p className="mt-3 max-w-xl break-words text-sm leading-relaxed text-black/70">
+          {outcome.detail}
+          {/[.!?]$/.test(outcome.detail) ? "" : "."}
+        </p>
         <dl className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
           <Row label="Endpoint">{row.endpoint_url}</Row>
           <Row label="Checked at">{outcome.checkedAt}</Row>

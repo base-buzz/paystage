@@ -179,6 +179,9 @@ export function parseTakedownRequest(body: unknown): ParseTakedown {
     errors.push("sellerNotifiedVia is only valid for a suspended action");
   }
 
+  const requesterContactOptional = optionalText(value.requesterContact ?? value.requester_contact, 320);
+  if (requesterContactOptional === undefined) errors.push("requesterContact must be text up to 320 characters");
+
   const notes = optionalText(value.notes, 4000);
   if (notes === undefined) errors.push("notes must be text up to 4000 characters");
 
@@ -191,7 +194,7 @@ export function parseTakedownRequest(body: unknown): ParseTakedown {
     request: {
       endpointSlug,
       requestedBy,
-      requesterContact: optionalText(value.requesterContact ?? value.requester_contact, 320) ?? null,
+      requesterContact: requesterContactOptional ?? null,
       requestChannel,
       receivedAt,
       demand,
@@ -253,7 +256,7 @@ export function suspensionFromResponseBody(body: unknown, checkedAt: string): (P
   const requestedBy = text(value.requested_by);
   const requestChannel = TAKEDOWN_CHANNELS.find((c) => c === text(value.request_channel));
   const receivedAt = isoDate(value.received_at);
-  const actedAt = isoDate(value.acted_at) ?? checkedAt;
+  const actedAt = isoDate(value.acted_at ?? value.suspended_at) ?? checkedAt;
   const reason = text(value.reason);
   const removed = text(value.removed);
   const sellerNotice = text(value.seller_notice);

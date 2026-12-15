@@ -3,14 +3,15 @@
  *
  * Production is Supabase (`public.mint_takedowns`, DDL in `apps/console/sql/mint_takedowns.sql`), through the same
  * PostgREST helpers the rest of the console uses. `MINT_TAKEDOWNS_FILE` is a test/ops seam like
- * `HOSTED_ENDPOINTS_FILE`: it lets a local build render a suspended endpoint/receipt and lets route tests prove one
- * slug is suspended while another keeps answering 402, without a database. The deployed app never sets it.
+ * `HOSTED_ENDPOINTS_FILE`: it lets a local build enter a complaint, render a suspended endpoint/receipt, and lets
+ * route tests prove one slug is suspended while another keeps answering 402, without a database. The deployed app
+ * never sets it.
  *
  * Reads fail closed: if the register cannot be read, callers must not pretend there is no suspension. A missing
  * register is reported as `not_configured`, not as an empty register.
  */
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 
 import { isSupabaseConfigured, insertRow, selectRowsStrict, updateRows } from "@/lib/supabase";
 
@@ -97,6 +98,18 @@ async function readFileRows(): Promise<TakedownRecord[] | null> {
   }
 }
 
+/** Write the whole fixture register for the test/ops seam. The deployed app never sets MINT_TAKEDOWNS_FILE. */
+async function writeFileRows(rows: TakedownRecord[]): Promise<boolean> {
+  const path = fileOverride();
+  if (!path) return false;
+  try {
+    await writeFile(path, `${JSON.stringify({ takedowns: rows }, null, 2)}\n`, "utf8");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function readFailureReason(reason: string): "not_configured" | "unreadable" {
   return reason === "not_configured" || reason === "no_service_key" ? "not_configured" : "unreadable";
 }
@@ -179,14 +192,6 @@ export async function listTakedowns(limit = 200): Promise<TakedownList> {
 
 /** Enter one complaint/action. One INSERT is the whole response; the endpoint lookup reads this same row. */
 export async function createTakedown(input: TakedownRequest, actingOperator: string, now: Date = new Date()): Promise<TakedownWrite> {
-  if (!isSupabaseConfigured()) {
-    return {
-      ok: false,
-      reason: "not_configured",
-      detail: "the mint store is not configured (NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required)",
-    };
-  }
-
   const actedAt = now.toISOString();
   const row: TakedownRecord = {
     id: randomUUID(),
@@ -210,6 +215,32 @@ export async function createTakedown(input: TakedownRequest, actingOperator: str
     restore_reason: null,
     notes: input.notes,
   };
+
+  if (fileOverride()) {
+    const rows = await readFileRows();
+    if (rows === null) {
+      return { ok: false, reason: "write_failed", detail: "the takedown register file could not be read" };
+    }
+    if (input.action === "suspended" && rows.some((r) => r.endpoint_slug === input.endpointSlug && isActiveTakedown(r))) {
+      return {
+        ok: false,
+        reason: "conflict",
+        detail: "this endpoint already has a live suspension; restore it before recording another suspension",
+      };
+    }
+    if (!(await writeFileRows([...rows, row]))) {
+      return { ok: false, reason: "write_failed", detail: "the takedown record was not saved to the register file" };
+    }
+    return { ok: true, row };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      reason: "not_configured",
+      detail: "the mint store is not configured (NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required)",
+    };
+  }
 
   const inserted = await insertRow<TakedownRecord>("mint_takedowns", row as unknown as Record<string, unknown>);
   if (!inserted.ok) {
@@ -244,6 +275,29 @@ export async function restoreTakedown(
   const why = reason.trim();
   if (!why) return { ok: false, reason: "invalid_reason", detail: "a restore reason is required" };
   if (why.length > 4000) return { ok: false, reason: "invalid_reason", detail: "the restore reason is limited to 4000 characters" };
+
+  if (fileOverride()) {
+    const rows = await readFileRows();
+    if (rows === null) {
+      return { ok: false, reason: "write_failed", detail: "the takedown register file could not be read" };
+    }
+    const index = rows.findIndex(
+      (row) => row.id.toLowerCase() === wanted.toLowerCase() && isActiveTakedown(row),
+    );
+    if (index === -1) return { ok: false, reason: "not_found", detail: "no live suspension matches that id" };
+    const restored: TakedownRecord = {
+      ...rows[index]!,
+      restored_at: now.toISOString(),
+      restored_by: actingOperator,
+      restore_reason: why,
+    };
+    rows[index] = restored;
+    if (!(await writeFileRows(rows))) {
+      return { ok: false, reason: "write_failed", detail: "the suspension was not restored in the register file" };
+    }
+    return { ok: true, row: restored };
+  }
+
   if (!isSupabaseConfigured()) {
     return { ok: false, reason: "not_configured", detail: "the mint store is not configured on this deployment" };
   }

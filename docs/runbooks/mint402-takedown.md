@@ -55,7 +55,7 @@ account afterwards.
    Required fields: `endpointSlug`, `requestedBy`, `requestChannel` (`host`, `payment_processor`, `registrar`,
    `complainant`, `other`), `receivedAt`, `demand`, `action` (`suspended`, `declined`), `reason`, `removed`, and for
    `suspended` a `sellerNotice` (default `sellerNotifiedVia: receipt_page`). `deadlineAt`, `requesterContact` and
-   `notes` are optional. The response is `201` with the record id.
+   `notes` are optional. The response is `201` with the record (`record.id` is the takedown record id).
 
    **If the complaint is not actionable**, record it with `"action": "declined"` and
    `"removed": "none — complaint declined; no endpoint or listing removed"`; nothing is suspended and the record still

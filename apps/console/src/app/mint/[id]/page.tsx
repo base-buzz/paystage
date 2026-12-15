@@ -81,9 +81,11 @@ export default async function MintReceiptPage({ params }: { params: Promise<{ id
   return (
     <main className="lp">
       <div className="lp-wrap" style={{ paddingTop: 48, paddingBottom: 96 }}>
-        <p className="mb-6 text-[11px] uppercase tracking-[0.14em] text-ink/45">
-          A receipt is a live challenge, not a saved promise.
-        </p>
+        <div className="mx-auto max-w-3xl px-6 sm:px-10">
+          <p className="mb-6 text-[11px] uppercase tracking-[0.14em] text-ink/45">
+            A receipt is a live challenge, not a saved promise.
+          </p>
+        </div>
         <ReceiptView row={read.row} outcome={outcome} />
       </div>
     </main>
