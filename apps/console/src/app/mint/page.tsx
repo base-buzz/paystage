@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import "../landing.css";
+import { mintPayTo } from "@/lib/mint/config";
 import { FirstMint } from "./FirstMint";
 import { MintWizard } from "./MintWizard";
+
+/** Read MINT402_PAY_TO at request time so the named payTo matches the challenge the route mints. */
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "mint402 — turn one URL into a paying x402 endpoint",
@@ -32,6 +36,8 @@ export const metadata: Metadata = {
  * seller, not the game.
  */
 export default function MintHomePage() {
+  const defaultPayTo = mintPayTo();
+
   return (
     <div className="lp">
       <main className="lp-wrap" style={{ paddingTop: 72, paddingBottom: 96 }}>
@@ -42,6 +48,16 @@ export default function MintHomePage() {
         <p className="lp-lede" style={{ maxWidth: "52ch" }}>
           Paste the address of data you already publish. We fetch it, price it against what comparable x402 sellers ask,
           and put a 402 in front of it — then mint a paper receipt with the first challenge as proof.
+        </p>
+
+        <p className="mb-6 max-w-2xl text-sm leading-relaxed text-ink/65" id="pay-to-note">
+          The payment&rsquo;s <code>payTo</code> is the address the 402 challenge tells the payer to send USDC to. This
+          deployment&rsquo;s configured address is{" "}
+          <span className="mt-1 block break-all font-mono text-[12px] text-ink/80">{defaultPayTo}</span>
+          <span className="mt-1 block">
+            (<code>MINT402_PAY_TO</code>); any payout address you enter below replaces it on the minted challenge and the
+            receipt.
+          </span>
         </p>
 
         <MintWizard />
