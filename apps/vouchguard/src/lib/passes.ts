@@ -30,7 +30,7 @@ export const PASSES_TABLE = "vouchguard_passes";
 /** What one row is, as the deployed PostgREST table returns it. The deployed table has no `pass_bytes` column. */
 export interface PassRow {
   id: string;
-  owner_id: string;
+  owner_id: string | null;
   owner_email_hash: string | null;
   /**
    * The wallet that holds this pass (#1256), and null for every pass issued before SIWE. **The conflict this line came from is worth recording:** the
@@ -90,7 +90,7 @@ export const PASS_STORE_ERRORS: Record<string, string> = {
   "invalid-payees": "Add at least one allowed payee.",
   "email-hash-unavailable": "This deployment has no email-hash salt, so a pass cannot be recorded without storing an address in the clear. Set VOUCHGUARD_EMAIL_SALT (or SURVEY_IP_SALT) first.",
   "sign-in-required": "Sign in to issue a pass.",
-  "wallet-session-cannot-issue": "This is a wallet session. Passes are issued from the email account; sign in with the email link to issue one.",
+  "wallet-issuing-not-configured": "This deployment has no service key, so a wallet session cannot write a pass. Set VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY on the Worker and deploy again.",
   "invalid-holder-address": "The holder wallet must be a 0x-prefixed 40-hex-character address, or left empty.",
   "write-refused": "The pass store refused the write. Nothing was recorded.",
   "not-found": "No pass with that id belongs to this session.",
@@ -345,8 +345,13 @@ export function normaliseHolderAddress(value: unknown): string | null | false {
  * email is hashed before it leaves this function; a deployment without a salt fails by name instead of storing it.
  */
 export async function issuePass(session: Session, input: IssuePassInput, options: StoreCallOptions = {}): Promise<IssueResult> {
-  if (session?.walletAddress) return storeFailure("wallet-session-cannot-issue");
-  if (!session?.userId || !session?.accessToken) return storeFailure("sign-in-required");
+  const walletAddress = session?.walletAddress ?? null;
+  /**
+   * **A wallet session can issue too ($2026-12-15).** It has no Supabase JWT and no auth.uid(), so the row is written with
+   * the service-role key and carries `holder_address` = the signing wallet (the RLS insert policy stays unchanged for
+   * email sessions). The wallet column is the owner for a wallet-issued pass; owner_id / owner_email_hash are null.
+   */
+  if (!walletAddress && (!session?.userId || !session?.accessToken)) return storeFailure("sign-in-required");
   const env = options.env ?? (await runtimeEnv());
   const config = readAuthConfig(env);
   if (!config) return storeFailure("auth-not-configured");
@@ -359,15 +364,21 @@ export async function issuePass(session: Session, input: IssuePassInput, options
   if (!expiresAt) return storeFailure("invalid-expiry");
   const payees = normalisePayees(input?.payees);
   if (!payees) return storeFailure("invalid-payees");
-  const holderAddress = normaliseHolderAddress(input?.holderAddress);
-  if (holderAddress === false) return storeFailure("invalid-holder-address");
+  const formHolder = normaliseHolderAddress(input?.holderAddress);
+  if (formHolder === false && !walletAddress) return storeFailure("invalid-holder-address");
+  /** A wallet session cannot choose another holder: the signing address is the holder. */
+  const holderAddress = walletAddress ?? formHolder;
 
-  const ownerEmail: string | null = session.emailHash;
-  if (!ownerEmail) return storeFailure("email-hash-unavailable");
+  const ownerEmail: string | null = walletAddress ? null : session.emailHash;
+  if (!walletAddress && !ownerEmail) return storeFailure("email-hash-unavailable");
+  const serviceKey = walletAddress
+    ? ((env.VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim() || null)
+    : null;
+  if (walletAddress && !serviceKey) return storeFailure("wallet-issuing-not-configured");
 
   const row: PassRow = {
     id: globalThis.crypto.randomUUID(),
-    owner_id: session.userId,
+    owner_id: walletAddress ? null : session.userId,
     owner_email_hash: ownerEmail,
     max_per_call_usdc: maxPerCall,
     max_per_day_usdc: maxPerDay,
@@ -385,8 +396,8 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     const response = await fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}`, {
       method: "POST",
       headers: {
-        apikey: config.key,
-        Authorization: `Bearer ${session.accessToken}`,
+        apikey: walletAddress ? (serviceKey as string) : config.key,
+        Authorization: `Bearer ${walletAddress ? (serviceKey as string) : session.accessToken}`,
         "Content-Type": "application/json",
         Accept: "application/json",
         Prefer: "return=representation",
@@ -401,7 +412,11 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     const body = (await response.json()) as unknown;
     const inserted = Array.isArray(body) ? (body[0] as PassRow | undefined) : undefined;
     // Never trust the echo for ownership: a returned row for another user is a refusal, not a pass.
-    if (!inserted || inserted.owner_id !== session.userId) return storeFailure("write-refused");
+    if (walletAddress) {
+      if (!inserted || String(inserted.holder_address ?? "").toLowerCase() !== walletAddress) return storeFailure("write-refused");
+    } else if (!inserted || inserted.owner_id !== session.userId) {
+      return storeFailure("write-refused");
+    }
     return { ok: true, pass: toOwnedPass(inserted, now) };
   } catch {
     return storeFailure("store-unreachable");
