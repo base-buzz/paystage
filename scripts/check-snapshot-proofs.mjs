@@ -45,10 +45,17 @@ const INCOMPLETE = [
 const UNREPRODUCIBLE = ["listings.generated.json"];
 
 /**
- * Source files that are not snapshots: `listings.source.json` is a provenance sidecar, and
- * `market-observatory.source.json` is the series the generated artefact is proved against.
+ * Source files that are not snapshots: `listings.source.json` is a provenance sidecar,
+ * `market-observatory.source.json` is the series the generated artefact is proved against,
+ * `loop-series.source.json` is the dated store extract checked by `check-loop-series`, and
+ * `settlement-cost.source.json` is the quoted provider excerpt checked by `check-settlement-cost`.
  */
-const NOT_SNAPSHOTS = new Set(["listings.source.json", "market-observatory.source.json"]);
+const NOT_SNAPSHOTS = new Set([
+  "listings.source.json",
+  "market-observatory.source.json",
+  "loop-series.source.json",
+  "settlement-cost.source.json",
+]);
 
 const failures = [];
 const fail = (message) => failures.push(message);
