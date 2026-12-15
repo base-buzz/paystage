@@ -49,3 +49,10 @@ test("a page removed from the inventory is caught even if its file exists", () =
   broken.inventory.pages = broken.inventory.pages.filter((page) => page.path !== "/terms");
   assert.match(evaluate(broken).join("\n"), /required page \/terms is not in board-site\.json/);
 });
+
+test("a board header that renders the season block again is caught (#1158)", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  broken.files.set(key, `${broken.files.get(key)}\n<SeasonCard board={board} />\n`);
+  assert.match(evaluate(broken).join("\n"), /season\/arena block/);
+});

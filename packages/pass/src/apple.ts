@@ -1,18 +1,25 @@
 /**
- * Build the Apple Wallet `.pkpass` for one mandate.
+ * Build the Apple Wallet `.pkpass` for one mandate or one stored pass record.
  *
- * The archive is a ZIP containing exactly: `pass.json`, `icon.png`, `logo.png`, `strip.png`,
- * `manifest.json` (SHA-1 per file) and `signature` (detached PKCS#7 over the manifest). It is signed
- * only when a certificate is supplied; with no certificate it throws `MissingPassCertificateError`
- * rather than emitting an artefact a phone would reject.
+ * The archive is a ZIP containing exactly: `pass.json`, `icon.png`, `icon@2x.png`, `icon@3x.png`,
+ * `logo.png`, `strip.png`, `manifest.json` (SHA-1 per file) and `signature` (detached PKCS#7 over the
+ * manifest). It is signed only when a certificate is supplied; with no certificate it throws
+ * `MissingPassCertificateError` rather than emitting an artefact a phone would reject.
  */
 
 import { createHash } from "node:crypto";
 import type { Mandate, Revocation } from "@paystage/mandate";
 import { loadPassAssets, type AssetOptions } from "./assets.js";
 import { loadSigningIdentity, signManifest, type CertificateOptions } from "./certificate.js";
-import { InactiveMandateError } from "./errors.js";
-import { assertSignedMandate, mandateState, passFace, type PassFace } from "./face.js";
+import { InactiveMandateError, InvalidMandateError } from "./errors.js";
+import {
+  assertSignedMandate,
+  mandateState,
+  passFace,
+  passFaceFromRecord,
+  type PassFace,
+  type PassRecord,
+} from "./face.js";
 import { createZip, type ZipEntry } from "./zip.js";
 
 export interface ApplePassOptions extends CertificateOptions, AssetOptions {
@@ -22,6 +29,12 @@ export interface ApplePassOptions extends CertificateOptions, AssetOptions {
   revocations?: readonly Revocation[];
   /** Set when the caller already knows this serial was revoked. */
   revoked?: boolean;
+  /**
+   * Build a pass that Wallet shows as **voided**. A revoked mandate is refused by default; this is the
+   * explicit opt-in that turns the refusal into the one honest artefact for a revoked serial: a card
+   * whose `voided` flag is set. It does not make the pass usable again.
+   */
+  voided?: boolean;
   /**
    * #719: the base URL Wallet calls for device registration and pass updates. Supplied by the issuer
    * (e.g. `https://api.paystage.xyz`), not guessed by this package.
@@ -53,13 +66,21 @@ export interface ApplePassArtifact {
   face: PassFace;
 }
 
-/** The back of the pass, shared by both style keys so the two faces cannot disagree about what this is. */
-function backFields(face: PassFace, live: boolean) {
+/**
+ * The back of the pass, shared by every style key so the faces cannot disagree about what this is.
+ *
+ * `signed` is false for a pass built from a stored VouchGuard row. Those two artefacts must not share the
+ * sentence "issued under a signed mandate": the row is a record, not a signature, and a card is the last
+ * place a false authority claim should survive.
+ */
+function backFields(face: PassFace, live: boolean, signed: boolean) {
   return [
     field(
       "about",
       "WHAT THIS IS",
-      "A Vouch spending pass issued under a signed mandate. It records what an agent was authorised to spend; it is not money and it cannot tap to pay.",
+      signed
+        ? "A Vouch spending pass issued under a signed mandate. It records what an agent was authorised to spend; it is not money and it cannot tap to pay."
+        : "A Vouch spending pass issued by VouchGuard for one account. It records the limits that account set for its agent; it is not money and it cannot tap to pay.",
     ),
     field("verify", "VERIFY", face.verificationUrl),
     /**
@@ -70,14 +91,16 @@ function backFields(face: PassFace, live: boolean) {
     field(
       "chain",
       "WHO IS ACCOUNTABLE",
-      "Northwind Ltd authorises the agent; PayStage issues the pass and signs the mandate; the mandate names the caps.",
+      signed
+        ? "Northwind Ltd authorises the agent; PayStage issues the pass and signs the mandate; the mandate names the caps."
+        : "The account that issued this pass set its limits; PayStage issues the card. The verification link is the live check.",
     ),
     field(
       "instructions",
       "HOW TO CHECK IT",
       "Merchants: scan the code or open the verify link before charging. Owner: open the link and press Manage to change or revoke.",
     ),
-    field("mandate", "MANDATE ID", face.serial),
+    field("mandate", signed ? "MANDATE ID" : "PASS ID", face.serial),
     field("limits", "LIMITS", `${face.perPayment} per purchase; ${face.windowAmount} ${face.windowLabel}; expires ${face.expiryLabel}`),
     /**
      * #719: the back says which kind of pass this is. A pass with `webServiceURL` can be updated by a
@@ -125,96 +148,53 @@ function field(key: string, label: string, value: string) {
 
 /** Visible copy. It deliberately never says "card" or "credit": this is a spending pass. */
 function passJson(
-  mandate: Mandate,
   face: PassFace,
   identity: { passTypeIdentifier: string; teamIdentifier: string },
   organizationName: string,
   webService: { url: string; token: string } | null,
+  options: { voided: boolean; expirationDate: string | null; signed: boolean },
 ) {
   return {
     formatVersion: 1,
     passTypeIdentifier: identity.passTypeIdentifier,
-    serialNumber: mandate.serial,
+    serialNumber: face.serial,
     teamIdentifier: identity.teamIdentifier,
     organizationName,
-    description: `Vouch spending pass for ${mandate.principal}`,
-    logoText: face.vouchedBy,
+    description: `Vouch spending pass for ${face.principal}`,
     /**
-     * The certificate palette (#pass-redesign, approved 2026-12-03): paper `#F4F1EA`, ink `#12110F`, one accent — vermilion `#C2410C` — on the
-     * labels. The previous navy/gold pair was the poster look; the operator asked for paper, and these are Apple's own `rgb()` spelling of the
-     * same three tokens the renderer reads, so the drawn art and Wallet's chrome cannot disagree.
-     */
-    /**
-     * The lander mock is the spec (#pass-mock, operator-approved 2026-12-03): teal `#1A5F7A` band art over a `#FFFFFF` card, `#101322` ink, and
-     * the `ACTIVE` pill drawn into the band. The certificate palette it replaces is retired — the operator chose this one.
+     * Apple requires exactly ONE style key. `storeCard` is the row's decision (#1036): a spending pass is
+     * a stored-value-shaped card, and it carries the limits as native fields.
      */
     foregroundColor: "rgb(16,19,34)",
     backgroundColor: "rgb(255,255,255)",
     labelColor: "rgb(26,95,122)",
     /**
-     * Two style keys on purpose (#447): `generic` is the face every iOS in the field can draw, and `posterGeneric` is
-     * the iOS 27 poster style, which newer devices prefer when both are present. A pass carries one style key, so this
-     * is the compatibility mechanism rather than a duplicate.
-     *
-     * Unverified until a device renders it: the *field groups inside* `posterGeneric` and its featured-action vocabulary
-     * are assumed to follow the same header/primary/secondary/auxiliary/back shape as every other style. `featuredActions`
-     * is deliberately absent — an invented action type is worse than a missing one, and a phone will tell us in ten
-     * seconds once the certificate exists (#432).
+     * `expirationDate` is the row's own expiry, so Wallet can show the pass as expired without the device
+     * asking anyone. It is a display fact, not a fresh authority.
      */
-    generic: {
-      /**
-       * The mock's field map (#pass-mock, approved 2026-12-03). **The agent is the hero**, not the limit: the card answers "who is allowed to
-       * spend" before "how much". One unit per field — `PER PURCHASE`, `WINDOW` and `EXPIRES` each get their own lane, which is the fix to the
-       * mock's own mixed secondary line.
-       */
+    ...(options.expirationDate ? { expirationDate: options.expirationDate } : {}),
+    /** A revoked row becomes a voided pass, never a fresh-looking one. */
+    ...(options.voided ? { voided: true } : {}),
+    storeCard: {
       headerFields: [],
+      /** StoreCard allows one primary field; the limit is the one a holder needs first. */
+      primaryFields: [field("limit", "UP TO", face.perPayment)],
       /**
-       * The revised map (#pass-mock, 2026-12-03): the agent is on the card but **the limit leads**, and the four secondary and four auxiliary
-       * fields are one unit each. `PRINCIPAL` became `ACTING FOR` because both reviews called the former jargon.
+       * No PER PURCHASE: the primary already says UP TO $X. The strip carries only the primary, so the band behind
+       * the limit is art-free and the native fields below are DAILY CAP, EXPIRES and ACTING FOR. VERIFY/PASS left
+       * the face because the short code printed there did not resolve; the QR and the back field carry the URL and
+       * the serial. (Screenshot review, 2026-12-15: fields painted over the old strip art.)
        */
-      primaryFields: [
-        field("limit", "UP TO", face.perPayment),
-        { key: "agent", label: "", value: face.agent },
-        { key: "via", label: "", value: face.agentVia },
-      ],
       secondaryFields: [
-        field("percall", "PER PURCHASE", face.perPayment),
         field("dailycap", "DAILY CAP", face.windowAmount),
         field("expires", "EXPIRES", face.expiryLabel),
         field("actingfor", "ACTING FOR", face.principal),
       ],
       auxiliaryFields: [
-        field("verify", "VERIFY", `paystage.xyz/m/${face.shortCode}`),
-        field("pass", "PASS", `#${face.shortCode}`),
         field("issuedby", "ISSUED BY", "PayStage"),
         field("fundedby", "FUNDED BY", face.fundedFrom ?? "test credits"),
       ],
-      backFields: backFields(face, webService !== null),
-    },
-    posterGeneric: {
-      headerFields: [],
-      /**
-       * The revised map (#pass-mock, 2026-12-03): the agent is on the card but **the limit leads**, and the four secondary and four auxiliary
-       * fields are one unit each. `PRINCIPAL` became `ACTING FOR` because both reviews called the former jargon.
-       */
-      primaryFields: [
-        field("limit", "UP TO", face.perPayment),
-        { key: "agent", label: "", value: face.agent },
-        { key: "via", label: "", value: face.agentVia },
-      ],
-      secondaryFields: [
-        field("percall", "PER PURCHASE", face.perPayment),
-        field("dailycap", "DAILY CAP", face.windowAmount),
-        field("expires", "EXPIRES", face.expiryLabel),
-        field("actingfor", "ACTING FOR", face.principal),
-      ],
-      auxiliaryFields: [
-        field("verify", "VERIFY", `paystage.xyz/m/${face.shortCode}`),
-        field("pass", "PASS", `#${face.shortCode}`),
-        field("issuedby", "ISSUED BY", "PayStage"),
-        field("fundedby", "FUNDED BY", face.fundedFrom ?? "test credits"),
-      ],
-      backFields: backFields(face, webService !== null),
+      backFields: backFields(face, webService !== null, options.signed),
     },
     ...(webService === null ? {} : { webServiceURL: webService.url, authenticationToken: webService.token }),
     barcodes: [
@@ -232,22 +212,20 @@ function passJson(
   };
 }
 
-/**
- * Build the archive. The mandate must be active: a revoked or expired authority must never yield a
- * fresh-looking pass, even if the caller still holds the signed object.
- */
-export async function buildApplePass(mandate: Mandate, options: ApplePassOptions = {}): Promise<ApplePassArtifact> {
-  assertSignedMandate(mandate);
-  const state = mandateState(mandate, options);
-  if (state !== "active") {
-    throw new InactiveMandateError(
-      state,
-      mandate.serial,
-      state === "revoked" ? "a revocation statement names this serial" : `its expiry or issue window is not now`,
-    );
-  }
+/** Normalise an ISO instant for Apple. An unparseable expiry is omitted rather than printed as `Invalid Date`. */
+function expirationDate(value: string | undefined): string | null {
+  if (!value) return null;
+  const at = Date.parse(value);
+  return Number.isFinite(at) ? new Date(at).toISOString() : null;
+}
 
-  const face = passFace(mandate);
+interface ArchiveOptions extends ApplePassOptions {
+  voided: boolean;
+  signed: boolean;
+}
+
+/** The one archive builder both public entry points use. */
+async function buildArchive(face: PassFace, options: ArchiveOptions): Promise<ApplePassArtifact> {
   const assets = await loadPassAssets(options);
   const identity = await loadSigningIdentity(options);
   const organizationName = options.organizationName ?? face.brand;
@@ -259,12 +237,18 @@ export async function buildApplePass(mandate: Mandate, options: ApplePassOptions
     options.authenticationToken.trim() !== ""
       ? { url: options.webServiceURL.trim(), token: options.authenticationToken.trim() }
       : null;
-  const pass = passJson(mandate, face, identity, organizationName, webService);
+  const pass = passJson(face, identity, organizationName, webService, {
+    voided: options.voided,
+    expirationDate: expirationDate(face.expiresAt),
+    signed: options.signed,
+  });
   const passJsonBytes = Buffer.from(`${JSON.stringify(pass, null, 2)}\n`, "utf8");
 
   const files: Record<string, string> = {
     "pass.json": createHash("sha1").update(passJsonBytes).digest("hex"),
     "icon.png": createHash("sha1").update(assets.icon).digest("hex"),
+    "icon@2x.png": createHash("sha1").update(assets.icon2x).digest("hex"),
+    "icon@3x.png": createHash("sha1").update(assets.icon3x).digest("hex"),
     "logo.png": createHash("sha1").update(assets.logo).digest("hex"),
     "strip.png": createHash("sha1").update(assets.strip).digest("hex"),
   };
@@ -274,6 +258,8 @@ export async function buildApplePass(mandate: Mandate, options: ApplePassOptions
   const entries: ZipEntry[] = [
     { name: "pass.json", data: passJsonBytes },
     { name: "icon.png", data: assets.icon },
+    { name: "icon@2x.png", data: assets.icon2x },
+    { name: "icon@3x.png", data: assets.icon3x },
     { name: "logo.png", data: assets.logo },
     { name: "strip.png", data: assets.strip },
     { name: "manifest.json", data: manifest },
@@ -281,7 +267,7 @@ export async function buildApplePass(mandate: Mandate, options: ApplePassOptions
   ];
 
   return {
-    filename: `${mandate.serial}.pkpass`,
+    filename: `${face.serial}.pkpass`,
     buffer: createZip(entries),
     manifest,
     signature,
@@ -290,4 +276,40 @@ export async function buildApplePass(mandate: Mandate, options: ApplePassOptions
     pass,
     face,
   };
+}
+
+/**
+ * Build the archive for a signed mandate. The mandate must be active: a revoked or expired authority must
+ * never yield a fresh-looking pass, even if the caller still holds the signed object. `voided: true` is
+ * the one exception for revoked: it produces a card Wallet shows as voided.
+ */
+export async function buildApplePass(mandate: Mandate, options: ApplePassOptions = {}): Promise<ApplePassArtifact> {
+  assertSignedMandate(mandate);
+  const state = mandateState(mandate, options);
+  if (state === "revoked" && options.voided !== true) {
+    throw new InactiveMandateError(state, mandate.serial, "a revocation statement names this serial");
+  }
+  if (state !== "active" && state !== "revoked") {
+    throw new InactiveMandateError(state, mandate.serial, "its expiry or issue window is not now");
+  }
+  return buildArchive(passFace(mandate), { ...options, voided: options.voided === true, signed: true });
+}
+
+/**
+ * Build the archive for a stored pass record — the shape `apps/vouchguard` holds in
+ * `vouchguard_passes`. The record is not a mandate and this function does not pretend it is: the signature
+ * on the result is Apple's over the manifest, and the copy says "issued by VouchGuard", not "under a
+ * signed mandate".
+ *
+ * There is no active-state refusal here on purpose. The row may be revoked or expired and the owner is
+ * still entitled to download their own record; `voided` and `expirationDate` are what make that honest.
+ */
+export async function buildStoredApplePass(
+  record: PassRecord,
+  options: ApplePassOptions = {},
+): Promise<ApplePassArtifact> {
+  if (typeof record?.serial !== "string" || record.serial.trim() === "") {
+    throw new InvalidMandateError("the stored pass has no serial");
+  }
+  return buildArchive(passFaceFromRecord(record), { ...options, voided: options.voided === true, signed: false });
 }

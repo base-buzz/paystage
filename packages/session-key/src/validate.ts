@@ -19,6 +19,7 @@ import type {
   SessionKeySpendRecord,
   SessionKeyValidation,
   SessionKeyRefusal,
+  ValidateSessionKeySpendAcrossMandatesInput,
   ValidateSessionKeySpendInput,
 } from "./types.js";
 import { SESSION_KEY_VERSION, SESSION_KEY_WINDOW_SECONDS } from "./types.js";
@@ -178,6 +179,76 @@ export function validateSessionKeySpend(input: ValidateSessionKeySpendInput): Se
   }
 
   return { ok: true, policy };
+}
+
+function sameSigner(a: unknown, b: unknown): boolean {
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  const left = a as { type?: unknown; public_key?: unknown; address?: unknown };
+  const right = b as { type?: unknown; public_key?: unknown; address?: unknown };
+  if (left.type !== right.type) return false;
+  if (left.type === "p256") {
+    return (
+      typeof left.public_key === "string" &&
+      typeof right.public_key === "string" &&
+      left.public_key.toLowerCase() === right.public_key.toLowerCase()
+    );
+  }
+  return (
+    left.type === "eoa" &&
+    typeof left.address === "string" &&
+    typeof right.address === "string" &&
+    addressEq(left.address, right.address)
+  );
+}
+
+/**
+ * Apply one policy against the rolling 24h history shared by every mandate installed for the same
+ * account, asset and agent key (#1180).
+ *
+ * A mandate maps to a session-key policy; a second mandate for the same agent used to get its own
+ * history ring, so two mandates doubled the per-day ceiling. Here the group is checked to be one
+ * budget boundary (same account, asset and signer) and the active policy's window is evaluated over
+ * the shared history. A group that mixes any of those is refused as malformed rather than narrowed.
+ */
+export function validateSessionKeySpendAcrossMandates(
+  input: ValidateSessionKeySpendAcrossMandatesInput,
+): SessionKeyValidation {
+  const { policies, policy } = input;
+  if (!Array.isArray(policies) || policies.length === 0) {
+    return denied(
+      "malformed",
+      "session-key.malformed: policies must contain at least the active policy",
+    );
+  }
+  if (!isRecord(policy)) {
+    return denied("malformed", "session-key.malformed: policy is not an object");
+  }
+  for (const entry of policies) {
+    if (!isRecord(entry)) {
+      return denied("malformed", "session-key.malformed: policies contains a non-object policy");
+    }
+    if (
+      typeof entry.account !== "string" ||
+      typeof entry.asset !== "string" ||
+      typeof policy.account !== "string" ||
+      typeof policy.asset !== "string" ||
+      !addressEq(entry.account, policy.account) ||
+      !addressEq(entry.asset, policy.asset) ||
+      !sameSigner(entry.key, policy.key)
+    ) {
+      return denied(
+        "malformed",
+        "session-key.malformed: policies mixes accounts, assets or agent keys; a per-day budget is shared only by one account, asset and agent key",
+      );
+    }
+  }
+
+  return validateSessionKeySpend({
+    policy,
+    spend: input.spend,
+    history: input.history ?? [],
+    now: input.now ?? new Date(),
+  });
 }
 
 /** Exported for tests and for callers that want the same ordering without re-implementing it. */

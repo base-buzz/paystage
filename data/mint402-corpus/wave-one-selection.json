@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "row": "#1263",
+  "wave": "wave-one",
+  "selectedAt": "2026-12-15",
+  "rule": "Chosen by shape (CSV, JSON, XLSX, ZIP, existing API), not by ease. A source enters only when its licence field on the portal (CKAN license_id or Socrata licenseId) is on the admitted allowlist; a licence inferred from a page is refused.",
+  "portals": [
+    {
+      "id": "data.gov.uk",
+      "engine": "CKAN",
+      "baseUrl": "https://data.gov.uk",
+      "licenceField": "license_id"
+    },
+    {
+      "id": "open.canada.ca",
+      "engine": "CKAN",
+      "baseUrl": "https://open.canada.ca/data",
+      "licenceField": "license_id"
+    },
+    {
+      "id": "data.gov.ie",
+      "engine": "CKAN",
+      "baseUrl": "https://data.gov.ie",
+      "licenceField": "license_id"
+    },
+    {
+      "id": "data.ca.gov",
+      "engine": "CKAN",
+      "baseUrl": "https://data.ca.gov",
+      "licenceField": "license_id"
+    },
+    {
+      "id": "data.ny.gov",
+      "engine": "Socrata",
+      "baseUrl": "https://data.ny.gov",
+      "licenceField": "licenseId"
+    },
+    {
+      "id": "data.cityofchicago.org",
+      "engine": "Socrata",
+      "baseUrl": "https://data.cityofchicago.org",
+      "licenceField": "licenseId"
+    },
+    {
+      "id": "data.texas.gov",
+      "engine": "Socrata",
+      "baseUrl": "https://data.texas.gov",
+      "licenceField": "licenseId"
+    },
+    {
+      "id": "data.sf.gov",
+      "engine": "Socrata",
+      "baseUrl": "https://data.sf.gov",
+      "licenceField": "licenseId"
+    }
+  ],
+  "excludedPortals": [
+    {
+      "portal": "data.cityofchicago.org",
+      "reason": "sample of 40 datasets: licenseId is SEE_TERMS_OF_USE (29) or absent (11); no admitted field value",
+      "readAt": "2026-12-15"
+    }
+  ],
+  "sources": [
+    {
+      "id": "wave1-01",
+      "portal": "data.gov.uk",
+      "engine": "CKAN",
+      "datasetId": "financial-transactions-data-bcpft",
+      "title": "Spend over £25,000 in Black Country Healthcare NHS Foundation Trust",
+      "resourceName": "November 2020 >£25k Spend CSV Uploaded on Relay",
+      "resourceFormat": "CSV",
+      "shape": "csv",
+      "url": "https://relay.blackcountryhealthcare.nhs.uk/transparency-returns/file/2020/Nov%2020.csv"
+    },
+    {
+      "id": "wave1-02",
+      "portal": "open.canada.ca",
+      "engine": "CKAN",
+      "datasetId": "009f9a49-c2d9-4d29-a6d4-1a228da335ce",
+      "title": "Proactive Disclosure - Travel Expenses",
+      "resourceName": "Data Schema",
+      "resourceFormat": "JSON",
+      "shape": "json",
+      "url": "https://open.canada.ca/data/recombinant-published-schema/travelq.json"
+    },
+    {
+      "id": "wave1-03",
+      "portal": "data.gov.uk",
+      "engine": "CKAN",
+      "datasetId": "lps-call-handling-stats",
+      "title": "LPS Call handling stats and LPS Offices in-person visits",
+      "resourceName": "LPS Call Handling Stats 2023-24 (xlsx; catalogued as CSV)",
+      "resourceFormat": "XLSX (declared CSV in catalogue)",
+      "shape": "xlsx",
+      "url": "https://admin.opendatani.gov.uk/dataset/69e41815-a3ef-4e4c-8034-4b14a578c636/resource/d8ca2790-6f1b-4b4b-bed4-c9922fdbfdd3/download/dataset-lps-call-handling-2023-24.xlsx"
+    },
+    {
+      "id": "wave1-04",
+      "portal": "open.canada.ca",
+      "engine": "CKAN",
+      "datasetId": "4eee1558-45b7-4484-9336-e692897d393f",
+      "title": "Historical Transfer Tables: 1980 to present",
+      "resourceName": "MAJOR FEDERAL TRANSFERS TO PROVINCES AND TERRITORIES",
+      "resourceFormat": "ZIP",
+      "shape": "zip",
+      "url": "https://open.canada.ca/data/dataset/4eee1558-45b7-4484-9336-e692897d393f/resource/5d329365-852c-4f5a-a3af-2d597fa3e0a4/download/hist-tab-eng.zip"
+    },
+    {
+      "id": "wave1-05",
+      "portal": "data.gov.ie",
+      "engine": "CKAN",
+      "datasetId": "eca09-ecosystem-extent-coastal-areas",
+      "title": "ECA09 - Ecosystem Extent, Coastal Areas",
+      "resourceName": "Ecosystem Extent, Coastal Areas",
+      "resourceFormat": "CSV",
+      "shape": "csv",
+      "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/ECA09/CSV/1.0/en"
+    },
+    {
+      "id": "wave1-06",
+      "portal": "data.ca.gov",
+      "engine": "CKAN",
+      "datasetId": "regional-designations-among-california-governments",
+      "title": "Regional Designations Among California Governments",
+      "resourceName": "Regional Designations Among California's Governments",
+      "resourceFormat": "XLSX",
+      "shape": "xlsx",
+      "url": "https://publish.data.ca.gov/dataset/211bf5fa-5e7e-4872-9604-87fa044ce0ce/resource/0224a2f0-9c47-4e2c-8b8f-2956ecb0e770/download/econ-regions-data-dataca-2022-06-17.xlsx"
+    },
+    {
+      "id": "wave1-07",
+      "portal": "data.ca.gov",
+      "engine": "CKAN",
+      "datasetId": "calhhs-dataset-catalog",
+      "title": "CalHHS Dataset Catalog",
+      "resourceName": "All resource data",
+      "resourceFormat": "ZIP",
+      "shape": "zip",
+      "url": "https://data.chhs.ca.gov/dataset/fc35be35-be26-4862-853a-4b82050ff3d4/resource/fe07049b-5c95-4bc8-b6bf-a8cde21ff942/download/dataset-catalog-i8venssn.zip"
+    },
+    {
+      "id": "wave1-08",
+      "portal": "data.texas.gov",
+      "engine": "Socrata",
+      "datasetId": "kknq-42cj",
+      "title": "Registration of Deafblind Students in Texas: Statewide Section 504 Student Counts by ESC Region",
+      "resourceName": "rows.csv?accessType=DOWNLOAD",
+      "resourceFormat": "CSV",
+      "shape": "csv",
+      "url": "https://data.texas.gov/api/views/kknq-42cj/rows.csv?accessType=DOWNLOAD"
+    },
+    {
+      "id": "wave1-09",
+      "portal": "data.ny.gov",
+      "engine": "Socrata",
+      "datasetId": "dg92-zbpx",
+      "title": "City Record Online",
+      "resourceName": "resource/<id>.json?$limit=20",
+      "resourceFormat": "API JSON",
+      "shape": "api",
+      "url": "https://data.ny.gov/resource/dg92-zbpx.json?$limit=20"
+    },
+    {
+      "id": "wave1-10",
+      "portal": "data.sf.gov",
+      "engine": "Socrata",
+      "datasetId": "m3zg-hy69",
+      "title": "Citywide Nonprofit Monitoring and Capacity Building Program FY26 Annual Report",
+      "resourceName": "resource/<id>.json?$limit=20",
+      "resourceFormat": "API JSON",
+      "shape": "api",
+      "url": "https://data.sf.gov/resource/m3zg-hy69.json?$limit=20"
+    }
+  ]
+}

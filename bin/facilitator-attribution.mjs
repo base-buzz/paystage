@@ -387,17 +387,17 @@ const facilitatorActivity = {
     uncovered: settlerUncovered,
   },
   totals: {
-    transfers: settlerTransfers.length,
+    transfers7d: settlerTransfers.length,
     usdc: Number(settlerAtomic) / 10 ** 6,
     atomic: settlerAtomic.toString(),
   },
   toKnownSellers: {
-    transfers: knownSellerTransfers,
+    transfers7d: knownSellerTransfers,
     usdc: Number(knownSellerAtomic) / 10 ** 6,
     atomic: knownSellerAtomic.toString(),
   },
   outsideSellerSet: {
-    transfers: settlerTransfers.length - knownSellerTransfers,
+    transfers7d: settlerTransfers.length - knownSellerTransfers,
     usdc: Number(settlerAtomic - knownSellerAtomic) / 10 ** 6,
     atomic: (settlerAtomic - knownSellerAtomic).toString(),
     distinctPayees: outsidePayees.size,
@@ -409,7 +409,7 @@ const facilitatorActivity = {
       .slice(0, 10)
       .map((payee) => ({
         payTo: payee.payTo,
-        transfers: payee.transfers,
+        transfers7d: payee.transfers,
         usdc: Number(payee.atomic) / 10 ** 6,
         atomic: payee.atomic.toString(),
       })),
@@ -417,7 +417,7 @@ const facilitatorActivity = {
   perOperator: [...activity.values()].map((row) => ({
     operator: row.operator,
     addresses: row.addresses,
-    transfers: row.transfers,
+    transfers7d: row.transfers,
     usdc: row.usdc,
     atomic: row.atomic.toString(),
     toKnownSellerTransfers: row.toKnownSellerTransfers,
@@ -456,9 +456,9 @@ const publication = attributionStatement(summary, {
   partial: rpc.partial,
 });
 publication.push(
-  `Mapped settler activity (diagnostic): the ${map.entries.length} sourced settler addresses sent ${facilitatorActivity.totals.transfers.toLocaleString("en-US")} USDC transfers ($${facilitatorActivity.totals.usdc.toFixed(2)}) in the same window; ${facilitatorActivity.toKnownSellers.transfers.toLocaleString("en-US")} of them ($${facilitatorActivity.toKnownSellers.usdc.toFixed(2)}) paid a committed seller payTo, so ${facilitatorActivity.outsideSellerSet.transfers.toLocaleString("en-US")} transfers ($${facilitatorActivity.outsideSellerSet.usdc.toFixed(2)}) went to payees outside the seller set and are not in the scan.`,
+  `Mapped settler activity (diagnostic): the ${map.entries.length} sourced settler addresses sent ${facilitatorActivity.totals.transfers7d.toLocaleString("en-US")} USDC transfers ($${facilitatorActivity.totals.usdc.toFixed(2)}) in the same window; ${facilitatorActivity.toKnownSellers.transfers7d.toLocaleString("en-US")} of them ($${facilitatorActivity.toKnownSellers.usdc.toFixed(2)}) paid a committed seller payTo, so ${facilitatorActivity.outsideSellerSet.transfers7d.toLocaleString("en-US")} transfers ($${facilitatorActivity.outsideSellerSet.usdc.toFixed(2)}) went to payees outside the seller set and are not in the scan.`,
 );
-if (summary.totals.transfers > 0 && knownSellerTransfers === 0) {
+if (summary.totals.transfers7d > 0 && knownSellerTransfers === 0) {
   publication.push(
     "None of the mapped settler addresses paid a committed seller payTo in this window, so the split attributes nothing: that is the map/seller-set intersection being empty, not evidence that no facilitator settles USDC.",
   );
@@ -540,9 +540,9 @@ if (argv.includes("--json")) console.log(JSON.stringify(output, null, 2));
 console.log(`facilitator-attribution: wrote ${OUT}`);
 console.log(`  window ${fromBlock}..${toBlock} (${fromTime} .. ${toTime}), ${window.blocks.toLocaleString("en-US")} blocks`);
 console.log(`  rpc ${stats.endpoint ?? "none"} · ${stats.chunks} chunks · ${stats.failedChunks} failed · ${uncovered.length} uncovered`);
-console.log(`  scanned ${summary.totals.transfers} transfers ($${summary.totals.usdc.toFixed(2)})`);
-for (const row of summary.split) console.log(`  ${row.operator}: ${row.transfers} transfers, $${row.usdc.toFixed(2)}`);
-console.log(`  unattributed: ${summary.unattributed.transfers} transfers, $${summary.unattributed.usdc.toFixed(2)}`);
+console.log(`  scanned ${summary.totals.transfers7d} transfers ($${summary.totals.usdc.toFixed(2)})`);
+for (const row of summary.split) console.log(`  ${row.operator}: ${row.transfers7d} transfers, $${row.usdc.toFixed(2)}`);
+console.log(`  unattributed: ${summary.unattributed.transfers7d} transfers, $${summary.unattributed.usdc.toFixed(2)}`);
 
-if (summary.totals.transfers === 0) process.exit(10);
+if (summary.totals.transfers7d === 0) process.exit(10);
 process.exit(0);
