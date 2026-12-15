@@ -160,6 +160,7 @@ html {
 .bs-footer-links span {
   margin-left: auto;
   color: var(--lp-faint);
+  overflow-wrap: anywhere;
 }
 
 /* ---------- shared page shell ---------- */
@@ -252,6 +253,7 @@ html {
   color: var(--lp-dim);
   font-size: 15px;
   line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 
 .bs-prose p {
@@ -310,13 +312,14 @@ html {
 .bs-kv > div {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
   gap: 16px;
   padding: 10px 0;
   border-bottom: 1px solid var(--lp-line-soft);
 }
 
 .bs-kv dt {
-  color: var(--lp-faint);
+  color: var(--lp-dim);
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -473,6 +476,126 @@ html {
   white-space: nowrap;
 }
 
+/* ---------- seller fleet card (#1351) ---------- */
+
+.bs-fleet {
+  margin: 26px 0 0;
+  padding: 20px;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  background: var(--lp-panel);
+}
+
+.bs-fleet-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--lp-text);
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bs-fleet-count {
+  white-space: nowrap;
+}
+
+.bs-fleet-sep {
+  color: var(--lp-faint);
+}
+
+.bs-fleet-dates {
+  margin: 6px 0 0;
+  color: var(--lp-dim);
+  font-size: 13px;
+}
+
+.bs-fleet-units {
+  margin: 16px 0;
+}
+
+.bs-fleet-kv {
+  margin: 14px 0;
+}
+
+.bs-fleet-kv code,
+.bs-fleet-table code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--lp-panel-2);
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+
+.bs-fleet-kv a {
+  color: var(--lp-mint);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
+}
+
+.bs-fleet-meta {
+  display: inline-block;
+  margin-top: 2px;
+  color: var(--lp-faint);
+  font-size: 12px;
+}
+
+.bs-fleet-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--lp-mint) 35%, transparent);
+  border-radius: 999px;
+  color: var(--lp-mint);
+  font-size: 11px;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bs-fleet-served {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 6px;
+}
+
+.bs-fleet-table-wrap {
+  width: 100%;
+  margin: 12px 0 0;
+  overflow-x: auto;
+}
+
+.bs-fleet-table {
+  min-width: 660px;
+}
+
+.bs-fleet-table td {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bs-fleet-table td code {
+  padding: 0;
+  background: transparent;
+}
+
+.bs-fleet-source {
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+.bs-fleet-source a {
+  color: var(--lp-mint);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
+}
+
 /* ---------- /list ---------- */
 
 .bs-list-grid {
@@ -609,6 +732,10 @@ html {
     grid-template-columns: 1fr;
   }
 
+  .bs-fleet {
+    padding: 16px;
+  }
+
   .bs-list-grid {
     grid-template-columns: 1fr;
   }
@@ -644,6 +771,69 @@ html {
 
   .bs-routes li .bs-route-price {
     grid-column: 1 / -1;
+  }
+
+  .bs-fleet {
+    padding: 14px;
+  }
+
+  .bs-fleet-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    font-size: 26px;
+  }
+
+  .bs-fleet-sep {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .bs-fleet-table-wrap {
+    overflow-x: visible;
+  }
+
+  .bs-fleet-table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .bs-fleet-table thead {
+    display: none;
+  }
+
+  .bs-fleet-table tbody,
+  .bs-fleet-table tr,
+  .bs-fleet-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .bs-fleet-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+  }
+
+  .bs-fleet-table td {
+    padding: 2px 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .bs-fleet-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--lp-faint);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .bs-fleet-table td:first-child::before {
+    display: none;
   }
 }
 
