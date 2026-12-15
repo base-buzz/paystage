@@ -25,6 +25,8 @@ import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermSection } from "@/components/board-site/RefundTerm";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
 import { payeeSources, sellerDiscovery } from "@/lib/seller-discovery";
+import { PayCommand } from "@/components/board-site/PayCommand";
+import { PREFLIGHT_CHECK_URL, curlCommand, fetchSnippet, payChallengeForRow } from "@/lib/seller-pay";
 import { boardUrl, sellerPath } from "@/lib/board-site";
 import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refund-terms";
 import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
@@ -129,6 +131,13 @@ export default async function SellerPage({ params }: PageProps) {
   const buyers = new Set(settlements.map((settlement) => settlement.payer).filter(Boolean));
   const usd = settlements.reduce((total, settlement) => total + settlement.amountUsd, 0);
   const routes = seller ? DIRECTORY.rows.filter((row) => row.host === seller.host) : [];
+  const payRoutes = routes
+    .filter((row) => row.payTo.toLowerCase() === clean)
+    .flatMap((row) => {
+      const challenge = payChallengeForRow(row);
+      return challenge ? [{ row, challenge }] : [];
+    })
+    .sort((a, b) => a.challenge.priceUsd - b.challenge.priceUsd || a.challenge.endpoint.localeCompare(b.challenge.endpoint));
   const ranked = read.ok ? read.board.rows.find((row) => row.host === seller?.host) ?? null : null;
   /**
    * The market row is the only place a host's 7-day income and transfer count sit together (#1083), so value per transfer is read from it rather than
@@ -273,6 +282,104 @@ export default async function SellerPage({ params }: PageProps) {
       {shared ? <SharedPayeeAttributionCard address={clean} /> : null}
 
       {fleet ? <FleetSellerCard fleet={fleet} /> : null}
+
+      <section className="bs-section" id="pay" aria-labelledby="pay-heading">
+        <h2 id="pay-heading">How to pay this seller</h2>
+        {payRoutes.length === 0 ? (
+          <p className="bs-prose">
+            No Base-mainnet 402 terms are recorded for this payee, so there is no pay snippet to show. The routes
+            below are what our probe saw for the host; a route whose payee differs is not this address.
+          </p>
+        ) : (
+          <>
+            <p className="bs-prose">
+              The endpoint, the 402 terms our probe recorded and copyable commands. Check the challenge before signing
+              it: each snippet leads with the read-only preflight.
+            </p>
+            <div className="bs-pay">
+              {payRoutes.map(({ row, challenge }, index) => {
+                const card = (
+                  <>
+                    <header className="bs-pay-head">
+                      <div className="bs-pay-endpoint-wrap">
+                        <span className="bs-pay-method">{row.method}</span>
+                        <a className="bs-pay-endpoint" href={row.resource} target="_blank" rel="nofollow noopener">
+                          {row.resource}
+                        </a>
+                      </div>
+                      <span className="bs-pay-price">{challenge.priceLabel}</span>
+                    </header>
+                    <dl className="bs-pay-terms">
+                      <div>
+                        <dt>402 price</dt>
+                        <dd>
+                          {challenge.priceLabel} USDC per request ({challenge.amountAtomic} atomic, 6 decimals)
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Network</dt>
+                        <dd>Base mainnet ({challenge.network})</dd>
+                      </div>
+                      <div>
+                        <dt>Asset</dt>
+                        <dd>
+                          USDC <code>{challenge.asset}</code>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>payTo</dt>
+                        <dd>
+                          <code>{challenge.payTo}</code>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Recorded by probe</dt>
+                        <dd>
+                          {challenge.recordedOn} · x402 v2 challenge, {challenge.challengeBytes} B
+                        </dd>
+                      </div>
+                    </dl>
+                    <div className="bs-pay-steps">
+                      <p className="bs-pay-check">
+                        <strong>Check it first:</strong>{" "}
+                        <a href={PREFLIGHT_CHECK_URL} target="_blank" rel="noopener noreferrer">
+                          preflight this 402 with PayStage
+                        </a>{" "}
+                        — read-only, returns <code>pay</code>, <code>review</code> or <code>do_not_pay</code> before
+                        anything is signed. The terms above were recorded on {challenge.recordedOn}; the endpoint may
+                        answer differently now, so <code>curl</code> shows the live challenge.
+                      </p>
+                      <div className="bs-pay-cmd">
+                        <h3>See the live 402 challenge</h3>
+                        <PayCommand command={curlCommand(challenge)} label="curl" />
+                      </div>
+                      <div className="bs-pay-cmd">
+                        <h3>Or pay with @x402/fetch</h3>
+                        <PayCommand command={fetchSnippet(challenge)} label="@x402/fetch snippet" />
+                      </div>
+                    </div>
+                  </>
+                );
+                if (index === 0) {
+                  return (
+                    <article className="bs-pay-route" key={row.resource}>
+                      {card}
+                    </article>
+                  );
+                }
+                return (
+                  <details className="bs-pay-more" key={row.resource}>
+                    <summary>
+                      <code>{resourcePath(row.resource)}</code> · {challenge.priceLabel}
+                    </summary>
+                    <article className="bs-pay-route">{card}</article>
+                  </details>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
 
       <div className="bs-seller-card">
         <section className="bs-section" aria-labelledby="facts-heading">

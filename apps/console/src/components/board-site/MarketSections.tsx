@@ -81,6 +81,7 @@ export function MarketTabContent({
     </>
   );
 }
+import { sellerPath } from "@/lib/board-site";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -478,6 +479,11 @@ function MarketRowView({
         <Link className="board-seller-card-link" href={`/routes?origin=${encodeURIComponent(row.host)}`}>
           advertised route prices →
         </Link>
+        {row.payees[0] ? (
+          <Link className="board-seller-card-link" href={`${sellerPath(row.payees[0])}#pay`}>
+            how to pay →
+          </Link>
+        ) : null}
         {row.name ? <span className="board-route">{row.name}</span> : null}
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two

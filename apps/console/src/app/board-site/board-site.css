@@ -6021,3 +6021,266 @@ a.bs-member-host:hover {
 .board-replay-tx:hover {
   color: var(--lp-text, #eceef4);
 }
+
+  /* A board row links straight to `#pay`; the sticky header would otherwise cover the heading it lands on. */
+  scroll-margin-top: 120px;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+/* ---------- how to pay a seller (#1311) ---------- */
+
+.bs-pay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 18px 0 0;
+}
+
+.bs-pay-route {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  background: var(--lp-panel);
+}
+
+.bs-pay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--lp-line-soft);
+}
+
+.bs-pay-endpoint-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.bs-pay-method {
+  padding: 1px 6px;
+  border: 1px solid var(--lp-line);
+  border-radius: 4px;
+  color: var(--lp-dim);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+}
+
+.bs-pay-endpoint {
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.bs-pay-endpoint:hover,
+.bs-pay-endpoint:focus-visible {
+  color: var(--lp-mint);
+}
+
+.bs-pay-price {
+  color: var(--lp-mint);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bs-pay-terms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  margin: 12px 0 0;
+}
+
+.bs-pay-terms > div {
+  min-width: 0;
+}
+
+.bs-pay-terms dt {
+  color: var(--lp-dim);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bs-pay-terms dd {
+  margin: 2px 0 0;
+  color: var(--lp-text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.bs-pay-terms code,
+.bs-pay-check code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.bs-pay-check {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--lp-line);
+  border-left: 3px solid var(--lp-amber);
+  border-radius: 8px;
+  background: var(--lp-panel-2);
+  color: var(--lp-dim);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bs-pay-check strong {
+  color: var(--lp-text);
+}
+
+.bs-pay-check code {
+  white-space: nowrap;
+}
+
+.bs-pay-check a {
+  color: var(--lp-mint);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
+}
+
+.bs-pay-steps,
+.bs-pay-cmd {
+  min-width: 0;
+}
+
+.bs-pay-cmd {
+  margin-top: 14px;
+}
+
+.bs-pay-cmd h3 {
+  margin: 0 0 6px;
+  color: var(--lp-dim);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.bs-copy {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--lp-line);
+  border-radius: 8px;
+  background: var(--lp-bg);
+  overflow: hidden;
+}
+
+.bs-copy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--lp-line-soft);
+}
+
+.bs-copy-label {
+  color: var(--lp-faint);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bs-copy-btn {
+  padding: 3px 10px;
+  border: 1px solid var(--lp-line);
+  border-radius: 6px;
+  background: var(--lp-panel-2);
+  color: var(--lp-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bs-copy-btn:hover,
+.bs-copy-btn:focus-visible {
+  border-color: var(--lp-mint);
+  color: var(--lp-mint);
+}
+
+.bs-copy-pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  color: var(--lp-text);
+  font-size: 12px;
+  line-height: 1.55;
+  max-width: 100%;
+}
+
+.bs-copy-pre code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bs-pay-more {
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+.bs-pay-more summary {
+  padding: 10px 14px;
+  color: var(--lp-dim);
+  font-size: 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.bs-pay-more summary code {
+  color: var(--lp-text);
+}
+
+.bs-pay-more .bs-pay-route {
+  border: 0;
+  border-top: 1px solid var(--lp-line-soft);
+  border-radius: 0 0 10px 10px;
+  background: transparent;
+}
+
+  .bs-pay-terms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bs-pay-route {
+    padding: 14px;
+  }
+
+  .bs-pay-endpoint {
+    font-size: 12px;
+  }
+
+  /* When the header wraps, the price starts a new line: keep it on the right so it still reads as the route's price
+     rather than as a label for nothing. */
+  .bs-pay-price {
+    margin-left: auto;
+  }
+
+  /* On a narrow screen the commands must stay readable without a horizontal scroll nobody can see in a still:
+     `anywhere` split short tokens (`PAYER_PRIV` / `ATE_KEY`) even when the word would fit on the next line, while
+     `pre` cut every line at the box edge. `break-word` wraps at spaces first and only breaks a token that cannot
+     fit a line by itself (a long URL), and the copy button still hands over the exact text. */
+  .bs-copy-pre code {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+
+  /* The route list keeps its three columns (path, price, date): dropping to two put the date under the path
+     and left the price alone on the line above it, which reads as if the date belonged to the wrong row. */
+  .bs-routes li {
+    gap: 8px;
+  }
+
