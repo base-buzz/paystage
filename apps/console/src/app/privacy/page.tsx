@@ -92,8 +92,10 @@ export default function PrivacyPage() {
           <strong>Traffic analysis, unique amounts and small sets.</strong> Request/response size and shape, a uniquely
           priced endpoint, the one-buyer case, and the number of proofs in a Cashu token can fingerprint an issuance or
           partition the anonymity set. Rotating issuer keys or <code>max-age</code>/challenge parameters frequently can
-          shrink that set; our issuer has one key and a one-hour <code>max-age</code>, and its redemption context is
-          empty so tokens can be cached across requests.
+          shrink that set; our issuer has one key and a one-hour <code>max-age</code>, and each endpoint&rsquo;s
+          challenge carries a redemption context derived from its slug and price, so a token cached for one endpoint
+          does not answer another endpoint&rsquo;s challenge. The issuer signs blinded requests and cannot see which
+          challenge a token request answers, so endpoint pricing is enforced at redemption, not at issuance.
         </li>
         <li>
           <strong>A shared backend or a misconfigured log can destroy the property.</strong> If the facilitator, issuer

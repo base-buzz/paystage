@@ -7,7 +7,7 @@ import {
 } from "@x402/core/http";
 
 import { getCashuKeyset, CASHU_UNIT, CASHU_UNIT_SCALE } from "./private-rail/cashu";
-import { buildPrivacyPassChallengeHeader } from "./private-rail/privacy-pass";
+import { buildPrivacyPassChallengeHeader, privacyPassChallengeContext } from "./private-rail/privacy-pass";
 import { HOSTED_BY_LABEL, HOSTED_NETWORK, HOSTED_USDC, type HostedEndpoint } from "./hosted-endpoints";
 
 /**
@@ -130,7 +130,9 @@ export async function buildHostedChallenge(endpoint: HostedEndpoint, resourceUrl
   let wwwAuthenticate: string | null = null;
   let privateRails: HostedPrivateRails | null = null;
   if (endpoint.payment_mode === "private") {
-    const privacyPass = await buildPrivacyPassChallengeHeader();
+    const privacyPass = await buildPrivacyPassChallengeHeader(
+      privacyPassChallengeContext(endpoint.slug, endpoint.price_micro_usd),
+    );
     const keyset = getCashuKeyset();
     wwwAuthenticate = privacyPass.header;
     privateRails = {

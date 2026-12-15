@@ -57,29 +57,43 @@ function sha256Hex(value: Uint8Array | string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-/** The deterministic challenge for this issuer: Blind-RSA, `mint402.xyz`, empty redemption context. */
-export function expectedPrivacyPassChallenge(): TokenChallenge {
+/**
+ * The challenge's 32-byte redemption context. It is derived from the endpoint slug and its price, so a token answers
+ * one endpoint's challenge and not another endpoint at a different price. It is not a per-buyer secret: all buyers
+ * of the same endpoint answer the same challenge (the issuer signs blinded requests and cannot inspect which
+ * challenge digest a request contains, so the binding is enforced at redemption, not at issuance).
+ */
+export function privacyPassChallengeContext(endpointSlug: string, priceMicroUsd: number): Uint8Array {
+  return new Uint8Array(
+    createHash("sha256").update(`mint402:privacy-pass:${endpointSlug}:${priceMicroUsd}`, "utf8").digest(),
+  );
+}
+
+/** The deterministic challenge for this issuer: Blind-RSA, `mint402.xyz`, optional endpoint/price context. */
+export function expectedPrivacyPassChallenge(context: Uint8Array = new Uint8Array(0)): TokenChallenge {
   return new TokenChallenge(
     TOKEN_TYPES.BLIND_RSA.value,
     PRIVACY_PASS_ISSUER_NAME,
-    new Uint8Array(0),
+    context,
     [...PRIVACY_PASS_ORIGIN_INFO],
   );
 }
 
-export function expectedChallengeDigest(): Uint8Array {
-  return new Uint8Array(createHash("sha256").update(expectedPrivacyPassChallenge().serialize()).digest());
+export function expectedChallengeDigest(context: Uint8Array = new Uint8Array(0)): Uint8Array {
+  return new Uint8Array(createHash("sha256").update(expectedPrivacyPassChallenge(context).serialize()).digest());
 }
 
 /** `WWW-Authenticate: PrivateToken challenge="…", token-key="…", max-age="…"` (RFC 9577). */
-export async function buildPrivacyPassChallengeHeader(): Promise<PrivacyPassChallengeHeader> {
+export async function buildPrivacyPassChallengeHeader(
+  context: Uint8Array = new Uint8Array(0),
+): Promise<PrivacyPassChallengeHeader> {
   const { publicKeyBytes, issuerName } = await getPrivacyPassIssuer();
-  const challenge = expectedPrivacyPassChallenge();
+  const challenge = expectedPrivacyPassChallenge(context);
   const header = new WWWAuthenticateHeader(challenge, publicKeyBytes, PRIVACY_PASS_MAX_AGE_SECONDS).toString(true);
   return {
     header,
     challenge,
-    challengeDigest: expectedChallengeDigest(),
+    challengeDigest: expectedChallengeDigest(context),
     issuerName,
     tokenKey: Buffer.from(publicKeyBytes).toString("base64url"),
     maxAgeSeconds: PRIVACY_PASS_MAX_AGE_SECONDS,
@@ -159,7 +173,7 @@ export type PrivacyPassRedemptionResult =
  */
 export async function redeemPrivacyPassToken(
   authorizationHeader: string | null,
-  deps: { store: PrivateRailStore; endpointSlug: string; now?: Date },
+  deps: { store: PrivateRailStore; endpointSlug: string; priceMicroUsd: number; now?: Date },
 ): Promise<PrivacyPassRedemptionResult> {
   if (!authorizationHeader || !authorizationHeader.trim()) {
     return { ok: false, reason: "missing_token", detail: "no PrivateToken authorization header was sent" };
@@ -188,8 +202,13 @@ export async function redeemPrivacyPassToken(
   if (!sameBytes(token.authInput.tokenKeyId, keyId)) {
     return { ok: false, reason: "invalid_token", detail: "the token names a different issuer key" };
   }
-  if (!sameBytes(token.authInput.challengeDigest, expectedChallengeDigest())) {
-    return { ok: false, reason: "invalid_token", detail: "the token answers a different challenge" };
+  const challengeContext = privacyPassChallengeContext(deps.endpointSlug, deps.priceMicroUsd);
+  if (!sameBytes(token.authInput.challengeDigest, expectedChallengeDigest(challengeContext))) {
+    return {
+      ok: false,
+      reason: "invalid_token",
+      detail: "the token answers a different challenge (this endpoint and price use another redemption context)",
+    };
   }
 
   let valid = false;

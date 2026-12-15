@@ -246,9 +246,9 @@ export function MintWizard() {
         </fieldset>
         <fieldset className="mt-6 max-w-2xl">
           <legend className="text-sm font-medium text-ink/90">Payment rails</legend>
-          <div className="mt-3 grid auto-rows-fr items-stretch gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid items-stretch gap-3 sm:auto-rows-fr sm:grid-cols-2">
             <label
-              className={`flex h-full cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm ${
+              className={`flex h-full cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm ${
                 paymentMode === "exact"
                   ? "border-[color:var(--lp-mint)] bg-[color:var(--lp-surface)]"
                   : "border-[color:var(--lp-line)]"
@@ -273,7 +273,7 @@ export function MintWizard() {
               </span>
             </label>
             <label
-              className={`flex h-full cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm ${
+              className={`flex h-full cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm ${
                 paymentMode === "private"
                   ? "border-[color:var(--lp-mint)] bg-[color:var(--lp-surface)]"
                   : "border-[color:var(--lp-line)]"

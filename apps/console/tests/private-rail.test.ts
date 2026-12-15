@@ -30,9 +30,11 @@ import { parseChallenge } from "@/lib/mint/challenge";
 import { evaluateReceipt, type MintRequestRow } from "@/lib/mint/receipt";
 import {
   CASHU_MINT_URL,
+  blindCashuMessages,
   cashuAmountsFor,
   getCashuKeyset,
   getCashuKeysetId,
+  issueCashuPromises,
   issueCashuToken,
   parseCashuToken,
   redeemCashuToken,
@@ -166,8 +168,10 @@ describe("the seller selects the private rail at mint", () => {
     expect(source).toContain("Private rail");
     expect(source).toContain("Privacy Pass blind token or Cashu ecash");
     expect(source).toContain("seller still sees the caller");
-    const bodies = source.match(/JSON\.stringify\(\{ url, kind, paymentMode \}\)/g) ?? [];
-    expect(bodies.length).toBeGreaterThanOrEqual(2);
+    // Inspect and mint both send paymentMode; mint also carries the seller's pay_to when supplied.
+    expect(source).toMatch(/\/api\/mint\/inspect[\s\S]{0,300}paymentMode/);
+    expect(source).toMatch(/"\/api\/mint"[\s\S]{0,500}paymentMode/);
+    expect(source).toMatch(/"\/api\/mint"[\s\S]{0,500}pay_to/);
   });
 
   it("the receipt prints the selected rail and the PrivateToken challenge", async () => {
@@ -300,6 +304,7 @@ describe("Privacy Pass blind token rail", () => {
     const refused = await redeemPrivacyPassToken(forgedHeader, {
       store: getPrivateRailStore(),
       endpointSlug: endpoint.slug,
+      priceMicroUsd: endpoint.price_micro_usd,
     });
     expect(refused.ok).toBe(false);
     if (!refused.ok) expect(refused.reason).toBe("invalid_token");
@@ -323,6 +328,7 @@ describe("Privacy Pass blind token rail", () => {
     const wrongResult = await redeemPrivacyPassToken(new AuthorizationHeader(wrongToken).toString(true), {
       store: getPrivateRailStore(),
       endpointSlug: endpoint.slug,
+      priceMicroUsd: endpoint.price_micro_usd,
     });
     expect(wrongResult.ok).toBe(false);
     if (!wrongResult.ok) expect(wrongResult.detail).toContain("different challenge");
@@ -346,10 +352,40 @@ describe("Privacy Pass blind token rail", () => {
     const otherResult = await redeemPrivacyPassToken(new AuthorizationHeader(otherToken).toString(true), {
       store: getPrivateRailStore(),
       endpointSlug: endpoint.slug,
+      priceMicroUsd: endpoint.price_micro_usd,
     });
     expect(otherResult.ok).toBe(false);
     if (!otherResult.ok) expect(otherResult.detail).toContain("different issuer key");
     expect(authorization).toContain("PrivateToken token=");
+  });
+
+  it("refuses a token issued for another endpoint or price", async () => {
+    const endpoint = privateEndpoint();
+    const store = getPrivateRailStore();
+    const { authorization } = await privacyPassTokenFor(endpoint, store);
+
+    const otherSlug = await redeemPrivacyPassToken(authorization, {
+      store,
+      endpointSlug: "mint-other-endpoint",
+      priceMicroUsd: endpoint.price_micro_usd,
+    });
+    expect(otherSlug.ok).toBe(false);
+    if (!otherSlug.ok) {
+      expect(otherSlug.reason).toBe("invalid_token");
+      expect(otherSlug.detail).toContain("different challenge");
+    }
+
+    const otherPrice = await redeemPrivacyPassToken(authorization, {
+      store,
+      endpointSlug: endpoint.slug,
+      priceMicroUsd: endpoint.price_micro_usd + 1,
+    });
+    expect(otherPrice.ok).toBe(false);
+    if (!otherPrice.ok) {
+      expect(otherPrice.reason).toBe("invalid_token");
+      expect(otherPrice.detail).toContain("different challenge");
+    }
+    expect(await store.listSpends()).toHaveLength(0);
   });
 
   it("publishes the issuer directory at the well-known handler shape", async () => {
@@ -468,6 +504,34 @@ describe("Cashu ecash rail", () => {
     const keyset = getCashuKeyset();
     expect(keyset.unit).toBe("usd");
     expect(cashuAmountsFor(3000)).toEqual([8, 16, 32, 128, 256, 512, 2048]);
+  });
+
+  it("refuses outputs that do not sum to the deposit amount", async () => {
+    const store = getPrivateRailStore();
+    const under = blindCashuMessages(cashuAmountsFor(1));
+    const over = blindCashuMessages(cashuAmountsFor(6000));
+    const tooMuch = await issueCashuPromises({
+      outputs: over.map((state) => state.message),
+      store,
+      verifyDeposit,
+      endpointSlug: PRIVATE_SLUG,
+      amountMicroUsd: 1,
+    });
+    expect(tooMuch.ok).toBe(false);
+    if (!tooMuch.ok) {
+      expect(tooMuch.reason).toBe("invalid_outputs");
+      expect(tooMuch.detail).toContain("deposit paid 1 micro-USD");
+    }
+    const tooLittle = await issueCashuPromises({
+      outputs: under.map((state) => state.message),
+      store,
+      verifyDeposit,
+      endpointSlug: PRIVATE_SLUG,
+      amountMicroUsd: 3000,
+    });
+    expect(tooLittle.ok).toBe(false);
+    if (!tooLittle.ok) expect(tooLittle.reason).toBe("invalid_outputs");
+    expect(await store.listDeposits()).toHaveLength(0);
   });
 
   it("publishes the Cashu keyset in NUT-01 shape", async () => {

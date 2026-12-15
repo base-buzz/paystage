@@ -81,8 +81,11 @@ Consequences:
   returns promises. Both write only a deposit row (tx/payer/amount/time).
 - **Redemption with no chain call:** the hosted endpoint verifies the Privacy Pass token locally against the
   issuer's public key or verifies Cashu proofs against the mint keyset, marks the nullifier spent, and serves the
-  handler answer. A replay is refused. The spend row has only nullifier, rail, endpoint slug and time; the
-  deposit row has no token/nullifier/secret column. A replay-refusal is observable as an oracle, and two sellers
+  handler answer. A replay is refused. A Privacy Pass challenge's redemption context is derived from the endpoint
+  slug and price, so a token answers one endpoint's challenge, not another's; a cross-endpoint or re-priced token
+  is refused at redemption. Cashu issuance also requires the blinded outputs to sum exactly to the deposit amount,
+  so a deposit cannot mint more ecash than it paid for. The spend row has only nullifier, rail, endpoint slug and
+  time; the deposit row has no token/nullifier/secret column. A replay-refusal is observable as an oracle, and two sellers
   sharing an issuer key or spend store can link redemptions across endpoints.
 - **The logging boundary:** our application writes a deposit row (tx/payer/amount/time) and a spend row
   (nullifier/rail/endpoint/time) in two tables with no shared token or deposit column. The nullifier is global,
@@ -92,10 +95,15 @@ Consequences:
 - **What is deliberately not claimed:** not anonymity from the seller, issuer, Cloudflare or the network; not
   resistance to timing correlation when one issuer is also the only seller or the batch is one buyer; not
   resistance to traffic analysis (request/response size and shape), unique pricing, or Cashu proof-denomination
-  fingerprinting; not key-rotation unlinkability (our issuer has one key, a one-hour `max-age`, an empty
-  redemption context, and rotation is a deploy); not protection from a replay-refusal oracle; not quantum
-  resistance; not support for third-party Cashu mints; not full modern Cashu NUT-00 v3 BLS12-381 keysets (we
-  implement the legacy secp256k1 `cashuA` format and say so on the page).
+  fingerprinting; not key-rotation unlinkability (our issuer has one key, a one-hour `max-age`, a redemption
+  context derived from the endpoint slug and price rather than a per-buyer secret, and rotation is a deploy); not
+  issuance-time enforcement of which endpoint's challenge a blind token request answers (the issuer signs blinded
+  requests and cannot inspect the challenge digest, so endpoint/price binding is checked at redemption: a buyer
+  who pays a cheaper endpoint but builds a token request for a pricier endpoint's challenge is not stopped by the
+  blind signature — per-endpoint issuer keys or partially-blind public metadata would close that and are not
+  implemented here); not protection from a replay-refusal oracle; not quantum resistance; not support for
+  third-party Cashu mints; not full modern Cashu NUT-00 v3 BLS12-381 keysets (we implement the legacy secp256k1
+  `cashuA` format and say so on the page).
 - **Where the exact wording lives:** `apps/console/src/app/privacy/page.tsx` ("The private payment rail for x402
   sellers") and the code comments in `apps/console/src/lib/private-rail/`.
 

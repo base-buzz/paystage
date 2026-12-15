@@ -294,6 +294,7 @@ export async function issueCashuPromises(input: {
   const { keyset, privateKeys } = buildKeyset();
   const id = keyset.id;
   const signed: CashuBlindSignature[] = [];
+  let outputTotal = 0;
   for (const output of input.outputs) {
     if (!output || typeof output !== "object") {
       return { ok: false, reason: "invalid_outputs", detail: "each output must be an object" };
@@ -306,8 +307,21 @@ export async function issueCashuPromises(input: {
     }
     const B_ = parsePointHex(output.B_);
     if (!B_) return { ok: false, reason: "invalid_outputs", detail: "B_ is not a valid non-identity curve point" };
+    outputTotal += output.amount;
     const scalar = privateKeys.get(output.amount)!;
     signed.push({ amount: output.amount, id, C_: pointToHex(B_.multiply(scalar)) });
+  }
+  /**
+   * The mint must sign exactly the value the deposit paid, never a larger set the client asked for. Without this
+   * check a 1 micro-USD deposit could mint a token covering any endpoint price (or fund unlimited calls) because the
+   * redeem path only requires `total >= priceMicroUsd`.
+   */
+  if (outputTotal !== input.amountMicroUsd) {
+    return {
+      ok: false,
+      reason: "invalid_outputs",
+      detail: `outputs sum to ${outputTotal} micro-USD, but the deposit paid ${input.amountMicroUsd} micro-USD`,
+    };
   }
 
   const verification = await input.verifyDeposit();
