@@ -19,7 +19,7 @@
  * no signature**.
  */
 
-import { paystageClientHook } from "@paystage/x402-guard";
+import { paystageClientHook, type PassLedger, type VouchPassSpec } from "@paystage/x402-guard";
 
 /** The part of `PaymentCreationContext` this gate reads. Structural on purpose, so it needs no core import. */
 export interface PaymentCreationContextLike {
@@ -47,8 +47,20 @@ export interface VerdictLike {
 export type GuardOutcome = void | { abort: true; reason: string };
 
 export interface GuardDecisionOptions {
-  /** Policy document or pre-parsed policy, same schema as `@paystage/policy`. */
-  policy: unknown;
+  /** Policy document or pre-parsed policy, same schema as `@paystage/policy`. Optional with a pass. */
+  policy?: unknown;
+  /**
+   * The VouchGuard pass read before a signature (#1319): a pass row/object, a resolver
+   * function, or `{ get() }` returning one.
+   */
+  pass?: VouchPassSpec;
+  /** Per-pass spend ledger; a file-backed ledger survives a restart. */
+  ledger?: PassLedger;
+  /** Injectable clock for pass expiry, W-03 and the fixed UTC day window. */
+  now?: Date | (() => Date);
+  /** Decimals of the challenge asset for pass caps. Defaults to 6 (USDC). */
+  decimals?: number;
+  requestId?: string;
   /** `pay` lets a `review` verdict proceed; anything else refuses it. Default `pay`. */
   onReview?: "pay" | "refuse";
   /** Called with every decision. A throw from this callback never changes the verdict. */
@@ -101,7 +113,12 @@ export function failClosedHook(options: GuardDecisionOptions) {
   const check =
     options.check ??
     paystageClientHook({
-      policy: options.policy,
+      ...(options.policy === undefined ? {} : { policy: options.policy }),
+      ...(options.pass === undefined ? {} : { pass: options.pass }),
+      ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
+      ...(options.now === undefined ? {} : { now: options.now }),
+      ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
+      ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
       onReview,
       onVerdict: (verdict) => {
         lastVerdict = typeof verdict?.verdict === "string" ? verdict.verdict : undefined;

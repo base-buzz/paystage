@@ -22,6 +22,12 @@
  */
 
 import { evaluatePayment } from "@paystage/preflight";
+import {
+  PASS_RULES,
+  evaluatePass,
+  type PassLedger,
+  type VouchPassSpec,
+} from "./pass.js";
 
 export interface PaymentRequirementsLike {
   scheme?: string;
@@ -79,7 +85,21 @@ export interface PaymentCreationContextLike {
 }
 
 export interface ClientHookOptions {
-  policy: unknown;
+  /** Policy document or pre-parsed policy. Optional when a pass is supplied. */
+  policy?: unknown;
+  /**
+   * The VouchGuard pass read before anything is signed (#1319). A pass row/object, a resolver
+   * function, or `{ get() }` returning one. When present its limits are enforced as an
+   * additional restriction beside the policy, and a refusal happens before payload creation.
+   */
+  pass?: VouchPassSpec;
+  /** Per-pass spend ledger. Use `createFilePassLedger` for a budget that survives a restart. */
+  ledger?: PassLedger;
+  /** Injectable clock for expiry, W-03 and the fixed UTC day window. */
+  now?: Date | (() => Date);
+  /** Decimals of the challenge asset for the pass caps. Defaults to 6 (USDC). */
+  decimals?: number;
+  requestId?: string;
   /** `pay` lets a `review` verdict proceed; anything else treats it as a refusal. Default `pay`. */
   onReview?: "pay" | "refuse";
   /** Called with every decision, mirroring guardFetch's `onVerdict`. */
@@ -321,37 +341,97 @@ export async function evaluateBeforeCreation(
     return { abort: true, reason: "paystage_unreadable_amount" };
   }
 
-  try {
-    const result = evaluatePayment(
-      {
-        x402Version: 2,
-        accepts: [
-          {
-            scheme: requirements.scheme ?? "exact",
-            network: requirements.network ?? "",
-            amount,
-            asset: requirements.asset ?? "",
-            payTo: requirements.payTo ?? "",
-            maxTimeoutSeconds: requirements.maxTimeoutSeconds ?? 300,
-          },
-        ],
-      } as never,
-      options.policy as never,
-    ) as { decision: string; reasons?: string[] };
+  let policyVerdict: string | undefined;
+  let policyReasonCodes: string[] = [];
+  if (options.policy !== undefined) {
+    try {
+      const result = evaluatePayment(
+        {
+          x402Version: 2,
+          accepts: [
+            {
+              scheme: requirements.scheme ?? "exact",
+              network: requirements.network ?? "",
+              amount,
+              asset: requirements.asset ?? "",
+              payTo: requirements.payTo ?? "",
+              maxTimeoutSeconds: requirements.maxTimeoutSeconds ?? 300,
+            },
+          ],
+        } as never,
+        options.policy as never,
+      ) as { decision: string; reasons?: string[] };
 
-    const verdict = result.decision;
-    const reasonCodes = result.reasons ?? [];
-    options.onVerdict?.({ verdict, reasonCodes, payTo: requirements.payTo, at: new Date().toISOString() });
+      policyVerdict = result.decision;
+      policyReasonCodes = result.reasons ?? [];
 
-    const refuse = verdict === "do_not_pay" || (verdict === "review" && options.onReview === "refuse");
-    if (!refuse) return;
-    return { abort: true, reason: reasonCodes[0] ?? `paystage_${verdict}` };
-  } catch (error) {
-    // Fail closed, and name why.
-    const message = error instanceof Error ? error.message : String(error);
-    options.onVerdict?.({ verdict: "do_not_pay", reasonCodes: ["evaluation_failed"], at: new Date().toISOString() });
-    return { abort: true, reason: `paystage_evaluation_failed: ${message}` };
+      const refuse = policyVerdict === "do_not_pay" || (policyVerdict === "review" && options.onReview === "refuse");
+      if (refuse) {
+        options.onVerdict?.({
+          verdict: policyVerdict,
+          reasonCodes: policyReasonCodes,
+          payTo: requirements.payTo,
+          at: new Date().toISOString(),
+        });
+        return { abort: true, reason: policyReasonCodes[0] ?? `paystage_${policyVerdict}` };
+      }
+    } catch (error) {
+      // Fail closed, and name why.
+      const message = error instanceof Error ? error.message : String(error);
+      options.onVerdict?.({ verdict: "do_not_pay", reasonCodes: ["evaluation_failed"], at: new Date().toISOString() });
+      return { abort: true, reason: `paystage_evaluation_failed: ${message}` };
+    }
   }
+
+  if (options.pass !== undefined) {
+    const now =
+      options.now === undefined
+        ? undefined
+        : typeof options.now === "function"
+          ? options.now()
+          : options.now;
+    const passResult = await evaluatePass({
+      pass: options.pass,
+      requirements: {
+        ...(requirements.amount === undefined ? {} : { amount: requirements.amount }),
+        ...(requirements.maxAmountRequired === undefined ? {} : { maxAmountRequired: requirements.maxAmountRequired }),
+        ...(requirements.payTo === undefined ? {} : { payTo: requirements.payTo, payee: requirements.payTo }),
+        ...(requirements.network === undefined ? {} : { network: requirements.network }),
+        ...(requirements.asset === undefined ? {} : { asset: requirements.asset }),
+        ...(requirements.maxTimeoutSeconds === undefined ? {} : { maxTimeoutSeconds: requirements.maxTimeoutSeconds }),
+      },
+      ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
+      ...(now === undefined ? {} : { now }),
+      ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
+      ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
+    });
+
+    if (!passResult.allowed) {
+      const code = passResult.reasonCodes[0] ?? PASS_RULES.malformed;
+      const detail = passResult.reasons[0] ?? "the pass refused this payment";
+      options.onVerdict?.({
+        verdict: "do_not_pay",
+        reasonCodes: passResult.reasonCodes,
+        payTo: requirements.payTo,
+        at: new Date().toISOString(),
+      });
+      return { abort: true, reason: `${code}: ${detail}` };
+    }
+  }
+
+  if (options.policy === undefined && options.pass === undefined) {
+    options.onVerdict?.({ verdict: "do_not_pay", reasonCodes: ["no_policy_or_pass"], payTo: requirements.payTo, at: new Date().toISOString() });
+    return { abort: true, reason: "paystage_no_policy_or_pass" };
+  }
+
+  const verdict = policyVerdict ?? "pay";
+  options.onVerdict?.({
+    verdict,
+    reasonCodes: policyReasonCodes,
+    payTo: requirements.payTo,
+    at: new Date().toISOString(),
+  });
+  return;
 }
 
 /** The hook object to hand to `client.onBeforePaymentCreation(...)`. */

@@ -18,6 +18,13 @@ import { runtimeEnv } from "./runtime-env.ts";
 
 export const PASSES_TABLE = "vouchguard_passes";
 
+/**
+ * The explicit marker for a pass issued with no mandate (#1111). A null column is legacy and is
+ * read as the same thing by `mandateSerialOf`, so the reader never confuses "not linked yet" with
+ * "linked to a mandate that happens not to have a row".
+ */
+export const NO_MANDATE_SERIAL = "no-mandate";
+
 /** What one row is, as PostgREST returns it. `pass_bytes` stays null until a signer exists. */
 export interface PassRow {
   id: string;
@@ -25,8 +32,11 @@ export interface PassRow {
   owner_email: string | null;
   max_per_call_usdc: string | number;
   max_per_day_usdc: string | number;
+  max_total_usdc?: string | number | null;
   expires_at: string;
   payees: string[] | null;
+  allowed_networks?: string[] | null;
+  mandate_serial?: string | null;
   created_at: string;
   revoked_at: string | null;
   pass_bytes: string | null;
@@ -38,8 +48,11 @@ export interface OwnedPass {
   id: string;
   maxPerCallUsdc: string;
   maxPerDayUsdc: string;
+  maxTotalUsdc: string | null;
   expiresAt: string;
   payees: string[];
+  allowedNetworks: string[];
+  mandateSerial: string | null;
   createdAt: string;
   revokedAt: string | null;
   status: PassStatus;
@@ -58,6 +71,8 @@ export const PASS_STORE_ERRORS: Record<string, string> = {
   "invalid-amount": "Enter a positive amount in dollars, for example 0.50.",
   "invalid-expiry": "Choose an expiry in the future.",
   "invalid-payees": "Add at least one allowed payee.",
+  "invalid-mandate-serial": "The mandate serial must be a full vch_ serial (22–64 URL-safe characters) or the explicit no-mandate marker.",
+  "invalid-networks": "Allowed networks must be CAIP-2 ids such as eip155:8453.",
   "email-hash-unavailable": "This deployment has no email-hash salt, so a pass cannot be recorded without storing an address in the clear. Set VOUCHGUARD_EMAIL_SALT (or SURVEY_IP_SALT) first.",
   "sign-in-required": "Sign in to issue a pass.",
   "write-refused": "The pass store refused the write. Nothing was recorded.",
@@ -77,8 +92,11 @@ const SELECT_COLUMNS = [
   "owner_email",
   "max_per_call_usdc",
   "max_per_day_usdc",
+  "max_total_usdc",
   "expires_at",
   "payees",
+  "allowed_networks",
+  "mandate_serial",
   "created_at",
   "revoked_at",
   "pass_bytes",
@@ -91,13 +109,23 @@ function passStatus(row: Pick<PassRow, "revoked_at" | "expires_at">, now: Date):
   return "active";
 }
 
+/** Read the mandate link, treating a missing/null column as the explicit no-mandate marker. */
+export function mandateSerialOf(row: Pick<PassRow, "mandate_serial">): string | null {
+  const value = typeof row.mandate_serial === "string" ? row.mandate_serial.trim() : "";
+  if (!value || value === NO_MANDATE_SERIAL) return null;
+  return value;
+}
+
 export function toOwnedPass(row: PassRow, now = new Date()): OwnedPass {
   return {
     id: row.id,
     maxPerCallUsdc: String(row.max_per_call_usdc),
     maxPerDayUsdc: String(row.max_per_day_usdc),
+    maxTotalUsdc: row.max_total_usdc === null || row.max_total_usdc === undefined ? null : String(row.max_total_usdc),
     expiresAt: row.expires_at,
     payees: Array.isArray(row.payees) ? row.payees : [],
+    allowedNetworks: Array.isArray(row.allowed_networks) ? row.allowed_networks : [],
+    mandateSerial: mandateSerialOf(row),
     createdAt: row.created_at,
     revokedAt: row.revoked_at,
     status: passStatus(row, now),
@@ -179,6 +207,55 @@ export function normalisePayees(value: unknown): string[] | null {
   return [...seen];
 }
 
+/** Optional lifetime ceiling. Empty/absent means no lifetime cap beyond the daily one. */
+export function normaliseOptionalAmount(value: unknown): { ok: true; value: string | null } | { ok: false } {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value === "string" && value.trim() === "") return { ok: true, value: null };
+  const amount = normaliseAmount(value);
+  if (!amount) return { ok: false };
+  return { ok: true, value: amount };
+}
+
+/**
+ * The mandate a pass was issued against (#1111), or the explicit `no-mandate` marker. A short code
+ * is a display handle, not a capability, so it is refused here just as the hosted mint refuses it.
+ */
+export function normaliseMandateSerial(value: unknown): string | null {
+  if (value === undefined || value === null) return NO_MANDATE_SERIAL;
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text) return NO_MANDATE_SERIAL;
+  if (text === NO_MANDATE_SERIAL) return NO_MANDATE_SERIAL;
+  if (!/^vch_[A-Za-z0-9_-]{22,64}$/.test(text)) return null;
+  return text;
+}
+
+/** CAIP-2 network ids, de-duplicated and lower-cased; an empty list means no network restriction. */
+export function normaliseNetworks(value: unknown): string[] | null {
+  if (value === undefined || value === null) return [];
+  const raw = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/[\n,]/)
+      : null;
+  if (!raw) return null;
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    if (typeof entry !== "string") return null;
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    // `eip155:` is case-insensitive; a Solana base58 network id is not and keeps its case.
+    const lowered = trimmed.toLowerCase();
+    const network = lowered.startsWith("eip155:") ? lowered : trimmed;
+    if (!/^eip155:\d+$/.test(network) && !/^solana:\*$/.test(network) && !/^solana:[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(network)) {
+      return null;
+    }
+    seen.add(network);
+  }
+  if (seen.size > 20) return null;
+  return [...seen];
+}
+
 function normaliseExpiry(value: unknown, now: Date): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const text = value.trim();
@@ -194,6 +271,11 @@ export interface IssuePassInput {
   maxPerDayUsdc: unknown;
   expiresAt: unknown;
   payees: unknown;
+  /** Optional lifetime cap and network allowlist (#1319), used by the pass guard. */
+  maxTotalUsdc?: unknown;
+  allowedNetworks?: unknown;
+  /** The mandate serial this pass is issued against, or omitted for explicit no-mandate (#1111). */
+  mandateSerial?: unknown;
 }
 
 /**
@@ -216,6 +298,12 @@ export async function issuePass(session: Session, input: IssuePassInput, options
   if (!expiresAt) return storeFailure("invalid-expiry");
   const payees = normalisePayees(input?.payees);
   if (!payees) return storeFailure("invalid-payees");
+  const maxTotal = normaliseOptionalAmount(input?.maxTotalUsdc);
+  if (!maxTotal.ok) return storeFailure("invalid-amount");
+  const allowedNetworks = normaliseNetworks(input?.allowedNetworks);
+  if (!allowedNetworks) return storeFailure("invalid-networks");
+  const mandateSerial = normaliseMandateSerial(input?.mandateSerial);
+  if (!mandateSerial) return storeFailure("invalid-mandate-serial");
 
   const ownerEmail: string | null = session.emailHash;
   if (!ownerEmail) return storeFailure("email-hash-unavailable");
@@ -226,8 +314,11 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     owner_email: ownerEmail,
     max_per_call_usdc: maxPerCall,
     max_per_day_usdc: maxPerDay,
+    max_total_usdc: maxTotal.value,
     expires_at: expiresAt,
     payees,
+    allowed_networks: allowedNetworks,
+    mandate_serial: mandateSerial,
     created_at: now.toISOString(),
     revoked_at: null,
     pass_bytes: null,

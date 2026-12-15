@@ -22,6 +22,7 @@ import { createRequire } from "node:module";
 import { evaluatePayment, normalizePaymentRequired } from "@paystage/preflight";
 import { BuilderCodeClientExtension } from "@x402/extensions";
 import { parsePolicy } from "@paystage/policy";
+import { PASS_RULES, evaluatePass, type PassLedger, type VouchPassSpec } from "./pass.js";
 
 export type Verdict = "pay" | "review" | "do_not_pay";
 
@@ -35,8 +36,21 @@ export interface GuardOptions {
    * `createPaymentPayload is not a function`.
    */
   walletClient?: unknown;
-  /** Policy document (same schema as @paystage/policy) or a pre-parsed policy. */
-  policy: unknown;
+  /** Policy document (same schema as @paystage/policy) or a pre-parsed policy. Optional with a pass. */
+  policy?: unknown;
+  /**
+   * The VouchGuard pass read before anything is signed (#1319). A pass row/object, a resolver
+   * function, or `{ get() }` returning one. The pass is an additional restriction beside the
+   * policy and its refusal returns the original 402 with no signature created.
+   */
+  pass?: VouchPassSpec;
+  /** Per-pass spend ledger; use `createFilePassLedger` for a budget that survives a restart. */
+  ledger?: PassLedger;
+  /** Injectable clock for pass expiry, W-03 and the fixed UTC day window. */
+  now?: Date | (() => Date);
+  /** Decimals of the challenge asset for pass caps. Defaults to 6 (USDC). */
+  decimals?: number;
+  requestId?: string;
   /** `pay` (default) proceeds on an ambiguous payee; any other value refuses. */
   onReview?: "pay" | "refuse";
   /**
@@ -123,7 +137,11 @@ export function decodePaymentRequiredHeader(value: string | null): unknown {
  * it, rather than receiving a manufactured error that hides what the server asked for.
  */
 export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
+  if (options.policy === undefined && options.pass === undefined) {
+    throw new Error("@paystage/x402-guard: a policy or a pass is required");
+  }
   const policy = (() => {
+    if (options.policy === undefined) return undefined;
     try {
       return parsePolicy(options.policy as never);
     } catch (error) {
@@ -204,15 +222,19 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       const payTo =
         (challenge as { accepts?: Array<{ payTo?: string }> })?.accepts?.[0]?.payTo ?? undefined;
 
+      let normalized: ReturnType<typeof normalizePaymentRequired>;
       let decision: { decision: string; reasonCodes?: string[]; reasons?: string[]; matchedRule?: string };
       try {
-        const normalized = normalizePaymentRequired(challenge as never);
-        decision = evaluatePayment(normalized, policy as never) as never;
+        normalized = normalizePaymentRequired(challenge as never);
+        decision =
+          policy === undefined
+            ? { decision: "pay", reasons: [] }
+            : (evaluatePayment(normalized, policy as never) as never);
       } catch (error) {
         // If the challenge cannot be evaluated, refuse rather than guess. An agent that
         // pays what it could not parse is the failure this package exists to prevent.
         lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: ["evaluation_failed"] };
-      announce("do_not_pay", ["evaluation_failed"]);
+        announce("do_not_pay", ["evaluation_failed"]);
         return withVerdict(first, "do_not_pay", ["evaluation_failed"]);
       }
 
@@ -234,6 +256,49 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         lastResult.current = { response: first, verdict, reasonCodes: codes };
         announce(verdict, codes, payTo);
         return withVerdict(first, verdict, codes);
+      }
+
+      // The VouchGuard pass is read and enforced before anything is signed (#1319). A refusal
+      // returns the original 402 unchanged apart from the verdict headers.
+      if (options.pass !== undefined) {
+        const now =
+          options.now === undefined
+            ? undefined
+            : typeof options.now === "function"
+              ? options.now()
+              : options.now;
+        const accept = normalized.accepts[0];
+        let passResult;
+        try {
+          passResult = await evaluatePass({
+            pass: options.pass,
+            requirements: {
+              amount: accept?.amount,
+              payTo: accept?.payTo,
+              payee: accept?.payTo,
+              network: accept?.network,
+              asset: accept?.asset,
+              maxTimeoutSeconds: accept?.maxTimeoutSeconds,
+            },
+            ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
+            ...(now === undefined ? {} : { now }),
+            ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
+            ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
+          });
+        } catch (error) {
+          passResult = {
+            verdict: "do_not_pay" as const,
+            allowed: false,
+            reasonCodes: [PASS_RULES.malformed],
+            reasons: [`pass evaluation failed: ${error instanceof Error ? error.message : String(error)}`],
+          };
+        }
+        if (!passResult.allowed) {
+          const passCodes = passResult.reasonCodes.length > 0 ? passResult.reasonCodes : [PASS_RULES.malformed];
+          lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: passCodes };
+          announce("do_not_pay", passCodes, payTo);
+          return withVerdict(first, "do_not_pay", passCodes);
+        }
       }
 
       // A v2 client is the right object for a different surface. Naming that here costs one check and saves the
@@ -314,3 +379,24 @@ export {
 } from "./verifier-hook.js";
 
 export { paystageClientHook, evaluateBeforeCreation, type ClientHookOptions, type PaymentCreationContextLike } from "./client-hook.js";
+export {
+  PASS_RULES,
+  evaluatePass,
+  parseVouchPass,
+  resolvePassSpec,
+  utcDayStartMs,
+  type VouchPass,
+  type VouchPassSpec,
+  type PassLedger,
+  type PassLedgerEntry,
+  type PassEvaluation,
+  type EvaluatePassInput,
+  type PassRule,
+} from "./pass.js";
+export {
+  createMemoryPassLedger,
+  createFilePassLedger,
+  createSupabasePassLedger,
+  type MemoryPassLedger,
+  type SupabasePassLedgerOptions,
+} from "./pass-ledger.js";
