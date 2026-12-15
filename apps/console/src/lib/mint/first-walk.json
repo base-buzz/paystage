@@ -1,0 +1,81 @@
+{
+  "run": {
+    "by": "the project team (ours)",
+    "at": "2026-12-14T02:07:32.719Z",
+    "note": "A live run against production. It is not yet a stranger's mint."
+  },
+  "source": {
+    "url": "https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json&per_page=5",
+    "publisher": "World Bank",
+    "what": "New Zealand GDP (current US$), the World Bank indicator API, JSON"
+  },
+  "inspect": {
+    "endpoint": "https://mint402.xyz/api/mint/inspect",
+    "status": 200,
+    "finalUrl": "https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json&per_page=5",
+    "contentType": "application/json;charset=utf-8",
+    "bytes": 1146,
+    "title": null,
+    "at": "2026-12-14T02:07:30.536Z"
+  },
+  "price": {
+    "lowUsd": 0.005,
+    "highUsd": 0.05,
+    "priceMicroUsd": 5000,
+    "sample": 19,
+    "readOn": "2026-12-05",
+    "basis": "p50–p90 of 19 Base USDC prices advertised by x402 sellers, read 2026-12-05. The median $0.005 is the recommended price; an advertised price is what a seller asked, not what a buyer paid."
+  },
+  "mint": {
+    "endpoint": "https://mint402.xyz/api/mint",
+    "status": 201,
+    "id": "16d26ba8-993f-4902-ae07-082d00d390df",
+    "createdAt": "2026-12-14T02:07:32.719Z",
+    "receiptUrl": "https://mint402.xyz/mint/16d26ba8-993f-4902-ae07-082d00d390df",
+    "endpointUrl": "https://mint402.xyz/api/hosted/mint-16d26ba8",
+    "listingUrl": "https://mint402.xyz/operators#endpoint-mint-16d26ba8"
+  },
+  "challenge": {
+    "status": 402,
+    "capturedAt": "2026-12-14T02:07:35.000Z",
+    "header": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9taW50NDAyLnh5ei9hcGkvaG9zdGVkL21pbnQtMTZkMjZiYTgiLCJkZXNjcmlwdGlvbiI6Im1pbnQtMTZkMjZiYTgg4oCUIGZldGNoOmh0dHBzOi8vYXBpLndvcmxkYmFuay5vcmcvdjIvY291bnRyeS9OWi9pbmRpY2F0b3IvTlkuR0RQLk1LVFAuQ0Q/Zm9ybWF0PWpzb24mcGVyX3BhZ2U9NSBlbmRwb2ludCBob3N0ZWQgYnkgNDAyYm9hcmQiLCJtaW1lVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJzZXJ2aWNlTmFtZSI6IjQwMmJvYXJkIGhvc3RlZCBlbmRwb2ludHMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1Ojg0NTMiLCJhbW91bnQiOiI1MDAwIiwiYXNzZXQiOiIweDgzMzU4OWZDRDZlRGI2RTA4ZjRjN0MzMkQ0ZjcxYjU0YmRBMDI5MTMiLCJwYXlUbyI6IjB4MWIyMjcyYTJjYTE3OTJlODQ5N2E4ZDQ1ZmQzZWI4NjY1YWU4OGZhZSIsIm1heFRpbWVvdXRTZWNvbmRzIjozMDAsImV4dHJhIjp7InZlcmlmaWVyIjp7IndobyI6IjQwMmJvYXJkIiwidGVybXMiOiJodHRwczovLzQwMmJvYXJkLmNvbS9vcGVyYXRvcnMiLCJjb3ZlcnMiOiJzZXR0bGVtZW50IG9ubHk6IGEgY2hhbGxlbmdlIHNheXMgd2hvIHdpbGwgY29sbGVjdCB0aGUgcGF5bWVudCwgbm90IHRoYXQgdGhlIGVuZHBvaW50J3MgYW5zd2VyIGlzIGdvb2QuIEZvciBhIGhvc3RlZCBlbmRwb2ludCA0MDJib2FyZCBpcyB0aGUgbWVyY2hhbnQgb2YgcmVjb3JkIGZvciB0aGUgc2V0dGxlbWVudC4ifX19XX0=",
+    "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+    "amountAtomic": 5000,
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "resource": "https://mint402.xyz/api/hosted/mint-16d26ba8",
+    "x402Version": 2,
+    "payload": {
+      "x402Version": 2,
+      "error": "payment required",
+      "resource": {
+        "url": "https://mint402.xyz/api/hosted/mint-16d26ba8",
+        "description": "mint-16d26ba8 — fetch:https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json&per_page=5 endpoint hosted by 402board",
+        "mimeType": "application/json",
+        "serviceName": "402board hosted endpoints"
+      },
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "amount": "5000",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "verifier": {
+              "who": "402board",
+              "terms": "https://402board.com/operators",
+              "covers": "settlement only: a challenge says who will collect the payment, not that the endpoint's answer is good. For a hosted endpoint 402board is the merchant of record for the settlement."
+            }
+          }
+        }
+      ]
+    }
+  },
+  "verify": {
+    "curl": "curl -sS -D - -o /dev/null https://mint402.xyz/api/hosted/mint-16d26ba8",
+    "expectStatus": 402,
+    "lookFor": "a `payment-required:` header whose base64 JSON names payTo 0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae and amount 5000"
+  }
+}
