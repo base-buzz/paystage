@@ -295,7 +295,9 @@ if (has("no-pulse")) {
 } else if (flag("pulse") !== null) {
   pulse = { line: String(flag("pulse")), source: "argument", comparison: [] };
 } else {
-  const result = spawnSync(process.execPath, [pulseScript, "--ledger", ledger, "--cap", String(capUsd)], {
+  const pulseArgs = [pulseScript, "--ledger", ledger, "--cap", String(capUsd)];
+  if (has("now")) pulseArgs.push("--now", flag("now"));
+  const result = spawnSync(process.execPath, pulseArgs, {
     cwd: REPO_ROOT,
     encoding: "utf8",
     timeout: 120_000,

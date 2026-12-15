@@ -287,7 +287,7 @@ test("a ledger more than 5% from the provider fails with both numbers", () => {
 
 test("the check passes a clean ledger", () => {
   withLedger([validRow()], (ledger) => {
-    const result = check(["--ledger", ledger, "--no-scan-callers"]);
+    const result = check(["--ledger", ledger, "--no-scan-callers", "--now", "2026-12-14T07:00:00Z"]);
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /spend-ledger: clean/);
   });
@@ -319,6 +319,8 @@ test("the check fails a day total that disagrees with the pulse", () => {
       "--ledger",
       ledger,
       "--no-scan-callers",
+      "--now",
+      "2026-12-14T07:00:00Z",
       "--pulse",
       "Spend: $0.02 today (1 priced of 1 calls, 0 unpriced) · cap $20/mo (0.1%)",
     ]);
@@ -333,6 +335,8 @@ test("the check passes when the pulse agrees", () => {
       "--ledger",
       ledger,
       "--no-scan-callers",
+      "--now",
+      "2026-12-14T07:00:00Z",
       "--pulse",
       "Spend: $0.0008 today (1 priced of 1 calls, 0 unpriced) · cap $20/mo (0%)",
     ]);

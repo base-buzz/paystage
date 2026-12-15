@@ -7,7 +7,7 @@
  * the ledger computes. A line that is generated from the same rows cannot drift; a line typed into the block can.
  *
  *   node bin/spend-pulse.mjs
- *   node bin/spend-pulse.mjs --ledger docs/state/spend.jsonl --cap 20 --json
+ *   node bin/spend-pulse.mjs --ledger docs/state/spend.jsonl --cap 20 --now 2026-12-14T07:00:00Z --json
  *
  * A missing file prints `Spend: n/a (no spend ledger)`; a row that fails validation prints `n/a` and exits 1, because a
  * total computed over a known-bad row is the one thing the meter must not do.
@@ -40,7 +40,12 @@ if (errors.length) {
   process.exit(1);
 }
 
-const summary = summarize(ledgerFile.rows, { capUsd, exists: ledgerFile.exists });
+const now = flag("now", new Date().toISOString());
+if (!Number.isFinite(Date.parse(now))) {
+  console.error("spend-pulse: --now is not an ISO-8601 timestamp");
+  process.exit(2);
+}
+const summary = summarize(ledgerFile.rows, { now, capUsd, exists: ledgerFile.exists });
 if (argv.includes("--json")) {
   console.log(JSON.stringify({ line: summary.line, ok: true, ...summary, ledger }, null, 2));
 } else {
