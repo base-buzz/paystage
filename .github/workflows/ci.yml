@@ -268,6 +268,11 @@ jobs:
       - run: node scripts/check-board-site.mjs
       # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
       - run: node scripts/check-board-hosts.mjs
+      # #1326: the atlas route prices — x-payment-info docPrice, 402 challengePrice converted by asset decimals,
+      # priceAgrees with disagreements visible, and the 11-of-34 no-price paths still carrying a challenge price.
+      - run: node scripts/gen-atlas-route-prices.mjs --check
+      - run: node scripts/check-atlas-route-prices.mjs
+      - run: node --test scripts/atlas-route-prices.test.mjs
       - run: node --test scripts/check-board-site.test.mjs
       # #986: the published-vs-build comparison in assert-artifact must see added and removed dist files, not only changed ones.
       - run: node --test scripts/artifact-dist.test.mjs
