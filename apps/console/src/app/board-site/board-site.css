@@ -835,7 +835,7 @@ html {
 
 .bs-route-hosts li {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.55fr) minmax(0, 1.2fr);
   gap: 4px 14px;
   align-items: baseline;
   padding: 8px 12px;
@@ -1133,8 +1133,8 @@ html {
 
   .bs-route-price {
     grid-column: 1 / -1;
-    justify-self: start;
-    text-align: left;
+    justify-self: end;
+    text-align: right;
   }
 
   .bs-route-pager {

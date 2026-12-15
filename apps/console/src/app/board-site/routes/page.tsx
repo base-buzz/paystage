@@ -68,8 +68,9 @@ export default function RoutesPage() {
               <span className="bs-route-host-count">{count(entry.routeCount)} route{entry.routeCount === 1 ? "" : "s"}</span>
               <span className="bs-route-host-meta">
                 {entry.entryCount} atlas entr{entry.entryCount === 1 ? "y" : "ies"} ·{" "}
-                <span className="bs-route-nowrap">{ROUTE_SOURCE_FILE}</span> ·{" "}
-                <span className="bs-route-nowrap">{entry.date}</span>
+                <span className="bs-route-nowrap">
+                  {ROUTE_SOURCE_FILE} · {entry.date}
+                </span>
               </span>
             </li>
           ))}

@@ -148,6 +148,9 @@ describe("route price parsing and search", () => {
     expect(formatRouteDescription("Snapshot a public URL's security headers, redirect chain, and cookie flags as metadata evi")).toBe(
       "Snapshot a public URL's security headers, redirect chain, and cookie flags as metadata…",
     );
+    expect(formatRouteDescription("POST /createTask", "POST", "/createTask")).toBe(
+      "no separate description published (the atlas repeats the method and path)",
+    );
   });
 
   const HOSTS: RouteHostData[] = [

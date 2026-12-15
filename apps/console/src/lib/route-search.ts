@@ -92,9 +92,14 @@ export const ROUTE_DESCRIPTION_CAP = 90;
  * row that stops mid-word reads like a CSS clip, so a capped description is trimmed back to its last whole word and
  * marked with an ellipsis. Complete descriptions pass through untouched, and an empty one is never a blank cell.
  */
-export function formatRouteDescription(raw: string): string {
+export function formatRouteDescription(raw: string, method?: string | null, path?: string): string {
   const trimmed = raw.trim();
   if (trimmed === "") return "no description published";
+  /** Some atlas rows repeat the method and path as their description; say so rather than printing it twice. */
+  const routeLabel = path === undefined ? "" : `${method ? `${method} ` : ""}${path}`;
+  if (routeLabel !== "" && trimmed === routeLabel) {
+    return "no separate description published (the atlas repeats the method and path)";
+  }
   if (trimmed.length < ROUTE_DESCRIPTION_CAP - 1) return trimmed;
   if (/[.!?)]$/.test(trimmed)) return trimmed;
   /** The crawler cut at a comma or other separator: keep the last whole word and mark the cut. */

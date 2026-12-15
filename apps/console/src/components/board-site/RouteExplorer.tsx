@@ -291,14 +291,14 @@ export function RouteExplorer({
                       </span>
                     </div>
                     <p className="bs-route-desc" data-route-desc>
-                      {formatRouteDescription(row.desc)}
+                      {formatRouteDescription(row.desc, row.method, row.path)}
                     </p>
                     <p className="bs-route-meta" data-route-source>
                       <span className="bs-route-host">{row.host}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span className="bs-route-nowrap">{sourceFile}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span className="bs-route-nowrap">{row.date}</span>
+                      <span aria-hidden="true"> </span>
+                      <span className="bs-route-nowrap">
+                        · {sourceFile} · {row.date}
+                      </span>
                     </p>
                   </li>
                 ))}
