@@ -13,6 +13,8 @@ export type {
   StepUpRequirement,
   StepUpTrigger,
   PaymentHistory,
+  CategoryAttestation,
+  CategorySource,
   MandateEvaluationInput,
   RepeatCheck,
 } from "./evaluate.js";

@@ -34,6 +34,9 @@ const networkIdSchema = z
     "Expected a network id like eip155:8453 or solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
   );
 
+const ISO_DATE_OR_INSTANT =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+
 const amountSpecSchema = z.object({
   value: z
     .string()
@@ -147,6 +150,13 @@ const BasePolicySchema = z.object({
    */
   time_window: timeWindowSchema.optional(),
   require_human_above: amountSpecSchema.optional(),
+  allowed_categories: z.array(z.string().min(1)).min(1).optional(),
+  required_terms: z.array(z.string().min(1)).min(1).optional(),
+  substitutes: z.record(z.string().min(1), z.array(vmAddressSchema).min(1)).optional(),
+  valid_from: z
+    .string()
+    .regex(ISO_DATE_OR_INSTANT, "Expected an ISO 8601 date or timestamp, e.g. 2026-12-15T00:00:00Z")
+    .optional(),
   step_up: stepUpSchema.optional(),
   payer_age: payerAgeSchema.optional(),
   unknown_payee: z.enum(["review", "deny"]),
@@ -184,6 +194,37 @@ export const PolicySchema = BasePolicySchema.superRefine((p, ctx) => {
     return dot === -1 ? 0 : value.length - dot - 1;
   };
 
+  // 0. `valid_from` must be a real instant, not just a string that matches the shape.
+  if (p.valid_from !== undefined && Number.isNaN(Date.parse(p.valid_from))) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["valid_from"],
+      message: `valid_from "${p.valid_from}" is not a parseable ISO 8601 date/time`,
+    });
+  }
+
+  // 0.1. `substitutes` keys must be addresses already in the allow-list.
+  if (p.substitutes !== undefined) {
+    const allEvm = /^0x[a-fA-F0-9]{40}$/;
+    for (const key of Object.keys(p.substitutes)) {
+      if (!allEvm.test(key) && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["substitutes", key],
+          message: `substitutes key "${key}" is not a payee address`,
+        });
+        continue;
+      }
+      if (!p.allowed_pay_to.some((allowed) => allowed.toLowerCase() === key.toLowerCase())) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["substitutes", key],
+          message: `substitutes key "${key}" is not in allowed_pay_to — a stand-in must belong to an allowed payee`,
+        });
+      }
+    }
+  }
+
   // 1. The cap's precision must fit the cap's own decimals. This used to parse fine and then
   //    throw inside evaluatePayment — a 400 on a live request instead of a construction error.
   for (const [field, spec] of [
@@ -214,6 +255,24 @@ export const PolicySchema = BasePolicySchema.superRefine((p, ctx) => {
         `max_amount.decimals is ${p.max_amount.decimals} but asset "${named.symbol}" has ` +
         `${named.decimals} decimals — the cap would be 10^${factor} times ` +
         `${p.max_amount.decimals > named.decimals ? "too large" : "too small"}`,
+    });
+  }
+
+  // 2.5. The same unit check for `require_human_above`.
+  const humanNamed = p.allowed_assets.find((a) => a.symbol === p.require_human_above?.asset);
+  if (
+    p.require_human_above !== undefined &&
+    humanNamed !== undefined &&
+    humanNamed.decimals !== p.require_human_above.decimals
+  ) {
+    const factor = Math.abs(p.require_human_above.decimals - humanNamed.decimals);
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["require_human_above", "decimals"],
+      message:
+        `require_human_above.decimals is ${p.require_human_above.decimals} but asset "${humanNamed.symbol}" has ` +
+        `${humanNamed.decimals} decimals — the threshold would be 10^${factor} times ` +
+        `${p.require_human_above.decimals > humanNamed.decimals ? "too large" : "too small"}`,
     });
   }
 

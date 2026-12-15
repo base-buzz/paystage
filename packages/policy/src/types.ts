@@ -92,6 +92,16 @@ export interface VelocityWindow {
   per_payee_max_amount?: VelocityAmountSpec;
 }
 
+/**
+ * A policy map from an allowed payee to the addresses that may stand in for it (#1323).
+ *
+ * The keys are payees already present in `allowed_pay_to`; the values are the stand-ins the
+ * principal authorised for that payee. A challenge naming one of the stand-ins is accepted as a
+ * substitution for its principal. Anything outside the map is refused — a substitution is a
+ * caller-side choice, not an on-chain fact, and it must be explicit.
+ */
+export type Substitutes = Record<string, string[]>;
+
 export interface Policy {
   version: 1;
   max_amount: AmountSpec;
@@ -101,6 +111,32 @@ export interface Policy {
   allowed_networks: string[];
   max_timeout_seconds: number;
   require_human_above?: AmountSpec;
+  /**
+   * Categories the principal allows the purchase to be in (#1323).
+   *
+   * The 402 challenge carries no category, and a wallet's observed facts are not the category of
+   * what a payment buys. The caller must supply a category *attestation* (seller-declared or
+   * third-party) at evaluation time; an unknown or unattested category is refused.
+   */
+  allowed_categories?: string[];
+  /**
+   * Terms the 402 resource description must contain (#1323).
+   *
+   * Every term must appear in `resource.description` (case-insensitive substring match). A
+   * missing description or a missing term is refused rather than guessed at.
+   */
+  required_terms?: string[];
+  /**
+   * Allowed payee → stand-in addresses (#1323). A payee outside `allowed_pay_to` is accepted only
+   * when it is a mapped stand-in for an allowed payee.
+   */
+  substitutes?: Substitutes;
+  /**
+   * The instant from which this policy is valid (#1323, W-02). An ISO 8601 date or timestamp;
+   * a payment evaluated before it is refused. There is no `valid_until` here: expiry lives on
+   * the mandate/pass, and the evaluator's clock is supplied by the caller.
+   */
+  valid_from?: string;
   /**
    * Optional risk-based friction (#414). Each configured threshold turns a would-be `pay` into a `review` whose
    * reason names the threshold, and whose requirement lists the principal's non-interactive answers.
