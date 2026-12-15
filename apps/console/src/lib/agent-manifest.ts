@@ -24,6 +24,7 @@ import skillPkg from "../../../../packages/skill/package.json";
 import aiSdkPkg from "../../../../packages/ai-sdk/package.json";
 import n8nPkg from "../../../../packages/n8n/package.json";
 import elizaPluginPkg from "../../../../packages/eliza-plugin/package.json";
+import askPkg from "../../../../packages/ask/package.json";
 
 export const PACKAGE_VERSIONS: Record<string, string> = {
   "@paystage/mcp": mcpPkg.version,
@@ -42,6 +43,7 @@ export const PACKAGE_VERSIONS: Record<string, string> = {
   "@paystage/receipt-verify": receiptVerifyPkg.version,
   "@paystage/channel": channelPkg.version,
   "@paystage/mandate": mandatePkg.version,
+  "@paystage/ask": askPkg.version,
 };
 
 /**

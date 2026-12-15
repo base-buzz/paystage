@@ -454,8 +454,8 @@ addresses and amounts, and point `PAYSTAGE_POLICY_PATH` at it. Each is schema-ex
 
 ## Packages
 
-Sixteen packages. Only `@paystage/mcp` exposes **ten MCP tools**; the rest are the evaluator, guards for other
-frameworks, a policy schema and a skill — hence sixteen packages and ten tools, which are different numbers.
+Seventeen packages. Only `@paystage/mcp` exposes **ten MCP tools**; the rest are the evaluator, guards for other
+frameworks, a policy schema, a skill and the approval card — hence seventeen packages and ten tools, which are different numbers.
 
 <!-- packages:table:start -->
 | Package | Role | Links |
@@ -464,6 +464,7 @@ frameworks, a policy schema and a skill — hence sixteen packages and ten tools
 | `@paystage/x402-guard` | policy gate for x402 clients, before the wallet signs | [npm](https://www.npmjs.com/package/@paystage/x402-guard) |
 | `@paystage/x402-guarded-client` | the gate installed in @x402/fetch and @x402/axios, fail-closed before signing | in this repo — first publish pending |
 | `@paystage/ai-sdk` | the same gate as Vercel AI SDK tools | [npm](https://www.npmjs.com/package/@paystage/ai-sdk) |
+| `@paystage/ask` | one importable approval card — web component, no framework, no custody | in this repo — first publish pending |
 | `@paystage/auth-watch` | outstanding ERC-20 / Permit2 / EIP-3009 authorisations | [npm](https://www.npmjs.com/package/@paystage/auth-watch) |
 | `@paystage/channel` | read-only x402 deposit-channel state | [npm](https://www.npmjs.com/package/@paystage/channel) |
 | `@paystage/policy` | policy schema and loader | [npm](https://www.npmjs.com/package/@paystage/policy) |
