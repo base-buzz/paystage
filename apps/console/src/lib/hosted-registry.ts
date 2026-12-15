@@ -61,7 +61,7 @@ function normaliseRow(raw: unknown): HostedEndpoint | null {
     slug: row.slug,
     price_micro_usd: price,
     handler: row.handler,
-    pay_to: row.pay_to.toLowerCase(),
+    pay_to: row.pay_to,
     network,
     created_at: typeof row.created_at === "string" ? row.created_at : null,
     data_kind: dataKind,
