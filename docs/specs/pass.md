@@ -54,21 +54,28 @@ The dependency is used for exactly two RFCs: PKCS#12 (RFC 7292) and CMS (RFC 565
 
 | Variable | Meaning |
 |---|---|
-| `APPLE_PASS_CERT` | Path to the `.p12`/`.pfx`. Never committed. |
-| `APPLE_PASS_CERT_PASSWORD` | Its password. Never logged. |
+| `APPLE_PASS_P12_BASE64` | The `.p12`/`.pfx` as base64. The Worker path; never committed. |
+| `APPLE_PASS_P12_PASSWORD` | Its password. Never logged. |
+| `APPLE_PASS_CERT` | A `.p12` path, for a Node caller. Never committed. |
+| `APPLE_PASS_CERT_PASSWORD` | The path-based password fallback. Never logged. |
 
 The Pass Type ID and team id come from the certificate subject (`UID` and `OU`, respectively), with
 `passTypeIdentifier` / `teamIdentifier` options as overrides. `organizationName` defaults to `Vouch`.
+
+Apple's **WWDR G4 intermediate** is embedded as PEM in `src/wwdr.ts` (public download from
+<https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer>) and added to the PKCS#7 chain, so the
+archive carries the signer plus the intermediate. Its SHA-256 and SHA-1 fingerprints are pinned by the
+package tests.
 
 ### Named failures
 
 - `InvalidMandateError` (`invalid-mandate`) — the object is not shaped like a signed mandate (no
   `signature`, missing serial/principal/scope). The generator does not verify the ES256 signature; it
   refuses to print a pass for an object with no signature at all.
-- `MissingPassCertificateError` (`missing-pass-certificate`) — no `APPLE_PASS_CERT`. The message names
-  both variables and says the generator will not emit an unsigned or self-signed `.pkpass`.
+- `MissingPassCertificateError` (`missing-pass-certificate`) — no base64 or path certificate. The message
+  names the variables and says the generator will not emit an unsigned or self-signed `.pkpass`.
 - `MissingPassCertificatePasswordError` (`missing-pass-certificate-password`) — certificate present,
-  `APPLE_PASS_CERT_PASSWORD` absent.
+  `APPLE_PASS_P12_PASSWORD` (or the path fallback) absent.
 - `PassCertificateError` (`invalid-pass-certificate`) — unreadable `.p12`, no key, no certificate.
 - `MissingPassMetadataError` (`missing-pass-metadata`) — the certificate carries no Pass Type ID/team id.
 - `InactiveMandateError` (`mandate-not-active`) — revoked, expired or not yet valid. No pass is produced.

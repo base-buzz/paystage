@@ -1,0 +1,148 @@
+{
+  "schema": "paystage-loop-series/v1",
+  "generatedAt": "2026-12-15T01:28:13Z",
+  "seriesStart": "2026-12-02",
+  "measuredThrough": "2026-12-14",
+  "source": {
+    "file": "loop-series.source.json",
+    "queriedAt": "2026-12-15T01:28:13Z",
+    "timezone": "UTC",
+    "basis": {
+      "closures": "backlog_rows.status='done' rows closed in UTC: loop.items.closed_at where the loop store recorded the close, else backlog_rows.updated_at for rows closed before the loop store held closed_at. The 2026-12-01 index seed is excluded by starting at 2026-12-02.",
+      "merges": "loop.items rows with closed_at, closed through the loop gate. The loop store records these from 2026-12-07; a day before that is null (not measured), never zero.",
+      "lanesPushed": "loop.items rows with pushed_at. Same measurement start as merges: 2026-12-07.",
+      "queue": "Open and available rows parsed from docs/backlog.md at the end of the window's last measured day, using the same definition as ops bin/backlog-count.mjs (available = open, not gated, with a written done-when)."
+    },
+    "query": "with closed as (select date_trunc('day', coalesce(i.closed_at, b.updated_at) at time zone 'UTC')::date d from public.backlog_rows b left join loop.items i on i.row_id = b.id where b.status = 'done') select to_char(d,'YYYY-MM-DD') d, count(*)::int closures from closed where d >= '2026-12-02' group by 1 order by 1; loop.items closed_at and pushed_at counted by UTC day from 2026-12-07."
+  },
+  "definitions": {
+    "week": "7 consecutive UTC days starting at seriesStart; the last week may be in progress with observedDays < 7",
+    "reliability": "daysWithClosure = UTC days with at least one closure, over observedDays",
+    "throughput": "closures per observed day",
+    "merges": "rows closed through the loop gate (loop.items.closed_at); null where the loop store did not record the window",
+    "queue": "open and available rows at the last measured day of the window"
+  },
+  "notATarget": "This series reports what happened; it does not set a doubling target.",
+  "weeks": [
+    {
+      "schema": "paystage-loop-series/v1",
+      "week": "2026-12-02",
+      "label": "2–8 Dec 2026",
+      "window": {
+        "start": "2026-12-02",
+        "end": "2026-12-08",
+        "days": 7,
+        "observedDays": 7,
+        "complete": true
+      },
+      "reliability": {
+        "daysWithClosure": 6,
+        "observedDays": 7,
+        "pct": 85.7,
+        "definition": "a UTC day with at least one closure"
+      },
+      "throughput": {
+        "closures": 121,
+        "closuresPerDay": 17.29,
+        "definition": "closures divided by observed days"
+      },
+      "merges": null,
+      "lanesPushed": null,
+      "mergeNote": "before 2026-12-07, when the loop store began",
+      "queue": {
+        "openRows": 114,
+        "availableRows": 60,
+        "measuredAt": "2026-12-08",
+        "source": "docs/backlog.md as of 2026-12-08T23:59:59Z (ops commit 8447472b)"
+      },
+      "comparison": {
+        "priorWeek": null,
+        "priorClosuresPerDay": null,
+        "ratio": null,
+        "changePct": null,
+        "doubled": null,
+        "statement": "first week — no prior week"
+      }
+    },
+    {
+      "schema": "paystage-loop-series/v1",
+      "week": "2026-12-09",
+      "label": "9–15 Dec 2026",
+      "window": {
+        "start": "2026-12-09",
+        "end": "2026-12-15",
+        "days": 7,
+        "observedDays": 6,
+        "complete": false
+      },
+      "reliability": {
+        "daysWithClosure": 6,
+        "observedDays": 6,
+        "pct": 100,
+        "definition": "a UTC day with at least one closure"
+      },
+      "throughput": {
+        "closures": 174,
+        "closuresPerDay": 29,
+        "definition": "closures divided by observed days"
+      },
+      "merges": 172,
+      "lanesPushed": 176,
+      "mergeNote": "closed through the loop gate (loop.items.closed_at)",
+      "queue": {
+        "openRows": 281,
+        "availableRows": 222,
+        "measuredAt": "2026-12-14",
+        "source": "docs/backlog.md as of 2026-12-14T23:59:59Z (ops commit 6e29a878)"
+      },
+      "comparison": {
+        "priorWeek": "2026-12-02",
+        "priorClosuresPerDay": 17.29,
+        "ratio": 1.677,
+        "changePct": 67.7,
+        "doubled": false,
+        "statement": "throughput did not double so far — 1.68× the prior week (+67.7%)"
+      }
+    }
+  ],
+  "latest": {
+    "schema": "paystage-loop-series/v1",
+    "week": "2026-12-09",
+    "label": "9–15 Dec 2026",
+    "window": {
+      "start": "2026-12-09",
+      "end": "2026-12-15",
+      "days": 7,
+      "observedDays": 6,
+      "complete": false
+    },
+    "reliability": {
+      "daysWithClosure": 6,
+      "observedDays": 6,
+      "pct": 100,
+      "definition": "a UTC day with at least one closure"
+    },
+    "throughput": {
+      "closures": 174,
+      "closuresPerDay": 29,
+      "definition": "closures divided by observed days"
+    },
+    "merges": 172,
+    "lanesPushed": 176,
+    "mergeNote": "closed through the loop gate (loop.items.closed_at)",
+    "queue": {
+      "openRows": 281,
+      "availableRows": 222,
+      "measuredAt": "2026-12-14",
+      "source": "docs/backlog.md as of 2026-12-14T23:59:59Z (ops commit 6e29a878)"
+    },
+    "comparison": {
+      "priorWeek": "2026-12-02",
+      "priorClosuresPerDay": 17.29,
+      "ratio": 1.677,
+      "changePct": 67.7,
+      "doubled": false,
+      "statement": "throughput did not double so far — 1.68× the prior week (+67.7%)"
+    }
+  }
+}

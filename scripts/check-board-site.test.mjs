@@ -63,3 +63,10 @@ test("a seller list without a refund term per seller is caught", () => {
   broken.files.set(key, broken.files.get(key).replaceAll("RefundTermInline", "RemovedWidget"));
   assert.match(evaluate(broken).join("\n"), /seller list does not render a refund term/);
 });
+
+test("a board header that renders the season block again is caught (#1158)", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  broken.files.set(key, `${broken.files.get(key)}\n<SeasonCard board={board} />\n`);
+  assert.match(evaluate(broken).join("\n"), /season\/arena block/);
+});
