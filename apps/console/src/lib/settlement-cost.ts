@@ -10,6 +10,10 @@
  * Rule 28 wants the URL, the exact sentence and the read date beside the number, and a check that fails
  * when they drift. `settlement-cost.source.json` holds the R24 excerpt the constant is asserted against;
  * `tests/settlement-cost.test.ts` fails if the quote, URL, date or figure stops matching it.
+ *
+ * #1196: the read date is also printed **in the note beside every sub-cent price**, not only in the
+ * provenance line at the foot of the page. `scripts/check-settlement-cost.mjs` fails any rendered page
+ * that quotes a settlement figure without either this dated module or its own dated observation.
  */
 import { formatPrice } from "./directory";
 
@@ -52,13 +56,25 @@ function usdExact(value: number): string {
   return `$${value.toFixed(5).replace(/0+$/, "").replace(/\.$/, "")}`;
 }
 
+/**
+ * The figure alone, exact — for a sentence that carries its own source and read date (#1196).
+ *
+ * Pages should prefer `settlementCostNote`/`withSettlementCost`; this exists so a page that already
+ * prints the provider and the date can interpolate the number instead of typing it a second time.
+ */
+export function settlementCostUsdLabel(): string {
+  return usdExact(SETTLEMENT_COST.usdPerPayment);
+}
+
 /** True for a positive price below one cent — the band where the fixed settlement fee is material. */
 export function isSubCentPrice(priceUsd: number | null | undefined): boolean {
   return typeof priceUsd === "number" && Number.isFinite(priceUsd) && priceUsd > 0 && priceUsd < SETTLEMENT_COST_THRESHOLD_USD;
 }
 
 /**
- * `settles for $0.00124 on Base (breakeven $0.0012)` for a sub-cent price, `null` otherwise.
+ * `settles for $0.00124 on Base (breakeven $0.0012, read 2026-12-07)` for a sub-cent price, `null`
+ * otherwise. The read date travels **with the figure**, not only in the footnote at the bottom of the
+ * page: a price band on a share card or in a table cell has to be a dated observation on its own (#1196).
  *
  * The note is **beside** the price, never instead of it: callers keep the price they already render and append this.
  */
@@ -66,7 +82,7 @@ export function settlementCostNote(priceUsd: number | null | undefined): string 
   if (!isSubCentPrice(priceUsd)) return null;
   return `settles for ${usdExact(SETTLEMENT_COST.usdPerPayment)} on ${SETTLEMENT_COST.chain} (breakeven ${usdExact(
     SETTLEMENT_COST.breakevenUsd,
-  )})`;
+  )}, read ${SETTLEMENT_COST.readOn})`;
 }
 
 /** Append the settlement cost to a rendered price label when the price is sub-cent; leave it untouched otherwise. */

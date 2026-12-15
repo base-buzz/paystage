@@ -59,7 +59,7 @@ export function auditNetworkCoverage(files) {
   } catch {
     fail("the committed observatory snapshot is not valid JSON");
   }
-  if (observatory && !/all networks/i.test(observatory?.income?.definitions?.transfers ?? "")) {
+  if (observatory && !/all networks/i.test(observatory?.income7dUsd?.definitions?.transfers7d ?? "")) {
     fail("the observatory row no longer defines its transfers as all networks — the coverage label would be wrong");
   }
 

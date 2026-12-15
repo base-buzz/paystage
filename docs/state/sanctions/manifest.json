@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "generator": "scripts/build-sanctions-index.mjs",
   "mode": "live",
+  "builtAt": "2026-12-09T06:40:07Z",
   "sources": {
     "ofac-sdn": {
       "id": "ofac-sdn",
