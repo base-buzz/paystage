@@ -140,6 +140,7 @@ const nextConfig: NextConfig = {
         siftRewrite("/costs", "/sift/costs"),
 
         boardRewrite("/", BOARD_PREFIX),
+        boardRewrite("/categories", `${BOARD_PREFIX}/categories`),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
         boardRewrite("/seller/:address", `${BOARD_PREFIX}/seller/:address`),
         boardRewrite("/method", `${BOARD_PREFIX}/method`),

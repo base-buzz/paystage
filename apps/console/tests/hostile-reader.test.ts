@@ -43,6 +43,7 @@ import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
+import { BOARD_CATEGORIES, STOCK_EQUITY_RWA } from "@/lib/board-categories";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -417,6 +418,54 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-payer-concentration.generated.json",
     derivation: "union of payer keys across measured apps",
     derive: deriveDistinctPayers,
+  },
+  {
+    id: "board-categories.capture-providers",
+    surface: "402board /categories — provider population behind the category share",
+    module: "board-categories.ts",
+    value: 5635,
+    population: "providers in the 2026-12-13 x402 Observatory provider capture",
+    captureDate: "2026-12-13",
+    exclusions: "none — every provider row in the stored capture is counted; the stock/equity/RWA slice is selected from them",
+    artefact: "apps/console/src/lib/board-categories.generated.json",
+    derivation: "BOARD_CATEGORIES.capture.providers",
+    derive: () => BOARD_CATEGORIES.capture.providers,
+  },
+  {
+    id: "board-categories.stock-equity-rwa-hosts",
+    surface: "402board /categories — stock/equity/RWA host count",
+    module: "board-categories.ts",
+    value: 16,
+    population: "host listings whose host or name matches the stock/equity/RWA word-boundary search in the observatory capture",
+    captureDate: "2026-12-13",
+    exclusions: "none — every selected host is listed, including the zero-transfer rows; a stock-data seller without a matching word in host or name is outside this search",
+    artefact: "apps/console/src/lib/board-categories.generated.json",
+    derivation: "STOCK_EQUITY_RWA.hosts.length",
+    derive: () => STOCK_EQUITY_RWA.hosts.length,
+  },
+  {
+    id: "board-categories.stock-equity-rwa-transfers7d",
+    surface: "402board /categories — stock/equity/RWA transfers in 7 days",
+    module: "board-categories.ts",
+    value: 798,
+    population: "the selected stock/equity/RWA host listings' observatory-reported 7-day USDC transfers",
+    captureDate: "2026-12-13",
+    exclusions: "none — every selected host's reported transfers7d is summed; it is the observatory's reported relative index, not our Base-mainnet index",
+    artefact: "apps/console/src/lib/board-categories.generated.json",
+    derivation: "sum of STOCK_EQUITY_RWA.hosts[].transfers7d",
+    derive: () => STOCK_EQUITY_RWA.hosts.reduce((sum, row) => sum + row.transfers7d, 0),
+  },
+  {
+    id: "board-categories.stock-equity-rwa-payers7d",
+    surface: "402board /categories — stock/equity/RWA wallets in 7 days",
+    module: "board-categories.ts",
+    value: 106,
+    population: "the selected stock/equity/RWA host listings' distinct payer addresses as reported by the observatory over 7 days",
+    captureDate: "2026-12-13",
+    exclusions: "none excluded, but a shared payout address reports the same payers on each host that advertises it, so the category sum repeats those addresses",
+    artefact: "apps/console/src/lib/board-categories.generated.json",
+    derivation: "sum of STOCK_EQUITY_RWA.hosts[].payers7d",
+    derive: () => STOCK_EQUITY_RWA.hosts.reduce((sum, row) => sum + row.payers7d, 0),
   },
 ];
 
