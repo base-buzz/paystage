@@ -16,6 +16,7 @@
  */
 
 import type { MintKind } from "./mint/kind";
+import { networkLabel as labelNetwork } from "./x402-networks";
 
 /** The sentence every hosted listing must show. Not optional; see the file header. */
 export const HOSTED_BY_LABEL = "hosted by 402board";
@@ -127,7 +128,7 @@ export function shortAddress(address: string): string {
 
 /** The network as a person reads it, or the raw CAIP-2 id when we have no name for it. */
 export function networkLabel(network: string): string {
-  return network === HOSTED_NETWORK ? "Base (eip155:8453)" : network;
+  return network === HOSTED_NETWORK ? "Base (eip155:8453)" : labelNetwork(network);
 }
 
 /** A one-line description of what the paid handler returns, copied from the implementation's contract. */
