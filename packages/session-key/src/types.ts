@@ -144,3 +144,15 @@ export interface ValidateSessionKeySpendInput {
   /** Injectable clock for expiry and window tests. */
   now?: Date;
 }
+
+/**
+ * Input for applying one policy against the account-wide history shared by every mandate for the
+ * same account, asset and agent key (#1180).
+ */
+export interface ValidateSessionKeySpendAcrossMandatesInput extends ValidateSessionKeySpendInput {
+  /**
+   * Every policy installed on this account for the same asset and agent key. Each must name the same
+   * account, asset and signer as `policy`; a group mixing any of them is refused as malformed.
+   */
+  policies: readonly SessionKeyPolicy[];
+}

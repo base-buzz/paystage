@@ -628,6 +628,157 @@ html[data-admin] .lp-wide {
   overflow-wrap: anywhere;
 }
 
+/* Property performance (#1175): one row per property, its metrics, and its as-of. */
+.admin-property-coverage {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: var(--admin-gap-3) var(--admin-gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--admin-radius-sm);
+  background: var(--panel-2);
+  overflow-wrap: anywhere;
+}
+
+.admin-property-coverage .admin-cell-sub {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--admin-fs-label);
+}
+
+.admin-property-list {
+  display: grid;
+  gap: var(--admin-gap-3);
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-property-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, auto);
+  grid-template-areas: "head asof" "metrics asof";
+  gap: var(--admin-gap-2) var(--admin-gap-4);
+  align-items: start;
+  padding: var(--admin-gap-4) 0;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.admin-property-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.admin-property-head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--admin-gap-2);
+  min-width: 0;
+}
+
+.admin-property-domain {
+  font-size: var(--admin-fs-section);
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.admin-property-domain:hover,
+.admin-property-domain:focus-visible {
+  text-decoration: underline;
+  color: var(--text);
+}
+
+.admin-property-metrics {
+  grid-area: metrics;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--admin-gap-3);
+  min-width: 0;
+}
+
+.admin-property-metric {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  align-content: start;
+}
+
+.admin-property-metric .admin-cell-sub {
+  text-wrap: pretty;
+  color: color-mix(in srgb, var(--text) 78%, var(--muted));
+  font-size: 12px;
+}
+
+.admin-nowrap {
+  white-space: nowrap;
+}
+
+.admin-property-value {
+  font-size: var(--admin-fs-section);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.admin-property-missing {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.admin-property-asof {
+  grid-area: asof;
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  text-align: right;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--text) 78%, var(--muted));
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .admin-property-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Nine tabs on a phone: a balanced three-up grid instead of one orphaned pill on its own row. */
+@media (max-width: 760px) {
+  nav[aria-label="Dashboard tabs"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  nav[aria-label="Dashboard tabs"] .admin-chip {
+    justify-content: center;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-property-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "metrics" "asof";
+  }
+
+  .admin-property-asof {
+    justify-items: start;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .admin-property-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ── controls: one input, one button, one chip ───────────────────────────────────────────────────── */
 .admin-input,
 .admin-button {

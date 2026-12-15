@@ -29,7 +29,7 @@ import {
  * The second half compares the constant with `settlement-cost.source.json` — URL, sentence, read date
  * and figure — because a correct fee on a stale quote is still the wrong number.
  */
-const NOTE = "settles for $0.00124 on Base (breakeven $0.0012)";
+const NOTE = "settles for $0.00124 on Base (breakeven $0.0012, read 2026-12-07)";
 
 const subCentDirectoryRows = DIRECTORY.rows.filter((row) => isSubCentPrice(row.priceUsd));
 const directoryHtml = renderToStaticMarkup(createElement(DirectoryPage));
@@ -67,6 +67,12 @@ describe("the settlement cost is a dated third-party observation", () => {
 });
 
 describe("the fee note follows a sub-cent price and only a sub-cent price", () => {
+  it("prints the read date beside the figure, so a note on its own is a dated observation", () => {
+    const note = settlementCostNote(0.001);
+    expect(note).toContain(SETTLEMENT_COST.readOn);
+    expect(note).toContain("read 2026-12-07");
+  });
+
   it("appends the note below one cent and leaves a cent or more untouched", () => {
     expect(settlementCostNote(0.001)).toBe(NOTE);
     expect(settlementCostNote(0.009999)).toBe(NOTE);
@@ -97,7 +103,7 @@ describe("every sub-cent price on the rendered surfaces carries the fee", () => 
     for (const row of subCentDirectoryRows) {
       expect(directoryHtml).toContain(formatPriceWithSettlement(row.priceUsd));
     }
-    const notes = directoryHtml.match(/settles for \$0\.00124 on Base \(breakeven \$0\.0012\)/g) ?? [];
+    const notes = directoryHtml.match(/settles for \$0\.00124 on Base \(breakeven \$0\.0012, read 2026-12-07\)/g) ?? [];
     expect(notes).toHaveLength(subCentDirectoryRows.length);
 
     for (const row of DIRECTORY.rows.filter((candidate) => !isSubCentPrice(candidate.priceUsd))) {
@@ -116,7 +122,7 @@ describe("every sub-cent price on the rendered surfaces carries the fee", () => 
     expect(html).toContain("data-settlement-cost-source");
     expect(html).toContain("facilitator.payai.network/pricing.md");
     // The linked-provider table always contains sub-cent quotes in the committed record.
-    const providerPrices = html.match(/\$0\.0\d+ · settles for \$0\.00124 on Base \(breakeven \$0\.0012\)/g) ?? [];
+    const providerPrices = html.match(/\$0\.0\d+ · settles for \$0\.00124 on Base \(breakeven \$0\.0012, read 2026-12-07\)/g) ?? [];
     expect(providerPrices.length).toBeGreaterThan(0);
   });
 

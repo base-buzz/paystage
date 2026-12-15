@@ -23,6 +23,7 @@ export async function issuePassAction(formData: FormData): Promise<void> {
     maxPerDayUsdc: formData.get("max_per_day_usdc"),
     expiresAt: formData.get("expires_at"),
     payees: formData.get("payees"),
+    holderAddress: formData.get("holder_address"),
   });
 
   if (!result.ok) {
