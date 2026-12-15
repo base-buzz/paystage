@@ -161,7 +161,6 @@ function passJson(
     teamIdentifier: identity.teamIdentifier,
     organizationName,
     description: `Vouch spending pass for ${face.principal}`,
-    logoText: face.vouchedBy,
     /**
      * Apple requires exactly ONE style key. `storeCard` is the row's decision (#1036): a spending pass is
      * a stored-value-shaped card, and it carries the limits as native fields.
@@ -180,15 +179,18 @@ function passJson(
       headerFields: [],
       /** StoreCard allows one primary field; the limit is the one a holder needs first. */
       primaryFields: [field("limit", "UP TO", face.perPayment)],
+      /**
+       * No PER PURCHASE: the primary already says UP TO $X. The strip carries only the primary, so the band behind
+       * the limit is art-free and the native fields below are DAILY CAP, EXPIRES and ACTING FOR. VERIFY/PASS left
+       * the face because the short code printed there did not resolve; the QR and the back field carry the URL and
+       * the serial. (Screenshot review, 2026-12-15: fields painted over the old strip art.)
+       */
       secondaryFields: [
-        field("percall", "PER PURCHASE", face.perPayment),
         field("dailycap", "DAILY CAP", face.windowAmount),
         field("expires", "EXPIRES", face.expiryLabel),
         field("actingfor", "ACTING FOR", face.principal),
       ],
       auxiliaryFields: [
-        field("verify", "VERIFY", `paystage.xyz/m/${face.shortCode}`),
-        field("pass", "PASS", `#${face.shortCode}`),
         field("issuedby", "ISSUED BY", "PayStage"),
         field("fundedby", "FUNDED BY", face.fundedFrom ?? "test credits"),
       ],
