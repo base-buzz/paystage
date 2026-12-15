@@ -12,6 +12,7 @@ import {
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
@@ -174,6 +175,7 @@ export default async function BoardSiteHome({
           <LastHourStrip market={market} />
           <RaceStrip market={market} />
           <MarketTable market={market} order={order} />
+          <DirectoryIncomeTable />
           <FacilitatorSettlingPanel methodHref="/method" />
           <MarketCoverage market={market} />
         </>

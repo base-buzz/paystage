@@ -577,6 +577,47 @@ html {
   overflow-wrap: anywhere;
 }
 
+/* #1288: the directory-income table. PayTo addresses are 42 characters; wrap them rather than stretching the table. */
+.board-payto {
+  display: inline-block;
+  max-width: 26ch;
+  color: var(--lp-dim, #9aa0b0);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.board-payto code {
+  font: inherit;
+}
+
+.board-payto:hover,
+.board-payto:focus-visible {
+  color: var(--lp-mint, #6ee7b7);
+}
+
+.board-directory-income-how {
+  min-width: 16ch;
+  max-width: 34ch;
+  color: var(--lp-dim, #9aa0b0);
+  line-height: 1.45;
+}
+
+.board-directory-income-total td {
+  border-top: 1px solid var(--lp-line, #1e222c);
+  border-bottom: 0;
+  font-weight: 650;
+}
+
+.board-directory-income-caveats {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 860px) {
