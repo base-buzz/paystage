@@ -127,7 +127,7 @@ export function evaluate(site) {
     fail("a route row does not name its source file and date");
   }
   if (!/\/routes\?host=/.test(hostPage)) fail("the host page does not link to the filtered route view");
-  if (!site.config.includes('boardRewrite("/host/:host"')) fail("next.config.ts has no 402board.com rewrite for host route pages");
+  if (!site.config.includes('boardRewrite("/host/:hostname"')) fail("next.config.ts has no 402board.com rewrite for host route pages");
 
   // #606: every seller's page advertises a share card, and the card route really serves a PNG.
   const cardRoute = join(site.root, "apps/console/src/app/s/[host]/route.tsx");

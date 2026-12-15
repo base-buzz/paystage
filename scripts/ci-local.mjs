@@ -346,6 +346,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-openapi-parity.mjs",
     /* #586: the discovery shares are derived from the atlas; the snapshot must match the rows it claims to summarise. */
     "gen-discovery-shares.mjs",
+    /* #1291: the published-route catalogue re-derives from the dated tools atlas — every origin, route count, shard
+       byte and source date; absent atlas on a clean CI checkout is a skip, not a red. */
+    "gen-board-routes.mjs --check",
     /* #328/#34: the published reason-code list must match the guards that raise them. */
     "gen-reason-codes.mjs",
     /* #604: the family palette — every pair the design uses must clear AA, and the check runs with the build. */
@@ -848,6 +851,8 @@ try {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1291: the published-route catalogue re-derives from the dated tools atlas, in the clean checkout too. */
+    "gen-board-routes.mjs --check",
     "check-alpha-manifest.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape

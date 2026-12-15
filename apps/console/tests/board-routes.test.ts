@@ -14,6 +14,7 @@ import {
   routeHostSummary,
 } from "@/lib/board-routes";
 import {
+  formatRouteDescription,
   formatRouteMethod,
   formatRoutePrice,
   parsePriceUsd,
@@ -133,6 +134,20 @@ describe("route price parsing and search", () => {
     expect(formatRouteMethod(null)).toBe("not stated");
     expect(formatRouteMethod("POST")).toBe("POST");
     expect(normalizeRouteHost("  https://X402Helper.xyz/abc ")).toBe("x402helper.xyz");
+  });
+
+  it("ends a crawler-cut description at a word boundary instead of mid-word", () => {
+    expect(formatRouteDescription("")).toBe("no description published");
+    expect(formatRouteDescription("Short and complete.")).toBe("Short and complete.");
+    expect(formatRouteDescription("Forward geocoding that converts a place name or address into coordinates, country, admin r")).toBe(
+      "Forward geocoding that converts a place name or address into coordinates, country, admin…",
+    );
+    expect(formatRouteDescription("Reverse geocoding that converts latitude and longitude into a readable address with city, ")).toBe(
+      "Reverse geocoding that converts latitude and longitude into a readable address with city…",
+    );
+    expect(formatRouteDescription("Snapshot a public URL's security headers, redirect chain, and cookie flags as metadata evi")).toBe(
+      "Snapshot a public URL's security headers, redirect chain, and cookie flags as metadata…",
+    );
   });
 
   const HOSTS: RouteHostData[] = [

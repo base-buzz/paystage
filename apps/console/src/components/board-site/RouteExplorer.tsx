@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  formatRouteDescription,
   formatRouteMethod,
   formatRoutePrice,
   parsePriceUsd,
@@ -262,6 +263,10 @@ export function RouteExplorer({
               </>
             ) : null}
           </p>
+          <p className="bs-route-note">
+            Descriptions are the atlas snapshot&apos;s own text. Where the crawler cut one short, the row ends it at a
+            word boundary with an ellipsis.
+          </p>
 
           {result.total === 0 ? (
             <p className="bs-route-empty" data-route-empty>
@@ -286,14 +291,14 @@ export function RouteExplorer({
                       </span>
                     </div>
                     <p className="bs-route-desc" data-route-desc>
-                      {row.desc.trim() === "" ? "no description published" : row.desc}
+                      {formatRouteDescription(row.desc)}
                     </p>
                     <p className="bs-route-meta" data-route-source>
                       <span className="bs-route-host">{row.host}</span>
                       <span aria-hidden="true"> · </span>
-                      <span>
-                        {sourceFile} · {row.date}
-                      </span>
+                      <span className="bs-route-nowrap">{sourceFile}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span className="bs-route-nowrap">{row.date}</span>
                     </p>
                   </li>
                 ))}

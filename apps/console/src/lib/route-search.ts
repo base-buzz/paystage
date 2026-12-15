@@ -83,6 +83,31 @@ export function formatRouteMethod(method: string | null): string {
   return method === null || method.trim() === "" ? "not stated" : method;
 }
 
+
+/** The atlas crawler stores descriptions up to this many characters; longer prose was cut off at source. */
+export const ROUTE_DESCRIPTION_CAP = 90;
+
+/**
+ * Show a description at a word boundary. The atlas records many descriptions cut mid-word at its crawler cap; a
+ * row that stops mid-word reads like a CSS clip, so a capped description is trimmed back to its last whole word and
+ * marked with an ellipsis. Complete descriptions pass through untouched, and an empty one is never a blank cell.
+ */
+export function formatRouteDescription(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed === "") return "no description published";
+  if (trimmed.length < ROUTE_DESCRIPTION_CAP - 1) return trimmed;
+  if (/[.!?)]$/.test(trimmed)) return trimmed;
+  /** The crawler cut at a comma or other separator: keep the last whole word and mark the cut. */
+  if (/[,;:\-]$/.test(trimmed)) {
+    return `${trimmed.replace(/[\s,;:.!?-]+$/, "")}…`;
+  }
+  /** The last token may be a fragment of a longer word; drop it so the ellipsis follows a whole word. */
+  const base = trimmed.replace(/[\s,;:.!?-]+$/, "").trim();
+  const lastSpace = base.lastIndexOf(" ");
+  const cut = lastSpace > 20 ? base.slice(0, lastSpace) : base;
+  return `${cut.replace(/[\s,;:.!?-]+$/, "")}…`;
+}
+
 /**
  * Filter the loaded route rows for the browser view. The total is counted over the whole population; only the
  * requested page is materialised, so a search over the full atlas does not allocate a result object per route.

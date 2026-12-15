@@ -88,6 +88,6 @@
       "cta": true
     }
   ],
-  "hostPattern": "/host/[host]",
-  "hostFile": "host/[host]/page.tsx"
+  "hostPattern": "/host/[hostname]",
+  "hostFile": "host/[hostname]/page.tsx"
 }

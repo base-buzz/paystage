@@ -15,12 +15,12 @@ import { boardUrl, routeHostPath } from "@/lib/board-site";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type PageProps = { params: Promise<{ host: string }> };
+type PageProps = { params: Promise<{ hostname: string }> };
 
 const count = (value: number) => value.toLocaleString("en-US");
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { host: raw } = await params;
+  const { hostname: raw } = await params;
   const summary = routeHostSummary(decodeURIComponent(raw ?? ""));
   if (!summary) return { title: "Host not in the route atlas", robots: { index: false, follow: true } };
   return {
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  * The page links into the full search with this host prefilled.
  */
 export default async function HostRoutesPage({ params }: PageProps) {
-  const { host: raw } = await params;
+  const { hostname: raw } = await params;
   let decoded = raw ?? "";
   try {
     decoded = decodeURIComponent(decoded);
@@ -53,7 +53,7 @@ export default async function HostRoutesPage({ params }: PageProps) {
   const originEntries = BOARD_ROUTES.origins.filter((entry) => entry.host === summary.host);
 
   return (
-    <main className="board bs-page">
+    <main className="board bs-page bs-route-page">
       <header className="bs-page-head">
         <p className="bs-eyebrow">
           <Link href="/routes">← all published routes</Link>
@@ -72,14 +72,15 @@ export default async function HostRoutesPage({ params }: PageProps) {
 
       <p className="bs-callout" data-route-provenance>
         <strong>Published, not live or settled.</strong> {ROUTE_PROVENANCE_NOTICE}{" "}
-        <Link href={`/routes?host=${encodeURIComponent(summary.host)}`}>Search this host in the full route catalogue →</Link>
+        <Link href={`/routes?host=${encodeURIComponent(summary.host)}`}>Search this host in the full route catalogue →</Link>
       </p>
 
       <section className="bs-section" aria-labelledby="host-routes-heading">
         <div className="board-section-head">
           <h2 id="host-routes-heading">Browsable routes</h2>
           <span className="board-section-sub">
-            {count(summary.routeCount)} distinct published routes · snapshot {ROUTE_SNAPSHOT_DATE} ·{" "}
+            {count(summary.routeCount)} distinct published routes · snapshot{" "}
+            <span className="bs-route-nowrap">{ROUTE_SNAPSHOT_DATE}</span> ·{" "}
             {originEntries.length} origin entr{originEntries.length === 1 ? "y" : "ies"} in{" "}
             {summary.originCount} origin URL{summary.originCount === 1 ? "" : "s"}
           </span>

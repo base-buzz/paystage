@@ -33,7 +33,7 @@ export default function RoutesPage() {
   const topHosts = largestRouteHosts();
 
   return (
-    <main className="board bs-page">
+    <main className="board bs-page bs-route-page">
       <header className="bs-page-head">
         <p className="bs-eyebrow">
           <Link href="/">← the board</Link>
@@ -49,7 +49,7 @@ export default function RoutesPage() {
 
       <p className="bs-callout" data-route-provenance>
         <strong>Published, not live or settled.</strong> {ROUTE_PROVENANCE_NOTICE}{" "}
-        <Link href="/method">The method and the limits →</Link>
+        <Link href="/method">The method and the limits →</Link>
       </p>
 
       <section className="bs-section" aria-labelledby="route-hosts-heading">
@@ -67,7 +67,9 @@ export default function RoutesPage() {
               </Link>
               <span className="bs-route-host-count">{count(entry.routeCount)} route{entry.routeCount === 1 ? "" : "s"}</span>
               <span className="bs-route-host-meta">
-                {entry.entryCount} atlas entr{entry.entryCount === 1 ? "y" : "ies"} · {entry.date}
+                {entry.entryCount} atlas entr{entry.entryCount === 1 ? "y" : "ies"} ·{" "}
+                <span className="bs-route-nowrap">{ROUTE_SOURCE_FILE}</span> ·{" "}
+                <span className="bs-route-nowrap">{entry.date}</span>
               </span>
             </li>
           ))}
