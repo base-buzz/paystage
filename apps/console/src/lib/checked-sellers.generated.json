@@ -1,5 +1,5 @@
 {
-  "verifiedOn": "2026-11-27",
+  "verifiedOn": "2026-12-14",
   "timeZone": "UTC",
   "method": "GET, one POST retry on error status",
   "aggregate": {
@@ -7,77 +7,78 @@
       "pages": 50,
       "perPage": 100,
       "entries": 5000,
-      "catalogueEntries": 40154
+      "catalogueEntries": 50755
     },
     "rankingField": "quality.l30DaysTotalCalls",
     "topEntries": 100,
-    "callsMax": 1687627,
-    "callsMin": 850,
+    "callsMax": 561270,
+    "callsMin": 972,
     "probes": {
       "getProbes": 100,
-      "postRetries": 25,
-      "endpointRequests": 125,
-      "indexPages": 0,
-      "totalRequests": 125,
-      "requestCap": 200
+      "postRetries": 22,
+      "endpointRequests": 122,
+      "indexPages": 50,
+      "totalRequests": 172,
+      "requestCap": 300
     },
     "result": {
-      "correct402": 96,
-      "no402": 1,
-      "error": 3,
-      "priceCompared": 96,
-      "priceMatched": 96,
-      "hostsCarryingTopEntries": 33,
+      "correct402": 95,
+      "no402": 4,
+      "error": 1,
+      "priceCompared": 95,
+      "priceMatched": 93,
+      "hostsCarryingTopEntries": 42,
       "topEntries": 100,
-      "mcpNonResponsivePercent": 26
+      "mcpNonResponsivePercent": 8
     },
     "tail": {
       "path": "/mcp",
       "entries": 153,
-      "sampled": 2000
+      "sampled": 2000,
+      "carriedFrom": "2026-11-27"
     }
   },
   "methodSplit": {
-    "get": 74,
-    "post": 22,
-    "answered": 96,
+    "get": 76,
+    "post": 19,
+    "answered": 95,
     "postOnlyFirstStatus": {
-      "404": 16,
-      "405": 6
+      "404": 15,
+      "405": 4
     }
   },
   "priceShapes": {
-    "measured": 96,
+    "measured": 95,
     "shapes": {
-      "accepts[0].amount": 96,
+      "accepts[0].amount": 95,
       "accepts[0].maxAmountRequired": 0,
       "price (atomic)": 0,
       "price ($ display)": 0,
       "absent": 0,
       "unknown": 0
     },
-    "compared": 96,
-    "matched": 96,
+    "compared": 95,
+    "matched": 93,
     "unknown": []
   },
   "dialectSplit": {
-    "v2": 96,
+    "v2": 90,
     "legacy": 0,
-    "both": 0,
-    "none": 4,
+    "both": 5,
+    "none": 5,
     "total": 100,
     "noChallenge": [
+      {
+        "host": "x402.dtelecom.org",
+        "resource": "https://x402.dtelecom.org/v1/credits/purchase",
+        "status": 400,
+        "firstStatus": 404
+      },
       {
         "host": "x402engine.app",
         "resource": "https://x402engine.app/api/tts/elevenlabs",
         "status": 200,
         "firstStatus": 200
-      },
-      {
-        "host": "api.gondola-ai.com",
-        "resource": "https://api.gondola-ai.com/v1/chat/completions",
-        "status": 400,
-        "firstStatus": 405
       },
       {
         "host": "api.getanyapi.com",
@@ -86,39 +87,40 @@
         "firstStatus": 401
       },
       {
-        "host": "api.surplusintelligence.ai",
-        "resource": "https://api.surplusintelligence.ai/v1/chat/completions",
+        "host": "api-onchain.optimai.network",
+        "resource": "https://api-onchain.optimai.network/external/v1/x402/search",
         "status": 400,
         "firstStatus": 404
+      },
+      {
+        "host": "sift.srv1996466.hstgr.cloud",
+        "resource": "https://sift.srv1996466.hstgr.cloud/v1/crypto/gas",
+        "status": null,
+        "firstStatus": null
       }
     ]
   },
   "denominators": {
     "resources": 100,
-    "hosts": 34,
-    "resourcesOver8kb": 7,
-    "hostsOver8kb": 5,
+    "hosts": 42,
+    "resourcesOver8kb": 4,
+    "hostsOver8kb": 4,
     "largestHost": [
       "agent.pocket.network",
-      29
+      27
     ]
   },
   "headerBytes": {
-    "measured": 96,
-    "min": 1216,
-    "median": 3142,
-    "max": 10164,
+    "measured": 95,
+    "min": 1120,
+    "median": 3164,
+    "max": 11560,
     "limit": 8192,
     "oversize": [
       {
-        "host": "agent402.tools",
-        "resource": "https://agent402.tools/api/perp-funding",
-        "bytes": 10164
-      },
-      {
-        "host": "agent402.tools",
-        "resource": "https://agent402.tools/api/onchain-sql",
-        "bytes": 10024
+        "host": "x402.klimalabs.com",
+        "resource": "https://x402.klimalabs.com/api/catalog",
+        "bytes": 11560
       },
       {
         "host": "ax1-new.vercel.app",
@@ -126,125 +128,478 @@
         "bytes": 9940
       },
       {
-        "host": "console.ax1.vc",
-        "resource": "https://console.ax1.vc/api/dashboard/q-verdict/resource",
-        "bytes": 9912
-      },
-      {
         "host": "shopperpulse.theaslangroupllc.com",
         "resource": "https://shopperpulse.theaslangroupllc.com/api/safety/merchant",
         "bytes": 9360
       },
       {
-        "host": "agent402.tools",
-        "resource": "https://agent402.tools/api/perp-basis",
-        "bytes": 9276
-      },
-      {
         "host": "api.exa.ai",
         "resource": "https://api.exa.ai/search",
-        "bytes": 8468
+        "bytes": 8472
       }
     ]
   },
-  "rowsNamed": 9,
-  "entriesCoveredByName": 63,
+  "rowsNamed": 42,
+  "entriesCoveredByName": 100,
   "rows": [
     {
-      "host": "console.ax1.vc",
-      "calls30d": 1687627,
-      "endpointsChecked": 1,
-      "endpointsCorrect": 1,
-      "challengeCorrect": true,
-      "verifiedOn": "2026-11-27",
-      "method": "GET, one POST retry on error status",
-      "priceMatched": null,
-      "screening": null
-    },
-    {
-      "host": "www.api-xpay.com",
-      "calls30d": 548761,
-      "endpointsChecked": 9,
-      "endpointsCorrect": 9,
-      "challengeCorrect": true,
-      "verifiedOn": "2026-11-27",
-      "method": "GET, one POST retry on error status",
-      "priceMatched": null,
-      "screening": null
-    },
-    {
       "host": "ax1-new.vercel.app",
-      "calls30d": 198923,
+      "calls30d": 561270,
       "endpointsChecked": 1,
       "endpointsCorrect": 1,
       "challengeCorrect": true,
-      "verifiedOn": "2026-11-27",
-      "method": "GET, one POST retry on error status",
-      "priceMatched": null,
-      "screening": null
-    },
-    {
-      "host": "agent.pocket.network",
-      "calls30d": 119707,
-      "endpointsChecked": 29,
-      "endpointsCorrect": 29,
-      "challengeCorrect": true,
-      "verifiedOn": "2026-11-27",
+      "verifiedOn": "2026-12-14",
       "method": "GET, one POST retry on error status",
       "priceMatched": null,
       "screening": null
     },
     {
       "host": "x402.clashofcoins.com",
-      "calls30d": 103975,
-      "endpointsChecked": 1,
-      "endpointsCorrect": 1,
+      "calls30d": 210241,
+      "endpointsChecked": 2,
+      "endpointsCorrect": 2,
       "challengeCorrect": true,
-      "verifiedOn": "2026-11-27",
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "www.api-xpay.com",
+      "calls30d": 154692,
+      "endpointsChecked": 9,
+      "endpointsCorrect": 9,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
       "method": "GET, one POST retry on error status",
       "priceMatched": null,
       "screening": null
     },
     {
       "host": "blockrun.ai",
-      "calls30d": 82086,
-      "endpointsChecked": 6,
-      "endpointsCorrect": 6,
+      "calls30d": 59136,
+      "endpointsChecked": 4,
+      "endpointsCorrect": 4,
       "challengeCorrect": true,
-      "verifiedOn": "2026-11-27",
+      "verifiedOn": "2026-12-14",
       "method": "GET, one POST retry on error status",
       "priceMatched": null,
       "screening": null
     },
     {
       "host": "win.oneshotagent.com",
-      "calls30d": 65839,
-      "endpointsChecked": 12,
-      "endpointsCorrect": 12,
+      "calls30d": 47670,
+      "endpointsChecked": 10,
+      "endpointsCorrect": 10,
       "challengeCorrect": true,
-      "verifiedOn": "2026-11-27",
+      "verifiedOn": "2026-12-14",
       "method": "GET, one POST retry on error status",
       "priceMatched": null,
       "screening": null
     },
     {
       "host": "stableenrich.dev",
-      "calls30d": 61944,
-      "endpointsChecked": 3,
-      "endpointsCorrect": 3,
+      "calls30d": 40427,
+      "endpointsChecked": 2,
+      "endpointsCorrect": 2,
       "challengeCorrect": true,
-      "verifiedOn": "2026-11-27",
+      "verifiedOn": "2026-12-14",
       "method": "GET, one POST retry on error status",
       "priceMatched": null,
       "screening": null
     },
     {
-      "host": "api.zerion.io",
-      "calls30d": 57605,
+      "host": "stormstation247.com",
+      "calls30d": 26275,
+      "endpointsChecked": 2,
+      "endpointsCorrect": 2,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api.agents-trust.com",
+      "calls30d": 23310,
       "endpointsChecked": 1,
       "endpointsCorrect": 1,
       "challengeCorrect": true,
-      "verifiedOn": "2026-11-27",
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api.exa.ai",
+      "calls30d": 22750,
+      "endpointsChecked": 2,
+      "endpointsCorrect": 2,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402.sniperx.fun",
+      "calls30d": 20561,
+      "endpointsChecked": 3,
+      "endpointsCorrect": 3,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "agent.pocket.network",
+      "calls30d": 12713,
+      "endpointsChecked": 27,
+      "endpointsCorrect": 27,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "keyring-agent.blockchhub.link",
+      "calls30d": 10572,
+      "endpointsChecked": 2,
+      "endpointsCorrect": 2,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402.dtelecom.org",
+      "calls30d": 9755,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 0,
+      "challengeCorrect": false,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "glim.sh",
+      "calls30d": 9691,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402.tbs-digital.com",
+      "calls30d": 7052,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "agent.massive.com",
+      "calls30d": 6762,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api.kadec0.xyz",
+      "calls30d": 4368,
+      "endpointsChecked": 4,
+      "endpointsCorrect": 4,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api.vapinetwork.ai",
+      "calls30d": 3182,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402engine.app",
+      "calls30d": 2272,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 0,
+      "challengeCorrect": false,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "agent-data-tools.revmesh2074.workers.dev",
+      "calls30d": 2161,
+      "endpointsChecked": 2,
+      "endpointsCorrect": 2,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api.loyalspark.online",
+      "calls30d": 1975,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api.getanyapi.com",
+      "calls30d": 1644,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 0,
+      "challengeCorrect": false,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402.telnyx.com",
+      "calls30d": 1606,
+      "endpointsChecked": 2,
+      "endpointsCorrect": 2,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api.onesource.io",
+      "calls30d": 1472,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api.anchor-x402.com",
+      "calls30d": 1439,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402.ottoai.services",
+      "calls30d": 1424,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402.twit.sh",
+      "calls30d": 1404,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "crypto.openverbs.com",
+      "calls30d": 1369,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402-factory.com",
+      "calls30d": 1335,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api-onchain.optimai.network",
+      "calls30d": 1298,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 0,
+      "challengeCorrect": false,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "tariffmonkee.com",
+      "calls30d": 1291,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "shopperpulse.theaslangroupllc.com",
+      "calls30d": 1275,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402.klimalabs.com",
+      "calls30d": 1198,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402-seller-pmlm.onrender.com",
+      "calls30d": 1192,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api.zkrobotics.fr",
+      "calls30d": 1127,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "api.basefeed.io",
+      "calls30d": 1126,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "x402-data-api.sigrunner.workers.dev",
+      "calls30d": 1100,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "agents.dyoeway.org",
+      "calls30d": 1090,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "crypto.apitoll.cloud",
+      "calls30d": 1068,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "agent-tools.jbarkules.workers.dev",
+      "calls30d": 1053,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "wallet-services-poc-clean-mainnet.3hz-services.workers.dev",
+      "calls30d": 1028,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 1,
+      "challengeCorrect": true,
+      "verifiedOn": "2026-12-14",
+      "method": "GET, one POST retry on error status",
+      "priceMatched": null,
+      "screening": null
+    },
+    {
+      "host": "sift.srv1996466.hstgr.cloud",
+      "calls30d": 972,
+      "endpointsChecked": 1,
+      "endpointsCorrect": 0,
+      "challengeCorrect": false,
+      "verifiedOn": "2026-12-14",
       "method": "GET, one POST retry on error status",
       "priceMatched": null,
       "screening": null

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateMandate,
+  evaluateMandateGroup,
   issue,
   revoke,
   verify,
@@ -289,5 +290,139 @@ describe("@paystage/mandate — the evaluator names the rule that failed", () =>
     const result = evaluateMandate({ mandate: broken, payment, now: NOW });
 
     expect(result).toMatchObject({ ok: false, rule: "malformed" });
+  });
+});
+
+describe("@paystage/mandate — the per-day cap holds across mandates, not just within one (#1180)", () => {
+  const payment = { amount: "1500000", payee: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C", decimals: 6, symbol: "USDC" };
+  const serialA = "vch_aaaaaaaaaaaaaaaaaaaaaa";
+  const serialB = "vch_bbbbbbbbbbbbbbbbbbbbbb";
+  const serialC = "vch_cccccccccccccccccccccc";
+
+  async function twoAndThird() {
+    const a = await signed({ serial: serialA });
+    const b = await signed({ serial: serialB });
+    const c = await signed({ serial: serialC, principal: "Other Ltd" });
+    return { a: a.mandate, b: b.mandate, c: c.mandate };
+  }
+
+  it("refuses a payment that breaches $20/day only when spend under the sibling mandate is counted", async () => {
+    const { a, b } = await twoAndThird();
+    // $19.00 was spent under mandate A; mandate B has its own $20 window and no spend of its own.
+    const history = [{ serial: serialA, amount: "19000000", at: "2026-11-15T10:00:00.000Z" }];
+
+    // Evaluating B in isolation (its own empty ledger) passes — the defect this group closes.
+    expect(
+      evaluateMandate({ mandate: b, payment, history: [], now: NOW }),
+    ).toMatchObject({ ok: true });
+
+    // Evaluating B with the group's shared ledger counts A's $19 and refuses the $1.50 payment.
+    const grouped = evaluateMandateGroup({
+      mandate: b,
+      group: [a, b],
+      payment,
+      history,
+      now: NOW,
+    });
+    expect(grouped).toMatchObject({ ok: false, rule: "window" });
+    if (!grouped.ok) {
+      expect(grouped.reason).toContain("mandate.window");
+      expect(grouped.reason).toContain("exceeds window_amount 20.00 USDC");
+      expect(grouped.reason).toContain("20.5 USDC");
+    }
+  });
+
+  it("allows the payment that lands exactly on the shared per-day cap (inclusive)", async () => {
+    const { a, b } = await twoAndThird();
+    const result = evaluateMandateGroup({
+      mandate: b,
+      group: [a, b],
+      payment: { ...payment, amount: "1000000" },
+      history: [{ serial: serialA, amount: "19000000", at: "2026-11-15T10:00:00.000Z" }],
+      now: NOW,
+    });
+
+    expect(result).toMatchObject({ ok: true });
+  });
+
+  it("does not reset the day when a spend falls out of the rolling window", async () => {
+    const { a, b } = await twoAndThird();
+    const result = evaluateMandateGroup({
+      mandate: b,
+      group: [a, b],
+      payment,
+      history: [{ serial: serialA, amount: "19000000", at: "2026-11-14T12:00:00.000Z" }],
+      now: NOW,
+    });
+
+    expect(result).toMatchObject({ ok: true });
+  });
+
+  it("refuses a group that mixes principals, agents or window lengths instead of silently narrowing", async () => {
+    const { a, b, c } = await twoAndThird();
+
+    expect(
+      evaluateMandateGroup({ mandate: b, group: [a, b, c], payment, history: [], now: NOW }),
+    ).toMatchObject({ ok: false, rule: "malformed" });
+
+    const otherAgent = await signed({ serial: serialC, agent: "another-agent" });
+    expect(
+      evaluateMandateGroup({ mandate: a, group: [a, otherAgent.mandate], payment, history: [], now: NOW }),
+    ).toMatchObject({ ok: false, rule: "malformed" });
+
+    const otherWindow = await signed({
+      serial: serialC,
+      scope: { ...SCOPE, window_seconds: 3600 },
+    });
+    expect(
+      evaluateMandateGroup({ mandate: a, group: [a, otherWindow.mandate], payment, history: [], now: NOW }),
+    ).toMatchObject({ ok: false, rule: "malformed" });
+  });
+
+  it("refuses history outside the group or a group missing the presented mandate, rather than under-counting", async () => {
+    const { a, b } = await twoAndThird();
+
+    expect(
+      evaluateMandateGroup({
+        mandate: b,
+        group: [b],
+        payment,
+        history: [{ serial: serialA, amount: "19000000", at: "2026-11-15T10:00:00.000Z" }],
+        now: NOW,
+      }),
+    ).toMatchObject({ ok: false, rule: "malformed" });
+
+    expect(
+      evaluateMandateGroup({
+        mandate: b,
+        group: [a],
+        payment,
+        history: [],
+        now: NOW,
+      }),
+    ).toMatchObject({ ok: false, rule: "malformed" });
+  });
+
+  it("still enforces the presented mandate's own per-payment, payee, expiry and revocation rules", async () => {
+    const { a, b } = await twoAndThird();
+    const group = [a, b];
+
+    expect(
+      evaluateMandateGroup({
+        mandate: b,
+        group,
+        payment: { ...payment, amount: "3000000" },
+        now: NOW,
+      }),
+    ).toMatchObject({ ok: false, rule: "per-payment" });
+
+    expect(
+      evaluateMandateGroup({
+        mandate: b,
+        group,
+        payment,
+        now: new Date("2026-12-02T00:00:00.000Z"),
+      }),
+    ).toMatchObject({ ok: false, rule: "expiry" });
   });
 });

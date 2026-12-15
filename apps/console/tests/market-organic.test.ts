@@ -77,9 +77,9 @@ describe("reported and organic", () => {
   });
 
   it("never publishes organic above reported", () => {
-    const figures = organicForCommittedCapture(snapshot.income.countedUsd, 7);
+    const figures = organicForCommittedCapture(snapshot.income7dUsd.countedUsd, 7);
     expect(figures.organicUsd).toBeLessThanOrEqual(figures.reportedUsd);
-    expect(figures.reportedUsd).toBe(snapshot.income.countedUsd);
+    expect(figures.reportedUsd).toBe(snapshot.income7dUsd.countedUsd);
   });
 
   it("subtracts income attributed to an excluded address, and leaves the rest in organic", () => {
