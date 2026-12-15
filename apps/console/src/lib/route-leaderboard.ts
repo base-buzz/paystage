@@ -11,12 +11,23 @@
  *  - a **flagged** route is above 100× its host's own median advertised price, or carries a malformed advertised
  *    value; it stays visible with its flag and is kept out of the headline ranking;
  *  - a **host median** is the standard median of that host's positive-decimal advertised prices, so a host with an
- *    even number of prices uses the mean of its two middle values.
+ *    even number of prices uses the mean of its two middle values;
+ *  - a **size hint** is prose parsed from the seller's route description (`advertised: up to 100 results`); it is
+ *    labelled advertised and is never a measured payload size.
  */
 import generated from "@/lib/route-leaderboard.generated.json";
 
 export type RouteFlag = "clean" | "above-host-median" | "malformed";
 export type RouteSort = "asc" | "desc";
+
+export interface RouteSizeHint {
+  /** The seller's exact prose phrase, e.g. `up to 100 results` or `first ~48 items`. */
+  text: string;
+  /** The numeric value named in that phrase. */
+  number: number;
+  /** The count unit as written, lowercased (`pages`, `results`, `items`, `rows`, …). */
+  unit: string;
+}
 
 export interface LeaderboardRoute {
   host: string;
@@ -32,6 +43,8 @@ export interface LeaderboardRoute {
   ratioToMedian: number | null;
   flag: RouteFlag;
   description: string;
+  /** Prose count stated in the description, or null when the seller states none. Never a measurement. */
+  sizeHint: RouteSizeHint | null;
   /** Atlas discovery surfaces that saw this host (openapi, mcp, …), sorted. */
   surfaces: string[];
   capturedOn: string;
@@ -79,6 +92,9 @@ export interface RouteLeaderboardSnapshot {
     routeEntries: number;
     distinctRoutes: number;
     pricedEntries: number;
+    sizeHintEntries: number;
+    routesWithSizeHint: number;
+    hostsWithSizeHint: number;
     advertisedRoutes: number;
     validRoutes: number;
     cleanRoutes: number;
@@ -93,11 +109,22 @@ export interface RouteLeaderboardSnapshot {
     clean: LeaderboardRoute[];
     flagged: LeaderboardRoute[];
     malformed: LeaderboardRoute[];
+    /** Distinct priced routes whose description states a count; sorted by host, path and method. */
+    sizeHints: LeaderboardRoute[];
   };
   hosts: LeaderboardHost[];
 }
 
 export const ROUTE_LEADERBOARD = generated as unknown as RouteLeaderboardSnapshot;
+
+/** The wording the route view carries so a prose hint is never read as a measured payload size. */
+export const SIZE_HINT_MEANING =
+  "They are the seller's own words about a count (most often pages, results or items) — not a measured payload size; the atlas carries no payload-size field.";
+
+/** The route row's size-hint cell: `advertised: up to 100 results`, or `not stated`. */
+export function sizeHintLabel(row: Pick<LeaderboardRoute, "sizeHint">): string {
+  return row.sizeHint ? `advertised: ${row.sizeHint.text}` : "not stated";
+}
 
 /** A display label for a clean advertised price; the raw string is kept in the snapshot for evidence. */
 export function advertisedPriceLabel(row: Pick<LeaderboardRoute, "advertised" | "priceUsd" | "flag">): string {
@@ -143,6 +170,8 @@ export interface RouteLeaderboardView {
   clean: LeaderboardRoute[];
   flagged: LeaderboardRoute[];
   malformed: LeaderboardRoute[];
+  /** Priced routes whose description states a count (filtered by host when a host is selected). */
+  sizeHints: LeaderboardRoute[];
   /** The full population (not filtered by host) for the page's context sentences. */
   population: RouteLeaderboardSnapshot["population"];
   sanity: RouteLeaderboardSnapshot["sanity"];
@@ -171,6 +200,7 @@ export function leaderboardView(
       clean: snapshot.rows.clean,
       flagged: snapshot.rows.flagged,
       malformed: snapshot.rows.malformed,
+      sizeHints: snapshot.rows.sizeHints ?? [],
       population: snapshot.population,
       sanity: snapshot.sanity,
       source: snapshot.source,
@@ -195,6 +225,7 @@ export function leaderboardView(
     clean,
     flagged,
     malformed,
+    sizeHints: (snapshot.rows.sizeHints ?? []).filter((row) => row.host === wanted),
     population: snapshot.population,
     sanity: snapshot.sanity,
     source: snapshot.source,

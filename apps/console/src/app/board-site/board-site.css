@@ -240,6 +240,7 @@ html {
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--lp-text);
+  scroll-margin-top: 120px;
 }
 
 .bs-section h3 {
@@ -1117,6 +1118,7 @@ html {
 
 .bs-routes-table th .bs-sort-link {
   padding: 2px 6px;
+  margin-left: -6px;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1130,11 +1132,25 @@ html {
   white-space: nowrap;
 }
 
+.bs-routes-table td.board-rank {
+  white-space: nowrap;
+}
+
+.bs-routes-table th.bs-hint-head {
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
 .bs-route-host {
+  display: inline-block;
+  max-width: 100%;
   color: var(--lp-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   font-weight: 600;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .bs-route-method,
@@ -1186,7 +1202,7 @@ html {
   margin: 3px 0 1px;
   color: var(--lp-dim);
   font-size: 11px;
-  line-height: 1.45;
+  line-height: 1.55;
   white-space: normal;
 }
 
@@ -1199,6 +1215,18 @@ html {
   color: var(--lp-dim);
   font-size: 12px;
   line-height: 1.5;
+}
+
+.bs-route-hint {
+  max-width: 22ch;
+  color: var(--lp-text);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.bs-route-hint-missing {
+  color: var(--lp-faint);
 }
 
 .bs-route-source,
@@ -1279,7 +1307,8 @@ html {
 
   .bs-routes-table td {
     display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
+    grid-template-columns: 86px minmax(0, 1fr);
+    align-items: baseline;
     gap: 6px;
     padding: 2px 0;
     border-bottom: 1px solid var(--lp-line-soft);
@@ -1304,6 +1333,20 @@ html {
     max-width: none;
     font-size: 11px;
     line-height: 1.35;
+  }
+
+  .bs-routes-table td.bs-route-hint {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .bs-routes-table td.bs-route-hint::before {
+    letter-spacing: 0.02em;
+  }
+
+  .bs-route-hint {
+    max-width: none;
+    font-size: 11.5px;
   }
 
   .bs-route-usd {

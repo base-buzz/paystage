@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   ROUTE_LEADERBOARD,
+  SIZE_HINT_MEANING,
   advertisedPriceLabel,
   countLabel,
   flagReason,
@@ -9,6 +10,7 @@ import {
   leaderboardView,
   malformedGroups,
   routesHref,
+  sizeHintLabel,
   sortRoutes,
   type LeaderboardRoute,
   type RouteLeaderboardSnapshot,
@@ -86,9 +88,10 @@ function RouteTable({
   rows: LeaderboardRoute[];
   sort: RouteSort;
   host: string | null;
-  tableKind: "clean" | "flagged";
+  tableKind: "clean" | "flagged" | "hints";
 }) {
   const flagged = tableKind === "flagged";
+  const sortable = tableKind !== "hints";
   return (
     <div className="board-table-wrap bs-routes-wrap">
       <table className="board-table bs-routes-table" data-route-table={tableKind}>
@@ -98,12 +101,17 @@ function RouteTable({
             <th scope="col">Host</th>
             <th scope="col">Method</th>
             <th scope="col">Path</th>
-            <th scope="col" aria-sort={sort === "asc" ? "ascending" : "descending"}>
-              <PriceSortLink sort={sort} host={host} className="bs-sort-link">
-                {flagged ? "Advertised value" : "Advertised price"} {sort === "desc" ? "↓" : "↑"}
-              </PriceSortLink>
+            <th scope="col" aria-sort={sortable ? (sort === "asc" ? "ascending" : "descending") : undefined}>
+              {sortable ? (
+                <PriceSortLink sort={sort} host={host} className="bs-sort-link">
+                  {flagged ? "Advertised value" : "Advertised price"} {sort === "desc" ? "↓" : "↑"}
+                </PriceSortLink>
+              ) : (
+                "Advertised price"
+              )}
             </th>
             <th scope="col">Description</th>
+            <th scope="col" className="bs-hint-head">Advertised size hint</th>
             <th scope="col">Source</th>
             <th scope="col">Date</th>
           </tr>
@@ -132,6 +140,12 @@ function RouteTable({
               <PriceCell row={row} flagged={flagged || row.flag !== "clean"} />
               <td data-label="Description" className="bs-route-desc">
                 {row.description || "—"}
+              </td>
+              <td
+                data-label="Advertised hint"
+                className={`bs-route-hint${row.sizeHint ? "" : " bs-route-hint-missing"}`}
+              >
+                {sizeHintLabel(row)}
               </td>
               <td data-label="Source" className="bs-route-source">
                 {sourceLabel(row)}
@@ -167,6 +181,7 @@ function MalformedTable({
             <th scope="col">Method</th>
             <th scope="col">Path</th>
             <th scope="col">Description</th>
+            <th scope="col" className="bs-hint-head">Advertised size hint</th>
             <th scope="col">Source</th>
             <th scope="col">Date</th>
           </tr>
@@ -196,6 +211,12 @@ function MalformedTable({
               </td>
               <td data-label="Description" className="bs-route-desc">
                 {group.example.description || "—"}
+              </td>
+              <td
+                data-label="Advertised hint"
+                className={`bs-route-hint${group.example.sizeHint ? "" : " bs-route-hint-missing"}`}
+              >
+                {sizeHintLabel(group.example)}
               </td>
               <td data-label="Source" className="bs-route-source">
                 {sourceLabel(group.example)}
@@ -231,6 +252,7 @@ export function RouteLeaderboard({
   const cleanShown = clean.slice(0, host ? 50 : CLEAN_LIMIT);
   const flaggedShown = flagged.slice(0, host ? 50 : FLAGGED_LIMIT);
   const malformedCount = view.malformed.length;
+  const hintsShown = view.sizeHints.slice(0, host ? 50 : 50);
 
   return (
     <main className="board bs-page bs-routes-page">
@@ -263,6 +285,11 @@ export function RouteLeaderboard({
         host&apos;s median is the standard median of its positive-decimal advertised prices. Flagged routes stay visible
         below with their reason, and are kept out of the headline ranking so a parse artifact cannot read as the most
         expensive real quote.
+      </p>
+
+      <p className="bs-callout" data-size-hint-note>
+        <strong>Size hints are prose, not measurements.</strong> {SIZE_HINT_MEANING} A route without a stated count
+        says <strong>not stated</strong>.
       </p>
 
         {host ? (
@@ -335,6 +362,23 @@ export function RouteLeaderboard({
           <p className="bs-prose">No route is flagged above the host-median threshold for this selection.</p>
         ) : (
           <RouteTable rows={flaggedShown} sort={sort} host={host} tableKind="flagged" />
+        )}
+      </section>
+
+      <section className="bs-section" aria-labelledby="size-hint-heading">
+        <h2 id="size-hint-heading">Routes that state an advertised size hint</h2>
+        <p className="bs-prose">
+          {countLabel(view.sizeHints.length)} stored routes quote a count in the seller&apos;s description — for example
+          &ldquo;advertised: up to 100 results&rdquo; or &ldquo;advertised: first ~48 items&rdquo;. Size hints are prose,
+          not measurements: they are the seller&apos;s own words about pages, results, items or rows, not a measured
+          payload size. Rows without a stated count say <strong>not stated</strong>. Showing{" "}
+          {countLabel(hintsShown.length)} of {countLabel(view.sizeHints.length)}
+          {view.sizeHints.length > hintsShown.length ? " (host, path order)" : ""}.
+        </p>
+        {hintsShown.length === 0 ? (
+          <p className="bs-prose">No stored route in this selection states a count.</p>
+        ) : (
+          <RouteTable rows={hintsShown} sort={sort} host={host} tableKind="hints" />
         )}
       </section>
 

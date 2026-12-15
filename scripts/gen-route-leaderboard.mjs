@@ -28,6 +28,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseSizeHint } from "./lib/size-hint.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_ATLAS = "/work/ops/docs/state/tools-atlas.jsonl";
@@ -81,6 +82,7 @@ export function buildLeaderboard(atlasText, atlasPath = "docs/state/tools-atlas.
 
   let routeEntries = 0;
   let pricedEntries = 0;
+  let sizeHintEntries = 0;
   const hostSurfaces = new Map();
   const byKey = new Map();
 
@@ -96,13 +98,17 @@ export function buildLeaderboard(atlasText, atlasPath = "docs/state/tools-atlas.
       if (validPrice(rawPrice)) pricedEntries += 1;
       const method = typeof tool.method === "string" ? tool.method.trim() : "";
       const path = typeof tool.path === "string" ? tool.path : "";
+      const description = typeof tool.desc === "string" ? tool.desc : "";
+      const sizeHint = parseSizeHint(description);
+      if (sizeHint) sizeHintEntries += 1;
       const key = `${host}\u0000${method}\u0000${path}`;
       const entry = {
         host,
         method,
         path,
         advertised: rawPrice,
-        description: typeof tool.desc === "string" ? tool.desc : "",
+        description,
+        sizeHint,
         at,
         capturedOn: at.slice(0, 10) || "undated",
       };
@@ -152,6 +158,7 @@ export function buildLeaderboard(atlasText, atlasPath = "docs/state/tools-atlas.
       ratioToMedian,
       flag,
       description: route.description,
+      sizeHint: route.sizeHint,
       surfaces: [...(hostSurfaces.get(route.host) ?? new Set())].sort(compareText),
       capturedOn: route.capturedOn,
     };
@@ -160,16 +167,25 @@ export function buildLeaderboard(atlasText, atlasPath = "docs/state/tools-atlas.
   const clean = [];
   const flagged = [];
   const malformed = [];
+  const sizeHints = [];
   for (const route of allRoutes) {
     if (route.advertised === null || route.advertised.trim() === "") continue;
+    let row;
     if (!validPrice(route.advertised)) {
-      malformed.push(toRow(route, "malformed"));
-      continue;
+      row = toRow(route, "malformed");
+      malformed.push(row);
+    } else {
+      const price = Number(route.advertised);
+      const hostMedian = hostMedians.get(route.host);
+      if (hostMedian !== null && hostMedian > 0 && price > RATIO * hostMedian) {
+        row = toRow(route, "above-host-median");
+        flagged.push(row);
+      } else {
+        row = toRow(route, "clean");
+        clean.push(row);
+      }
     }
-    const price = Number(route.advertised);
-    const hostMedian = hostMedians.get(route.host);
-    if (hostMedian !== null && hostMedian > 0 && price > RATIO * hostMedian) flagged.push(toRow(route, "above-host-median"));
-    else clean.push(toRow(route, "clean"));
+    if (route.sizeHint) sizeHints.push(row);
   }
 
   const byPriceDesc = (a, b) =>
@@ -180,6 +196,13 @@ export function buildLeaderboard(atlasText, atlasPath = "docs/state/tools-atlas.
   clean.sort(byPriceDesc);
   flagged.sort(byPriceDesc);
   malformed.sort((a, b) => compareText(a.host, b.host) || compareText(a.path, b.path) || compareText(a.method, b.method));
+  sizeHints.sort(
+    (a, b) =>
+      compareText(a.host, b.host) ||
+      compareText(a.path, b.path) ||
+      compareText(a.method, b.method) ||
+      compareText(a.advertised ?? "", b.advertised ?? ""),
+  );
 
   const allValidPrices = [...clean, ...flagged].map((row) => row.priceUsd).filter((n) => typeof n === "number").sort((a, b) => a - b);
 
@@ -220,7 +243,8 @@ export function buildLeaderboard(atlasText, atlasPath = "docs/state/tools-atlas.
       "One row per advertised per-call route in the tools atlas. An advertised price is the seller's quote in its own listing; " +
       "it is not revenue, not a settled payment and not a claim that the route is live. Clean rows pass the sanity rule; " +
       "flagged rows are above 100× their host's median positive-decimal advertised price or carry a malformed value and are " +
-      "kept visible rather than silently dropped.",
+      "kept visible rather than silently dropped. A size hint is prose parsed from the seller's description — an advertised " +
+      "limit, never a measured payload size.",
     source: {
       name: "tools atlas",
       file: atlasPath,
@@ -246,6 +270,9 @@ export function buildLeaderboard(atlasText, atlasPath = "docs/state/tools-atlas.
       routeEntries,
       distinctRoutes: allRoutes.length,
       pricedEntries,
+      sizeHintEntries,
+      routesWithSizeHint: allRoutes.filter((route) => route.sizeHint !== null).length,
+      hostsWithSizeHint: new Set(allRoutes.filter((route) => route.sizeHint !== null).map((route) => route.host)).size,
       advertisedRoutes: clean.length + flagged.length + malformed.length,
       validRoutes: clean.length + flagged.length,
       cleanRoutes: clean.length,
@@ -260,6 +287,7 @@ export function buildLeaderboard(atlasText, atlasPath = "docs/state/tools-atlas.
       clean: clean.slice(0, TOP_CLEAN),
       flagged,
       malformed,
+      sizeHints,
     },
     hosts,
   };

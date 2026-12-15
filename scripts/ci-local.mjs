@@ -553,6 +553,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #986: the artifact assertion's comparison must see a new or deleted dist file, not just a changed one, and must
      respect the package's own `files` filter (`.map` is excluded by the manifest, not by a hardcoded rule). Fixtures only. */
   runFast("test scripts/artifact-dist", "node", ["--test", "scripts/artifact-dist.test.mjs"], ROOT);
+  /* #1301: advertised size hints are prose (text + number + unit), not measurements, and a route without one
+     is not stated; offline fixtures include the four phrases R396 names and the false-positive guards. */
+  runFast("test scripts/size-hint", "node", ["--test", "scripts/size-hint.test.mjs"], ROOT);
   /**
    * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
    * failure rather than a skip (#571).
@@ -713,6 +716,7 @@ try {
   }
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
+  run("test scripts/size-hint", "node", ["--test", "scripts/size-hint.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
   run("test scripts/r721-wisconsin-file", "node", ["--test", "scripts/r721-wisconsin-file.test.mjs"], worktree);
   // #552: threshold logic only — the live check is a network read and belongs in pipeline-status, not CI.

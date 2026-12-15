@@ -11,7 +11,10 @@
  *   3. the page says "advertised price" and does not label the quote as revenue; the sortable price column has both
  *      directions; and the host row links to `/routes?origin=…` from the board, the sellers page, the seller card and the
  *      price-index host table;
- *   4. `/routes` is a declared 402board page with a rewrite and its own route file.
+ *   4. `/routes` is a declared 402board page with a rewrite and its own route file;
+ *   5. #1301: every stored row carries a `sizeHint` (object or null), a hint has text + number + unit,
+ *      hints are sparse (some rows have one, some do not), the field is labelled advertised and the view
+ *      says size hints are prose, not measurements.
  *
  *   node scripts/check-route-leaderboard.mjs
  * Exit 0 clean · 1 a problem · 2 unreadable snapshot/site.
@@ -82,6 +85,47 @@ if (malformed.length !== pop.malformedRoutes) fail(`malformed rows ${malformed.l
 if (flagged.length !== pop.flaggedRoutes) fail(`flagged rows ${flagged.length} do not match count ${pop.flaggedRoutes}`);
 if (clean.length > pop.cleanRoutes) fail("clean table holds more rows than the clean population");
 
+// #1301: an advertised size hint is prose (text + number + unit) or null, never a measured payload size.
+const storedRows = [...clean, ...flagged, ...malformed];
+let hintedRows = 0;
+for (const row of storedRows) {
+  if (!Object.prototype.hasOwnProperty.call(row, "sizeHint")) {
+    fail(`row ${row.host}${row.path} has no sizeHint field`);
+    continue;
+  }
+  if (row.sizeHint === null) continue;
+  hintedRows += 1;
+  const hint = row.sizeHint;
+  if (typeof hint?.text !== "string" || hint.text.trim() === "") fail(`row ${row.host}${row.path} sizeHint has no text`);
+  if (typeof hint?.number !== "number" || !Number.isFinite(hint.number)) fail(`row ${row.host}${row.path} sizeHint has no numeric value`);
+  if (typeof hint?.unit !== "string" || hint.unit.trim() === "") fail(`row ${row.host}${row.path} sizeHint has no unit`);
+  else if (typeof hint?.text === "string" && !hint.text.toLowerCase().includes(hint.unit.toLowerCase())) {
+    fail(`row ${row.host}${row.path} sizeHint text "${hint.text}" does not carry its unit ${hint.unit}`);
+  }
+}
+if (hintedRows === 0) fail("no stored route carries a sizeHint — the parser or snapshot lost the hints");
+if (hintedRows === storedRows.length) fail("every stored route carries a sizeHint — hints are prose and sparse, not universal");
+const sizeHintRows = snapshot.rows?.sizeHints ?? [];
+if (!Array.isArray(sizeHintRows) || sizeHintRows.length === 0) fail("snapshot.rows.sizeHints is empty — the hinted route list is missing");
+let hintedRoutes = 0;
+for (const row of sizeHintRows) {
+  hintedRoutes += 1;
+  const hint = row.sizeHint;
+  if (typeof hint?.text !== "string" || hint.text.trim() === "") fail(`sizeHints row ${row.host}${row.path} has no hint text`);
+  if (typeof hint?.number !== "number" || !Number.isFinite(hint.number)) fail(`sizeHints row ${row.host}${row.path} has no hint number`);
+  if (typeof hint?.unit !== "string" || !hint.text?.toLowerCase().includes(hint.unit?.toLowerCase() ?? "")) {
+    fail(`sizeHints row ${row.host}${row.path} hint does not carry its unit`);
+  }
+}
+if (hintedRoutes !== 98) fail(`sizeHints rows is ${hintedRoutes}, expected 98`);
+const seeded = sizeHintRows.find((row) => row.host === "api.shopsocial-api.workers.dev" && row.path.endsWith("social_youtube_shorts"));
+if (seeded?.sizeHint?.text !== "first ~48 items" || seeded?.sizeHint?.unit !== "items") {
+  fail("the youtube Shorts row does not carry 'first ~48 items' as 'items'");
+}
+if (pop.sizeHintEntries !== 233) fail(`sizeHintEntries is ${pop.sizeHintEntries}, expected 233`);
+if (pop.routesWithSizeHint !== 136) fail(`routesWithSizeHint is ${pop.routesWithSizeHint}, expected 136`);
+if (pop.hostsWithSizeHint !== 30) fail(`hostsWithSizeHint is ${pop.hostsWithSizeHint}, expected 30`);
+
 const artifact = flagged.find((row) => row.host === "x402helper.xyz" && row.path === "/f553f2/api/paid/stores");
 if (!artifact || artifact.advertised !== "6600000000000.001" || artifact.flag !== "above-host-median") {
   fail("the $6.6T x402helper parse artifact is not flagged in the snapshot");
@@ -103,7 +147,14 @@ if (!/RouteLeaderboard/.test(page)) fail("routes page does not render RouteLeade
 if (!/aria-sort=/.test(component) || !/sort === "desc" \? "asc" : "desc"/.test(component)) fail("the price column is not sortable both ways");
 if (!/routesHref/.test(component)) fail("the route leaderboard does not build its sort links through routesHref");
 if (!/malformed/.test(component) || !/flagReason/.test(component)) fail("malformed values are not flagged in the view");
+if (!/Advertised size hint/.test(component)) fail("the route row does not label the size-hint field advertised");
+if (!/Size hints are prose, not measurements\./.test(component)) fail("the route view does not say size hints are prose, not measurements");
+if (!/SIZE_HINT_MEANING/.test(component)) fail("the route view does not render the size-hint meaning sentence");
+if (!/sizeHintLabel/.test(component)) fail("the route rows do not render sizeHintLabel");
 if (!lib || !/export function sortRoutes/.test(lib)) fail("route-leaderboard.ts does not export sortRoutes");
+if (!lib || !/export function sizeHintLabel/.test(lib)) fail("route-leaderboard.ts does not export sizeHintLabel");
+if (!lib || !/not stated/.test(lib)) fail("route-leaderboard.ts does not render a route without a hint as not stated");
+if (!lib || !/not a measured payload size/.test(lib)) fail("route-leaderboard.ts does not say a size hint is not a measured payload size");
 
 let inventory;
 try {
@@ -133,5 +184,6 @@ if (problems.length > 0) {
 }
 console.log(
   `route-leaderboard: ok — ${clean.length} clean rows, ${flagged.length} flagged outliers, ${malformed.length} malformed rows; ` +
-    `the $6.6T artifact is flagged and the page, sort links and host-row links agree`,
+    `the $6.6T artifact is flagged; ${hintedRoutes} hinted routes (${hintedRows} hint rows across the result tables) and ${pop.sizeHintEntries} atlas entries state a count; ` +
+    `the page, sort links and host-row links agree`,
 );
