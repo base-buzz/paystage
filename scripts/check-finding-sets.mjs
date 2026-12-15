@@ -18,9 +18,8 @@
  * Exit 0 clean · 10 a landing file without a declaration · 2 unreadable input.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
 import { auditDeclarations } from "./lib/finding-sets.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
