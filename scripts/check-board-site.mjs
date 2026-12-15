@@ -256,6 +256,29 @@ export function evaluate(site) {
   for (const token of ["KingCard", "SprintCard", "BoardTable", "Ticker", "BoardMethodNote", "Coverage"]) {
     if (!home.includes(token)) fail(`the board page does not render ${token}`);
   }
+  // #1278: our free index and x402scan's measured paid toll are published together, dated and with the method.
+  if (!home.includes("<DiscoveryToll")) fail("the board page does not render DiscoveryToll beside the free-index line");
+  const toll = page("DiscoveryToll.tsx") ?? "";
+  for (const token of ["Our index is free to read", "eth_getLogs", "toll on the discovery step"]) {
+    if (!toll.includes(token)) fail(`DiscoveryToll.tsx is missing the copy token ${token}`);
+  }
+  if (/\b(?:dead|failing|inactive|abandoned)\b/i.test(toll)) {
+    fail("DiscoveryToll.tsx calls the paid-read model a cause-of-death word");
+  }
+  if (/opening three days|three-day-old|three days old/i.test(toll)) {
+    fail("DiscoveryToll.tsx treats the short window as the opening days");
+  }
+  if (!llms.includes("eth_getLogs") || !/toll on the discovery step/i.test(llms)) {
+    fail("llms.txt does not carry the measured toll and its discovery-step statement");
+  }
+  try {
+    const tollRecord = JSON.parse(readFileSync(join(site.root, "apps/console/src/lib/x402scan-toll.json"), "utf8"));
+    if (tollRecord.windowDays !== 180) fail("x402scan-toll.json does not measure the 180-day window");
+    if (!/eth_getLogs/.test(tollRecord.method ?? "")) fail("x402scan-toll.json does not name eth_getLogs");
+    if (!/^0x[0-9a-fA-F]{40}$/.test(tollRecord.payTo ?? "")) fail("x402scan-toll.json does not carry one payTo address");
+  } catch (error) {
+    fail(`x402scan-toll.json is unreadable — ${error instanceof Error ? error.message : String(error)}`);
+  }
   if (!/since 00:00 UTC/.test(sections)) fail("the Daily Sprint does not state its 00:00 UTC window");
   if (!/HEATING UP/.test(sections) || !/PARABOLIC/.test(sections)) fail("the heat badges are missing");
   if (!/BASESCAN_TX\(row\.lastTx\)/.test(sections)) fail("a ranked row is not linked to its own settlement on Basescan");

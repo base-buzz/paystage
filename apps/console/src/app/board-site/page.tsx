@@ -18,6 +18,7 @@ import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { BoardArena } from "@/components/board-site/BoardArena";
+import { DiscoveryToll } from "@/components/board-site/DiscoveryToll";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { latestSettlementAt, selectReplay } from "@/lib/board-arena";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
@@ -145,6 +146,8 @@ export default async function BoardSiteHome({
           Arena
         </Link>
       </nav>
+
+      <DiscoveryToll />
 
       {/*
         #632: the live pipeline is above both board tabs, because the board should move when reality moves on the default view

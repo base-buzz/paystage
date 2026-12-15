@@ -810,3 +810,108 @@ html {
 .board-replay-tx:hover {
   color: var(--lp-text, #eceef4);
 }
+
+
+/* #1278: the free-index line beside x402scan's measured paid toll. Equal columns on desktop, stacked on narrow screens. */
+.bs-toll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin: 18px 0 0;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  background: var(--lp-panel);
+  overflow: hidden;
+}
+
+.bs-toll-card {
+  padding: 16px 18px;
+  background: var(--lp-panel);
+  min-width: 0;
+}
+
+.bs-toll-paid {
+  border-left: 1px solid var(--lp-line);
+  background: var(--lp-panel-2);
+}
+
+.bs-toll-card h2 {
+  margin: 0 0 8px;
+  color: var(--lp-text);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.bs-toll-card p {
+  margin: 0;
+  color: #c9cedb;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.bs-toll-card p + p {
+  margin-top: 10px;
+}
+
+.bs-toll-card strong {
+  color: var(--lp-text);
+}
+
+.bs-toll-card code {
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+
+.bs-toll-card code.bs-toll-address {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  font-size: 0.76em;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.bs-toll-card a {
+  color: var(--lp-mint);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
+}
+
+.bs-toll-note {
+  color: var(--lp-dim);
+  font-size: 13px;
+}
+
+@media (max-width: 860px) {
+  .bs-toll {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .bs-toll-card {
+    border: 1px solid var(--lp-line);
+    border-radius: 12px;
+  }
+
+  .bs-toll-paid {
+    border-left: 1px solid var(--lp-line);
+  }
+}
+
+/* #1278: the vision pass flagged the header pills and metadata as low-contrast on the dark site. */
+.board-net,
+.board-asof {
+  color: #b6bdcc;
+}
+
+.board-asof-note,
+.board-featured-label {
+  color: var(--lp-dim);
+}
