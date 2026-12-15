@@ -1,0 +1,35 @@
+--- a/bin/backlog-sync.mjs
++++ b/bin/backlog-sync.mjs
+@@ -101,7 +101,23 @@
+    * The row's **id is the number in the markdown** and it is carried into the database: the two must agree, or a picker claim on #622 in the file addresses
+    * a different row in the table. The first import dropped it and seeded ids 1..480 against numbers up to 622, which is the whole bug this line prevents.
+    */
+-  const COLUMNS = ['id', 'title', 'body', 'source', 'done_when', 'gate', 'status', 'raw', 'ordinal', 'recovered'];
++  /**
++   * **`filed_at` is the row's filing time, not its import time (#1167).** A row the table already has keeps the value it
++   * was backfilled with; a row that is new to the table is filed at this import. `created_at` cannot stand in for it — the
++   * table was re-seeded twice, so older rows carry a later `created_at` than rows filed after them. Read the existing
++   * values in pages (PostgREST caps one response at 1,000 rows) before the upsert so a re-import never overwrites them.
++   */
++  const IMPORT_PAGE = 1000;
++  const filedById = new Map();
++  for (let from = 0; ; from += IMPORT_PAGE) {
++    const pageRes = await api(`${TABLE}?select=id,filed_at&order=id.asc`, { headers: { Range: `${from}-${from + IMPORT_PAGE - 1}`, "Range-Unit": "items" } });
++    if (!pageRes.ok) { console.error('import failed to read existing filed_at', pageRes.status, (await pageRes.text()).slice(0, 200)); process.exit(1); }
++    const page = await pageRes.json();
++    for (const existing of page) if (typeof existing.filed_at === 'string') filedById.set(Number(existing.id), existing.filed_at);
++    if (page.length < IMPORT_PAGE) break;
++  }
++  const importAt = new Date().toISOString();
++  const COLUMNS = ['id', 'title', 'body', 'source', 'done_when', 'gate', 'status', 'raw', 'ordinal', 'recovered', 'filed_at'];
+   /**
+    * `raw` and `ordinal` are the record (#623): the verbatim block and its position in the file. Everything else here is a derived index of `raw`, which is
+    * what makes `export` lossless — the earlier schema had no place for prose, so regenerating the file destroyed it.
+@@ -117,6 +133,7 @@
+         if (c === 'raw') return [c, rawById.get(r.id)?.raw ?? null];
+         if (c === 'ordinal') return [c, rawById.get(r.id)?.ordinal ?? null];
+         if (c === 'title') return [c, clean(r.title)];
++        if (c === 'filed_at') return [c, filedById.get(Number(r.id)) ?? importAt];
+         return [c, r[c] ?? (c === 'body' ? '' : c === 'gate' ? 'none' : c === 'status' ? 'open' : null)];
+       }),
+     ),

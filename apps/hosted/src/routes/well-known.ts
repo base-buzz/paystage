@@ -70,6 +70,80 @@ const CAPABILITIES = [
 
 const STATIC_HEADERS = { "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" } as const;
 
+/**
+ * The last two R344 surfaces on this host (#1149).
+ *
+ * `/llms.txt` and `/sitemap.xml` were the two of the four a top x402 seller publishes most often
+ * (9/20 and 7/20 in R344) that `api.paystage.xyz` did not answer at all: the API host had only
+ * `/.well-known/x402` and `/openapi.json`. Both are static, free, and mounted before the payment
+ * gate, like the other discovery files.
+ *
+ * `/llms.txt` is the prose map for an agent that lands on the API host; `/sitemap.xml` is the
+ * machine inventory of this host's public surfaces. Neither advertises a route that does not
+ * exist: the paid list is the same one `/.well-known/x402` advertises and is checked against the
+ * served routes by `apps/hosted/tests/discovery-parity.test.ts`.
+ */
+const LLMS_TXT = `# PayStage API
+
+> Pre-payment checks for x402 agents: payee safety plus the caller's own policy. Read-only — holds no keys, never signs.
+
+Read the 402 challenge first. It is the only universal discovery surface: every x402 seller answers it, while the four discovery files are optional metadata (R344, 2026-12-13). The read order is 402 challenge → \`/.well-known/x402\` → \`/openapi.json\` → \`/llms.txt\` → \`/sitemap.xml\`.
+
+## Surfaces on this host
+
+- ${BASE}/.well-known/x402 — protocol-native resource manifest, with the seller list and links to the other three surfaces
+- ${BASE}/openapi.json — OpenAPI 3.1 contract for every route on this host
+- ${BASE}/llms.txt — this map
+- ${BASE}/sitemap.xml — machine inventory of the public surfaces
+- ${BASE}/SKILL.md — what this server is for, in the form an agent skill loader reads
+- ${BASE}/v1/capabilities — capabilities and prices in JSON
+- ${BASE}/.well-known/paystage.json — manifest summary
+- ${BASE}/.well-known/mcp.json — MCP server card
+- ${BASE}/.well-known/agent-registration.json — operator registration
+
+The full project map is https://paystage.xyz/llms.txt; the method and read-order note is https://intel402.xyz/method.
+
+## Paid resources
+
+Each entry answers an x402 v2 challenge in the \`Payment-Required\` header, and the price is per call in USDC on Base mainnet (eip155:8453). A free tier serves a limited number of unpaid evaluation calls per day per Worker instance; the always-challenging alias always answers 402.
+
+- POST ${BASE}/v1/evaluate_mcp_payment — $0.002 — should this x402 payment be signed?
+- POST ${BASE}/v1/paid/evaluate_mcp_payment — $0.002 — the same evaluation at a path that always answers 402
+- POST ${BASE}/v1/evaluate_outstanding_auths — $0.002 — outstanding ERC-20 / Permit2 / EIP-3009 authorisations
+- GET ${BASE}/v1/gleif/entity?name=… — $0.05 — resolve a legal name to its LEI and ultimate parent
+- POST ${BASE}/v1/intel402/seller?host=… — $0.02 — one seller's liveness, price and category
+- POST ${BASE}/v1/intel402/category?c=… — $0.03 — one category's price distribution
+- POST ${BASE}/v1/intel402/cost?host=…&calls=… — $0.01 — the cost of N calls versus the category median
+
+Free public routes include \`/mcp\` (Streamable HTTP), \`/mcp/chatgpt\`, \`/v1/screen\`, \`/health\`, and the read-only status and record routes listed in \`/openapi.json\`.
+
+## Verify a receipt
+
+\`npx -y -p @paystage/mcp paystage-verify receipt.json\` checks the ECDSA signature against ${BASE}/v1/public/receipt-key.json. Exit codes: 0 valid, 1 invalid, 2 unsigned, 3 unverifiable.
+`;
+
+const SITEMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${BASE}/</loc></url>
+  <url><loc>${BASE}/llms.txt</loc></url>
+  <url><loc>${BASE}/.well-known/x402</loc></url>
+  <url><loc>${BASE}/openapi.json</loc></url>
+  <url><loc>${BASE}/SKILL.md</loc></url>
+  <url><loc>${BASE}/v1/capabilities</loc></url>
+  <url><loc>${BASE}/.well-known/paystage.json</loc></url>
+  <url><loc>${BASE}/.well-known/mcp.json</loc></url>
+  <url><loc>${BASE}/.well-known/agent-registration.json</loc></url>
+</urlset>
+`;
+
+wellKnownRoutes.get("/llms.txt", (c) =>
+  c.text(LLMS_TXT, 200, { ...STATIC_HEADERS, "content-type": "text/plain; charset=utf-8" }),
+);
+
+wellKnownRoutes.get("/sitemap.xml", (c) =>
+  c.body(SITEMAP_XML, 200, { ...STATIC_HEADERS, "content-type": "application/xml; charset=utf-8" }),
+);
+
 wellKnownRoutes.get("/SKILL.md", (c) =>
   c.text(
     `# PayStage — payment safety for x402 agents
@@ -168,14 +242,24 @@ const OUTPUT_SCHEMAS: Record<string, unknown> = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     title: "intel402 seller/category/cost answer",
     type: "object",
-    required: ["live"],
+    required: ["notes"],
     properties: {
       payable: { type: "boolean", description: "A probed endpoint answered a valid x402 challenge on the verified date. Omitted when unmeasured." },
       payable_checked: { type: "object", description: "The field checked, its meaning, the date." },
-      live: { type: "boolean" },
+      live: { type: "boolean", description: "Present only when the checked-sellers probe called this host; a census/atlas-only host omits it." },
+      probed: { type: "boolean", description: "Whether the checked-sellers probe called this host; false means in the census, not probed." },
+      liveness: { type: "string", description: "Either the probed sentence or `in the census, not probed`." },
+      in_census: { type: "boolean" },
+      snapshot_date: { type: "string" },
       verified_by: { type: "string" },
       last_verified: { type: "string" },
       price_usd: { type: "object" },
+      price_band: { type: "object", description: "Advertised per-call price distribution from the tools atlas." },
+      route_count: { type: "integer", description: "Published route total from the tools atlas, when the host is in it." },
+      route_count_as_of: { type: "string" },
+      top_routes: { type: "array", items: { type: "object" }, description: "Sample of the host's routes, highest advertised price first." },
+      settlement_7d: { type: "object" },
+      census: { type: "object" },
       category: { type: "object" },
       notes: { type: "array", items: { type: "string" }, description: "Comparisons and named unknowns — never blanks." },
     },

@@ -1,12 +1,17 @@
 # `vouchguard_passes` (#607)
 
-**This file is the DDL. It has not been run.** The lane does not apply migrations; the operator applies this to the
-project the Worker already talks to.
+**This file describes the deployed table, verified against project `dtfvyvhziduhkkazpblb` on 2026-12-12.** The lane does
+not apply migrations; the operator applies the DDL to the project the Worker already talks to.
 
 One row is one pass issued by one signed-in user. The dashboard reads `where owner_id = <session user>` and does not link
 to, scan or infer any other tenant's rows.
 
-## DDL
+## Deployed schema
+
+The table was deployed with `owner_email_hash` (not `owner_email`) and without `pass_bytes`. The app asked for the names
+in an earlier draft, and PostgREST answered the read with `400 · 42703 · column vouchguard_passes.owner_email does not
+exist` and the insert with `400 · PGRST204 · Could not find the 'owner_email' column … in the schema cache`. The column
+list in `lib/passes.ts` now matches this table exactly; `apps/vouchguard/tests/passes-store.test.ts` fails if it drifts.
 
 ```sql
 -- The pass a signed-in user issued. `owner_id` is the Supabase auth user id; it is the tenant key and nothing else is.
@@ -14,13 +19,13 @@ create table if not exists public.vouchguard_passes (
   id                uuid primary key,
   owner_id          uuid not null references auth.users (id) on delete cascade,
   -- SHA-256 hex over `<salt>:<lower-cased address>`. The address is never stored, here or anywhere else.
-  owner_email       text not null check (owner_email ~ '^[0-9a-f]{64}$'),
-  max_per_call_usdc numeric(20, 6) not null check (max_per_call_usdc > 0),
-  max_per_day_usdc  numeric(20, 6) not null check (max_per_day_usdc > 0),
+  owner_email_hash  text not null,
+  max_per_call_usdc numeric(20, 6),
+  max_per_day_usdc  numeric(20, 6),
   -- Optional never-renewing lifetime ceiling enforced by the guard (#1319 / c_cum-03).
   max_total_usdc    numeric(20, 6) check (max_total_usdc is null or max_total_usdc > 0),
-  expires_at        timestamptz not null,
-  payees            text[] not null default '{}',
+  expires_at        timestamptz,
+  payees            text[],
   -- Optional CAIP-2 allow-list; empty means no network restriction beyond the policy.
   allowed_networks  text[] not null default '{}',
   -- The mandate this pass was issued against, or the explicit 'no-mandate' marker (#1111).
@@ -30,12 +35,7 @@ create table if not exists public.vouchguard_passes (
     or mandate_serial ~ '^vch_[A-Za-z0-9_-]{22,64}$'
   ),
   created_at        timestamptz not null default now(),
-  revoked_at        timestamptz,
-  -- Filled only when a signer exists. The app currently leaves it null and says so (lib/passes.ts → buildPkpass).
-  pass_bytes        bytea,
-  constraint vouchguard_passes_call_le_day check (max_per_call_usdc <= max_per_day_usdc),
-  constraint vouchguard_passes_payees_nonempty check (cardinality(payees) > 0),
-  constraint vouchguard_passes_expiry_future check (expires_at > created_at)
+  revoked_at        timestamptz
 );
 
 -- The per-pass spend ledger (#997 / #1319). One row per attempt; `outcome='allowed'` rows are
@@ -67,8 +67,11 @@ create index if not exists vouchguard_passes_owner_created_idx
 
 The Worker uses the **anon key plus the user's access token** — never a service-role key on a public path (the app
 refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read and insert
-their own rows, and nothing else. There is no update or delete policy yet: revoke is a signed statement that this lane
-does not implement, and a blanket update policy would let a revoked row be un-revoked by its owner.
+their own rows, and nothing else. Revoking needs the owner-scoped update policy and terminal trigger in
+[`apps/vouchguard/sql/pass_revocation.sql`](../../apps/vouchguard/sql/pass_revocation.sql); the policy repeats
+`owner_id = auth.uid()` on both `using` and `with check`, and the trigger refuses any change to a non-null `revoked_at`
+so a blanket update cannot un-revoke the row. A wallet session has no Supabase JWT, so `revokePass` writes with the
+server-side service key and sends `holder_address=eq.<signed address>`; it never trusts a posted owner.
 
 ```sql
 alter table public.vouchguard_passes enable row level security;
@@ -97,7 +100,7 @@ the second layer with a fake store that returns both rows.
 
 ## Email hashing
 
-`owner_email` is `sha256(<salt>:<address>)`, computed with WebCrypto in `lib/auth.ts → hashEmail`. The salt is
+`owner_email_hash` is `sha256(<salt>:<address>)`, computed with WebCrypto in `lib/auth.ts → hashEmail`. The salt is
 `VOUCHGUARD_EMAIL_SALT`, falling back to the `SURVEY_IP_SALT` this Worker is already deployed with. With neither set,
 issuing fails by name (`email-hash-unavailable`) rather than writing an address in the clear.
 
@@ -110,9 +113,12 @@ The auth code reads, in order:
 | Project URL | `VOUCHGUARD_SUPABASE_URL`, `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SURVEY_SUPABASE_URL` |
 | Anon key | `VOUCHGUARD_SUPABASE_ANON_KEY`, `SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SURVEY_SUPABASE_ANON_KEY` |
 | Email-hash salt | `VOUCHGUARD_EMAIL_SALT`, `SURVEY_IP_SALT` |
+| Revocation-statement signing key | `VOUCHGUARD_REVOCATION_KEY`, `SIWE_SESSION_SECRET`, `VOUCHGUARD_EMAIL_SALT`, `SURVEY_IP_SALT` |
+| Server-side service key (wallet issue and wallet revoke) | `VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
 
 The fallbacks mean the deployment needs **no new secret**: the brand site's existing three are reused. A service-role key
-is refused (`readAuthConfig` returns `null`), because it would make every RLS policy irrelevant.
+is refused on the public read path (`readAuthConfig` returns `null`), because it would make every RLS policy irrelevant;
+the two server-only write paths (wallet issue, wallet revoke) read it directly instead.
 
 ## The magic-link email template
 
@@ -138,14 +144,51 @@ These are dashboard settings on the existing Supabase project; they need no new 
    A project that keeps the default template still works through the `?token=…&email=…` path only when the address is on
    the link; otherwise the callback says `missing-email` and asks for a new link.
 
+## The `.pkpass` (#1036)
+
+`apps/vouchguard` now depends on `@paystage/pass` and builds the card **in the download route's request path**:
+`GET /dashboard/passes/<serial>/pkpass` reuses `getPass` (and therefore `listPasses`) for the owner check, maps the row
+to a `PassRecord`, and asks the package for a `storeCard`. No `pass_bytes` column is needed: the row is the source, and a
+fresh card is built on demand, so a revoked row is emitted with `voided: true` and the row's own `expires_at` is the
+`expirationDate`.
+
+The four secrets are `APPLE_PASS_P12_BASE64`, `APPLE_PASS_P12_PASSWORD`, `APPLE_PASS_TYPE_ID` and `APPLE_TEAM_ID`; the
+exact `wrangler secret put` / `.dev.vars` names are in `apps/vouchguard/README.md`. Apple's WWDR G4 intermediate is
+embedded in the package (public certificate, pinned fingerprints), not set as a secret. If any secret is absent the route
+answers `503` naming it and the page keeps saying `card=unavailable` with that reason.
+
+## Revoking a stored pass (#1306)
+
+`POST`-less here on purpose: the dashboard's server action `revokePassAction` calls `revokePass(session, id)` from
+`lib/passes.ts`, and `lib/revocation.ts` signs a statement naming `{ serial, owner, revoked_at }` with HMAC-SHA-256 over
+canonical JSON. The owner is taken from the session (Supabase user id for a magic-link session, lower-cased holder
+address for a SIWE session) and never from the form.
+
+- **Write:** the PATCH filters `id=eq.<serial>&revoked_at=is.null` plus the session's owner (`owner_id=eq.<user>` or
+  `holder_address=eq.<wallet>`), sets `revoked_at` and stores the signed statement in `revocation_statement` when the
+  optional column exists (the app retries `revoked_at` alone on a pre-migration table). The echoed row's owner and time
+  are checked again before success.
+- **Terminal:** a revoked row returns its first `revoked_at` on a repeat click with no second PATCH; the
+  `revoked_at=is.null` filter prevents a race from overwriting it; the SQL trigger refuses any un-revoke.
+- **Next scan and download:** `/m/<uuid>` reads `revoked_at` and renders revoked (`apps/console/src/lib/vouchguard-pass.ts`);
+  the next `GET /dashboard/passes/<serial>/pkpass` builds `pass.json` with `voided: true`.
+- **Phone update:** after the write, `lib/pass-updates.ts` moves `updated_tag` in `pass_registrations` for the pass type
+  and serial (#719), so the next Wallet list/fetch sees the change. APNs push remains the separate, unavailable seam;
+  a failed tag move is reported in the result and does not roll back the revoke.
+
+The migration is `apps/vouchguard/sql/pass_revocation.sql`; it is additive and hand-applied like the rest. The app
+works before it is applied, but the trigger (and stored statement) only exist once it is. A dedicated
+`VOUCHGUARD_REVOCATION_KEY` is recommended: rotating a fallback secret only makes older stored statements fail
+verification, not the row's `revoked_at` or the terminal trigger.
+
 ## What this block does not do
 
 - It does not create the Supabase project, enable email auth, or set an SMTP sender; those already exist.
-- It does not issue a `.pkpass`. `apps/vouchguard` does not depend on `@paystage/pass` and has no Apple Pass Type ID
-  certificate, so `buildPkpass` in `lib/passes.ts` returns `null` and the dashboard says the row is real while the card
-  is not. Wiring it in means adding that package to this app and a certificate binding; no schema change is needed
-  (`pass_bytes` is already there).
-- It does not implement revoke or refresh of `pass_bytes`; `revoked_at` exists so a later revoke statement has a home.
+- It does not send an APNs push to an installed phone; it moves the update tag so the next fetch sees the revoke
+  (#1038/#719 own the push key and HTTP/2 provider).
+- It does not revoke a linked hosted mandate when a pass is revoked: a pass revoke uses the pass's own signed
+  statement, not `POST /v1/mandate/:serial/revoke`. The pass row's mandate link (#1111) is read by the artifact and
+  guard paths described under "The enforcement point" below.
 
 
 ## The enforcement point (#1319)
@@ -180,3 +223,81 @@ or the explicit `no-mandate` marker. `apps/vouchguard/src/lib/pass-artifacts.ts 
 reads the row and, when linked, the hosted mandate's live state: a hosted `mandates.state='revoked'`
 makes the next pass fetch return `voided: 1`, while a pass with no mandate is unaffected and its
 mandate is never fetched.
+
+## Wallet holder binding and the SIWE lookup (#1256)
+
+SIWE signs an address in, and a session is only created for an address that **holds a pass**. That needs two facts the
+#607 schema did not have: which address holds a row, and a way for an unauthenticated sign-in route to ask "does this
+address hold one?" without a service key or a public table read.
+
+**This is an additive migration and it has not been run.** Apply it to the project the Worker already talks to before
+turning wallet sign-in on. It does not change an existing row, so the magic-link path keeps working while it is pending:
+`issuePass` omits `holder_address` when the form leaves it empty, and the pass list does not select the column.
+
+```sql
+-- The wallet that holds the pass. Null for email-only passes and for every row issued before this migration.
+alter table public.vouchguard_passes
+  add column if not exists holder_address text
+  check (holder_address is null or holder_address ~ '^0x[0-9a-f]{40}$');
+
+create index if not exists vouchguard_passes_holder_idx
+  on public.vouchguard_passes (holder_address)
+  where holder_address is not null;
+
+-- The sign-in gate. One address in, one boolean out: no row, no cap, no payee list.
+-- `security definer` because the caller is `anon` and has no JWT; RLS still applies to the function's own reads unless it
+-- is the definer, which is the point. `search_path` is pinned so the function cannot be redirected by a caller's schema.
+create or replace function public.vouchguard_address_holds_pass(addr text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+    from public.vouchguard_passes p
+    where p.holder_address = lower(addr)
+      and p.revoked_at is null
+      and p.expires_at > now()
+  );
+$$;
+
+revoke all on function public.vouchguard_address_holds_pass(text) from public;
+grant execute on function public.vouchguard_address_holds_pass(text) to anon, authenticated;
+
+-- The wallet session's read. Returns only rows whose holder is the argument; the app filters again by the same address.
+create or replace function public.vouchguard_passes_for_holder(addr text)
+returns setof public.vouchguard_passes
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select *
+  from public.vouchguard_passes p
+  where p.holder_address = lower(addr)
+  order by p.created_at desc;
+$$;
+
+revoke all on function public.vouchguard_passes_for_holder(text) from public;
+grant execute on function public.vouchguard_passes_for_holder(text) to anon, authenticated;
+```
+
+**What the two functions disclose.** They answer "does this address hold a live pass" and return that holder's own rows.
+That is the minimum a wallet door has to reveal in order to exist, and it is strictly less than granting `anon` `select`
+on the table. An address with no pass gets `false` and an explicit empty state, never a row.
+
+**What is still unverified.** The DDL above has not been applied or exercised against a live project from this lane, and
+the functions' grants have not been read back from `pg_proc`. The application side is tested against a fake PostgREST
+(a boolean for the gate, rows for the read); the SQL is a reviewed proposal for the operator, not a tested deployment.
+
+### Configuration for wallet sign-in
+
+| Value | Name | Behaviour when missing |
+|---|---|---|
+| Sealing key for the nonce and the wallet session | `SIWE_SESSION_SECRET` | `/api/siwe/nonce` answers 503 `wallet-sign-in-not-configured`; the sign-in page hides the wallet door and says why. Magic link is unaffected. |
+
+The wallet session is the same `vg_session` cookie, with the same `Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`
+attributes. Its payload carries the address and no Supabase token; `lib/session-refresh.ts` never refreshes it, because
+there is nothing to refresh and its lifetime is the cookie's.
