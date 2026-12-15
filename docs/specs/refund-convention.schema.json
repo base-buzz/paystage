@@ -74,7 +74,7 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^/" },
-      "description": "Optional path prefixes covered. Absent means every x402 resource on the listed hosts."
+      "description": "Optional path prefixes covered, matched on whole path segments (/api/x covers /api/x and /api/x/..., never /api/xy; query/fragment ignored). Absent means every x402 resource on the listed hosts."
     },
     "schemes": {
       "type": "array",

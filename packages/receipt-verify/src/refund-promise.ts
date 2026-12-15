@@ -297,6 +297,20 @@ export function validateRefundPromise(value: unknown): string | null {
   return null;
 }
 
+/**
+ * Path prefixes cover whole path segments, not string prefixes: `/api/x` covers `/api/x` and
+ * `/api/x/...` and never `/api/xy`. Query strings and fragments are ignored; a trailing slash in the
+ * published prefix is equivalent to the bare prefix.
+ */
+function pathInScope(prefixes: readonly string[], expectedPath: string): boolean {
+  const target = expectedPath.split(/[?#]/, 1)[0];
+  return prefixes.some((prefix) => {
+    if (prefix === "/") return target.startsWith("/");
+    const clean = prefix.endsWith("/") ? prefix.slice(0, -1) : prefix;
+    return target === clean || target.startsWith(`${clean}/`);
+  });
+}
+
 export interface IssueRefundPromiseOptions {
   /** PKCS#8 base64 of the P-256 signing key, the same format the receipt builder takes. */
   signingKeyPkcs8B64?: string;
@@ -461,6 +475,16 @@ export async function verifyRefundPromise(
   if (typeof promise.key_id !== "string" || promise.key_id.trim() === "") {
     return { ok: false, status: "malformed", reason: "refund promise names no key_id" };
   }
+  if (promise.key_id.length > 128) {
+    return { ok: false, status: "malformed", reason: "refund promise key_id is longer than 128 characters" };
+  }
+  if (promise.alg !== RECEIPT_ALG) {
+    return {
+      ok: false,
+      status: "malformed",
+      reason: `refund promise alg must be ${JSON.stringify(RECEIPT_ALG)}, got ${JSON.stringify(promise.alg)}`,
+    };
+  }
   const found = await fetchKey(promise.key_id, options);
   if ("error" in found) return found.error;
   const checked = await verifyReceipt(promise as unknown as ReceiptLike, { jwk: found.jwk });
@@ -525,12 +549,21 @@ export async function verifyRefundPromise(
       reason: `promise schemes (${typed.schemes.join(", ")}) do not include ${options.expectedScheme}`,
     };
   }
-  if (options.expectedPath !== undefined && typed.paths !== undefined && !typed.paths.some((prefix) => options.expectedPath!.startsWith(prefix))) {
-    return {
-      ok: false,
-      status: "scope-mismatch",
-      reason: `promise paths (${typed.paths.join(", ")}) do not cover ${options.expectedPath}`,
-    };
+  if (options.expectedPath !== undefined) {
+    if (!options.expectedPath.startsWith("/")) {
+      return {
+        ok: false,
+        status: "malformed",
+        reason: `expectedPath must start with /: ${JSON.stringify(options.expectedPath)}`,
+      };
+    }
+    if (typed.paths !== undefined && !pathInScope(typed.paths, options.expectedPath)) {
+      return {
+        ok: false,
+        status: "scope-mismatch",
+        reason: `promise paths (${typed.paths.join(", ")}) do not cover ${options.expectedPath}`,
+      };
+    }
   }
   if (options.expectedAmountAtomic !== undefined && typed.max_amount_atomic !== undefined) {
     if (!/^[0-9]+$/.test(options.expectedAmountAtomic)) {

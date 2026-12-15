@@ -77,7 +77,7 @@ rule: JSON with recursively sorted keys, no insignificant whitespace, `undefined
 | `payees` | yes | Non-empty, unique, lower-case EVM `0x…` addresses covered. A payment to another address is outside the promise. |
 | `networks` | yes | Non-empty CAIP-2 networks covered, e.g. `eip155:8453` for Base mainnet. |
 | `assets` | yes | Non-empty token contract addresses covered, e.g. Base USDC `0x833589fcd6edb6e08f4c7c32d4f71b54bda02913`. |
-| `paths` | no | Path prefixes covered; absent means every x402 resource on the listed hosts. |
+| `paths` | no | Path prefixes covered on whole segments: `/api/x` covers `/api/x` and `/api/x/...`, never `/api/xy`; query/fragment ignored. Absent means every x402 resource on the listed hosts. |
 | `schemes` | no | x402 schemes covered (`exact`, `upto`, …); absent means every scheme. |
 | `max_amount_atomic` | no | Cap in the asset's atomic units; a payment above the cap is outside the promise. |
 | `seller.name` | yes | Seller name as published. |
@@ -205,7 +205,9 @@ command-line checker is [`scripts/check-refund-convention.mjs`](../../scripts/ch
 3. Select the key by `key_id` from the key set and verify the ES256 signature over the canonical payload
    using the receipt verifier.
 4. Check scope: `expectedHost` is in `hosts`; `expectedPayee` (if supplied) is in `payees`;
-   `expectedNetwork`/`expectedAsset`/path/scheme/amount are in scope if supplied.
+   `expectedNetwork`/`expectedAsset`/path/scheme/amount are in scope if supplied. A `paths` entry
+   matches whole path segments (`/api/x` covers `/api/x` and `/api/x/...`, never `/api/xy`); query
+   strings and fragments are ignored. A key URL on another origin than the document is refused.
 5. Check the clock: `issued_at` is parseable and not in the future beyond five minutes; `valid_until`, when
    present, is after `issued_at` and not past.
 6. Require the cross-field rules no JSON Schema can express: `resolve_within_days >= acknowledge_within_days`;
@@ -261,6 +263,17 @@ this promise says what the seller offers afterwards.
    payee address (for example an EIP-191/712 signature over the promise by the payee key)? Address-bound
    signatures would make a promise checkable without trusting the host's TLS; host-bound ones survive a
    key rotation without moving the seller's funds. A future version can carry both.
+5. Claim signatures: should v2 define a domain-separated payer claim message over
+   `(promise_id, payment, claim_id)` rather than a bare address signature, so a signature harvested from a
+   payment authorization cannot be replayed as a claim? For an on-chain refund to the original payer, the
+   sender is already on the transaction; should `payer_signature` be omitted there and required only for
+   credit?
+6. `window_from: delivery` has no canonical delivery timestamp unless a signed receipt supplies one, and
+   `proof_required` admits `description` as a gate that a seller could reject on wording. Should v1 restrict
+   those or name the receipt field that supplies the clock?
+7. Canonicalisation: this draft reuses the receipt rule (recursively sorted keys, no insignificant
+   whitespace, `undefined` omitted) rather than pinning RFC 8785. Should v2 pin RFC 8785 explicitly and
+   publish vectors for duplicate keys, `-0`/`1e2` and non-BMP key ordering?
 
 ## Checkout
 

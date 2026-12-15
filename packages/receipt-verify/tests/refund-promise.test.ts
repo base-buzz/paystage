@@ -199,6 +199,52 @@ describe("@paystage/receipt-verify — refund promise convention", () => {
     });
   });
 
+  it("matches path prefixes on whole segments, never as string prefixes", async () => {
+    const keys = await keypair();
+    const scoped = body({ paths: ["/api/x"] });
+    const signed = await issueRefundPromise(scoped, { privateKey: keys.privateKey, kid: keys.jwk.kid as string });
+    const options = { keys: [keys.jwk], now: NOW };
+
+    for (const path of ["/api/x", "/api/x/1", "/api/x?q=1"]) {
+      await expect(verifyRefundPromise(signed, { ...options, expectedPath: path })).resolves.toMatchObject({
+        ok: true,
+        status: "valid",
+      });
+    }
+    for (const path of ["/api/xy", "/api", "/other"]) {
+      await expect(verifyRefundPromise(signed, { ...options, expectedPath: path })).resolves.toMatchObject({
+        ok: false,
+        status: "scope-mismatch",
+      });
+    }
+    await expect(verifyRefundPromise(signed, { ...options, expectedPath: "api/x" })).resolves.toMatchObject({
+      ok: false,
+      status: "malformed",
+    });
+
+    const trailing = await issueRefundPromise(body({ paths: ["/api/x/"] }), {
+      privateKey: keys.privateKey,
+      kid: keys.jwk.kid as string,
+    });
+    await expect(verifyRefundPromise(trailing, { ...options, expectedPath: "/api/x/1" })).resolves.toMatchObject({
+      ok: true,
+      status: "valid",
+    });
+  });
+
+  it("requires the schema's alg and key_id length on a signed envelope", async () => {
+    const keys = await keypair();
+    const signed = await issueRefundPromise(body(), { privateKey: keys.privateKey, kid: keys.jwk.kid as string });
+    const { alg: _alg, ...noAlg } = signed;
+    await expect(verifyRefundPromise(noAlg, { keys: [keys.jwk], now: NOW })).resolves.toMatchObject({
+      ok: false,
+      status: "malformed",
+    });
+    await expect(
+      verifyRefundPromise({ ...signed, key_id: "k".repeat(129) }, { keys: [keys.jwk], now: NOW }),
+    ).resolves.toMatchObject({ ok: false, status: "malformed" });
+  });
+
   it("refuses an expired promise with a named status", async () => {
     const keys = await keypair();
     const expiring = body({ valid_until: "2026-12-14T06:00:00.000Z" });

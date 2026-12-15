@@ -155,6 +155,29 @@ export async function readRefundPromise(options = {}) {
     fetchForKeys = undefined;
   }
 
+  if (/^https?:\/\//i.test(documentUrl) && keySource && /^https?:\/\//i.test(keySource)) {
+    let crossHost = false;
+    try {
+      crossHost = new URL(keySource).origin !== new URL(documentUrl).origin;
+    } catch {
+      return {
+        status: "unreadable",
+        documentUrl,
+        checkedAt,
+        reason: `key URL is not a parseable URL: ${keySource}`,
+      };
+    }
+    if (crossHost) {
+      return {
+        status: "invalid",
+        documentUrl,
+        checkedAt,
+        failure: "unverified",
+        reason: `unverified: cross-host key refused — ${keySource} is not on ${new URL(documentUrl).origin}, the host that served the promise`,
+      };
+    }
+  }
+
   const verified = await verifyRefundPromise(document, {
     keys: suppliedKeys,
     keyUrl: keySource ?? (documentUrl.startsWith("http") ? keyUrl ?? keyUrlFor(documentUrl) : undefined),

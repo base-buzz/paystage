@@ -191,6 +191,32 @@ test("a valid promise for another host or payee is invalid scope", async () => {
   assert.match(wrongPayee.reason, /scope-mismatch/);
 });
 
+test("a cross-host key URL is refused for a hosted document", async () => {
+  const { promise, jwks } = await fixture();
+  const { fetchImpl, calls } = urlFetch({ document: promise, jwks });
+  const result = await readRefundPromise({
+    documentUrl: `https://${HOST}/.well-known/x402-refund`,
+    keyUrl: "https://evil.example/.well-known/x402-refund-keys.json",
+    fetchImpl,
+    now: NOW,
+    expectedHost: HOST,
+  });
+  assert.equal(result.status, "invalid");
+  assert.equal(result.failure, "unverified");
+  assert.match(result.reason, /cross-host key refused/);
+  assert.deepEqual(calls, [`https://${HOST}/.well-known/x402-refund`]);
+
+  // The same-origin key URL still verifies.
+  const sameOrigin = await readRefundPromise({
+    documentUrl: `https://${HOST}/.well-known/x402-refund`,
+    keyUrl: `https://${HOST}/.well-known/x402-refund-keys.json`,
+    fetchImpl,
+    now: NOW,
+    expectedHost: HOST,
+  });
+  assert.equal(sameOrigin.status, "valid");
+});
+
 test("a local file fixture verifies with a separate key file", async () => {
   const { promise, jwks } = await fixture();
   const dir = mkdtempSync(join(tmpdir(), "refund-convention-"));
