@@ -317,8 +317,8 @@ export function BoardTable({ board }: { board: BoardView }) {
                     <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
                       {row.host}
                     </a>
-                    <Link className="board-seller-card-link" href={sellerPath(row.payees[0])}>
-                      card →
+                    <Link className="board-seller-card-link" href={`${sellerPath(row.payees[0])}#pay`}>
+                      how to pay →
                     </Link>
                   </td>
                   <td>

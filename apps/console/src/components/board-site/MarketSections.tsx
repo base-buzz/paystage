@@ -14,6 +14,7 @@ import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { COMMITTED_OBSERVATORY_COVERAGE, indexPathCoverage, sellerCoverage } from "@/lib/network-coverage";
+import { sellerPath } from "@/lib/board-site";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -216,6 +217,11 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
           {row.host}
         </a>
+        {row.payees[0] ? (
+          <Link className="board-seller-card-link" href={`${sellerPath(row.payees[0])}#pay`}>
+            how to pay →
+          </Link>
+        ) : null}
         {row.name ? <span className="board-route">{row.name}</span> : null}
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two
