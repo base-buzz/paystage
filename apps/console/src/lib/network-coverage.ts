@@ -226,6 +226,10 @@ export function splitSentence(): string {
  * Every figure this repository publishes with a coverage label. The guard fails when a registered
  * figure has no `data-network-coverage` label on its surface, so a figure added here cannot ship
  * unlabelled.
+ *
+ * These are network-coverage ids, not population ids: the population/unit/window/source definition
+ * of a published number lives in the generated figures register (#1101), and a findings `## Sets`
+ * entry names the same number as `figure.<id>` (#1208).
  */
 export const PUBLISHED_FIGURES = [
   { id: "observatory.providers", surface: "lab", coverage: "unstated" },

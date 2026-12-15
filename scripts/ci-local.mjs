@@ -288,6 +288,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1208: one id namespace for a set — findings `## Sets` use `figure.<id>` with population/unit/
+       window/source, and the figure register's ids are cross-checked once it exists. Static. */
+    "check-set-figure-ids.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
@@ -461,6 +464,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #690: the network-coverage guard's negative cases — a lost label, a reattached Base claim,
      an off-Base x402 share and a drifted split amount must each turn it red. */
   runFast("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], ROOT);
+  /* #1208: the shared set-id namespace — two definitions of one id fail, one passes, an id absent
+     from the register fails once the register exists. Fixtures only, no network. */
+  runFast("test scripts/check-set-figure-ids", "node", ["--test", "scripts/check-set-figure-ids.test.mjs"], ROOT);
   /* #691: the split's arithmetic and its refusals — a multi-chain seller may not carry a per-chain number,
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
@@ -647,6 +653,8 @@ try {
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
+  // #1208: the shared set-id namespace guard's fixtures, in the clean checkout too.
+  run("test scripts/check-set-figure-ids", "node", ["--test", "scripts/check-set-figure-ids.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
@@ -845,6 +853,9 @@ try {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1208: one id namespace for a set — findings `## Sets` use `figure.<id>` with population/unit/
+       window/source, and the figure register's ids are cross-checked once it exists. Static. */
+    "check-set-figure-ids.mjs",
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",

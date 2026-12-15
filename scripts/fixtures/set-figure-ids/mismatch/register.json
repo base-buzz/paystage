@@ -1,0 +1,14 @@
+{
+  "schema": "paystage-figure-register/v1",
+  "figures": [
+    {
+      "id": "figure.market.payees.count",
+      "label": "Distinct payees",
+      "population": "distinct payee groups with volume in the 7-day market join",
+      "unit": "count",
+      "window": "7 days",
+      "source": "apps/console/src/lib/market-payees.generated.json",
+      "page": "/market/payees"
+    }
+  ]
+}
