@@ -1,0 +1,14 @@
+
+### deepseek/deepseek-v4.1-flash-eco — HTTP 200 · 35931 ms · mint402-390x844.png · 394in/2764out
+**Visible defects**
+- **Payout address input, placeholder:** truncated mid-word at the input’s right edge, ending around “deploy…” (likely “deployment…”). Location: below “Payout address (optional)”.
+- **Bottom edge of screenshot:** helper text under the payout field continues past the 844px viewport and is cut after “We never hold the.” This may be normal page scrolling rather than a UI defect; the screenshot alone is inconclusive.
+
+**Header checklist**
+- **mint402 brand:** yes, top left.
+- **Four nav links:** yes — “How to mint,” “What it costs,” “Minted list,” “Console,” all fully visible in one row.
+- **Explicit PayStage attribution link:** “PayStage” appears at top right, but the screenshot does not confirm it is a link or an explicit attribution (no “by”/“powered by” wording).
+
+No repeated empty cards, other overflow, or unreadable text visible.
+
+ask-vision: 1/1 answered

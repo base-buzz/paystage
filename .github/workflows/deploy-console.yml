@@ -87,6 +87,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      # #1259: the shared header's links must stay on the host that rendered them (mint402's one
+      # PayStage attribution link is the attested exception). Same guard as console-ci.yml.
+      - name: Check no host nav leaves its host
+        working-directory: .
+        run: node --no-warnings apps/console/scripts/check-host-nav.mjs
+
       - name: Verify machine-readable surfaces
         run: |
           set -euo pipefail

@@ -1,0 +1,14 @@
+✓ paystage.xyz → paystage.xyz/ · HTTP 200 · 9 shared-header link(s)
+✓ www.paystage.xyz → paystage.xyz/ · HTTP 200 · 9 shared-header link(s) (via 308→200)
+✓ 402board.com → 402board.com/ · HTTP 200 · no shared header
+✓ www.402board.com → 402board.com/ · HTTP 200 · no shared header (via 301→200)
+✓ 402board.xyz → 402board.com/ · HTTP 200 · no shared header (via 301→200)
+✓ www.402board.xyz → 402board.com/ · HTTP 200 · no shared header (via 301→200)
+✓ the402pump.fun → the402pump.fun/ · HTTP 200 · no shared header
+✓ www.the402pump.fun → the402pump.fun/ · HTTP 200 · no shared header (via 301→200)
+✓ mint402.xyz → mint402.xyz/ · HTTP 200 · 6 shared-header link(s)
+✓ www.mint402.xyz → mint402.xyz/ · HTTP 200 · 6 shared-header link(s) (via 301→200)
+✓ sift402.com → sift402.com/ · HTTP 401 · no shared header
+✓ www.sift402.com → www.sift402.com/ · HTTP 401 · no shared header
+✓ admin.paystage.xyz → admin.paystage.xyz/ · HTTP 200 · no shared header
+host-nav: 13 host(s) pass — no unexplained cross-host nav links

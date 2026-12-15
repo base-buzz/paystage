@@ -1,0 +1,13 @@
+
+### deepseek/deepseek-v4.1-flash-eco — HTTP 200 · 14739 ms · mint402-1624x1050.png · 1172in/1258out
+**Visible defects:** none.
+
+- No visible clipping, mid-word truncation, repeated empty cards, misalignment, overflow, or unreadable text in the header or visible page content.
+- The bottom “Register your own endpoint instead” card continues past the screenshot’s lower edge; its visible text is not mid-word truncated, so this appears to be normal viewport cropping rather than a layout defect. Anything below the fold cannot be assessed.
+
+**Header checklist:**
+- **mint402 brand:** Yes, top left.
+- **Four nav links:** Yes — “How to mint,” “What it costs,” “Minted list,” and “Console.”
+- **PayStage attribution link:** Yes — top right reads “by PayStage,” with “PayStage” underlined and colored, so it reads as a link.
+
+ask-vision: 1/1 answered

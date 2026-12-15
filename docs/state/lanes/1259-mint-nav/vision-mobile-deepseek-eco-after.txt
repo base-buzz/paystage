@@ -1,0 +1,10 @@
+
+### deepseek/deepseek-v4.1-flash-eco — HTTP 200 · 10336 ms · mint402-390x844.png · 396in/887out
+No visible layout defects in the captured area: no clipping, mid-word truncation, overflow, unreadable text, misalignment, or repeated empty cards.
+
+Header:
+- Brand: **mint402** — present.
+- Four nav links: **How to mint**, **What it costs**, **Minted list**, **Console** — all present and fitting.
+- PayStage attribution: **“by PayStage”** is visible at the top right. Its link status is uncertain from the screenshot alone; it has no obvious underline or distinct link styling.
+
+ask-vision: 1/1 answered

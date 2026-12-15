@@ -4,6 +4,8 @@ import Link from "next/link";
 import "../landing.css";
 import { FirstMint } from "./FirstMint";
 import { MintWizard } from "./MintWizard";
+import { usd } from "@/lib/price-comparison";
+import { mintPrice } from "@/lib/mint/pricing";
 
 export const metadata: Metadata = {
   title: "mint402 — turn one URL into a paying x402 endpoint",
@@ -32,9 +34,11 @@ export const metadata: Metadata = {
  * seller, not the game.
  */
 export default function MintHomePage() {
+  const price = mintPrice("current");
+
   return (
     <div className="lp">
-      <main className="lp-wrap" style={{ paddingTop: 72, paddingBottom: 96 }}>
+      <main className="lp-wrap" style={{ paddingTop: "clamp(20px, 5.5vw, 72px)", paddingBottom: 96 }}>
         <p className="lp-eyebrow">MINT402 · SELL WHAT YOU ALREADY HAVE</p>
         <h1 className="lp-h1" style={{ maxWidth: "22ch" }}>
           Turn one URL into a paying x402 endpoint.
@@ -44,7 +48,9 @@ export default function MintHomePage() {
           and put a 402 in front of it — then mint a paper receipt with the first challenge as proof.
         </p>
 
-        <MintWizard />
+        <div id="how">
+          <MintWizard />
+        </div>
 
         <section className="mt-8 max-w-2xl rounded-xl border border-[color:var(--lp-line)] bg-[color:var(--lp-surface)] p-5" aria-labelledby="byo-heading">
           <p className="lp-eyebrow">ALREADY HAVE A 402?</p>
@@ -82,6 +88,30 @@ export default function MintHomePage() {
           <p className="mt-3 text-xs leading-relaxed text-ink/50">
             It does not deploy a Worker per seller, move money, or list the endpoint on a third-party index. The receipt
             says so too, because a proof that overstates what happened is not a proof.
+          </p>
+        </section>
+
+        <section
+          className="mt-14 max-w-2xl border-t border-[color:var(--lp-line)] pt-6"
+          aria-labelledby="cost-heading"
+          id="cost"
+        >
+          <p className="lp-eyebrow">WHAT IT COSTS</p>
+          <h2 className="mt-1 text-sm font-semibold text-ink" id="cost-heading">
+            Minting costs nothing. The price is yours to set.
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-ink/60">
+            We take no minting fee and no share of what the endpoint charges: the 402 names the payTo you supply, and the
+            payment settles there. If you leave payTo blank, it names this deployment&rsquo;s treasury — the field says so
+            before you mint.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-ink/60">
+            The recommended current-value price is <span className="font-mono">{usd(price.lowUsd)}</span> per call, in a
+            band of <span className="font-mono">{price.text}</span>. {price.basis}
+          </p>
+          <p className="mt-3 text-xs leading-relaxed text-ink/50">
+            A history series defaults to {usd(price.lowUsd * 2.5)} from that current band. You can change the price after
+            minting; the receipt shows the price the challenge actually carries.
           </p>
         </section>
       </main>

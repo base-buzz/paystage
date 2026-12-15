@@ -1,0 +1,6 @@
+
+### deepseek/deepseek-v4.1-flash-ultrafast — HTTP 401 · 892 ms
+(no content — The requested model does not exist or you do not have access to it.)
+
+ask-model: 0/1 answered — fewer than two opinions is not a second opinion
+Quote them separately. If they disagree, the disagreement is the finding — do not average it away.

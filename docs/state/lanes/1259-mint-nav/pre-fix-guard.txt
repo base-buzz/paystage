@@ -1,0 +1,14 @@
+✓ paystage.xyz → paystage.xyz/ · HTTP 200 · 9 shared-header link(s)
+✓ www.paystage.xyz → paystage.xyz/ · HTTP 200 · 9 shared-header link(s) (via 308→200)
+✓ 402board.com → 402board.com/ · HTTP 200 · no shared header
+✓ www.402board.com → 402board.com/ · HTTP 200 · no shared header (via 301→200)
+✓ 402board.xyz → 402board.com/ · HTTP 200 · no shared header (via 301→200)
+✓ www.402board.xyz → 402board.com/ · HTTP 200 · no shared header (via 301→200)
+✓ the402pump.fun → the402pump.fun/ · HTTP 200 · no shared header
+✓ www.the402pump.fun → the402pump.fun/ · HTTP 200 · no shared header (via 301→200)
+✗ mint402.xyz → mint402.xyz/ · HTTP 200 · 9 shared-header link(s) · 8 cross-host: https://paystage.xyz/#how [How it works], https://paystage.xyz/#why [Why now], https://paystage.xyz/#agents [For agents], https://paystage.xyz/lists [Lists], https://paystage.xyz/glossary [Glossary], https://paystage.xyz/console [Console], https://paystage.xyz/developers [Developers], https://paystage.xyz/verify [Verify] · missing configured: /#how, /#cost, /operators, /console · missing attribution: https://paystage.xyz/
+✗ www.mint402.xyz → mint402.xyz/ · HTTP 200 · 9 shared-header link(s) (via 301→200) · 8 cross-host: https://paystage.xyz/#how [How it works], https://paystage.xyz/#why [Why now], https://paystage.xyz/#agents [For agents], https://paystage.xyz/lists [Lists], https://paystage.xyz/glossary [Glossary], https://paystage.xyz/console [Console], https://paystage.xyz/developers [Developers], https://paystage.xyz/verify [Verify] · missing configured: /#how, /#cost, /operators, /console · missing attribution: https://paystage.xyz/
+✓ sift402.com → sift402.com/ · HTTP 401 · no shared header
+✓ www.sift402.com → www.sift402.com/ · HTTP 401 · no shared header
+✓ admin.paystage.xyz → admin.paystage.xyz/ · HTTP 200 · no shared header
+host-nav: 2 host(s) failed

@@ -1,0 +1,12 @@
+
+### deepseek/deepseek-v4.1-flash-eco — HTTP 200 · 13826 ms · mint402-1624x1050.png · 1172in/1116out
+**Header check**
+- Brand: `mint402` — visible.
+- Four nav links: `How to mint`, `What it costs`, `Minted list`, `Console` — all present and aligned.
+- PayStage attribution: present as small muted text at top right reading `by PayStage`, but it does **not** read as a link — no underline, no link color, and same muted gray styling as secondary text. Visually it appears as plain attribution text. (I can only judge appearance; cannot confirm whether it is an `<a>` element.)
+
+**Other visible defects**
+- None found in the visible page: no clipping, mid-word truncation, repeated empty cards, misalignment, overflow, or unreadable text.
+- The content column occupies roughly the left 60% of the 1624px viewport, leaving a large empty right region. This looks like layout whitespace rather than a broken element, but it is the most noticeable imbalance if that matters. The bottom card is cut off by the screenshot edge, which appears to be normal viewport scrolling rather than clipping.
+
+ask-vision: 1/1 answered

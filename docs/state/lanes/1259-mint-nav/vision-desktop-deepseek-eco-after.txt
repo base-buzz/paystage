@@ -1,0 +1,10 @@
+
+### deepseek/deepseek-v4.1-flash-eco — HTTP 200 · 11851 ms · mint402-1624x1050.png · 1167in/1017out
+**Defects:** none visible. No clipping, mid-word truncation, empty/repeated cards, misalignment, overflow, or unreadable text in the visible area. The bottom card ("Register your own endpoint instead.") is simply cut at the viewport edge, which is normal scrolling, not a layout defect.
+
+**Header contents:**
+- Brand: **mint402** — present, top left, not clipped.
+- Four nav links: **How to mint**, **What it costs**, **Minted list**, **Console** — all four present, correctly labeled, on one line with the brand.
+- PayStage attribution: **"by PayStage"** is present at the top right. *Uncertainty:* it renders as small gray text with no underline or distinct link styling, so I cannot confirm from the screenshot alone that it is an actual anchor element rather than plain text; visually it reads as attribution only.
+
+ask-vision: 1/1 answered

@@ -1,0 +1,4 @@
+google/gemini-3-flash-preview
+deepseek/deepseek-v4.1-flash-eco
+z-ai/glm-5.3-flash-ultrafast
+amazon/ergo-1.0-ultrafast

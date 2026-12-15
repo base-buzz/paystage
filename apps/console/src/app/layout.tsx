@@ -5,6 +5,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ThemeScript } from "@/components/ThemeScript";
 import { ALTERNATE_TYPES } from "@/lib/discovery-links";
+import { siteNavForHost } from "@/lib/host-map";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://paystage.xyz"),
@@ -51,22 +52,22 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   /**
-   * The game host is rewritten to `/arena` inside this build (see `next.config.ts`), so the browser's pathname there
-   * is `/`, not `/arena`. `SiteHeader` hides itself by pathname for direct `/arena` visits; the host check here covers
-   * the rewrite, where the pathname never says "arena". `headers()` makes the root dynamic, which is the cost of
-   * keeping the marketing chrome out of the server HTML instead of hiding it after paint.
+   * One header, only where the host opted in (#1259).
+   *
+   * The map is the authority: `paystage.xyz` and `mint402.xyz` name the property whose nav they serve; every
+   * other host — 402board, the402pump, Sift, the admin name, a new property — gets no shared nav unless it
+   * adds itself there. That is the inversion: a property cannot inherit PayStage's marketing nav by omission.
+   * `headers()` makes the root dynamic, which is the cost of keeping the chrome out of the server HTML
+   * instead of hiding it after paint.
    */
   const host = ((await headers()).get("host") ?? "").split(":")[0].toLowerCase();
-  const onGameHost = host === "the402pump.fun";
-  // The marketing header stays on mint402.xyz; only its links and wordmark change (see `SiteHeader`).
-  const onMintHost = host === "mint402.xyz" || host === "www.mint402.xyz";
+  const nav = siteNavForHost(host);
 
   return (
     <html lang="en">
       <body>
         <ThemeScript />
-        {/* Kept in the root layout for every marketing route. The arena's own segment layout owns that shell. */}
-        {onGameHost ? null : <SiteHeader property={onMintHost ? "mint402" : "paystage"} />}
+        {nav ? <SiteHeader property={nav} /> : null}
         {children}
       </body>
     </html>

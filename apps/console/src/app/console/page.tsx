@@ -57,30 +57,12 @@ export default async function Page() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <header className="site-header">
-        <div className="brand">PayStage</div>
-        <nav aria-label="External links" className="site-nav">
-          <a href="/" className="link">
-            paystage.xyz
-          </a>
-          <a
-            href="https://github.com/base-buzz/paystage"
-            className="link"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            GitHub
-          </a>
-          <a
-            href="https://www.npmjs.com/package/@paystage/mcp"
-            className="link"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            npm
-          </a>
-        </nav>
-      </header>
+      {/*
+        * The shared `SiteHeader` from the root layout is the console's only nav now (#1259). This page used
+        * to render a second `<header class="site-header">` of its own — two bars on paystage.xyz/console,
+        * and a PayStage-branded bar with GitHub/npm links on every other host that could reach this route.
+        * The two external links moved into the shared header's menu, where they are paystage-only.
+        */}
       <main id="main" className="site-main">
         <h1 className="visually-hidden">PayStage console — live payment checks</h1>
         <section id="try-it" aria-label="Try it">

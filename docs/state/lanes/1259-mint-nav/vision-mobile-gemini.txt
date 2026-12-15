@@ -1,0 +1,12 @@
+
+### google/gemini-3-flash-preview — HTTP 200 · 3415 ms · mint402-390x844.png · 1213in/113out
+**Defects**
+- **Mid-word truncation:** In the "Payout address (optional)" input field, the placeholder text ends with "deployn," cutting off the word "deployment."
+- **Clipping:** The helper text at the very bottom of the screenshot is cut off vertically.
+
+**Header Inspection**
+- **mint402 brand:** Present.
+- **Four nav links (How to mint, What it costs, Minted list, Console):** All four are present.
+- **PayStage attribution link:** Present.
+
+ask-vision: 1/1 answered

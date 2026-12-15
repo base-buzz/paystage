@@ -1,0 +1,10 @@
+
+### google/gemini-3-flash-preview — HTTP 200 · 3199 ms · mint402-390x844.png · 1215in/55out
+Defects: None.
+
+The header shows:
+*   The mint402 brand.
+*   Four nav links (How to mint, What it costs, Minted list, Console).
+*   An explicit PayStage attribution link ("by PayStage").
+
+ask-vision: 1/1 answered

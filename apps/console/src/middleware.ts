@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { devUnauthorized, isDevSurfacePath } from "@/lib/dev-surface";
+import {
+  ADMIN_HOST,
+  BOARD_HOSTS,
+  MINT_HOSTS,
+  PUMP_HOSTS,
+  SIFT_HOSTS,
+} from "@/lib/host-map";
 import { authorizeSiftRequest, isSiftPath, siftUnauthorized } from "@/lib/sift-auth";
 
 /**
@@ -40,19 +47,12 @@ const WELL_KNOWN_AGENT_REGISTRATION = "/.well-known/agent-registration.json";
  */
 const INDEX_MD = "/index.md";
 
-/** The hosts that serve 402board (#562). Their routes are host-scoped rewrites in `next.config.ts`. */
-const BOARD_HOSTS = new Set(["402board.com", "www.402board.com", "402board.xyz", "www.402board.xyz"]);
-
 /**
- * The game's host. `/arena` is the402pump, and it lives here and nowhere else (decision, 2026-12-02): 402board.com is a
- * separate business, so a game reachable at `402board.com/arena` would put a ranked, for-fun surface inside the domain a
- * seller is pointed at when they want their numbers corrected. This guard is what makes that split true rather than
- * documented.
+ * The host sets now live in `lib/host-map.ts`: the root layout's nav opt-in and the host-nav guard read the
+ * same map. The game's host is here and nowhere else (decision, 2026-12-02): 402board.com is a separate
+ * business, so a game reachable at `402board.com/arena` would put a ranked, for-fun surface inside the domain
+ * a seller is pointed at when they want their numbers corrected. This guard is what makes that split true.
  */
-const PUMP_HOSTS = new Set(["the402pump.fun", "www.the402pump.fun"]);
-
-/** The seller funnel's host (#923). Its apex is rewritten to `/mint` in `next.config.ts`. */
-const MINT_HOSTS = new Set(["mint402.xyz", "www.mint402.xyz"]);
 
 /** Every host this Worker answers on except the game's own. A game path on one of these is a 404, not a page. */
 const FOREIGN_HOSTS = new Set(["paystage.xyz", "www.paystage.xyz", ...BOARD_HOSTS, ...MINT_HOSTS]);
@@ -64,7 +64,6 @@ const ARENA_PREFIX = "/arena";
  * sift402.com serves the private dashboard (#668) through the host rewrites in `next.config.ts`. Middleware runs
  * before those rewrites, so the gate has to recognise both spellings: the clean host URLs and the app paths.
  */
-const SIFT_HOSTS = new Set(["sift402.com", "www.sift402.com"]);
 
 /**
  * The admin host is Sift and the sign-in surface, nothing else.
@@ -73,7 +72,6 @@ const SIFT_HOSTS = new Set(["sift402.com", "www.sift402.com"]);
  * name. Two behaviours, both deliberate: `/` goes to `/sift` (an operator opening the admin name wants the dashboard, not the market),
  * and every other path that is not Sift or the SIWE endpoints answers an empty 404, so the admin name cannot be used as a mirror.
  */
-const ADMIN_HOST = "admin.paystage.xyz";
 /**
  * Admin serves the operator surfaces, not the market: Sift, the SIWE endpoints, and every dev surface — which are already gated by
  * the same session and allowlist, so "the backlog on the admin name" needs no second gate, only this rule saying it is allowed there.

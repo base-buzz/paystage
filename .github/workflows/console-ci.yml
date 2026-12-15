@@ -92,6 +92,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      # #1259: every host in the middleware host map keeps the shared nav on its own host; only the
+      # property's attested brand link may leave. The guard starts the built app itself.
+      - name: Check no host nav leaves its host
+        working-directory: .
+        run: node --no-warnings apps/console/scripts/check-host-nav.mjs
+
       # The three agent-facing routes are the reason this check exists: they are
       # generated from one manifest and a broken generator is invisible in a
       # typecheck. Serve the built app and assert each one answers.

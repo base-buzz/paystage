@@ -1,0 +1,12 @@
+
+### deepseek/deepseek-v4.1-flash-eco — HTTP 200 · 13029 ms · mint402-1624x1050.png · 1165in/1183out
+No visible layout or readability defects in the header or visible page.
+
+Header checklist:
+- **mint402 brand:** Yes, top-left.
+- **Four nav links:** Yes — “How to mint,” “What it costs,” “Minted list,” and “Console.”
+- **PayStage attribution link:** “PayStage” is visible at the far right. The screenshot cannot confirm whether it is implemented as a clickable link or where it points; visually it appears as plain small text.
+
+The bottom card is cut off by the screenshot edge, which appears to be normal viewport cropping rather than a layout defect.
+
+ask-vision: 1/1 answered

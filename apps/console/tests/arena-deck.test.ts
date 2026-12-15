@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { CoinsPanel, LedgerPanel, StandingsPanel } from "@/components/arena/ArenaPanels";
 import { ARENA_CAPTURE_DATES, type ArenaCard, type Standing } from "@/lib/arena";
+import { siteNavForHost } from "@/lib/host-map";
 
 /**
  * #1098 — the deck slice's non-negotiables, checked at the markup and stylesheet level.
@@ -209,10 +210,12 @@ describe("the arena owns the shell and the marketing header stays off it", () =>
   it("has an arena segment layout that renders the deck and no SiteHeader", () => {
     expect(layout).toContain("DeckTopBar");
     expect(layout).not.toContain("<SiteHeader");
-    // The root layout keeps SiteHeader for the marketing routes, including the host rewrite guard.
+    // #1259: the root layout renders the header only for a host that opted into a property nav. The game host
+    // does not opt in, so the header is absent by the map rather than by a pathname check in this file.
     expect(root).toContain("<SiteHeader");
-    expect(root).toContain("the402pump.fun");
+    expect(root).toContain("siteNavForHost");
     expect(root).toContain('headers()');
+    expect(siteNavForHost("the402pump.fun")).toBeNull();
   });
 
   it("renders the four deck columns and no Perps column", () => {
