@@ -79,9 +79,16 @@ begin
              case
                when lower(e.tool) like 'intel402%' then 'intel402.xyz'
                when lower(e.tool) like 'vouchguard%' then 'vouchguard.app'
-               when lower(e.tool) like '402board%' or lower(e.tool) like 'board\_%' escape '\' then '402board.com'
-               when lower(e.tool) like 'the402pump%' or lower(e.tool) like 'pump\_%' escape '\' then 'the402pump.fun'
-               when lower(e.tool) like 'mint402%' then 'mint402.xyz'
+               when lower(e.tool) like 'mint%' then 'mint402.xyz'
+               when lower(e.tool) like '402board%' or lower(e.tool) like 'board%' then '402board.com'
+               when lower(e.tool) like 'arena%' or lower(e.tool) like 'the402pump%' or lower(e.tool) like 'pump%' then 'the402pump.fun'
+               when lower(e.tool) like 'evaluate%' or lower(e.tool) like 'paid/%'
+                 or lower(e.tool) like 'mcp%' or lower(e.tool) like 'x402%' or lower(e.tool) like 'guard%'
+                 or lower(e.tool) like 'paystage%' or lower(e.tool) like 'mandate%' or lower(e.tool) like 'pass%'
+                 or lower(e.tool) like 'verify%' or lower(e.tool) like 'receipt%'
+                 or lower(e.tool) in ('nz_entity', 'screen', 'view') then 'paystage.xyz'
+               -- apps/hosted is paystage.xyz and is the only writer to events for our API; an
+               -- unrecognised tool stays attributed to it rather than in an unlabelled bucket.
                else 'paystage.xyz'
              end as property,
              count(*)::int as n
