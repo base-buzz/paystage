@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { X509Certificate, createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as asn1js from "asn1js";
@@ -8,11 +8,13 @@ import * as pkijs from "pkijs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { issue, revoke, type Mandate, type MandateScope } from "@paystage/mandate";
 import {
+  APPLE_WWDR_G4_PEM,
   MissingGoogleIssuerError,
   MissingPassCertificateError,
   MissingPassCertificatePasswordError,
   buildApplePass,
   buildGoogleWalletPass,
+  buildStoredApplePass,
   generatePass,
   listZip,
   readZipEntry,
@@ -166,7 +168,7 @@ afterAll(async () => {
 });
 
 describe("@paystage/pass — the Apple archive", () => {
-  it("builds the six-file ZIP in order, with a manifest that hashes every other file", async () => {
+  it("builds the eight-file ZIP in order, with a manifest that hashes every other file", async () => {
     const { mandate } = await signedMandate();
     const artifact = await buildApplePass(mandate, {
       certificatePath: fixture.path,
@@ -179,6 +181,8 @@ describe("@paystage/pass — the Apple archive", () => {
     expect(entries.map((entry) => entry.name)).toEqual([
       "pass.json",
       "icon.png",
+      "icon@2x.png",
+      "icon@3x.png",
       "logo.png",
       "strip.png",
       "manifest.json",
@@ -186,7 +190,14 @@ describe("@paystage/pass — the Apple archive", () => {
     ]);
 
     const manifest = JSON.parse(readZipEntry(artifact.buffer, "manifest.json").toString("utf8"));
-    expect(Object.keys(manifest)).toEqual(["pass.json", "icon.png", "logo.png", "strip.png"]);
+    expect(Object.keys(manifest)).toEqual([
+      "pass.json",
+      "icon.png",
+      "icon@2x.png",
+      "icon@3x.png",
+      "logo.png",
+      "strip.png",
+    ]);
     for (const [name, hash] of Object.entries(manifest)) {
       expect(hash).toBe(sha1(readZipEntry(artifact.buffer, name)));
     }
@@ -228,13 +239,14 @@ describe("@paystage/pass — the Apple archive", () => {
       now: NOW,
     });
     const pass = JSON.parse(artifact.passJson.toString("utf8"));
-    const back = Object.fromEntries(pass.generic.backFields.map((field: { key: string; value: string }) => [field.key, field.value]));
+    const back = Object.fromEntries(pass.storeCard.backFields.map((field: { key: string; value: string }) => [field.key, field.value]));
 
     expect(pass.serialNumber).toBe(mandate.serial);
-    // #447: both style keys, because a pass carries one and the two iOS generations disagree about which.
-    expect(pass.generic).toBeDefined();
-    expect(pass.posterGeneric).toBeDefined();
-    expect(pass.posterGeneric.backFields).toEqual(pass.generic.backFields);
+    // #1036: a pass carries exactly one style key, and it is storeCard.
+    expect(pass.storeCard).toBeDefined();
+    expect(pass.generic).toBeUndefined();
+    expect(pass.posterGeneric).toBeUndefined();
+    expect(pass.expirationDate).toBe(EXPIRES);
     expect(pass.passTypeIdentifier).toBe("pass.xyz.paystage.vouch");
     expect(pass.teamIdentifier).toBe("TEAM12345");
     /**
@@ -242,24 +254,26 @@ describe("@paystage/pass — the Apple archive", () => {
      * expiry gets its own lane. The certificate face's `UP TO` primary and `REMAINING TODAY` auxiliary are gone with it — the honest way to bring
      * remaining back is the live pass, not a dash.
      */
-    expect(pass.generic.primaryFields).toEqual([
+    // StoreCard allows one primary field: the limit leads.
+    expect(pass.storeCard.primaryFields).toEqual([
       expect.objectContaining({ key: "limit", label: "UP TO", value: "$2.00" }),
-      expect.objectContaining({ key: "agent" }),
-      expect.objectContaining({ key: "via" }),
     ]);
-    expect(pass.generic.secondaryFields).toEqual([
-      expect.objectContaining({ key: "percall", label: "PER PURCHASE", value: "$2.00" }),
+    /*
+     * 2026-12-15 phone review: the strip is plain (Wallet paints the primary over it), so PER PURCHASE must not repeat
+     * the primary, and the VERIFY/PASS short codes left the face because they did not resolve. The header logo
+     * carries the wordmark, so logoText is off.
+     */
+    expect(pass.logoText).toBeUndefined();
+    expect(pass.storeCard.secondaryFields).toEqual([
       expect.objectContaining({ key: "dailycap", label: "DAILY CAP", value: "$20.00" }),
       expect.objectContaining({ key: "expires", label: "EXPIRES", value: "1 Dec 2026" }),
       expect.objectContaining({ key: "actingfor", label: "ACTING FOR", value: "Northwind Ltd" }),
     ]);
-    expect(pass.generic.auxiliaryFields).toEqual([
-      expect.objectContaining({ key: "verify", label: "VERIFY" }),
-      expect.objectContaining({ key: "pass", label: "PASS" }),
+    expect(pass.storeCard.auxiliaryFields).toEqual([
       expect.objectContaining({ key: "issuedby", label: "ISSUED BY", value: "PayStage" }),
       expect.objectContaining({ key: "fundedby", label: "FUNDED BY" }),
     ]);
-    const backLabels = pass.generic.backFields.map((f: { label: string }) => f.label);
+    const backLabels = pass.storeCard.backFields.map((f: { label: string }) => f.label);
     expect(backLabels).toContain("LIMITS");
     expect(backLabels).toContain("CAN BUY / CANNOT");
     expect(backLabels).toContain("WHO IS ACCOUNTABLE");
@@ -287,13 +301,25 @@ describe("@paystage/pass — the Apple archive", () => {
     expect(logo.readUInt32BE(20)).toBe(50);
 
     if (!existsSync(new URL("icon.png", consoleDir))) return;
-    for (const name of ["icon.png", "strip.png"]) {
+    for (const name of ["icon.png", "icon@2x.png", "icon@3x.png", "strip.png"]) {
       const packaged = await readFile(new URL(`../assets/${name}`, import.meta.url));
       const rendered = await readFile(new URL(name, consoleDir));
       expect(packaged.equals(rendered), `${name} drifted from apps/console/public/pass`).toBe(true);
     }
     // The pass is the Vouch sibling brand: its logo is not the PayStage site wordmark.
     expect(logo.equals(await readFile(new URL("logo.png", consoleDir)))).toBe(false);
+    // ...and the package's logo is the deep-ink wordmark for the white Wallet header, not the paper variant.
+    const { sharp } = (await import("sharp")) as typeof import("sharp");
+    const { data: logoPixels, info: logoInfo } = await sharp(logo).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    let dark = 0;
+    let opaque = 0;
+    for (let i = 0; i < logoPixels.length; i += logoInfo.channels) {
+      if (logoPixels[i + 3] < 128) continue;
+      opaque += 1;
+      if (logoPixels[i] + logoPixels[i + 1] + logoPixels[i + 2] < 3 * 128) dark += 1;
+    }
+    expect(opaque).toBeGreaterThan(200);
+    expect(dark / opaque, "the Wallet logo must be dark ink on the white header").toBeGreaterThan(0.5);
   });
 });
 
@@ -452,8 +478,8 @@ describe("the card's liveness limit is stated, not implied", () => {
       now: NOW,
     });
     const pass = JSON.parse(artifact.passJson.toString("utf8"));
-    const back = Object.fromEntries(pass.generic.backFields.map((field: { key: string; value: string }) => [field.key, field.value]));
-    const entry = pass.generic.backFields.find((f: { key: string }) => f.key === "liveness");
+    const back = Object.fromEntries(pass.storeCard.backFields.map((field: { key: string; value: string }) => [field.key, field.value]));
+    const entry = pass.storeCard.backFields.find((f: { key: string }) => f.key === "liveness");
 
     expect(back.liveness, "no liveness field on the back").toBeTruthy();
     expect(String(entry?.label).toLowerCase()).toContain("does not update");
@@ -481,11 +507,8 @@ describe("the printed reference resolves", () => {
     expect(pass.barcodes).toHaveLength(1);
     expect(pass.barcodes[0].altText).toBe(mandate.serial);
     expect(pass.barcodes[0].message).toContain(encodeURIComponent(mandate.serial));
-    // The unusable SHORT CODE field is gone from both style keys.
-    for (const style of [pass.generic, pass.posterGeneric]) {
-      if (!style) continue;
-      expect(style.backFields.map((f: { key: string }) => f.key)).not.toContain("code");
-    }
+    // The unusable SHORT CODE field is gone from the style key.
+    expect(pass.storeCard.backFields.map((f: { key: string }) => f.key)).not.toContain("code");
   });
 });
 
@@ -510,9 +533,9 @@ describe("the live pass carries its web-service keys", () => {
     expect(pass.webServiceURL).toBe("https://api.paystage.xyz");
     expect(pass.authenticationToken).toBe("derived-token-for-this-serial");
     // The back no longer claims a live pass cannot update.
-    const liveness = pass.generic.backFields.find((field: { key: string }) => field.key === "liveness");
+    const liveness = pass.storeCard.backFields.find((field: { key: string }) => field.key === "liveness");
     expect(String(liveness?.label).toLowerCase()).toContain("updates");
-    expect(JSON.stringify(pass.generic.backFields).toLowerCase()).not.toContain("does not update");
+    expect(JSON.stringify(pass.storeCard.backFields).toLowerCase()).not.toContain("does not update");
   });
 
   it("omits both keys when the web service is not configured, and keeps the snapshot caveat", async () => {
@@ -525,7 +548,7 @@ describe("the live pass carries its web-service keys", () => {
     const pass = JSON.parse(artifact.passJson.toString("utf8"));
     expect(pass.webServiceURL).toBeUndefined();
     expect(pass.authenticationToken).toBeUndefined();
-    const liveness = pass.generic.backFields.find((field: { key: string }) => field.key === "liveness");
+    const liveness = pass.storeCard.backFields.find((field: { key: string }) => field.key === "liveness");
     expect(String(liveness?.label).toLowerCase()).toContain("does not update");
   });
 
@@ -540,5 +563,116 @@ describe("the live pass carries its web-service keys", () => {
     const pass = JSON.parse(artifact.passJson.toString("utf8"));
     expect(pass.webServiceURL).toBeUndefined();
     expect(pass.authenticationToken).toBeUndefined();
+  });
+});
+
+describe("@paystage/pass — the WWDR G4 intermediate is part of the artefact", () => {
+  it("is Apple's published certificate, not a lookalike", () => {
+    const certificate = new X509Certificate(APPLE_WWDR_G4_PEM);
+    expect(certificate.subject).toContain("Apple Worldwide Developer Relations Certification Authority");
+    expect(certificate.subject).toContain("OU=G4");
+    expect(certificate.issuer).toContain("Apple Root CA");
+    expect(certificate.fingerprint).toBe(
+      "9E:C5:BF:33:3B:04:47:DA:85:85:00:DD:46:60:86:54:A1:D1:25:38",
+    );
+    expect(certificate.fingerprint256).toBe(
+      "EA:47:57:88:55:38:DD:8C:B5:9F:F4:55:6F:67:60:87:D8:3C:85:E7:09:02:C1:22:E4:2C:08:08:B5:BC:E1:4C",
+    );
+    expect(new Date(certificate.validTo).getUTCFullYear()).toBe(2030);
+  });
+
+  it("embeds the intermediate in the signature so a phone can build the chain", async () => {
+    const { mandate } = await signedMandate();
+    const artifact = await buildApplePass(mandate, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    const contentInfo = pkijs.ContentInfo.fromBER(toArrayBuffer(readZipEntry(artifact.buffer, "signature")));
+    const signedData = new pkijs.SignedData({ schema: contentInfo.content });
+    const subjects = (signedData.certificates ?? []).map((certificate) =>
+      certificate.subject.typesAndValues
+        .filter((item) => item.type === "2.5.4.3")
+        .map((item) => String(item.value.valueBlock.value))
+        .join(" "),
+    );
+    expect(subjects.join("\n")).toContain("Apple Worldwide Developer Relations");
+  });
+});
+
+describe("@paystage/pass — a stored pass record, without inventing a mandate", () => {
+  const record = {
+    serial: "4c9f7d99-d5a6-4dce-a828-cc8834a69ae7",
+    principal: "this account",
+    agent: "your agent",
+    perPayment: "0.50",
+    windowAmount: "5.00",
+    windowSeconds: 86_400,
+    issuedAt: "2026-12-13T00:00:00.000Z",
+    expiresAt: "2027-01-12T00:00:00.000Z",
+  };
+
+  it("carries the stored limits, the serial QR and an expirationDate", async () => {
+    const artifact = await buildStoredApplePass(record, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    expect(pass.storeCard).toBeDefined();
+    expect(pass.serialNumber).toBe(record.serial);
+    expect(pass.expirationDate).toBe(record.expiresAt);
+    expect(pass.voided).toBeUndefined();
+    expect(pass.barcodes[0]).toEqual(
+      expect.objectContaining({
+        message: `https://paystage.xyz/m/${record.serial}`,
+        altText: record.serial,
+      }),
+    );
+    expect(pass.storeCard.secondaryFields).toEqual([
+      expect.objectContaining({ key: "dailycap", value: "$5.00" }),
+      expect.objectContaining({ key: "expires", value: "12 Jan 2027" }),
+      expect.objectContaining({ key: "actingfor", value: "this account" }),
+    ]);
+    // The copy must not claim a signature the row does not have.
+    expect(JSON.stringify(pass).toLowerCase()).not.toContain("signed mandate");
+  });
+
+  it("marks a revoked stored pass voided instead of refusing or looking fresh", async () => {
+    const artifact = await buildStoredApplePass(record, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+      voided: true,
+    });
+    const pass = JSON.parse(artifact.passJson.toString("utf8"));
+    expect(pass.voided).toBe(true);
+    // A future expirationDate is retained: voided is the state, expiry is still the row's own date.
+    expect(pass.expirationDate).toBe(record.expiresAt);
+  });
+
+  it("accepts a base64 .p12, which is how the Worker receives it", async () => {
+    const base64 = (await readFile(fixture.path)).toString("base64");
+    const artifact = await buildStoredApplePass(record, {
+      certificateBase64: base64,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    expect(artifact.buffer.length).toBeGreaterThan(1_000);
+    expect(artifact.filename).toBe(`${record.serial}.pkpass`);
+  });
+
+  it("refuses a revoked mandate unless the caller explicitly asks for a voided card", async () => {
+    const { mandate, keys } = await signedMandate();
+    const revocation = await revoke(mandate, { privateKey: keys.privateKey, kid: "k-test", now: NOW });
+    await expect(
+      buildApplePass(mandate, {
+        certificatePath: fixture.path,
+        certificatePassword: fixture.password,
+        now: NOW,
+        revocations: [revocation],
+        voided: true,
+      }),
+    ).resolves.toMatchObject({ face: { serial: mandate.serial } });
   });
 });

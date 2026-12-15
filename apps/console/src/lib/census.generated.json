@@ -272,6 +272,8 @@
       "distinctPayees": 1573,
       "distinctPayeeStrings": 1579,
       "caseOnlyDuplicates": 6,
+      "blankPayeeRows": 0,
+      "zeroAddressRows": 0,
       "sampleItems": 29085,
       "distinctHosts": 2101,
       "topByHosts": [

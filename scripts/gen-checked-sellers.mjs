@@ -3,10 +3,10 @@
  * Copy the checked-seller liveness and price monitor rows the `/lists` page renders (#372, #921).
  *
  * This is a **liveness and price monitor**, not a demand measurement: its own requests create calls rather than observe
- * them, so its traffic is `our-probe` and never demand. The record is produced by `ops/bin/checked-sellers-probe.mjs`
- * (#392): one GET per ranked endpoint,
- * judged by `isCorrectChallenge`, written as JSON. The probe's JSON is the primary source; this script renders the
- * page fields from it and never regexes a rendered sentence back out of markdown.
+ * them, so its traffic is `our-probe` and never demand. The record is produced by `scripts/gen-checked-sellers-probe.mjs`:
+ * one GET per ranked endpoint, judged by `isCorrectChallenge`, written as dated JSON in `docs/state/`. The probe's JSON
+ * is the primary source; this script renders the page fields from it and never regexes a rendered sentence back out of
+ * markdown.
  *
  * The old `docs/research/checked-sellers.md` parser stays for **one release** as a fallback. When the JSON is absent
  * it prints a loud error and renders from the markdown record, so a missing file cannot silently produce an empty
@@ -25,14 +25,33 @@
  * `PAYSTAGE_CHECKED_SELLERS` is authoritative, which is how the tests drive a markdown fixture without picking up a
  * mounted probe file.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { derivePriceShapeSummary, median } from "./lib/census.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULT_JSON = "/work/ops/docs/state/checked-sellers-probe.json";
+const OPS_JSON = "/work/ops/docs/state/checked-sellers-probe.json";
 const DEFAULT_MARKDOWN = "/work/ops/docs/research/checked-sellers.md";
+
+/**
+ * The ops copy is preferred while it is mounted; otherwise the newest committed probe is the source.
+ *
+ * The producer used to live only on the ops volume (`ops/bin/checked-sellers-probe.mjs`), and when that volume lost
+ * the file the refresh path went with it — `--check` degraded to comparing the committed copy with itself. The probe
+ * now writes a dated record into this repo, so a clean checkout can re-derive the page and catch a hand-edited copy.
+ */
+function newestRepoProbe() {
+  try {
+    const names = readdirSync(join(ROOT, "docs/state"))
+      .filter((name) => /^checked-sellers-probe-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+      .sort();
+    return names.length === 0 ? null : join(ROOT, "docs/state", names.at(-1));
+  } catch {
+    return null;
+  }
+}
+const DEFAULT_JSON = existsSync(OPS_JSON) ? OPS_JSON : newestRepoProbe();
 const OUT =
   process.env.PAYSTAGE_CHECKED_SELLERS_OUT ?? join(ROOT, "apps/console/src/lib/checked-sellers.generated.json");
 
@@ -451,7 +470,7 @@ if (JSON_SOURCE && existsSync(JSON_SOURCE)) {
   output = fromProbeJson(JSON_SOURCE);
 } else if (existsSync(MARKDOWN_SOURCE)) {
   console.error(
-    `checked-sellers: ERROR: no probe JSON at ${JSON_SOURCE ?? "(explicit markdown source)"}; falling back to the markdown research record ${MARKDOWN_SOURCE} for one release. Run ops/bin/checked-sellers-probe.mjs and promote its JSON — a missing JSON must not silently produce a page.`,
+    `checked-sellers: ERROR: no probe JSON at ${JSON_SOURCE ?? "(explicit markdown source)"}; falling back to the markdown research record ${MARKDOWN_SOURCE} for one release. Run scripts/gen-checked-sellers-probe.mjs and promote its JSON — a missing JSON must not silently produce a page.`,
   );
   output = fromMarkdown(readFileSync(MARKDOWN_SOURCE, "utf8"), MARKDOWN_SOURCE);
 } else if (process.argv.includes("--check") && !explicit && !existsSync(JSON_SOURCE) && !existsSync(MARKDOWN_SOURCE)) {

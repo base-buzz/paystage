@@ -92,7 +92,7 @@ export default function PayeeMarketPage() {
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
           <p className="text-xs uppercase tracking-wide text-ink/40">{TRANSFERS_INDEX_LABEL}</p>
-          <p className="mt-1 text-3xl font-bold text-ink">{formatCount(market.totals.transfers)}</p>
+          <p className="mt-1 text-3xl font-bold text-ink">{formatCount(market.totals.transfers7d)}</p>
           <p className="mt-1 text-xs text-ink/55">
             de-duplicated per payee, 7-day observatory window · {TRANSFERS_INDEX_RANGE}; {TRANSFERS_INDEX_UNIT}
           </p>
@@ -256,7 +256,7 @@ export default function PayeeMarketPage() {
                     {shortAddress(row.address)}
                   </td>
                   <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
-                  <td className="py-2 pr-4">{formatCount(row.transfers)}</td>
+                  <td className="py-2 pr-4">{formatCount(row.transfers7d)}</td>
                   <td className="py-2 pr-4" title={incomeRepeatSentence(row.hosts)}>
                     {formatUsd(row.incomeUsd)}
                   </td>
@@ -302,8 +302,8 @@ export default function PayeeMarketPage() {
                     {shortAddress(row.address)}
                   </td>
                   <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
-                  <td className="py-2 pr-4">{formatCount(row.transfers)}</td>
-                  <td className="py-2 pr-4">{formatShare(row.transfers / market.totals.transfers)}</td>
+                  <td className="py-2 pr-4">{formatCount(row.transfers7d)}</td>
+                  <td className="py-2 pr-4">{formatShare(row.transfers7d / market.totals.transfers7d)}</td>
                   <td className="py-2" title={incomeRepeatSentence(row.hosts)}>
                     {formatUsd(row.incomeUsd)}
                   </td>
