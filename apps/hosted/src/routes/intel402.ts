@@ -1,7 +1,12 @@
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 
-import { consumeIntel402FreeCall, secondsUntilFreeTierReset } from "../free-tier.js";
+import {
+  consumeIntel402AssayCall,
+  consumeIntel402FreeCall,
+  secondsUntilFreeTierReset,
+} from "../free-tier.js";
+import { resolveAssayTarget, runAssay } from "../intel402-assay.js";
 import { decodeSettlement } from "../settlement.js";
 import { recordEvent, sourceFromHeaders } from "../telemetry.js";
 import {
@@ -45,6 +50,12 @@ const MAX_CALLS = 1_000_000;
 interface Intel402Options {
   /** eip155:8453 in production; the test harness runs eip155:84532. */
   network?: string;
+  /** Test seam for the free self-assay's single outbound probe (#1308). Defaults to the platform fetch. */
+  assayFetch?: typeof fetch;
+  /** Test seam for the assay timeout; production uses INTEL402_ASSAY_TIMEOUT_MS. */
+  assayTimeoutMs?: number;
+  /** Test seam for the assay clock. */
+  assayNow?: () => number;
 }
 
 function pricePaid(amountAtomic: string, network: string) {
@@ -208,6 +219,12 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
   const network = options.network ?? "eip155:8453";
   return async (c, next) => {
     if (!options.enabled) return next();
+    /**
+     * The free self-assay (#1308) is not the three-route preview: it has its own stated limit and its own
+     * label, and it must stay free whether the preview switch is on or off. Passing it through here keeps
+     * one probe from spending the certificate preview's twenty calls, and keeps `free_preview` off its body.
+     */
+    if (c.req.path === "/v1/intel402/assay") return next();
 
     const call = consumeIntel402FreeCall(c.req.raw);
     if (!call.allowed) {
@@ -338,6 +355,107 @@ function resourceHostname(raw: string): string | null {
 export function createIntel402Routes(options: Intel402Options = {}): Hono {
   const network = options.network ?? "eip155:8453";
   const routes = new Hono();
+
+  /**
+   * **The free self-assay (#1308).**
+   *
+   * Probe your own endpoint, or a chosen host or URL, against the v2 challenge before paying for a
+   * certificate. One unpaid request to the target, one observation back: did it answer 402, which x402
+   * dialect, and the price band it advertised. No payment is sent, nothing is read from the seller
+   * snapshot, and the response carries no `price_paid` or `receipt` — this is deliberately not a
+   * certificate. The paid `/seller` certificate is unchanged at $0.02.
+   *
+   * It is metered in its own bucket (`intel402-assay`, INTEL402_ASSAY_DAILY_LIMIT per IP per day) and
+   * is not in the x402 price table, so it is free whether the preview switch is on or off. The bucket is
+   * consumed only after a valid target is resolved, so a typo or a blocked private address spends none.
+   */
+  routes.post("/v1/intel402/assay", async (c) => {
+    const rawUrl = c.req.query("url");
+    const rawHost = c.req.query("host");
+    const rawMethod = c.req.query("method");
+    let input: { url?: string; host?: string; method?: string } = {
+      ...(rawUrl ? { url: rawUrl } : {}),
+      ...(rawHost ? { host: rawHost } : {}),
+      ...(rawMethod ? { method: rawMethod } : {}),
+    };
+
+    /** A POST body is accepted too, because the row says "POST a host (or a URL)"; the query string stays primary. */
+    if (!rawUrl && !rawHost) {
+      try {
+        const parsed = (await c.req.raw.clone().json()) as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const body = parsed as Record<string, unknown>;
+          input = {
+            ...(typeof body.url === "string" ? { url: body.url } : {}),
+            ...(typeof body.host === "string" ? { host: body.host } : {}),
+            ...(typeof body.method === "string" ? { method: body.method } : typeof rawMethod === "string" ? { method: rawMethod } : {}),
+          };
+        }
+      } catch {
+        /* no JSON body: the missing-query error below names what to send */
+      }
+    }
+
+    const resolved = resolveAssayTarget(input);
+    if (!resolved.ok) {
+      return c.json(
+        {
+          error: resolved.problem.error,
+          detail: resolved.problem.detail,
+          field: resolved.problem.field,
+          is_retriable: false,
+        },
+        400,
+      );
+    }
+
+    const call = consumeIntel402AssayCall(c.req.raw);
+    const resetsInSeconds = secondsUntilFreeTierReset();
+    c.header("x-intel402-assay", "free");
+    c.header("x-intel402-assay-limit", String(call.limit));
+    c.header("cache-control", "no-store");
+    if (!call.allowed) {
+      c.header("x-intel402-assay-remaining", "0");
+      c.header("retry-after", String(resetsInSeconds));
+      return c.json(
+        {
+          error: "assay_cap",
+          detail: `The free self-assay allows ${call.limit} probes per IP per day. The paid certificate route has no daily cap.`,
+          limit_per_day: call.limit,
+          resets_in_seconds: resetsInSeconds,
+          is_retriable: true,
+          free_assay: true,
+        },
+        429,
+      );
+    }
+    c.header("x-intel402-assay-remaining", String(call.remaining));
+
+    const observation = await runAssay(resolved.target, {
+      ...(options.assayFetch ? { fetchImpl: options.assayFetch } : {}),
+      ...(options.assayTimeoutMs !== undefined ? { timeoutMs: options.assayTimeoutMs } : {}),
+      ...(options.assayNow ? { now: options.assayNow } : {}),
+    });
+
+    return c.json({
+      question: "what does this endpoint answer",
+      target: observation.target,
+      answer: observation.answer,
+      free_assay: {
+        free: true,
+        read_only: true,
+        certificate: false,
+        note: "free probe; the dated certificate is the separate paid /v1/intel402/seller route at $0.02",
+      },
+      rate_limit: {
+        limit_per_day: call.limit,
+        remaining_today: call.remaining,
+        resets_in_seconds: resetsInSeconds,
+        scope: "per IP per instance; resets 00:00 UTC",
+      },
+      notes: observation.notes,
+    });
+  });
 
   /**
    * POST, per the contract. A GET is not a cheaper way to read the answer — the x402 gate only

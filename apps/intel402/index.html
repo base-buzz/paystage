@@ -25,6 +25,7 @@
       <a href="/seller">Seller</a>
       <a href="/category">Category</a>
       <a href="/cost">Cost</a>
+      <a href="/assay">Assay</a>
       <a href="/pricing">Pricing</a>
       <a href="/quickstart">Quickstart</a>
       <a href="/method">Method</a>
@@ -48,6 +49,7 @@
   <p class="lede">One call in front of one payment. We probed <strong>1,239</strong> x402 origins <strong>96 of 100</strong> answered a v2 challenge in the sweep dated <strong>2026-11-29</strong>. Ask about one seller for 2¢, once the routes are live.</p>
   <div class="cta-row">
     <a class="btn" href="/seller">Seller certificate · $0.02</a>
+    <a class="btn secondary" href="/assay">Free self-assay · 10 probes/day</a>
     <a class="btn secondary" href="/method">Read the method</a>
   </div>
 </section>
@@ -63,6 +65,19 @@
   The origin and liveness figures are catalogue counts with no network filter, so their <strong>coverage is unstated</strong>;
   the external-caller figure counts payments to us, which settle in USDC on Base only.
 </p>
+
+<section class="assay-section">
+  <div class="section-head">
+    <h2>Probe it free before you pay</h2>
+    <p class="sub">The free self-assay sends one unpaid request to your own endpoint, or a chosen host or URL, and reports what it saw: a 402, the x402 dialect, the advertised price band, and liveness.</p>
+  </div>
+  <p>It is read-only and rate-limited to <strong>10 probes per IP per day</strong>. It returns no <code>price_paid</code> and no <code>receipt</code> — it is a probe, not the dated certificate. The specimen below stays the fixed example <code>api.arkm.com</code>; the paid certificate is unchanged at <strong>$0.02</strong>.</p>
+  <div class="code"><code>BASE="https://api.paystage.xyz/v1/intel402/assay"
+curl -s -X POST "$BASE?host=api.arkm.com"</code></div>
+  <div class="cta-row">
+    <a class="btn secondary" href="/assay">How the free self-assay works</a>
+  </div>
+</section>
 
 <section class="assay-section">
   <div class="section-head">
@@ -173,6 +188,7 @@
         <li><a href="/seller">Seller · $0.02</a></li>
         <li><a href="/category">Category · $0.03</a></li>
         <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/assay">Self-assay · free</a></li>
         <li><a href="/pricing">Pricing</a></li>
       </ul>
     </div>

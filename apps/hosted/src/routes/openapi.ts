@@ -708,6 +708,70 @@ const INTEL402_QUOTE_BODY = {
   },
 } as const;
 
+const INTEL402_ASSAY_BODY = {
+  type: "object",
+  required: ["question", "target", "answer", "free_assay", "rate_limit", "notes"],
+  properties: {
+    question: { type: "string", description: "Echoed: `what does this endpoint answer`." },
+    target: {
+      type: "object",
+      required: ["url", "host", "method"],
+      properties: {
+        url: { type: "string", description: "The exact URL the assay requested." },
+        host: { type: "string" },
+        method: { type: "string", enum: ["GET", "POST"], description: "The method the assay sent to the target." },
+      },
+    },
+    answer: {
+      type: "object",
+      required: ["live", "liveness", "answers_402", "elapsed_ms", "dialect"],
+      properties: {
+        live: { type: "boolean", description: "True only when the target answered HTTP 402." },
+        liveness: { type: "string", enum: ["answers_402", "answered_without_402", "timeout", "unreachable"] },
+        answers_402: { type: "boolean" },
+        status: { type: "integer", description: "HTTP status the target returned, when it answered at all." },
+        elapsed_ms: { type: "integer", description: "Round-trip time of the one unpaid probe in milliseconds." },
+        dialect: { type: "string", enum: ["v2", "v1", "none"], description: "x402 dialect read from PAYMENT-REQUIRED or the body; `none` when no challenge was readable." },
+        x402_version: { type: "integer", enum: [1, 2], description: "Protocol version present when a challenge was read." },
+        challenge_source: { type: "string", enum: ["header", "body"], description: "Where the challenge was carried." },
+        accepts: { type: "array", items: { type: "object" }, description: "Advertised accepts entries, with atomic amounts as strings." },
+        price_band: {
+          type: "object",
+          required: ["min_atomic", "max_atomic"],
+          description: "Min/max advertised atomic amounts across accepts; USD fields assume 6-decimal USDC and are arithmetic, not a settlement.",
+          properties: {
+            min_atomic: { type: "string" },
+            max_atomic: { type: "string" },
+            min_usd: { type: "number" },
+            max_usd: { type: "number" },
+          },
+        },
+      },
+    },
+    free_assay: {
+      type: "object",
+      required: ["free", "read_only", "certificate", "note"],
+      properties: {
+        free: { type: "boolean", enum: [true] },
+        read_only: { type: "boolean", enum: [true] },
+        certificate: { type: "boolean", enum: [false], description: "Always false: this is a probe, not the dated certificate." },
+        note: { type: "string" },
+      },
+    },
+    rate_limit: {
+      type: "object",
+      required: ["limit_per_day", "remaining_today", "resets_in_seconds", "scope"],
+      properties: {
+        limit_per_day: { type: "integer", description: "Stated daily allowance for the free self-assay, per IP per instance." },
+        remaining_today: { type: "integer" },
+        resets_in_seconds: { type: "integer" },
+        scope: { type: "string" },
+      },
+    },
+    notes: { type: "array", items: { type: "string" } },
+  },
+} as const;
+
 const INTEL402_COST_BODY = {
   type: "object",
   required: ["host", "calls", "question", "answer", "price_paid", "receipt"],
@@ -982,6 +1046,36 @@ export const OPENAPI_DOCUMENT = {
           ok: { description: "The cost comparison, with price_paid and the settlement receipt.", schema: INTEL402_COST_BODY },
         },
       ),
+    },
+    /**
+     * The free self-assay (#1308): one unpaid probe of any host or URL against the x402 challenge, metered
+     * in its own bucket (INTEL402_ASSAY_DAILY_LIMIT per IP per day). Deliberately not a certificate: no
+     * price_paid, no receipt, and no read from the seller snapshot.
+     */
+    "/v1/intel402/assay": {
+      post: {
+        summary: "Free self-assay: probe one endpoint against the x402 challenge",
+        description:
+          "Send one unpaid request to your own endpoint, or to a chosen host or URL, and return what the probe sees: " +
+          "whether it answers 402, which x402 dialect (v2 or v1) the challenge speaks, the advertised price band in " +
+          "atomic USDC strings, and liveness. Free and read-only, with a stated limit of 10 probes per IP per instance " +
+          "per day (reset 00:00 UTC), and it never sends a payment header. Use it before paying for a certificate, to " +
+          "check that an endpoint speaks x402 v2. Do NOT use it as the dated certificate, a settlement receipt or a " +
+          "safety verdict: it reads nothing from the seller snapshot, returns no price_paid and no receipt, and the " +
+          "$0.02 POST /v1/intel402/seller certificate is unchanged. Input is ?url=<http(s) URL> or ?host=<DNS name>, " +
+          "with optional ?method=GET|POST (default POST); loopback and private-network targets are refused.",
+        operationId: "post_intel402_assay",
+        parameters: [
+          { name: "url", in: "query", required: false, schema: { type: "string" }, description: "Absolute http(s) URL to probe, e.g. https://api.example.com/fetch." },
+          { name: "host", in: "query", required: false, schema: { type: "string" }, description: "Seller host to probe at https://<host>/; with or without a scheme." },
+          { name: "method", in: "query", required: false, schema: { type: "string", enum: ["GET", "POST"], default: "POST" }, description: "Method the probe sends to the target." },
+        ],
+        responses: {
+          "200": json("What the one unpaid probe observed. No price_paid and no receipt: nothing was charged.", INTEL402_ASSAY_BODY),
+          "400": problem("`url` or `host` is missing or invalid, or the target is a loopback/private address."),
+          "429": problem("The stated daily self-assay allowance is spent; the body names the limit and the reset."),
+        },
+      },
     },
 
     /* ------------------------------------------------------------------------------------------------------------

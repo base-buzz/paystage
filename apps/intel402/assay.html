@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free self-assay — probe an x402 endpoint before paying — intel402</title>
+<meta name="description" content="A free, read-only probe of your own endpoint or a chosen seller against the x402 v2 challenge: does it answer 402, which dialect, what price band. 10 probes per IP per day. No certificate, no payment.">
+<link rel="canonical" href="https://intel402.xyz/assay">
+<meta property="og:title" content="Free self-assay — probe an x402 endpoint before paying — intel402">
+<meta property="og:description" content="Probe your own endpoint or a chosen seller against the x402 v2 challenge for free: 402, dialect, price band, liveness. Rate-limited and read-only; the dated certificate stays $0.02.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://intel402.xyz/assay">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="assay">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="intel402 home"><img class="mark" src="/mark.svg" alt="" width="26" height="26"><span>intel402</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/seller">Seller</a>
+      <a href="/category">Category</a>
+      <a href="/cost">Cost</a>
+      <a href="/assay" aria-current="page">Assay</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/quickstart">Quickstart</a>
+      <a href="/method">Method</a>
+      <a href="/status">Status</a>
+    </nav>
+  </div>
+  <div class="wrap status-line">
+    <span><span class="dot"></span><b>Free self-assay · no payment</b></span>
+    <span><b>10</b> probes per IP per day</span>
+    <span>Read-only probe · the dated certificate stays <b>$0.02</b></span>
+  </div>
+</header>
+<div class="not-live" role="status">
+  <div class="wrap"><strong>Live.</strong> The free self-assay is served at <code>https://api.paystage.xyz/v1/intel402/assay</code>. It probes one host or URL and returns what it sees; the three paid routes are unchanged. <a href="/status">Status</a></div>
+</div>
+<main id="main" class="wrap assay-article">
+<section class="hero">
+  <p class="kicker">Free self-assay · read-only probe</p>
+  <h1>Probe your endpoint against the x402 challenge, before you pay for a certificate.</h1>
+  <p class="lede">POST your own host or a seller URL and get back what one unpaid request saw: does it answer <code>402</code>, which x402 dialect it speaks, the advertised price band, and liveness. <strong>Free</strong>, capped at <strong>10 probes per IP per day</strong>. No payment, no certificate, no snapshot lookup.</p>
+  <div class="cta-row">
+    <a class="btn" href="/seller">Paid certificate · $0.02</a>
+    <a class="btn secondary" href="/quickstart">Quickstart</a>
+  </div>
+</section>
+
+<section class="assay-section">
+  <div class="section-head">
+    <h2>Call the self-assay</h2>
+    <p class="sub">One POST to the assay route. Pass a host (probed at its HTTPS root) or an absolute URL (probing that path and query). Optional <code>method=GET|POST</code>; the default is POST.</p>
+  </div>
+  <div class="code"><code>BASE="https://api.paystage.xyz/v1/intel402/assay"
+# probe a host
+curl -s -X POST "$BASE?host=api.arkm.com"
+# or probe one exact URL
+curl -s -X POST "$BASE?url=https://api.arkm.com/"</code></div>
+  <p>No payment header is sent to the target and no redirects are followed. Loopback, private-network and metadata hosts are refused before any request leaves the server.</p>
+</section>
+
+<section class="assay-section">
+  <h2>What comes back</h2>
+  <p>The probe reports what it observed at request time. It does not consult the checked-sellers snapshot, and it is <strong>not a certificate</strong>: there is no <code>price_paid</code> and no <code>receipt</code>.</p>
+  <div class="code"><code>{
+  "question": "what does this endpoint answer",
+  "target": { "url": "https://api.arkm.com/", "host": "api.arkm.com", "method": "POST" },
+  "answer": {
+    "live": true,
+    "liveness": "answers_402",
+    "answers_402": true,
+    "status": 402,
+    "elapsed_ms": 318,
+    "dialect": "v2",
+    "x402_version": 2,
+    "challenge_source": "header",
+    "price_band": { "min_atomic": "20000", "max_atomic": "20000", "min_usd": 0.02, "max_usd": 0.02 }
+  },
+  "free_assay": { "free": true, "read_only": true, "certificate": false },
+  "rate_limit": { "limit_per_day": 10, "remaining_today": 9, "scope": "per IP per instance; resets 00:00 UTC" }
+}</code></div>
+  <p>Atomic amounts are quoted as the endpoint advertised them; the USD fields assume 6-decimal USDC and are arithmetic, not a settlement. A <code>402</code> means the endpoint answered a payment challenge — it says nothing about whether its output is correct or safe.</p>
+</section>
+
+<section class="assay-section">
+  <h2>The rate limit</h2>
+  <p><strong>10 probes per IP per instance per day</strong>, in its own bucket, resetting at 00:00 UTC. The limit is stated in every answer's <code>rate_limit</code> block and its headers; when it is spent the route answers <code>429</code> with the limit and the seconds until reset. Probing your own endpoint does not spend the three-route preview allowance, and invalid or blocked targets spend nothing.</p>
+  <p>The three paid routes are not rate-limited, and their price is unchanged: <a href="/seller">seller $0.02</a>, <a href="/category">category $0.03</a>, <a href="/cost">cost $0.01</a>.</p>
+</section>
+
+<section class="assay-section">
+  <h2>What it is not</h2>
+  <ul>
+    <li><strong>Not a free certificate.</strong> The dated seller certificate is the paid <a href="/seller">seller route</a> at <strong>$0.02</strong>, with its <code>price_paid</code> and settlement <code>receipt</code>. The self-assay carries neither.</li>
+    <li><strong>Not a snapshot lookup.</strong> It reads the live endpoint once and reports that observation with a timestamp; the certificate answers from the checked-sellers snapshot and carries the verified date.</li>
+    <li><strong>Not a safety verdict.</strong> A v2 challenge, a price band and liveness do not certify that the seller's output is any good or that paying it is safe.</li>
+    <li><strong>Not the specimen.</strong> The specimen on <a href="/">the home page</a> and <a href="/seller">the seller page</a> stays the fixed example <code>api.arkm.com</code>; your probe result is returned to you and never replaces it.</li>
+  </ul>
+  <div class="honesty"><strong>Honesty strip</strong><strong>0</strong> external callers as of 29 November 2026. The self-assay is free and does not count as a paid caller.</div>
+</section>
+
+<div class="cta-row">
+  <a class="btn" href="/seller">The $0.02 certificate</a>
+  <a class="btn secondary" href="/llms.txt">llms.txt</a>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/"><img class="mark" src="/mark.svg" alt="" width="26" height="26"><span>intel402</span></a>
+      <p>Intelligence about x402 sellers, bought one call at a time. Part of the <a href="https://paystage.xyz">PayStage</a> project.</p>
+    </div>
+    <div>
+      <h2>Routes</h2>
+      <ul>
+        <li><a href="/seller">Seller · $0.02</a></li>
+        <li><a href="/category">Category · $0.03</a></li>
+        <li><a href="/cost">Cost · $0.01</a></li>
+        <li><a href="/assay">Self-assay · free</a></li>
+        <li><a href="/pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Site</h2>
+      <ul>
+        <li><a href="/quickstart">Quickstart</a></li>
+        <li><a href="/method">Method</a></li>
+        <li><a href="/status">Status</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Machine &amp; legal</h2>
+      <ul>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a></li>
+        <li><a href="/.well-known/security.txt">security.txt</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key. The self-assay is free and read-only.</p>
+    <p>© 2026 the project team.</p>
+  </div>
+</footer>
+</body>
+</html>

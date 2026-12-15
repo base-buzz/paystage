@@ -217,6 +217,12 @@ export interface CreateAppOptions {
    * store; a durable shared store is the follow-up, and this is the swap point.
    */
   paymentReplayStore?: PaymentReplayStore;
+  /** Test seam for the free self-assay's outbound probe (#1308). Defaults to the platform fetch. */
+  assayFetch?: typeof fetch;
+  /** Test seam for the free self-assay timeout. */
+  assayTimeoutMs?: number;
+  /** Test seam for the free self-assay clock. */
+  assayNow?: () => number;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -909,7 +915,15 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   }
 
   app.route("/", createEvaluateRoutes({ mandateSource }));
-  app.route("/", createIntel402Routes({ network: cfg.network }));
+  app.route(
+    "/",
+    createIntel402Routes({
+      network: cfg.network,
+      ...(opts.assayFetch ? { assayFetch: opts.assayFetch } : {}),
+      ...(opts.assayTimeoutMs !== undefined ? { assayTimeoutMs: opts.assayTimeoutMs } : {}),
+      ...(opts.assayNow ? { assayNow: opts.assayNow } : {}),
+    }),
+  );
   // Mounted after the payment middleware so an unpaid (and free-tier-exhausted) request reaches the
   // x402 challenge; its readiness middleware above already proved the record exists. UNPUBLISHED:
   // see docs/nz-entity-unpublished.md.

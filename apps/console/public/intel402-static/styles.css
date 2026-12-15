@@ -1127,7 +1127,7 @@ body {
 
 .honesty {
   margin: 34px 0 0;
-  padding: 16px 18px;
+  padding: 16px 18px 16px 15px;
   border: 1px solid var(--stone);
   border-left: 3px solid var(--stop);
   background: var(--paper-deep);
@@ -1190,6 +1190,7 @@ body {
   font-family: var(--mono);
   font-size: 0.74rem;
   letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 .site-footer h2 {
@@ -1208,6 +1209,7 @@ body {
 
 .footer-grid {
   grid-template-columns: 1.5fr repeat(3, 1fr);
+  align-items: start;
 }
 
 .footer-base {
@@ -1298,6 +1300,21 @@ body {
   .site-nav {
     gap: 2px 12px;
     font-size: 0.64rem;
+  }
+
+  /* Narrow screens wrap code rather than clipping it at the right edge. */
+  .code {
+    overflow-x: visible;
+  }
+
+  .code {
+    font-size: 0.72rem;
+  }
+
+  .code code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 }
 
