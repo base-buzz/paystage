@@ -277,6 +277,17 @@ function latestDailyCaptured(seriesList: DailySeries[]): string | null {
   return best;
 }
 
+/** Total across every measured point and series in the window (matches the stacked legend's sum). */
+function sumSeriesValues(seriesList: DailySeries[]): number {
+  let total = 0;
+  for (const series of seriesList) {
+    for (const point of series.points) {
+      if (Number.isFinite(point.value)) total += point.value;
+    }
+  }
+  return total;
+}
+
 function seriesFromValues(key: string, label: string, values: number[], labels: Array<{ key: string; label: string }>): ChartSeries {
   return {
     key,
@@ -1029,7 +1040,7 @@ export function queueCharts(data: QueueData, daily?: AdminDailyData): TabCharts 
 
   if (queueStateReady) {
     const stateSeries = queueStateSeries.map((series) => dailySeriesToChart(series, dailyDays));
-    const latestTotal = queueStateSeries.reduce((sum, series) => sum + (series.latest?.value ?? 0), 0);
+    const windowTotal = sumSeriesValues(queueStateSeries);
     charts.push(
       finishChart({
         id: "queue-state-mix-day",
@@ -1044,10 +1055,10 @@ export function queueCharts(data: QueueData, daily?: AdminDailyData): TabCharts 
         n: Math.max(...queueStateSeries.map((series) => series.points.length)),
         nLabel: "days recorded",
         source: ADMIN_DAILY_READERS.queueState.reader,
-        valueText: formatInteger(latestTotal),
-        valueRaw: latestTotal,
+        valueText: formatInteger(windowTotal),
+        valueRaw: windowTotal,
         recordingSince: daily?.recordingSince ?? data.readAt,
-        note: "each day's row mirrors the Queue tab's open-by-state reader (loop.items grouped by state)",
+        note: "each day's row mirrors the Queue tab's open-by-state reader (loop.items grouped by state); legend and headline are window totals",
       }),
     );
   } else {
@@ -1756,7 +1767,7 @@ export function propertiesCharts(data: PropertyPerformanceData, daily?: AdminDai
   const charts: ChartSpec[] = [];
   if (propertyTrafficReady) {
     const series = propertyTrafficSeries.map((entry) => dailySeriesToChart(entry, dailyDays));
-    const latestTotal = propertyTrafficSeries.reduce((sum, entry) => sum + (entry.latest?.value ?? 0), 0);
+    const windowTotal = sumSeriesValues(propertyTrafficSeries);
     charts.push(
       finishChart({
         id: "properties-requests-day",
@@ -1771,10 +1782,10 @@ export function propertiesCharts(data: PropertyPerformanceData, daily?: AdminDai
         n: Math.max(...propertyTrafficSeries.map((entry) => entry.points.length)),
         nLabel: "days recorded",
         source: ADMIN_DAILY_READERS.propertyTraffic.reader,
-        valueText: formatInteger(latestTotal),
-        valueRaw: latestTotal,
+        valueText: formatInteger(windowTotal),
+        valueRaw: windowTotal,
         recordingSince: daily?.recordingSince ?? data.readAt,
-        note: "the six property rows sum to the Traffic tab's events total for the same UTC day",
+        note: "the six property rows sum to the Traffic tab's events total for the same UTC day; legend and headline are window totals",
       }),
     );
   } else {

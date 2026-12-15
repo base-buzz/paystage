@@ -821,13 +821,15 @@ export function fixtureAdminDaily(window: OverviewWindow = "7d"): AdminDailyData
     ["the402pump.fun", 0, 0],
     ["mint402.xyz", 1, 1],
   ];
+  const oldestClaimMinutes = [130, 275, 410, 620, 890, 1440, 2880];
   const rows: AdminDailyRow[] = [];
   days.forEach((day, index) => {
     const capturedAt = `${day}T23:55:00.000Z`;
     for (const [state, base, step] of states) {
       rows.push({ day, metric: `queue.state.${state}`, value: base + step * index, captured_at: capturedAt });
     }
-    rows.push({ day, metric: "queue.oldest_claim_minutes", value: 48 + index * 9.5, captured_at: capturedAt });
+    // Ends at 2,880 min so the latest point matches the fixture scorecard's 2d oldest claim.
+    rows.push({ day, metric: "queue.oldest_claim_minutes", value: oldestClaimMinutes[index]!, captured_at: capturedAt });
     for (const [domain, base, step] of traffic) {
       rows.push({ day, metric: `property.traffic.${domain}`, value: base + step * index, captured_at: capturedAt });
     }

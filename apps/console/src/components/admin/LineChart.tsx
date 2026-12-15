@@ -25,10 +25,10 @@ const COLOURS = [
   "var(--accent)",
   "var(--lp-amber, #f5a524)",
   "var(--lp-mint, #34d399)",
-  "#a78bfa",
-  "#f472b6",
-  "#38bdf8",
-  "#94a3b8",
+  "#7c3aed",
+  "#db2777",
+  "#0284c7",
+  "#64748b",
 ];
 
 const WIDTH = 640;
@@ -48,6 +48,8 @@ function numericValues(series: readonly ChartLikeSeries[]): number[] {
 function axisLabels(points: readonly ChartLikePoint[]): string[] {
   if (points.length === 0) return [];
   if (points.length === 1) return [points[0]!.label];
+  // A week fits every date; longer windows keep first/middle/last so the axis stays legible.
+  if (points.length <= 7) return points.map((point) => point.label);
   const middle = Math.floor((points.length - 1) / 2);
   return [points[0]!.label, points[middle]!.label, points[points.length - 1]!.label];
 }
@@ -241,7 +243,11 @@ export function StackedBarChart({
       <div
         className="admin-chart-axis"
         aria-hidden="true"
-        style={{ paddingLeft: `${50 / Math.max(1, length)}%`, paddingRight: `${50 / Math.max(1, length)}%` }}
+        style={
+          axisLabels(labels).length === labels.length && labels.length > 0
+            ? { display: "grid", gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))`, textAlign: "center" }
+            : { paddingLeft: `${50 / Math.max(1, length)}%`, paddingRight: `${50 / Math.max(1, length)}%` }
+        }
       >
         {axisLabels(labels).map((label, index) => (
           <span key={`${label}-${index}`}>{label}</span>

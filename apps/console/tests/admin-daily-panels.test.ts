@@ -37,7 +37,12 @@ describe("the wave-2 queue panels draw from admin_daily", () => {
       expect.arrayContaining(["queue.state.queued", "queue.state.taken", "queue.state.closed"]),
     );
     expect(mix.series.every((line) => line.points.length === 7)).toBe(true);
-    expect(mix.valueRaw).toBeGreaterThan(0);
+    expect(mix.valueRaw).toBe(
+      daily.queueStates.reduce((sum, line) => sum + line.points.reduce((s, point) => s + point.value, 0), 0),
+    );
+    // The headline and the stacked legend are both window totals; the latest point is the newest day only.
+    expect(mix.latestRaw).toBe(daily.queueStates.reduce((sum, line) => sum + (line.latest?.value ?? 0), 0));
+    expect(mix.valueRaw).not.toBe(mix.latestRaw);
 
     const oldest = charts.charts.find((chart) => chart.id === "queue-oldest-claim-age")!;
     expect(oldest.hasSeries).toBe(true);
@@ -46,6 +51,7 @@ describe("the wave-2 queue panels draw from admin_daily", () => {
     expect(oldest.series[0]!.key).toBe(OLDEST_CLAIM_AGE_METRIC);
     expect(oldest.series[0]!.points).toHaveLength(7);
     expect(oldest.latestRaw).toBe(daily.oldestClaimAge!.latest!.value);
+    expect(daily.oldestClaimAge!.latest!.value).toBe(2880);
     expect(oldest.valueText).toContain("min");
 
     const markup = renderToStaticMarkup(createElement(ChartsTab, { charts }));
@@ -93,6 +99,10 @@ describe("the properties requests/day panel draws from admin_daily", () => {
     expect(requests.latestRaw).toBe(
       daily.propertyTraffic.reduce((sum, series) => sum + (series.latest?.value ?? 0), 0),
     );
+    expect(requests.valueRaw).toBe(
+      daily.propertyTraffic.reduce((sum, series) => sum + series.points.reduce((s, point) => s + point.value, 0), 0),
+    );
+    expect(requests.valueRaw).not.toBe(requests.latestRaw);
     const markup = renderToStaticMarkup(createElement(ChartsTab, { charts }));
     expect(markup).toContain('data-panel="properties-requests-day"');
     expect(markup).toContain("data-chart-svg");
