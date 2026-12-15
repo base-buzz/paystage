@@ -326,6 +326,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
+       routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
+    "check-x402helper-apps.mjs",
     "check-alpha-manifest.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
@@ -448,6 +451,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1336: the x402helper manifest read — app prefixes, duplicate route sets, origin unverified, no prefix hosts. */
+  runFast("test scripts/x402helper-apps", "node", ["--test", "scripts/x402helper-apps.test.mjs"], ROOT);
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
@@ -951,6 +956,9 @@ try {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
+       routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
+    "check-x402helper-apps.mjs",
     "check-alpha-manifest.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
