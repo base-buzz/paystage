@@ -43,6 +43,7 @@ import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
+import { FOUNDATION_COUNTS } from "@/lib/foundation-members";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -417,6 +418,66 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-payer-concentration.generated.json",
     derivation: "union of payer keys across measured apps",
     derive: deriveDistinctPayers,
+  },
+  {
+    id: "foundation-members.reachable",
+    surface: "402board /members — reachable hostnames",
+    module: "foundation-members.ts",
+    value: 56,
+    population: "hostnames linked from x402.org/members (60 member cards and 4 Foundation page links) that answered the scan on 2026-12-15",
+    captureDate: "2026-12-15",
+    exclusions: "8 hostnames did not answer (3 HTTP 403, 1 HTTP 429, 4 no response) and are listed separately; the four page links are included in the 56 as R389 counted them",
+    artefact: "apps/console/src/lib/foundation-members.json",
+    derivation: "FOUNDATION_COUNTS.reachable",
+    derive: () => FOUNDATION_COUNTS.reachable,
+  },
+  {
+    id: "foundation-members.probes",
+    surface: "402board /members — path probes",
+    module: "foundation-members.ts",
+    value: 448,
+    population: "path requests made across the 56 reachable hostnames × 8 standard paths on 2026-12-15",
+    captureDate: "2026-12-15",
+    exclusions: "none — every reachable hostname received all eight probes",
+    artefact: "apps/console/src/lib/foundation-members.json",
+    derivation: "FOUNDATION_COUNTS.probes",
+    derive: () => FOUNDATION_COUNTS.probes,
+  },
+  {
+    id: "foundation-members.paths-200",
+    surface: "402board /members — paths answering HTTP 200",
+    module: "foundation-members.ts",
+    value: 84,
+    population: "paths that answered HTTP 200 on the 56 reachable hostnames on 2026-12-15",
+    captureDate: "2026-12-15",
+    exclusions: "non-200 answers are excluded; a 200 returning catch-all HTML is counted in this 84 and excluded from discovery files",
+    artefact: "apps/console/src/lib/foundation-members.json",
+    derivation: "FOUNDATION_COUNTS.paths200",
+    derive: () => FOUNDATION_COUNTS.paths200,
+  },
+  {
+    id: "foundation-members.discovery-members",
+    surface: "402board /members — members publishing a machine-readable file",
+    module: "foundation-members.ts",
+    value: 6,
+    population: "reachable hostnames publishing at least one real OpenAPI or MCP file among the 84 HTTP-200 bodies",
+    captureDate: "2026-12-15",
+    exclusions: "catch-all HTML 200s and the 4 Foundation page links publish no discovery file and are excluded from the 6",
+    artefact: "apps/console/src/lib/foundation-members.json",
+    derivation: "FOUNDATION_COUNTS.discoveryMembers",
+    derive: () => FOUNDATION_COUNTS.discoveryMembers,
+  },
+  {
+    id: "foundation-members.discovery-files",
+    surface: "402board /members — OpenAPI and MCP discovery files",
+    module: "foundation-members.ts",
+    value: 7,
+    population: "real OpenAPI and MCP files published by the 6 discovery members on 2026-12-15",
+    captureDate: "2026-12-15",
+    exclusions: "HTML responses are not counted; cloudflare publishes two files (one OpenAPI, one MCP) and both are counted",
+    artefact: "apps/console/src/lib/foundation-members.json",
+    derivation: "FOUNDATION_COUNTS.discoveryFiles",
+    derive: () => FOUNDATION_COUNTS.discoveryFiles,
   },
 ];
 
