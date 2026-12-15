@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { readHostedEndpoint } from "@/lib/hosted-registry";
-import { MINT402_ENVELOPE_SCHEMA_ID, mint402ErrorBody } from "@/lib/mint/contract";
+import { MINT402_ENVELOPE_SCHEMA_ID, MINT402_ERROR_SCHEMA_ID, mint402ErrorBody } from "@/lib/mint/contract";
 import { buildMint402EndpointDiscovery } from "@/lib/mint/discovery";
 import { readHostedHealth } from "@/lib/mint/hosted-health";
 
@@ -33,13 +33,13 @@ export async function GET(
         : "the hosted-endpoint registry could not be read";
     return NextResponse.json(mint402ErrorBody(code, detail, 503, { slug, origin }), {
       status: 503,
-      headers: { ...NO_STORE, "x-mint402-schema": MINT402_ENVELOPE_SCHEMA_ID },
+      headers: { ...NO_STORE, "x-mint402-schema": MINT402_ERROR_SCHEMA_ID },
     });
   }
   if (!lookup.endpoint) {
     return NextResponse.json(
       mint402ErrorBody("unknown_slug", `no hosted endpoint is registered as ${slug}`, 404, { slug, origin }),
-      { status: 404, headers: { ...NO_STORE, "x-mint402-schema": MINT402_ENVELOPE_SCHEMA_ID } },
+      { status: 404, headers: { ...NO_STORE, "x-mint402-schema": MINT402_ERROR_SCHEMA_ID } },
     );
   }
 

@@ -8,6 +8,7 @@ import { HOSTED_STATIC_PAYLOAD_PATH, staticPayloadFor } from "@/lib/hosted-stati
 import {
   MINT402_CHALLENGE_SCHEMA_ID,
   MINT402_ENVELOPE_SCHEMA_ID,
+  MINT402_ERROR_SCHEMA_ID,
   buildHostedEnvelope,
   mint402ErrorBody,
 } from "@/lib/mint/contract";
@@ -31,7 +32,7 @@ function errorResponse(
 ): Response {
   return NextResponse.json(mint402ErrorBody(code, detail, status, { slug, origin }), {
     status,
-    headers: { ...NO_STORE, "x-mint402-schema": MINT402_ENVELOPE_SCHEMA_ID, ...extraHeaders },
+    headers: { ...NO_STORE, "x-mint402-schema": MINT402_ERROR_SCHEMA_ID, ...extraHeaders },
   });
 }
 

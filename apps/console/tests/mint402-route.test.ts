@@ -202,7 +202,7 @@ describe("error bodies", () => {
     expect(unknownContract.status).toBe(404);
     const bodies: Array<Record<string, unknown>> = [];
     for (const response of [unknown, tooLarge, unknownContract]) {
-      expect(response.headers.get("x-mint402-schema")).toBe(MINT402_ENVELOPE_SCHEMA_ID);
+      expect(response.headers.get("x-mint402-schema")).toBe(MINT402_ERROR_SCHEMA_ID);
       const body = (await response.json()) as Record<string, unknown>;
       expect(Object.keys(body)).toEqual([...MINT402_ERROR_KEYS]);
       expect(body.schema_id).toBe(MINT402_ERROR_SCHEMA_ID);

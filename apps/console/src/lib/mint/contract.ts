@@ -9,9 +9,9 @@
  *
  *   { schema_id, ok, endpoint, source, data, hosted_by }
  *
- * `data` always has the same five keys (`kind`, `fields`, `records`, `record_count`, `object`, `text` — six, counted
- * by the test). JSON objects, JSON arrays, CSV tables and plain text all land in that one shape; a raw upstream body
- * is never handed through as the answer.
+ * `data` always has the same six keys (`kind`, `fields`, `records`, `record_count`, `object`, `text`). JSON objects,
+ * JSON arrays, CSV tables and plain text all land in that one shape; a raw upstream body is never handed through as
+ * the answer.
  *
  * Schema ids are versioned strings, not URLs, so an agent can compare them without fetching a schema. The discovery
  * route publishes the full list beside live endpoints' uptime.
@@ -311,7 +311,7 @@ export function buildHostedEnvelope(input: {
 }): Mint402Envelope {
   const observedAt = input.observedAt ?? new Date().toISOString();
   const base = {
-    schema_id: MINT402_ENVELOPE_SCHEMA_ID,
+    schema_id: MINT402_ENVELOPE_SCHEMA_ID as typeof MINT402_ENVELOPE_SCHEMA_ID,
     ok: true as const,
     endpoint: { slug: input.slug, url: input.endpointUrl },
   };
