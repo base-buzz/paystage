@@ -85,6 +85,8 @@ export interface DeckTab {
 
 export interface DeckColumnProps {
   id: string;
+  /** Optional in-page anchor for the nav; `data-deck-column` and styles keep the stable `id`. */
+  anchorId?: string;
   title: string;
   controls: DeckControlId[];
   tabs: DeckTab[];
@@ -105,14 +107,14 @@ export interface DeckColumnProps {
  * 28px ghost buttons with 8px gaps, 24px tab gaps at 14/20 600, and no collapse chevron anywhere — the reference has
  * expand and close, not collapse.
  */
-export function DeckColumn({ id, title, controls, tabs, defaultTab, aside, sample = true, onTab, children }: DeckColumnProps) {
+export function DeckColumn({ id, anchorId, title, controls, tabs, defaultTab, aside, sample = true, onTab, children }: DeckColumnProps) {
   const [active, setActive] = useState(defaultTab ?? tabs[0]?.id ?? "");
   const bodyId = `${useId()}-body`;
   const titleId = `${useId()}-title`;
 
   return (
     <section
-      id={id}
+      id={anchorId ?? id}
       className={`deck-column deck-column--${id}`}
       data-deck-column={id}
       data-window="7d"
