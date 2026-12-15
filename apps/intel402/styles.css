@@ -1308,6 +1308,42 @@ body {
   }
 }
 
+/* The three-tier table gets explicit column widths on desktop so a row does not collapse a
+   column into one-word lines; the widths are scoped to min-width so the mobile stacked rule
+   below owns the table at 390px (#1173). */
+@media (min-width: 769px) {
+  .tier-table {
+    table-layout: fixed;
+  }
+
+  .tier-table th:nth-child(1),
+  .tier-table td:nth-child(1) { width: 12%; }
+
+  .tier-table th:nth-child(2),
+  .tier-table td:nth-child(2) { width: 18%; }
+
+  .tier-table th:nth-child(3),
+  .tier-table td:nth-child(3) { width: 22%; }
+
+  .tier-table th:nth-child(4),
+  .tier-table td:nth-child(4) { width: 20%; }
+
+  .tier-table th:nth-child(5),
+  .tier-table td:nth-child(5) { width: 28%; }
+}
+
+.tier-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.tier-table td {
+  line-height: 1.5;
+}
+
 /* The three-tier table stacks into labelled rows on a phone (#1173): five columns clipped the PRICE
    column at 390px, and a horizontal scroll hid exactly the limit the tier page exists to state. */
 @media (max-width: 768px) {
@@ -1399,6 +1435,11 @@ body {
     gap: 6px 10px;
     width: 100%;
     font-size: 0.7rem;
+  }
+
+  .site-nav a {
+    /* Grid items stretch by default, which made the active-link underline wider than the word. */
+    justify-self: start;
   }
 }
 

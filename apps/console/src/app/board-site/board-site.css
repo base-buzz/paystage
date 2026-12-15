@@ -134,6 +134,7 @@ html {
   margin: 0 0 12px;
   color: var(--lp-dim);
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .bs-footer-method strong {
@@ -162,6 +163,43 @@ html {
 .bs-footer-links span {
   margin-left: auto;
   color: var(--lp-dim);
+}
+
+@media (max-width: 640px) {
+  .bs-footer-method {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .bs-footer-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px 16px;
+  }
+
+  .bs-footer-links a:last-of-type,
+  .bs-footer-links span {
+    grid-column: 1 / -1;
+  }
+
+  .bs-footer-links span {
+    margin-left: 0;
+  }
+}
+
+.board-method-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.board-method-links a {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.4;
 }
 
 /* The method note is prose, not the full-width ranked table: align it with the same 1120px column as the
