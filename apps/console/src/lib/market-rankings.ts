@@ -39,7 +39,7 @@ interface ObservatoryFile {
   at: string;
   providers: number;
   withTransfer: number;
-  income: {
+  income7dUsd: {
     countedUsd: number;
     excluded: { host: string }[];
     validity?: {
@@ -60,7 +60,7 @@ export const RANKING_SOURCE = PROVIDERS.source;
 
 /** The hosts the observatory's payable-only rule removes. One list, so the two rankings cannot disagree. */
 const EXCLUDED_HOSTS = new Set(
-  (OBSERVATORY.income.validity?.excluded ?? OBSERVATORY.income.excluded).map((row) => row.host.trim().toLowerCase()),
+  (OBSERVATORY.income7dUsd.validity?.excluded ?? OBSERVATORY.income7dUsd.excluded).map((row) => row.host.trim().toLowerCase()),
 );
 
 /** The payable population — every provider in the capture except the example/unpayable/zero-payTo entries. */
@@ -80,10 +80,10 @@ export const RANKING_POPULATION = {
 
 /** The published payable-only income and the ceiling it was screened with, read from the committed capture. */
 export const PAYABLE_INCOME = {
-  countedUsd: OBSERVATORY.income.countedUsd,
-  countedTransfers: OBSERVATORY.income.validity?.countedTransfers ?? null,
-  ceilingUsd: OBSERVATORY.income.validity?.ceiling.valueUsd ?? null,
-  flaggedCount: OBSERVATORY.income.validity?.flaggedCount ?? null,
+  countedUsd: OBSERVATORY.income7dUsd.countedUsd,
+  countedTransfers: OBSERVATORY.income7dUsd.validity?.countedTransfers ?? null,
+  ceilingUsd: OBSERVATORY.income7dUsd.validity?.ceiling.valueUsd ?? null,
+  flaggedCount: OBSERVATORY.income7dUsd.validity?.flaggedCount ?? null,
 } as const;
 
 export interface HostRankingRow {
