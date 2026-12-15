@@ -35,9 +35,27 @@ create index if not exists vouchguard_passes_owner_created_idx
 ## Row-level security
 
 The Worker uses the **anon key plus the user's access token** — never a service-role key on a public path (the app
-refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read and insert
-their own rows, and nothing else. There is no update or delete policy yet: revoke is a signed statement that this lane
-does not implement, and a blanket update policy would let a revoked row be un-revoked by its owner.
+refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read, insert
+and — since #1307 — edit only their own rows, and nothing else.
+
+**Reconciled with the live project (2026-12-15).** The deployed project `dtfvyvhziduhkkazpblb` already carries
+`vouchguard_passes_update_own`, applied from `apps/vouchguard/sql/pass_limits.sql` (#1079): `USING (owner_id =
+auth.uid()) WITH CHECK (owner_id = auth.uid())`. That policy lets the owner's PATCH match a revoked row and set
+`revoked_at` back to null — an un-revoke. #1307 replaces it with the active-only policy in
+`apps/vouchguard/sql/pass_edit.sql`, which is a hand-applied migration like the others (the lane does not apply it):
+
+```sql
+drop policy if exists "vouchguard_passes_update_own" on public.vouchguard_passes;
+create policy "vouchguard_passes_update_own"
+  on public.vouchguard_passes for update
+  to authenticated
+  using (owner_id = (select auth.uid()) and revoked_at is null)
+  with check (owner_id = (select auth.uid()) and revoked_at is null);
+
+grant update on public.vouchguard_passes to authenticated;
+```
+
+The base read/insert policies remain:
 
 ```sql
 alter table public.vouchguard_passes enable row level security;
@@ -56,6 +74,24 @@ create policy "vouchguard_passes_insert_own"
 revoke all on public.vouchguard_passes from anon;
 grant select, insert on public.vouchguard_passes to authenticated;
 ```
+
+There is still **no DELETE policy** on the table (SELECT, INSERT and UPDATE only). A future revoke (#1306) must write
+`revoked_at` through its own statement/RPC; the UPDATE policy above deliberately refuses an update on a revoked row, so
+an edit cannot clear `revoked_at`.
+
+## Editing an active pass (#1307)
+
+`updatePass` in `lib/passes.ts` accepts `max_per_call_usdc`, `max_per_day_usdc`, `expires_at` and `payees` and
+validates them with the same `normalisePassFields` issue uses (`normaliseAmount`, `normaliseExpiry`, `normalisePayees`).
+The owner comes from the session, never the form. The PATCH is sent with the user's bearer token and names
+`id=eq.<id>&owner_id=eq.<user>&revoked_at=is.null&expires_at=gt.<now>`, and its body contains only the four editable
+fields — never `owner_id`, `owner_email_hash`, `holder_address` or `revoked_at`. A revoked or expired row is refused by
+name before the write; RLS and the URL filter refuse it in the store too. The next `.pkpass` download calls `getPass`
+and `buildPkpass`, so it is built from the updated row. Wallet sessions are holders, not `owner_id` owners, and are
+refused the edit.
+
+The two nullable columns #1079 added — `max_total_usdc` and `allowed_networks` — are not read or written by this app's
+row model yet (issue does not set them), so the edit does not change them.
 
 ### Why the app filters twice anyway
 
@@ -125,12 +161,8 @@ answers `503` naming it and the page keeps saying `card=unavailable` with that r
 - It does not create the Supabase project, enable email auth, or set an SMTP sender; those already exist.
 - It does not implement revoke or refresh of a stored card; `revoked_at` exists and a revoked row downloads as a voided
   pass, but there is no PassKit web service pushing an update to an already-installed card (#1038 owns that decision).
-
-- It does not issue a `.pkpass`. `apps/vouchguard` does not depend on `@paystage/pass` and has no Apple Pass Type ID
-  certificate, so `buildPkpass` in `lib/passes.ts` returns `null` and the dashboard says the row is real while the card
-  is not. Wiring it in means adding that package to this app and a certificate binding; no schema change is needed
-  (`pass_bytes` is already there).
-- It does not implement revoke or refresh of `pass_bytes`; `revoked_at` exists so a later revoke statement has a home.
+  #1306 owns the revoke path; an edit can never un-revoke a revoked row.
+- It does not implement DELETE; there is no DELETE policy on `vouchguard_passes`.
 
 ## Wallet holder binding and the SIWE lookup (#1256)
 

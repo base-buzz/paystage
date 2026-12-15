@@ -14,7 +14,7 @@ components copied into `src/components/ui/`, Radix primitives, lucide icons.
 |---|---|
 | `/` | Public, indexable lander: hero pass face, four-step sequence, "what it cannot do", hosted vs fork, conformance footer |
 | `/dashboard` | Dashboard shell + passes list. **No auth.** `noindex`, disallowed in `robots.txt` |
-| `/dashboard/passes/[serial]` | Stored pass detail: limits, expiry, payees, and **Add to Apple Wallet** when the card can be built |
+| `/dashboard/passes/[serial]` | Stored pass detail: limits, expiry, payees, **edit active pass** form, and **Add to Apple Wallet** when the card can be built |
 | `/dashboard/passes/[serial]/pkpass` | The signed `.pkpass` download (`application/vnd.apple.pkpass`), owner-scoped |
 | `/dashboard/activity` | Judgement list |
 | `/dashboard/settings` | Pass defaults / verification form (read-only) |
