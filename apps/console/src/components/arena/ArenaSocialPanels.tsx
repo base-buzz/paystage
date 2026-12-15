@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { ArenaJoin } from "./ArenaJoin";
+import { AsOf } from "./ArenaPanels";
 
 import {
   ACHIEVEMENT_RULE,
@@ -298,6 +299,7 @@ export function ArenaSocial({
   crown = null,
   awards = [],
   initialTab = "leagues",
+  now,
 }: {
   seasons: SeasonRecord[];
   currentSeasonId: string;
@@ -309,6 +311,8 @@ export function ArenaSocial({
   awards?: readonly AchievementAward[];
   /** Server render defaults to the leagues; a test can render each tab without a browser. */
   initialTab?: TabId;
+  /** The render instant, so the social panel carries the same as-of stamp as every other panel. */
+  now?: number;
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const [leagueOrder, setLeagueOrder] = useState<LeagueOrder>("volume");
@@ -329,7 +333,13 @@ export function ArenaSocial({
     : "No player has credited a beacon in this season.";
 
   return (
-    <section className="arena-social" id="social" aria-label="Arena social layer">
+    <section
+      className="arena-social"
+      id="social"
+      aria-label="Arena social layer"
+      data-window={seasonLabel}
+      data-arena-n={ARENA_BOUNTIES.length}
+    >
       <div className="arena-social-head">
         <div>
           <h2 className="arena-social-title">Social</h2>
@@ -406,9 +416,11 @@ export function ArenaSocial({
       <div className="arena-social-foot">
         <span>read through the signed daily beacon</span>
         <span>
+          n {ARENA_BOUNTIES.length} bounties · n {TABS.length} social boards ·{" "}
           {unavailable ? "index unreadable" : `${seasons.length} season record(s)`} · {earnedCount} badge
           {earnedCount === 1 ? "" : "s"} earned
         </span>
+        <AsOf now={now ?? Date.now()} window={seasonLabel} stale={unavailable} />
       </div>
     </section>
   );

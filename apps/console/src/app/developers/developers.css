@@ -1,0 +1,585 @@
+/* Developer program screens (#1171): join, resources, apps.
+   Tokens come from landing.css on :root, so both themes follow the site palette. */
+
+.dev-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+  color: var(--lp-text);
+  /* Long query strings in endpoint descriptions and keys wrap instead of widening the page. */
+  overflow-wrap: anywhere;
+}
+
+.dev-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 28px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--lp-line);
+}
+
+.dev-subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: var(--lp-dim);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dev-subnav a:hover,
+.dev-subnav a:focus-visible {
+  color: var(--lp-text);
+  border-color: var(--lp-line);
+  outline: none;
+}
+
+.dev-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-mint);
+  margin: 0 0 10px;
+}
+
+.dev-title {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.dev-lead {
+  margin: 14px 0 0;
+  max-width: 66ch;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--lp-dim);
+}
+
+.dev-lead strong {
+  color: var(--lp-text);
+}
+
+.dev-section {
+  margin-top: 28px;
+}
+
+.dev-section-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.dev-card {
+  background: var(--lp-panel);
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+
+.dev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.dev-card h2,
+.dev-card h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.dev-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--lp-dim);
+}
+
+.dev-card p + p {
+  margin-top: 8px;
+}
+
+.dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.dev-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--lp-line);
+  background: var(--lp-panel);
+  color: var(--lp-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dev-btn:hover:not(:disabled),
+.dev-btn:focus-visible {
+  border-color: var(--lp-mint);
+  outline: none;
+}
+
+.dev-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.dev-btn-primary {
+  background: var(--lp-mint);
+  border-color: var(--lp-mint);
+  color: var(--lp-on-mint);
+}
+
+.dev-btn-primary:hover:not(:disabled),
+.dev-btn-primary:focus-visible {
+  background: var(--lp-mint-dim);
+  border-color: var(--lp-mint-dim);
+}
+
+.dev-btn-sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.dev-mono,
+.dev-code,
+.dev-path,
+.dev-key,
+.dev-app-meta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.dev-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--lp-dim);
+}
+
+.dev-error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--lp-red) 45%, transparent);
+  background: color-mix(in srgb, var(--lp-red) 12%, transparent);
+  color: var(--lp-text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dev-notice {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--lp-amber) 45%, transparent);
+  background: color-mix(in srgb, var(--lp-amber) 12%, transparent);
+  color: var(--lp-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dev-success {
+  margin: 12px 0 0;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--lp-mint) 45%, transparent);
+  background: color-mix(in srgb, var(--lp-mint) 12%, transparent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dev-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 13px;
+  color: var(--lp-dim);
+  margin: 0 0 6px;
+}
+
+.dev-account code {
+  color: var(--lp-text);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- resources list ---------- */
+
+.dev-list-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: var(--lp-dim);
+}
+
+.dev-resource-list {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+  display: grid;
+  gap: 14px;
+}
+
+/* A grid item's default min-width is auto: a long curl string inside made the whole card
+   wider than a 390px viewport even with overflow-wrap on the <pre>. */
+.dev-resource-list > li {
+  min-width: 0;
+}
+
+.dev-resource {
+  background: var(--lp-panel);
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  padding: 18px;
+  min-width: 0;
+}
+
+.dev-resource-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* The host sits on its own line so the method, path and category badge never crowd it on a phone. */
+.dev-resource-head .dev-host {
+  order: 9;
+  flex-basis: 100%;
+}
+
+.dev-method {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--lp-line);
+  background: color-mix(in srgb, var(--lp-text) 6%, var(--lp-panel));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--lp-text);
+}
+
+.dev-path {
+  font-size: 13px;
+  color: var(--lp-text);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.dev-host {
+  font-size: 12px;
+  color: var(--lp-dim);
+  overflow-wrap: anywhere;
+}
+
+.dev-resource-title {
+  margin: 10px 0 0;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.dev-resource-desc {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--lp-dim);
+  max-width: 78ch;
+}
+
+.dev-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px 18px;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--lp-line);
+}
+
+.dev-meta dt {
+  margin: 0 0 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lp-dim);
+}
+
+.dev-meta dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--lp-text);
+  overflow-wrap: anywhere;
+}
+
+.dev-price {
+  font-weight: 600;
+}
+
+.dev-price-free {
+  color: var(--lp-mint);
+}
+
+.dev-code-wrap {
+  margin: 14px 0 0;
+  min-width: 0;
+}
+
+.dev-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.dev-code-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lp-dim);
+}
+
+.dev-copy {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--lp-line);
+  background: var(--lp-panel);
+  color: var(--lp-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dev-copy:hover,
+.dev-copy:focus-visible {
+  border-color: var(--lp-mint);
+  outline: none;
+}
+
+.dev-code {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--lp-line);
+  background: color-mix(in srgb, var(--lp-text) 6%, var(--lp-panel));
+  color: var(--lp-text);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+/* ---------- apps ---------- */
+
+.dev-property {
+  margin-top: 16px;
+}
+
+.dev-property-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+}
+
+.dev-property-head h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.dev-property-host {
+  font-size: 12px;
+  color: var(--lp-dim);
+  overflow-wrap: anywhere;
+}
+
+.dev-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.dev-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.dev-field label {
+  font-size: 12px;
+  color: var(--lp-dim);
+}
+
+.dev-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--lp-line);
+  background: var(--lp-panel);
+  color: var(--lp-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.dev-input:focus-visible {
+  outline: 2px solid var(--lp-mint);
+  outline-offset: 1px;
+}
+
+.dev-app-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dev-app {
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  padding: 12px;
+  background: color-mix(in srgb, var(--lp-text) 3%, var(--lp-panel));
+  min-width: 0;
+}
+
+.dev-app.is-revoked {
+  opacity: 0.78;
+}
+
+.dev-app-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.dev-app-name {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.dev-app-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--lp-dim);
+}
+
+.dev-app-meta span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.dev-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-line);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dev-status-active {
+  color: var(--lp-mint);
+  border-color: color-mix(in srgb, var(--lp-mint) 45%, transparent);
+}
+
+.dev-status-revoked {
+  color: var(--lp-dim);
+}
+
+.dev-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--lp-dim);
+}
+
+.dev-key {
+  display: block;
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--lp-line);
+  background: var(--lp-panel);
+  color: var(--lp-text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+@media (max-width: 640px) {
+  .dev-shell {
+    padding: 24px 16px 64px;
+  }
+
+  .dev-card,
+  .dev-resource {
+    padding: 16px;
+  }
+
+  .dev-form {
+    align-items: stretch;
+  }
+
+  .dev-form .dev-btn {
+    width: 100%;
+  }
+}

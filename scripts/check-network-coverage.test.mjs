@@ -58,7 +58,7 @@ test("a reattached Base claim on the multi-chain aggregate fails", () => {
 
 test("an observatory definition that stops saying all networks fails", () => {
   const files = realFiles();
-  files.observatoryJson = JSON.stringify({ income: { definitions: { transfers: "USDC on Base" } } });
+  files.observatoryJson = JSON.stringify({ income7dUsd: { definitions: { transfers7d: "USDC on Base" } } });
   const problems = auditNetworkCoverage(files);
   assert.ok(problems.some((p) => /all networks/i.test(p)), problems.join("\n"));
 });
