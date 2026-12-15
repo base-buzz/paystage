@@ -1,0 +1,6 @@
+# Security policy for intel402
+Contact: mailto:security@paystage.xyz
+Expires: 2027-11-30T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://intel402.xyz/.well-known/security.txt
+Policy: https://github.com/base-buzz/paystage/blob/main/SECURITY.md

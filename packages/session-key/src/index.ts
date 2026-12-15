@@ -22,10 +22,11 @@ export type {
   SessionKeySpend,
   SessionKeySpendRecord,
   SessionKeyValidation,
+  ValidateSessionKeySpendAcrossMandatesInput,
   ValidateSessionKeySpendInput,
 } from "./types.js";
 
-export { validateSessionKeySpend } from "./validate.js";
+export { validateSessionKeySpend, validateSessionKeySpendAcrossMandates } from "./validate.js";
 
 export { sessionKeyDigest, sessionKeyPayload } from "./digest.js";
 

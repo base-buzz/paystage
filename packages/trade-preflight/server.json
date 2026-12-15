@@ -21,5 +21,10 @@
       },
       "environmentVariables": []
     }
-  ]
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "stdioOnlyReason": "Evaluates a proposed HIP-3/trade.xyz order against a local TradePolicy supplied by the caller; deterministic and local with no hosted endpoint."
+    }
+  }
 }
