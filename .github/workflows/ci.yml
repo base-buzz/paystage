@@ -47,6 +47,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # check-examples builds @paystage/policy before importing it, so this job needs node_modules even though it skips the
+      # full build/typecheck/test suite. Without this step the fast path failed at `npm run build -w @paystage/policy`
+      # with exit 127 on every docs-only change (2026-12-15).
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
       - name: claim wording and counts
         run: |
           node scripts/check-provenance-wording.mjs
