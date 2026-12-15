@@ -167,7 +167,7 @@ export function MintWizard() {
           inputMode="text"
           autoComplete="off"
           spellCheck={false}
-          placeholder="0x… — leave blank to use the deployment default"
+          placeholder="0x… (optional)"
           value={payTo}
           onChange={(event) => setPayTo(event.target.value)}
         />
