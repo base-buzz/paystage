@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -32,8 +32,15 @@ function fixtures() {
 }
 
 beforeEach(() => {
+  // Pin the clock: the fixture week ends on 2026-12-15, and `window=7d` is relative to today's UTC day.
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-15T20:00:00.000Z"));
   selectRowsStrict.mockReset();
   authorizeSiftRequest.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("GET /api/admin/daily", () => {
