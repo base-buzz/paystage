@@ -92,11 +92,25 @@ for (const pattern of FORBIDDEN) {
 let init;
 let served;
 try {
+  /**
+   * Ask for the protocol version the card advertises, not a hard-coded older one. MCP negotiates the
+   * requested version when the server supports it, so initializing with `2024-11-05` made the
+   * endpoint answer `2024-11-05` and the card look stale even though it advertised `2025-06-18`.
+   * Requesting the card's own version proves the endpoint actually negotiates what it publishes:
+   * an unsupported value makes the server answer a different version, which the comparison below
+   * reports as drift.
+   */
+  const cardProtocolVersion =
+    typeof card?.protocolVersion === "string" && card.protocolVersion.length > 0 ? card.protocolVersion : "2025-06-18";
   init = await rpc({
     jsonrpc: "2.0",
     id: 1,
     method: "initialize",
-    params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "check-server-card", version: "1" } },
+    params: {
+      protocolVersion: cardProtocolVersion,
+      capabilities: {},
+      clientInfo: { name: "check-server-card", version: "1" },
+    },
   });
   if (!init?.result?.serverInfo) throw new Error("initialize returned no serverInfo");
   const list = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
