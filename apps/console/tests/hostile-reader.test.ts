@@ -263,6 +263,20 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => population().hostnames,
   },
   {
+    id: "population.operators",
+    surface: "market population, counted three ways — operators",
+    module: "population.ts",
+    value: 4276,
+    population:
+      "distinct operators under the shipped rule: 2,289 platform hosts over 9 multi-tenant roots plus 1,987 non-platform operators, over 5,705 hostnames",
+    captureDate: "2026-11-30",
+    exclusions:
+      "the count overcounts a team with several platform deployments (2,289 platform hosts each count as an operator), and six two-label public suffixes (com.br 17, co.uk 9, com.au 5, co.za 2, com.tr 1, com.mx 1) mis-group 35 hosts on 29 three-label domains — 0.14% of 4,276; the 1,996 two-label collapse is not this rule",
+    artefact: "apps/console/src/lib/listings.generated.json",
+    derivation: "population().operators",
+    derive: () => population().operators,
+  },
+  {
     id: "population.payout-addresses",
     surface: "market population, counted three ways — payout addresses",
     module: "population.ts",
@@ -886,5 +900,21 @@ describe("#977 one hostile reader covers every published count", () => {
 
     // A sanity check that the fixture actually walked the counts; a silently empty fixture would pass above.
     expect(FIXTURE.length).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe("#1347 the operator fixture states the shipped rule, not the two-label collapse", () => {
+  it("asserts 4,276 under the shipped rule and rejects the 1,996 collapse", () => {
+    const entry = FIXTURE.find((candidate) => candidate.id === "population.operators");
+    expect(entry).toBeDefined();
+    expect(entry?.value).toBe(4276);
+    expect(entry?.derive()).toBe(4276);
+    expect(entry?.population).toMatch(/2,289 platform hosts over 9 multi-tenant roots/);
+    expect(entry?.population).toMatch(/1,987 non-platform operators/);
+    expect(entry?.exclusions).toMatch(/six two-label public suffixes/);
+    expect(entry?.exclusions).toMatch(/35 hosts on 29 three-label domains/);
+    expect(entry?.exclusions).toMatch(/0\.14% of 4,276/);
+    expect(entry?.exclusions).not.toMatch(/2,237 platform hosts collapse into 7/);
+    expect(entry?.exclusions).not.toMatch(/value 1,996/);
   });
 });
