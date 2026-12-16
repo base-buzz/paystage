@@ -223,8 +223,15 @@ guardFetch(fetch, {
 })
 ```
 
-The record is `{ verdict, reasonCodes, payTo, at }` — **no wallet address, no signature, no request
-body.** Telemetry is fire-and-forget and never on the payment path: a failed POST cannot fail the call,
+The record is `{ verdict, reasonCodes, payTo, at, ceilingAtomic, settledAtomic, deltaAtomic }` —
+**no wallet address, no signature, no request body.** `ceilingAtomic` is the signed maximum in atomic
+units. `settledAtomic` is decoded from the final response's `PAYMENT-RESPONSE`; if the header is absent,
+unreadable or carries no amount it is `null`, never `0` and never the ceiling. `deltaAtomic` is
+`ceilingAtomic - settledAtomic` only when both are known; otherwise it is `null`. `formatSettlementLine`
+renders one line with both numbers, e.g. `ceiling 10,000 atomic, settled 1,000 atomic — respected,
+9,000 under` (unknown settlement prints `settled: unknown`).
+
+Telemetry is fire-and-forget and never on the payment path: a failed POST cannot fail the call,
 and a throwing logger cannot change whether a payment is allowed.
 
 ## Circle's batched client

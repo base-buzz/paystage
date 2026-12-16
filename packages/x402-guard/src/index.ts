@@ -22,6 +22,14 @@ import { createRequire } from "node:module";
 import { evaluatePayment, normalizePaymentRequired } from "@paystage/preflight";
 import { BuilderCodeClientExtension } from "@x402/extensions";
 import { parsePolicy } from "@paystage/policy";
+import {
+  atomicAmount,
+  applySettlement,
+  decodeSettlementAmount,
+  formatSettlementLine,
+  settlementFields,
+  type SettlementAmounts,
+} from "./amounts.js";
 
 export type Verdict = "pay" | "review" | "do_not_pay";
 
@@ -84,12 +92,21 @@ export interface GuardOptions {
   ) => (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 }
 
-export interface GuardVerdict {
+export interface GuardVerdict extends SettlementAmounts {
   verdict: Verdict;
   reasonCodes: string[];
   payTo?: string;
   at: string;
 }
+
+export {
+  atomicAmount,
+  applySettlement,
+  decodeSettlementAmount,
+  formatSettlementLine,
+  settlementFields,
+  type SettlementAmounts,
+} from "./amounts.js";
 
 export interface GuardResult {
   response: Response;
@@ -152,8 +169,21 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
     }
   }
 
-  const announce = (verdict: Verdict, reasonCodes: string[], payTo?: string) => {
-    const record: GuardVerdict = { verdict, reasonCodes, payTo, at: new Date().toISOString() };
+  const announce = (
+    verdict: Verdict,
+    reasonCodes: string[],
+    payTo?: string,
+    amounts: { ceiling?: unknown; settled?: unknown } = {},
+  ) => {
+    const record: GuardVerdict = {
+      verdict,
+      reasonCodes,
+      payTo,
+      at: new Date().toISOString(),
+      // A refusal has a ceiling and no settlement; a paid call has both. `settledAtomic` is
+      // `null` whenever the final response carried no readable amount — never the ceiling.
+      ...settlementFields(amounts.ceiling, amounts.settled),
+    };
     try {
       options.onVerdict?.(record);
     } catch {
@@ -199,10 +229,15 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         return withVerdict(first, "review", ["unreadable_challenge"]);
       }
 
-      // The payee is on the challenge; keep it for the verdict record so a denial names who it was
-      // about. Absent is fine — a challenge with no payee is its own finding.
-      const payTo =
-        (challenge as { accepts?: Array<{ payTo?: string }> })?.accepts?.[0]?.payTo ?? undefined;
+      // The payee and the signed maximum are on the challenge; keep both for the verdict record so
+      // a denial names who it was about and what the caller was authorised to spend.
+      const accepted = (
+        challenge as {
+          accepts?: Array<{ payTo?: string; amount?: string; maxAmountRequired?: string }>;
+        }
+      )?.accepts?.[0];
+      const payTo = accepted?.payTo ?? undefined;
+      const ceilingAtomic = accepted?.amount ?? accepted?.maxAmountRequired;
 
       let decision: { decision: string; reasonCodes?: string[]; reasons?: string[]; matchedRule?: string };
       try {
@@ -212,7 +247,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         // If the challenge cannot be evaluated, refuse rather than guess. An agent that
         // pays what it could not parse is the failure this package exists to prevent.
         lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: ["evaluation_failed"] };
-      announce("do_not_pay", ["evaluation_failed"]);
+        announce("do_not_pay", ["evaluation_failed"], payTo, { ceiling: ceilingAtomic });
         return withVerdict(first, "do_not_pay", ["evaluation_failed"]);
       }
 
@@ -232,7 +267,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       const blocked = verdict === "do_not_pay" || (verdict === "review" && onReview === "refuse");
       if (blocked) {
         lastResult.current = { response: first, verdict, reasonCodes: codes };
-        announce(verdict, codes, payTo);
+        announce(verdict, codes, payTo, { ceiling: ceilingAtomic });
         return withVerdict(first, verdict, codes);
       }
 
@@ -255,8 +290,13 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         );
       }
       const paid = await wrap(fetchImpl, options.walletClient, options.maxValue)(input, init);
+      const settledAtomic = decodeSettlementAmount(
+        paid.headers.get("payment-response") ??
+          paid.headers.get("PAYMENT-RESPONSE") ??
+          paid.headers.get("X-PAYMENT-RESPONSE"),
+      );
       lastResult.current = { response: paid, verdict, reasonCodes: codes };
-      announce(verdict, codes, payTo);
+      announce(verdict, codes, payTo, { ceiling: ceilingAtomic, settled: settledAtomic });
       return withVerdict(paid, verdict, codes);
     },
     { lastResult },
