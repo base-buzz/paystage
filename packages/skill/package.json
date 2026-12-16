@@ -9,9 +9,14 @@
     "directory": "packages/skill"
   },
   "files": [
+    "plugin.json",
+    "mcp.json",
+    "hooks.json",
+    "hooks",
+    "skills",
     "SKILL.md",
     "README.md",
-    "skills"
+    "schemas"
   ],
   "keywords": [
     "x402",
@@ -23,6 +28,6 @@
   ],
   "scripts": {
     "build": "node -e \"process.exit(0)\"",
-    "test": "node -e \"process.exit(0)\""
+    "test": "node --test tests/conformance.test.mjs"
   }
 }
