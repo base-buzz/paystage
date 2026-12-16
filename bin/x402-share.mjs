@@ -127,7 +127,12 @@ if (argv.includes("--check")) {
 }
 
 /** ------------------------------------------------------------------ window resolution */
-const ENDPOINTS = ["https://base-rpc.publicnode.com", "https://mainnet.base.org", "https://base.drpc.org"];
+const ENDPOINTS = [
+  "https://base-rpc.publicnode.com",
+  "https://base.gateway.tenderly.co",
+  "https://mainnet.base.org",
+  "https://base.drpc.org",
+];
 const CHUNK_BLOCKS = 1_000;
 const MAX_RESULTS = 20_000;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));

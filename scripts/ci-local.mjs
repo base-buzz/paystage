@@ -277,6 +277,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
+    /* #1367: the x402 share series is captured weekly at the fixed Wed 02:00–03:00 UTC slot under the
+       826-payee map; every point re-derives from its own x402/all-USDC counts and value, the page prints
+       the numerator and denominator beside each share, and growth wording is gated on the x402 count
+       having risen. Static, no network. */
+    "check-x402-share-series.mjs",
     /* #956: /.well-known/x402 now carries a seller list. The generated document must stay in step with
        the two committed artefacts it derives from, and every seller must render with price/chain/asset/cap.
        Static, no network. */
