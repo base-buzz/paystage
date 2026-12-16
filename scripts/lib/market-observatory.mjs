@@ -165,11 +165,13 @@ export function deriveObservatory(row, validity = null) {
     withTransfer: row.withTransfer,
     withTransferShare: row.withTransfer / row.providers,
     top10Share: row.concentration.top10Share,
+    /** The two discovery-index counts captured the same day (#1286), when present. */
+    discoveryIndex: row.discoveryIndex ?? null,
     median: {
       value: null,
       reason: MEDIAN_UNKNOWN_REASON,
     },
-    income: {
+    income7dUsd: {
       countedUsd,
       naiveUsd,
       excludedUsd,

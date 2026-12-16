@@ -39,6 +39,10 @@ off-chain (`sessionKeyDigest()`) and is opaque to the module; the account is the
 responsible for having verified the owner's signature over it — the same trust boundary as any
 account module.
 
+The rolling 24h ring is keyed by **asset plus agent signer**, not by `policyHash` (#1180): two
+mandates installed for the same account/asset/agent share one `per_24h` ceiling, and revoking or
+replacing one does not reset the day.
+
 The seven shared rules do not diverge. What changes is representation: `network` arrives as a chain
 id, the 24h window is evaluated in whole seconds, and `eoa`/`p256` are a `keyType` instead of a union.
 The account's conversion is the only place rounding could enter; it must convert exactly, and the

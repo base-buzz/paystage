@@ -24,7 +24,7 @@ export type MeasuredChainCell = {
   address: string | null;
   asset: string | null;
   status: "measured" | "not measured";
-  transfers: number | null;
+  transfers24h: number | null;
   valueAtomic: string | null;
   valueUsd: number | null;
   valuesAtomic: string[] | null;
@@ -68,7 +68,7 @@ export type MeasuredBlock = {
   sample: {
     measuredSellers: number;
     chains: number;
-    transfers: number;
+    transfers24h: number;
     byChain: Record<string, number>;
   };
   coverage: {
@@ -290,18 +290,18 @@ export function deriveMarketFigures(week: ChainSplitWeek | null | undefined): Ma
 
   for (const seller of measured.sellers) {
     for (const cell of seller.perChain) {
-      if (cell.status !== "measured" || cell.transfers === null || cell.valueUsd === null) {
+      if (cell.status !== "measured" || cell.transfers24h === null || cell.valueUsd === null) {
         recordGap(cell.chain, cell.chainName, cell.reason);
         continue;
       }
-      sellerRowTransfers += cell.transfers;
+      sellerRowTransfers += cell.transfers24h;
       sellerRowValueUsd += cell.valueUsd;
       // The same payee can appear under more than one host row; the chain + address is the unit that
       // received the transfers, so it is counted once.
       const address = (cell.address ?? "").toLowerCase();
       const key = `${cell.chain}|${address}`;
       if (seenAddresses.has(key)) {
-        duplicateTransfers += cell.transfers;
+        duplicateTransfers += cell.transfers24h;
         duplicateValueUsd += cell.valueUsd;
         continue;
       }
@@ -314,7 +314,7 @@ export function deriveMarketFigures(week: ChainSplitWeek | null | undefined): Ma
         valueUsd: 0,
         addresses: 0,
       };
-      entry.transfers += cell.transfers;
+      entry.transfers += cell.transfers24h;
       entry.valueUsd += cell.valueUsd;
       entry.addresses += 1;
       chains.set(cell.chain, entry);

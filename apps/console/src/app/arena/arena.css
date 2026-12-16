@@ -799,18 +799,6 @@ body {
   border-radius: var(--arena-radius);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .arena-flame,
-  .arena-hot,
-  .arena-flash.is-flash {
-    animation: none;
-  }
-  .arena-panel,
-  .arena-stage,
-  .arena-standing {
-    animation: none;
-  }
-}
 
 /* #670: the app bar — 56 px, the page's own tabs, and a filter. It replaces the 150 px umbrella header on this route. */
 .arena-appbar {
@@ -1285,4 +1273,1808 @@ body {
   .arena-social-achievementgrid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---------- #734: the live Base strip ----------
+ * The block height and the newest USDC settlements, polled from `/arena/stream`. The flash is 600 ms and fires only
+ * when a value changed (`.is-flash` is applied by the client's diff, never by an interval). The dot is static in the
+ * degraded state, so "live" is never a colour the page shows without a live read.
+ */
+.arena-livebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--arena-border);
+  background: var(--arena-panel);
+  font-size: 10px;
+  color: var(--arena-text-3);
+}
+
+.arena-livebar-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.arena-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--arena-text-muted);
+  flex: none;
+}
+
+.arena-live-dot.is-live {
+  background: var(--arena-accent);
+  box-shadow: 0 0 6px var(--arena-accent);
+}
+
+.arena-live-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--arena-text-2);
+}
+
+.arena-live-block {
+  font-family: ui-monospace, "SF Mono", "Geist Mono", Menlo, monospace;
+  color: var(--arena-accent);
+  padding: 1px 6px;
+  border: 1px solid var(--arena-border-strong);
+  border-radius: var(--arena-radius);
+}
+
+.arena-live-source {
+  margin-left: auto;
+  color: var(--arena-text-muted);
+}
+
+.arena-live-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.arena-live-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 80px auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--arena-radius);
+  background: var(--arena-row);
+}
+
+.arena-live-num {
+  font-family: ui-monospace, "SF Mono", "Geist Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--arena-text);
+}
+
+.arena-live-amount {
+  color: var(--arena-accent);
+}
+
+.arena-live-seller {
+  color: var(--arena-text-2);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arena-live-seller:hover {
+  color: var(--arena-accent);
+  text-decoration: underline;
+}
+
+.arena-live-unknown {
+  color: var(--arena-text-muted);
+  font-style: italic;
+}
+
+.arena-live-prov {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--arena-text-3);
+}
+
+.arena-live-prov-self-funded {
+  color: var(--arena-warning);
+}
+
+.arena-live-prov-unknown {
+  color: var(--arena-loss);
+}
+
+.arena-live-tx {
+  color: var(--arena-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.arena-live-tx:hover {
+  color: var(--arena-text-2);
+  text-decoration: underline;
+}
+
+.arena-live-empty,
+.arena-live-connecting {
+  margin: 0;
+  color: var(--arena-text-muted);
+}
+
+.arena-live-degraded {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--arena-border-strong);
+  border-left: 2px solid var(--arena-warning);
+  border-radius: var(--arena-radius);
+  background: var(--arena-nested);
+}
+
+.arena-live-degraded-line {
+  margin: 0;
+  color: var(--arena-warning);
+}
+
+.arena-live-degraded-numbers {
+  margin: 0;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--arena-text-3);
+}
+
+.arena-live-degraded-numbers b {
+  color: var(--arena-text);
+  font-family: ui-monospace, "SF Mono", "Geist Mono", Menlo, monospace;
+}
+
+/* 600 ms, once, and only on `.is-flash` — the client adds it for a changed value and removes it. */
+@keyframes arena-live-flash {
+  0% {
+    background-color: var(--arena-nested);
+    box-shadow: 0 0 0 1px var(--arena-accent) inset;
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 1px transparent inset;
+  }
+}
+
+.arena-live-row.is-flash,
+.arena-live-block.is-flash {
+  animation: arena-live-flash 600ms ease-out 1 both;
+}
+
+@media (max-width: 700px) {
+  .arena-live-row {
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+  }
+
+  .arena-live-tx {
+    display: none;
+  }
+}
+
+
+/* ===================================================================================================================
+ * #1098 — the deck skin.
+ *
+ * The measured values are from docs/plan/pumpfun-deck.md: 64 px top bar, 32 px live strip, 4 px column gap, 12 px
+ * panel radius, 1 px #1e2024 border on #0e0f11, 44 px + 1 px panel header, 24 px tab gap, 56 px rows, 36 px avatar,
+ * 20 px edge padding, 900 ms value flash, 240 ms board fade, 2.4 s boost glow/gradient, 60 s marquee. Values the
+ * spec does not carry (our three-column flex ratios, the packs-style shimmer period, the two-day capture staleness)
+ * are local choices, named in the lane report rather than cited.
+ * =================================================================================================================== */
+
+:root {
+  --arena-page: #0e0f11;
+  --arena-panel: #16181b;
+  --arena-panel-deep: #0e0f11;
+  --arena-border: #1e2024;
+  --arena-border-strong: #2e3137;
+  --arena-radius-panel: 12px;
+  --arena-radius-card: 12px;
+  --arena-mono: ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, Consolas, monospace;
+}
+
+html,
+body,
+.arena {
+  background: var(--arena-page);
+}
+
+/* The application shell: the viewport is fixed and the panels scroll inside it. */
+.arena-shell {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  background: var(--arena-page);
+}
+
+.arena {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* ---- the deck shell: 64 px top bar + 32 px live strip --------------------------------------------------------- */
+
+.arena-deck {
+  position: relative;
+  z-index: 30;
+  flex: none;
+  background: color-mix(in srgb, #0e0f11 94%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-deck-topbar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 64px;
+  padding: 0 20px;
+  white-space: nowrap;
+}
+
+.arena-deck-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  flex: none;
+}
+
+.arena-deck-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #66ff99 0%, #60a5fa 48%, #c084fc 100%);
+  color: #052e16;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  box-shadow: 0 0 26px rgba(102, 255, 153, 0.28);
+}
+
+.arena-deck .arena-wordmark {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.arena-deck-season {
+  padding: 2px 8px;
+  border: 1px solid var(--arena-border);
+  border-radius: 999px;
+  color: var(--arena-text-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.arena-deck-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.arena-deck-nav > a,
+.arena-deck-more > summary {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--arena-text-2);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  list-style: none;
+}
+
+.arena-deck-nav > a:hover,
+.arena-deck-more[open] > summary,
+.arena-deck-more > summary:hover {
+  background: var(--arena-panel);
+  color: var(--arena-text);
+}
+
+.arena-deck-more {
+  position: relative;
+}
+
+.arena-deck-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.arena-deck-moremenu {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  display: grid;
+  min-width: 160px;
+  padding: 6px;
+  background: var(--arena-panel);
+  border: 1px solid var(--arena-border);
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  z-index: 40;
+}
+
+.arena-deck-moremenu a {
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--arena-text-2);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.arena-deck-moremenu a:hover {
+  background: var(--arena-row);
+  color: var(--arena-text);
+}
+
+.arena-deck-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  min-width: 180px;
+  max-width: 360px;
+  margin-left: auto;
+  padding: 0 12px;
+  background: var(--arena-panel);
+  border: 1px solid var(--arena-border);
+  border-radius: 12px;
+}
+
+.arena-deck-search .arena-search-icon {
+  color: var(--arena-text-3);
+  font-size: 16px;
+}
+
+.arena-deck-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--arena-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.arena-deck-search input::placeholder {
+  color: var(--arena-text-3);
+}
+
+.arena-deck-search input:focus {
+  outline: none;
+}
+
+.arena-deck-search:focus-within {
+  border-color: var(--arena-accent);
+  box-shadow: 0 0 0 1px rgba(102, 255, 153, 0.35);
+}
+
+.arena-search-kbd {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid var(--arena-border-strong);
+  border-radius: 6px;
+  color: var(--arena-text-3);
+  font-family: var(--arena-mono);
+  font-size: 11px;
+}
+
+.arena-signin {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--arena-accent);
+  color: var(--arena-on-accent);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  flex: none;
+  box-shadow: 0 0 22px rgba(102, 255, 153, 0.22);
+}
+
+.arena-signin:hover {
+  filter: brightness(1.06);
+}
+
+/* ---- the live strip: 32 px slot, 60 s marquee, real events with a seen time ----------------------------------- */
+
+.arena-livebar.arena-livestrip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 20px 6px;
+  background: var(--arena-page);
+  border-bottom: 1px solid var(--arena-border);
+  font-size: 11px;
+}
+
+.arena-livestrip .arena-livebar-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 22px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.arena-livestrip .arena-live-label {
+  letter-spacing: 0.08em;
+}
+
+.arena-livestrip .arena-live-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 0 14px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.arena-livestrip .arena-live-row + .arena-live-row::before {
+  content: "·";
+  color: var(--arena-text-muted);
+  margin-right: 6px;
+}
+
+.arena-live-at {
+  color: var(--arena-text-3);
+  font-family: var(--arena-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-livestrip-track {
+  overflow: hidden;
+  min-height: 24px;
+  mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 48px), transparent 100%);
+}
+
+.arena-livestrip-marquee {
+  display: flex;
+  width: max-content;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: callouts-marquee 60s linear infinite;
+}
+
+.arena-livestrip .arena-live-amount {
+  font-family: var(--arena-mono);
+}
+
+.arena-livestrip .arena-live-prov {
+  font-size: 11px;
+}
+
+.arena-livestrip .arena-live-degraded {
+  margin: 2px 0;
+}
+
+/* ---- purpose band --------------------------------------------------------------------------------------------- */
+
+.arena-purpose {
+  flex: none;
+  padding: 8px 20px;
+  background: var(--arena-page);
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-purpose-text {
+  max-width: 1100px;
+  color: var(--arena-text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---- the three-column deck: 4 px gutter, reference flex basis 360 / 450 / 360 -------------------------------- */
+
+.arena-grid {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 16px 12px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.arena-grid > .arena-panel {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.arena-grid > .arena-panel[data-panel="coins"] {
+  flex: 1 1 360px;
+}
+
+.arena-grid > .arena-panel[data-panel="leaderboard"] {
+  flex: 1.2 1 450px;
+}
+
+.arena-grid > .arena-panel[data-panel="tape"] {
+  flex: 1 1 360px;
+}
+
+@media (max-width: 1180px) {
+  /* A 360px column floor and horizontal scroll, the way the reference clips; the shell itself never scrolls. */
+  .arena-grid {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .arena-grid > .arena-panel {
+    flex: 0 0 360px;
+  }
+  .arena-rail {
+    flex: 0 0 320px;
+  }
+}
+
+/* ---- panel chrome: 12 px radius, 1 px border, 44 + 1 header, 24 px tabs --------------------------------------- */
+
+.arena-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  max-height: 100%;
+  background: var(--arena-panel);
+  border: 1px solid var(--arena-border);
+  border-radius: 12px;
+  overflow: hidden;
+  animation: board-fade-in 240ms cubic-bezier(0.33, 1, 0.68, 1) 1 both;
+}
+
+.arena-panel + .arena-panel {
+  border-left: 1px solid var(--arena-border);
+}
+
+.arena-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 45px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-panel-icon {
+  color: var(--arena-text-3);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.arena-panel-title {
+  margin: 0;
+  color: var(--arena-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.arena-panel-window,
+.arena-panel-n {
+  padding: 1px 7px;
+  border: 1px solid var(--arena-border);
+  border-radius: 999px;
+  color: var(--arena-text-3);
+  font-family: var(--arena-mono);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.arena-panel-tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex: none;
+  min-height: 45px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--arena-border);
+  overflow-x: auto;
+}
+
+.arena-tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-left: auto;
+}
+
+.arena-tab {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--arena-text-3);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.arena-tab:hover,
+.arena-tab-active {
+  color: var(--arena-text);
+}
+
+.arena-tab-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--arena-accent);
+}
+
+.arena-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.arena-panel-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--arena-text-3);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.arena-panel-btn:hover {
+  background: var(--arena-panel);
+  color: var(--arena-text);
+}
+
+.arena-panel-kebab,
+.arena-panel-kebab:hover {
+  opacity: 0.4;
+  background: transparent;
+  color: var(--arena-text-3);
+  cursor: not-allowed;
+}
+
+.arena-panel-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  animation: board-fade-in 240ms cubic-bezier(0.33, 1, 0.68, 1) 1 both;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.arena-panel-body[hidden] {
+  display: none;
+}
+
+.arena-panel-foot {
+  flex: none;
+  padding: 8px 20px;
+  border-top: 1px solid var(--arena-border);
+  background: var(--arena-panel);
+}
+
+.arena-asof {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--arena-text-3);
+  font-family: var(--arena-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-asof-clock {
+  color: var(--arena-text-2);
+}
+
+.arena-asof.is-stale {
+  color: var(--arena-warning);
+}
+
+.arena-asof.is-stale .arena-asof-clock {
+  color: var(--arena-warning);
+}
+
+.arena-asof-stale {
+  color: var(--arena-warning);
+  letter-spacing: 0.06em;
+}
+
+.arena-panel-note,
+.arena-panel-rule,
+.arena-panel-copy p {
+  margin: 0;
+  padding: 8px 20px;
+  color: var(--arena-text-3);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.arena-panel-copy p {
+  font-size: 12px;
+}
+
+.arena-panel-rule {
+  color: var(--arena-text-muted);
+  border-top: 1px solid var(--arena-border);
+}
+
+.arena-panel-meta,
+.arena-panel-metric {
+  margin: 0;
+  padding: 8px 20px;
+  color: var(--arena-text-3);
+  font-family: var(--arena-mono);
+  font-size: 11px;
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-panel-metric b {
+  color: var(--arena-text);
+  font-size: 14px;
+}
+
+.arena-panel-empty {
+  margin: 0;
+  padding: 12px 20px;
+  color: var(--arena-text-3);
+  font-size: 12px;
+  border-bottom: 1px solid var(--arena-border);
+}
+
+/* ---- 56 px rows: 36 px avatar, stacked id, right-aligned mono figure, change cell, watch slot ------------------ */
+
+.arena-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.arena-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--arena-border);
+  border-radius: 0;
+  background: transparent;
+  transition: background-color 160ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.arena-card:last-child {
+  border-bottom: 0;
+}
+
+.arena-card:hover {
+  background: var(--arena-panel);
+  border-color: var(--arena-border);
+}
+
+.arena-row-watch {
+  width: 20px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--arena-text-3);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.arena-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: #052e16;
+  font-size: 11px;
+  font-weight: 800;
+  overflow: hidden;
+  opacity: 0.95;
+  isolation: isolate;
+}
+
+.arena-avatar::after {
+  content: "";
+  position: absolute;
+  inset: -40% -120%;
+  background: linear-gradient(110deg, transparent 36%, rgba(255, 255, 255, 0.55) 50%, transparent 64%);
+  transform: translateX(-70%);
+  animation: packs-shimmer 4.6s linear infinite;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.arena-avatar-sm {
+  width: 36px;
+  height: 36px;
+  font-size: 11px;
+}
+
+.arena-card-id {
+  display: block;
+  min-width: 0;
+}
+
+.arena-card-host {
+  display: block;
+  color: var(--arena-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arena-card-meta {
+  display: block;
+  color: var(--arena-text-3);
+  font-family: var(--arena-mono);
+  font-size: 11px;
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arena-card-rowid {
+  color: var(--arena-text-2);
+}
+
+.arena-card-state {
+  color: var(--arena-text-3);
+}
+
+.arena-card-numbers {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  text-align: right;
+  min-width: 0;
+}
+
+.arena-card-figure {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.arena-card-value {
+  color: var(--arena-text);
+  font-family: var(--arena-mono);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-card-delta {
+  font-family: var(--arena-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.arena-card-sub {
+  color: var(--arena-text-muted);
+  font-family: var(--arena-mono);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.arena-notoken {
+  border-color: var(--arena-warning);
+  background: transparent;
+  color: var(--arena-warning);
+  font-family: var(--arena-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.arena-hot {
+  position: absolute;
+  top: 3px;
+  right: 20px;
+  padding: 0 6px;
+  border: 1px solid rgba(102, 255, 153, 0.45);
+  border-radius: 999px;
+  background: rgba(102, 255, 153, 0.12);
+  color: var(--arena-accent);
+  font-family: var(--arena-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  animation: hot-flame-flicker 1600ms infinite;
+}
+
+/* ---- centre panel: the state board, with the adopted glow + gradient -------------------------------------------------- */
+
+.arena-panel-boost {
+  background: linear-gradient(120deg, #0e0f11 0%, #101a19 38%, #14111d 68%, #0e0f11 100%);
+  background-size: 220% 220%;
+  border-color: rgba(102, 255, 153, 0.28);
+  animation:
+    board-fade-in 240ms cubic-bezier(0.33, 1, 0.68, 1) 1 both,
+    boost-grad-flow 2.4s linear infinite,
+    boost-glow-pulse 2.4s ease-in-out infinite;
+}
+
+.arena-panel-boost.is-stale {
+  background: var(--arena-panel-deep);
+  border-color: var(--arena-border-strong);
+  animation: board-fade-in 240ms cubic-bezier(0.33, 1, 0.68, 1) 1 both;
+}
+
+.arena-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--arena-border-strong);
+  border-radius: 12px;
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(102, 255, 153, 0.12), transparent 52%),
+    linear-gradient(120deg, #16181b, #1b1626 55%, #16181b);
+  animation: cup-stage-in 240ms cubic-bezier(0.33, 1, 0.68, 1) 1 both;
+}
+
+.arena-stage-label,
+.arena-stage-split {
+  font-family: var(--arena-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--arena-text-3);
+}
+
+.arena-stage-host {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.arena-standings {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arena-standing {
+  display: grid;
+  grid-template-columns: 20px 36px minmax(0, 1fr) 52px 52px auto;
+  grid-template-areas: "rank avatar host delta spark points";
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--arena-border);
+  border-radius: 0;
+  background: transparent;
+  animation: board-fade-in 240ms cubic-bezier(0.33, 1, 0.68, 1) 1 both;
+}
+
+.arena-standing:last-child {
+  border-bottom: 0;
+}
+
+.arena-standing .arena-rank {
+  grid-area: rank;
+  font-family: var(--arena-mono);
+  font-size: 12px;
+  text-align: right;
+}
+
+.arena-standing .arena-avatar {
+  grid-area: avatar;
+}
+
+.arena-standing-host {
+  grid-area: host;
+  color: var(--arena-text);
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arena-standing .arena-standing-delta {
+  grid-area: delta;
+  text-align: right;
+  font-family: var(--arena-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-standing .arena-standing-spark {
+  grid-area: spark;
+  width: 52px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px dashed var(--arena-border-strong);
+  opacity: 0.35;
+}
+
+.arena-standing .arena-standing-points {
+  grid-area: points;
+  color: var(--arena-warning);
+  font-family: var(--arena-mono);
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.arena-standing-empty {
+  display: block;
+  color: var(--arena-text-3);
+  font-size: 12px;
+}
+
+/* ---- the right panel: aggregate + tape/chains list ----------------------------------------------------------- */
+
+.arena-ledger-kicker {
+  padding: 10px 20px 0;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.arena-ledger {
+  padding: 4px 20px 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.arena-ledger-gross,
+.arena-num {
+  font-family: var(--arena-mono);
+}
+
+.arena-panel-loss {
+  padding: 6px 20px;
+  font-family: var(--arena-mono);
+  font-size: 10px;
+  border-top: 1px solid var(--arena-border);
+}
+
+.arena-ledger-rule {
+  padding: 0 20px 8px;
+  font-size: 10px;
+}
+
+.arena-tape {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arena-tape-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "time host amount"
+    "time prov amount";
+  align-items: center;
+  gap: 0 12px;
+  min-height: 56px;
+  padding: 8px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--arena-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.arena-tape-row:last-child {
+  border-bottom: 0;
+}
+
+.arena-tape-time {
+  font-family: var(--arena-mono);
+  font-size: 11px;
+}
+
+.arena-tape-host {
+  font-size: 13px;
+}
+
+.arena-tape-prov {
+  font-family: var(--arena-mono);
+  font-size: 10px;
+}
+
+.arena-tape-amount {
+  font-family: var(--arena-mono);
+  font-size: 13px;
+}
+
+.arena-tape-row.is-new {
+  animation: callout-highlight-blink 500ms ease-in-out 3;
+  border-radius: 8px;
+}
+
+.arena-chain-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.arena-chain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arena-chain {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--arena-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.arena-chain:last-child {
+  border-bottom: 0;
+}
+
+.arena-chain-name {
+  font-size: 14px;
+}
+
+.arena-chain-value {
+  font-family: var(--arena-mono);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---- social layer adopts the same panel chrome --------------------------------------------------------------- */
+
+.arena-social {
+  margin: 4px 16px 16px;
+  border: 1px solid var(--arena-border);
+  border-radius: 12px;
+  background: var(--arena-panel-deep);
+}
+
+.arena-social-head {
+  padding: 16px 20px;
+}
+
+.arena-social-title {
+  font-size: 16px;
+}
+
+.arena-social-tabs {
+  gap: 24px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-social-tab {
+  border-radius: 0;
+  color: var(--arena-text-3);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.arena-social-tab-active {
+  background: transparent;
+  border-color: transparent;
+  border-bottom: 2px solid var(--arena-accent);
+  color: var(--arena-text);
+}
+
+.arena-social-body {
+  padding: 16px 20px;
+}
+
+.arena-social-row,
+.arena-bounty,
+.arena-achievement-holder,
+.arena-social-classcard {
+  border-radius: 10px;
+  background: var(--arena-panel);
+  border-color: var(--arena-border);
+}
+
+.arena-social-bounties {
+  padding: 16px 20px;
+}
+
+.arena-bounty {
+  min-height: 56px;
+  padding: 8px 14px;
+  font-size: 12px;
+}
+
+.arena-bounty-points {
+  font-family: var(--arena-mono);
+}
+
+.arena-social-foot {
+  padding: 10px 20px;
+  font-family: var(--arena-mono);
+  font-size: 10px;
+  flex-wrap: wrap;
+}
+
+/* ---- footer --------------------------------------------------------------------------------------------------- */
+
+.arena-footer {
+  padding: 10px 20px;
+  border-top: 1px solid var(--arena-border);
+  background: var(--arena-panel-deep);
+  color: var(--arena-text-muted);
+  font-family: var(--arena-mono);
+  font-size: 10px;
+}
+
+/* A slot with no row behind it: the reference's skeleton idea, labelled as absence rather than filled in. */
+.arena-avatar-empty {
+  background: var(--arena-row);
+  border: 1px dashed var(--arena-border-strong);
+  opacity: 0.5;
+}
+
+.arena-avatar-empty::after {
+  display: none;
+}
+
+.arena-standing-slot,
+.arena-rail-row-slot {
+  opacity: 0.45;
+}
+
+/* ---- account control ---------------------------------------------------------------------------------------- */
+
+.arena-account {
+  gap: 8px;
+}
+
+.arena-account-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(5, 46, 22, 0.2);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.arena-account-label {
+  white-space: nowrap;
+}
+
+/* ---- the right-hand information rail: settlement states + newest rows + the social layer --------------------- */
+
+.arena-rail {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 300px;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  background: var(--arena-panel);
+  border: 1px solid var(--arena-border);
+  border-radius: 12px;
+  overflow: hidden;
+  animation: board-fade-in 240ms cubic-bezier(0.33, 1, 0.68, 1) 1 both;
+}
+
+.arena-rail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 45px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-rail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.arena-rail-states {
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-rail-kicker {
+  margin: 0;
+  padding: 10px 16px 4px;
+  color: var(--arena-text-muted);
+  font-family: var(--arena-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.arena-rail-state-list {
+  margin: 0;
+  padding: 0 16px 6px;
+  list-style: none;
+}
+
+.arena-rail-state {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  border-bottom: 1px solid rgba(46, 49, 55, 0.5);
+  font-size: 12px;
+}
+
+.arena-rail-state:last-child {
+  border-bottom: 0;
+}
+
+.arena-rail-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--arena-text-muted);
+}
+
+.arena-rail-state-external .arena-rail-dot {
+  background: var(--arena-accent);
+}
+
+.arena-rail-state-self-funded .arena-rail-dot {
+  background: var(--arena-text-3);
+}
+
+.arena-rail-state-unknown .arena-rail-dot {
+  background: var(--arena-warning);
+}
+
+.arena-rail-state-label {
+  color: var(--arena-text-2);
+}
+
+.arena-rail-state-value {
+  color: var(--arena-text);
+  font-family: var(--arena-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-rail-rule {
+  margin: 0;
+  padding: 0 16px 10px;
+  color: var(--arena-text-muted);
+  font-family: var(--arena-mono);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.arena-rail-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arena-rail-row {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "time host amount"
+    "time prov tx";
+  align-items: center;
+  gap: 0 8px;
+  min-height: 56px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-rail-row:last-child {
+  border-bottom: 0;
+}
+
+.arena-rail-time {
+  grid-area: time;
+  color: var(--arena-text-3);
+  font-family: var(--arena-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-rail-host {
+  grid-area: host;
+  color: var(--arena-text-2);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arena-rail-amount {
+  grid-area: amount;
+  color: var(--arena-text);
+  font-family: var(--arena-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.arena-rail-prov {
+  grid-area: prov;
+  color: var(--arena-accent);
+  font-family: var(--arena-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.arena-rail-prov-self-funded {
+  color: var(--arena-text-3);
+}
+
+.arena-rail-prov-unknown {
+  color: var(--arena-warning);
+}
+
+.arena-rail-tx {
+  grid-area: tx;
+  color: var(--arena-text-muted);
+  font-family: var(--arena-mono);
+  font-size: 9px;
+  text-align: right;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.arena-rail-tx:hover {
+  color: var(--arena-accent);
+}
+
+.arena-rail-empty {
+  margin: 0;
+  padding: 8px 16px 12px;
+  color: var(--arena-text-3);
+  font-size: 11px;
+}
+
+.arena-rail-foot {
+  flex: none;
+  padding: 8px 16px;
+  border-top: 1px solid var(--arena-border);
+}
+
+/* The social layer keeps its whole content, compressed into the rail's width. */
+.arena-rail .arena-social {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--arena-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.arena-rail .arena-social-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+.arena-rail .arena-social-title {
+  font-size: 14px;
+}
+
+.arena-rail .arena-social-kicker {
+  font-size: 11px;
+}
+
+.arena-rail .arena-social-tabs {
+  gap: 14px;
+  padding: 0 16px;
+  overflow-x: auto;
+}
+
+.arena-rail .arena-social-tab {
+  flex: none;
+  font-size: 12px;
+}
+
+.arena-rail .arena-social-body {
+  padding: 10px 16px;
+}
+
+.arena-rail .arena-social-classgrid,
+.arena-rail .arena-social-leaguegrid,
+.arena-rail .arena-social-achievementgrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.arena-rail .arena-social-row,
+.arena-rail .arena-league-row {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding: 8px;
+}
+
+.arena-rail .arena-social-class,
+.arena-rail .arena-social-guild {
+  display: none;
+}
+
+.arena-rail .arena-social-composition {
+  grid-column: 1 / -1;
+  font-size: 10px;
+}
+
+.arena-rail .arena-bounty {
+  grid-template-columns: minmax(0, 1fr) 64px;
+  gap: 4px 8px;
+}
+
+.arena-rail .arena-bounty-evidence {
+  grid-column: 1 / -1;
+}
+
+.arena-rail .arena-bounty-class {
+  display: none;
+}
+
+.arena-rail .arena-achievement-holder {
+  grid-template-columns: minmax(0, 1fr) 72px;
+}
+
+.arena-rail .arena-social-bounties,
+.arena-rail .arena-join {
+  padding: 12px 16px;
+}
+
+.arena-rail .arena-join-input {
+  min-width: 0;
+  width: 100%;
+}
+
+.arena-rail .arena-social-foot {
+  padding: 8px 16px;
+}
+
+/* ---- adopted motion: names and timings from the deck inventory ------------------------------------------------- */
+
+@keyframes value-flash-up {
+  0% {
+    color: var(--arena-accent);
+  }
+  100% {
+    color: inherit;
+  }
+}
+
+@keyframes value-flash-down {
+  0% {
+    color: var(--arena-loss);
+  }
+  100% {
+    color: inherit;
+  }
+}
+
+@keyframes board-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes callout-highlight-blink {
+  0%,
+  100% {
+    background-color: transparent;
+    border-color: var(--arena-border);
+  }
+  50% {
+    background-color: rgba(102, 255, 153, 0.1);
+    border-color: var(--arena-accent);
+  }
+}
+
+@keyframes boost-glow-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(102, 255, 153, 0.12),
+      inset 0 0 28px rgba(102, 255, 153, 0.04);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(102, 255, 153, 0.34),
+      inset 0 0 54px rgba(192, 132, 252, 0.12);
+  }
+}
+
+@keyframes boost-grad-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes packs-shimmer {
+  0% {
+    transform: translateX(-70%);
+  }
+  100% {
+    transform: translateX(70%);
+  }
+}
+
+@keyframes callouts-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.arena-flash.is-flash,
+.arena-num.is-flash-up,
+.is-flash-up {
+  animation: value-flash-up 900ms ease-out 1 both;
+  border-radius: 6px;
+}
+
+.arena-num.is-flash-down,
+.is-flash-down {
+  animation: value-flash-down 900ms ease-out 1 both;
+  border-radius: 6px;
+}
+
+/* ---- one reduced-motion switch for the whole surface, including the adopted decorative layer ------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .arena,
+  .arena *,
+  .arena *::before,
+  .arena *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .arena-livestrip-track {
+    overflow-x: auto;
+    mask-image: none;
+  }
+
+  .arena-livestrip-marquee {
+    animation: none !important;
+    transform: none !important;
+    width: auto;
+  }
+}
+
+/* The honest token field: a sourced link when the registry has one, otherwise the `no token` reason — never a fake ticker. */
+.arena-coin {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--arena-border-strong);
+  border-radius: 999px;
+  color: var(--arena-text-2);
+  font-size: 10px;
+  text-decoration: none;
+}
+
+.arena-coin:hover {
+  border-color: var(--arena-accent);
+  color: var(--arena-accent);
+}
+
+.arena-card-meta .arena-notoken {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 230, 102, 0.5);
+  border-radius: 999px;
+  font-size: 10px;
+}
+
+/* The explicit absence: a dashed slot is not a series, and the sentence says so. */
+.arena-panel-absent {
+  margin: 0;
+  padding: 4px 20px 8px;
+  color: var(--arena-text-muted);
+  font-family: var(--arena-mono);
+  font-size: 10px;
 }

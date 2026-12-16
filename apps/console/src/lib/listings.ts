@@ -3,8 +3,14 @@
  *
  * The board used to rank only the hosts our probe had called — 27–30 of them — and called that "the board". The market
  * is larger: `listings.generated.json` is a committed copy of the listings ingest (`bin/ingest-listings.mjs`), 5,705
- * hosts, 3,787 of which have a settlement in its 7-day window. This module loads that copy and exposes it as
- * `marketSellers()`; it never reads `/work/ops` at request time, because a deploy must not depend on the ops tree.
+ * merged host listings, 5,073 of which came from the x402 Observatory; the rest are merged from other listings. This
+ * module loads that copy and exposes the ranked rows as `marketSellers()`; it never reads `/work/ops` at request time,
+ * because a deploy must not depend on the ops tree.
+ *
+ * **The published settled figure is not this snapshot's `counts.settled` (#746).** That field is a hand-carried count
+ * from the 2026-11-30 copy; the tab label and the provenance sentence read `withTransfer` and `at` from the observatory's
+ * own capture (`market-observatory.generated.json`), number and date together, because a sentence that shows a date it
+ * does not read is the next version of this bug.
  *
  * Two rules it enforces, and the page repeats in prose:
  *
@@ -18,6 +24,7 @@
  * the two by lower-cased host and payee.
  */
 import generated from "@/lib/listings.generated.json";
+import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 
 export interface MarketListing {
@@ -140,10 +147,15 @@ export function marketCounts(snapshot: ListingsSnapshot = MARKET): {
   return { total: snapshot.listings.length, settledFlag, settledWithCount: marketSellers(snapshot).length, withoutTransferFields };
 }
 
-/** The page's tab label. One place, so the label and the count cannot drift. */
-export function marketTabLabel(snapshot: ListingsSnapshot = MARKET): string {
+/**
+ * The page's tab label. One place, so the label and the count cannot drift.
+ *
+ * #746: the figure and its date are read together from the observatory's own capture, never from this snapshot's
+ * hand-carried `counts.settled` (which is the 2026-11-30 copy, not the observatory's current figure).
+ */
+export function marketTabLabel(): string {
   // The tab names its population and its dimension (#907): a bare count read as "sellers".
-  return `Market · ${snapshot.counts.settled.toLocaleString("en-US")} host listings with a transfer in 7d`;
+  return `Market · ${SNAPSHOT.withTransfer.toLocaleString("en-US")} host listings with a transfer in 7d · observatory ${SNAPSHOT.at}`;
 }
 
 export const MARKET_NOTE =
