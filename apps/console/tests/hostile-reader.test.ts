@@ -29,7 +29,8 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { marketCounts } from "@/lib/listings";
+import { MARKET, marketCounts } from "@/lib/listings";
+import { priceBandActivity } from "@/lib/market-series";
 import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
 import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
@@ -47,6 +48,7 @@ import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
 import MARKET_COUNTS_RECORD from "@/lib/market-counts.record.json";
 import { FLEET_SELLERS } from "@/lib/fleet-sellers";
+import { HOST_LIVENESS } from "@/lib/host-liveness";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -249,6 +251,74 @@ const FIXTURE: readonly CountFixture[] = [
     // #746: the tab label reads the observatory capture, never the listings copy's hand-carried counts.settled.
     derivation: "marketTabLabel() reads SNAPSHOT.withTransfer",
     derive: () => observatory.withTransfer,
+  },
+  {
+    id: "host-liveness.root-404-hosts",
+    surface: "402board /liveness — hosts that recorded a root 404",
+    module: "host-liveness.ts",
+    value: 698,
+    population: "hosts that recorded a root 404 in the committed 2026-12-16 host-liveness probe",
+    captureDate: "2026-12-16",
+    exclusions:
+      "hosts whose root returned a non-404 are not in this view; a discovery file alone is not live and a 402 is a challenge, not a sale",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "HOST_LIVENESS.summary.hosts",
+    derive: () => HOST_LIVENESS.summary.hosts,
+  },
+  {
+    id: "host-liveness.live-hosts",
+    surface: "402board /liveness — root-404 hosts with a 402 resource",
+    module: "host-liveness.ts",
+    value: 74,
+    population: "root-404 hosts with at least one listed discovery resource that answered 402 in the 2026-12-16 probe",
+    captureDate: "2026-12-16",
+    exclusions:
+      "discovery-only, discovery-unprobed, dead and unknown hosts are not counted live; the discovery file alone is not a live seller",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "HOST_LIVENESS.summary.counts.live",
+    derive: () => HOST_LIVENESS.summary.counts.live,
+  },
+  {
+    id: "price-band-activity.mainnet-hosts",
+    surface: "market tab — hosts in the 0.25 < cheapestUsd ≤ 1.0 band (mainnet only)",
+    module: "market-series.ts",
+    value: 108,
+    population:
+      "hosts with cheapestUsd in (0.25, 1.0] in the committed 2026-11-30 listings snapshot, with testnet-only listings removed",
+    captureDate: "2026-11-30",
+    exclusions:
+      "2 testnet-only (Base Sepolia) listings in this band are excluded from the mainnet count; unpriced and out-of-band hosts are not in any band",
+    artefact: "apps/console/src/lib/listings.generated.json",
+    derivation: "priceBandActivity(MARKET.listings).mainnetHosts",
+    derive: () => priceBandActivity(MARKET.listings).mainnetHosts,
+  },
+  {
+    id: "price-band-activity.hosts-with-any-payer",
+    surface: "market tab — band hosts with any payer",
+    module: "market-series.ts",
+    value: 45,
+    population:
+      "mainnet hosts in the 0.25 < cheapestUsd ≤ 1.0 band with payers7d > 0 in the committed 2026-11-30 listings snapshot",
+    captureDate: "2026-11-30",
+    exclusions:
+      "testnet-only listings are excluded from activity; a host with no payer is inactive; the count is host listings, not sellers or settled sales",
+    artefact: "apps/console/src/lib/listings.generated.json",
+    derivation: "priceBandActivity(MARKET.listings).hostsWithAnyPayer",
+    derive: () => priceBandActivity(MARKET.listings).hostsWithAnyPayer,
+  },
+  {
+    id: "price-band-activity.top10-payers",
+    surface: "market tab — payers held by the top ten band hosts",
+    module: "market-series.ts",
+    value: 131,
+    population:
+      "payers attributed to the ten highest-payer mainnet hosts in the 0.25 < cheapestUsd ≤ 1.0 band, 2026-11-30 listings snapshot",
+    captureDate: "2026-11-30",
+    exclusions:
+      "testnet-only listings are excluded; only the top ten hosts are summed; payers are the observatory's 7-day addresses, not buyers",
+    artefact: "apps/console/src/lib/listings.generated.json",
+    derivation: "priceBandActivity(MARKET.listings).top10Payers",
+    derive: () => priceBandActivity(MARKET.listings).top10Payers,
   },
   {
     id: "population.hostnames",
@@ -687,7 +757,6 @@ const EXCLUDED: Record<string, string> = {
   "directory.ts": "formats per-listing prices/bytes/payments; it publishes no aggregate population count",
   "market-demand.ts": "per-day demand rows and coverage percentages; no aggregate population count",
   "market-organic.ts": "formats income values in an organic-traffic note, not a count",
-  "market-series.ts": "per-day series metrics and concentration shares; the transaction count it feeds is registered under market-chain-split.ts",
   "network-coverage.ts": "formats USD value per chain, not a count of a population",
   "observatory-freshness.ts": "formats day counts in freshness labels, not a market population count",
   "sift-costs.ts": "formats storage/byte limits and percentages for the sift dashboard, not a published market count",
