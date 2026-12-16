@@ -24,6 +24,7 @@ const INTERNAL = new Set([
   "NODE_ENV", // set by the runtime, not by a caller
   "CI", // set by the runner
   "GITHUB_ACTIONS", // set by the runner
+  "PATH", // set by the shell/runner; the #1035 check test extends it to place a fake `gh` first
   /**
    * #498 test/ops overrides: these point the census checker at a fixture or a different copy of a source file. They are
    * not production configuration — nothing in the deployed app reads them — and the test that spawns the checker is the
@@ -86,7 +87,7 @@ function walk(dir, out = []) {
     if (entry.isDirectory()) {
       if (["node_modules", "dist", ".next", ".open-next", ".wrangler"].includes(entry.name)) continue;
       walk(full, out);
-    } else if (/\.(ts|tsx|mjs|js)$/.test(entry.name) && !/\.test\.(ts|tsx|mjs|js)$/.test(entry.name)) {
+    } else if (/\.(ts|tsx|mjs|js)$/.test(entry.name) && !/\.test\.(ts|tsx)$/.test(entry.name)) {
       out.push(full);
     }
   }
