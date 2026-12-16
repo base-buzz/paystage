@@ -282,11 +282,38 @@ function categoryAnswer(category: CategoryStats) {
 
 
 /**
+ * A request that is actually asking for a preview, not an indexer's bare probe.
+ *
+ * x402 indexers (CDP's validator, x402scan) probe a paid route with no query to check
+ * that it answers 402. The free preview used to consume that probe and answer its own
+ * 400 `missing_query`, so the route looked like it never challenged and was rejected.
+ * Only a POST carrying the route's required query parameter is a preview call; every
+ * other request falls through to the payment middleware and receives the 402 challenge.
+ */
+function isWellFormedPreviewRequest(c: Context): boolean {
+  if (c.req.method !== "POST") return false;
+  if (c.req.path === "/v1/intel402/seller" || c.req.path === "/v1/intel402/cost") {
+    return Boolean(c.req.query("host")?.trim());
+  }
+  if (c.req.path === "/v1/intel402/category") return Boolean(c.req.query("c")?.trim());
+  return false;
+}
+
+/** A caller that brings a payment signature is a paid call, even while the preview is on. */
+function hasPaymentSignature(c: Context): boolean {
+  return Boolean(c.req.header("payment-signature") || c.req.header("x-payment"));
+}
+
+/**
  * The free preview (#intel402-free, operator 2026-12-03).
  *
- * `INTEL402_FREE_MODE=1` answers the three routes **without a 402** and without the payment middleware being consulted, capped at
+ * `INTEL402_FREE_MODE=1` answers the three routes **without a 402** for a well-formed unpaid preview call, capped at
  * `INTEL402_FREE_DAILY_LIMIT` calls per IP per day. It is a flag rather than a deletion because "free for now" has an end date, and reconstructing a
  * paywall is worse than flipping a switch back.
+ *
+ * The three routes stay in the x402 price table while the preview is on. The preview marks a served request with
+ * `paystageFree` so the gate is skipped for it; a bare unpaid probe (no required query) or a caller carrying a payment signature
+ * goes through the gate instead, so indexers see the route's 402 and a paid call can settle and be indexed.
  *
  * Three things a free answer must do to stay sellable later, all of them here: it is **labelled** (`x-intel402-mode: free` on the response *and*
  * `free_preview` in the body), it is **metered** (a 429 that names the cap and the reset), and it is **logged** (the same telemetry path a paid call
@@ -300,6 +327,8 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
   const network = options.network ?? "eip155:8453";
   return async (c, next) => {
     if (!options.enabled) return next();
+    if (hasPaymentSignature(c)) return next();
+    if (!isWellFormedPreviewRequest(c)) return next();
 
     const call = consumeIntel402FreeCall(c.req.raw);
     if (!call.allowed) {
@@ -323,8 +352,12 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
     /**
      * The shared `/seller` handler would otherwise write the same demand row (#662). Mark the request so it skips its
      * write and this middleware owns it: one call, one row, whichever mode served it.
+     *
+     * `paystageFree` is what skips the x402 payment middleware for a served preview; the routes stay priced so that
+     * probes and paid calls still reach the gate.
      */
     c.set("intel402Free", true);
+    c.set("paystageFree", true);
 
     await next();
 
