@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
 import snapshot from "@/lib/market-observatory.generated.json";
+import { MARKET_CONCENTRATION } from "@/lib/market-concentration";
 
 const html = renderToStaticMarkup(createElement(MarketObservatoryPanel));
 
@@ -31,8 +32,10 @@ describe("market observatory block", () => {
     expect(html).toContain(`${share.toFixed(1)}%`);
   });
 
-  it("renders the top-10 share the row carries", () => {
-    expect(html).toContain(`${(snapshot.top10Share * 100).toFixed(1)}%`);
+  it("renders the latest top-10 share with its own window and population", () => {
+    expect(html).toContain(`${(MARKET_CONCENTRATION.top10Share * 100).toFixed(1)}%`);
+    expect(html).toContain("5,801 providers");
+    expect(html).toContain(MARKET_CONCENTRATION.at);
   });
 
   it("names the excluded host and both totals", () => {
