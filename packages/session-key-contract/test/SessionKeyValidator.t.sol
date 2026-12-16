@@ -43,6 +43,7 @@ contract SessionKeyValidatorTest {
     bytes32 internal constant POLICY = keccak256("paystage.session-key.policy-1");
     bytes32 internal constant NATIVE_POLICY = keccak256("paystage.session-key.native");
     bytes32 internal constant BIG_POLICY = keccak256("paystage.session-key.big");
+    bytes32 internal constant SECOND_POLICY = keccak256("paystage.session-key.policy-2");
 
     SessionKeyValidator internal validator;
     address internal signer;
@@ -54,6 +55,8 @@ contract SessionKeyValidatorTest {
         validator.install(POLICY, _core(SessionKeyTypes.KEY_EOA, PER_24H), _payees());
         validator.install(NATIVE_POLICY, _core(SessionKeyTypes.KEY_EOA, PER_24H), _payees());
         validator.install(BIG_POLICY, _core(SessionKeyTypes.KEY_EOA, 1_000_000_000), _payees());
+        // A second mandate for the same account, asset and agent signer.
+        validator.install(SECOND_POLICY, _core(SessionKeyTypes.KEY_EOA, PER_24H), _payees());
     }
 
     // ---------------------------------------------------------------- the three refusals
@@ -180,6 +183,36 @@ contract SessionKeyValidatorTest {
         Asrt.eq(validator.historyOf(POLICY).length, 1, "the boundary entry is evicted");
     }
 
+    /// #1180: two mandates for the same account, asset and agent share one 24h ceiling.
+    function test_the_per_day_cap_holds_across_mandates() external {
+        // 18.00 on the first mandate (12 × 1.50), then 1.50 on the second = 19.50 total.
+        for (uint256 i = 0; i < 12; ++i) {
+            bytes32 digest = keccak256(abi.encode("userop-cross-a", i));
+            Asrt.eq(validator.validateUserOp(POLICY, digest, _transfer(PAYEE, 1_500_000), _sig(PRIV, digest)), 0, "policy A inside shared day");
+        }
+        bytes32 crossB = keccak256("userop-cross-b");
+        Asrt.eq(validator.validateUserOp(SECOND_POLICY, crossB, _transfer(PAYEE, 1_500_000), _sig(PRIV, crossB)), 0, "policy B allowed at 19.50 total");
+        Asrt.eq(validator.historyOf(POLICY).length, 13, "the shared ring has all 13 entries");
+        Asrt.eq(validator.historyOf(SECOND_POLICY).length, 13, "the sibling policy sees the same ring");
+
+        // The next 1.50 on either mandate would be 21.00, above the 20.00 per-24h cap.
+        bytes32 breachA = keccak256("userop-cross-breach-a");
+        Asrt.eq(validator.validateUserOp(POLICY, breachA, _transfer(PAYEE, 1_500_000), _sig(PRIV, breachA)), 1, "21.00 on A refused");
+        bytes32 breachB = keccak256("userop-cross-breach-b");
+        Asrt.eq(validator.validateUserOp(SECOND_POLICY, breachB, _transfer(PAYEE, 1_500_000), _sig(PRIV, breachB)), 1, "21.00 on B refused");
+    }
+
+    /// #1180: revoking one mandate must not reset the shared day for its sibling or replacement.
+    function test_revoking_one_mandate_does_not_reset_the_shared_day() external {
+        for (uint256 i = 0; i < 13; ++i) {
+            bytes32 digest = keccak256(abi.encode("userop-revoke-shared", i));
+            Asrt.eq(validator.validateUserOp(POLICY, digest, _transfer(PAYEE, 1_500_000), _sig(PRIV, digest)), 0, "19.50 on A");
+        }
+        validator.revoke(POLICY);
+        bytes32 afterRevoke = keccak256("userop-revoke-shared-after");
+        Asrt.eq(validator.validateUserOp(SECOND_POLICY, afterRevoke, _transfer(PAYEE, 1_500_000), _sig(PRIV, afterRevoke)), 1, "the sibling still sees 19.50 spent");
+    }
+
     // ---------------------------------------------------------------- account / policy guards
 
     function test_refuses_a_caller_that_is_not_the_account() external {
@@ -212,7 +245,8 @@ contract SessionKeyValidatorTest {
             Asrt.eq(validator.validateUserOp(BIG_POLICY, digest, _transfer(PAYEE, 1_000_000), _sig(PRIV, digest)), 0, "fill the ring");
         }
         bytes32 overflowDigest = keccak256("userop-ring-overflow");
-        vm.expectRevert(abi.encodeWithSelector(SessionKeyValidator.RingFull.selector, BIG_POLICY));
+        bytes32 budgetKey = keccak256(abi.encode(USDC, SessionKeyTypes.KEY_EOA, bytes32(0), bytes32(0), signer));
+        vm.expectRevert(abi.encodeWithSelector(SessionKeyValidator.RingFull.selector, budgetKey));
         validator.validateUserOp(BIG_POLICY, overflowDigest, _transfer(PAYEE, 1_000_000), _sig(PRIV, overflowDigest));
     }
 
