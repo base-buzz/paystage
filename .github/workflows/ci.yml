@@ -287,6 +287,8 @@ jobs:
       - run: node scripts/check-env-vars.mjs
       - run: node scripts/check-workflows.mjs
       - run: node scripts/check-script-bins.mjs
+      - run: node scripts/check-tests-read-tracked.mjs
+      - run: node --test scripts/check-tests-read-tracked.test.mjs
       - run: node scripts/check-route-docs.mjs
       - run: node scripts/check-openapi-parity.mjs
       - run: node scripts/check-openapi-contract.mjs
