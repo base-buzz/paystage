@@ -34,6 +34,7 @@ import {
   UNVISITED_POPULATION,
   UNVISITED_PROBE,
   coverageNumbers,
+  displayDate,
   reachableToday,
   unvisitedCoverageSentence,
 } from "@/lib/unvisited-probe";
@@ -558,9 +559,13 @@ export default function PriceIndexPage() {
           {unvisitedCoverageSentence()} A host is in exactly one bucket, so the three sum to the{" "}
           {UNVISITED_PROBE.coverage.total.toLocaleString("en-US")} priced hosts that carry a listed path — no host
           appears twice and none is dropped. The {UNVISITED_POPULATION.probed.toLocaleString("en-US")} hosts that had
-          never been checked were fetched once each at their listed path on {UNVISITED_PROBE.probeDate} (NZDT);
-          {" "}{UNVISITED_PROBE.probeSummary.answered402.toLocaleString("en-US")} answered a 402. A probe that failed
-          keeps its status in the committed artefact and is counted as checked-not-reachable, not silently removed.
+          never been checked were fetched once each at their listed path on {displayDate(UNVISITED_PROBE.probeDate)} (NZDT);
+          {" "}{UNVISITED_PROBE.probeSummary.answered402.toLocaleString("en-US")} answered a 402 in total
+          {UNVISITED_PROBE.reprobe
+            ? `, including ${UNVISITED_PROBE.reprobe.answered.toLocaleString("en-US")} of the ${UNVISITED_PROBE.reprobe.rowsProbed.toLocaleString("en-US")} no-answer rows re-probed on ${displayDate(UNVISITED_PROBE.reprobe.on)} with a 2\u2011second per-address budget`
+            : ""}
+          . A probe that failed keeps its status in the committed artefact and is counted as checked-not-reachable,
+          not silently removed; a host with no HTTP answer is labelled &quot;no answer on {displayDate(UNVISITED_PROBE.probeSummary.noAnswerOn)}&quot;.
         </p>
         <dl className="mt-4 grid gap-3 sm:grid-cols-3">
           {coverageNumbers().map((item) => (
@@ -578,7 +583,7 @@ export default function PriceIndexPage() {
         <p className="mt-3 text-sm leading-relaxed text-ink/70">
           Reachable today is <strong>{number(reachableToday())}</strong> — priced plus sampled-reachable, a derived
           sum rather than a fourth bucket. This is not one &quot;alive&quot; percentage: the priced number is a
-          recorded answer, the sampled number is a 402 seen on {UNVISITED_PROBE.probeDate}, and the
+          recorded answer, the sampled number is a 402 seen on {displayDate(UNVISITED_PROBE.probeDate)}, and the
           checked-not-reachable number is every remaining host with its status on file. Of the{" "}
           {UNVISITED_POPULATION.pricedHosts.toLocaleString("en-US")} priced hosts in the capture,{" "}
           {UNVISITED_POPULATION.excludedWithoutListedPath.toLocaleString("en-US")} carry no listed path in the provider
