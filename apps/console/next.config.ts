@@ -165,6 +165,7 @@ const nextConfig: NextConfig = {
         intelRewrite("/cost", `${INTEL_PREFIX}/cost.html`),
         intelRewrite("/category", `${INTEL_PREFIX}/category.html`),
         intelRewrite("/method", `${INTEL_PREFIX}/method.html`),
+        intelRewrite("/missing-api", `${INTEL_PREFIX}/missing-api.html`),
         intelRewrite("/pricing", `${INTEL_PREFIX}/pricing.html`),
         intelRewrite("/quickstart", `${INTEL_PREFIX}/quickstart.html`),
         intelRewrite("/terms", `${INTEL_PREFIX}/terms.html`),
