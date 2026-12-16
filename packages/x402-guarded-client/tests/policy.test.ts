@@ -41,11 +41,18 @@ describe("verdictPolicy", () => {
     expect(policy(2, [requirement("0xabc")])).toEqual([]);
   });
 
-  it("refuses review unless the caller opted in, and keeps it when they did", () => {
+  it("refuses review unless the async check recorded a matched step-up answer (#1032)", () => {
     expect(verdictPolicy({ decisions: new Map([["0xabc", decision("review")]]), now: () => NOW })(2, [requirement("0xabc")])).toEqual([]);
+    // A blanket onReview: "pay" is not an answer to a review.
     expect(
       verdictPolicy({ decisions: new Map([["0xabc", decision("review")]]), onReview: "pay", now: () => NOW })(2, [requirement("0xabc")]),
-    ).toHaveLength(1);
+    ).toEqual([]);
+    // Only a recorded pre-authorised answer lets the review through.
+    const authorised: PolicyDecision = {
+      ...decision("review"),
+      stepUpAnswer: { answer: "pre_signed_allowance", instrumentId: "mandate-1" },
+    };
+    expect(verdictPolicy({ decisions: new Map([["0xabc", authorised]]), now: () => NOW })(2, [requirement("0xabc")])).toHaveLength(1);
   });
 
   it("does not let a decision for one asset authorise another", () => {
