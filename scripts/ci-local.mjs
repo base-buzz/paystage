@@ -330,6 +330,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1352/#1375: the payer view names the delegate and key count; frames is keyCount 0 (root key only);
+       the keyCount 1 fixture pins type+expiry; extra keys carry no safety verdict. Static, no network. */
+    "check-payer-type.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
@@ -461,6 +464,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1375: the payer probe's fixtures pin keyCount/keyAt/getKeySettings decoding without a network call. */
+  runFast("test scripts/probe-payer-types", "node", ["--test", "scripts/probe-payer-types.test.mjs"], ROOT);
   /* #1351: the fleet seller guard's negative cases — folded host count, gateway product as host, undated list,
      missing different-units statement. */
   runFast("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], ROOT);
@@ -980,6 +985,9 @@ try {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1352/#1375: the payer view names the delegate and key count; frames is keyCount 0 (root key only);
+       the keyCount 1 fixture pins type+expiry; extra keys carry no safety verdict. Static, no network. */
+    "check-payer-type.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",

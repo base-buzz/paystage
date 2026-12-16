@@ -1455,3 +1455,215 @@ html {
     gap: 3px 5px;
   }
 }
+
+/* ---------- payer view (#1352 / #1375) ---------- */
+
+.bs-payer-type-field {
+  color: var(--lp-text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bs-payer-role-inline {
+  color: var(--lp-dim);
+  font-size: 0.55em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.bs-payer-table-wrap {
+  overflow-x: auto;
+}
+
+.bs-payer-table {
+  width: 100%;
+  margin: 14px 0 0;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.bs-payer-table th,
+.bs-payer-table td {
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--lp-line-soft);
+  text-align: left;
+  vertical-align: top;
+}
+
+.bs-payer-table th {
+  color: var(--lp-faint);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bs-payer-table td {
+  color: var(--lp-dim);
+  overflow-wrap: anywhere;
+}
+
+.bs-payer-address {
+  display: inline-block;
+  color: var(--lp-mint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  text-decoration: none;
+  border-bottom: 0;
+}
+
+.bs-payer-address:hover {
+  color: var(--lp-text);
+}
+
+.bs-payer-role {
+  display: block;
+  margin-top: 2px;
+  color: var(--lp-faint);
+  font-size: 11px;
+}
+
+.bs-payer-basescan {
+  display: inline-block;
+  margin-top: 2px;
+  color: var(--lp-faint);
+  font-size: 11px;
+  text-decoration: none;
+  border-bottom: 0;
+}
+
+.bs-payer-basescan:hover {
+  color: var(--lp-mint);
+}
+
+.bs-payer-kind {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1px solid var(--lp-line);
+  border-radius: 4px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.bs-payer-kind-eoa {
+  color: var(--lp-dim);
+}
+
+.bs-payer-kind-eip7702 {
+  color: var(--lp-mint);
+  border-color: color-mix(in srgb, var(--lp-mint) 38%, transparent);
+  background: color-mix(in srgb, var(--lp-mint) 8%, transparent);
+}
+
+.bs-payer-kind-contract {
+  color: var(--lp-amber);
+  border-color: color-mix(in srgb, var(--lp-amber) 38%, transparent);
+}
+
+.bs-payer-keys {
+  color: var(--lp-text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.bs-payer-keys-root-key-only {
+  color: var(--lp-mint);
+}
+
+.bs-payer-key-block {
+  margin-top: 10px;
+}
+
+.bs-payer-key-table {
+  width: 100%;
+  margin: 12px 0 0;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.bs-payer-key-table th,
+.bs-payer-key-table td {
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--lp-line-soft);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.bs-payer-key-table th {
+  color: var(--lp-faint);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bs-payer-key-table td {
+  color: var(--lp-dim);
+}
+
+.bs-payer-pubkey {
+  max-width: 340px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.bs-fixture-notice {
+  border-left-color: var(--lp-mint);
+}
+
+@media (max-width: 700px) {
+  .bs-payer-table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .bs-payer-table thead {
+    display: none;
+  }
+
+  .bs-payer-table tbody,
+  .bs-payer-table tr,
+  .bs-payer-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .bs-payer-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+  }
+
+  .bs-payer-table td {
+    padding: 2px 0;
+    border-bottom: 0;
+  }
+
+  .bs-payer-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--lp-faint);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .bs-payer-table td:first-child::before {
+    display: none;
+  }
+
+  .bs-payer-key-table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .bs-payer-pubkey {
+    max-width: 180px;
+  }
+}

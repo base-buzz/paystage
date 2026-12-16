@@ -34,7 +34,7 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/sellers", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
+const REQUIRED = ["/", "/sellers", "/payers", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
 const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
@@ -91,6 +91,7 @@ export function evaluate(site) {
     if (!declared.has(path)) fail(`required page ${path} is not in board-site.json`);
   }
   if (!inventory.sellerPattern || !inventory.sellerFile) fail("sellerPattern/sellerFile is missing from the inventory");
+  if (!inventory.payerPattern || !inventory.payerFile) fail("payerPattern/payerFile is missing from the inventory");
 
   // 1. Every page and machine file exists, and every page is advertised with metadata and a canonical URL.
   for (const entry of inventory.pages) {
@@ -108,6 +109,10 @@ export function evaluate(site) {
   if (inventory.sellerPattern && inventory.sellerFile) {
     const full = join(APP, inventory.sellerFile);
     if (!existsSync(full)) fail(`seller page ${inventory.sellerPattern} has no route file at ${inventory.sellerFile}`);
+  }
+  if (inventory.payerPattern && inventory.payerFile) {
+    const full = join(APP, inventory.payerFile);
+    if (!existsSync(full)) fail(`payer page ${inventory.payerPattern} has no route file at ${inventory.payerFile}`);
   }
 
   // #606: every seller's page advertises a share card, and the card route really serves a PNG.
@@ -165,6 +170,12 @@ export function evaluate(site) {
         const rest = target.slice("/seller/".length);
         if (rest === "[address]" || /^0x[0-9a-fA-F]{40}$/.test(rest)) continue;
         fail(`${rel}: seller link does not resolve -> ${target}`);
+        continue;
+      }
+      if (target.startsWith("/payer/")) {
+        const rest = target.slice("/payer/".length);
+        if (rest === "[address]" || /^0x[0-9a-fA-F]{40}$/.test(rest)) continue;
+        fail(`${rel}: payer link does not resolve -> ${target}`);
         continue;
       }
       if (!knownPages.has(target)) fail(`${rel}: dead internal link -> ${target}`);
@@ -226,6 +237,9 @@ export function evaluate(site) {
   }
   if (!site.config.includes("boardRewrite(\"/seller/:address\"")) {
     fail("next.config.ts has no 402board.com rewrite for seller cards");
+  }
+  if (!site.config.includes("boardRewrite(\"/payer/:address\"")) {
+    fail("next.config.ts has no 402board.com rewrite for payer cards");
   }
   for (const machine of MACHINE) {
     if (!site.config.includes(`boardRewrite("${machine}"`)) {
