@@ -384,11 +384,11 @@ const block = {
   sample: {
     measuredSellers: rows.filter((row) => row.status === "measured").length,
     chains: coverageOf(rows).measuredChains.length,
-    transfers: rows.reduce((sum, row) => sum + row.perChain.reduce((inner, cell) => inner + (cell.transfers ?? 0), 0), 0),
+    transfers24h: rows.reduce((sum, row) => sum + row.perChain.reduce((inner, cell) => inner + (cell.transfers24h ?? 0), 0), 0),
     byChain: Object.fromEntries(
       coverageOf(rows).measuredChains.map((chain) => [
         chain,
-        rows.reduce((sum, row) => sum + (row.perChain.find((cell) => cell.chain === chain)?.transfers ?? 0), 0),
+        rows.reduce((sum, row) => sum + (row.perChain.find((cell) => cell.chain === chain)?.transfers24h ?? 0), 0),
       ]),
     ),
   },

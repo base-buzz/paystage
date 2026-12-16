@@ -574,6 +574,18 @@ export default async function LabPage() {
         </p>
 
         {/*
+          #1202: the weekly loop series. Reliability (days with a closure) and throughput (closures/day) are
+          separate claims; the page publishes both beside the queue and the merge count and states whether
+          throughput doubled. It reports; it does not set a target.
+        */}
+        <p style={{ fontSize: 13, lineHeight: 1.7, marginTop: 8 }}>
+          <a href="/loop">The loop, week by week →</a>{" "}
+          <span style={{ opacity: 0.75 }}>
+            — days-with-a-closure beside closures/day and the merge count, and whether throughput doubled.
+          </span>
+        </p>
+
+        {/*
           #702: R63's ranking of public-record source categories by guarded ratio, with the sample size, buyer and
           route per row. Linked here because it is the measurement the next build choice is argued from, and because a
           category with no identified buyer keeps its row and says so.
