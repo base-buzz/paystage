@@ -272,7 +272,7 @@ export default function PriceIndexPage() {
           </p>
           <div className="mt-4 overflow-x-auto">
             <table
-              className="w-full border-collapse text-xs sm:text-sm"
+              className="w-full table-fixed border-collapse text-xs sm:text-sm"
               data-percentile-table
               data-population="host listings and payee groups (identical-figures proxy)"
             >
@@ -356,7 +356,7 @@ export default function PriceIndexPage() {
             {number(PROVIDER_PAYEE_GROUPS.payeeGroups.multiHostGroups)} multi-host groups. In the snapshot,{" "}
             {number(PROVIDER_PAYEE_GROUPS.payeeGroups.payoutAddressSharedHosts)} matched hosts (
             {((PROVIDER_PAYEE_GROUPS.payeeGroups.payoutAddressSharedShare ?? 0) * 100).toFixed(1)}%) carry the{" "}
-            <span className="whitespace-nowrap font-mono text-[11px]">payoutAddressShared: true</span> flag, which corroborates that the proxy is
+            <span className="whitespace-nowrap font-medium">payoutAddressShared: true</span> flag, which corroborates that the proxy is
             finding shared payouts rather than only coincidences.
           </p>
           <p className="mt-2 text-sm leading-relaxed text-ink/70 text-pretty">
