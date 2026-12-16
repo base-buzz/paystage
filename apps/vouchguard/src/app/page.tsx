@@ -320,7 +320,7 @@ export default function HomePage() {
                 </p>
               </div>
             </div>
-            <Button asChild variant="gold">
+            <Button asChild variant="gold" className="w-full sm:w-auto">
               <Link href="/dashboard">
                 Open the dashboard <ArrowRight aria-hidden="true" />
               </Link>
@@ -363,7 +363,7 @@ export default function HomePage() {
                   { src: "/pass/mark-revoked.svg", label: "Revoked" },
                   { src: "/pass/mark-expired.svg", label: "Expired" },
                 ].map((mark) => (
-                  <span key={mark.label} className="inline-flex items-center gap-1.5 text-xs font-medium leading-none text-muted">
+                  <span key={mark.label} className="inline-flex items-center gap-1.5 text-xs font-medium leading-5 text-muted">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={mark.src}
