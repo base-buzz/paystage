@@ -116,7 +116,7 @@
     },
     {
       "id": "npm-mcp",
-      "name": "npm \u2014 @paystage/mcp",
+      "name": "npm — @paystage/mcp",
       "kind": "listing",
       "what_we_gate": "The published MCP server a reader installs from the registry.",
       "pre_action_enforcement": "none",
@@ -149,12 +149,12 @@
       "what_we_gate": "The registry entry that MCP hosts search and resolve.",
       "pre_action_enforcement": "none",
       "receipt_support": "none",
-      "host_version_tested": "0.8.17",
+      "host_version_tested": "0.8.19",
       "proof_class": "public-listing",
-      "last_verified_at": "2026-11-21",
-      "evidence_ref": "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz&from=mcp-registry",
-      "evidence_command": "node scripts/check-registry-namespace.mjs --accept-retired",
-      "notes": "Live probe on 2026-11-21, both namespaces read by scripts/check-registry-namespace.mjs. The canonical OIDC namespace serves io.github.base-buzz/x402-payment-safety 0.8.17 (matches npm) and io.github.base-buzz/preflight 0.5.3. @paystage/preflight 0.5.4 is on npm, so the canonical registry is one patch behind for preflight. The retired DNS namespace is frozen: xyz.paystage/mcp 0.3.2 and xyz.paystage/preflight 0.2.2, alongside xyz.paystage/auth-watch 0.2.0 and xyz.paystage/trade-preflight 0.2.0; it is no longer cited as current. The two namespaces do not report the same version, and cannot while the DNS name is frozen."
+      "last_verified_at": "2026-12-15",
+      "evidence_ref": "https://registry.modelcontextprotocol.io/v0/servers?search=paystage&from=mcp-registry",
+      "evidence_command": "node scripts/check-registry-remotes.mjs && node scripts/mcp-registry-playback.mjs",
+      "notes": "Live probe 2026-12-15: search=paystage returns xyz.paystage/mcp 0.8.19 with remotes streamable-http https://api.paystage.xyz/mcp — a remote-only compatibility entry republished 2026-12-15 via registry-xyz.yml using the MCP_REGISTRY_KEY repository secret (the key that published 0.3.2 on 2026-11-10). Canonical io.github.base-buzz/x402-payment-safety 0.8.19 (search=io.github.base-buzz) carries the same hosted remote; preflight 0.6.2 and x402-guard 0.5.2 are stdio-only with stated reasons in registry/mcp-servers.json. scripts/mcp-registry-playback.mjs calls the played-back xyz entry over raw Streamable HTTP with no package installed."
     },
     {
       "id": "mcp-so",

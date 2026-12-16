@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import {
   contradictionOf,
   deriveProfile,
-  missingWrappingModel,
   probeProperty,
 } from "./lib/profile-probes.mjs";
 
@@ -112,11 +111,10 @@ test("the committed fixture and published profile agree with the probe derivatio
   assert.equal(PUBLIC, expected);
 });
 
-test("mint402's line states the wrapping model", () => {
+test("mint402's line states the current seller flow (plan sentence)", () => {
   const mint = FIXTURE.properties.find((property) => property.domain === "mint402.xyz");
   assert.ok(mint, "mint402.xyz is in the profile");
-  assert.deepEqual(missingWrappingModel(mint), []);
-  assert.match(mint.oneSentence, /uploaded or wrapped/i);
-  assert.match(mint.oneSentence, /any seller/i);
-  assert.match(mint.oneSentence, /no affiliation/i);
+  assert.match(mint.oneSentence, /runs `mint`/);
+  assert.match(mint.oneSentence, /reviews the result/);
+  assert.match(mint.oneSentence, /paid per call/);
 });

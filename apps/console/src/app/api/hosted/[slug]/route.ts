@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { HOSTED_BY_LABEL, HOSTED_NETWORK } from "@/lib/hosted-endpoints";
+import { HOSTED_BY_LABEL, HOSTED_NETWORK, paidDataHandoffLinks } from "@/lib/hosted-endpoints";
 import { buildHostedChallenge, hostedFacilitatorUrl, verifyAndSettleHostedPayment } from "@/lib/hosted-challenge";
 import { runHostedHandler, readBodyLimited } from "@/lib/hosted-handlers";
 import { readHostedEndpoint } from "@/lib/hosted-registry";
@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const NO_STORE = { "cache-control": "no-store" } as const;
+const HANDOFF_HEADERS = paidDataHandoffLinks();
 
 /**
  * `/api/hosted/<slug>` — the paid endpoint.
@@ -125,6 +126,7 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
         status: 200,
         headers: {
           ...challengeHeaders,
+          ...HANDOFF_HEADERS,
           // The answer is a fixed document, so the paid copy can be cached without holding a payment response.
           "cache-control": "public, max-age=60",
           "payment-response": payment.responseHeader,
@@ -145,6 +147,7 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
       headers: {
         ...challengeHeaders,
         ...answer.extraHeaders,
+        ...HANDOFF_HEADERS,
         "content-type": answer.raw.contentType,
         "payment-response": payment.responseHeader,
         "x-hosted-by": HOSTED_BY_LABEL,
@@ -159,16 +162,20 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
       ? { hosted_by: HOSTED_BY_LABEL, ...(answer.body as Record<string, unknown>) }
       : { hosted_by: HOSTED_BY_LABEL, result: answer.body };
 
-  return NextResponse.json(payload, {
-    status: answer.status,
-    headers: {
-      ...NO_STORE,
-      "payment-response": payment.responseHeader,
-      "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE",
-      "x-hosted-by": HOSTED_BY_LABEL,
-      "x-payment-transaction": payment.transaction,
+  return NextResponse.json(
+    payload,
+    {
+      status: answer.status,
+      headers: {
+        ...NO_STORE,
+        ...HANDOFF_HEADERS,
+        "payment-response": payment.responseHeader,
+        "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE",
+        "x-hosted-by": HOSTED_BY_LABEL,
+        "x-payment-transaction": payment.transaction,
+      },
     },
-  });
+  );
 }
 
 export async function GET(request: Request, context: { params: Promise<{ slug: string }> }): Promise<Response> {

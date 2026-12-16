@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { executeReviewQueryFromBytes, MAX_REVIEW_BYTES, REVIEW_OPS } from "./mint/review";
 import { sliceSnapshot, type SnapshotGetResult } from "./mint/snapshot";
 
 /**
@@ -26,6 +27,8 @@ export interface HostedHandlerResult {
 export interface HostedHandlerDeps {
   /** Read a minted dataset snapshot by id; injected so the route owns the production store. */
   readSnapshot?: (id: string) => Promise<SnapshotGetResult>;
+  /** Injectable fetch for the review/fetch handlers; production uses the platform fetch. */
+  fetch?: typeof fetch;
 }
 
 const SNAPSHOT_ID_RE = /^[a-z0-9-]{1,64}$/;
@@ -56,6 +59,7 @@ export async function runHostedHandler(
   deps: HostedHandlerDeps = {},
 ): Promise<HostedHandlerResult> {
   const url = new URL(request.url);
+  const fetchImpl = deps.fetch ?? fetch;
 
   if (handler.startsWith("snapshot:")) {
     const id = handler.slice("snapshot:".length);
@@ -162,13 +166,58 @@ export async function runHostedHandler(
     if (target.protocol !== "https:" || forbiddenHost(target.hostname)) {
       return { status: 502, body: { handler: "fetch", error: "the registered fetch URL is not an allowed target" } };
     }
+    const reviewOp = url.searchParams.get("review");
     try {
-      const upstream = await fetch(target, {
+      const upstream = await fetchImpl(target, {
         method: "GET",
         redirect: "manual",
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         headers: { accept: "application/json, text/plain;q=0.9, */*;q=0.8" },
       });
+
+      /**
+       * `?review=<op>&columnIndex=<n>` executes one deterministic review query against the source dataset.
+       * The same parser/classifier as the report is used, so a claim reproduces exactly; no raw dataset is returned.
+       */
+      if (reviewOp !== null) {
+        const rawColumnIndex = url.searchParams.get("columnIndex");
+        if (rawColumnIndex !== null && !/^\d+$/.test(rawColumnIndex)) {
+          return { status: 400, body: { handler: "fetch", ok: false, error: "columnIndex must be a non-negative integer" } };
+        }
+        if (!REVIEW_OPS.includes(reviewOp as (typeof REVIEW_OPS)[number])) {
+          return { status: 400, body: { handler: "fetch", ok: false, error: `unknown review query op ${JSON.stringify(reviewOp)}` } };
+        }
+        const columnIndex = rawColumnIndex === null ? null : Number(rawColumnIndex);
+        const bytes = new Uint8Array(await upstream.arrayBuffer());
+        if (bytes.byteLength > MAX_REVIEW_BYTES) {
+          return {
+            status: 413,
+            body: {
+              handler: "fetch",
+              ok: false,
+              error: `the upstream dataset is larger than ${MAX_REVIEW_BYTES} bytes`,
+            },
+          };
+        }
+        const outcome = executeReviewQueryFromBytes(bytes, { op: reviewOp, columnIndex });
+        if (!outcome.ok) {
+          return {
+            status: 400,
+            body: { handler: "fetch", ok: false, query: { op: reviewOp, columnIndex }, error: outcome.error },
+          };
+        }
+        return {
+          status: 200,
+          body: {
+            handler: "fetch",
+            ok: true,
+            query: { op: reviewOp, columnIndex },
+            upstream_status: upstream.status,
+            result: outcome.result,
+          },
+        };
+      }
+
       const text = (await upstream.text()).slice(0, MAX_UPSTREAM);
       return {
         status: 200,

@@ -20,7 +20,7 @@ import { HOSTED_NETWORK, type HostedEndpoint } from "@/lib/hosted-endpoints";
 import { isSupabaseConfigured, insertRow, selectRowsStrict, upsertRow } from "@/lib/supabase";
 
 import { parseChallenge } from "./challenge";
-import { mintPayTo } from "./config";
+import { resolveMintPayTo } from "./config";
 import type { InspectResult } from "./inspect";
 import type { MintKind } from "./kind";
 import { supabaseSnapshotStore } from "./snapshot-store";
@@ -50,11 +50,23 @@ export interface CreateMintInput {
   origin: string;
   /** Present for a dataset tier mint; absent for the unchanged preview mint. */
   dataset?: DatasetMintInput;
+  /** Raw seller-supplied `pay_to` from the request; absent or blank keeps the deployment default. */
+  payTo?: unknown;
 }
 
 export type CreateMintResult =
   | { ok: true; row: MintRequestRow }
-  | { ok: false; reason: "not_configured" | "write_failed" | "bad_config" | "too_large"; detail: string };
+  | {
+      ok: false;
+      reason:
+        | "not_configured"
+        | "write_failed"
+        | "bad_config"
+        | "too_large"
+        | "invalid_pay_to"
+        | "unsupported_pay_to_chain";
+      detail: string;
+    };
 
 /** `mint-` + the first eight hex characters of a UUID: 13 characters, inside the hosted slug rule. */
 function slugFor(id: string): string {
@@ -75,12 +87,12 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
     };
   }
 
-  let payTo: string;
-  try {
-    payTo = mintPayTo();
-  } catch (error) {
-    return { ok: false, reason: "bad_config", detail: error instanceof Error ? error.message : "invalid payTo config" };
+  const resolvedPayTo = resolveMintPayTo(input.payTo);
+  if (!resolvedPayTo.ok) {
+    return { ok: false, reason: resolvedPayTo.reason, detail: resolvedPayTo.detail };
   }
+  const payTo = resolvedPayTo.payTo;
+  const payToSource = resolvedPayTo.source;
 
   const id = randomUUID();
   const slug = slugFor(id);
@@ -173,6 +185,7 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
     price_basis: input.price.basis,
     data_kind: input.price.kind,
     pay_to: payTo,
+    pay_to_source: payToSource,
     network: HOSTED_NETWORK,
     first_challenge_status: firstStatus,
     first_challenge_header: firstHeader,

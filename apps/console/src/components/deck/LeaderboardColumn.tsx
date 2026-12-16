@@ -1,7 +1,13 @@
 "use client";
 
+import { useState } from "react";
+
+import { ArenaJoin } from "@/components/arena/ArenaJoin";
+import type { AchievementAward, CrownHold, SeasonRecord } from "@/lib/arena-social";
+
 import { DeckColumn, type DeckControlId, type DeckTab } from "./DeckColumn";
 import { DeckRow } from "./DeckRow";
+import { DeckSocial } from "./DeckSocial";
 import {
   LEADERBOARD_COUNTERS,
   SEASON_POINTS_TOTAL,
@@ -50,9 +56,25 @@ const TABS: DeckTab[] = [
 export interface LeaderboardColumnProps {
   /** The season total as it should read. A prop (not a constant read inside) so the 7-digit step is testable. */
   total?: string;
+  /** Social-layer data (#636/#645/#677/#718) shown on the Rewards tab. */
+  seasons?: readonly SeasonRecord[];
+  currentSeasonId?: string;
+  socialUnavailable?: boolean;
+  socialReason?: string | null;
+  crown?: CrownHold | null;
+  awards?: readonly AchievementAward[];
 }
 
-export function LeaderboardColumn({ total = SEASON_POINTS_TOTAL }: LeaderboardColumnProps) {
+export function LeaderboardColumn({
+  total = SEASON_POINTS_TOTAL,
+  seasons = [],
+  currentSeasonId,
+  socialUnavailable = false,
+  socialReason = null,
+  crown = null,
+  awards = [],
+}: LeaderboardColumnProps) {
+  const [view, setView] = useState<"traders" | "rewards">("traders");
   return (
     <DeckColumn
       id="leaderboard"
@@ -60,6 +82,7 @@ export function LeaderboardColumn({ total = SEASON_POINTS_TOTAL }: LeaderboardCo
       controls={CONTROLS}
       tabs={TABS}
       defaultTab="traders"
+      onTab={(id) => setView(id === "rewards" ? "rewards" : "traders")}
       aside={
         <>
           <span className="deck-count-chip" data-window="7d" data-mock="true">
@@ -69,6 +92,7 @@ export function LeaderboardColumn({ total = SEASON_POINTS_TOTAL }: LeaderboardCo
         </>
       }
     >
+      <div data-deck-panel="traders" hidden={view !== "traders"}>
       <section className="deck-boost" data-mock="true" data-window="7d">
         <span className="deck-live-chip">
           <span className="deck-live-dot" aria-hidden="true" />
@@ -102,6 +126,8 @@ export function LeaderboardColumn({ total = SEASON_POINTS_TOTAL }: LeaderboardCo
         </div>
       </section>
 
+      <ArenaJoin />
+
       <p className="deck-standings-label">
         Standings <span>· 7d · {SAMPLE_AS_OF}</span>
       </p>
@@ -124,6 +150,17 @@ export function LeaderboardColumn({ total = SEASON_POINTS_TOTAL }: LeaderboardCo
           />
         ))}
       </ol>
+      </div>
+      <div data-deck-panel="rewards" hidden={view !== "rewards"}>
+        <DeckSocial
+          seasons={seasons}
+          currentSeasonId={currentSeasonId}
+          unavailable={socialUnavailable}
+          reason={socialReason}
+          crown={crown}
+          awards={awards}
+        />
+      </div>
     </DeckColumn>
   );
 }
