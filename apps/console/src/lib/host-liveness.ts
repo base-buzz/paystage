@@ -9,6 +9,10 @@
  * Everything here comes from `host-liveness.generated.json`, written by `scripts/gen-host-liveness.mjs`
  * from the committed snapshot in `data/host-liveness/`. The guard `scripts/check-host-state.mjs`
  * re-derives every row and count from the same classifier.
+ *
+ * Each row also carries the host-level payee record (#1404): one `payee` with its `sampleCount`,
+ * `multiPayee` only on a second distinct payTo across routes, and `payToLabels` marking a route whose
+ * 402 named the zero address as `payTo: zero`.
  */
 import generated from "@/lib/host-liveness.generated.json";
 
@@ -28,6 +32,18 @@ export interface HostLivenessRow {
   probedUrl: string;
   probedUrls: string[];
   reason: string;
+  /** The host's single valid payee, or null when it has none or more than one. */
+  payee: string | null;
+  /** Distinct valid non-zero payees across the host's sampled routes. */
+  payees: string[];
+  /** Sampled routes that answered 402 with a readable payTo field (including zero-address labels). */
+  sampleCount: number;
+  /** True only when a second distinct payTo was seen across at least two sampled routes. */
+  multiPayee: boolean;
+  /** How many sampled routes answered 402 naming the zero address. */
+  zeroPayToRoutes: number;
+  /** Route URLs whose 402 was labelled `payTo: zero`. */
+  payToLabels: { url: string; label: string }[];
 }
 
 export interface HostLivenessSummary {
@@ -40,6 +56,10 @@ export interface HostLivenessSummary {
   resourcesProbed: number;
   resources402: number;
   resourcesListed: number;
+  hostsWithPayee: number;
+  multiPayeeHosts: number;
+  payeeSamples: number;
+  zeroPayToRoutes: number;
 }
 
 export interface HostLivenessRecord {
@@ -51,6 +71,7 @@ export interface HostLivenessRecord {
   discoveryPath: string;
   definition: string;
   probedUrlSentence: string;
+  payeeRule: string;
   sources: Record<string, unknown> | null;
   summary: HostLivenessSummary;
   rows: HostLivenessRow[];

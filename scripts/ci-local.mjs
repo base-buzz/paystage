@@ -494,6 +494,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #790/R132: the reader accepts x402 v1 and v2 with the version recorded, a page-listed 404 is
      stale_path, and an unparseable v2 is parse_failure — three classes, no `failed` bucket. Offline. */
   runFast("test scripts/challenge-reader", "node", ["--test", "scripts/challenge-reader.test.mjs"], ROOT);
+  /* #1404: the atlas 402 record — zero payTo refused/labelled, one host payee with its sample count,
+     multiPayee only on a second distinct payTo across routes, never from one route. Offline fixtures. */
+  runFast("test scripts/atlas-402-record", "node", ["--test", "scripts/atlas-402-record.test.mjs"], ROOT);
   /* #1185/R348: both methods and redirects before a final status; a 402 is payable, a 405 is
      alive-method-mismatch and never dead, and the dead count states the shapes tried. Offline. */
   runFast("test scripts/dead-path-probe", "node", ["--test", "scripts/dead-path-probe.test.mjs"], ROOT);
@@ -773,6 +776,8 @@ try {
   run("test scripts/fetch-recording", "node", ["--test", "scripts/fetch-recording.test.mjs"], worktree);
   // #790/R132: both protocol versions, the stale-path finding and the parse-failure class, in the clean checkout too.
   run("test scripts/challenge-reader", "node", ["--test", "scripts/challenge-reader.test.mjs"], worktree);
+  // #1404: zero payTo refusal/label and the host payee/multi-payee rules, in the clean checkout too.
+  run("test scripts/atlas-402-record", "node", ["--test", "scripts/atlas-402-record.test.mjs"], worktree);
   // #1185/R348: both methods and redirects before a final status, in the clean checkout too.
   run("test scripts/dead-path-probe", "node", ["--test", "scripts/dead-path-probe.test.mjs"], worktree);
   // #666: saved PVP fixtures only — the parser must not need the portal to pass.

@@ -31,6 +31,7 @@ import {
   normalizeHost,
   rootUrl,
 } from "./lib/host-state.mjs";
+import { assertHostPayeeRecord } from "./lib/atlas-402-record.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -118,6 +119,18 @@ export function evaluateHostState(site) {
       (c) => c.expect?.state === HOST_STATES.DEAD && c.expect?.live === false && c.input?.discoveryStatus === 404,
     );
     if (!hasDead) fail("the fixture has no root-404 host with no discovery file that expects dead");
+    const hasZeroLabel = cases.some(
+      (c) => c.expect?.payToLabels?.some?.((entry) => entry.label === "payTo: zero") && c.expect?.payee === null,
+    );
+    if (!hasZeroLabel) fail("the fixture has no case pinning a zero payTo labelled payTo: zero with no host payee");
+    const hasSampleCount = cases.some((c) => typeof c.expect?.sampleCount === "number" && c.expect.sampleCount >= 2);
+    if (!hasSampleCount) fail("the fixture has no case pinning a host payee sample count");
+    const hasMulti = cases.some((c) => c.expect?.multiPayee === true);
+    if (!hasMulti) fail("the fixture has no second-distinct-payTo case that flips multiPayee");
+    const hasOneRouteNotMulti = cases.some(
+      (c) => c.expect?.multiPayee === false && c.expect?.sampleCount === 1 && Array.isArray(c.input?.resources) && c.input.resources.length === 1,
+    );
+    if (!hasOneRouteNotMulti) fail("the fixture has no one-route case pinning that one route never calls a host multi-payee");
   }
 
   // 2. The committed snapshot re-derives the generated view, and every row obeys the classifier rule.
@@ -141,6 +154,18 @@ export function evaluateHostState(site) {
     }
     if (derived && JSON.stringify(derived) !== JSON.stringify(generated)) {
       fail("apps/console/src/lib/host-liveness.generated.json disagrees with the snapshot — run node scripts/gen-host-liveness.mjs");
+    }
+    if (derived) {
+      if (typeof derived.payeeRule !== "string" || !derived.payeeRule.includes("payTo: zero")) {
+        fail("the generated view does not carry the payTo: zero / host payee rule");
+      }
+      for (const row of derived.rows) {
+        try {
+          assertHostPayeeRecord(row);
+        } catch (error) {
+          fail(`${row.host}: host payee record violates the rules — ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
     }
 
     const snapshotByHost = new Map(
@@ -236,6 +261,8 @@ export function evaluateHostState(site) {
     if (!libSource.includes("https://<host>/.well-known/x402")) {
       fail("host-liveness.ts does not name the discovery probed URL template");
     }
+    if (!libSource.includes("multiPayee")) fail("host-liveness.ts does not carry the multiPayee field");
+    if (!libSource.includes("payToLabels")) fail("host-liveness.ts does not carry the route payTo labels");
   }
   const sentence = generated?.probedUrlSentence ?? "";
   if (!sentence.includes("https://<host>/") || !sentence.includes("https://<host>/.well-known/x402")) {
