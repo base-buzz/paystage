@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
+import { resolveMintPayTo } from "@/lib/mint/config";
 import { inspectSourceDefault } from "@/lib/mint/inspect";
+import { parseMintKind } from "@/lib/mint/kind";
 import { mintPrice } from "@/lib/mint/pricing";
 import { createMint } from "@/lib/mint/store";
 import { checkMintAcceptance } from "@/lib/mint/terms";
@@ -40,7 +42,15 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ ok: false, reason: "invalid_json", detail: "the body is not JSON" }, { status: 400, headers: NO_STORE });
   }
 
-  const record = (body ?? {}) as { url?: unknown; wallet?: unknown; termsAccepted?: unknown; termsHash?: unknown };
+  const record = (body ?? {}) as {
+    url?: unknown;
+    wallet?: unknown;
+    termsAccepted?: unknown;
+    termsHash?: unknown;
+    kind?: unknown;
+    pay_to?: unknown;
+    payTo?: unknown;
+  };
   const acceptance = checkMintAcceptance({
     wallet: record.wallet,
     termsAccepted: record.termsAccepted,
@@ -53,7 +63,19 @@ export async function POST(request: Request): Promise<Response> {
       { status, headers: NO_STORE },
     );
   }
-
+  const kind = parseMintKind(record.kind);
+  if (!kind.ok) {
+    return NextResponse.json({ ok: false, reason: "bad_kind", detail: kind.detail }, { status: 400, headers: NO_STORE });
+  }
+  const payToInput = record.pay_to !== undefined ? record.pay_to : record.payTo;
+  const payTo = resolveMintPayTo(payToInput);
+  if (!payTo.ok) {
+    const status = payTo.reason === "bad_config" ? 500 : 400;
+    return NextResponse.json(
+      { ok: false, reason: payTo.reason, detail: payTo.detail },
+      { status, headers: NO_STORE },
+    );
+  }
   const outcome = await inspectSourceDefault(record.url);
   if (!outcome.ok) {
     const status = INPUT_FAILURES.has(outcome.reason) ? 400 : outcome.reason === "timeout" ? 504 : 422;
@@ -65,7 +87,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let price;
   try {
-    price = mintPrice();
+    price = mintPrice(kind.kind);
   } catch (error) {
     return NextResponse.json(
       {
@@ -82,6 +104,7 @@ export async function POST(request: Request): Promise<Response> {
     inspect: outcome,
     price,
     origin,
+    payTo: payToInput,
     acceptance: {
       wallet: acceptance.wallet,
       termsHash: acceptance.termsHash,
@@ -89,7 +112,12 @@ export async function POST(request: Request): Promise<Response> {
     },
   });
   if (!created.ok) {
-    const status = created.reason === "write_failed" ? 503 : created.reason === "bad_config" ? 500 : 503;
+    const status =
+      created.reason === "write_failed" || created.reason === "not_configured"
+        ? 503
+        : created.reason === "invalid_pay_to" || created.reason === "unsupported_pay_to_chain"
+          ? 400
+          : 500;
     return NextResponse.json({ ok: false, reason: created.reason, detail: created.detail }, { status, headers: NO_STORE });
   }
 
@@ -100,6 +128,8 @@ export async function POST(request: Request): Promise<Response> {
       receiptUrl: `/mint/${created.row.id}`,
       endpointUrl: created.row.endpoint_url,
       listingUrl: created.row.listing_url,
+      payTo: created.row.pay_to,
+      payToSource: created.row.pay_to_source ?? "default",
       firstChallenge: created.row.first_challenge_at
         ? { status: created.row.first_challenge_status, capturedAt: created.row.first_challenge_at }
         : null,

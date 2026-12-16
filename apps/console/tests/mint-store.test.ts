@@ -36,6 +36,7 @@ const INSPECT = {
 };
 
 const PRICE = {
+  kind: "current" as const,
   priceMicroUsd: 5000,
   lowUsd: 0.005,
   highUsd: 0.05,

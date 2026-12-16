@@ -11,6 +11,7 @@ import {
   shortAddress,
   type HostedEndpoint,
 } from "@/lib/hosted-endpoints";
+import { historyBasis } from "@/lib/mint/kind";
 
 /**
  * The rendered list. Kept as a plain component (no data fetching) so the label test can render markup with fixture
@@ -49,6 +50,11 @@ export function OperatorsView({ rows }: { rows: HostedEndpoint[] }) {
               </span>
               <span className="text-sm font-semibold">{formatPriceMicros(row.price_micro_usd)}</span>
               <span className="text-xs text-ink/60">{networkLabel(row.network)}</span>
+              {row.data_kind ? (
+                <span className="rounded border border-amber-400/40 px-2 py-0.5 text-xs uppercase tracking-wide text-amber-200">
+                  {row.data_kind === "history" ? "history series" : "current value"}
+                </span>
+              ) : null}
             </div>
             <p
               className="mt-2 break-words text-xs leading-relaxed text-ink/70"
@@ -77,6 +83,11 @@ export function OperatorsView({ rows }: { rows: HostedEndpoint[] }) {
                 <WrappedValue value={describeHandler(row.handler)} />
               </span>
             </p>
+            {row.price_basis ? (
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink/70">{row.price_basis}</p>
+            ) : row.data_kind === "history" ? (
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink/70">{historyBasis()}</p>
+            ) : null}
             <p className="mt-1 text-xs text-ink/60">
               payout <span className="font-mono">{shortAddress(row.pay_to)}</span>
               {row.created_at ? ` · registered ${row.created_at.slice(0, 10)}` : " · registration date unknown"}

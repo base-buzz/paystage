@@ -15,6 +15,9 @@
  * this lane does not pretend to have one.
  */
 
+import type { MintKind } from "./mint/kind";
+import { networkLabel as labelNetwork } from "./x402-networks";
+
 /** The sentence every hosted listing must show. Not optional; see the file header. */
 export const HOSTED_BY_LABEL = "hosted by 402board";
 
@@ -24,6 +27,27 @@ export const HOSTED_BY_LABEL = "hosted by 402board";
  */
 export const SOURCE_PROVENANCE_LABEL = "seller-declared";
 export const NO_SOURCE_PROVENANCE = "not declared";
+
+/**
+ * The paid-data handoff returns the seller's answer after settlement. It also links the
+ * portable receipt artifact schema beside `@paystage/receipt-verify` (#1276), so a buyer
+ * agent that wants a self-contained record can read and verify it without this codebase.
+ */
+export const RECEIPT_ARTIFACT_DOC_URL =
+  "https://github.com/base-buzz/paystage/blob/main/packages/receipt-verify/RECEIPT-V1.md";
+export const RECEIPT_ARTIFACT_SCHEMA_URL =
+  "https://github.com/base-buzz/paystage/blob/main/packages/receipt-verify/receipt.v1.schema.json";
+
+/**
+ * Headers on a paid-data response: RFC 8288 `describedby` plus a machine-readable schema link.
+ * Headers only, so the paid-data envelope body keeps its exact contract shape.
+ */
+export function paidDataHandoffLinks(): Record<string, string> {
+  return {
+    link: `<${RECEIPT_ARTIFACT_DOC_URL}>; rel="describedby"`,
+    "x-paystage-receipt-schema": RECEIPT_ARTIFACT_SCHEMA_URL,
+  };
+}
 
 /** Base mainnet. The only network this lane registers; the challenge test asserts the row and header agree. */
 export const HOSTED_NETWORK = "eip155:8453";
@@ -50,6 +74,10 @@ export interface HostedEndpoint {
   source_url?: string | null;
   /** Always `seller-declared` when source_url is present; never a quality or legality verdict. */
   source_provenance?: string | null;
+  /** The seller's mark: a current value, or a history series priced at 2.5× the comparable current price. */
+  data_kind?: MintKind | null;
+  /** The sentence printed on the listing so the price's basis travels with the number. */
+  price_basis?: string | null;
 }
 
 export interface HostedEndpointInput {
@@ -111,7 +139,7 @@ export function shortAddress(address: string): string {
 
 /** The network as a person reads it, or the raw CAIP-2 id when we have no name for it. */
 export function networkLabel(network: string): string {
-  return network === HOSTED_NETWORK ? "Base (eip155:8453)" : network;
+  return network === HOSTED_NETWORK ? "Base (eip155:8453)" : labelNetwork(network);
 }
 
 /** A one-line description of what the paid handler returns, copied from the implementation's contract. */

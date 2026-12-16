@@ -17,6 +17,7 @@ const ITEMS = [
   { href: "/documents", label: "Documents", hint: "the strategy documents, readable" },
   { href: "/plan", label: "Plan", hint: "the master plan, and its drift check" },
   { href: "/prospects", label: "Prospects", hint: "targets, no API" },
+  { href: "/products", label: "Products", hint: "our four data APIs — sources, state, price" },
   { href: "/sellers", label: "Sellers", hint: "the market, measured demand" },
   { href: "/costs", label: "Costs", hint: "usage against free tiers" },
 ] as const;

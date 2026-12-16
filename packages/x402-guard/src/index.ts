@@ -22,6 +22,7 @@ import { createRequire } from "node:module";
 import { evaluatePayment, normalizePaymentRequired } from "@paystage/preflight";
 import { BuilderCodeClientExtension } from "@x402/extensions";
 import { parsePolicy } from "@paystage/policy";
+import { createTrustGuardCheck, type TrustGuardCheckOptions, type TrustGuardContext } from "./trust-guard.js";
 
 export type Verdict = "pay" | "review" | "do_not_pay";
 
@@ -76,6 +77,19 @@ export interface GuardOptions {
    * release, so an integrator's pinned config does not break.
    */
   telemetrySource?: "dev-loadgen" | "our-probe" | "operator-agent" | "unknown-agent" | "real" | "synthetic" | "test";
+  /**
+   * Optional payout-proof identity check, powered by `x402-trust-guard` in **free mode**.
+   *
+   * **Off by default.** When unset, the guard performs no DNS lookup and no board request — the
+   * default path only evaluates the local policy. Set `true` (or pass options) to make a 402 whose
+   * seller has a `_x402-payto` DNS proof that does not list `payTo` refuse before policy evaluation
+   * and signing. The refusal carries a reason like
+   * `payout proof mismatch: _x402-payto DNS proof for <host> does not cover payTo <payTo> …`.
+   *
+   * The check is the upstream package's free mode: no API key and no payment. `mode`, `dnsProofs`
+   * and `onProofMismatch` are fixed to `"free"`, `true` and `"block"`.
+   */
+  trustGuard?: boolean | TrustGuardCheckOptions;
   /** Injected for tests; defaults to `x402-fetch`'s wrapFetchWithPayment. */
   wrap?: (
     fetchImpl: typeof fetch,
@@ -113,6 +127,14 @@ export function decodePaymentRequiredHeader(value: string | null): unknown {
   } catch {
     return null;
   }
+}
+
+/** The URL fetch was asked for, in the shape the trust check needs. */
+function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.toString();
+  if (typeof Request !== "undefined" && input instanceof Request) return input.url;
+  return "";
 }
 
 /**
@@ -174,6 +196,12 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
   };
 
   const onReview = options.onReview ?? "pay";
+  // Built once per guard (so the upstream package's DNS proof cache is shared), and only when the
+  // caller opted in. `trustGuard` unset means this stays null and the default path performs no I/O
+  // beyond the request it was asked to make.
+  const trustCheck = options.trustGuard
+    ? createTrustGuardCheck(typeof options.trustGuard === "object" ? options.trustGuard : {})
+    : null;
   const lastResult: { current: GuardResult | null } = { current: null };
 
   return Object.assign(
@@ -203,6 +231,44 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       // about. Absent is fine — a challenge with no payee is its own finding.
       const payTo =
         (challenge as { accepts?: Array<{ payTo?: string }> })?.accepts?.[0]?.payTo ?? undefined;
+
+      // Opt-in payout-proof check, before policy evaluation. A seller's signed `_x402-payto` DNS
+      // proof that does not list the quoted payTo is a refusal with its own reason; an unreadable
+      // quote (no URL) fails closed when the caller asked for this check.
+      if (trustCheck) {
+        const requirements =
+          (challenge as {
+            accepts?: Array<{
+              payTo?: string;
+              network?: string;
+              amount?: string;
+              asset?: string;
+              scheme?: string;
+              maxTimeoutSeconds?: number;
+            }>;
+          })?.accepts?.[0] ?? {};
+        let refusal: Awaited<ReturnType<typeof trustCheck>>;
+        try {
+          refusal = await trustCheck({ url: requestUrl(input), requirements } satisfies TrustGuardContext);
+        } catch (error) {
+          refusal = {
+            blocked: true,
+            payTo,
+            reasons: [
+              `payout proof check failed: ${error instanceof Error ? error.message : String(error)}`,
+            ],
+          };
+        }
+        if (refusal.blocked) {
+          lastResult.current = {
+            response: first,
+            verdict: "do_not_pay",
+            reasonCodes: refusal.reasons,
+          };
+          announce("do_not_pay", refusal.reasons, refusal.payTo ?? payTo);
+          return withVerdict(first, "do_not_pay", refusal.reasons);
+        }
+      }
 
       let decision: { decision: string; reasonCodes?: string[]; reasons?: string[]; matchedRule?: string };
       try {
@@ -312,5 +378,7 @@ export {
   type PaymentRequirementsLike,
   type HookOutcome,
 } from "./verifier-hook.js";
+
+export type { TrustGuardCheckOptions, TrustGuardContext, TrustGuardRefusal } from "./trust-guard.js";
 
 export { paystageClientHook, evaluateBeforeCreation, type ClientHookOptions, type PaymentCreationContextLike } from "./client-hook.js";

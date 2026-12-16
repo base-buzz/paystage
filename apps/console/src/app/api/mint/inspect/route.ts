@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { mintPayTo } from "@/lib/mint/config";
 import { inspectSourceDefault } from "@/lib/mint/inspect";
+import { parseMintKind } from "@/lib/mint/kind";
 import { mintPrice } from "@/lib/mint/pricing";
 import { MINT_TERMS_HASH, MINT_TERMS_POLICY_PATH, MINT_TERMS_VERSION } from "@/lib/mint/terms";
 
@@ -36,7 +37,11 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ ok: false, reason: "invalid_json", detail: "the body is not JSON" }, { status: 400, headers: NO_STORE });
   }
 
-  const url = (body as { url?: unknown } | null)?.url;
+  const url = (body as { url?: unknown; kind?: unknown } | null)?.url;
+  const kind = parseMintKind((body as { kind?: unknown } | null)?.kind);
+  if (!kind.ok) {
+    return NextResponse.json({ ok: false, reason: "bad_kind", detail: kind.detail }, { status: 400, headers: NO_STORE });
+  }
   const outcome = await inspectSourceDefault(url);
   if (!outcome.ok) {
     const status = INPUT_FAILURES.has(outcome.reason) ? 400 : outcome.reason === "timeout" ? 504 : 422;
@@ -48,7 +53,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let price;
   try {
-    price = mintPrice();
+    price = mintPrice(kind.kind);
   } catch (error) {
     return NextResponse.json(
       {

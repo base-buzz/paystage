@@ -75,6 +75,8 @@ jobs:
         run: |
           node scripts/check-board-site.mjs
           node --test scripts/check-board-site.test.mjs
+          node scripts/check-fleet-sellers.mjs
+          node --test scripts/check-fleet-sellers.test.mjs
           node scripts/check-wallet-noun.mjs
           node --test scripts/check-wallet-noun.test.mjs
           node scripts/check-market-count-units.mjs
