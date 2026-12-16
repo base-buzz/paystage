@@ -15,8 +15,9 @@ import { adminFixtureMode, fixtureQueue } from "@/lib/admin-fixtures";
  * rendering bug #1222 is about.
  *
  * The source is the loop API, not `loop.items`: the loop schema is deliberately unexposed, so item
- * rows cannot be read from the Worker. `blocked by gate` therefore has counts and the oldest **id**,
- * but no age — no reachable source records when a row was filed. The panel's note says so.
+ * rows cannot be read from the Worker. `blocked by gate` therefore has counts and the oldest **id**.
+ * Both "oldest" columns order on `backlog_rows.filed_at` — the row's filing time, backfilled from the
+ * earliest import that carried it (#1167), not the row's import/insert timestamp.
  */
 
 const BACKLOG_FAILURE: Record<string, string> = {
@@ -93,10 +94,10 @@ export function QueueView({ data }: { data: QueueData }) {
           <Panel
             id="queue-blocked-by-gate"
             title="Blocked by gate"
-            meaning="Open rows per blocking gate, and the lowest-numbered row waiting on each."
-            source="backlog_rows · status=open"
+            meaning="Open rows per blocking gate and the earliest-filed row in each."
+            source="backlog_rows · status=open · filed_at"
             meta={{ asOf: data.readAt, window, n: backlog.n, nLabel: "open rows" }}
-            note="Age is not instrumented: backlog_rows carries no filed/created timestamp, so the oldest row is named by row number, not by how long it has waited."
+            note="Oldest is earliest filed_at — filing time, not import time; undated rows fall back to id."
           >
             {backlog.openByGate.length === 0 ? (
               <p className="admin-meta" style={{ margin: 0 }}>
@@ -167,10 +168,10 @@ export function QueueView({ data }: { data: QueueData }) {
           <Panel
             id="queue-oldest-claimable"
             title="Five oldest claimable rows"
-            meaning="The lowest-numbered open rows nobody currently holds."
-            source="backlog_rows · status=open + claim lease"
+            meaning="The five open rows nobody holds that were filed earliest."
+            source="backlog_rows · status=open + claim lease · filed_at"
             meta={{ asOf: data.readAt, window, n: backlog.claimableN, nLabel: "claimable rows" }}
-            note="Claimable means no claim, or a lease that has expired. Oldest is the lowest row number — the table has no filed timestamp."
+            note="Claimable means no claim or expired lease. Oldest is earliest filed_at — filing time, not import time; ties by id."
           >
             {backlog.claimable.length === 0 ? (
               <p className="admin-meta" style={{ margin: 0 }}>

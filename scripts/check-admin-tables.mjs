@@ -67,39 +67,39 @@ const ALLOW = new Map([
     "pre-guide Sift page (#668): its table sits in the landing frame (lp-lead), not the admin frame; migrating it is a separate row — recorded 2026-12-13 (#1139)",
   ],
   [
-    "apps/console/src/components/admin/ProspectsTable.tsx:50:paging",
+    "apps/console/src/components/admin/ProspectsTable.tsx:102:paging",
     "pre-guide prospects table (#668): the sentinel ref that drives infinite scroll; guide §2 replacement is a separate row — recorded 2026-12-13 (#1139)",
   ],
   [
-    "apps/console/src/components/admin/ProspectsTable.tsx:60:paging",
+    "apps/console/src/components/admin/ProspectsTable.tsx:112:paging",
     "pre-guide prospects table (#668): builds ?page/?pageSize for the client pager; guide §2 replacement is a separate row — recorded 2026-12-13 (#1139)",
   ],
   [
-    "apps/console/src/components/admin/ProspectsTable.tsx:84:paging",
+    "apps/console/src/components/admin/ProspectsTable.tsx:137:paging",
     "pre-guide prospects table (#668): pageSize=1 fetch for the unfiltered total; guide §2 replacement is a separate row — recorded 2026-12-13 (#1139)",
   ],
   [
-    "apps/console/src/components/admin/ProspectsTable.tsx:102:paging",
+    "apps/console/src/components/admin/ProspectsTable.tsx:155:paging",
     "pre-guide prospects table (#668): strips the page param from the shareable URL; guide §2 replacement is a separate row — recorded 2026-12-13 (#1139)",
   ],
   [
-    "apps/console/src/components/admin/ProspectsTable.tsx:103:paging",
+    "apps/console/src/components/admin/ProspectsTable.tsx:156:paging",
     "pre-guide prospects table (#668): strips the pageSize param from the shareable URL; guide §2 replacement is a separate row — recorded 2026-12-13 (#1139)",
   ],
   [
-    "apps/console/src/components/admin/ProspectsTable.tsx:112:paging",
+    "apps/console/src/components/admin/ProspectsTable.tsx:165:paging",
     "pre-guide prospects table (#668): reads the sentinel node for the scroll observer; guide §2 replacement is a separate row — recorded 2026-12-13 (#1139)",
   ],
   [
-    "apps/console/src/components/admin/ProspectsTable.tsx:114:paging",
+    "apps/console/src/components/admin/ProspectsTable.tsx:167:paging",
     "pre-guide prospects table (#668): the IntersectionObserver that appends the next page; guide §2 replacement is a separate row — recorded 2026-12-13 (#1139)",
   ],
   [
-    "apps/console/src/components/admin/ProspectsTable.tsx:248:paging",
+    "apps/console/src/components/admin/ProspectsTable.tsx:351:paging",
     "pre-guide prospects table (#668): the sentinel element itself; guide §2 replacement is a separate row — recorded 2026-12-13 (#1139)",
   ],
   [
-    "apps/console/src/components/admin/ProspectsTable.tsx:249:paging",
+    "apps/console/src/components/admin/ProspectsTable.tsx:352:paging",
     'pre-guide prospects table (#668): the "scroll for more" footer; guide §2 replacement is a separate row — recorded 2026-12-13 (#1139)',
   ],
 ]);

@@ -18,11 +18,14 @@ import { countRows, selectRowsStrict } from "@/lib/supabase";
  *     which is what the "oldest claimable" panel needs.
  *
  * **The gaps are part of the model, not a footnote.** `loop.items` is unexposed, so:
- *   - "blocked by gate with the oldest age" can carry the gate counts and the oldest **row id**, but
- *     not an age — no source reachable from the Worker records when a row was filed;
+ *   - "blocked by gate with the oldest age" can carry the gate counts and the oldest **row id**;
  *   - "time-to-close p50" is the loop's **time to merge** (`median_minutes_to_merge`), not item close
- *     time, and the panel says so;
- *   - "oldest" is ordered by row number (the table's filing order), not by a timestamp it does not have.
+ *     time, and the panel says so.
+ *
+ * **Oldest means earliest `filed_at` (#1167).** `backlog_rows.filed_at` is the row's filing time,
+ * backfilled from the earliest import that carried it (not the row's `created_at`, which is import
+ * time); rows with no `filed_at` sort after dated rows, by row id. `backlog-sync import` writes
+ * `filed_at` for new rows, preserving the value a re-import finds.
  *
  * Every failure is `null` or a named reason. An unread source never becomes a zero.
  */
@@ -33,6 +36,8 @@ export interface QueueRow {
   gate: string | null;
   claimed_by: string | null;
   lease_expires_at: string | null;
+  /** Filing time: the earliest import that carried the row, not the DB insert time. */
+  filed_at: string | null;
 }
 
 export interface QueueBacklogRead {
@@ -40,9 +45,9 @@ export interface QueueBacklogRead {
   /** Open rows actually read, the denominator for every count below. */
   n: number | null;
   openByGate: Bucket[];
-  /** The oldest open row per blocking gate, by row id — the table carries no filed/created timestamp. */
+  /** The oldest open row per blocking gate: earliest `filed_at`, then lowest row id. */
   oldestByGate: { gate: string; id: number; title: string }[];
-  /** Open rows whose claim is free or expired, oldest row number first. */
+  /** Open rows whose claim is free or expired, earliest `filed_at` first (undated rows last, by id). */
   claimable: QueueRow[];
   claimableN: number | null;
 }
@@ -72,6 +77,16 @@ const BACKLOG_MAX = 10_000;
 
 function isBlocking(gate: string | null): boolean {
   return Boolean(gate && !GATE_NONE.test(gate.trim()));
+}
+
+/** Earliest filing time first; a row with no usable `filed_at` is older only by row id, so it sorts last. */
+export function compareOldest(a: QueueRow, b: QueueRow): number {
+  const fa = a.filed_at ? Date.parse(a.filed_at) : Number.NaN;
+  const fb = b.filed_at ? Date.parse(b.filed_at) : Number.NaN;
+  const va = Number.isFinite(fa) ? fa : Number.POSITIVE_INFINITY;
+  const vb = Number.isFinite(fb) ? fb : Number.POSITIVE_INFINITY;
+  if (va !== vb) return va - vb;
+  return a.id - b.id;
 }
 
 /** The telemetry half. Pure so the window arithmetic has a test without a database or a socket. */
@@ -145,14 +160,14 @@ export function summariseBacklog(
     if (gate) {
       gateCounts.set(gate, (gateCounts.get(gate) ?? 0) + 1);
       const current = oldest.get(gate);
-      if (!current || row.id < current.id) oldest.set(gate, row);
+      if (!current || compareOldest(row, current) < 0) oldest.set(gate, row);
     }
     const lease = row.lease_expires_at ? Date.parse(row.lease_expires_at) : Number.NaN;
     const free = !row.claimed_by || !Number.isFinite(lease) || lease <= now;
     if (free) claimable.push(row);
   }
 
-  claimable.sort((a, b) => a.id - b.id);
+  claimable.sort(compareOldest);
   return {
     state: "ok",
     n: rows.length,
@@ -172,7 +187,7 @@ async function readOpenBacklogRows(): Promise<{ ok: true; rows: QueueRow[] } | {
   for (let offset = 0; ; offset += BACKLOG_PAGE) {
     const result = await selectRowsStrict<QueueRow>(
       "backlog_rows",
-      `select=id,title,gate,claimed_by,lease_expires_at&status=eq.open&order=id.asc&limit=${BACKLOG_PAGE}&offset=${offset}`,
+      `select=id,title,gate,claimed_by,lease_expires_at,filed_at&status=eq.open&order=id.asc&limit=${BACKLOG_PAGE}&offset=${offset}`,
     );
     if (!result.ok) return { ok: false, reason: result.reason };
     for (const row of result.rows) {
@@ -182,6 +197,7 @@ async function readOpenBacklogRows(): Promise<{ ok: true; rows: QueueRow[] } | {
         gate: typeof row.gate === "string" ? row.gate : null,
         claimed_by: typeof row.claimed_by === "string" ? row.claimed_by : null,
         lease_expires_at: typeof row.lease_expires_at === "string" ? row.lease_expires_at : null,
+        filed_at: typeof row.filed_at === "string" ? row.filed_at : null,
       });
     }
     if (rows.length > BACKLOG_MAX) return { ok: false, reason: "unreachable" };
