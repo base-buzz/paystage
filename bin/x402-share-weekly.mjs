@@ -264,7 +264,7 @@ const point = {
   blockRange: { from: windowA.fromBlock, to: windowA.toBlock },
   mapSize,
   x402Count: windowA.known?.count,
-  allUsdcCount: windowA.transfers,
+  allUsdcCount: windowA.transfers1h ?? windowA.transfers,
   value: { x402Usd: windowA.known?.usd, allUsdcUsd: windowA.total?.usd },
   shareByCount: windowA.shareByCount,
   shareByValue: windowA.shareByValue,

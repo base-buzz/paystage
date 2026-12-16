@@ -224,6 +224,7 @@ if (generator) {
   if (!/SLOT_DURATION_MINUTES\s*=\s*60/.test(generator)) fail("the weekly job does not pin a one-hour window");
   if (!/MAP_SIZE\s*=\s*826/.test(generator)) fail("the weekly job does not pin the 826-payee map");
   if (!/bin\/x402-share\.mjs/.test(generator)) fail("the weekly job does not call the x402-share measurement");
+  if (!/transfers1h/.test(generator)) fail("the weekly job does not read the merged transfers1h field from bin/x402-share.mjs");
   if (!/writeFileSync/.test(generator) || !/renameSync/.test(generator)) fail("the weekly job does not write the series atomically");
   if (!/--check/.test(generator)) fail("the weekly job has no offline --check mode");
   if (/sendTransaction|writeContract|privateKey|mnemonic|signTransaction/.test(generator)) {
