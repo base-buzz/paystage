@@ -47,6 +47,7 @@ import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
 import MARKET_COUNTS_RECORD from "@/lib/market-counts.record.json";
 import { FLEET_SELLERS } from "@/lib/fleet-sellers";
+import { HOST_LIVENESS } from "@/lib/host-liveness";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -670,6 +671,124 @@ const FIXTURE: readonly CountFixture[] = [
         (MARKET_COUNTS_RECORD as { counts: { id: string; value: number }[] }).counts.find((count) => count.id === "shipping-payees")
           ?.value,
       ),
+  },
+  {
+    id: "host-liveness.root-404",
+    surface: "402board /liveness — root-404 host count",
+    module: "host-liveness.ts",
+    value: 698,
+    population: "hosts whose root https://<host>/ answered 404 in the 2026-12-16 host-liveness probe sample of the market capture",
+    captureDate: "2026-12-16",
+    exclusions:
+      "not the full market capture — hosts that did not answer 404 at the root are outside this view; the probe is one dated sample, not a market verdict",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where rootStatus === 404",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.rootStatus === 404).length,
+  },
+  {
+    id: "host-liveness.live",
+    surface: "402board /liveness — live root-404 hosts with a 402 resource",
+    module: "host-liveness.ts",
+    value: 74,
+    population:
+      "root-404 hosts whose .well-known/x402 discovery file lists a resource that answered 402 to GET in the 2026-12-16 probe sample",
+    captureDate: "2026-12-16",
+    exclusions:
+      "a discovery file alone is not live: discovery-only, discovery-unprobed, dead and unknown hosts are not in this count; resources outside the 400-URL sample are not probed",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'live'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "live").length,
+  },
+  {
+    id: "host-liveness.discovery-only",
+    surface: "402board /liveness — discovery-only hosts",
+    module: "host-liveness.ts",
+    value: 120,
+    population:
+      "root-404 hosts whose discovery file answered 200 but whose probed resources all answered non-402, or whose file lists no resources",
+    captureDate: "2026-12-16",
+    exclusions:
+      "never counted live; hosts with no probed resource are either discovery-only (no resources listed) or discovery-unprobed (resources listed), not mixed into live",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'discovery-only'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "discovery-only").length,
+  },
+  {
+    id: "host-liveness.discovery-unprobed",
+    surface: "402board /liveness — discovery-unprobed hosts",
+    module: "host-liveness.ts",
+    value: 148,
+    population: "root-404 hosts whose discovery file lists resources, none of which fell in the 2026-12-16 resource sample",
+    captureDate: "2026-12-16",
+    exclusions: "not counted live and not counted dead; the resources are listed but were not probed in this sample",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'discovery-unprobed'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "discovery-unprobed").length,
+  },
+  {
+    id: "host-liveness.dead",
+    surface: "402board /liveness — dead hosts with no discovery file",
+    module: "host-liveness.ts",
+    value: 350,
+    population: "root-404 hosts whose https://<host>/.well-known/x402 discovery file also answered 404 in the 2026-12-16 probe",
+    captureDate: "2026-12-16",
+    exclusions:
+      "root-404 hosts with a discovery file that answered something other than 404 are not dead; a root 404 alone is never counted dead",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'dead'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "dead").length,
+  },
+  {
+    id: "host-liveness.unknown",
+    surface: "402board /liveness — unknown hosts",
+    module: "host-liveness.ts",
+    value: 6,
+    population:
+      "root-404 hosts whose discovery file answered something other than 200 or 404, or did not answer, in the 2026-12-16 probe",
+    captureDate: "2026-12-16",
+    exclusions: "not counted live and not counted dead; unknown hosts are reported apart from both",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'unknown'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "unknown").length,
+  },
+  {
+    id: "host-liveness.resources-402",
+    surface: "402board /liveness — sampled resources that answered 402",
+    module: "host-liveness.ts",
+    value: 355,
+    population:
+      "resource URLs sampled from root-404 discovery files that answered 402 to GET in the 2026-12-16 probe sample",
+    captureDate: "2026-12-16",
+    exclusions:
+      "a 402 is a challenge, not a payment; listed resources outside the 400-URL sample are not probed and are excluded from this count",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "sum of resourceCount across rows",
+    derive: () => HOST_LIVENESS.rows.reduce((sum, row) => sum + row.resourceCount, 0),
+  },
+  {
+    id: "host-liveness.resources-probed",
+    surface: "402board /liveness — sampled resources probed",
+    module: "host-liveness.ts",
+    value: 400,
+    population: "resource URLs from root-404 discovery files in the deterministic 400-resource GET sample on 2026-12-16",
+    captureDate: "2026-12-16",
+    exclusions: "the remaining listed resources are not in this sample; a resource is one URL, not a paid call",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "sum of resourcesProbed across rows",
+    derive: () => HOST_LIVENESS.rows.reduce((sum, row) => sum + row.resourcesProbed, 0),
+  },
+  {
+    id: "host-liveness.sample-hosts",
+    surface: "402board /liveness — hosts in the resource sample",
+    module: "host-liveness.ts",
+    value: 98,
+    population: "root-404 hosts with at least one listed discovery-file resource in the 2026-12-16 probe sample",
+    captureDate: "2026-12-16",
+    exclusions:
+      "hosts whose resources are all outside the sample, or whose discovery file lists no resources, are not in this count",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where resourcesProbed > 0",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.resourcesProbed > 0).length,
   },
 ];
 
