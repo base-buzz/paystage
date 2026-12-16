@@ -38,7 +38,7 @@ import X402_SHARE_JSON from "@/lib/x402-share.generated.json";
 import WATCHLIST_JSON from "@/lib/payto-watchlist.generated.json";
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
-import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
+import { PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
@@ -405,6 +405,32 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/unvisited-probe.generated.json",
     derivation: "UNVISITED_PROBE.rows.length",
     derive: () => UNVISITED_PROBE.rows.length,
+  },
+  {
+    id: "provider-resources.host-listings",
+    surface: "price index — priced host listings",
+    module: "provider-resources.ts",
+    value: 4723,
+    population: "priced providers (host listings) with at least one priced endpoint",
+    captureDate: "2026-12-04",
+    exclusions: "350 providers with no priced path are counted in unresolved, never in the host-listing distribution; host listings are not payees",
+    artefact: "apps/console/src/lib/provider-resources.generated.json",
+    derivation: "PROVIDER_RESOURCES.distribution.pricedSellers",
+    derive: () => PROVIDER_RESOURCES.distribution.pricedSellers,
+  },
+  {
+    id: "provider-resources.payee-groups",
+    surface: "price index — payee-de-duplicated distribution (identical-figures proxy)",
+    module: "provider-resources.ts",
+    value: 1310,
+    population:
+      "identical-figures payee groups collapsing 4,529 matched hosts to 1,116 groups and keeping the 194 unmatched hosts as singletons",
+    captureDate: "2026-12-13",
+    exclusions:
+      "the identical-figures grouping is a proxy, not an address census: the capture carries payoutAddressShared as a boolean and no payout address",
+    artefact: "apps/console/src/lib/provider-payee-groups.generated.json",
+    derivation: "PROVIDER_PAYEE_GROUPS.payeeGroups.population",
+    derive: () => PROVIDER_PAYEE_GROUPS.payeeGroups.population,
   },
   {
     id: "payer-concentration.distinct-payers",

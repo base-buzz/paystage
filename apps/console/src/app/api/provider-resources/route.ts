@@ -2,6 +2,7 @@ import { PROVIDER_PATHS } from "@/lib/provider-paths";
 import {
   PRICED_PROVIDER_CAPTURE_DATE,
   PRICED_PROVIDER_POPULATION,
+  PROVIDER_PAYEE_GROUPS,
   PROVIDER_RESOURCES,
   PROVIDER_VERIFICATION,
 } from "@/lib/provider-resources";
@@ -37,6 +38,8 @@ export function GET(): Response {
       countPopulation: PRICED_PROVIDER_POPULATION,
       captureDate: PRICED_PROVIDER_CAPTURE_DATE,
     },
+    /** #1116: the payee-de-duplicated distribution beside the host-listing one, with its proxy label. */
+    payeeDistribution: PROVIDER_PAYEE_GROUPS,
     verification: PROVIDER_VERIFICATION,
     pathProbe: PROVIDER_PATHS,
   };
@@ -48,6 +51,7 @@ export function GET(): Response {
       "x-provider-capture": PROVIDER_RESOURCES.source.capturedOn ?? "unknown",
       "x-provider-detail-read": PROVIDER_RESOURCES.source.detailReadOn ?? "unknown",
       "x-provider-paths-sampled": `${PROVIDER_PATHS.population.pathsRead} paths on ${PROVIDER_PATHS.population.providersSampled} pages, ${PROVIDER_PATHS.sampledOn}`,
+      "x-provider-payee-snapshot": PROVIDER_PAYEE_GROUPS.source.capturedOn ?? "unknown",
     },
   });
 }
