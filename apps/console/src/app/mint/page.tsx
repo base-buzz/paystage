@@ -50,7 +50,7 @@ export default function MintHomePage() {
           and put a 402 in front of it — then mint a paper receipt with the first challenge as proof.
         </p>
 
-        <p className="mb-6 max-w-2xl text-sm leading-relaxed text-ink/65" id="pay-to-note">
+        <p className="mb-6 max-w-2xl text-sm leading-relaxed text-ink/75" id="pay-to-note">
           The payment&rsquo;s <code>payTo</code> is the address the 402 challenge tells the payer to send USDC to. This
           deployment&rsquo;s configured address is{" "}
           <span className="mt-1 block break-all font-mono text-[12px] text-ink/80">{defaultPayTo}</span>
@@ -67,7 +67,7 @@ export default function MintHomePage() {
           <h2 className="mt-1 text-base font-semibold text-ink" id="byo-heading">
             Register your own endpoint instead.
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink/65">
+          <p className="mt-2 text-sm leading-relaxed text-ink/75">
             If your server already answers an x402 402, keep it there: supply your URL, price, networks, payTo and
             metadata, or paste an <span className="font-mono">x402.json</span> URL to prefill the route. We record and
             probe it once; no data flows through our proxy. The hosted mint above stays the fallback when you only have a
@@ -86,7 +86,7 @@ export default function MintHomePage() {
           <h2 className="text-sm font-semibold text-ink" id="corpus-licences">
             Every dataset&rsquo;s licence, stated.
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink/60">
+          <p className="mt-2 text-sm leading-relaxed text-ink/75">
             The corpus admits a dataset only when the licence field its catalogue publishes is on the written allowlist.
             The licence page prints each dataset&rsquo;s attribution statement, licence link, non-endorsement line and
             share-alike notice — and says when a condition is absent.
@@ -116,7 +116,7 @@ export default function MintHomePage() {
               record and probe it.
             </li>
           </ol>
-          <p className="mt-3 text-xs leading-relaxed text-ink/65">
+          <p className="mt-3 text-xs leading-relaxed text-ink/75">
             It does not deploy a Worker per seller, move money, or list the endpoint on a third-party index. The receipt
             says so too, because a proof that overstates what happened is not a proof.
           </p>

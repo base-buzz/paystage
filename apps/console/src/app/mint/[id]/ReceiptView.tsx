@@ -35,7 +35,7 @@ function wrapBase64(value: string): string {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <>
-      <dt className="text-[11px] uppercase tracking-[0.08em] text-black/75">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-[0.08em] text-black/80">{label}</dt>
       <dd className="min-w-0 break-words font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
     </>
   );
@@ -98,7 +98,7 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
         <Row label="Payee">
           {challenge.payTo ?? "not stated by the challenge"}
           {challenge.payTo ? (
-            <span className="mt-1 block font-sans text-[12px] leading-relaxed text-black/60">
+            <span className="mt-1 block font-sans text-[12px] leading-relaxed text-black/75">
               {payeeSource === "seller"
                 ? "Seller-supplied payout address. The challenge names it; mint402 does not collect through its own address or take custody."
                 : "Deployment default (no seller address was supplied). The challenge names the mint402 treasury."}
