@@ -110,11 +110,88 @@ export const NPM_PACKAGES = [
 
 export type PackageDownloadState = "ok" | "never" | "unreachable";
 
+/**
+ * A version string's release channel, read from its semver prerelease identifier:
+ * `1.2.3` is stable, `1.2.3-canary.42` is canary, `0.0.0-stage` is stage. Any other
+ * prerelease (`-rc.1`, `-beta.2`) stays its own `other` bucket rather than being mislabelled
+ * stable or counted into one of the three named channels.
+ */
+export type VersionClass = "stable" | "canary" | "stage" | "other";
+export const VERSION_CLASSES = ["stable", "canary", "stage", "other"] as const;
+
+export interface VersionClassCounts {
+  stable: number;
+  canary: number;
+  stage: number;
+  other: number;
+}
+
+export interface DailyDownloadPoint {
+  day: string;
+  downloads: number;
+}
+
+export function emptyVersionCounts(): VersionClassCounts {
+  return { stable: 0, canary: 0, stage: 0, other: 0 };
+}
+
+export function classifyVersion(version: string): VersionClass {
+  const dash = version.indexOf("-");
+  if (dash === -1) return "stable";
+  const prerelease = version.slice(dash + 1).toLowerCase();
+  const identifier = prerelease.split(".")[0];
+  if (identifier === "canary") return "canary";
+  if (identifier === "stage") return "stage";
+  return "other";
+}
+
+/** Sum a `/versions/<pkg>/last-week` downloads map into the four version classes. */
+export function summariseVersions(downloads: Record<string, number>): VersionClassCounts {
+  const counts = emptyVersionCounts();
+  for (const [version, count] of Object.entries(downloads)) {
+    if (!Number.isFinite(count) || count < 0) continue;
+    counts[classifyVersion(version)] += Math.trunc(count);
+  }
+  return counts;
+}
+
+function addVersionCounts(a: VersionClassCounts, b: VersionClassCounts): VersionClassCounts {
+  return {
+    stable: a.stable + b.stable,
+    canary: a.canary + b.canary,
+    stage: a.stage + b.stage,
+    other: a.other + b.other,
+  };
+}
+
+function normaliseDaily(points: DailyDownloadPoint[] | null | undefined): DailyDownloadPoint[] | null {
+  if (!Array.isArray(points)) return null;
+  const byDay = new Map<string, number>();
+  for (const point of points) {
+    if (typeof point.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(point.day)) return null;
+    if (!Number.isFinite(point.downloads) || point.downloads < 0) return null;
+    byDay.set(point.day, (byDay.get(point.day) ?? 0) + Math.trunc(point.downloads));
+  }
+  return [...byDay.entries()].map(([day, downloads]) => ({ day, downloads })).sort((a, b) => a.day.localeCompare(b.day));
+}
+
+function mergeDaily(series: DailyDownloadPoint[][]): DailyDownloadPoint[] {
+  const byDay = new Map<string, number>();
+  for (const points of series) {
+    for (const point of points) byDay.set(point.day, (byDay.get(point.day) ?? 0) + point.downloads);
+  }
+  return [...byDay.entries()].map(([day, downloads]) => ({ day, downloads })).sort((a, b) => a.day.localeCompare(b.day));
+}
+
 export interface PackageDownload {
   name: string;
   state: PackageDownloadState;
   rawWeek: number | null;
   aboveFloor: number | null;
+  /** Raw last-week downloads by version class; null when not read. Includes our CI. */
+  versions: VersionClassCounts | null;
+  /** Raw last-week downloads by UTC day; null when not read. Includes our CI. */
+  daily: DailyDownloadPoint[] | null;
 }
 
 export interface DownloadsSummary {
@@ -129,6 +206,14 @@ export interface DownloadsSummary {
   unreachable: number;
   totalRaw: number | null;
   totalAboveFloor: number | null;
+  /** Raw last-week downloads by version class across measured packages; null when incomplete. */
+  versionTotals: VersionClassCounts | null;
+  /** Raw last-week downloads by UTC day across measured packages. */
+  dailyTotals: DailyDownloadPoint[];
+  /** Packages whose version-class split was read. */
+  versionsMeasured: number;
+  /** Packages whose daily series was read. */
+  dailyMeasured: number;
 }
 
 export function subtractCiFloor(raw: number, floor: number = NPM_CI_FLOOR_PER_WEEK): number {
@@ -136,8 +221,16 @@ export function subtractCiFloor(raw: number, floor: number = NPM_CI_FLOOR_PER_WE
   return Math.max(0, raw - floor);
 }
 
+export interface DownloadReadRow {
+  name: string;
+  state: PackageDownloadState;
+  rawWeek: number | null;
+  versions?: VersionClassCounts | null;
+  daily?: DailyDownloadPoint[] | null;
+}
+
 export function summariseDownloads(
-  results: Array<{ name: string; state: PackageDownloadState; rawWeek: number | null }>,
+  results: DownloadReadRow[],
   readAt: string,
   floor: number = NPM_CI_FLOOR_PER_WEEK,
 ): DownloadsSummary {
@@ -148,16 +241,35 @@ export function summariseDownloads(
         state: row.state === "never" ? "never" : "unreachable",
         rawWeek: row.state === "ok" && row.rawWeek !== null ? row.rawWeek : null,
         aboveFloor: null,
+        versions: null,
+        daily: null,
       };
     }
     const raw = Math.max(0, Math.trunc(row.rawWeek));
-    return { name: row.name, state: "ok", rawWeek: raw, aboveFloor: subtractCiFloor(raw, floor) };
+    return {
+      name: row.name,
+      state: "ok",
+      rawWeek: raw,
+      aboveFloor: subtractCiFloor(raw, floor),
+      versions: row.versions ? { ...row.versions } : null,
+      daily: normaliseDaily(row.daily),
+    };
   });
 
   const measured = packages.filter((pkg) => pkg.state === "ok");
   const totalRaw = measured.length > 0 ? measured.reduce((sum, pkg) => sum + (pkg.rawWeek ?? 0), 0) : null;
   const totalAboveFloor =
     measured.length > 0 ? measured.reduce((sum, pkg) => sum + (pkg.aboveFloor ?? 0), 0) : null;
+  const versionPackages = measured.filter((pkg) => pkg.versions !== null);
+  const dailyPackages = measured.filter((pkg) => pkg.daily !== null);
+  const versionTotals =
+    measured.length > 0 && versionPackages.length === measured.length
+      ? versionPackages.reduce((sum, pkg) => addVersionCounts(sum, pkg.versions ?? emptyVersionCounts()), emptyVersionCounts())
+      : null;
+  const dailyTotals =
+    measured.length > 0 && dailyPackages.length === measured.length
+      ? mergeDaily(dailyPackages.map((pkg) => pkg.daily ?? []))
+      : [];
 
   return {
     readAt,
@@ -168,38 +280,112 @@ export function summariseDownloads(
     unreachable: packages.filter((pkg) => pkg.state === "unreachable").length,
     totalRaw,
     totalAboveFloor,
+    versionTotals,
+    dailyTotals,
+    versionsMeasured: versionPackages.length,
+    dailyMeasured: dailyPackages.length,
   };
 }
 
 const DOWNLOAD_TIMEOUT_MS = 8_000;
+/** Keep npm requests modest: two endpoints per package, four packages in flight at a time. */
+const DOWNLOAD_PACKAGE_CONCURRENCY = 4;
 
-/** Read last-week downloads for every released package, one request per package in parallel. */
+function parseVersionsBody(body: unknown): VersionClassCounts | null {
+  if (typeof body !== "object" || body === null) return null;
+  const downloads = (body as { downloads?: unknown }).downloads;
+  if (typeof downloads !== "object" || downloads === null || Array.isArray(downloads)) return null;
+  const counts = emptyVersionCounts();
+  for (const [version, value] of Object.entries(downloads as Record<string, unknown>)) {
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
+    counts[classifyVersion(version)] += Math.trunc(value);
+  }
+  return counts;
+}
+
+function parseDailyBody(body: unknown): DailyDownloadPoint[] | null {
+  if (typeof body !== "object" || body === null) return null;
+  const downloads = (body as { downloads?: unknown }).downloads;
+  if (!Array.isArray(downloads)) return null;
+  const points: DailyDownloadPoint[] = [];
+  for (const row of downloads) {
+    if (typeof row !== "object" || row === null) return null;
+    const { day, downloads: count } = row as { day?: unknown; downloads?: unknown };
+    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+    if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return null;
+    points.push({ day, downloads: Math.trunc(count) });
+  }
+  return points.sort((a, b) => a.day.localeCompare(b.day));
+}
+
+async function readPackageDownload(name: string, fetchImpl: typeof fetch): Promise<DownloadReadRow> {
+  const encoded = encodeURIComponent(name);
+  const versionsUrl = `https://api.npmjs.org/versions/${encoded}/last-week`;
+  const rangeUrl = `https://api.npmjs.org/downloads/range/last-week/${encoded}`;
+  try {
+    const [versionsRes, rangeRes] = await Promise.all([
+      fetchImpl(versionsUrl, {
+        cache: "no-store",
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+      }),
+      fetchImpl(rangeUrl, {
+        cache: "no-store",
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+      }),
+    ]);
+    if (versionsRes.status === 404 && rangeRes.status === 404) {
+      return { name, state: "never", rawWeek: null, versions: null, daily: null };
+    }
+    if (!versionsRes.ok || !rangeRes.ok) {
+      return { name, state: "unreachable", rawWeek: null, versions: null, daily: null };
+    }
+    let versionsBody: unknown;
+    let rangeBody: unknown;
+    try {
+      [versionsBody, rangeBody] = await Promise.all([versionsRes.json(), rangeRes.json()]);
+    } catch {
+      return { name, state: "unreachable", rawWeek: null, versions: null, daily: null };
+    }
+    const versions = parseVersionsBody(versionsBody);
+    const daily = parseDailyBody(rangeBody);
+    if (!versions || !daily) {
+      return { name, state: "unreachable", rawWeek: null, versions: null, daily: null };
+    }
+    const rawWeek = VERSION_CLASSES.reduce((sum, key) => sum + versions[key], 0);
+    return { name, state: "ok", rawWeek, versions, daily };
+  } catch {
+    return { name, state: "unreachable", rawWeek: null, versions: null, daily: null };
+  }
+}
+
+async function mapWithConcurrency<T, R>(items: readonly T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      results[index] = await run(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+/**
+ * Read last-week downloads for every released package: `/versions/<pkg>/last-week` gives the
+ * version-class split and `/downloads/range/last-week/<pkg>` gives the daily series. Both are
+ * the same 7-day window; a package with either read failing is `unreachable`, never zero.
+ */
 export async function readDownloads(
   fetchImpl: typeof fetch = fetch,
   now: number = Date.now(),
   packages: readonly string[] = NPM_PACKAGES,
+  concurrency: number = DOWNLOAD_PACKAGE_CONCURRENCY,
 ): Promise<DownloadsSummary> {
-  const results = await Promise.all(
-    packages.map(async (name): Promise<{ name: string; state: PackageDownloadState; rawWeek: number | null }> => {
-      const url = `https://api.npmjs.org/downloads/point/last-week/${encodeURIComponent(name)}`;
-      try {
-        const response = await fetchImpl(url, {
-          cache: "no-store",
-          headers: { accept: "application/json" },
-          signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-        });
-        if (response.status === 404) return { name, state: "never", rawWeek: null };
-        if (!response.ok) return { name, state: "unreachable", rawWeek: null };
-        const body = (await response.json()) as { downloads?: unknown };
-        if (typeof body.downloads !== "number" || !Number.isFinite(body.downloads) || body.downloads < 0) {
-          return { name, state: "unreachable", rawWeek: null };
-        }
-        return { name, state: "ok", rawWeek: body.downloads };
-      } catch {
-        return { name, state: "unreachable", rawWeek: null };
-      }
-    }),
-  );
+  const results = await mapWithConcurrency(packages, concurrency, (name) => readPackageDownload(name, fetchImpl));
   return summariseDownloads(results, new Date(now).toISOString());
 }
 
