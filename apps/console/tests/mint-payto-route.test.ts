@@ -104,6 +104,51 @@ describe("POST /api/mint — seller pay_to", () => {
     expect(body.payToSource).toBe("seller");
   });
 
+  it("mints a dataset mode request with the seller price and pay_to together", async () => {
+    inspectSourceDefault.mockResolvedValueOnce({
+      ...INSPECT,
+      bytes: 300_000,
+      rows: 1_200,
+      body: new Uint8Array(300_000),
+    });
+    createMint.mockResolvedValueOnce({
+      ok: true,
+      row: {
+        id: "3f2a9c1b-0000-4000-8000-000000000000",
+        endpoint_url: "https://mint402.xyz/api/hosted/mint-3f2a9c1b",
+        listing_url: "https://mint402.xyz/operators#endpoint-mint-3f2a9c1b",
+        pay_to: SELLER,
+        pay_to_source: "seller",
+        price_micro_usd: 250_000,
+        first_challenge_status: 402,
+        first_challenge_at: "2026-12-15T00:00:00.000Z",
+      },
+    });
+
+    const res = await POST(
+      jsonRequest({ url: "https://example.com/data", mode: "dataset", price: "0.25", pay_to: SELLER }),
+    );
+    const body = (await res.json()) as Record<string, unknown>;
+
+    expect(res.status).toBe(201);
+    expect(inspectSourceDefault).toHaveBeenCalledWith("https://example.com/data", {
+      maxBytes: 10 * 1024 * 1024,
+      captureBody: true,
+    });
+    expect(createMint).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payTo: SELLER,
+        price: expect.objectContaining({ priceMicroUsd: 250_000 }),
+        dataset: expect.objectContaining({ rows: 1_200, sellerSet: true }),
+      }),
+    );
+    expect(body.ok).toBe(true);
+    expect(body.mode).toBe("dataset");
+    expect(body.priceMicroUsd).toBe(250_000);
+    expect(body.payTo).toBe(SELLER);
+    expect(body.payToSource).toBe("seller");
+  });
+
   it("leaves the pay_to to the deployment default when omitted", async () => {
     createMint.mockResolvedValueOnce({
       ok: true,
