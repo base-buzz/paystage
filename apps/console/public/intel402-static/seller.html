@@ -34,7 +34,7 @@
   <div class="wrap status-line">
     <span><span class="dot"></span><b>Route 1 of 3 · $0.02</b></span>
     <span><b>0</b> external callers as of 2026-11-29</span>
-    <span>Fields come from the checked-sellers snapshot, dated 2026-11-27</span>
+    <span>Snapshot dated 2026-12-01 · census 2026-12-01 · atlas 2026-11-29 · probe 2026-11-27</span>
   </div>
 </header>
 <div class="not-live" role="status">
@@ -51,7 +51,7 @@
 <section class="assay-section">
   <div class="section-head">
     <h2>The certificate</h2>
-    <p class="sub">Every field below is what a paid call returns, in the order the body carries it. The values are a specimen from the checked-sellers snapshot; call the route for the record about the host you choose.</p>
+    <p class="sub">Every field below is what a paid call returns, in the order the body carries it. The values are a specimen from the census + tools atlas + probe snapshot; call the route for the record about the host you choose.</p>
   </div>
   <div class="certificate">
     <div class="cert-stamp">specimen · live route</div>
@@ -60,19 +60,20 @@
       <p class="cert-host">https://example.com</p>
       <div class="badges"><span class="badge ok">answers</span><span class="badge pay">x402 dialect</span><span class="badge">price band</span><span class="badge">liveness</span></div>
       <dl class="cert-data">
-        <dt>host</dt><dd>&lt;the seller host asked about&gt;</dd>
+        <dt>host</dt><dd>x402helper.xyz</dd>
         <dt>question</dt><dd>&quot;what is this seller&quot;</dd>
-        <dt>answer</dt><dd>&lt;the record: price band, routes, categories, demand&gt;</dd>
+        <dt>answer</dt><dd>probed, liveness, in_census, snapshot_date, price_usd, price_band, route_count, route_count_as_of, top_routes, census, category, notes</dd>
         <dt>price_paid</dt><dd>&lt;USDC amount actually charged, or 0 in the free preview&gt;</dd>
         <dt>free_preview</dt><dd>&lt;present only while the free preview is on: mode, note, remaining_today&gt;</dd>
-        <dt>verified</dt><dd>&lt;in_snapshot, snapshot_verified_on, means — what the route checked, and what it does not promise&gt;</dd>
+        <dt>snapshot</dt><dd>&lt;date: census date, atlas date, probe date and counts&gt;</dd>
+        <dt>verified</dt><dd>&lt;in_snapshot, in_census, probed, snapshot_verified_on, means — what the route checked, and what it does not promise&gt;</dd>
       </dl>
-      <p class="plain"><span>In plain words</span>This is the shape a live answer carries — the field list was corrected on 2026-12-04 against the route itself, because the page had been describing a form the API never returned. A seller answer was live before this correction; the route is deployed, so no value here is a claim about anybody.</p>
+      <p class="plain"><span>In plain words</span>This is the shape a paid answer carries — the field list was corrected against the route itself. A host in the census that the checked-sellers probe did not call is answered as <em>in the census, not probed</em>, never as live. The route is deployed, so no value here is a claim about anybody.</p>
     </div>
     <aside class="cert-side">
       <p class="cert-label">Price for this answer</p>
       <p class="big-price">$0.02<small>USDC on Base only (eip155:8453) · per call</small></p>
-      <p class="muted">No account, no API key. The first 100 calls are free when live; there are no volume tiers.</p>
+      <p class="muted">No account, no API key. There are no volume tiers.</p>
       <a class="btn" href="/quickstart">How to call it</a>
     </aside>
   </div>
@@ -80,13 +81,13 @@
 
 <section class="assay-section">
   <h2>Price</h2>
-  <p><strong>$0.02</strong> (2¢) per call, flat, paid in USDC on Base only (eip155:8453) over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/seller</code> — no account, no API key, no volume tiers.</p>
+  <p><strong>$0.02</strong> (2¢) per call, flat, paid in USDC on Base only (eip155:8453) over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/<wbr>seller</code> — no account, no API key, no volume tiers.</p>
   <p class="plain"><span>In plain words</span>Two cents buys one certificate about one seller — not a subscription, not a data dump.</p>
 </section>
 
 <section class="assay-section">
   <h2>Request</h2>
-  <div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"</code></div>
+  <div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"</code></div>
   <p>An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header carrying the price, the payee and the network. Pay it and the same call returns the answer.</p>
   <p class="plain"><span>In plain words</span>Call the URL, get a 402 with a price, pay it in USDC on Base only (eip155:8453), call again and receive the certificate.</p>
 </section>
@@ -94,20 +95,29 @@
 <section class="assay-section">
   <h2>Response shape</h2>
   <div class="code"><code>{
-  "host": "api.arkm.com",
+  "host": "x402helper.xyz",
   "question": "what is this seller",
   "answer": {
-    "live": true,
-    "verified_by": "checked-sellers-probe",
-    "last_verified": "2026-11-27",
-    "price_usd": { "min": 0.2, "unit": "per call" },
-    "category": { "slug": "data", "sellers": 15, "price_p50_usd": 0.0025 },
-    "notes": ["price is 80.0x the data category median of $0.0025 per call", "unknown: no settlement observed"]
+    "probed": false,
+    "liveness": "in the census, not probed",
+    "in_census": true,
+    "snapshot_date": "2026-12-01",
+    "verified_by": "tools-atlas",
+    "last_verified": "2026-11-29",
+    "price_usd": { "min": 0.0005, "unit": "per call" },
+    "price_band": { "min": 0.0005, "p50": 0.013, "p90": 0.1496, "max": 1.166, "priced_routes": 36084, "flagged_routes": 922, "unit": "per call", "currency": "USD" },
+    "route_count": 36105,
+    "route_count_as_of": "2026-11-29",
+    "top_routes": [{ "method": "GET", "path": "/1d5cba/api/intel-pack", "price": 1.166, "description": "…" }],
+    "census": { "name": "x402helper.xyz", "listed": true, "settled": true, "provenance": ["observatory", "atlas"], "captured_on": "2026-12-01" },
+    "category": { "slug": "other", "sellers": 387, "price_p50_usd": 0.005 },
+    "notes": ["liveness: in the census, not probed — …", "snapshot date 2026-12-01: …"]
   },
   "price_paid": { "amount_atomic": "20000", "network": "eip155:8453", "asset": "USDC" },
+  "snapshot": { "date": "2026-12-01", "census": { "date": "2026-12-01", "hosts": 5705 }, "atlas": { "date": "2026-11-29", "origins": 2350, "routes": 399638 }, "probe": { "date": "2026-11-27", "hosts": 30 } },
   "receipt": { "tx": "0x…", "settled_at": "2026-12-01T04:21:07Z", "network": "eip155:8453" }
 }</code></div>
-  <p class="muted">The exact body comes from <code>docs/specs/intel402-response-body.md</code>. A field the snapshot cannot support is absent with a <code>notes</code> entry, never null; <code>settlement_7d</code> is absent when x402scan has no attribution.</p>
+  <p class="muted">The exact body comes from <code>docs/specs/intel402-response-body.md</code>. A field the snapshot cannot support is absent with a <code>notes</code> entry, never null; <code>settlement_7d</code> is absent when x402scan has no attribution. Only a host the checked-sellers probe called carries <code>live</code>.</p>
   <p class="plain"><span>In plain words</span>An agent can read the answer mechanically: dated fields, a price, and a settlement receipt, with no prose to parse.</p>
 </section>
 

@@ -205,6 +205,19 @@ moves.
 }
 ```
 
+## Handing a receipt to another agent — `receipt.v1.json`
+
+A receipt that needs our helper to read does not travel. `@paystage/receipt-verify` emits a
+self-contained **portable receipt artifact v1** (`receipt.v1.json`) carrying the signed receipt payload,
+the ES256 signature, the embedded public JWK, the verdict and payment terms, optional settlement fields
+(`txHash`, `block`), and a `verify` command that runs with Node 20+ and no PayStage code. The schema is
+documented beside the package: [`packages/receipt-verify/RECEIPT-V1.md`](../../packages/receipt-verify/RECEIPT-V1.md)
+and [`receipt.v1.schema.json`](../../packages/receipt-verify/receipt.v1.schema.json). mint402's paid-data
+handoff links that schema on its paid responses.
+
+The artifact proves the **verdict and the payment terms**; it does **not** certify the seller's identity.
+Settlement fields are only evidence after you check them against the chain.
+
 ## Verifying a signed receipt
 
 ```sh

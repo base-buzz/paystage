@@ -28,7 +28,7 @@
       "fromBlockTime": "2026-12-03T14:00:00.000Z",
       "toBlockTime": "2026-12-03T14:59:59.000Z",
       "blockSeconds": 0.2,
-      "transfers": 294168,
+      "transfers1h": 294168,
       "distinctRecipients": 22241,
       "known": {
         "count": 515,
@@ -74,7 +74,7 @@
       "fromBlockTime": "2026-12-03T13:00:00.000Z",
       "toBlockTime": "2026-12-03T13:59:59.000Z",
       "blockSeconds": 0.2,
-      "transfers": 255009,
+      "transfers1h": 255009,
       "distinctRecipients": 22569,
       "known": {
         "count": 111,
