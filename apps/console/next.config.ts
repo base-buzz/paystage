@@ -162,6 +162,7 @@ const nextConfig: NextConfig = {
         boardRewrite("/", BOARD_PREFIX),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
         boardRewrite("/seller/:address", `${BOARD_PREFIX}/seller/:address`),
+        boardRewrite("/endpoints", `${BOARD_PREFIX}/endpoints`),
         boardRewrite("/x402helper", `${BOARD_PREFIX}/x402helper`),
         boardRewrite("/method", `${BOARD_PREFIX}/method`),
         boardRewrite("/about", `${BOARD_PREFIX}/about`),

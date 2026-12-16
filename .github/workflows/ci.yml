@@ -270,6 +270,8 @@ jobs:
       # without naming the units.
       - run: node scripts/check-fleet-sellers.mjs
       - run: node --test scripts/check-fleet-sellers.test.mjs
+      - run: node scripts/check-product-endpoints.mjs
+      - run: node --test scripts/check-product-endpoints.test.mjs
       # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
       - run: node scripts/check-board-hosts.mjs
       - run: node --test scripts/check-board-site.test.mjs

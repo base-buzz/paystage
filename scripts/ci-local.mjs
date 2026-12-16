@@ -333,6 +333,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
+    /* #1376: a documented endpoint is labelled by what it answered — 200 is free, 404 is missing, and a product's
+       paid-endpoint count excludes free and missing paths. Static over the committed probe snapshot. */
+    "check-product-endpoints.mjs",
     /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
@@ -464,6 +467,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1351: the fleet seller guard's negative cases — folded host count, gateway product as host, undated list,
      missing different-units statement. */
   runFast("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], ROOT);
+  /* #1376: the product/endpoint guard's negative cases — 404 free, 200 missing, paid count folds free, free with a price. */
+  runFast("test scripts/check-product-endpoints", "node", ["--test", "scripts/check-product-endpoints.test.mjs"], ROOT);
   /* #1336: the x402helper manifest read — app prefixes, duplicate route sets, origin unverified, no prefix hosts. */
   runFast("test scripts/x402helper-apps", "node", ["--test", "scripts/x402helper-apps.test.mjs"], ROOT);
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
@@ -739,6 +744,8 @@ try {
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
   // #1351: the fleet seller guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], worktree);
+  // #1376: the product/endpoint guard's negative cases, in the clean checkout as in the fast pass.
+  run("test scripts/check-product-endpoints", "node", ["--test", "scripts/check-product-endpoints.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
@@ -983,6 +990,9 @@ try {
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
+    /* #1376: a documented endpoint is labelled by what it answered — 200 is free, 404 is missing, and a product's
+       paid-endpoint count excludes free and missing paths. Static over the committed probe snapshot. */
+    "check-product-endpoints.mjs",
     /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",

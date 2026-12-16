@@ -158,6 +158,12 @@ export function FleetSellerCard({ fleet }: { fleet: FleetSeller }) {
           </tbody>
         </table>
       </div>
+      <p className="bs-prose bs-fleet-endpoints-link" data-fleet-endpoints-link>
+        <Link href="/endpoints">
+          All {formatFleetCount(fleet.products.length)} products and their documented endpoints, labelled from what each
+          endpoint answered — free, paid or missing →
+        </Link>
+      </p>
       <p className="bs-prose bs-fleet-source">
         Fleet list dated {fleetClaim.measuredOn} (pushed {fleetClaim.pushedAt.slice(0, 10)}); census dated{" "}
         {census.measuredOn}. <Link href="/method">How the board measures a seller →</Link>

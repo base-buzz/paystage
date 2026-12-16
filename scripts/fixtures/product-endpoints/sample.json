@@ -1,0 +1,43 @@
+{
+  "schema": "product-endpoints-fixture/1",
+  "note": "One product with a free 200, a paid 402, a missing 404 and an unclassified 500 — the four classes the product/endpoint view must keep apart.",
+  "products": [
+    {
+      "name": "sample",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/v1/free",
+          "resolvedPath": "/v1/free",
+          "url": "https://sample.example/v1/free",
+          "status": 200,
+          "accepts": []
+        },
+        {
+          "method": "POST",
+          "path": "/v1/paid",
+          "resolvedPath": "/v1/paid",
+          "url": "https://sample.example/v1/paid",
+          "status": 402,
+          "accepts": [{ "scheme": "exact", "network": "eip155:8453", "amount": "5000" }]
+        },
+        {
+          "method": "GET",
+          "path": "/v1/missing",
+          "resolvedPath": "/v1/missing",
+          "url": "https://sample.example/v1/missing",
+          "status": 404,
+          "accepts": []
+        },
+        {
+          "method": "GET",
+          "path": "/v1/broken",
+          "resolvedPath": "/v1/broken",
+          "url": "https://sample.example/v1/broken",
+          "status": 500,
+          "accepts": []
+        }
+      ]
+    }
+  ]
+}

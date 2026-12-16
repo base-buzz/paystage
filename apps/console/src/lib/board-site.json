@@ -34,6 +34,15 @@
       "navLabel": null
     },
     {
+      "path": "/endpoints",
+      "file": "endpoints/page.tsx",
+      "title": "Products and documented endpoints",
+      "description": "The 476 fleet products and 1,513 documented endpoints classified by what each answered: 402 paid, 200 with no payment challenge free, 404 missing, anything else other. A product's paid-endpoint count excludes free and missing paths.",
+      "priority": "0.7",
+      "changeFrequency": "daily",
+      "navLabel": null
+    },
+    {
       "path": "/method",
       "file": "method/page.tsx",
       "title": "How attribution works",
