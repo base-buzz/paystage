@@ -9,6 +9,8 @@ import { supplyMethodSentence } from "@/lib/census-method";
 import { SUPPLY_RESOURCES, SUPPLY_ACCEPTS } from "@/lib/population-figure";
 import { SUPPLY_TOTALS } from "@/lib/supply-totals";
 import { NetworkVerdictChip } from "@/components/NetworkVerdictChip";
+import { MARKET, MARKET_SOURCE } from "@/lib/listings";
+import { priceBandActivity, priceBandActivitySentence } from "@/lib/market-series";
 
 /**
  * Issue 1 — the census, published with its method.
@@ -127,6 +129,11 @@ export default function StateOfX402() {
         The headline is mainnet-only. The {count(supply.listingTotals.testnet)} testnet and{" "}
         {count(supply.listingTotals.unclassified)} unclassified accepts excluded from it are named below, each with the
         cited chain-id source that decided it; the {count(supply.listingTotals.all)} accepts read include all three.
+      </p>
+      <p data-price-band-activity>
+        <strong>Price-band activity.</strong> {priceBandActivitySentence(priceBandActivity(MARKET.listings))} The
+        listings snapshot is dated {MARKET_SOURCE.capturedOn}; payers are the observatory&apos;s 7-day count, not
+        buyers, and a host with a payer is not a settled sale.
       </p>
       <table className="lp-table">
         <caption className="lp-note">Networks excluded from the mainnet total</caption>

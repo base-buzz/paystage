@@ -162,6 +162,14 @@
       "evidence": "chainId 8453 · name 'Base' · shortName 'base'",
       "readOn": "2026-12-09"
     },
+    "eip155:84532": {
+      "caip2": "eip155:84532",
+      "verdict": "testnet",
+      "name": "Base Sepolia",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 84532 · name 'Base Sepolia' · shortName 'base-sepolia'; the test network, not Base mainnet (8453)",
+      "readOn": "2026-12-16"
+    },
     "eip155:999": {
       "caip2": "eip155:999",
       "verdict": "testnet",

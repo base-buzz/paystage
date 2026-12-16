@@ -24,6 +24,7 @@
  */
 
 import type { MarketDemandRow, MarketSupplyRow } from "@/lib/market-demand";
+import { classifyNetwork } from "@/lib/network-classification";
 import { asCount } from "@/lib/numeric";
 
 /** The number of consecutive days a line needs before it is drawn. */
@@ -894,4 +895,208 @@ export function concentrationNotice(row: MarketSupplyRow | null): string {
   return `The top 10 payees account for ${formatMetricValue("concentration", share)} of the ${accepts.toLocaleString(
     "en-US",
   )} accepts counted in the catalogue on ${String(row?.run_date ?? "that date")} (${top.toLocaleString("en-US")} of ${accepts.toLocaleString("en-US")}).`;
+}
+
+/**
+ * **#1395 — price-band activity, stated with its own denominator and its testnet exclusions.**
+ *
+ * R446 measured the `0.25 < cheapestUsd ≤ 1.0` band on the 2026-12-14 snapshot: 113 hosts, 36 with any payer
+ * (31.9%), 115 payers; the top 10 hosts held 72 of those payers (62.6%). Those are the three facts a reader needs
+ * before "the band converts" can mean anything. The band is not a segment and a share of hosts with a payer is not a
+ * conversion rate, so the copy names the counts and the concentration in the same sentence.
+ *
+ * The snapshot also carries hosts that advertise a testnet only. They cannot be bought on mainnet and none of the
+ * three in R446's band had a payer. `priceBandActivity` keeps the full-band frame (the 36-of-113 count) visible while
+ * excluding those listings from the mainnet activity and from the top-10 payer sum.
+ *
+ * This module stays pure: the page supplies the committed listings rows, and the guard in `bandConversionViolations`
+ * is what a test or a copy check calls. No clock, no network, no React.
+ */
+export const PRICE_BAND = { lowerUsd: 0.25, upperUsd: 1.0 } as const;
+
+/** The smallest row shape the band reads. Extra listing fields are ignored. */
+export interface PriceBandListing {
+  host: string;
+  cheapestUsd?: number | null;
+  payers7d?: number | null;
+  networks?: readonly string[] | null;
+}
+
+export interface PriceBandActivity {
+  lowerUsd: number;
+  upperUsd: number;
+  /** Every host whose cheapest call is in the band, including testnet-only listings. */
+  allHosts: number;
+  /** Hosts with any payer among the full band, including testnet-only listings. */
+  allHostsWithAnyPayer: number;
+  /** `allHostsWithAnyPayer ÷ allHosts`, or null when the band is empty. */
+  allAnyPayerShare: number | null;
+  /** Mainnet-buyable hosts in the band: testnet-only listings removed. */
+  mainnetHosts: number;
+  /** Mainnet-buyable hosts in the band with at least one payer. */
+  hostsWithAnyPayer: number;
+  /** `hostsWithAnyPayer ÷ mainnetHosts`, or null when the mainnet band is empty. */
+  anyPayerShare: number | null;
+  /** Payers attributed to the mainnet band (the observatory's 7-day count). */
+  payers: number;
+  /** Payers attributed to the ten highest-payer mainnet hosts. */
+  top10Payers: number;
+  /** `top10Payers ÷ payers`, or null when the band has no payers. */
+  top10Share: number | null;
+  /** Hostnames of the band's testnet-only listings, sorted. */
+  testnetOnlyHosts: string[];
+  /** The testnet networks those excluded listings advertise, sorted and de-duplicated. */
+  testnetOnlyNetworks: string[];
+  /** Listings snapshot-wide that advertise any testnet network, for the scope sentence. */
+  snapshotTestnetListings: number;
+}
+
+const BASE_SEPOLIA_NETWORK = "eip155:84532";
+
+function listingNetworks(listing: PriceBandListing): string[] {
+  return Array.isArray(listing.networks)
+    ? listing.networks.filter((network): network is string => typeof network === "string" && network.trim() !== "")
+    : [];
+}
+
+/** A testnet is a chain the cited registry calls a testnet; Base Sepolia stays named even if that file is edited. */
+export function isTestnetNetwork(network: string): boolean {
+  return network === BASE_SEPOLIA_NETWORK || classifyNetwork(network)?.verdict === "testnet";
+}
+
+/** A testnet-only listing advertises at least one network and no mainnet one. No advertised network is not "testnet". */
+export function isTestnetOnlyListing(listing: PriceBandListing): boolean {
+  const networks = listingNetworks(listing);
+  return networks.length > 0 && networks.every((network) => isTestnetNetwork(network));
+}
+
+function payersOf(listing: PriceBandListing): number {
+  const value = numeric(listing.payers7d);
+  return value !== null && value > 0 ? value : 0;
+}
+
+function shareOrNull(part: number, whole: number): number | null {
+  return Number.isFinite(part) && Number.isFinite(whole) && whole > 0 ? part / whole : null;
+}
+
+function percentOrUnknown(value: number | null): string {
+  return value === null ? "not measured" : `${(value * 100).toFixed(1)}%`;
+}
+
+/**
+ * Aggregate one price band from listing rows.
+ *
+ * The population is the band's priced hosts, not the full snapshot: a host with no quoted price is not in any band,
+ * and a missing `payers7d` reads as no payer, never as an invented zero sale. The mainnet frame excludes
+ * testnet-only listings from active-host counts, payer sums and the top-10 sum; the full-band frame is retained so
+ * the copy can still state the count R446 published (36 of 113) and the excluded listings' count.
+ */
+export function priceBandActivity(
+  listings: readonly PriceBandListing[],
+  band: { lowerUsd: number; upperUsd: number } = PRICE_BAND,
+): PriceBandActivity {
+  const inBand = listings.filter((listing) => {
+    const price = numeric(listing.cheapestUsd);
+    return price !== null && price > band.lowerUsd && price <= band.upperUsd;
+  });
+  const testnetOnly = inBand.filter(isTestnetOnlyListing);
+  const mainnet = inBand.filter((listing) => !isTestnetOnlyListing(listing));
+
+  const allActive = inBand.filter((listing) => payersOf(listing) > 0);
+  const active = mainnet.filter((listing) => payersOf(listing) > 0);
+  const payers = mainnet.reduce((sum, listing) => sum + payersOf(listing), 0);
+  const top10Payers = [...mainnet]
+    .sort((a, b) => payersOf(b) - payersOf(a) || a.host.localeCompare(b.host))
+    .slice(0, 10)
+    .reduce((sum, listing) => sum + payersOf(listing), 0);
+
+  const testnetOnlyNetworks = [
+    ...new Set(testnetOnly.flatMap((listing) => listingNetworks(listing)).filter(isTestnetNetwork)),
+  ].sort();
+
+  return {
+    lowerUsd: band.lowerUsd,
+    upperUsd: band.upperUsd,
+    allHosts: inBand.length,
+    allHostsWithAnyPayer: allActive.length,
+    allAnyPayerShare: shareOrNull(allActive.length, inBand.length),
+    mainnetHosts: mainnet.length,
+    hostsWithAnyPayer: active.length,
+    anyPayerShare: shareOrNull(active.length, mainnet.length),
+    payers,
+    top10Payers,
+    top10Share: shareOrNull(top10Payers, payers),
+    testnetOnlyHosts: testnetOnly.map((listing) => listing.host).sort(),
+    testnetOnlyNetworks,
+    snapshotTestnetListings: listings.filter((listing) =>
+      listingNetworks(listing).some((network) => isTestnetNetwork(network)),
+    ).length,
+  };
+}
+
+/**
+ * The line the market page and the state page print. The mainnet frame leads; the full-band count stays visible
+ * because R446's "36 of 113" is a count of all hosts in the band, and the testnet-only listings are named as excluded.
+ */
+export function priceBandActivitySentence(activity: PriceBandActivity): string {
+  const label = `Band ${activity.lowerUsd.toFixed(2)} < cheapestUsd ≤ ${activity.upperUsd.toFixed(1)}`;
+  const main = `${label}: ${activity.hostsWithAnyPayer.toLocaleString("en-US")} of ${activity.mainnetHosts.toLocaleString(
+    "en-US",
+  )} hosts have any payer (${percentOrUnknown(activity.anyPayerShare)}), ${activity.payers.toLocaleString(
+    "en-US",
+  )} payers; the top 10 hosts hold ${activity.top10Payers.toLocaleString("en-US")} of ${activity.payers.toLocaleString(
+    "en-US",
+  )} payers (${percentOrUnknown(activity.top10Share)}).`;
+  const testnetNames = activity.testnetOnlyNetworks
+    .map((network) => classifyNetwork(network)?.name ?? network)
+    .join(", ");
+  const excluded =
+    activity.testnetOnlyHosts.length > 0
+      ? ` Excluded from this band: ${activity.testnetOnlyHosts.length} testnet-only listing${
+          activity.testnetOnlyHosts.length === 1 ? "" : "s"
+        }${testnetNames === "" ? "" : ` (${testnetNames})`}; the full band is ${activity.allHostsWithAnyPayer.toLocaleString(
+          "en-US",
+        )} of ${activity.allHosts.toLocaleString("en-US")} hosts with any payer (${percentOrUnknown(
+          activity.allAnyPayerShare,
+        )}).`
+      : " No testnet-only listing is in this band.";
+  const snapshotScope =
+    activity.snapshotTestnetListings > 0
+      ? ` Across the snapshot, ${activity.snapshotTestnetListings.toLocaleString("en-US")} listings advertise a testnet.`
+      : " No listing in the snapshot advertises a testnet.";
+  return main + excluded + snapshotScope;
+}
+
+const CONVERSION_LANGUAGE = /\bconvert(?:s|ed|ing)?\b|\bconversion\b/i;
+
+/**
+ * Refuse a band described as "converting" without the two facts that make the claim checkable: the
+ * hosts-with-any-payer over total-hosts count and the top-10 payer share. R446's band is "36 of 113 hosts have a
+ * payer (31.9%)", not "the band converts at 31.9%"; a share of hosts with any payer is not a conversion rate.
+ */
+export function bandConversionViolations(sentence: string, activity: PriceBandActivity): string[] {
+  if (!CONVERSION_LANGUAGE.test(sentence)) return [];
+  const violations: string[] = [];
+  const count = `${activity.allHostsWithAnyPayer.toLocaleString("en-US")} of ${activity.allHosts.toLocaleString("en-US")}`;
+  if (!sentence.includes(count)) {
+    violations.push(`a converting sentence must state the hosts-with-any-payer count "${count}"`);
+  }
+  if (!sentence.includes(percentOrUnknown(activity.allAnyPayerShare))) {
+    violations.push(
+      `a converting sentence must state the any-payer share "${percentOrUnknown(activity.allAnyPayerShare)}" beside the count`,
+    );
+  }
+  if (!/top[- ]?10/i.test(sentence)) {
+    violations.push("a converting sentence must name the top-10 payer concentration");
+  }
+  if (!sentence.includes(percentOrUnknown(activity.top10Share))) {
+    violations.push(`a converting sentence must state the top-10 payer share "${percentOrUnknown(activity.top10Share)}"`);
+  }
+  return violations;
+}
+
+/** Throwing form of `bandConversionViolations`, for a copy check or a test. */
+export function assertBandConversionCopy(sentence: string, activity: PriceBandActivity): void {
+  const violations = bandConversionViolations(sentence, activity);
+  if (violations.length > 0) throw new Error(`price-band copy refused: ${violations.join("; ")}`);
 }

@@ -7,9 +7,9 @@ import {
   type MarketRow,
   type MarketView,
 } from "@/lib/board-model";
+import { MARKET, MARKET_NOTE, MARKET_SOURCE, marketCounts } from "@/lib/listings";
 import { marketHostOperatorHeader, OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
-import { MARKET_NOTE, marketCounts } from "@/lib/listings";
 import MARKET_HEADER from "@/lib/market-header.generated.json";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
@@ -49,6 +49,7 @@ import {
   sellerCoverage,
 } from "@/lib/network-coverage";
 import { HostCoveragePanel } from "@/components/board-site/HostCoveragePanel";
+import { priceBandActivity, priceBandActivitySentence } from "@/lib/market-series";
 
 /**
  * **#1093: the market tab's complete content, legend first.**
@@ -112,6 +113,37 @@ function count(value: number | null): string {
 function share(part: number, whole: number): string {
   if (!Number.isFinite(part) || !Number.isFinite(whole) || whole <= 0) return "not measured";
   return `${((part / whole) * 100).toFixed(1)}%`;
+}
+
+/**
+ * **#1395 — the price band states its counts, not a conversion rate.**
+ *
+ * R446 measured the `0.25 < cheapestUsd ≤ 1.0` band as 36 of 113 hosts with any payer, 115 payers and 72 of those
+ * payers in the top ten hosts (62.6%); 3 of the 113 were Base Sepolia-only and none had a payer. The sentence reads
+ * the committed listings snapshot here, so the counts and the exclusions move with the snapshot instead of being
+ * typed into the page. A band may not be called "converting" without the hosts-with-any-payer count and the top-10
+ * share — `bandConversionViolations` is the guard the tests call.
+ */
+export function PriceBandActivityNote() {
+  const activity = priceBandActivity(MARKET.listings);
+  return (
+    <p
+      className="board-note"
+      data-price-band-activity
+      style={{
+        marginTop: 14,
+        padding: "10px 12px",
+        border: "1px solid var(--lp-line-soft)",
+        borderRadius: 6,
+        lineHeight: 1.6,
+        fontSize: 12.5,
+      }}
+    >
+      <strong>Price-band activity.</strong> {priceBandActivitySentence(activity)} The listings snapshot is dated{" "}
+      {MARKET_SOURCE.capturedOn}; payers are the observatory&apos;s 7-day count, not buyers, and a host with a payer is
+      not a settled sale.
+    </p>
+  );
 }
 
 /**
@@ -310,6 +342,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
       <X402ShareSeries />
+      <PriceBandActivityNote />
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>
