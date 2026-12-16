@@ -254,7 +254,7 @@ td code {
 
 .code {
   margin: 16px 0 20px;
-  padding: 16px 18px;
+  padding: 16px 22px;
   overflow-x: auto;
   background: var(--code-bg);
   color: var(--code-ink);
@@ -268,7 +268,9 @@ td code {
   border: 0;
   padding: 0;
   color: inherit;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 /* Cards */
@@ -944,10 +946,13 @@ body {
 
 .cert-data dd {
   margin: 0;
+  min-width: 0;
+  padding-right: 4px;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .cert-stamp {
@@ -1024,7 +1029,8 @@ body {
 }
 
 .product {
-  display: block;
+  display: flex;
+  flex-direction: column;
   padding: 28px;
   border-right: 1px solid var(--stone);
   color: inherit;
@@ -1060,7 +1066,8 @@ body {
 }
 
 .product .p-meta {
-  margin: 18px 0 0;
+  margin-top: auto;
+  padding-top: 18px;
   font-family: var(--mono);
   font-size: 0.72rem;
   letter-spacing: 0.04em;
@@ -1105,12 +1112,13 @@ body {
 .machine-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 22px;
+  gap: 12px 26px;
   margin: 0;
   padding: 0;
   list-style: none;
   font-family: var(--mono);
-  font-size: 0.74rem;
+  font-size: 0.76rem;
+  line-height: 1.5;
 }
 
 .machine-list a {
@@ -1301,7 +1309,20 @@ body {
   }
 }
 
+@media (max-width: 600px) {
+  h1 {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
+
 @media (max-width: 430px) {
+  .site-nav {
+    gap: 2px 6px;
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+  }
+
   .figures {
     grid-template-columns: 1fr;
   }
@@ -1335,6 +1356,94 @@ body {
 @media (max-width: 430px) {
   .footer-grid {
     grid-template-columns: 1fr;
+  }
+
+  .machine-list {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* The curl example and the populations table must fit the viewport rather than be clipped. */
+  .code {
+    padding: 12px 14px;
+  }
+
+  .code code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .table-wrap table {
+    table-layout: fixed;
+    width: 100%;
+    font-size: 0.76rem;
+  }
+
+  .table-wrap th,
+  .table-wrap td {
+    padding: 8px 6px;
+  }
+
+  .table-wrap th {
+    white-space: normal;
+    overflow-wrap: normal;
+    font-size: 0.6rem;
+    letter-spacing: 0.02em;
+  }
+
+  .table-wrap td {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* On a phone a three-column table either overflows or breaks code paths mid-word; stack the
+   labelled rows instead (status and method tables carry data-stack + data-label). */
+@media (max-width: 600px) {
+  .table-wrap[data-stack] {
+    border: 0;
+    overflow-x: visible;
+  }
+
+  .table-wrap[data-stack] table {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .table-wrap[data-stack] thead {
+    display: none;
+  }
+
+  .table-wrap[data-stack] tbody,
+  .table-wrap[data-stack] tr,
+  .table-wrap[data-stack] td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-wrap[data-stack] tr {
+    border-bottom: 1px solid var(--line);
+    padding: 8px 0;
+  }
+
+  .table-wrap[data-stack] tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table-wrap[data-stack] td {
+    border: 0;
+    padding: 4px 12px;
+  }
+
+  .table-wrap[data-stack] td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 }
 
@@ -1412,15 +1521,7 @@ body {
   }
 
   .missing-api-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
+    display: none;
   }
 
   .missing-api-table tbody,
@@ -1464,5 +1565,20 @@ body {
 
   .missing-api-table td.num {
     text-align: left;
+  }
+}
+/* The missing-API prose carries several inline code answers; keep a split pill rounded on both
+   fragments and close the visual gap before the punctuation that follows it. */
+.missing-api-page p code,
+.missing-api-page li code {
+  padding: 0.06em 0.22em;
+  margin-right: -0.1em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@media (min-width: 360px) and (max-width: 600px) {
+  .missing-api-page .lead code {
+    white-space: nowrap;
   }
 }

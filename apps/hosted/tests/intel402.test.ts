@@ -184,9 +184,10 @@ describe("intel402 paid body", () => {
   /**
    * **A refusal names the page that explains it (#1018).** "Not in the snapshot" is true and
    * unhelpful on its own; the caller needs the dated list that says which four paths were
-   * probed and whether the row was a gate. Both `not_in_snapshot` shapes carry the same help URL.
+   * probed and whether the row was a gate. The `not_in_snapshot` body — an unknown host on the
+   * seller or cost route — carries the help URL, and the resource-level refusal keeps it too.
    */
-  it("carries the missing-API help URL on every not_in_snapshot refusal", async () => {
+  it("carries the missing-API help URL on unknown-host refusals", async () => {
     const client = mockFacilitatorClient(true);
     const app = createApp(baseEnv, { facilitatorClient: client });
 
@@ -199,6 +200,12 @@ describe("intel402 paid body", () => {
     expect(sellerBody.help).toBe(MISSING_API_HELP);
     expect(MISSING_API_HELP).toBe("https://intel402.xyz/missing-api");
 
+    const costUnknown = await app.request("/v1/intel402/cost?host=not-in-the-snapshot.example&resource=%2F__not-a-snapshot-resource__");
+    expect(costUnknown.status).toBe(404);
+    const costUnknownBody = (await costUnknown.json()) as { error: string; help?: string };
+    expect(costUnknownBody.error).toBe("not_in_snapshot");
+    expect(costUnknownBody.help).toBe(MISSING_API_HELP);
+
     const row = SNAPSHOT.rows[0];
     if (!row) throw new Error("the directory snapshot has no rows");
     const quotePath =
@@ -207,7 +214,7 @@ describe("intel402 paid body", () => {
     const quote = await app.request(quotePath);
     expect(quote.status).toBe(404);
     const quoteBody = (await quote.json()) as { error: string; help?: string; field: string };
-    expect(quoteBody.error).toBe("not_in_snapshot");
+    expect(quoteBody.error).toBe("resource_not_in_snapshot");
     expect(quoteBody.help).toBe(MISSING_API_HELP);
   });
 });

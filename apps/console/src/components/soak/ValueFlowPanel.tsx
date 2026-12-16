@@ -28,7 +28,7 @@ export function ValueFlowPanel({ projection }: { projection: SoakProjection }) {
         <div className="mesh-value-side">
           <span className="mesh-value-label">Outflows · payer totals</span>
           <strong>{formatEth(totals.payerMicro)} ETH</strong>
-          <span className="mesh-value-sub">{formatInt(totals.payers)} payers · Σ each payer&apos;s total</span>
+          <span className="mesh-value-sub">{formatInt(totals.payers10d)} payers · Σ each payer&apos;s total</span>
         </div>
         <div className="mesh-value-middle" aria-hidden="true">
           <span className="mesh-value-line" />
