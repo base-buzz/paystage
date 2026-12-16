@@ -17,6 +17,26 @@ export {
 export type { JwkLike, KeySource, ReceiptLike, VerifyOptions, VerifyVerdict } from "./verify.js";
 
 /**
+ * Portable receipt artifact v1 (`receipt.v1.json`): the self-contained hand-off document with an
+ * embedded public JWK and a verify command that needs no PayStage code. Schema: `RECEIPT-V1.md`.
+ */
+export {
+  RECEIPT_ARTIFACT_FILENAME,
+  RECEIPT_ARTIFACT_SCHEMA,
+  RECEIPT_ARTIFACT_VERSION,
+  STANDALONE_VERIFY_SCRIPT,
+  emitReceiptArtifact,
+  renderReceiptArtifactMarkdown,
+} from "./artifact.js";
+export type {
+  EmitReceiptArtifactOptions,
+  ReceiptArtifact,
+  ReceiptArtifactSettlement,
+  ReceiptArtifactVerdict,
+  ReceiptArtifactVerifier,
+} from "./artifact.js";
+
+/**
  * Receipt lifecycle (#413). Separate signed statements in the same receipt envelope; `verifyReceipt()`
  * above is unchanged and `verifyChain()` calls it for every link.
  */
