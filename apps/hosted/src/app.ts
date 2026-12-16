@@ -359,8 +359,6 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // Only used when no CDP credentials are present (testnet).
     facilitatorUrl: env.FACILITATOR_URL ?? "https://x402.org/facilitator",
     facilitatorAuth,
-    /** The free preview removes the three routes from the price table entirely (#intel402-free). */
-    freeIntel402: env.INTEL402_FREE_MODE === "1" || env.INTEL402_FREE_MODE === "true",
   };
 
   /**
@@ -907,9 +905,10 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       opts.facilitatorClient ?? selfFacilitator ?? unconfiguredSelf,
     );
     /**
-     * The intel402 free preview (#intel402-free, 2026-12-03). Registered before the payment middleware and *outside* it: with the switch on the three
-     * routes are absent from the price table, so `payMw` has nothing to charge for, and this middleware is what labels, meters and logs the free answer.
-     * With the switch off it is a pass-through and the paid behaviour is byte-identical to before.
+     * The intel402 free preview (#intel402-free, 2026-12-03). Registered before the payment middleware: for a well-formed unpaid preview call it labels,
+     * meters and logs the free answer and sets `paystageFree` so the gate is skipped. With the switch on, the three routes still stay in the price table,
+     * so an empty unpaid probe receives the 402 challenge, and a caller who sends a payment signature is charged normally. With the switch off it is a
+     * pass-through and the paid behaviour is byte-identical to before.
      */
     app.use(
       "/v1/intel402/*",

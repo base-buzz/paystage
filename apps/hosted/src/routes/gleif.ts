@@ -5,7 +5,8 @@
  * **The resolution happens before payment.** A query that GLEIF cannot resolve to exactly one
  * entity — `not_found`, `ambiguous`, `upstream_unavailable` — is answered without taking money.
  * Only a single resolved entity reaches the x402 gate, so an agent never pays for a miss or for a
- * list it still has to choose from.
+ * list it still has to choose from. A missing or malformed `name` is answered after the gate, so
+ * an unpaid probe still gets the 402 challenge an indexer needs and a paid 400 is never settled.
  *
  * What this route does **not** claim: that the entity exists, is solvent, or is the entity the
  * caller meant. GLEIF's own sentence on fuzzy matching ("does not guarantee that the LEI belongs
@@ -49,29 +50,48 @@ function invalidName(reason: string, instance?: string) {
   return { ...PROBLEMS.gleifInvalidName(reason, instance) };
 }
 
+type ParsedName =
+  | { ok: true; query: string }
+  | { ok: false; body: Record<string, unknown> };
+
+/** Validate the query once, used before payment and again in the handler after it. */
+function parseName(raw: string | undefined, requestId?: string): ParsedName {
+  if (raw === undefined) return { ok: false, body: PROBLEMS.gleifNameRequired(requestId) as unknown as Record<string, unknown> };
+  const query = raw.trim();
+  if (query.length < 2) {
+    return {
+      ok: false,
+      body: invalidName("`name` must be at least two characters after trimming.", requestId) as unknown as Record<string, unknown>,
+    };
+  }
+  if (query.length > MAX_NAME_LENGTH) {
+    return {
+      ok: false,
+      body: invalidName(
+        `\`name\` is ${query.length} characters; this route accepts up to ${MAX_NAME_LENGTH}.`,
+        requestId,
+      ) as unknown as Record<string, unknown>,
+    };
+  }
+  return { ok: true, query };
+}
+
 /**
  * Resolves the name once, before the payment middleware, and stores the answer on the context so
  * the handler cannot make a second upstream call (or a different one) after settlement.
+ *
+ * A missing or malformed `name` is **not** answered here. An unpaid probe with no query must reach
+ * the x402 challenge — otherwise an indexer sees a 400 and never indexes the route. The same 400 is
+ * returned by the handler, after the gate; the gateway cancels settlement for a response >= 400, so a
+ * paid malformed call is still not charged.
  */
 export function gleifResolveMiddleware(resolver: GleifResolver): MiddlewareHandler<{ Variables: GleifVariables }> {
   return async (c, next) => {
     if (c.req.method !== "GET") return next();
     const requestId = requestIdOf(c);
-    const raw = c.req.query("name");
-
-    if (raw === undefined) {
-      return c.json(PROBLEMS.gleifNameRequired(requestId), 400);
-    }
-    const query = raw.trim();
-    if (query.length < 2) {
-      return c.json(invalidName("`name` must be at least two characters after trimming.", requestId), 400);
-    }
-    if (query.length > MAX_NAME_LENGTH) {
-      return c.json(
-        invalidName(`\`name\` is ${query.length} characters; this route accepts up to ${MAX_NAME_LENGTH}.`, requestId),
-        400,
-      );
-    }
+    const parsed = parseName(c.req.query("name"), requestId);
+    if (!parsed.ok) return next();
+    const query = parsed.query;
 
     const resolution = await resolver.resolve(query);
     const common = {
@@ -130,11 +150,14 @@ export function createGleifRoutes(options: GleifRouteOptions) {
   const app = new Hono<{ Variables: GleifVariables }>();
 
   app.get("/v1/gleif/entity", (c) => {
+    const requestId = requestIdOf(c);
+    const parsed = parseName(c.req.query("name"), requestId);
+    if (!parsed.ok) return c.json(parsed.body, 400);
     const resolved = c.get("gleifResolution");
     if (!resolved) {
       // The pre-payment middleware always sets this for a `found` request; reaching here without
       // one is a wiring bug. Refuse rather than serve a partial record.
-      return c.json(PROBLEMS.gleifRecordMissing(requestIdOf(c)), 503);
+      return c.json(PROBLEMS.gleifRecordMissing(requestId), 503);
     }
     const entity: GleifEntity = resolved.entity;
     const free = c.get("paystageFree") === true;
