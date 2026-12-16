@@ -1,0 +1,131 @@
+{
+  "schema": "paystage-host-state-fixture/v1",
+  "note": "One case per done-when clause of #1379: a root-404 host with a 402 resource is live with its resource count, a discovery file whose resources all 404/405 is discovery-only and not live, and a root-404 host with no discovery file stays dead. The last cases pin the not-live and unprobed classes so a discovery file alone cannot become live.",
+  "cases": [
+    {
+      "name": "a root-404 host with a 402 resource is live with its resource count",
+      "input": {
+        "host": "live.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 2,
+        "resources": [
+          { "url": "https://live.example/missing", "status": 404 },
+          { "url": "https://live.example/paid", "status": 402 }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 1,
+        "probedUrl": "https://live.example/paid",
+        "discoveryUrl": "https://live.example/.well-known/x402",
+        "rootUrl": "https://live.example/"
+      }
+    },
+    {
+      "name": "the resource count is the number of resources that answered 402",
+      "input": {
+        "host": "two-paid.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 4,
+        "resources": [
+          { "url": "https://two-paid.example/a", "status": 402 },
+          { "url": "https://two-paid.example/b", "status": 405 },
+          { "url": "https://two-paid.example/c", "status": 402 }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 2,
+        "probedUrl": "https://two-paid.example/a"
+      }
+    },
+    {
+      "name": "a discovery file whose resources all 404/405 is discovery-only, not live",
+      "input": {
+        "host": "discovery-only.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 3,
+        "resources": [
+          { "url": "https://discovery-only.example/a", "status": 404 },
+          { "url": "https://discovery-only.example/b", "status": 405 },
+          { "url": "https://discovery-only.example/c", "status": 404 }
+        ]
+      },
+      "expect": {
+        "state": "discovery-only",
+        "live": false,
+        "resourceCount": 0,
+        "probedUrl": "https://discovery-only.example/a"
+      }
+    },
+    {
+      "name": "a root-404 host with no discovery file stays dead",
+      "input": {
+        "host": "dead.example",
+        "rootStatus": 404,
+        "discoveryStatus": 404,
+        "resourcesTotal": 0,
+        "resources": []
+      },
+      "expect": {
+        "state": "dead",
+        "live": false,
+        "resourceCount": 0,
+        "probedUrl": "https://dead.example/.well-known/x402"
+      }
+    },
+    {
+      "name": "a discovery file whose resources were not sampled is discovery-unprobed, not live",
+      "input": {
+        "host": "unprobed.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 5,
+        "resources": []
+      },
+      "expect": {
+        "state": "discovery-unprobed",
+        "live": false,
+        "resourceCount": 0,
+        "probedUrl": "https://unprobed.example/.well-known/x402"
+      }
+    },
+    {
+      "name": "a discovery file that lists no resources is discovery-only, not live",
+      "input": {
+        "host": "empty-file.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 0,
+        "resources": []
+      },
+      "expect": {
+        "state": "discovery-only",
+        "live": false,
+        "resourceCount": 0,
+        "probedUrl": "https://empty-file.example/.well-known/x402"
+      }
+    },
+    {
+      "name": "a root-404 host whose discovery file answered 502 is unknown, not dead",
+      "input": {
+        "host": "unknown.example",
+        "rootStatus": 404,
+        "discoveryStatus": 502,
+        "resourcesTotal": 0,
+        "resources": []
+      },
+      "expect": {
+        "state": "unknown",
+        "live": false,
+        "resourceCount": 0,
+        "probedUrl": "https://unknown.example/.well-known/x402"
+      }
+    }
+  ]
+}
