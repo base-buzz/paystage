@@ -26,6 +26,7 @@ import { FacilitatorDisclosurePanel } from "@/components/FacilitatorDisclosurePa
 import { DiscoverySharesPanel } from "@/components/DiscoverySharesPanel";
 import { HeaderClientsPanel } from "@/components/HeaderClientsPanel";
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
+import { EquitySurfacePanel } from "@/components/EquitySurfacePanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
 import { groupByChannel } from "@/lib/channel-counts";
@@ -602,6 +603,10 @@ export default async function LabPage() {
             explainer&apos;s framing, not from our own figures.
           </p>
         </div>
+
+        {/* #1513 / R388: the equity surface on x402 is data, not the asset — 342 manifests scanned, zero
+            fractional-share endpoints, six matches. Dated and caveated in the panel itself. */}
+        <EquitySurfacePanel />
       </section>
 
       {/* ---- demand: what listed sellers are actually paid ---- */}
