@@ -1,5 +1,7 @@
 
 import { McpServer, type ServerCapabilities } from "@modelcontextprotocol/server";
+import { assertPricingComplete, pricingMetaFor } from "./pricing.js";
+export { MCP_PRICING_INSTRUCTIONS } from "./pricing.js";
 import { z } from "zod";
 import { parsePolicy } from "@paystage/policy";
 import type { Policy } from "@paystage/policy";
@@ -229,12 +231,35 @@ export function registerAllTools(
       }
     }
   }
-  const target: ToolRegistrar = only === null ? server : filteredRegistrar(server, only);
+  const base: ToolRegistrar = only === null ? server : filteredRegistrar(server, only);
+
+  /**
+   * Every registered tool carries its pricing classification in `_meta` (#983). The wrapper is here
+   * rather than in ten configs so a tool added later cannot be published without one:
+   * `pricingMetaFor` throws on an unclassified name, and `assertPricingComplete` refuses an
+   * incomplete record before the manifest is served. The input schema is untouched — this is
+   * additive metadata.
+   */
+  assertPricingComplete(TOOL_NAMES);
+  const target: ToolRegistrar = {
+    registerTool: ((name: string, config: unknown, handler: unknown) => {
+      const existing = (config as { _meta?: Record<string, unknown> })._meta;
+      const withPricing = {
+        ...(config as Record<string, unknown>),
+        _meta: { ...(existing ?? {}), "paystage.pricing": pricingMetaFor(name) },
+      };
+      return (base["registerTool"] as unknown as (
+        toolName: string,
+        toolConfig: unknown,
+        toolHandler: unknown,
+      ) => unknown)(name, withPricing, handler);
+    }) as ToolRegistrar["registerTool"],
+  };
   target.registerTool(
     "evaluate_mcp_payment",
     {
       description:
-        "verify the recipient. Call this BEFORE signing any x402 payment. Verdict is pay | review | do_not_pay, each with stable reason codes (e.g. 'amount 1.00 USDC exceeds max_amount 0.05 USDC'). Fail-closed by design: do not invent authority — when policy, identity, cost or evidence is missing the answer is a refusal or a review, never a pay. A `review` verdict also carries a `packet` object with the amount and its share of the applicable cap, the payee, the rule that fired, the checks run and skipped, and the one decision being asked of the human; `pay` and `do_not_pay` do not. Returns the decision plus a signed receipt you can verify offline with verify_receipt, and a `bundle_id` naming the evidence bundle for this call (events, hashed inputs, receipt, summary). Read-only: holds no keys, never signs, never moves funds. A refusal costs nothing. This tool evaluates locally, so it makes no network calls and returns no seller reputation; the hosted HTTP API adds `seller_reputation` (domain and certificate age) because it can reach the network.",
+        "verify the recipient. Call this BEFORE signing any x402 payment. Verdict is pay | review | do_not_pay, each with stable reason codes (e.g. 'amount 1.00 USDC exceeds max_amount 0.05 USDC'). Fail-closed by design: do not invent authority — when policy, identity, cost or evidence is missing the answer is a refusal or a review, never a pay. A `review` verdict also carries a `packet` object with the amount and its share of the applicable cap, the payee, the rule that fired, the checks run and skipped, and the one decision being asked of the human; when the review came from a policy `step_up` threshold it also carries `stepUp` (trigger, threshold, and the non-interactive answers the principal pre-authorised), so a headless caller knows which pre-authorised instrument would satisfy it; `pay` and `do_not_pay` do not. Returns the decision plus a signed receipt you can verify offline with verify_receipt, and a `bundle_id` naming the evidence bundle for this call (events, hashed inputs, receipt, summary). Read-only: holds no keys, never signs, never moves funds. A refusal costs nothing. This tool evaluates locally, so it makes no network calls and returns no seller reputation; the hosted HTTP API adds `seller_reputation` (domain and certificate age) because it can reach the network.",
       annotations: {
         title: "Evaluate an x402 payment (read-only, never signs)",
         readOnlyHint: true,

@@ -101,7 +101,9 @@ export async function evaluateVerification(
     const reasonCodes = result.reasons ?? [];
     options.onDecision?.({ verdict, reasonCodes, payTo: requirements.payTo });
 
-    const refuse = verdict === "do_not_pay" || (verdict === "review" && options.onReview !== "pay");
+    // #1032: a review is not permission, whatever `onReview` says. This adapter has no pre-authorised
+    // instrument to match, so a review always refuses here and names its reason.
+    const refuse = verdict === "do_not_pay" || verdict === "review";
     if (!refuse) return;
 
     return {

@@ -8,7 +8,7 @@
  *
  * The rule this module encodes: **derive the coverage from the committed bytes; never assume Base.**
  *
- *  - The observatory total derives `multi-chain` from `income.definitions.transfers` in the committed
+ *  - The observatory total derives `multi-chain` from `income7dUsd.definitions.transfers7d` in the committed
  *    snapshot. The set of chains is *not enumerated by the capture*, so `networks` is `null` — the
  *    model refuses to invent `["Base"]` or even `["Base","Solana"]` from a phrase that names none.
  *  - The x402 share derives `base-only` from `asset.network` in the committed measurement (#683 was
@@ -247,7 +247,7 @@ export type PublishedFigureId = (typeof PUBLISHED_FIGURES)[number]["id"];
 
 /** The committed snapshot the lab block renders. */
 export const COMMITTED_OBSERVATORY_COVERAGE: NetworkCoverage = observatoryCoverage(
-  (OBSERVATORY as { income?: { definitions?: { transfers?: string } } }).income?.definitions?.transfers,
+  (OBSERVATORY as { income7dUsd?: { definitions?: { transfers7d?: string } } }).income7dUsd?.definitions?.transfers7d,
 );
 
 /** The committed x402 share's coverage. */

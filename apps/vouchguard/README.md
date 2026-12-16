@@ -13,8 +13,10 @@ components copied into `src/components/ui/`, Radix primitives, lucide icons.
 | Route | What it is |
 |---|---|
 | `/` | Public, indexable lander: hero pass face, four-step sequence, "what it cannot do", hosted vs fork, conformance footer |
+| `/verify` | Public seller check: enter a serial or the pass's QR link, see active/revoked/expired/unknown, limits, expiry and holder principal. No login; reads the same API `.well-known/vouchguard.json` names |
 | `/dashboard` | Dashboard shell + passes list. **No auth.** `noindex`, disallowed in `robots.txt` |
-| `/dashboard/passes/[serial]` | Pass face, limits, activity, revoke control (rendered, disabled, with reason) |
+| `/dashboard/passes/[serial]` | Stored pass detail: limits, expiry, payees, **Add to Apple Wallet** when the card can be built, and the owner-only **Revoke pass** control |
+| `/dashboard/passes/[serial]/pkpass` | The signed `.pkpass` download (`application/vnd.apple.pkpass`), owner-scoped; a revoked row downloads as a voided card |
 | `/dashboard/activity` | Judgement list |
 | `/dashboard/settings` | Pass defaults / verification form (read-only) |
 
@@ -43,6 +45,12 @@ mandate store (**#423 / #436**). Until then, the dashboard layout sets
 
 The account chip in the top bar is fake but labelled: "Demo account / not signed in".
 
+## Wallets
+
+Apple Wallet only. The pass is a signed `.pkpass`, which Apple Wallet opens; Google Wallet, Samsung Wallet and
+other wallet apps cannot hold this pass yet. The `/verify` page works in any phone browser, and the same line is
+rendered on the lander and the verify page from `src/lib/wallet-support.ts`.
+
 ## Shared tokens and brand
 
 `src/lib/tokens.ts` imports `apps/console/src/lib/pass-tokens.json` directly — it does not
@@ -65,7 +73,11 @@ second set of drawings. Generated copies are gitignored. Node stdlib only; no ne
 
 ## Dev / build
 
+`@paystage/pass` is a `file:` dependency and its `main` is `dist/`. Build it once (or use the repo-root
+`npm run build`, which does it in workspace order) before typechecking, testing or building this app:
+
 ```bash
+npm run build -w @paystage/pass   # from the repo root
 npm install
 npm run dev       # predev copies the artwork first
 npm run typecheck # tsc --noEmit
@@ -90,3 +102,73 @@ npm run deploy:prod            # check + render wrangler.toml + OpenNext build +
 
 **No deploy has been run from this branch.** The parent session owns the first deploy, and
 the route bindings are unproven until then.
+
+## Apple Wallet signing (#1036)
+
+Issuing a pass records a row in `vouchguard_passes`; the `.pkpass` is built **in the download route's
+request path**, from that row, by `@paystage/pass`. The app does not carry a signing script beside it.
+
+The certificate reaches the Worker as **secrets**, never as a committed file. All four are required; if any
+is absent the route answers `503` with the missing names and the page keeps saying `card=unavailable` — it
+never returns a fabricated or unsigned pass.
+
+| Secret | Value |
+|---|---|
+| `APPLE_PASS_P12_BASE64` | The Pass Type ID `.p12`, base64 (one line, no newlines) |
+| `APPLE_PASS_P12_PASSWORD` | The `.p12` password |
+| `APPLE_PASS_TYPE_ID` | `pass.app.vouchguard` |
+| `APPLE_TEAM_ID` | `ZRQ9JYR5S2` |
+
+Local development — a `.dev.vars` file (gitignored) in `apps/vouchguard/`:
+
+```bash
+APPLE_PASS_P12_BASE64=...        # base64 -w0 of the .p12
+APPLE_PASS_P12_PASSWORD=...
+APPLE_PASS_TYPE_ID=pass.app.vouchguard
+APPLE_TEAM_ID=ZRQ9JYR5S2
+```
+
+Production — set each one on the deployed Worker. `wrangler` prompts for the value:
+
+```bash
+cd apps/vouchguard
+npx wrangler secret put APPLE_PASS_P12_BASE64
+npx wrangler secret put APPLE_PASS_P12_PASSWORD
+npx wrangler secret put APPLE_PASS_TYPE_ID
+npx wrangler secret put APPLE_TEAM_ID
+```
+
+**Apple's WWDR G4 intermediate is not a secret and is not set here.** It is embedded in `@paystage/pass`
+(`packages/pass/src/wwdr.ts`, public download from
+<https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer>) and added to the PKCS#7 chain, so a phone can
+build the chain without a file on the Worker. The package's tests pin its SHA-256 and SHA-1 fingerprints.
+
+The pass content is a `storeCard`: the serial is the row id, the QR is `https://paystage.xyz/m/<serial>` and
+`altText` is the same serial, the limits are `max_per_call_usdc` / `max_per_day_usdc`, `expirationDate` is the
+row's `expires_at`, and a row with `revoked_at` is emitted with `voided: true` rather than presented as fresh.
+
+## Revoking a pass (#1306)
+
+The detail page's **Revoke pass** button posts to the `revokePassAction` server action, which reads the session
+itself (never an owner from the form), signs a revocation statement naming the pass serial, owner and revoke instant
+(`src/lib/revocation.ts`), and writes `revoked_at` with an owner-scoped PATCH. Another owner's pass is a 404 and no PATCH
+is sent; a repeated revoke returns the first timestamp and writes nothing; there is no un-revoke path. After the write the
+Wallet web-service update tag moves (`src/lib/pass-updates.ts` → `pass_registrations.updated_tag`), so the next fetch can
+see the change, and the next `.pkpass` download is a voided card.
+
+The optional schema migration is `sql/pass_revocation.sql`: it adds `revocation_statement`, the owner-scoped UPDATE
+policy and a trigger that refuses un-revoking. Without it the revoke still writes `revoked_at` (the app retries without
+the new column); with it the signed statement and database-level terminal guard are present. The signing key reads
+`VOUCHGUARD_REVOCATION_KEY`, falling back to `SIWE_SESSION_SECRET`, `VOUCHGUARD_EMAIL_SALT` and `SURVEY_IP_SALT`; a
+wallet session's revoke uses `VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY` (already required for wallet issuing).
+
+The app passes the pass images in as bytes from `src/lib/pass-assets.generated.ts` (generated from
+`packages/pass/assets/` by `scripts/gen-pass-assets.mjs`), because a Worker has no filesystem at request time.
+Do not edit the generated module; `predev`, `prebuild` and the deploy scripts regenerate it.
+
+### Verifying a card locally
+
+```bash
+# The fixture tests sign with a throwaway self-signed certificate; the real certificate is only in the vault.
+cd apps/vouchguard && npm test
+```

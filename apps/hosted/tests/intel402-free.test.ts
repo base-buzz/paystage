@@ -136,6 +136,63 @@ describe("intel402 free preview", () => {
     expect(posts).toHaveLength(0);
   });
 
+  it("records a well-formed host absent from the snapshot as unserved, and the response stays 404 (#1010)", async () => {
+    /** The raw value is deliberately not the snapshot's spelling: normalisation is the paid path's, not a second one. */
+    const raw = "https://WWW.CookCountyClerk.com/some/path";
+    const headers = { "cf-connecting-ip": "203.0.113.101", "x-paystage-source": "operator-agent" };
+
+    const posts = await captureEvents(async () => {
+      const res = await realApp(true).request(
+        `/v1/intel402/seller?host=${encodeURIComponent(raw)}`,
+        { method: "POST", headers },
+        TELEMETRY_ENV as never,
+      );
+      /** A miss is not a sale: the refusal path is unchanged, and the free cap is still accounted for. */
+      expect(res.status).toBe(404);
+      expect(res.headers.get("x-intel402-mode")).toBe("free");
+      expect(res.headers.get("x-intel402-remaining")).toBe("19");
+      const body = (await res.json()) as { error?: string };
+      expect(body.error).toBe("not_in_snapshot");
+    });
+
+    /** One request, one row — and it names the normalised host, the caller's source, and an unserved decision. */
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatchObject({
+      tool: "intel402.seller",
+      decision: "unserved",
+      demand_host: "www.cookcountyclerk.com",
+      source: "operator-agent",
+    });
+    /** No payment is invented for a request that was never served. */
+    expect(posts[0]!.amount_usdc).toBeNull();
+    expect(posts[0]!.tx_hash).toBeNull();
+  });
+
+  it("writes nothing for a missing or malformed host (#1010)", async () => {
+    const headers = { "cf-connecting-ip": "203.0.113.102" };
+    const posts = await captureEvents(async () => {
+      for (const query of ["", "?host=", "?host=not%20a%20host", "?host=localhost"]) {
+        const res = await realApp(true).request(`/v1/intel402/seller${query}`, { method: "POST", headers }, TELEMETRY_ENV as never);
+        expect(res.status).toBe(400);
+      }
+    });
+    expect(posts).toHaveLength(0);
+  });
+
+  it("writes nothing when the caller labels the request our-probe (#1010)", async () => {
+    /** Our own uptime/canary probe is not a buyer asking; recording it would manufacture demand out of our own measurement. */
+    const headers = { "cf-connecting-ip": "203.0.113.103", "x-paystage-source": "our-probe" };
+    const posts = await captureEvents(async () => {
+      const res = await realApp(true).request(
+        "/v1/intel402/seller?host=www.cookcountyclerk.com",
+        { method: "POST", headers },
+        TELEMETRY_ENV as never,
+      );
+      expect(res.status).toBe(404);
+    });
+    expect(posts).toHaveLength(0);
+  });
+
   it("is a pass-through when the switch is off", async () => {
     const res = await app(false).request("/v1/intel402/seller?host=api.example", { method: "POST" });
     expect(res.status).toBe(200);

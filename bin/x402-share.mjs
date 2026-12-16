@@ -83,12 +83,12 @@ function validate(share) {
   const tolerance = 1e-9;
   for (const window of share.windows ?? []) {
     const total = window.known.count + window.other.count;
-    if (total !== window.transfers) problems.push(`window ${window.id}: known+other count ${total} != transfers ${window.transfers}`);
+    if (total !== window.transfers1h) problems.push(`window ${window.id}: known+other count ${total} != transfers ${window.transfers1h}`);
     if (Math.abs(window.known.usd + window.other.usd - window.total.usd) > Math.max(0.01, window.total.usd * tolerance)) {
       problems.push(`window ${window.id}: known+other USD does not equal total USD`);
     }
     if (window.known.atomic !== `${BigInt(window.known.atomic)}`) problems.push(`window ${window.id}: known atomic is not an integer string`);
-    if (Math.abs(window.shareByCount - (window.transfers > 0 ? window.known.count / window.transfers : 0)) > tolerance) {
+    if (Math.abs(window.shareByCount - (window.transfers1h > 0 ? window.known.count / window.transfers1h : 0)) > tolerance) {
       problems.push(`window ${window.id}: shareByCount does not re-derive`);
     }
     const [countLo, countHi] = window.countInterval ?? [];
@@ -303,7 +303,7 @@ async function measureWindow(id, fromSeconds, toSeconds) {
     fromBlockTime: new Date(first.timestamp * 1000).toISOString(),
     toBlockTime: new Date(last.timestamp * 1000).toISOString(),
     blockSeconds,
-    transfers: measurement.transfers,
+    transfers1h: measurement.transfers,
     distinctRecipients: measurement.distinctRecipients,
     known: measurement.known,
     other: measurement.other,
@@ -409,7 +409,7 @@ if (problems.length > 0) {
 console.log(
   `x402-share: wrote ${OUT}\n` +
     `  A ${a.from}..${a.to} blocks ${a.fromBlock}..${a.toBlock}: ` +
-    `${a.known.count}/${a.transfers} transfers (${(a.shareByCount * 100).toFixed(4)}%), ` +
+    `${a.known.count}/${a.transfers1h} transfers (${(a.shareByCount * 100).toFixed(4)}%), ` +
     `$${a.known.usd.toFixed(2)}/$${a.total.usd.toFixed(2)} value (${(a.shareByValue * 100).toExponential(2)}%)\n` +
     `  B ${b.from}..${b.to} blocks ${b.fromBlock}..${b.toBlock}: reproduced count=${countCheck.reproduced} value=${valueCheck.reproduced}`,
 );
