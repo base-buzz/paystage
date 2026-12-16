@@ -38,7 +38,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A retrospective tag has to trigger this workflow, because GitHub cannot tell a backfilled tag from a new one. On 2026-12-13 three tags were created for versions
+  # that had shipped with no tag at all, and each started a full release run against a November commit. The GitHub Release is created at the *end* of a real run, so
+  # "a release already exists for this tag" is the signature of a backfill — and this job is the only way to stop the publish job rather than merely warn inside it.
+  backfill-guard:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${GITHUB_REF_NAME} already has a GitHub release, so this tag was backfilled — nothing to publish"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
+    needs: backfill-guard
+    if: always() && needs.backfill-guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
     # `contents: write` is for the GitHub Release at the end of the stable branch, nothing else: the job already writes packages to npm and
     # a release cannot be created with a read token. `id-token: write` stays for the npm Trusted Publisher.
@@ -49,17 +74,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
-          package-manager-cache: false
+          # #987: the npm cache was explicitly off on a publishing job, so `Install dependencies` re-downloaded
+          # the whole workspace every run (23s on the 2026-12-10T17:51Z run). Keyed on the root lockfile, which is
+          # the tree `npm ci` installs; a stale cache entry is rejected by npm ci against that same lockfile.
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Ensure npm >= 11.5.1
         run: |
+          set -euo pipefail
           corepack enable
-          npm install -g npm@latest
+          # #987: this is a network install from the npm registry. Retry it twice with backoff and fail with a
+          # named message on the third — a transient registry 5xx used to take the whole release down at step 4.
+          for attempt in 1 2 3; do
+            if npm install -g npm@latest; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::registry: npm install -g npm@latest failed after 3 attempts — refusing to continue with an unknown npm"
+              exit 1
+            fi
+            echo "::warning::registry: npm install -g npm@latest failed (attempt $attempt/3), retrying in $((attempt * 2))s"
+            sleep $((attempt * 2))
+          done
           npm --version
           node --version
 
@@ -69,8 +112,24 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Typecheck
-        run: npm run typecheck
+      # #987: typecheck exactly the packages this job publishes (PKGS in the publish steps below), not the root
+      # aggregate. The aggregate compiled 13 workspaces — four of them (payment-policy, mandate, session-key, pass)
+      # are not in PKGS — and its final entry, `paystage-hosted`, is not a workspace at all: the root `workspaces`
+      # field is `packages/*`, so npm silently matched nothing and apps/hosted was never compiled by it. Every package
+      # still goes through `npm run build` above with the same tsc and strict tsconfig; packages with no typecheck
+      # script are named rather than silently assumed to pass.
+      - name: Typecheck the packages this release publishes
+        run: |
+          set -euo pipefail
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin mandate pass payment-policy session-key agentkit-provider"
+          for pkg in $PKGS; do
+            if node -e "process.exit(require('./packages/$pkg/package.json').scripts?.typecheck ? 0 : 1)"; then
+              echo "--- typecheck @paystage/$pkg"
+              npm run typecheck -w "@paystage/$pkg"
+            else
+              echo "--- typecheck @paystage/$pkg: no typecheck script (it is compiled by npm run build)"
+            fi
+          done
 
       - name: Test
         run: npm test
@@ -102,10 +161,34 @@ jobs:
       - name: Publish packages (dependency order, skip existing, with provenance)
         run: |
           set -euo pipefail
-          # `eliza-plugin` and `n8n` are deliberately absent: their names are not claimed on npm and have no Trusted
-          # Publisher configured, so publishing them fails with E404 and takes the whole release down with it — which is what
-          # happened on the 2026-11-21 21:30Z tag, where preflight 0.5.4 never got published because the job died on
-          # @paystage/eliza-plugin@0.1.0. Add them back only after their pending publishers exist on npm.
+          # #987: a registry lookup is a network call, and `npm view` exiting non-zero used to mean only "not published".
+          # A transient timeout or 5xx was indistinguishable, so a flaky read silently became a publish attempt. Retry
+          # twice more with backoff; keep E404/not-found as the expected "not there" (return 1); after the third failure
+          # return 2 with a named error so the caller stops instead of guessing.
+          npm_view_version() {
+            local spec="$1" attempt=1 err=/tmp/npm-view.err
+            while true; do
+              if out=$(npm view "$spec" version 2>"$err"); then
+                printf '%s' "$out"
+                return 0
+              fi
+              if grep -qiE "E404|not found" "$err"; then
+                return 1
+              fi
+              if [ "$attempt" -ge 3 ]; then
+                echo "::error::registry: npm view $spec failed after 3 attempts — $(tr '\n' ' ' <"$err" | head -c 300)" >&2
+                return 2
+              fi
+              echo "::warning::registry: npm view $spec failed (attempt $attempt/3), retrying in $((attempt * 2))s" >&2
+              sleep $((attempt * 2))
+              attempt=$((attempt + 1))
+            done
+          }
+          # `eliza-plugin` and `n8n` **joined the list on 2026-12-13**, at the end on purpose. Both were bootstrapped by `npm stage publish` plus an operator approval and
+          # both now exist on npm with a Trusted Publisher, so the E404 that killed the 2026-11-21 tag cannot recur. They sit last because the ordering rule still holds:
+          # a package that fails takes every package after it with it, and these two are integrations — nothing depends on them in dependency order.
+          # `npm trust list` needs an OTP we cannot supply here, so the first canary run is the proof that the publisher is attached; if it fails on these two, only
+          # they fail.
           # `mandate` is deliberately absent until it exists on npm. A brand-new scoped package cannot be published by
           # a Trusted Publisher, because there is nothing for npm to attach the publisher to yet: the first publish has
           # to be a manual bootstrap, then the publisher entry, then this list. On 2026-11-26 the 02:31Z release died on
@@ -115,15 +198,19 @@ jobs:
           # order: the release would have died on it and taken x-evm, auth-watch, velocity, trade-preflight, skill and mcp with it, exactly
           # as eliza-plugin did on 2026-11-21. Its first publish is a manual bootstrap (`npm publish` with 2FA), then the Trusted Publisher
           # entry, then this list — three steps in that order. `scripts/check-release-list.mjs` now fails when a name here is not on npm.
-          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel"
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin mandate pass payment-policy session-key agentkit-provider"
 
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             echo "stable release from tag ${GITHUB_REF_NAME}"
             for pkg in $PKGS; do
               VERSION=$(node -p "require('./packages/$pkg/package.json').version")
-              if npm view "@paystage/$pkg@$VERSION" version >/dev/null 2>&1; then
+              view_rc=0
+              npm_view_version "@paystage/$pkg@$VERSION" >/dev/null || view_rc=$?
+              if [ "$view_rc" -eq 0 ]; then
                 echo "@paystage/$pkg@$VERSION already on npm; skipping."
                 continue
+              elif [ "$view_rc" -ne 1 ]; then
+                exit 1
               fi
               # 409 on a concurrent/retried publish means the version exists — but only believe that if npm
               # now reports exactly the version we tried. Anything else is a real failure and must stay red.
@@ -198,10 +285,14 @@ jobs:
 
           for pkg in $PKGS; do
             VERSION=$(node -p "require('./packages/$pkg/package.json').version")
-            if npm view "@paystage/$pkg@$VERSION" version >/dev/null 2>&1; then
+            view_rc=0
+            npm_view_version "@paystage/$pkg@$VERSION" >/dev/null || view_rc=$?
+            if [ "$view_rc" -eq 0 ]; then
               echo "@paystage/$pkg@$VERSION already on npm; skipping."
-            else
+            elif [ "$view_rc" -eq 1 ]; then
               npm publish -w "@paystage/$pkg" --access public --provenance --tag canary
+            else
+              exit 1
             fi
           done
 
@@ -216,15 +307,12 @@ jobs:
         if: github.ref_type == 'tag'
         run: |
           set -euo pipefail
-          # `eliza-plugin` and `n8n` are deliberately absent: their names are not claimed on npm and have no Trusted
-          # Publisher configured, so publishing them fails with E404 and takes the whole release down with it — which is what
-          # happened on the 2026-11-21 21:30Z tag, where preflight 0.5.4 never got published because the job died on
-          # @paystage/eliza-plugin@0.1.0. Add them back only after their pending publishers exist on npm.
+          # `eliza-plugin` and `n8n` joined on 2026-12-13 after a staged bootstrap and a Trusted Publisher each, so they are asserted like every other package now.
           # `x402-guarded-client` is absent on 2026-12-02 because it is **not on npm** (registry 404) and sits before `x-evm` in dependency
           # order: the release would have died on it and taken x-evm, auth-watch, velocity, trade-preflight, skill and mcp with it, exactly
           # as eliza-plugin did on 2026-11-21. Its first publish is a manual bootstrap (`npm publish` with 2FA), then the Trusted Publisher
           # entry, then this list — three steps in that order. `scripts/check-release-list.mjs` now fails when a name here is not on npm.
-          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel"
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin mandate pass payment-policy session-key agentkit-provider"
           for pkg in $PKGS; do
             echo "--- @paystage/$pkg"
             node scripts/assert-artifact.mjs "@paystage/$pkg" --latest --wait 420
@@ -289,7 +377,10 @@ jobs:
     # It proved itself on 2026-12-01: publish failed on @paystage/x402-guarded-client and this job still ran, reporting
     # `cannot publish duplicate version: io.github.base-buzz/x402-payment-safety@0.8.19 already exists` — which is how we learned the registry was current all
     # along and the stale entries were the legacy `xyz.paystage/*` names.
-    if: always() && github.ref_type == 'tag'
+    # `needs.publish.result != 'skipped'` is the backfill guard's other half (2026-12-13): `always()` is here so a partial publish failure still checks the registry, but a
+    # *skipped* publish means nothing was published and there is nothing to reconcile — running the registry against a backfilled tag is how a retrospective tag starts
+    # advertising itself.
+    if: always() && github.ref_type == 'tag' && needs.publish.result != 'skipped'
     runs-on: ubuntu-latest
     permissions:
       contents: read

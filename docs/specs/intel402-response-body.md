@@ -14,23 +14,32 @@ POST /v1/intel402/seller?host=ax1-new.vercel.app
 
 ## The body
 
+The snapshot is rebuilt from the current census (5,705 host listings, captured 2026-12-01) joined to the tools atlas
+(2,350 origins, 399,638 routes, dated 2026-11-29) and the checked-sellers probe (30 hosts, verified 2026-11-27). A host in
+the census but not called by the probe is **in the census, not probed** — it has no `live` key and no payability claim.
+
 ```json
 {
-  "host": "ax1-new.vercel.app",
-  "name": "AX1 Console",
+  "host": "x402helper.xyz",
   "question": "what is this seller",
   "answer": {
-    "live": true,
-    "verified_by": "x402 v2 terms",
-    "last_verified": "2026-12-01T04:20:00Z",
-    "uptime_pct_72h": 100,
-    "response_ms": 618,
-    "price_usd": { "min": 0.02, "unit": "per call" },
-    "settlement_7d": { "transfers": 1314138, "payers": 3202, "income_usd": 24831.12 },
-    "category": { "slug": "agent-console", "sellers": 41, "price_p50_usd": 0.004 },
-    "notes": ["price is 5.0x the category median", "payout address not shared"]
+    "probed": false,
+    "liveness": "in the census, not probed",
+    "in_census": true,
+    "snapshot_date": "2026-12-01",
+    "verified_by": "tools-atlas",
+    "last_verified": "2026-11-29",
+    "price_usd": { "min": 0.0005, "unit": "per call" },
+    "price_band": { "min": 0.0005, "p50": 0.013, "p90": 0.1496, "max": 1.166, "unit": "per call", "currency": "USD", "priced_routes": 36084, "flagged_routes": 922 },
+    "route_count": 36105,
+    "route_count_as_of": "2026-11-29",
+    "top_routes": [{ "method": "GET", "path": "/1d5cba/api/intel-pack", "price": 1.166, "description": "…" }],
+    "census": { "name": "x402helper.xyz", "listed": true, "settled": true, "provenance": ["observatory", "atlas"], "captured_on": "2026-12-01" },
+    "category": { "slug": "other", "sellers": 387, "countPopulation": "distinct host listings (seller hosts) in the current census snapshot", "captureDate": "2026-12-01" },
+    "notes": ["liveness: in the census, not probed — …", "snapshot date 2026-12-01: …"]
   },
   "price_paid": { "amount_atomic": "20000", "network": "eip155:8453", "asset": "USDC" },
+  "snapshot": { "date": "2026-12-01", "census": { "date": "2026-12-01", "hosts": 5705 }, "atlas": { "date": "2026-11-29", "origins": 2350, "routes": 399638 }, "probe": { "date": "2026-11-27", "hosts": 30 } },
   "receipt": { "tx": "0x…", "settled_at": "2026-12-01T04:21:07Z" }
 }
 ```
@@ -47,6 +56,14 @@ POST /v1/intel402/seller?host=ax1-new.vercel.app
 6. **No field is null.** If a value is unknown, the key is absent and a note says `"unknown: no settlement observed"` — an absent
    field is honest, a `null` reads as zero in most clients.
 7. **`last_verified` and `uptime_pct_72h` are dates and numbers with a window**, never "live" alone.
+8. **The snapshot date and its three source dates travel in the response.** `snapshot.date` is the census capture date; the atlas
+   date (`2026-11-29`) travels with `route_count` and `price_band`; the probe date (`2026-11-27`) travels with `live`.
+9. **`live` is present only for a host the checked-sellers probe called.** A census host we did not call says
+   `liveness: "in the census, not probed"` and carries no `live` or `payable` key. `not_in_snapshot` is reserved for a host
+   absent from the current census.
+10. **`route_count` and `price_band` are the host's published routes in the tools atlas, not settlements.** `price_band` is the
+    positive finite advertised prices; `max` excludes routes above 100× the host median or a malformed price, and
+    `flagged_routes` counts what was excluded. `top_routes` is up to five routes, highest advertised price first.
 
 ## The other two routes, same shape
 
@@ -87,3 +104,9 @@ The routes exist and are live (`/v1/intel402/{seller,category,cost}` on `api.pay
 that is an operator decision, not a build step. The claim this document can make is therefore: **the challenge, the price and the host are verified on the
 wire; the paid body is verified against a schema, not against a settlement.** Anything that says "the paid route works end to end" is unsupported until
 one real payment happens.
+
+**Snapshot rebuild (#1292, 2026-12-15):** the seller answer now reads the census + atlas + probe snapshot
+(`scripts/gen-intel402-snapshot.mjs` → `apps/hosted/src/intel402-snapshot.generated.json`): every one of the
+5,705 census host listings resolves, `x402helper.xyz` returns `route_count: 36105` at `2026-11-29` with its
+price band and top-routes sample, the snapshot date is in the envelope and the answer, and `not_in_snapshot` is
+only for a host absent from the current census. A census host the probe did not call is `in the census, not probed`.

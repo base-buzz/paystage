@@ -123,7 +123,7 @@ describe("#970 the market page classifies repeat vs one-off only where payer ide
     for (const row of rows.filter((value) => value.status === "measured")) {
       const app = apps.find((value) => value.payoutAddress?.toLowerCase() === row.payoutAddress?.toLowerCase());
       expect(app).toBeDefined();
-      const counts = Object.values(app?.payers ?? {}).map((payer) => payer.transfers);
+      const counts = Object.values(app?.payers6h ?? {}).map((payer) => payer.transfers6h);
       expect(row.distinctPayers).toBe(counts.length);
       expect(row.repeatWallets).toBe(counts.filter((count) => count >= 2).length);
       expect(row.oneOffWallets).toBe(counts.filter((count) => count === 1).length);
@@ -155,8 +155,8 @@ describe("#970 the guard is red when a figure has no source", () => {
       hosts: ["seller.example"],
       payoutAddress: "0x0000000000000000000000000000000000000001",
       payers: {
-        "0x000000000000000000000000000000000000000a": { transfers: 2, valueAtomic: "1" },
-        "0x000000000000000000000000000000000000000b": { transfers: 1, valueAtomic: "1" },
+        "0x000000000000000000000000000000000000000a": { transfers6h: 2, valueAtomic: "1" },
+        "0x000000000000000000000000000000000000000b": { transfers6h: 1, valueAtomic: "1" },
       },
       reason: null,
       source: repeatSource(),
@@ -174,7 +174,7 @@ describe("#970 the guard is red when a figure has no source", () => {
       seller: "seller.example",
       hosts: ["seller.example"],
       payoutAddress: "0x0000000000000000000000000000000000000001",
-      payers: { "0x000000000000000000000000000000000000000a": { transfers: 9, valueAtomic: "1" } },
+      payers: { "0x000000000000000000000000000000000000000a": { transfers6h: 9, valueAtomic: "1" } },
       reason: null,
       source: null,
     });

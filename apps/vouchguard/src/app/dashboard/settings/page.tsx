@@ -94,7 +94,7 @@ export default function SettingsPage() {
               <Link2 aria-hidden="true" className="h-4 w-4 text-deep" />
               <CardTitle className="text-base">Verification</CardTitle>
             </div>
-            <CardDescription>The public page a pass QR points at, and the three states it can return.</CardDescription>
+            <CardDescription>The public page a seller checks a pass on, and the states it can return.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
@@ -107,7 +107,8 @@ export default function SettingsPage() {
                 aria-readonly="true"
               />
               <p className="text-[11px] text-muted">
-                A serial appended to this base is the only verification URL the pass carries.
+                The page accepts a serial or the QR link; it reads the same record as{" "}
+                <span className="font-mono">.well-known/vouchguard.json</span>.
               </p>
             </div>
             <Separator />

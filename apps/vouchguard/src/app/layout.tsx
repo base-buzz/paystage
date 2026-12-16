@@ -81,7 +81,7 @@ const structuredData = {
       name: brand.name,
       description: view.description,
       applicationCategory: "FinanceApplication",
-      operatingSystem: "iOS, Android",
+      operatingSystem: "iOS (Apple Wallet)",
       url: view.homepage,
       license: "https://github.com/base-buzz/paystage/blob/main/LICENSE",
       codeRepository: "https://github.com/base-buzz/paystage",

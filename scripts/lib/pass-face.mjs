@@ -86,33 +86,15 @@ const esc = (value) =>
  * The band is art rather than fields because Wallet renders system fonts only: a teal band with a serif header cannot be a field, it can only be
  * a picture.
  */
-function stripArtwork(width, height, revoked, withMark = false) {
-  const marginX = Math.round(width * 0.062);
-  const markSize = Math.round(height * 0.34);
-  const markY = Math.round((height - markSize) / 2);
-  const capSize = Math.round(height * 0.11);
-  const pillH = Math.round(height * 0.2);
-  const pillY = Math.round((height - pillH) / 2);
-  const activeW = Math.round(width * 0.15);
-  const testW = Math.round(width * 0.17);
-  const testX = width - marginX - testW;
-  const activeX = testX - Math.round(width * 0.02) - activeW;
+function stripArtwork(width, height, revoked) {
+  /*
+   * The Wallet strip is **only the band**. Apple draws the storeCard primary field over it, so anything this image
+   * paints in the middle — a wordmark, an ACTIVE pill, a TEST MODE pill — collides with the holder's limit (the
+   * 2026-12-15 phone screenshot: "UP TO $0.99" printed over "VOUCHGUARD" and both pills). The wordmark lives in the
+   * header logo; status is the pass's voided/expired state; the strip is the teal field behind the limit.
+   */
   const band = revoked ? "#6B7280" : CARD.header;
-  return `
-    <rect x="0" y="0" width="${width}" height="${height}" fill="${band}"/>
-    ${withMark ? ticketMark({ x: marginX, y: markY, size: markSize, state: revoked ? "REVOKED" : "ACTIVE", body: CARD.body, print: band }) : ""}
-    <text x="${marginX + Math.round(markSize * 1.4)}" y="${Math.round(height / 2 + capSize * 0.36)}" font-family="${FONT_STACK}"
-          font-size="${capSize}" font-weight="700" letter-spacing="${Math.round(capSize * 0.1)}"
-          fill="${CARD.body}">VOUCHGUARD</text>
-    <rect x="${activeX}" y="${pillY}" width="${activeW}" height="${pillH}" rx="${pillH / 2}" fill="${CARD.pill}"/>
-    <text x="${activeX + activeW / 2}" y="${pillY + pillH / 2 + Math.round(pillH * 0.15)}" font-family="${FONT_STACK}"
-          font-size="${Math.round(pillH * 0.4)}" font-weight="700" letter-spacing="${Math.round(pillH * 0.05)}"
-          text-anchor="middle" fill="${revoked ? "#8A857C" : CARD.header}">${revoked ? "REVOKED" : "ACTIVE"}</text>
-    <rect x="${testX}" y="${pillY}" width="${testW}" height="${pillH}" rx="${pillH / 2}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="${Math.max(1, Math.round(height * 0.012))}"/>
-    <text x="${testX + testW / 2}" y="${pillY + pillH / 2 + Math.round(pillH * 0.15)}" font-family="${FONT_STACK}"
-          font-size="${Math.round(pillH * 0.4)}" font-weight="700" letter-spacing="${Math.round(pillH * 0.05)}"
-          text-anchor="middle" fill="${CARD.body}">TEST MODE</text>
-  `;
+  return `<rect x="0" y="0" width="${width}" height="${height}" fill="${band}"/>`;
 }
 
 /**
@@ -314,13 +296,13 @@ export function passStripSvg({ width, height, revoked = false }) {
   const w = Number(width);
   const h = Number(height);
   if (!Number.isFinite(w) || !Number.isFinite(h) || w < 40 || h < 20) throw new TypeError("passStripSvg: bad width/height");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${stripArtwork(w, h, revoked, true)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${stripArtwork(w, h, revoked)}</svg>`;
 }
 
 const FONT_STACK = "Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif";
 
 /** The wordmark, for `logo.png` (160×50 max in Wallet). The default is the PayStage site logo; the pass uses `VOUCH`. */
-export function passLogoSvg({ width, height }) {
+export function passLogoSvg({ width, height, ink = "paper" }) {
   /*
    * The Wallet logo: the **mark plus the wordmark**, in paper on transparent — never a filled block.
    *
@@ -338,10 +320,16 @@ export function passLogoSvg({ width, height }) {
   // Product name in the logo comes from the brand config, not a literal — a fork must not ship our name.
   const wordSize = Math.min(h * 0.46, (w - markSize - gap) / (text.length * 0.66));
   const wordX = markSize + gap;
+  /**
+   * `ink: "paper"` is for the tinted poster (the site's pass mock); `ink: "deep"` is the Wallet header, whose
+   * background is white — the paper logo was invisible there, which is why the phone showed the old PayStage block.
+   */
+  const body = ink === "deep" ? DEEP : PAPER;
+  const print = ink === "deep" ? PAPER : DEEP;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  ${ticketMark({ x: 0, y: (h - markSize) / 2, size: markSize, state: "active", body: PAPER, print: DEEP })}
+  ${ticketMark({ x: 0, y: (h - markSize) / 2, size: markSize, state: "active", body, print })}
   <text x="${wordX}" y="${h / 2 + wordSize * 0.36}" font-family="${FONT_STACK}" font-size="${wordSize}"
-        font-weight="700" letter-spacing="${wordSize * 0.06}" fill="${PAPER}">${esc(text)}</text>
+        font-weight="700" letter-spacing="${wordSize * 0.06}" fill="${body}">${esc(text)}</text>
 </svg>`;
 }
 
