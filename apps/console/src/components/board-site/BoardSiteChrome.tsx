@@ -46,6 +46,7 @@ export function BoardSiteFooter() {
             {page.title}
           </Link>
         ))}
+        <Link href="/liveness">Host liveness</Link>
         <Link href="/list">Add your project</Link>
         <a href="/.well-known/security.txt">Security</a>
         <span>{BOARD_SITE.name} · Base mainnet (eip155:8453) · USDC only</span>

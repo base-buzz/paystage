@@ -103,7 +103,7 @@ export function livenessSummarySentence(record: HostLivenessRecord = HOST_LIVENE
   const s = record.summary;
   const hosts = (n: number) => `${formatLivenessCount(n)} host${n === 1 ? "" : "s"}`;
   return (
-    `${hosts(s.hosts)} recorded a root 404 in the ${record.probeDate ?? "undated"} probe: ` +
+    `Of the ${hosts(s.hosts)} recorded with a root 404: ` +
     `${hosts(s.counts.live)} live (at least one 402 resource), ` +
     `${hosts(s.counts["discovery-only"])} discovery-only, ` +
     `${hosts(s.counts["discovery-unprobed"])} discovery-unprobed, ` +

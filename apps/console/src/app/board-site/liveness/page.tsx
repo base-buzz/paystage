@@ -97,9 +97,8 @@ export default function LivenessPage() {
         <h1>Host liveness: a root 404 is not a dead seller</h1>
         <p>
           The root <code>https://&lt;host&gt;/</code> returning 404 is a property of the root, not a verdict on the
-          seller. This view classifies the {formatLivenessCount(summary.hosts)} hosts that recorded a root 404 on{" "}
-          {record.probeDate ?? "an unrecorded date"} by whether their discovery file lists a resource that actually
-          answered 402. {livenessSummarySentence(record)}
+          seller. This view classifies the hosts that recorded a root 404 on {record.probeDate ?? "an unrecorded date"}{" "}
+          by whether their discovery file lists a resource that actually answered 402. {livenessSummarySentence(record)}
         </p>
       </header>
 
@@ -107,8 +106,7 @@ export default function LivenessPage() {
         <strong>Probed URLs.</strong> {probedUrlSentence(record)}{" "}
         The root URL is <code>https://&lt;host&gt;/</code>, the discovery file is{" "}
         <code>https://&lt;host&gt;/.well-known/x402</code>, and each row below prints the exact URL its state was
-        decided from (for a live host, a resource URL that answered 402). No payment was made; a 402 is a challenge,
-        not a sale.
+        decided from (for a live host, a resource URL that answered 402). A 402 is a challenge, not a sale.
       </p>
 
       <p className="bs-prose" data-liveness-live-resources>
@@ -172,18 +170,6 @@ export default function LivenessPage() {
         </div>
       </dl>
 
-      <section className="bs-section" aria-labelledby="liveness-states">
-        <h2 id="liveness-states">What each state means</h2>
-        <dl className="bs-liveness-states">
-          {HOST_STATE_ORDER.map((state) => (
-            <div key={state}>
-              <dt>{stateLabel(state)}</dt>
-              <dd>{HOST_STATE_DEFINITIONS[state]}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
       {visibleStates.map(({ state, rows, count }) => (
         <section
           className="bs-section bs-liveness-group"
@@ -197,7 +183,13 @@ export default function LivenessPage() {
             </h2>
             <p className="bs-prose">{HOST_STATE_DEFINITIONS[state as HostState]}</p>
           </div>
-          <HostRows rows={rows} />
+          <details className="bs-liveness-details" open={state === "live"}>
+            <summary className="bs-liveness-details-summary">
+              {state === "live" ? "Hide" : "Show"} {formatLivenessCount(count)} {stateLabel(state).toLowerCase()} host
+              {count === 1 ? "" : "s"}
+            </summary>
+            <HostRows rows={rows} />
+          </details>
         </section>
       ))}
 

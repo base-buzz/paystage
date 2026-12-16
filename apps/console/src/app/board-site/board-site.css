@@ -1462,33 +1462,51 @@ html {
   margin: 0 0 10px;
 }
 
-.bs-liveness-states {
-  display: grid;
-  gap: 10px;
-  margin: 12px 0 0;
-}
-
-.bs-liveness-states > div {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--lp-line-soft);
-}
-
-.bs-liveness-states dt {
-  color: var(--lp-text);
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.bs-liveness-states dd {
-  margin: 0;
-  color: var(--lp-dim);
-  font-size: 14px;
-  line-height: 1.55;
+.bs-liveness-page .bs-page-head p,
+.bs-liveness-page .bs-callout,
+.bs-liveness-page .bs-prose,
+.bs-liveness-page .bs-kv dd {
   overflow-wrap: anywhere;
+}
+
+.bs-liveness-page .bs-callout {
+  padding-right: 20px;
+  line-height: 1.6;
+}
+
+.bs-liveness-page .bs-callout code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--lp-panel-2);
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.bs-liveness-details {
+  margin: 0;
+}
+
+.bs-liveness-details-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--lp-line);
+  border-radius: 8px;
+  background: var(--lp-panel-2);
+  color: var(--lp-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bs-liveness-details-summary:hover,
+.bs-liveness-details-summary:focus-visible {
+  border-color: var(--lp-mint);
 }
 
 .bs-liveness-group-head {
