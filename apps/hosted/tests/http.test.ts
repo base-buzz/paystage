@@ -102,6 +102,10 @@ describe("hosted app", () => {
      * The ceiling moved on 2026-12-01 and the reason is recorded rather than implied (#612): publishing the answer's shape costs 44 bytes, which put the verdict
      * routes at 2,092 against a 2,048 cap. Raising it to 2,304 is a deliberate 256-byte rise, still more than 3.5× under the 8 KB proxy limit — and the test
      * keeps catching creep, which is what the cap is for. Shrinking the payload instead would have meant dropping the `resource.description` a buyer reads.
+     *
+     * #1542 added the compact `bazaar.info.output.example` the CDP validator's preflight asks for. The ceiling stayed 2,304: two redundant schema
+     * wrappers (the `output` subschema's `type` and the root `required`) were dropped instead, leaving the largest verdict header at 2,292 bytes
+     * against the live `https://api.paystage.xyz` resource URL (2,284 in this harness), so the cap is still the guard.
      */
     expect(hdr as string).toBeTruthy();
     const headerBytes = Buffer.byteLength(hdr as string, "utf8");

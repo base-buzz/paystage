@@ -87,7 +87,7 @@ export function buildResourceServer(
  */
 const schemaBase = process.env.PAYSTAGE_PUBLIC_BASE ?? "https://api.paystage.xyz";
 
-type BazaarOutputSchema = { name: string } & Record<string, unknown>;
+type BazaarOutputSchema = { name: string; example: Record<string, unknown> } & Record<string, unknown>;
 
 /**
  * The canonical Bazaar discovery extension, shaped for both the x402 facilitator and
@@ -103,6 +103,14 @@ type BazaarOutputSchema = { name: string } & Record<string, unknown>;
  * Kept compact on purpose: `PAYMENT-REQUIRED` is base64-encoded into a header, and the
  * header-size ceiling in `http.test.ts` (2,304 bytes) applies to every paid route. The
  * verbose descriptions live in OpenAPI and at the `outputSchemaUrl` the challenge carries.
+ *
+ * The CDP validator's preflight flags a missing `info.output.example` (#1542), so each
+ * output schema carries a small illustrative `example` and the extension publishes it.
+ * To keep the verdict routes under 2,304 bytes, two redundant schema pieces were dropped:
+ * the wrapper `type: "object"` on `schema.properties.output` (the `info.output`
+ * properties still apply) and the root `required: ["input"]` (every `info` already
+ * carries `input`). `schema.properties.output.properties.example` is kept because the
+ * x402scan audit reads the output schema from that exact path.
  */
 function bazaarExtension(input: {
   method: "GET" | "POST";
@@ -115,7 +123,9 @@ function bazaarExtension(input: {
   return {
     info: {
       input: input.infoInput,
-      ...(output ? { output: { type: "json", outputSchemaUrl: `${schemaBase}/schema/${output.name}` } } : {}),
+      ...(output
+        ? { output: { type: "json", outputSchemaUrl: `${schemaBase}/schema/${output.name}`, example: output.example } }
+        : {}),
     },
     schema: {
       type: "object",
@@ -132,7 +142,6 @@ function bazaarExtension(input: {
         ...(output
           ? {
               output: {
-                type: "object",
                 properties: {
                   example: { type: "object" },
                 },
@@ -140,7 +149,6 @@ function bazaarExtension(input: {
             }
           : {}),
       },
-      required: ["input"],
     },
   };
 }
@@ -216,6 +224,7 @@ const PAYMENT_BODY_SCHEMA = {
  */
 const VERDICT_OUTPUT_SCHEMA = {
   name: "verdict",
+  example: { verdict: "trust", reasons: [] },
   type: "object",
   required: ["verdict", "reasons"],
   properties: {
@@ -229,6 +238,7 @@ const VERDICT_OUTPUT_SCHEMA = {
 
 const INTEL_OUTPUT_SCHEMA = {
   name: "intel402",
+  example: { notes: [], in_census: true, probed: false },
   type: "object",
   required: ["notes"],
   properties: {
@@ -261,6 +271,7 @@ const INTEL_OUTPUT_SCHEMA = {
  */
 const NZ_ENTITY_OUTPUT_SCHEMA = {
   name: "nz-entity",
+  example: { identity: {}, freshness: {}, licence: {} },
   type: "object",
   required: ["identity", "freshness", "licence"],
   properties: {
@@ -287,6 +298,15 @@ const NZ_ENTITY_OUTPUT_SCHEMA = {
  */
 const GLEIF_ENTITY_OUTPUT_SCHEMA = {
   name: "gleif-entity",
+  example: {
+    lei: "00000000000000000000",
+    legalName: "Example Ltd",
+    jurisdiction: "NZ",
+    registrationStatus: "ISSUED",
+    ultimateParent: null,
+    source: {},
+    fetchedAt: "2026-12-17T00:00:00Z",
+  },
   type: "object",
   required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
   properties: {
@@ -314,6 +334,7 @@ const GLEIF_ENTITY_OUTPUT_SCHEMA = {
  */
 const OUTSTANDING_OUTPUT_SCHEMA = {
   name: "outstanding-auths",
+  example: { listed: {}, evaluated: {} },
   type: "object",
   required: ["listed", "evaluated"],
   properties: {

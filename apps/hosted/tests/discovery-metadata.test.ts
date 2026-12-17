@@ -86,6 +86,16 @@ describe("Bazaar discovery extension shape", () => {
       expect(inputSchema, `${key} has no input schema in schema.properties.input`).toBeTruthy();
       const outputSchema = bazaar?.schema?.properties?.output?.properties?.example;
       expect(outputSchema, `${key} has no output schema in schema.properties.output.properties.example`).toBeTruthy();
+      // CDP validator's preflight advisory: info.output must carry an example (#1542).
+      const outputExample = bazaar?.info?.output?.example;
+      expect(outputExample, `${key} has no output example in info.output`).toBeTruthy();
+      expect(
+        outputExample !== null &&
+          typeof outputExample === "object" &&
+          !Array.isArray(outputExample) &&
+          Object.keys(outputExample).length > 0,
+        `${key} output example must be a non-empty object`,
+      ).toBe(true);
     }
   });
 });
@@ -122,6 +132,10 @@ describe("all seven paid routes answer an unpaid probe with 402", () => {
         expect(
           bazaar.schema?.properties?.output?.properties?.example,
           `${probe.path} bazaar output schema`,
+        ).toBeTruthy();
+        expect(
+          bazaar.info?.output?.example,
+          `${probe.path} bazaar info.output.example`,
         ).toBeTruthy();
         const outputSchemaUrl = (bazaar.info?.output as { outputSchemaUrl?: string } | undefined)?.outputSchemaUrl;
         expect(outputSchemaUrl, `${probe.path} outputSchemaUrl`).toBeTruthy();
