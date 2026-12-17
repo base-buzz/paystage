@@ -143,8 +143,12 @@ describe("chart migration", () => {
     expect(areaLine).toContain("dynamic(");
   });
 
-  it("the old sparkline is gone and nothing imports recharts", () => {
-    expect(fs.existsSync(path.join(SRC, "components/admin/Sparkline.tsx"))).toBe(false);
+  it("the admin sparkline is the hand-rolled SVG primitive and nothing imports recharts", () => {
+    const sparkPath = path.join(SRC, "components/admin/Sparkline.tsx");
+    expect(fs.existsSync(sparkPath)).toBe(true);
+    const spark = fs.readFileSync(sparkPath, "utf8");
+    expect(spark).toContain("<svg");
+    expect(spark).not.toMatch(/apex|recharts/i);
     const offenders = walk(SRC).filter((file) => /recharts/i.test(fs.readFileSync(file, "utf8")));
     expect(offenders.map((file) => path.relative(SRC, file))).toEqual([]);
   });

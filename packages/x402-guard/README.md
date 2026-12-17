@@ -59,6 +59,41 @@ res.headers.get("x-paystage-verdict"); // "pay" | "review" | "do_not_pay"
 A refusal returns the server's real challenge, not a manufactured error, so the caller can
 log what was actually asked for.
 
+## Seller-declared categories (#1325)
+
+The 402 challenge carries no category, and no third-party attester exists. A policy can still
+name the categories it permits, using a category the **seller declares** in its manifest or
+directory record:
+
+```json
+{
+  "resource": "https://seller.example/api/dataset",
+  "category": "data",
+  "attested_by": "seller",
+  "attested_at": "2026-12-15"
+}
+```
+
+```ts
+const guarded = guardFetch(fetch, {
+  policy: {
+    /* … */
+    allowed_categories: ["data"],
+    category_action: "deny", // or "review"
+  },
+  categorySource: sellerManifest, // or a directory record/array, resolved by resource.url
+});
+```
+
+The guard records the category with its provenance — `x-paystage-category` and
+`x-paystage-category-provenance: seller-declared; attested_by=seller; at=2026-12-15` — and the
+verdict's `category` object carries the same fields. **It is a declaration, never a
+verification:** the guard never labels it verified, and a payee's observed wallet facts are a
+separate signal that is never used as the category of the purchase. An undeclared, unattested
+or disallowed category becomes `do_not_pay` or `review` according to `category_action`
+(default `deny`). `paystageClientHook` and `paystageVerifierHook` accept the same
+`category`/`categorySource` options.
+
 ## Requirement-relative, not policy-relative
 
 A policy answers a **weaker** question than the one that matters at signing time. "Is this payee

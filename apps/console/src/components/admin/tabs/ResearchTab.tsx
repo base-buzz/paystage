@@ -166,7 +166,7 @@ export function ResearchView({ data }: { data: ResearchData }) {
 }
 
 export async function ResearchTab({ window }: { window: OverviewWindow }) {
-  if (adminFixtureMode()) return <ResearchView data={{ ...fixtureResearch(), window }} />;
+  if (adminFixtureMode()) return <ResearchView data={fixtureResearch(window)} />;
   const data = await readResearch(window);
   return <ResearchView data={data} />;
 }

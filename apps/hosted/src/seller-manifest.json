@@ -1,0 +1,70 @@
+{
+  "schema": "paystage.seller-manifest.v1",
+  "seller": "paystage",
+  "updated_at": "2026-12-15",
+  "routes": [
+    {
+      "resource": "https://api.paystage.xyz/v1/evaluate_mcp_payment",
+      "category": "verification",
+      "attested_by": "seller",
+      "attested_at": "2026-12-15",
+      "source": "seller-declared"
+    },
+    {
+      "resource": "https://api.paystage.xyz/v1/paid/evaluate_mcp_payment",
+      "category": "verification",
+      "attested_by": "seller",
+      "attested_at": "2026-12-15",
+      "source": "seller-declared"
+    },
+    {
+      "resource": "https://api.paystage.xyz/v1/evaluate_outstanding_auths",
+      "category": "verification",
+      "attested_by": "seller",
+      "attested_at": "2026-12-15",
+      "source": "seller-declared"
+    },
+    {
+      "resource": "https://api.paystage.xyz/mcp",
+      "category": "verification",
+      "attested_by": "seller",
+      "attested_at": "2026-12-15",
+      "source": "seller-declared"
+    },
+    {
+      "resource": "https://api.paystage.xyz/v1/intel402/seller",
+      "category": "data",
+      "attested_by": "seller",
+      "attested_at": "2026-12-15",
+      "source": "seller-declared"
+    },
+    {
+      "resource": "https://api.paystage.xyz/v1/intel402/category",
+      "category": "data",
+      "attested_by": "seller",
+      "attested_at": "2026-12-15",
+      "source": "seller-declared"
+    },
+    {
+      "resource": "https://api.paystage.xyz/v1/intel402/cost",
+      "category": "data",
+      "attested_by": "seller",
+      "attested_at": "2026-12-15",
+      "source": "seller-declared"
+    },
+    {
+      "resource": "https://api.paystage.xyz/v1/nz/entity",
+      "category": "data",
+      "attested_by": "seller",
+      "attested_at": "2026-12-15",
+      "source": "seller-declared"
+    },
+    {
+      "resource": "https://api.paystage.xyz/v1/gleif/entity",
+      "category": "data",
+      "attested_by": "seller",
+      "attested_at": "2026-12-15",
+      "source": "seller-declared"
+    }
+  ]
+}

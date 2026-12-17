@@ -427,13 +427,16 @@
       "income7dUsd": "income is all USDC received by its payout address on Base, whatever the source (https://logicnodes.io/observatory, read 2026-12-12); per payout address, shared addresses excluded from the count"
     }
   },
-  "generatedAt": "2026-12-17T12:00:58.787Z",
+  "generatedAt": "2026-12-17T22:53:54.207Z",
   "history": [
     {
       "at": "2026-11-30",
       "window": "7 days",
       "providers": 5073,
       "withTransfer": 3882,
+      "transfers7d": 5182043,
+      "payerAddresses7d": 46455,
+      "top10Share": 0.6789250880396014,
       "incomeCountedUsd": 521539,
       "incomeNaiveUsd": 891573606,
       "excluded": [
@@ -454,6 +457,9 @@
       "window": "7 days",
       "providers": 4948,
       "withTransfer": 3681,
+      "transfers7d": 4917338,
+      "payerAddresses7d": 43559,
+      "top10Share": 0.6104756272601152,
       "incomeCountedUsd": 487091,
       "incomeNaiveUsd": 1003277704,
       "excluded": [
@@ -478,6 +484,9 @@
       "window": "7 days",
       "providers": 4948,
       "withTransfer": 3604,
+      "transfers7d": 4436664,
+      "payerAddresses7d": 38781,
+      "top10Share": 0.6149187768106847,
       "incomeCountedUsd": 448769,
       "incomeNaiveUsd": 759071665,
       "excluded": [
@@ -502,6 +511,9 @@
       "window": "7 days",
       "providers": 5048,
       "withTransfer": 3852,
+      "transfers7d": 4745313,
+      "payerAddresses7d": 43476,
+      "top10Share": 0.6360743748621007,
       "incomeCountedUsd": 693560,
       "incomeNaiveUsd": 925619356,
       "excluded": [
@@ -523,6 +535,9 @@
       "window": "7 days",
       "providers": 5048,
       "withTransfer": 3844,
+      "transfers7d": 4143247,
+      "payerAddresses7d": 39747,
+      "top10Share": 0.6273244148852337,
       "incomeCountedUsd": 589576,
       "incomeNaiveUsd": 944403028,
       "excluded": [
@@ -544,6 +559,9 @@
       "window": "7 days",
       "providers": 5092,
       "withTransfer": 3880,
+      "transfers7d": 4062800,
+      "payerAddresses7d": 39475,
+      "top10Share": 0.6116178497587871,
       "incomeCountedUsd": 574781,
       "incomeNaiveUsd": 1064791265,
       "excluded": [
@@ -565,6 +583,9 @@
       "window": "7 days",
       "providers": 5113,
       "withTransfer": 3934,
+      "transfers7d": 4110987,
+      "payerAddresses7d": 41206,
+      "top10Share": 0.6037491726439417,
       "incomeCountedUsd": 586811,
       "incomeNaiveUsd": 1230960325,
       "excluded": [
