@@ -2,7 +2,7 @@ import "server-only";
 
 import type { OverviewPayload } from "@/lib/admin-overview";
 import { buildMarket } from "@/lib/admin-market";
-import { summariseMoney, type Settlement } from "@/lib/admin-money";
+import { emptyPaidCallsRead, summariseMoney, type Settlement } from "@/lib/admin-money";
 import { buildResearch } from "@/lib/admin-research";
 import type { MachineData } from "@/lib/admin-machine";
 import type { QueueData } from "@/lib/admin-queue";
@@ -15,6 +15,27 @@ import {
 } from "@/lib/referral-matrix";
 import type { Seed } from "@/lib/seeds";
 import { summariseSpend, type SpendRow } from "@/lib/admin-spend";
+import {
+  NPM_PACKAGES,
+  summariseDownloads,
+  summariseTraffic,
+  type DailyDownloadPoint,
+  type TrafficEventRow,
+  type TrafficEver,
+  type TrafficRead,
+  type VersionClassCounts,
+} from "@/lib/admin-traffic";
+import {
+  assemblePropertyPerformance,
+  boardRow,
+  intel402Row,
+  mint402Row,
+  paystageRow,
+  pumpRow,
+  vouchguardRow,
+  type PropertyPerformanceData,
+  type RowsRead,
+} from "@/lib/property-performance";
 
 /**
  * Fixture mode: render the seven tabs against fixed data so they can be screenshotted without a wallet.
@@ -78,6 +99,14 @@ export function fixtureOverview(): OverviewPayload {
         source: "events where decision = pay",
         computed_at: eventsMissing ? null : ANSWERED,
         n: eventsMissing ? null : 9_812,
+        ...(eventsMissing
+          ? {}
+          : {
+              provenance: {
+                kind: "count" as const,
+                values: { "dev-loadgen": 40, "our-probe": 340, "operator-agent": 6, "unknown-agent": 26 },
+              },
+            }),
       },
       {
         key: "usdc_settled",
@@ -88,6 +117,14 @@ export function fixtureOverview(): OverviewPayload {
         source: "events where decision = settled",
         computed_at: eventsMissing ? null : ANSWERED,
         n: eventsMissing ? null : 18_444,
+        ...(eventsMissing
+          ? {}
+          : {
+              provenance: {
+                kind: "usdc" as const,
+                values: { "dev-loadgen": 0.512, "our-probe": 13.45, "operator-agent": 0.3, "unknown-agent": 0.022 },
+              },
+            }),
       },
       {
         key: "loop_closures",
@@ -264,25 +301,12 @@ export function fixtureQueue(): QueueData {
           ],
           claimable: [
             {
-              id: 1222,
-              title: "Fix the admin dashboard tabs: collapse empty cards, stop the overflow, and make each tab readable at a glance",
-              gate: "none",
+              id: 1160,
+              title: "Ship the facilitator-cost block and schedule the generator",
+              gate: "money — the operator must approve the spend",
               claimed_by: null,
               lease_expires_at: null,
-            },
-            {
-              id: 1201,
-              title: "Archive the raw 402 challenge body and headers for every probed host — the longitudinal asset we are not keeping",
-              gate: "none",
-              claimed_by: null,
-              lease_expires_at: null,
-            },
-            {
-              id: 1188,
-              title: "List the PayStage MCP server in awesome-mcp-servers so agents can find it",
-              gate: "identity",
-              claimed_by: null,
-              lease_expires_at: null,
+              filed_at: "2026-12-10T08:00:00.000Z",
             },
             {
               id: 1174,
@@ -290,13 +314,31 @@ export function fixtureQueue(): QueueData {
               gate: "none",
               claimed_by: null,
               lease_expires_at: null,
+              filed_at: "2026-12-11T09:00:00.000Z",
             },
             {
-              id: 1160,
-              title: "Ship the facilitator-cost block and schedule the generator",
-              gate: "money — the operator must approve the spend",
+              id: 1188,
+              title: "List the PayStage MCP server in awesome-mcp-servers so agents can find it",
+              gate: "identity",
               claimed_by: null,
               lease_expires_at: null,
+              filed_at: "2026-12-12T10:00:00.000Z",
+            },
+            {
+              id: 1201,
+              title: "Archive the raw 402 challenge body and headers for every probed host — the longitudinal asset we are not keeping",
+              gate: "none",
+              claimed_by: null,
+              lease_expires_at: null,
+              filed_at: "2026-12-13T12:00:00.000Z",
+            },
+            {
+              id: 1222,
+              title: "Fix the admin dashboard tabs: collapse empty cards, stop the overflow, and make each tab readable at a glance",
+              gate: "none",
+              claimed_by: null,
+              lease_expires_at: null,
+              filed_at: "2026-12-13T22:00:00.000Z",
             },
           ],
           claimableN: 61,
@@ -480,11 +522,136 @@ export function fixtureMoney() {
       source: "test",
     }),
   ];
+  const paid = {
+    ...emptyPaidCallsRead("ok", 312),
+    asOf: ANSWERED,
+    counts: { "dev-loadgen": 40, "our-probe": 250, "operator-agent": 6, "unknown-agent": 16 },
+    usdc: { "dev-loadgen": 0.012, "our-probe": 4.25, "operator-agent": 0.4, "unknown-agent": 0.018 },
+  };
   return summariseMoney(
     { state: "ok", n: rows.length, asOf: ANSWERED, settlements: rows, truncated: false, payersMissing: 1 },
     "24h",
     NOW,
+    { paid, ever: { settled: true, payingAddress: true, paidCalls: true } },
   );
+}
+
+const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
+  {
+    ts: "2026-12-14T08:42:00.000Z",
+    source: "unknown-agent",
+    client_package: "@paystage/mcp",
+    payer: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    channel: "x402scan",
+  },
+  {
+    ts: "2026-12-14T08:10:00.000Z",
+    source: "unknown-agent",
+    client_package: "@paystage/mcp",
+    payer: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    channel: null,
+  },
+  {
+    ts: "2026-12-14T07:30:00.000Z",
+    source: "unknown-agent",
+    client_package: null,
+    payer: "0xcccccccccccccccccccccccccccccccccccccccc",
+    channel: "registry",
+  },
+  {
+    ts: "2026-12-14T07:00:00.000Z",
+    source: "dev-loadgen",
+    client_package: null,
+    payer: "0x1111111111111111111111111111111111111111",
+    channel: "landing",
+  },
+  {
+    ts: "2026-12-14T06:40:00.000Z",
+    source: "dev-loadgen",
+    client_package: "@paystage/x402-guard",
+    payer: null,
+    channel: null,
+  },
+  {
+    ts: "2026-12-14T06:20:00.000Z",
+    source: "our-probe",
+    client_package: "@paystage/mcp",
+    payer: null,
+    channel: null,
+  },
+  {
+    ts: "2026-12-14T06:05:00.000Z",
+    source: "test",
+    client_package: null,
+    payer: null,
+    channel: null,
+  },
+  {
+    ts: "2026-12-14T05:50:00.000Z",
+    source: "operator-agent",
+    client_package: "@paystage/mcp",
+    payer: "0xdddddddddddddddddddddddddddddddddddddddd",
+    channel: null,
+  },
+];
+
+/** A fixture package's last-week downloads split across stable / canary / stage with a fixed ratio. */
+function fixtureVersionCounts(rawWeek: number): VersionClassCounts {
+  const stable = Math.round(rawWeek * 0.32);
+  const stage = Math.round(rawWeek * 0.08);
+  const canary = Math.max(0, rawWeek - stable - stage);
+  return { stable, canary, stage, other: 0 };
+}
+
+/** Seven daily points ending 2026-12-14 that sum exactly to the package's raw week. */
+function fixtureDailySeries(rawWeek: number): DailyDownloadPoint[] {
+  const weights = [0.12, 0.13, 0.15, 0.14, 0.16, 0.15, 0.15];
+  const end = Date.parse("2026-12-14T00:00:00.000Z");
+  const points: DailyDownloadPoint[] = [];
+  let previous = 0;
+  let cumulative = 0;
+  weights.forEach((weight, index) => {
+    cumulative += weight;
+    const target = index === weights.length - 1 ? rawWeek : Math.round(rawWeek * cumulative);
+    const day = new Date(end - (weights.length - 1 - index) * 86_400_000).toISOString().slice(0, 10);
+    points.push({ day, downloads: Math.max(0, target - previous) });
+    previous = target;
+  });
+  return points;
+}
+
+export function fixtureTraffic() {
+  const missing = missingSources();
+  const eventsMissing = missing.has("supabase");
+  const npmMissing = missing.has("npm");
+  const downloads = npmMissing
+    ? summariseDownloads(
+        NPM_PACKAGES.map((name) => ({ name, state: "unreachable" as const, rawWeek: null })),
+        ANSWERED,
+      )
+    : summariseDownloads(
+        [
+          { name: "@paystage/mcp", rawWeek: 1_650 },
+          { name: "@paystage/x402-guard", rawWeek: 1_190 },
+          { name: "@paystage/ai-sdk", rawWeek: 1_240 },
+          { name: "@paystage/eliza-plugin", rawWeek: 1_300 },
+          { name: "@paystage/n8n", rawWeek: 900 },
+        ].map(({ name, rawWeek }) => ({
+          name,
+          state: "ok" as const,
+          rawWeek,
+          versions: fixtureVersionCounts(rawWeek),
+          daily: fixtureDailySeries(rawWeek),
+        })),
+        ANSWERED,
+      );
+  const read: TrafficRead = eventsMissing
+    ? { state: "no_service_key", n: null, asOf: null, truncated: false }
+    : { state: "ok", n: TRAFFIC_FIXTURE_ROWS.length, asOf: ANSWERED, truncated: false };
+  const ever: TrafficEver = eventsMissing
+    ? { events: null, externalCalls: null, externalPayers: null }
+    : { events: true, externalCalls: true, externalPayers: true };
+  return summariseTraffic(eventsMissing ? [] : TRAFFIC_FIXTURE_ROWS, "7d", NOW, read, ever, downloads);
 }
 
 
@@ -534,4 +701,72 @@ export function fixtureSpend() {
     { state: "ok", n: rows.length, asOf: rows.at(-1)?.at ?? null, rows, truncated: false },
     NOW,
   );
+}
+
+/**
+ * The Properties tab's fixture (#1175).
+ *
+ * It uses the same row builders the live reader uses, so the coverage line, the measured-zero vs
+ * `not measured` distinction and the as-of on every row are the real code paths. `mint` can be
+ * marked missing to show a property with no measurement; by default the402pump.fun has no measured
+ * number (season state is a fact, endpoints launched is not instrumented), which is the honest
+ * production state of the instrumentation.
+ */
+export function fixturePropertyPerformance(): PropertyPerformanceData {
+  const missing = missingSources();
+  const supabaseMissing = missing.has("supabase");
+  const mintMissing = supabaseMissing || missing.has("mint");
+  const readAt = ANSWERED;
+  const traffic = fixtureTraffic();
+
+  const faucet: RowsRead<{ created_at?: string }> = supabaseMissing
+    ? { ok: false, reason: "no_service_key" }
+    : {
+        ok: true,
+        rows: Array.from({ length: 12 }, (_, index) => ({
+          created_at: new Date(Date.parse(ANSWERED) - index * 3_600_000).toISOString(),
+        })),
+      };
+
+  const vouchCount = supabaseMissing
+    ? ({ ok: false, reason: "no_service_key" } as const)
+    : ({ ok: true, count: 3 } as const);
+  const vouchLatest: RowsRead<{ created_at?: string }> = supabaseMissing
+    ? { ok: false, reason: "no_service_key" }
+    : { ok: true, rows: [{ created_at: "2026-12-14T06:40:00.000Z" }] };
+
+  const intelEvents: RowsRead<{
+    ts?: string | null;
+    tool?: string | null;
+    decision?: string | null;
+    amount_usdc?: string | number | null;
+  }> = supabaseMissing
+    ? { ok: false, reason: "no_service_key" }
+    : {
+        ok: true,
+        rows: [
+          { ts: "2026-12-14T08:40:00.000Z", tool: "intel402/seller", decision: "settled", amount_usdc: 0.2 },
+          { ts: "2026-12-14T07:15:00.000Z", tool: "intel402/category", decision: "settled", amount_usdc: 0.1 },
+          { ts: "2026-12-14T06:10:00.000Z", tool: "intel402/cost", decision: "settled", amount_usdc: 0.05 },
+          { ts: "2026-12-13T23:20:00.000Z", tool: "intel402/seller", decision: "settled", amount_usdc: 0.2 },
+          { ts: "2026-12-14T08:41:00.000Z", tool: "intel402.seller", decision: "answered", amount_usdc: null },
+        ],
+      };
+
+  const mintCount = mintMissing
+    ? ({ ok: false, reason: "no_service_key" } as const)
+    : ({ ok: true, count: 1 } as const);
+  const mintLatest: RowsRead<{ created_at?: string }> = mintMissing
+    ? { ok: false, reason: "no_service_key" }
+    : { ok: true, rows: [{ created_at: "2026-12-14T02:07:32.719Z" }] };
+
+  const rows = [
+    boardRow(readAt),
+    paystageRow(readAt, traffic, faucet),
+    vouchguardRow(readAt, vouchCount, vouchLatest),
+    intel402Row(readAt, intelEvents),
+    pumpRow(readAt, NOW),
+    mint402Row(readAt, mintCount, mintLatest),
+  ];
+  return assemblePropertyPerformance(rows, readAt);
 }

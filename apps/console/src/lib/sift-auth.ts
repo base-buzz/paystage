@@ -52,7 +52,7 @@ export function operatorAddresses(env: NodeJS.ProcessEnv = process.env): string[
 }
 
 /** The dashboard's own pages: every one of them is operator-only. `startsWith` would also catch `/siftish`, so the boundary is explicit. */
-export const DASHBOARD_PATHS = ["/prospects", "/properties", "/sellers", "/costs", "/ops"] as const;
+export const DASHBOARD_PATHS = ["/prospects", "/products", "/properties", "/sellers", "/costs", "/ops"] as const;
 
 export function isSiftPath(pathname: string): boolean {
   return DASHBOARD_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

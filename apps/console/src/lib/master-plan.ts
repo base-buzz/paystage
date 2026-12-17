@@ -93,9 +93,9 @@ export const PLAN_PROPERTIES: readonly PlanProperty[] = [
   },
   {
     domain: "mint402.xyz",
-    state: "registered, no site",
+    state: "live",
     audience: "a business that owns data",
-    oneJob: "run mint, review, go live",
+    oneJob: "turn any dataset — uploaded or wrapped — into a paid endpoint",
   },
   {
     domain: "sift402.com",

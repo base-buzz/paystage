@@ -26,6 +26,16 @@ const PAYSTAGE_URLS = `<url>
     <priority>0.6</priority>
   </url>
 <url>
+    <loc>https://paystage.xyz/developers</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+<url>
+    <loc>https://paystage.xyz/developers/resources</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+<url>
     <loc>https://paystage.xyz/register</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

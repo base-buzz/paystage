@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 
 import { ArenaDeck } from "@/components/deck/ArenaDeck";
+import { ARENA_ACHIEVEMENT_AWARDS } from "@/lib/arena-achievements";
+import { currentSeasonId } from "@/lib/arena-social";
+import { readArenaSocial } from "@/lib/arena-social-source";
 import { ARENA_HOST, ARENA_NAME, ARENA_SEASON, deriveLedger } from "@/lib/arena";
 import { readBoard } from "@/lib/board";
 
@@ -45,6 +48,24 @@ export default async function ArenaPage() {
   const now = Date.now();
   const read = await readBoard(now);
   const ledger = deriveLedger(read.ok ? read.settlements : null, read.ok ? read.market : null, now);
+  // The social layer is the same read the old panel used (#636/#645/#677/#718); a failed read is an absence, not a zero.
+  const today = new Date(now).toISOString().slice(0, 10);
+  const social = await readArenaSocial(today);
+  const seasons = social.ok ? social.seasons : [];
 
-  return <ArenaDeck ledger={ledger} now={now} unavailable={!read.ok} />;
+  return (
+    <ArenaDeck
+      ledger={ledger}
+      now={now}
+      unavailable={!read.ok}
+      social={{
+        seasons,
+        currentSeasonId: currentSeasonId(seasons, today),
+        unavailable: !social.ok,
+        reason: social.ok ? null : social.reason,
+        crown: social.ok ? social.crown : null,
+        awards: ARENA_ACHIEVEMENT_AWARDS,
+      }}
+    />
+  );
 }

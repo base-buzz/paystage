@@ -813,4 +813,12 @@ export const OPENING_ACTION_POINTS = 10;
 export const OPENING_RULE =
   "An opening entry earns 10 points once per handle per season, and the same handle and all-time rank persist across a reload and a season reset.";
 
+/**
+ * #1309: the sentence beside a seller row that cannot carry a point figure.
+ *
+ * A seller host is not a player handle. Season 1 points are earned by an opening entry (and scored tasks); no shipped
+ * rule converts a settlement transfer into a point, so a seller row says that instead of printing an unknown-points label.
+ */
+export const SEASON_POINTS_NOTE = `Season 1 points: an opening entry earns ${OPENING_ACTION_POINTS} points once per handle per season; seller transfers are not converted into points.`;
+
 export const JOIN_NOTICE = "Joining is open. Type a handle — no account or email is required.";
