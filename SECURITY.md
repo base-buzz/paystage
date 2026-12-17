@@ -17,13 +17,14 @@ Security fixes are issued for the **latest minor** of each `@paystage/*` package
 
 ## Payment replay protection (hosted paid path)
 
-The hosted x402 gate records the first successful outcome of a paid request and serves it back when the same `PAYMENT-SIGNATURE` is presented again, so a retry cannot become a second charge. Five statements are true of that check, and each is tied below to the test that proves it:
+The hosted x402 gate records the first successful outcome of a paid request and serves it back when the same `PAYMENT-SIGNATURE` is presented again, so a retry cannot become a second charge. Six statements are true of that check, and each is tied below to the test that proves it:
 
 1. **The key is `sha256(PAYMENT-SIGNATURE)`, never the header itself.** The store is keyed by the SHA-256 of the signature bytes. The raw header is never logged; log lines carry only the first 12 hex characters of the hash. A different signature is a new payment and settles normally.
 2. **The window is a `24h` TTL.** A recorded outcome is served for 24 hours from the settlement; an older record is discarded on read and the request goes through the gate again. `24h` is longer than any x402 exact-EVM authorisation window, so an expired signature never reaches this check.
-3. **The scope is per-isolate memory, and that is a limit.** A repeat is covered on the same app instance that took the first request. It is **not covered across a restart or on another instance**: each isolate has its own in-memory `Map`, so the same signature presented after a restart or to a different instance settles again. A durable, shared store is a follow-up, not a current property.
+3. **The scope of the outcome store is per-isolate memory, and that is a limit.** A repeat is served from the recorded outcome on the same app instance that took the first request. It is **not covered across a restart or on another instance**: each isolate has its own in-memory `Map`, so on the read-only default-flow routes the same signature presented after a restart or to a different instance goes back through the gate and settles again. Side-effectful routes are covered by item 6 instead: they settle before the handler runs, so another isolate refuses the used signature at settlement rather than repeating the effect.
 4. **A repeat returns the first answer byte-identical**, with `x-paystage-replay: 1` in the response headers and no second `verify`/`settle` call. The body is stored as bytes, not re-serialised. The same signature on a *different* request is refused with `409` rather than served another request's body or charged again.
 5. **The check fails closed.** If the store cannot be read, or cannot be written after a settlement, a request carrying a signature is refused with `503 replay_store_unavailable` before any settlement, rather than falling through to a possible second charge.
+6. **Side-effectful paid routes settle before the handler runs.** `POST /v1/evaluate_mcp_payment`, its paid alias, and `POST /v1/intel402/seller` use x402 v2's `upfront` flow (`accepts[].extra.paymentFlow = "upfront"`), not the default verify → resource → settle authorization flow. Settlement happens before the resource executes, so a replayed signature presented to another isolate is refused at settlement and the handler never executes twice. Because a rejected request must not be charged, a signed request that would fail validation with 400/404 is refused before the facilitator is called.
 
 ### Claim → proof
 
@@ -35,6 +36,8 @@ The hosted x402 gate records the first successful outcome of a paid request and 
 | scope: a restart or another instance is not covered | `apps/hosted/tests/payment-replay.test.ts` | `per-isolate memory: a second instance settles again because the record is not shared` |
 | repeat: byte-identical body and `x-paystage-replay: 1` | `apps/hosted/tests/payment-replay.test.ts` | `two identical signatures settle exactly once, and the repeat is byte-identical and marked` |
 | fail-closed: `503` before settlement | `apps/hosted/tests/payment-replay.test.ts` | `fails closed when the replay store cannot be read: 503 and no settlement` |
+| side-effectful routes settle before the resource | `apps/hosted/tests/paid-side-effects.test.ts` | `cross-isolate replay cannot write a second evidence bundle when settlement is refused first` |
+| validation runs before upfront settlement | `apps/hosted/tests/paid-side-effects.test.ts` | `rejects a malformed signed evaluate request before any settlement, on the canonical path and alias` |
 
 `apps/console/tests/security-replay-page.test.ts` reads this section and the named test file, so a statement disappearing from this page, or a cited test being renamed away, fails the build.
 

@@ -1,8 +1,13 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { healthRoutes } from "./routes/health.js";
-import { createEvaluateRoutes } from "./routes/evaluate.js";
-import { createIntel402Routes, intel402FreeMiddleware, intel402ReceiptMiddleware } from "./routes/intel402.js";
+import { createEvaluateRoutes, evaluatePrevalidationMiddleware } from "./routes/evaluate.js";
+import {
+  createIntel402Routes,
+  intel402FreeMiddleware,
+  intel402ReceiptMiddleware,
+  intel402SellerPrevalidationMiddleware,
+} from "./routes/intel402.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
@@ -883,6 +888,16 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
      * one, receipt included, because the layers below have all run by the time it reads `c.res`.
      */
     app.use("*", paymentReplayMiddleware({ store: opts.paymentReplayStore }));
+
+    /**
+     * **Validate signed requests before the upfront settlement (#1525).** The side-effectful
+     * evaluate and intel402/seller routes settle before their handlers run, so a request that the
+     * handler would reject with 400/404 must be refused here first — otherwise the buyer would be
+     * charged for a rejected request. Registered inside the replay check so a recorded replay still
+     * answers before this validation. Unpaid requests pass through untouched and still get 402.
+     */
+    app.use("*", evaluatePrevalidationMiddleware());
+    app.use("*", intel402SellerPrevalidationMiddleware());
 
     // Before the payment middleware, because the quota must answer before any money moves. A limit that
     // fires after settlement would take the payment and refuse the work.

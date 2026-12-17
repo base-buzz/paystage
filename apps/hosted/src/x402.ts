@@ -403,15 +403,39 @@ export const VERIFIER_STATEMENT = {
  * USDC rather than the default 2,000. The shape is deliberately identical: a client that already
  * parses one Payment-Required header parses these without a second code path.
  */
-function paymentOption(cfg: X402Config, price: string = cfg.price) {
+function paymentOption(cfg: X402Config, price: string = cfg.price, paymentFlow?: "upfront") {
   return {
     scheme: "exact",
     price,
     network: cfg.network,
     payTo: cfg.payTo,
-    extra: { verifier: VERIFIER_STATEMENT },
+    extra: {
+      verifier: VERIFIER_STATEMENT,
+      /**
+       * x402 v2's default `authorization` flow is verify -> resource -> settle. That lets a
+       * replayed or concurrent signature execute a side-effectful handler before the second
+       * settlement is refused on chain (#1525). Side-effectful routes opt into the protocol's
+       * `upfront` flow, which settles before the handler runs; a used signature is then
+       * rejected by the facilitator before the resource can execute a second time.
+       */
+      ...(paymentFlow === "upfront" ? { paymentFlow: "upfront" } : {}),
+    },
   };
 }
+
+/**
+ * Paid routes whose handler writes state or has an external effect. They settle before the
+ * handler runs (`extra.paymentFlow = "upfront"`), so a replay cannot repeat the effect even
+ * when it reaches another isolate that does not share the #978 in-memory replay store.
+ *
+ * `POST /v1/paid/evaluate_mcp_payment` forwards to the canonical evaluation and writes the same
+ * evidence bundle; `POST /v1/intel402/seller` records a paid-demand row.
+ */
+export const SIDE_EFFECTFUL_PAID_ROUTES = [
+  "POST /v1/paid/evaluate_mcp_payment",
+  "POST /v1/evaluate_mcp_payment",
+  "POST /v1/intel402/seller",
+] as const;
 
 /**
  * The paid-only alias (#150).
@@ -425,7 +449,7 @@ export const PAID_ALIAS = "/v1/paid/evaluate_mcp_payment";
 export function buildRoutesConfig(cfg: X402Config) {
   return {
     [`POST ${PAID_ALIAS}`]: {
-      accepts: [paymentOption(cfg)],
+      accepts: [paymentOption(cfg, cfg.price, "upfront")],
       description: "Paid-only alias",
       mimeType: "application/json",
       extensions: bazaarInfo(
@@ -436,7 +460,7 @@ export function buildRoutesConfig(cfg: X402Config) {
       ),
     },
     "POST /v1/evaluate_mcp_payment": {
-      accepts: [paymentOption(cfg)],
+      accepts: [paymentOption(cfg, cfg.price, "upfront")],
       description: "Evaluate an MCP payment",
       mimeType: "application/json",
       extensions: bazaarInfo(
@@ -460,7 +484,7 @@ export function buildRoutesConfig(cfg: X402Config) {
      * through the gate, which is what lets a settled call index the route while the preview runs.
      */
     "POST /v1/intel402/seller": {
-      accepts: [paymentOption(cfg, "$0.02")],
+      accepts: [paymentOption(cfg, "$0.02", "upfront")],
       description: "What is this seller?",
       mimeType: "application/json",
       extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY_EXAMPLE, QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
