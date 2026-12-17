@@ -2,6 +2,10 @@ import { describe, it, expect, vi } from "vitest";
 import { payerFromPaymentHeader } from "../src/paid-quota.js";
 import { createApp } from "../src/app.js";
 import { VERIFIER_STATEMENT } from "../src/x402.js";
+import {
+  decodePaymentRequiredHeader,
+  paymentRequiredContractProblems,
+} from "../src/payment-required-contract.js";
 
 // Fake payTo for unit tests — never a real treasury address.
 const FAKE_PAYTO = "0x000000000000000000000000000000000000dEaD";
@@ -197,6 +201,78 @@ describe("hosted app", () => {
     });
     const res = await app.request("/health");
     expect(res.status).toBe(200);
+  });
+});
+
+/**
+ * #1579: the 402 challenge is header-only and body-error-only. All seven routes are pinned in
+ * discovery-metadata.test.ts; these cases prove the guard fails when a body later gains an
+ * accepts[] array or a divergent payee rather than silently becoming a second challenge source.
+ */
+describe("402 envelope contract: header challenge, error-only body (#1579)", () => {
+  async function validChallenge() {
+    const app = createApp(baseEnv, {
+      facilitatorClient: mockFacilitatorClient(),
+    });
+    const res = await app.request("/v1/evaluate_mcp_payment", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    expect(res.status).toBe(402);
+    const header = decodePaymentRequiredHeader(res.headers.get("payment-required"));
+    const body = (await res.json()) as Record<string, unknown>;
+    return { header, body };
+  }
+
+  it("accepts the pinned header envelope with an error-only body", async () => {
+    const { header, body } = await validChallenge();
+    expect(header?.x402Version).toBe(2);
+    expect(Array.isArray(header?.accepts)).toBe(true);
+    expect(body).toEqual({ error: "Payment required" });
+    expect(paymentRequiredContractProblems(header, body)).toEqual([]);
+  });
+
+  it("fails when the 402 body gains an accepts[] array", async () => {
+    const { header } = await validChallenge();
+    const problems = paymentRequiredContractProblems(header, {
+      error: "Payment required",
+      accepts: header?.accepts,
+    });
+    expect(problems.join(" ")).toMatch(/body carries an accepts\[\] array/);
+  });
+
+  it("fails when the 402 body advertises a different payee", async () => {
+    const { header } = await validChallenge();
+    const differentPayee = "0x000000000000000000000000000000000000bEEF";
+    const problems = paymentRequiredContractProblems(header, {
+      error: "Payment required",
+      payTo: differentPayee,
+    });
+    expect(problems.join(" ")).toMatch(/differs from header payTo/);
+    expect(problems.join(" ")).toContain(differentPayee);
+  });
+
+  it("fails when the 402 body gains a price or the header's own payee", async () => {
+    const { header } = await validChallenge();
+    const withPrice = paymentRequiredContractProblems(header, {
+      error: "Payment required",
+      price: "$0.002",
+    });
+    expect(withPrice.join(" ")).toMatch(/body carries price/);
+
+    const withPayee = paymentRequiredContractProblems(header, {
+      error: "Payment required",
+      payTo: FAKE_PAYTO,
+    });
+    expect(withPayee.join(" ")).toMatch(/body must be error-only/);
+  });
+
+  it("fails when the header loses its accepts[] array", async () => {
+    const { header } = await validChallenge();
+    const withoutAccepts = { ...(header ?? {}), accepts: undefined };
+    const problems = paymentRequiredContractProblems(withoutAccepts, { error: "Payment required" });
+    expect(problems.join(" ")).toMatch(/header has no accepts\[\] entries/);
   });
 });
 

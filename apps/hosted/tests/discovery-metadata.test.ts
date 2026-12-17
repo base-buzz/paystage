@@ -4,6 +4,10 @@ import { createApp } from "../src/app.js";
 import { OPENAPI_DOCUMENT } from "../src/routes/openapi.js";
 import { buildRoutesConfig } from "../src/x402.js";
 import { resetFreeTierBuckets } from "../src/free-tier.js";
+import {
+  decodePaymentRequiredHeader,
+  paymentRequiredContractProblems,
+} from "../src/payment-required-contract.js";
 
 /**
  * The discovery metadata x402 indexers parse (#1365).
@@ -120,8 +124,38 @@ describe("all seven paid routes answer an unpaid probe with 402", () => {
         expect(Buffer.byteLength(header as string, "utf8"), `${probe.path} header too large`).toBeLessThan(2304);
 
         const challenge = JSON.parse(Buffer.from(header as string, "base64").toString("utf8")) as {
+          x402Version?: unknown;
+          resource?: unknown;
+          accepts?: Array<Record<string, unknown>>;
           extensions?: { bazaar?: Bazaar };
         };
+
+        // #1579: the x402 v2 envelope and its accepts[] live in the payment-required header, on
+        // every one of the seven paid routes. The body carries only the error string.
+        expect(challenge.x402Version, `${probe.path} header x402Version`).toBe(2);
+        expect(challenge.resource, `${probe.path} header resource`).toBeTruthy();
+        expect(Array.isArray(challenge.accepts), `${probe.path} header accepts[]`).toBe(true);
+        expect(challenge.accepts?.length ?? 0, `${probe.path} header accepts[] length`).toBeGreaterThan(0);
+        const terms = challenge.accepts?.[0];
+        expect(terms?.scheme, `${probe.path} accepts[0].scheme`).toBe("exact");
+        expect(terms?.network, `${probe.path} accepts[0].network`).toBe("eip155:84532");
+        expect(terms?.asset, `${probe.path} accepts[0].asset`).toBeTruthy();
+        expect(String(terms?.amount ?? ""), `${probe.path} accepts[0].amount`).toMatch(/^\d+$/);
+        expect(String(terms?.payTo ?? "").toLowerCase(), `${probe.path} accepts[0].payTo`).toBe(
+          FAKE_PAYTO.toLowerCase(),
+        );
+        expect(challenge.extensions, `${probe.path} header extensions`).toBeTruthy();
+
+        const body: unknown = await res.json();
+        expect(body, `${probe.path} 402 body`).toEqual({ error: "Payment required" });
+        expect(body, `${probe.path} body has no accepts`).not.toHaveProperty("accepts");
+        expect(body, `${probe.path} body has no price`).not.toHaveProperty("price");
+        expect(body, `${probe.path} body has no payTo`).not.toHaveProperty("payTo");
+        expect(
+          paymentRequiredContractProblems(decodePaymentRequiredHeader(header), body),
+          `${probe.method} ${probe.path} 402 header/body contract`,
+        ).toEqual([]);
+
         const bazaar = bazaarOf(challenge);
         expect(bazaar.info?.input, `${probe.path} bazaar info.input`).toBeTruthy();
         expect(
