@@ -332,10 +332,16 @@ const RUN_JSON_SCHEMA = {
 
 const WALLET_SCHEMA = {
   type: "object",
-  required: ["schema", "address", "labels", "observations", "disagreements"],
+  required: ["schema", "address", "last_collected_at", "observation_count", "labels", "observations", "disagreements"],
   properties: {
     schema: { type: "string", enum: ["paystage.payee-categories.v1"] },
     address: { type: "string", pattern: "^0x[0-9a-f]{40}$", description: "Lower-cased address the observations are keyed by." },
+    last_collected_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "Store-level newest observed_at across every stored payee observation, or null when no collection run has written rows yet.",
+    },
+    observation_count: { type: "integer", minimum: 0, description: "Number of stored observations returned for this address." },
     labels: { type: "array", items: { type: "object" }, description: "Categorised labels, each carrying its source and read date." },
     observations: { type: "array", items: { type: "object" }, description: "The stored observations behind the labels." },
     disagreements: { type: "array", items: { type: "object" }, description: "Fields two sources disagree about, with both values — never collapsed into one." },
@@ -1335,9 +1341,11 @@ export const OPENAPI_DOCUMENT = {
         summary: "What sources observed about one payee",
         description:
           "Use this to read the stored observations about a payment address: labels, the source and read date behind " +
-          "each one, and fields two sources disagree about. Do NOT use it as a trust score: there is no score, no trust " +
-          "level and no aggregated verdict, because the observations cannot support one. An address with no rows answers " +
-          "200 with empty arrays — that is a real answer; missing or failed storage answers 503, never an empty 200.",
+          "each one, and fields two sources disagree about. `last_collected_at` is the store-wide newest " +
+          "observed_at (null before any collection run has written rows) and `observation_count` is the count for this " +
+          "address. Do NOT use it as a trust score: there is no score, no trust level and no aggregated verdict, " +
+          "because the observations cannot support one. An address with no rows answers 200 with empty arrays — " +
+          "that is a real answer; missing or failed storage answers 503, never an empty 200.",
         operationId: "get_wallet",
         parameters: [
           {
