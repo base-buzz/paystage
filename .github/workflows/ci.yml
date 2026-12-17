@@ -223,6 +223,8 @@ jobs:
       # filter. Static, no network; the four fixtures prove each rule trips and the dated allowlist stays visible.
       - run: node scripts/check-admin-tables.mjs
       - run: node --test scripts/check-admin-tables.test.mjs
+      # #1328: the admin_daily writer refuses a historical queue snapshot, and its RPC payloads carry the day.
+      - run: node --test scripts/admin-daily.test.mjs
       # #922: glass is for actions, never for data. Red when it lands in a data route, a server component,
       # or the402pump.fun — the one property that stays plain. The fixtures prove each failure separately.
       - run: node bin/check-glass.mjs

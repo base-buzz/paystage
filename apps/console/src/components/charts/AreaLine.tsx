@@ -36,6 +36,12 @@ export type AreaLineProps = {
   unit?: string;
   /** Drawn dashed with no fill — the dual-axis geometry rule. */
   secondary?: readonly AreaLineSeries[];
+  /**
+   * How many x-axis ticks to draw. A 24-bucket series at 390px otherwise asks Apex to fit 24
+   * 11px labels; it hides them into a row of dots, which reads as a rendering fault. Six or eight
+   * named hours is the point of the axis.
+   */
+  tickAmount?: number;
   /** Decoration over a number the card already prints (KPI sparklines): no axes, no tooltip. */
   decorative?: boolean;
   ariaLabel?: string;
@@ -58,7 +64,10 @@ function chartTypeFor(kind: AreaLineKind): ApexChartType {
 
 function withUnit(value: number, unit?: string): string {
   if (!Number.isFinite(value)) return "—";
-  return unit ? `${value.toLocaleString("en-NZ")} ${unit}` : value.toLocaleString("en-NZ");
+  if (!unit) return value.toLocaleString("en-NZ");
+  // "1 calls" is what the first axis tick said; the unit is plural only when the value is.
+  const label = value === 1 && unit.endsWith("s") ? unit.slice(0, -1) : unit;
+  return `${value.toLocaleString("en-NZ")} ${label}`;
 }
 
 export function AreaLine({
@@ -68,6 +77,7 @@ export function AreaLine({
   height = 220,
   unit,
   secondary,
+  tickAmount,
   decorative = false,
   ariaLabel,
 }: AreaLineProps) {
@@ -150,12 +160,15 @@ export function AreaLine({
     xaxis: {
       ...base.xaxis,
       categories: [...categories],
+      ...(tickAmount ? { tickAmount } : {}),
       labels: {
         ...base.xaxis?.labels,
         show: !decorative,
         rotate: 0,
         hideOverlappingLabels: true,
-        trim: true,
+        // A six-character clock label is not a paragraph: trimming it to "01..." removes the only
+        // information it carries. The axis is dated in the card and the full value stays in <title>.
+        trim: false,
       },
     },
     yaxis: {

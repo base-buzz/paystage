@@ -1,11 +1,12 @@
 import "server-only";
 
-import type { OverviewPayload } from "@/lib/admin-overview";
+import { seriesBuckets, type OverviewPayload, type OverviewWindow } from "@/lib/admin-overview";
 import { buildMarket } from "@/lib/admin-market";
 import { emptyPaidCallsRead, summariseMoney, type Settlement } from "@/lib/admin-money";
 import { buildResearch } from "@/lib/admin-research";
 import type { MachineData } from "@/lib/admin-machine";
 import type { QueueData } from "@/lib/admin-queue";
+import { emptyAdminDaily, summariseAdminDaily, type AdminDailyData, type AdminDailyRow } from "@/lib/admin-daily";
 import type { ProspectStats } from "@/lib/prospects-query";
 import {
   REFERRAL_ABSENCE_MESSAGE,
@@ -233,12 +234,12 @@ export function fixtureReferralMatrix(): ReferralMatrixState {
   };
 }
 
-export function fixtureQueue(): QueueData {
+export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
   const missing = missingSources();
   const loopMissing = missing.has("loop");
   const backlogMissing = missing.has("supabase") || missing.has("backlog");
   return {
-    window: "24h",
+    window,
     readAt: ANSWERED,
     telemetry: loopMissing
       ? {
@@ -342,6 +343,13 @@ export function fixtureQueue(): QueueData {
             },
           ],
           claimableN: 61,
+          oldestClaim: {
+            id: 1187,
+            title: "Hold the oldest active lane claim until its lease is renewed",
+            claimedBy: "lane/1222-admin-tabs-fix",
+            filedAt: "2026-12-12T09:00:00.000Z",
+            ageDays: 2,
+          },
         },
   };
 }
@@ -470,10 +478,10 @@ export function fixtureResearchSeeds(): Seed[] {
   return SEEDS;
 }
 
-export function fixtureResearch() {
+export function fixtureResearch(window: OverviewWindow = "24h") {
   const missing = missingSources();
-  if (missing.has("supabase")) return buildResearch({ state: "no_service_key" }, "24h", NOW);
-  return buildResearch({ state: "ok", seeds: SEEDS }, "24h", NOW);
+  if (missing.has("supabase")) return buildResearch({ state: "no_service_key" }, window, NOW);
+  return buildResearch({ state: "ok", seeds: SEEDS }, window, NOW);
 }
 
 export function fixtureMarket() {
@@ -492,45 +500,75 @@ function settlement(overrides: Partial<Settlement>): Settlement {
   };
 }
 
-export function fixtureMoney() {
+export function fixtureMoney(window: OverviewWindow = "24h") {
   const missing = missingSources();
   if (missing.has("supabase")) {
-    return summariseMoney({ state: "no_service_key", n: null, asOf: null, settlements: [], truncated: false, payersMissing: null }, "24h", NOW);
+    return summariseMoney({ state: "no_service_key", n: null, asOf: null, settlements: [], truncated: false, payersMissing: null }, window, NOW);
   }
   const rows = [
-    settlement({}),
+    settlement({ ts: "2026-12-14T06:12:00.000Z" }),
     settlement({
-      ts: "2026-12-14T05:44:00.000Z",
+      ts: "2026-12-13T05:44:00.000Z",
       amountUsdc: 0.018,
       payer: "0x1111111111111111111111111111111111111111",
       txHash: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       source: "dev-loadgen",
     }),
-    settlement({ ts: "2026-12-14T05:02:00.000Z", amountUsdc: 0.0005, payer: null, txHash: null, source: "unknown-agent" }),
+    settlement({ ts: "2026-12-11T05:02:00.000Z", amountUsdc: 0.0005, payer: null, txHash: null, source: "unknown-agent" }),
     settlement({
-      ts: "2026-12-14T04:31:00.000Z",
+      ts: "2026-12-10T04:31:00.000Z",
       amountUsdc: 0.4,
       network: "eip155:84532",
       txHash: "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
       source: "operator-agent",
     }),
     settlement({
-      ts: "2026-12-14T03:58:00.000Z",
+      ts: "2026-12-09T03:58:00.000Z",
       amountUsdc: 1.25,
       network: "eip155:8453",
       txHash: "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
       source: "test",
     }),
   ];
+  const paidCounts = { "dev-loadgen": 40, "our-probe": 250, "operator-agent": 6, "unknown-agent": 16 } as const;
+  const paidUsdc = { "dev-loadgen": 0.012, "our-probe": 4.25, "operator-agent": 0.4, "unknown-agent": 0.018 } as const;
+  const buckets = seriesBuckets(window, NOW);
+  // Spread the fixture's paid-call counts over the window so the chart shows a trend rather than one spike.
+  const paidDaily = buckets.map((bucket, index) => {
+    const weights = [0.12, 0.14, 0.12, 0.15, 0.13, 0.16, 0.18];
+    const w = weights[Math.round((index / Math.max(1, buckets.length - 1)) * (weights.length - 1))]!;
+    const counts = {
+      "dev-loadgen": index === buckets.length - 1 ? 10 : Math.round(40 * w / (1 - 0.18) * 0.18),
+      "our-probe": Math.round((250 * w) / 1.15),
+      "operator-agent": index === buckets.length - 1 ? 1 : 1,
+      "unknown-agent": Math.round((16 * w) / 0.9),
+    };
+    return {
+      key: bucket.key,
+      counts,
+      usdc: {
+        "dev-loadgen": Math.round((0.012 * w) * 1_000_000) / 1_000_000,
+        "our-probe": Math.round((4.25 * w) * 1_000_000) / 1_000_000,
+        "operator-agent": Math.round((0.4 * w) * 1_000_000) / 1_000_000,
+        "unknown-agent": Math.round((0.018 * w) * 1_000_000) / 1_000_000,
+      },
+    };
+  });
+  // Keep the window totals exact after the spread: the last bucket carries the rounding remainder per label.
+  for (const label of ["dev-loadgen", "our-probe", "operator-agent", "unknown-agent"] as const) {
+    const assigned = paidDaily.reduce((sum, day) => sum + day.counts[label], 0);
+    paidDaily[paidDaily.length - 1]!.counts[label] += paidCounts[label] - assigned;
+  }
   const paid = {
     ...emptyPaidCallsRead("ok", 312),
     asOf: ANSWERED,
-    counts: { "dev-loadgen": 40, "our-probe": 250, "operator-agent": 6, "unknown-agent": 16 },
-    usdc: { "dev-loadgen": 0.012, "our-probe": 4.25, "operator-agent": 0.4, "unknown-agent": 0.018 },
+    counts: { ...paidCounts },
+    usdc: { ...paidUsdc },
+    daily: paidDaily,
   };
   return summariseMoney(
     { state: "ok", n: rows.length, asOf: ANSWERED, settlements: rows, truncated: false, payersMissing: 1 },
-    "24h",
+    window,
     NOW,
     { paid, ever: { settled: true, payingAddress: true, paidCalls: true } },
   );
@@ -543,6 +581,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: "@paystage/mcp",
     payer: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     channel: "x402scan",
+    tool: "mcp",
   },
   {
     ts: "2026-12-14T08:10:00.000Z",
@@ -550,6 +589,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: "@paystage/mcp",
     payer: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     channel: null,
+    tool: "intel402.seller",
   },
   {
     ts: "2026-12-14T07:30:00.000Z",
@@ -557,6 +597,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: null,
     payer: "0xcccccccccccccccccccccccccccccccccccccccc",
     channel: "registry",
+    tool: "x402_guard",
   },
   {
     ts: "2026-12-14T07:00:00.000Z",
@@ -564,6 +605,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: null,
     payer: "0x1111111111111111111111111111111111111111",
     channel: "landing",
+    tool: "board.leaderboard",
   },
   {
     ts: "2026-12-14T06:40:00.000Z",
@@ -571,6 +613,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: "@paystage/x402-guard",
     payer: null,
     channel: null,
+    tool: "vouchguard.pass",
   },
   {
     ts: "2026-12-14T06:20:00.000Z",
@@ -578,6 +621,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: "@paystage/mcp",
     payer: null,
     channel: null,
+    tool: "mcp",
   },
   {
     ts: "2026-12-14T06:05:00.000Z",
@@ -585,6 +629,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: null,
     payer: null,
     channel: null,
+    tool: "mint.register",
   },
   {
     ts: "2026-12-14T05:50:00.000Z",
@@ -592,6 +637,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: "@paystage/mcp",
     payer: "0xdddddddddddddddddddddddddddddddddddddddd",
     channel: null,
+    tool: "mcp",
   },
 ];
 
@@ -620,10 +666,17 @@ function fixtureDailySeries(rawWeek: number): DailyDownloadPoint[] {
   return points;
 }
 
-export function fixtureTraffic() {
+export function fixtureTraffic(window: OverviewWindow = "7d") {
   const missing = missingSources();
   const eventsMissing = missing.has("supabase");
   const npmMissing = missing.has("npm");
+  const weeklyAboveFloor = [320, 360, 340, 390, 410, 380, 430, 450, 420, 480, 520, 620];
+  const weekly = npmMissing
+    ? []
+    : weeklyAboveFloor.map((aboveFloor, index) => {
+        const week = new Date(NOW - (11 - index) * 7 * 86_400_000).toISOString().slice(0, 10);
+        return { week, raw: index === 11 ? 6_280 : aboveFloor + 5_950, aboveFloor };
+      });
   const downloads = npmMissing
     ? summariseDownloads(
         NPM_PACKAGES.map((name) => ({ name, state: "unreachable" as const, rawWeek: null })),
@@ -644,6 +697,8 @@ export function fixtureTraffic() {
           daily: fixtureDailySeries(rawWeek),
         })),
         ANSWERED,
+        undefined,
+        weekly,
       );
   const read: TrafficRead = eventsMissing
     ? { state: "no_service_key", n: null, asOf: null, truncated: false }
@@ -651,7 +706,7 @@ export function fixtureTraffic() {
   const ever: TrafficEver = eventsMissing
     ? { events: null, externalCalls: null, externalPayers: null }
     : { events: true, externalCalls: true, externalPayers: true };
-  return summariseTraffic(eventsMissing ? [] : TRAFFIC_FIXTURE_ROWS, "7d", NOW, read, ever, downloads);
+  return summariseTraffic(eventsMissing ? [] : TRAFFIC_FIXTURE_ROWS, window, NOW, read, ever, downloads);
 }
 
 
@@ -769,4 +824,48 @@ export function fixturePropertyPerformance(): PropertyPerformanceData {
     mint402Row(readAt, mintCount, mintLatest),
   ];
   return assemblePropertyPerformance(rows, readAt);
+}
+
+
+/**
+ * The `admin_daily` fixture (#1328): seven UTC days of queue states, oldest-claim age and
+ * per-property traffic, so the three wave-2 panels can be screenshotted and tested drawing a line
+ * before the production rollup has accumulated its own week. Missing sources return a named read
+ * failure, never an empty ok series.
+ */
+export function fixtureAdminDaily(window: OverviewWindow = "7d"): AdminDailyData {
+  const missing = missingSources();
+  if (missing.has("supabase") || missing.has("loop")) return emptyAdminDaily(window, NOW, "no_service_key");
+  const days = ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14"];
+  const states: Array<[string, number, number]> = [
+    ["queued", 9, 1],
+    ["proposed", 1, 0],
+    ["taken", 12, 1],
+    ["blocked", 8, 1],
+    ["failed", 3, 0],
+    ["closed", 21, 2],
+    ["cancelled", 1, 0],
+  ];
+  const traffic: Array<[string, number, number]> = [
+    ["402board.com", 2, 1],
+    ["paystage.xyz", 120, 8],
+    ["vouchguard.app", 1, 1],
+    ["intel402.xyz", 3, 1],
+    ["the402pump.fun", 0, 0],
+    ["mint402.xyz", 1, 1],
+  ];
+  const oldestClaimMinutes = [130, 275, 410, 620, 890, 1440, 2880];
+  const rows: AdminDailyRow[] = [];
+  days.forEach((day, index) => {
+    const capturedAt = `${day}T23:55:00.000Z`;
+    for (const [state, base, step] of states) {
+      rows.push({ day, metric: `queue.state.${state}`, value: base + step * index, captured_at: capturedAt });
+    }
+    // Ends at 2,880 min so the latest point matches the fixture scorecard's 2d oldest claim.
+    rows.push({ day, metric: "queue.oldest_claim_minutes", value: oldestClaimMinutes[index]!, captured_at: capturedAt });
+    for (const [domain, base, step] of traffic) {
+      rows.push({ day, metric: `property.traffic.${domain}`, value: base + step * index, captured_at: capturedAt });
+    }
+  });
+  return summariseAdminDaily(rows, { window, now: NOW, recordingSince: days[0] });
 }
