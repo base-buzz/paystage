@@ -11,7 +11,7 @@
  * writes a testnet transaction. The curated path is also the one placed behind the free tier.
  */
 import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
-import { registerAllTools, SERVER_CAPABILITIES, type ToolSurface } from "@paystage/mcp/tools";
+import { MCP_PRICING_INSTRUCTIONS, registerAllTools, SERVER_CAPABILITIES, type ToolSurface } from "@paystage/mcp/tools";
 import { createMemoryChallengeVerdictStore } from "@paystage/preflight";
 import { parsePolicyCached } from "./policy-cache.js";
 import { publicKeyJwk } from "./receipt.js";
@@ -127,7 +127,7 @@ function buildServer(
 ): McpServer {
   const server = new McpServer(
     { name: SERVICE_NAME, version: SERVICE_VERSION },
-    { capabilities: SERVER_CAPABILITIES },
+    { capabilities: SERVER_CAPABILITIES, instructions: MCP_PRICING_INSTRUCTIONS },
   );
   const bundleStore = injectedStore ?? supabaseBundleStore(env);
 

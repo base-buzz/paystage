@@ -53,7 +53,7 @@ export const NUMERIC_FIELDS = [
 const COERCION = /\b(?:Number|parseFloat|parseInt)\s*\(\s*(?:row|r)\s*\.\s*([A-Za-z_$][\w$]*)/g;
 
 /** A local decoder is how this rule rots: one file keeps its own `numeric()` and the boundary is no longer one. */
-const LOCAL_DECODER = /\b(?:function|const|let|var)\s+numeric\s*[(=:]/;
+const LOCAL_DECODER = /\b(?:function\s+numeric\s*\(|(?:const|let|var)\s+numeric\s*=\s*(?:function\b|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>))/;
 
 function mixedType(field) {
   return new RegExp(

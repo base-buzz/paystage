@@ -92,12 +92,28 @@ export interface SpendModelRow {
   usd: number | null;
 }
 
+export interface SpendDayModel {
+  key: string;
+  provider: string;
+  model: string;
+  calls: number;
+  /** Priced money for this model on this day; null when every call that day was unpriced. */
+  usd: number | null;
+}
+
+export interface SpendDayModels {
+  day: string;
+  models: SpendDayModel[];
+}
+
 export interface SpendData {
   readAt: string;
   read: SpendRead;
   today: SpendDay;
   days: SpendDay[];
   models: SpendModelRow[];
+  /** Per-day model totals from the same rows as `days` and `models`. Empty when the read failed. */
+  dailyModels: SpendDayModels[];
   /** Every allowed source, including the ones with zero rows, so "included" is a statement with a denominator. */
   bySource: Bucket[];
   totalCalls: number;
@@ -166,6 +182,7 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
       today,
       days,
       models: [],
+      dailyModels: [],
       bySource: SPEND_SOURCES.map((source) => ({ key: source, count: 0 })),
       totalCalls: 0,
       totalUsd: null,
@@ -177,6 +194,7 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
 
   const dayMicros = new Map<string, number>();
   const modelMap = new Map<string, SpendModelRow>();
+  const dayModelMap = new Map<string, Map<string, { provider: string; model: string; calls: number; micros: number | null }>>();
   const sourceCounts = new Map<string, number>(SPEND_SOURCES.map((source) => [source, 0]));
   let totalMicros = 0;
   let pricedCalls = 0;
@@ -192,6 +210,18 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
 
     if (day) day.calls += 1;
     if (isToday) today.calls += 1;
+
+    if (day) {
+      const map = dayModelMap.get(key) ?? new Map<string, { provider: string; model: string; calls: number; micros: number | null }>();
+      const dayKey = `${row.provider}/${row.model}`;
+      const entry = map.get(dayKey) ?? { provider: row.provider, model: row.model, calls: 0, micros: null };
+      entry.calls += 1;
+      if (priced) {
+        entry.micros = (entry.micros ?? 0) + micros;
+      }
+      map.set(dayKey, entry);
+      dayModelMap.set(key, map);
+    }
 
     if (priced) {
       totalMicros += micros;
@@ -254,6 +284,19 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
   const pricingStale =
     newestPricing !== null && now - new Date(newestPricing).getTime() > SPEND_STALE_AFTER_HOURS * 60 * 60 * 1_000;
 
+  const dailyModels: SpendDayModels[] = days.map((day) => ({
+    day: day.day,
+    models: [...(dayModelMap.get(day.day)?.entries() ?? [])]
+      .map(([key, entry]) => ({
+        key,
+        provider: entry.provider,
+        model: entry.model,
+        calls: entry.calls,
+        usd: entry.micros === null ? null : fromMicros(entry.micros),
+      }))
+      .sort((a, b) => (b.usd ?? -1) - (a.usd ?? -1) || b.calls - a.calls || a.key.localeCompare(b.key)),
+  }));
+
   return {
     ...base,
     today,
@@ -261,6 +304,7 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
     models: [...modelMap.values()].sort(
       (a, b) => (b.usd ?? -1) - (a.usd ?? -1) || b.calls - a.calls || `${a.provider}/${a.model}`.localeCompare(`${b.provider}/${b.model}`),
     ),
+    dailyModels,
     bySource: [...sourceCounts.entries()].map(([key, count]) => ({ key, count })),
     totalCalls: read.rows.length,
     totalUsd: pricedCalls === 0 ? null : fromMicros(totalMicros),

@@ -46,6 +46,11 @@ test("accepts the shape the query actually produces, and unknown until decoded",
 test("trips on a local numeric() decoder outside lib/numeric.ts", () => {
   const violations = scanSource("function numeric(value) { return Number(value); }", FILE);
   assert.ok(violations.some((v) => v.rule === "local-decoder"));
+  assert.ok(scanSource("const numeric = (value) => Number(value);", FILE).some((v) => v.rule === "local-decoder"));
+});
+
+test("does not mistake a variable named numeric for a decoder", () => {
+  assert.deepEqual(scanSource("const numeric = row.metrics.find((metric) => metric.numeric);", FILE), []);
 });
 
 test("exempts the decoder itself", () => {

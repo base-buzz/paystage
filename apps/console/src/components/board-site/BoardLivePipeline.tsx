@@ -234,8 +234,14 @@ export function BoardLivePipeline({ initial, onArrival }: { initial?: Payload | 
                 <span className="board-pipeline-amount">{typeof amount === "number" ? formatUsdc(amount) : "amount unknown"}</span>
                 <span className="board-pipeline-seller">
                   {card.sellerName ?? card.seller ?? card.host ?? "unattributed"}
-                  {card.buyer ? <span className="board-pipeline-buyer"> from {shortAddress(card.buyer)}</span> : null}
-                  {typeof card.count === "number" && card.count > 1 ? <span className="board-pipeline-count"> · {card.count} payments</span> : null}
+                  {card.buyer || (typeof card.count === "number" && card.count > 1) ? (
+                    <span className="board-pipeline-meta">
+                      {card.buyer ? <span className="board-pipeline-buyer"> from {shortAddress(card.buyer)}</span> : null}
+                      {typeof card.count === "number" && card.count > 1 ? (
+                        <span className="board-pipeline-count"> · {card.count} payments</span>
+                      ) : null}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="board-pipeline-time">
                   {card.at ? new Date(card.at).toISOString().slice(11, 19) + " UTC" : "time unknown"}

@@ -105,6 +105,17 @@ function wasAlreadyInstalled(names) {
   return present;
 }
 
+/**
+ * **A judgement already made is not a judgement to make again (#1258).** `f815bd07` accepted ApexCharts on 2026-12-12 with its reason, but the acceptance lived only
+ * in a commit message — so when the dependency was finally declared two days later, this check saw a REVIEW verdict and refused, with no way to say "we weighed
+ * this". The ledger below is that way: an entry silences the score for that name and prints the decision beside it, so the exception is visible in the output
+ * rather than hidden in a merge.
+ */
+const acceptedPath = join(ROOT, "scripts", "accepted-deps.json");
+const acceptedDeps = existsSync(acceptedPath)
+  ? new Map(JSON.parse(readFileSync(acceptedPath, "utf8")).accepted.map((d) => [d.name, d]))
+  : new Map();
+
 const alreadyPresent = wasAlreadyInstalled([...added.keys()]);
 for (const name of alreadyPresent) {
   added.delete(name);
@@ -125,6 +136,11 @@ for (const [name, info] of added) {
   } catch (error) {
     code = error.status ?? 2;
     out = String(error.stdout ?? "");
+  }
+  const accepted = acceptedDeps.get(name);
+  if (code !== 0 && accepted) {
+    console.log(`  ${name.padEnd(32)} ${info.where.padEnd(40)} accepted ${accepted.decided} — ${accepted.reason.slice(0, 80)}`);
+    continue;
   }
   const verdict = code === 0 ? "pass" : code === 1 ? "FAIL" : "FAIL (needs judgement)";
   console.log(`  ${name.padEnd(32)} ${info.where.padEnd(40)} ${verdict}`);

@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 import { HOSTED_NETWORK, type HostedEndpoint } from "./hosted-endpoints";
 import { asCount } from "./numeric";
+import { isMintKind } from "./mint/kind";
 import { isSupabaseConfigured, selectRows } from "./supabase";
 
 /**
@@ -20,7 +21,7 @@ import { isSupabaseConfigured, selectRows } from "./supabase";
  * cannot supply it to a deployed process, so documenting it as a setting would claim a knob nobody can use.
  */
 
-const FIELDS = "slug,price_micro_usd::text,handler,pay_to,network,created_at";
+const FIELDS = "slug,price_micro_usd::text,handler,pay_to,network,created_at,data_kind,price_basis";
 
 export type HostedRegistrySource = "supabase" | "file";
 
@@ -51,13 +52,17 @@ function normaliseRow(raw: unknown): HostedEndpoint | null {
   if (typeof row.handler !== "string" || !row.handler) return null;
   if (typeof row.pay_to !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(row.pay_to)) return null;
   const network = typeof row.network === "string" && row.network ? row.network : HOSTED_NETWORK;
+  const dataKind = isMintKind(row.data_kind) ? row.data_kind : null;
+  const priceBasis = typeof row.price_basis === "string" && row.price_basis.trim() ? row.price_basis : null;
   return {
     slug: row.slug,
     price_micro_usd: price,
     handler: row.handler,
-    pay_to: row.pay_to.toLowerCase(),
+    pay_to: row.pay_to,
     network,
     created_at: typeof row.created_at === "string" ? row.created_at : null,
+    data_kind: dataKind,
+    price_basis: priceBasis,
   };
 }
 

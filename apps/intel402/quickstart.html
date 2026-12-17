@@ -57,29 +57,29 @@
 </ol>
 
 <div class="code"><code># 1 · what is this seller?
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"          # $0.02
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"          # $0.02
 
 # 2 · what does this category cost, and is it alive?
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/category?c=search"                  # $0.03
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>category?c=search"                  # $0.03
 
 # 3 · what will N calls cost here versus the median?
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp;calls=100"  # $0.01</code></div>
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.com&amp;calls=100"  # $0.01</code></div>
 
 <h2>For a person</h2>
 <p>You need <code>curl</code> and a wallet that can sign EIP-3009. There is no dashboard, no key to create and no account to sign up for.</p>
 <p>If you only want to see what the answers look like, read <a href="/seller">/seller</a>, <a href="/category">/category</a> and <a href="/cost">/cost</a> for the body shape, or call the route with <code>curl</code> and read the 402 before paying anything.</p>
 
 <h2>What works today</h2>
-<div class="table-wrap">
+<div class="table-wrap" data-stack>
 <table>
   <thead><tr><th>Surface</th><th>Status</th><th>What you get</th></tr></thead>
   <tbody>
-    <tr><td>The static pages</td><td>Static HTML</td><td>The copy, prices and request/response shapes on this site.</td></tr>
-    <tr><td><code>/llms.txt</code></td><td>Static text</td><td>The route list and prices for an agent.</td></tr>
-    <tr><td><code>POST /v1/intel402/seller</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the certificate body paid.</td></tr>
-    <tr><td><code>POST /v1/intel402/category</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the category body paid.</td></tr>
-    <tr><td><code>POST /v1/intel402/cost</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the cost body paid.</td></tr>
-    <tr><td>Payments</td><td>Open</td><td>USDC on Base only (eip155:8453) via x402; the 402 challenge carries the price, payee and network.</td></tr>
+    <tr><td data-label="Surface">The static pages</td><td data-label="Status">Static HTML</td><td data-label="What you get">The copy, prices and request/response shapes on this site.</td></tr>
+    <tr><td data-label="Surface"><code>/llms.txt</code></td><td data-label="Status">Static text</td><td data-label="What you get">The route list and prices for an agent.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/seller</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">A 402 challenge unpaid; the certificate body paid.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/category</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">A 402 challenge unpaid; the category body paid.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/cost</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">A 402 challenge unpaid; the cost body paid.</td></tr>
+    <tr><td data-label="Surface">Payments</td><td data-label="Status">Open</td><td data-label="What you get">USDC on Base only (eip155:8453) via x402; the 402 challenge carries the price, payee and network.</td></tr>
   </tbody>
 </table>
 </div>
