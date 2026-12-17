@@ -25,13 +25,35 @@ import {
   evaluatePayment,
   resolveCategoryAttestation,
   type CategoryAttestation,
+  type ReviewPacket,
+  type StepUpRequirement,
 } from "@paystage/preflight";
+import {
+  resolveStepUp,
+  stepUpRefusalText,
+  type StepUpAuthorisation,
+  type StepUpInstrument,
+} from "./step-up.js";
 import {
   createTrustGuardCheck,
   type TrustGuardCheckOptions,
   type TrustGuardContext,
   type TrustGuardRefusal,
 } from "./trust-guard.js";
+
+/** The verdict a hook reports, with the step-up fields when the evaluator produced a review. */
+export interface ClientHookVerdict {
+  verdict: string;
+  reasonCodes: string[];
+  payTo?: string;
+  /** The category attestation that matched allowed_categories, when one was supplied (#1325). */
+  category?: CategoryAttestation;
+  at: string;
+  stepUp?: StepUpRequirement;
+  packet?: ReviewPacket;
+  stepUpAnswer?: StepUpAuthorisation;
+  refusal?: string;
+}
 
 export interface PaymentRequirementsLike {
   scheme?: string;
@@ -98,16 +120,15 @@ export interface ClientHookOptions {
   category?: CategoryAttestation;
   /** Seller manifest or directory record to resolve the route's seller-declared category from. */
   categorySource?: unknown;
-  /** `pay` lets a `review` verdict proceed; anything else treats it as a refusal. Default `pay`. */
+  /**
+   * Retained for source compatibility; a blanket `"pay"` no longer authorises a `review` (#1032).
+   * A step-up review proceeds only through a matching `stepUpInstruments` entry.
+   */
   onReview?: "pay" | "refuse";
+  /** Pre-authorised answers for a step-up review; the only way a `review` proceeds (#1032). */
+  stepUpInstruments?: readonly StepUpInstrument[];
   /** Called with every decision, mirroring guardFetch's `onVerdict`. */
-  onVerdict?: (v: {
-    verdict: string;
-    reasonCodes: string[];
-    payTo?: string;
-    category?: CategoryAttestation;
-    at: string;
-  }) => void;
+  onVerdict?: (v: ClientHookVerdict) => void;
   /**
    * Optional payout-proof identity check (`x402-trust-guard`, free mode). **Off by default.** When
    * set, the selected requirement's seller is checked for a signed `_x402-payto` DNS proof that
@@ -131,7 +152,14 @@ function trustCheckFor(options: ClientHookOptions) {
   return check;
 }
 
-export type ClientHookOutcome = void | { abort: true; reason: string };
+/**
+ * `proceed` is explicit on purpose: the fail-closed adapter around this hook must not infer permission from
+ * `void`, and a `review` that was answered by an instrument has to say so rather than look like a `pay`.
+ */
+export type ClientHookOutcome =
+  | void
+  | { abort: true; reason: string }
+  | { proceed: true; stepUpAnswer: StepUpAuthorisation };
 
 /**
  * The settlement proxies an x402 Permit2 requirement names. `@x402/evm` uses these fixed addresses: the
@@ -424,21 +452,69 @@ export async function evaluateBeforeCreation(
       } as never,
       options.policy as never,
       category === undefined ? {} : { category },
-    ) as { decision: string; reasons?: string[]; category?: CategoryAttestation };
+    ) as {
+      decision: string;
+      reasons?: string[];
+      stepUp?: StepUpRequirement;
+      packet?: ReviewPacket;
+      category?: CategoryAttestation;
+    };
 
     const verdict = result.decision;
     const reasonCodes = result.reasons ?? [];
+    const attested = result.category;
+    const at = new Date().toISOString();
+
+    if (verdict === "do_not_pay") {
+      options.onVerdict?.({
+        verdict,
+        reasonCodes,
+        payTo: requirements.payTo,
+        at,
+        ...(attested !== undefined ? { category: attested } : {}),
+      });
+      return { abort: true, reason: reasonCodes[0] ?? "paystage_do_not_pay" };
+    }
+
+    if (verdict === "review") {
+      const resolution = resolveStepUp(result.stepUp, result.packet, options.stepUpInstruments);
+      if (!resolution.ok) {
+        const refusal = stepUpRefusalText(resolution.code, resolution.detail, result.packet, result.stepUp);
+        const refusalCodes = [resolution.code, ...reasonCodes];
+        options.onVerdict?.({
+          verdict,
+          reasonCodes: refusalCodes,
+          payTo: requirements.payTo,
+          at,
+          ...(attested !== undefined ? { category: attested } : {}),
+          ...(result.stepUp !== undefined ? { stepUp: result.stepUp } : {}),
+          ...(result.packet !== undefined ? { packet: result.packet } : {}),
+          refusal,
+        });
+        return { abort: true, reason: refusal };
+      }
+      const stepUpAnswer = resolution.authorisation;
+      options.onVerdict?.({
+        verdict,
+        reasonCodes,
+        payTo: requirements.payTo,
+        at,
+        ...(attested !== undefined ? { category: attested } : {}),
+        ...(result.stepUp !== undefined ? { stepUp: result.stepUp } : {}),
+        ...(result.packet !== undefined ? { packet: result.packet } : {}),
+        stepUpAnswer,
+      });
+      return { proceed: true, stepUpAnswer };
+    }
+
     options.onVerdict?.({
       verdict,
       reasonCodes,
       payTo: requirements.payTo,
-      ...(result.category === undefined ? {} : { category: result.category }),
-      at: new Date().toISOString(),
+      at,
+      ...(attested !== undefined ? { category: attested } : {}),
     });
-
-    const refuse = verdict === "do_not_pay" || (verdict === "review" && options.onReview === "refuse");
-    if (!refuse) return;
-    return { abort: true, reason: reasonCodes[0] ?? `paystage_${verdict}` };
+    return;
   } catch (error) {
     // Fail closed, and name why.
     const message = error instanceof Error ? error.message : String(error);

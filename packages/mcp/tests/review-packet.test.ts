@@ -70,6 +70,32 @@ describe("evaluate_mcp_payment review packet", () => {
     expect(packet?.decision).toBeDefined();
   });
 
+  it("carries step_up (trigger, threshold, answers) and the packet on a step-up review (#1032)", async () => {
+    const stepUpPolicy = {
+      ...policy,
+      max_amount: { value: "1.00", asset: "USDC", decimals: 6 },
+      step_up: {
+        amount_above: { value: "0.50", asset: "USDC", decimals: 6 },
+        answers: ["pre_signed_allowance", "second_key"],
+      },
+    };
+    const out = await callTool("evaluate_mcp_payment", {
+      policy: stepUpPolicy,
+      payment_required: challenge("600000"),
+    });
+
+    expect(out.json?.decision).toBe("review");
+    expect(out.json?.stepUp).toMatchObject({
+      trigger: "step_up.amount",
+      threshold: "0.50 USDC",
+      answers: ["pre_signed_allowance", "second_key"],
+    });
+    expect(out.json?.packet).toMatchObject({
+      amount: { atomic: "600000", symbol: "USDC" },
+      payee: { address: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C" },
+    });
+  });
+
   it("omits the packet for a pay verdict", async () => {
     const out = await callTool("evaluate_mcp_payment", {
       policy,

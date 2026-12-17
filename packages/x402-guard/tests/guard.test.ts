@@ -60,6 +60,21 @@ describe("guardFetch", () => {
     expect(wrap).not.toHaveBeenCalled();
   });
 
+  it("refuses a zero-address payee even when the allow-list names it", async () => {
+    const zero = "0x0000000000000000000000000000000000000000";
+    const zeroPolicy = { ...policy, allowed_pay_to: [zero] };
+    const wrap = vi.fn(() => async () => paidOk());
+    const guarded = guardFetch(async () => challenge("2000", zero) as never, {
+      policy: zeroPolicy,
+      wrap: wrap as never,
+    });
+    const res = await guarded("https://api.example.com/paid");
+    expect(res.status).toBe(402);
+    expect(res.headers.get("x-paystage-verdict")).toBe("do_not_pay");
+    expect(res.headers.get("x-paystage-reason-codes")).toMatch(/non-receivable|zero/i);
+    expect(wrap).not.toHaveBeenCalled();
+  });
+
   it("refuses an amount over the cap", async () => {
     const wrap = vi.fn(() => async () => paidOk());
     const guarded = guardFetch(async () => challenge("99000000") as never, { policy, wrap: wrap as never });
@@ -93,9 +108,9 @@ describe("guardFetch", () => {
   });
 
 
-  it("honours onReview: refuse, because the README promises it blocks", async () => {
-    // Regression: normalizeVerdict returned "review" from both branches, so this option refused nothing while the README
-    // and llms.txt said it did. The verdict stays `review`; the payment must not happen.
+  it("refuses an unreadable challenge, which is a review without a step-up", async () => {
+    // #1032: a review with no step_up has no headless answer, so it refuses. This path used to return early and
+    // never reach the wallet, which was the right outcome for the wrong reason; it is now the same rule as any review.
     const wrap = vi.fn(() => async () => paidOk());
     const guarded = guardFetch(
       async () => new Response("nonsense", { status: 402, headers: { "payment-required": "!!!not-base64!!!" } }) as never,
@@ -106,9 +121,9 @@ describe("guardFetch", () => {
     expect(wrap).not.toHaveBeenCalled();
   });
 
-  it("honours onReview: pay, which treats a review as permission", async () => {
-    // A genuine review: an unknown payee under a policy that says review rather than deny. An unreadable challenge is a
-    // hard do_not_pay, which is a different path and would have made this test pass for the wrong reason.
+  it("refuses a review with no step_up even when onReview is a blanket pay (#1032)", async () => {
+    // A genuine review: an unknown payee under a policy that says review rather than deny. The point is that
+    // `onReview: "pay"` is not an answer to "which pre-authorised instrument covers this payee and amount?".
     const reviewPolicy = { ...policy, allowed_pay_to: [OTHER_PAY_TO], unknown_payee: "review" };
     const wrap = vi.fn(() => async () => paidOk());
     const guarded = guardFetch(
@@ -116,13 +131,12 @@ describe("guardFetch", () => {
       { policy: reviewPolicy, wrap: wrap as never, onReview: "pay" },
     );
     const res = await guarded("https://api.example.com/paid");
-    // The verdict is still reported honestly as `review`; only the decision to pay changes.
     expect(res.headers.get("x-paystage-verdict")).toBe("review");
-    expect(wrap).toHaveBeenCalled();
+    expect(res.headers.get("x-paystage-reason-codes")).toContain("stepup_absent");
+    expect(wrap).not.toHaveBeenCalled();
   });
 
-  it("pays on review when onReview is omitted, which is the documented default", async () => {
-    // A genuine review: an unknown payee under a policy that says review rather than deny.
+  it("refuses a review with no step_up when onReview is omitted, despite the old pay default (#1032)", async () => {
     const reviewPolicy = { ...policy, allowed_pay_to: [OTHER_PAY_TO], unknown_payee: "review" };
     const wrap = vi.fn(() => async () => paidOk());
     const guarded = guardFetch(
@@ -130,10 +144,8 @@ describe("guardFetch", () => {
       { policy: reviewPolicy, wrap: wrap as never },
     );
     const res = await guarded("https://api.example.com/paid");
-    // The verdict is `review` because the policy has unknown_payee: "review",
-    // and onReview defaults to "pay" so the payment proceeds.
     expect(res.headers.get("x-paystage-verdict")).toBe("review");
-    expect(wrap).toHaveBeenCalled();
+    expect(wrap).not.toHaveBeenCalled();
   });
 
   it("rejects an invalid policy at construction rather than at payment time", () => {

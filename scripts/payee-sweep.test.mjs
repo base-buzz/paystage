@@ -85,20 +85,20 @@ test("a host with no readable payTo is in the no-address line and never in the p
   assert.equal(summary.hostsWithPayTo, 1);
   assert.equal(summary.noAddress, 3);
   assert.equal(summary.hostsWithPayTo + summary.noAddress, summary.hostsSwept);
-  assert.equal(summary.noAddressCause.unreachable, 1);
+  assert.equal(summary.noAddressCause.no_answer, 1);
   assert.equal(summary.noAddressCause.zero_address, 1);
   assert.equal(summary.noAddressCause.missing_payee, 1);
 
   // The zero address survives in `payToAll` (it is what the seller wrote) but never in the payee list.
   assert.deepEqual(payeesOfAccepts([{ payTo: "0x0000000000000000000000000000000000000000" }]), []);
   assert.equal(normalisePayee("0x0000000000000000000000000000000000000000"), null);
-  assert.equal(noAddressCauseOf({ challengeClass: "unreachable" }), "unreachable");
+  assert.equal(noAddressCauseOf({ challengeClass: "unreachable" }), "no_answer");
 });
 
 test("an artefact that merges a no-address host into the payee count is refused", () => {
   const rows = [
     row({ host: "answered.example", payees: ["0xabc0000000000000000000000000000000000001"] }),
-    row({ host: "unreachable.example", status: null, challengeClass: "unreachable", noAddressCause: "unreachable" }),
+    row({ host: "unreachable.example", status: null, challengeClass: "unreachable", noAddressCause: "no_answer" }),
   ];
   const good = {
     rows,
@@ -180,6 +180,13 @@ test("the committed sweep's published payee count is derived from its own rows",
   assert.equal(committed.summary.caseOnlyDuplicates, derived.caseOnlyDuplicates);
   assert.equal(committed.summary.zeroAddressStrings, derived.zeroAddressStrings);
   assert.ok(committed.rows.every((candidate) => candidate.payeeCount === payeeCountOf(candidate)));
+  /** #1357: the no-answer count is dated and carries its re-probe answer rate, never bare `unreachable`. */
+  assert.equal(Object.hasOwn(committed.summary.noAddressCause, "unreachable"), false);
+  assert.match(String(committed.summary.noAnswerOn), /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(committed.summary.noAnswerOn, committed.reprobe.on);
+  assert.ok(committed.reprobe.rowsProbed > 0);
+  assert.equal(committed.reprobe.answered + committed.reprobe.noAnswer, committed.reprobe.rowsProbed);
+  assert.equal(committed.reprobe.answerRate, committed.reprobe.answered / committed.reprobe.rowsProbed);
 
   const retyped = structuredClone(committed);
   retyped.summary.distinctPayees += 1;

@@ -311,15 +311,33 @@ The hook runs before the payment payload exists, so a refusal aborts the batch b
 `@circle-fin/x402-batching@4.0.0` type definitions in `tests/circle-batching.test.ts` — if their context shape changes, that
 test fails here instead of in someone's signing loop.
 
-## `onReview` — the default that contradicts our own skill, documented rather than changed
+## `onReview` no longer authorises a review — a step-up does (#1032)
 
-`review` means the policy found something worth a human's attention (an unknown payee, an unusual amount) but did not refuse.
-**`options.onReview` defaults to `"pay"` (`src/index.ts:168`): a `review` verdict is let through with the reason attached.**
+A `review` is a question, not a mild yes. `onReview` is retained for source compatibility, but **a blanket `onReview: "pay"` does not let a review through**:
+a caller who omitted a real decision has not chosen to pay, and a review with no `stepUp` has no answer a headless caller can give without a human. That path
+refuses with `stepup_absent`.
 
-That contradicts the instruction we give agents in `packages/skill/SKILL.md` — *"`review` means stop and ask"* — and it is the wrong default on the merits: a
-caller who omits an option has not chosen a policy, so paying on `review` is the guard inventing authority for them. It is documented here, and pinned by
-`tests/onreview-default.test.ts`, because **changing it is a semver-visible break** and a default that flips under a patch release is worse than a wrong
-default written down.
+When the review came from a policy `step_up` threshold, the evaluator returns `stepUp` (trigger, threshold, the non-interactive `answers`, human fallback) and
+`packet` (amount, payee, rule). The guard carries both into `GuardVerdict` and matches them against pre-authorised instruments:
 
-**Slated for the next major:** default to `"refuse"`, update `SKILL.md` and this section in the same commit, and put the reason in the changelog — *a caller that
-omits the option has not chosen to pay.*
+```ts
+const guarded = guardFetch(fetch, {
+  policy,
+  stepUpInstruments: [{
+    id: "mandate-1",
+    answer: "pre_signed_allowance",
+    payee: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+    amountAtomic: "600000",
+    asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    expiresAt: "2026-12-31T00:00:00.000Z",
+  }],
+});
+```
+
+A valid instrument **proceeds** and the verdict records `stepUpAnswer: { answer, instrumentId }`, plus the `x-paystage-step-up-answer` header. No instrument,
+an expired one, or one scoped to a different payee, amount or asset is a **refusal** with a named reason (`stepup_not_authorised`, `stepup_instrument_expired`,
+`stepup_instrument_payee_mismatch`, `stepup_instrument_amount_mismatch`, …). The refusal text prints the packet and the exact `stepUpInstruments` shape that
+would authorise the payment — an unknown instrument is never an allow. The same fields flow through `paystageClientHook` and `@paystage/x402-guarded-client`.
+
+`tests/onreview-default.test.ts` still pins the legacy option value so it changes deliberately rather than by drift; the behaviour that matters is now pinned by
+`tests/step-up.test.ts`.

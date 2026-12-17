@@ -266,6 +266,16 @@ jobs:
       # #562: the full site — every required page, internal link, brand file, the /list promise, and sitemap/robots/
       # llms/security.txt agreeing with the one page inventory. Includes its own negative test.
       - run: node scripts/check-board-site.mjs
+      # #1379: host state from the root-404 + discovery + resource probe; live needs a 402 resource, not just a discovery file.
+      - run: node scripts/check-host-state.mjs
+      - run: node --test scripts/host-state.test.mjs
+      # #1404: a zero payTo is refused and labelled, a host's payee is recorded once with its sample count,
+      # multiPayee flips only on a second distinct payTo across routes, and one route never calls a host multi-payee.
+      - run: node --test scripts/atlas-402-record.test.mjs
+      # #1351: a seller's product count and host count are two units and two dated lists; no page compares APIs to hosts
+      # without naming the units.
+      - run: node scripts/check-fleet-sellers.mjs
+      - run: node --test scripts/check-fleet-sellers.test.mjs
       # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
       - run: node scripts/check-board-hosts.mjs
       - run: node --test scripts/check-board-site.test.mjs
