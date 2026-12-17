@@ -161,6 +161,9 @@ describe("the rendered /lab concentration block", () => {
     expect(panelHtml).toContain("−92");
     expect(panelHtml).toContain("data-organic-sellers-sparkline=\"true\"");
     expect(panelHtml).toContain("data-organic-sellers-points=\"26\"");
+    // Responsive SVG: a narrow viewBox and auto height keep the date/count labels legible at 390px.
+    expect(panelHtml).toContain('viewBox="0 0 320 116"');
+    expect(panelHtml).toContain("height:auto");
     expect(panelHtml).toContain("$432,169");
     expect(panelHtml).toContain("$1,573,965");
     expect(panelHtml).toContain("3.64×");

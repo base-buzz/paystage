@@ -11,8 +11,9 @@
  *     reported $2,114,080 → organic $1,573,965.
  *
  * The organic-seller series is kept beside the volume total because the two move in opposite directions:
- * organic sellers fell from 173 (2026-07-01) to 81 (2026-12-16 snapshot), while organic volume rose from
- * $432,169 to $1,573,965. A rising volume line that hides the falling seller count is not breadth.
+ * organic sellers fell from 173 (2026-07-01) to 81 (2026-12-14 weekly point, 2026-12-16 snapshot), while
+ * organic volume rose from $432,169 to $1,573,965. A rising volume line that hides the falling seller count
+ * is not breadth.
  *
  * The snapshot is committed bytes in two generated files; this module is pure — no network, no clock, no React.
  */

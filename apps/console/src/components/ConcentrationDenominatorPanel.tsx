@@ -39,8 +39,8 @@ function OrganicSellersSparkline({ points }: { points: OrganicSellerPoint[] }) {
   if (points.length < 2) {
     return <div style={{ fontSize: 12.5, opacity: 0.6 }}>No organic-seller history is committed yet.</div>;
   }
-  const width = 640;
-  const height = 108;
+  const width = 320;
+  const height = 116;
   const pad = { left: 34, right: 12, top: 10, bottom: 22 };
   const times = points.map((point) => Date.parse(`${point.date}T00:00:00Z`));
   const values = points.map((point) => point.organicSellers);
@@ -61,25 +61,24 @@ function OrganicSellersSparkline({ points }: { points: OrganicSellerPoint[] }) {
       <svg
         viewBox={`0 0 ${width} ${height}`}
         width="100%"
-        height={height}
         role="img"
         aria-label={`Organic sellers fell from ${points[0].organicSellers} on ${points[0].date} to ${points[points.length - 1].organicSellers} on ${points[points.length - 1].date}`}
         data-organic-sellers-sparkline="true"
         data-organic-sellers-points={points.length}
-        style={{ display: "block", maxWidth: "100%" }}
+        style={{ display: "block", width: "100%", height: "auto", maxWidth: 480, margin: "0 auto" }}
       >
         <line x1={pad.left} y1={height - pad.bottom} x2={width - pad.right} y2={height - pad.bottom} stroke="currentColor" strokeOpacity="0.2" strokeWidth="1" />
         <line x1={pad.left} y1={pad.top} x2={width - pad.right} y2={pad.top} stroke="currentColor" strokeOpacity="0.08" strokeWidth="1" strokeDasharray="3 4" />
-        <text x={pad.left - 5} y={pad.top + 4} textAnchor="end" fontSize="10" fill="currentColor" opacity="0.55">
+        <text x={pad.left - 5} y={pad.top + 4} textAnchor="end" fontSize="10.5" fill="currentColor" opacity="0.55">
           {maxValue}
         </text>
-        <text x={pad.left - 5} y={height - pad.bottom + 4} textAnchor="end" fontSize="10" fill="currentColor" opacity="0.55">
+        <text x={pad.left - 5} y={height - pad.bottom + 4} textAnchor="end" fontSize="10.5" fill="currentColor" opacity="0.55">
           {minValue}
         </text>
-        <text x={pad.left} y={height - 5} textAnchor="start" fontSize="10" fill="currentColor" opacity="0.55">
+        <text x={pad.left} y={height - 5} textAnchor="start" fontSize="10.5" fill="currentColor" opacity="0.55">
           {points[0].date}
         </text>
-        <text x={width - pad.right} y={height - 5} textAnchor="end" fontSize="10" fill="currentColor" opacity="0.55">
+        <text x={width - pad.right} y={height - 5} textAnchor="end" fontSize="10.5" fill="currentColor" opacity="0.55">
           {points[points.length - 1].date}
         </text>
         <polyline points={polyline} fill="none" stroke={stroke} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
