@@ -49,6 +49,7 @@ try {
     observatorySourceJson: read("apps/console/src/lib/market-observatory.source.json"),
     x402Json: read("apps/console/src/lib/x402-share.generated.json"),
     networkModel: read("apps/console/src/lib/network-coverage.ts"),
+    figureRegister: read("apps/console/src/lib/figure-register.generated.json"),
     lab:
       read("apps/console/src/components/MarketObservatoryPanel.tsx") +
       "\n" +
