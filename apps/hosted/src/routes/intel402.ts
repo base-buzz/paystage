@@ -62,6 +62,77 @@ function unknownProblem(field: string, detail: string) {
   };
 }
 
+type SellerLookup =
+  | { ok: true; seller: Seller }
+  | { ok: false; status: 400 | 404; body: Record<string, unknown> };
+
+/**
+ * The seller route's query validation, shared by the paid-path prevalidation below and the
+ * handler itself so the two can never disagree on what is a valid `?host=`.
+ */
+function lookupSeller(raw: string | undefined): SellerLookup {
+  if (!raw) {
+    return {
+      ok: false,
+      status: 400,
+      body: {
+        error: "missing_query",
+        detail: "Pass ?host=<seller host>.",
+        field: "host",
+        is_retriable: false,
+      },
+    };
+  }
+  const host = normaliseHost(raw);
+  if (!host) {
+    return {
+      ok: false,
+      status: 400,
+      body: {
+        error: "invalid_query",
+        detail: "`host` must be a DNS name, with or without a scheme.",
+        field: "host",
+        is_retriable: false,
+      },
+    };
+  }
+  const seller = findSeller(host);
+  if (!seller) {
+    return {
+      ok: false,
+      status: 404,
+      body: unknownProblem(
+        "host",
+        `${host} is not in the ${SNAPSHOT.verifiedOn} checked-sellers snapshot; no payment was settled.`,
+      ),
+    };
+  }
+  return { ok: true, seller };
+}
+
+/**
+ * Validate `POST /v1/intel402/seller` before the payment gate when the caller presents a
+ * payment signature (#1525).
+ *
+ * The route settles before the resource runs (`upfront`), so a malformed or unknown host would
+ * otherwise be charged before the handler could answer 400/404. Unpaid requests are left alone
+ * so discovery still receives the normal 402 challenge.
+ */
+export function intel402SellerPrevalidationMiddleware(): MiddlewareHandler {
+  return async (c, next) => {
+    if (c.req.method !== "POST" || c.req.path !== "/v1/intel402/seller") return next();
+    const hasPayment =
+      c.req.header("payment-signature") ||
+      c.req.header("PAYMENT-SIGNATURE") ||
+      c.req.header("x-payment") ||
+      c.req.header("X-PAYMENT");
+    if (!hasPayment) return next();
+    const lookup = lookupSeller(c.req.query("host"));
+    if (!lookup.ok) return c.json(lookup.body, lookup.status);
+    return next();
+  };
+}
+
 /** A percentage with one decimal, negative when the seller is cheaper than its category. */
 function percentDifference(value: number, reference: number): number {
   return Math.round(((value - reference) / reference) * 1000) / 10;
@@ -345,27 +416,9 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
    * read. It 404s instead.
    */
   routes.post("/v1/intel402/seller", (c) => {
-    const raw = c.req.query("host");
-    if (!raw) {
-      return c.json(
-        { error: "missing_query", detail: "Pass ?host=<seller host>.", field: "host", is_retriable: false },
-        400,
-      );
-    }
-    const host = normaliseHost(raw);
-    if (!host) {
-      return c.json(
-        { error: "invalid_query", detail: "`host` must be a DNS name, with or without a scheme.", field: "host", is_retriable: false },
-        400,
-      );
-    }
-    const seller = findSeller(host);
-    if (!seller) {
-      return c.json(
-        unknownProblem("host", `${host} is not in the ${SNAPSHOT.verifiedOn} checked-sellers snapshot; no payment was settled.`),
-        404,
-      );
-    }
+    const lookup = lookupSeller(c.req.query("host"));
+    if (!lookup.ok) return c.json(lookup.body, lookup.status);
+    const { seller } = lookup;
     /**
      * **Paid demand is recorded here, and only when it names a host (#662).**
      *
