@@ -232,14 +232,61 @@ export function percentileMarkupProblems(html) {
   return problems;
 }
 
+/** Every opening JSX/HTML tag in a source file, with the line it starts on. */
+function openingTags(source) {
+  const tags = [];
+  let index = 0;
+  while (index < source.length) {
+    if (source[index] !== "<" || !/[A-Za-z]/.test(source[index + 1] ?? "")) {
+      index += 1;
+      continue;
+    }
+    let cursor = index + 1;
+    let braces = 0;
+    let quote = null;
+    for (; cursor < source.length; cursor += 1) {
+      const ch = source[cursor];
+      if (quote) {
+        if (ch === "\\") cursor += 1;
+        else if (ch === quote) quote = null;
+        continue;
+      }
+      if (braces > 0) {
+        if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+        else if (ch === "{") braces += 1;
+        else if (ch === "}") braces -= 1;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+      else if (ch === "{") braces += 1;
+      else if (ch === ">") {
+        cursor += 1;
+        break;
+      }
+    }
+    tags.push({ text: source.slice(index, cursor), line: source.slice(0, index).split("\n").length });
+    index = cursor;
+  }
+  return tags;
+}
+
 /**
- * Static counterpart for `scripts/check-provider-resources.mjs`: a line that renders a percentile word or
- * reads a percentile field must have a stated population (a `data-population` / `data-percentile` marker or
- * a population noun) within a few lines. Comments explain the rule and are skipped.
+ * Static counterpart for `scripts/check-provider-resources.mjs`: every tag that marks a percentile with
+ * `data-percentile` must carry its own non-empty `data-population`, and a line that renders a percentile
+ * word or reads a percentile field must sit beside a population marker or a population noun. Comments
+ * explain the rule and are skipped.
  */
 export function percentileSourceProblems(source, { window = 4 } = {}) {
   const problems = [];
   if (typeof source !== "string" || source.trim() === "") return ["the page source is empty"];
+  for (const tag of openingTags(source)) {
+    if (!/\sdata-percentile(?:\s*=|\s|\/|>)/i.test(tag.text)) continue;
+    const population = /\sdata-population\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/i.exec(tag.text);
+    const value = population ? (population[1] ?? population[2] ?? population[3] ?? "").trim() : "";
+    if (!population || value === "") {
+      problems.push(`line ${tag.line}: a percentile tag carries no data-population`);
+    }
+  }
   const lines = source.split("\n");
   const POPULATION = /\b(hosts?|host listings|payees?|payee groups|priced sellers?|population|sample|denominator)\b/i;
   lines.forEach((line, index) => {
