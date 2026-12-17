@@ -40,7 +40,7 @@ describe("market observatory block", () => {
 
   it("names the excluded host and both totals", () => {
     expect(html).toContain("api.cleave.fi");
-    for (const usd of [snapshot.income.excludedUsd, snapshot.income.countedUsd, snapshot.income.naiveUsd]) {
+    for (const usd of [snapshot.income7dUsd.excludedUsd, snapshot.income7dUsd.countedUsd, snapshot.income7dUsd.naiveUsd]) {
       expect(html).toContain(`$${usd.toLocaleString("en-US")}`);
     }
     expect(html).toContain("100× the median of the top 20");
@@ -60,20 +60,20 @@ describe("market observatory block", () => {
   it("states the residual and the identity rather than printing a sum that does not add up", () => {
     const money = (n: number) => `$${n.toLocaleString("en-US")}`;
     expect(html).toContain(
-      `${money(snapshot.income.countedUsd)} counted + ${money(snapshot.income.excludedUsd)} excluded + ${money(snapshot.income.unattributedUsd)} unattributed = ${money(snapshot.income.naiveUsd)} naive`,
+      `${money(snapshot.income7dUsd.countedUsd)} counted + ${money(snapshot.income7dUsd.excludedUsd)} excluded + ${money(snapshot.income7dUsd.unattributedUsd)} unattributed = ${money(snapshot.income7dUsd.naiveUsd)} naive`,
     );
     // A zero residual carries no reason, so the assertion follows the data rather than a sentence that was true on one day.
-    if (snapshot.income.unattributedUsd !== 0) expect(html).toMatch(/unknown|rounding|excluded/i);
+    if (snapshot.income7dUsd.unattributedUsd !== 0) expect(html).toMatch(/unknown|rounding|excluded/i);
     /**
      * **The identity holds to the cent once the recorded rounding is included (2026-12-04).** The capture publishes whole dollars and `countedUsd` is a
      * sum of per-provider values each rounded on its own, so `naive - counted - excluded` can land a dollar off. That dollar is not a gap in the market,
      * it is arithmetic — so it is carried in `roundingUsd`, never silently dropped, and the residual itself must still be a real number or zero.
      */
     expect(
-      snapshot.income.countedUsd + snapshot.income.excludedUsd + snapshot.income.unattributedUsd + snapshot.income.roundingUsd,
-    ).toBe(snapshot.income.naiveUsd);
-    expect(Math.abs(snapshot.income.roundingUsd)).toBeLessThanOrEqual(1);
-    expect(snapshot.income.unattributedUsd).toBeGreaterThanOrEqual(0);
+      snapshot.income7dUsd.countedUsd + snapshot.income7dUsd.excludedUsd + snapshot.income7dUsd.unattributedUsd + snapshot.income7dUsd.roundingUsd,
+    ).toBe(snapshot.income7dUsd.naiveUsd);
+    expect(Math.abs(snapshot.income7dUsd.roundingUsd)).toBeLessThanOrEqual(1);
+    expect(snapshot.income7dUsd.unattributedUsd).toBeGreaterThanOrEqual(0);
   });
 
   it("carries its source and read date", () => {

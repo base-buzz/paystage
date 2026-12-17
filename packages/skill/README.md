@@ -6,13 +6,34 @@ Drop `SKILL.md` into your agent's skills directory (Claude Code, Cursor, or anyt
 skill files) and the agent gains one instruction it did not have before: **evaluate the 402
 challenge before signing**.
 
-It ships no code and no dependency. The work is done by the hosted endpoint or the MCP server,
-both of which are free to call:
+The work is done by the hosted endpoint or the MCP server, both of which are free to call:
 
 ```bash
 npx -y -p @paystage/mcp paystage-mcp
 # or https://api.paystage.xyz/mcp  (Streamable HTTP, listed as a remote server in the MCP registry)
 ```
+
+The skill ships no runtime code and no dependency. Beside it is one optional dependency-free Node
+script, the Agent Plugins 1.1.0 `PreToolUse` hook.
+
+## PreToolUse hook (Agent Plugins 1.1.0)
+
+`hooks.json` declares one `PreToolUse` handler, `./hooks/payment-guard.mjs`. It reads one
+`PreToolUse` event object from stdin and:
+
+- returns `{"decision":"deny","reason":"…"}` for direct signing or payment tool calls — signing /
+  transfer / pay MCP tool names, signing shell commands (`cast send`, `cast wallet sign`, x402 pay
+  commands) and JSON-RPC signing methods (`eth_sendRawTransaction`, `eth_signTypedData_v4`, …);
+- writes nothing (no opinion) for every other call, including the read-only guard tools, so the
+  client keeps its normal permission flow;
+- fails closed with a deny on malformed or incomplete input, and never returns `allow`.
+
+It makes no network calls and holds no keys. The deny list is a heuristic second layer, not a
+complete signer detector: the skill's rule and the guarded client remain the primary layer.
+
+The row that added this handler called it a draft while Agent Plugins 1.1.0 was a working draft.
+Upstream 1.1.0 is now published (spec `v1.1.0`, status Published), so `hooks.json` targets the
+published 1.1.0 hooks schema.
 
 
 ## Four scoped skills, or the one

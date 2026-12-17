@@ -1,0 +1,43 @@
+{
+  "schema": "paystage-loop-series-source/v1",
+  "queriedAt": "2026-12-15T01:28:13Z",
+  "seriesStart": "2026-12-02",
+  "measuredThrough": "2026-12-14",
+  "timezone": "UTC",
+  "basis": {
+    "closures": "backlog_rows.status='done' rows closed in UTC: loop.items.closed_at where the loop store recorded the close, else backlog_rows.updated_at for rows closed before the loop store held closed_at. The 2026-12-01 index seed is excluded by starting at 2026-12-02.",
+    "merges": "loop.items rows with closed_at, closed through the loop gate. The loop store records these from 2026-12-07; a day before that is null (not measured), never zero.",
+    "lanesPushed": "loop.items rows with pushed_at. Same measurement start as merges: 2026-12-07.",
+    "queue": "Open and available rows parsed from docs/backlog.md at the end of the window's last measured day, using the same definition as ops bin/backlog-count.mjs (available = open, not gated, with a written done-when)."
+  },
+  "query": "with closed as (select date_trunc('day', coalesce(i.closed_at, b.updated_at) at time zone 'UTC')::date d from public.backlog_rows b left join loop.items i on i.row_id = b.id where b.status = 'done') select to_char(d,'YYYY-MM-DD') d, count(*)::int closures from closed where d >= '2026-12-02' group by 1 order by 1; loop.items closed_at and pushed_at counted by UTC day from 2026-12-07.",
+  "days": [
+    { "date": "2026-12-02", "closures": 36, "merges": null, "lanesPushed": null },
+    { "date": "2026-12-03", "closures": 26, "merges": null, "lanesPushed": null },
+    { "date": "2026-12-04", "closures": 26, "merges": null, "lanesPushed": null },
+    { "date": "2026-12-05", "closures": 21, "merges": null, "lanesPushed": null },
+    { "date": "2026-12-06", "closures": 11, "merges": null, "lanesPushed": null },
+    { "date": "2026-12-07", "closures": 1, "merges": 1, "lanesPushed": 1 },
+    { "date": "2026-12-08", "closures": 0, "merges": 0, "lanesPushed": 0 },
+    { "date": "2026-12-09", "closures": 18, "merges": 18, "lanesPushed": 19 },
+    { "date": "2026-12-10", "closures": 40, "merges": 40, "lanesPushed": 42 },
+    { "date": "2026-12-11", "closures": 8, "merges": 8, "lanesPushed": 8 },
+    { "date": "2026-12-12", "closures": 29, "merges": 27, "lanesPushed": 29 },
+    { "date": "2026-12-13", "closures": 17, "merges": 17, "lanesPushed": 16 },
+    { "date": "2026-12-14", "closures": 62, "merges": 62, "lanesPushed": 62 }
+  ],
+  "queue": [
+    {
+      "date": "2026-12-08",
+      "openRows": 114,
+      "availableRows": 60,
+      "source": "docs/backlog.md as of 2026-12-08T23:59:59Z (ops commit 8447472b)"
+    },
+    {
+      "date": "2026-12-14",
+      "openRows": 281,
+      "availableRows": 222,
+      "source": "docs/backlog.md as of 2026-12-14T23:59:59Z (ops commit 6e29a878)"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { loadPolicy, parsePolicy } from "@paystage/policy";
 import type { Policy } from "@paystage/policy";
 import { createMemoryChallengeVerdictStore } from "@paystage/preflight";
 import { CURATED_TOOL_NAMES, registerAllTools, SERVER_CAPABILITIES, TOOL_NAMES, type ToolName } from "./tools.js";
+import { MCP_PRICING_INSTRUCTIONS } from "./pricing.js";
 
 /**
  * Report the real package version. This was hardcoded as "0.3.0" and stayed there two releases,
@@ -40,7 +41,7 @@ async function resolvePolicy(input: { policy?: unknown; policy_path?: string }):
 export function createServer(): McpServer {
   const server = new McpServer(
     { name: "paystage", version: SERVER_VERSION },
-    { capabilities: SERVER_CAPABILITIES },
+    { capabilities: SERVER_CAPABILITIES, instructions: MCP_PRICING_INSTRUCTIONS },
   );
   registerAllTools(server, {
     resolvePolicy,

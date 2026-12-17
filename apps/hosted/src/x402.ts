@@ -16,8 +16,6 @@ export interface X402Config {
   payTo: string;
   price: string;
   network: string;
-  /** When true the intel402 routes are not priced at all — the free preview (#intel402-free). */
-  freeIntel402?: boolean;
   facilitatorUrl: string;
   facilitatorAuth?: FacilitatorAuth;
 }
@@ -89,35 +87,86 @@ export function buildResourceServer(
  */
 const schemaBase = process.env.PAYSTAGE_PUBLIC_BASE ?? "https://api.paystage.xyz";
 
-function bazaarInfo(summary: string, bodySchema: Record<string, unknown>, outputSchema?: { name: string } & Record<string, unknown>) {
+type BazaarOutputSchema = { name: string } & Record<string, unknown>;
+
+/**
+ * The canonical Bazaar discovery extension, shaped for both the x402 facilitator and
+ * `@agentcash/discovery` (which the x402scan audit runs).
+ *
+ * The extension is `{ info, schema }` where `schema` is a JSON Schema that validates
+ * `info`. Both halves are required: `info` is the example declaration, and `schema` is
+ * what lets an indexer (and the facilitator's Ajv check) see the input and output shape.
+ * The previous `schema` was `{ type: "object", properties: {} }`, which made every paid
+ * route fail the audit with `SCHEMA_INPUT_MISSING` / `SCHEMA_OUTPUT_MISSING` even though
+ * the request schema was in `info`.
+ *
+ * Kept compact on purpose: `PAYMENT-REQUIRED` is base64-encoded into a header, and the
+ * header-size ceiling in `http.test.ts` (2,304 bytes) applies to every paid route. The
+ * verbose descriptions live in OpenAPI and at the `outputSchemaUrl` the challenge carries.
+ */
+function bazaarExtension(input: {
+  method: "GET" | "POST";
+  infoInput: Record<string, unknown>;
+  inputSchemaProperties: Record<string, unknown>;
+  inputSchemaRequired: string[];
+  outputSchema?: BazaarOutputSchema;
+}) {
+  const output = input.outputSchema;
   return {
-    /**
-     * The extension's own schema says `{ info, schema }` — and we only ever sent `info`, so **every one of our paid routes has been declaring a malformed bazaar
-     * extension**, which the middleware warns about on boot. Nobody noticed because a warning is not a failure; #612 is why it surfaced: the missing half is
-     * exactly where the answer's shape belongs.
-     */
-    bazaar: {
-      /**
-       * The extension's spec requires **both** `info` and `schema`; we only ever sent `info`, so every paid route has been declaring a malformed bazaar extension
-       * since the extension was added — warned on boot and never failed, which is why nobody saw it. `schema` describes the *request* the `info` advertises, and an
-       * empty object is the truthful one for the query-string intel402 routes.
-       */
-      schema: { type: "object", properties: {} },
-      info: {
-        input: {
-          type: "http",
-          method: "POST",
-          bodyType: "json",
-          body: bodySchema,
-        },
-        /**
-         * **The schema by reference (#612).** Inlined it pushed the challenge past the 2,048-byte header cap that #484/#494 exist to keep — 2,876 bytes measured — and
-         * a header nobody can send is not a published schema. So the challenge carries a URL a buyer can fetch before paying, and `GET /v1/schema/:name` serves the
-         * shape. The cap keeps its meaning and the buyer keeps the information.
-         */
-        output: outputSchema ? { type: "json", outputSchemaUrl: `${schemaBase}/schema/${outputSchema.name}` } : { type: "json" },
-      },
+    info: {
+      input: input.infoInput,
+      ...(output ? { output: { type: "json", outputSchemaUrl: `${schemaBase}/schema/${output.name}` } } : {}),
     },
+    schema: {
+      type: "object",
+      properties: {
+        input: {
+          type: "object",
+          properties: {
+            type: { const: "http" },
+            method: { enum: [input.method] },
+            ...input.inputSchemaProperties,
+          },
+          required: ["type", "method", ...input.inputSchemaRequired],
+        },
+        ...(output
+          ? {
+              output: {
+                type: "object",
+                properties: {
+                  example: { type: "object" },
+                },
+              },
+            }
+          : {}),
+      },
+      required: ["input"],
+    },
+  };
+}
+
+function bazaarInfo(
+  summary: string,
+  bodyExample: Record<string, unknown>,
+  bodySchema: Record<string, unknown>,
+  outputSchema?: BazaarOutputSchema,
+) {
+  return {
+    bazaar: bazaarExtension({
+      method: "POST",
+      infoInput: {
+        type: "http",
+        method: "POST",
+        bodyType: "json",
+        body: bodyExample,
+      },
+      inputSchemaProperties: {
+        bodyType: { const: "json" },
+        body: bodySchema,
+      },
+      inputSchemaRequired: ["bodyType", "body"],
+      outputSchema,
+    }),
     /**
      * Idempotency, advertised so a buyer can actually use it.
      *
@@ -139,17 +188,18 @@ function bazaarInfo(summary: string, bodySchema: Record<string, unknown>, output
 }
 
 /**
- * Compact descriptions are deliberate (#484): `PAYMENT-REQUIRED` must stay under 2,048
- * bytes (#494), and the verifier statement is worth more to a buyer than indexer prose that
- * repeats itself. Each field below still says what it is.
+ * Compact descriptions are deliberate (#484): `PAYMENT-REQUIRED` must stay under the header
+ * ceiling in `http.test.ts`, and the verifier statement is worth more to a buyer than indexer
+ * prose that repeats itself. This is the Bazaar input schema; the OpenAPI operation carries the
+ * longer descriptions (and the optional `agent_id` field, which is omitted here only to keep the
+ * challenge header under the ceiling).
  */
 const PAYMENT_BODY_SCHEMA = {
   type: "object",
   required: ["payment_required", "policy"],
   properties: {
-    payment_required: { type: "object", description: "Decoded x402 challenge" },
-    policy: { type: "object", description: "Spend policy" },
-    agent_id: { type: "string", description: "Optional agent id" },
+    payment_required: { type: "object" },
+    policy: { type: "object" },
   },
 };
 
@@ -180,13 +230,24 @@ const VERDICT_OUTPUT_SCHEMA = {
 const INTEL_OUTPUT_SCHEMA = {
   name: "intel402",
   type: "object",
-  required: ["live"],
+  required: ["notes"],
   properties: {
-    payable: { type: "boolean" },
-    live: { type: "boolean" },
+    payable: { type: "boolean", description: "Present only when the checked-sellers probe measured challenge correctness." },
+    payable_checked: { type: "object" },
+    live: { type: "boolean", description: "Present only when the checked-sellers probe called this host; a census/atlas-only host omits it." },
+    probed: { type: "boolean", description: "Whether the checked-sellers probe called this host; false means in the census, not probed." },
+    liveness: { type: "string", description: "Either the probed sentence or `in the census, not probed`." },
+    in_census: { type: "boolean" },
+    snapshot_date: { type: "string" },
     verified_by: { type: "string" },
     last_verified: { type: "string" },
     price_usd: { type: "object" },
+    price_band: { type: "object" },
+    route_count: { type: "integer" },
+    route_count_as_of: { type: "string" },
+    top_routes: { type: "array", items: { type: "object" } },
+    settlement_7d: { type: "object" },
+    census: { type: "object" },
     category: { type: "object" },
     notes: { type: "array", items: { type: "string" } },
   },
@@ -247,22 +308,38 @@ const GLEIF_ENTITY_OUTPUT_SCHEMA = {
 };
 
 /**
- * A GET challenge. `bazaarInfo` above hardcodes `method: "POST"` because every earlier paid route
- * took a JSON body; this one takes `?id=` and must not advertise a body it does not accept.
+ * The outstanding-authorisations answer, published before payment. It returns the listed
+ * allowances and the policy's evaluation of each, so the challenge can name the shape
+ * without inlining two large objects.
+ */
+const OUTSTANDING_OUTPUT_SCHEMA = {
+  name: "outstanding-auths",
+  type: "object",
+  required: ["listed", "evaluated"],
+  properties: {
+    listed: { type: "object" },
+    evaluated: { type: "object" },
+  },
+};
+
+/**
+ * A GET challenge. The query input is an example in `info` and a schema in `schema`, so
+ * the indexer audit sees the query parameters instead of an empty schema.
  */
 function bazaarGetInfo(
   summary: string,
-  queryParams: Record<string, unknown>,
-  outputSchema: { name: string } & Record<string, unknown>,
+  queryExample: Record<string, unknown>,
+  querySchema: { properties: Record<string, unknown>; required?: string[] },
+  outputSchema: BazaarOutputSchema,
 ) {
   return {
-    bazaar: {
-      schema: { type: "object", properties: queryParams },
-      info: {
-        input: { type: "http", method: "GET", queryParams },
-        output: { type: "json", outputSchemaUrl: `${schemaBase}/schema/${outputSchema.name}` },
-      },
-    },
+    bazaar: bazaarExtension({
+      method: "GET",
+      infoInput: { type: "http", method: "GET", queryParams: queryExample },
+      inputSchemaProperties: { queryParams: { type: "object", ...querySchema } },
+      inputSchemaRequired: ["queryParams"],
+      outputSchema,
+    }),
     summary,
   };
 }
@@ -270,21 +347,20 @@ function bazaarGetInfo(
 const NZ_ENTITY_QUERY = {
   id: { type: "string", description: "13-digit NZBN, e.g. 9429036975273" },
 };
+const NZ_ENTITY_QUERY_EXAMPLE = { id: "9429036975273" };
 
 const GLEIF_ENTITY_QUERY = {
   name: { type: "string", description: "Company legal name, e.g. Microsoft Corporation" },
 };
+const GLEIF_ENTITY_QUERY_EXAMPLE = { name: "Microsoft Corporation" };
 
 /**
- * The intel402 routes take their input in the query string (`?host=`, `?c=`, `?calls=`), so the
- * body is empty. Declared as an object rather than omitted because the bazaar extension requires
- * an input descriptor, and an empty object is the true one.
+ * The intel402 routes take their input in the query string (`?host=`, `?c=`, `?calls=`), so
+ * the body example and body schema are both empty objects. The OpenAPI operation documents
+ * the query parameters; the Bazaar body schema truthfully says there is no JSON body.
  */
-const QUERY_ONLY_BODY = {
-  type: "object",
-  properties: {},
-  description: "No body; the input is in the query string (see the OpenAPI operation).",
-};
+const QUERY_ONLY_BODY_EXAMPLE = {};
+const QUERY_ONLY_BODY = { type: "object", properties: {} };
 
 /**
  * Who verifies the payment, by what key, under what terms, and where the result can be
@@ -352,13 +428,23 @@ export function buildRoutesConfig(cfg: X402Config) {
       accepts: [paymentOption(cfg)],
       description: "Paid-only alias",
       mimeType: "application/json",
-      extensions: bazaarInfo("Sign this payment?", PAYMENT_BODY_SCHEMA, VERDICT_OUTPUT_SCHEMA),
+      extensions: bazaarInfo(
+        "Sign this payment?",
+        { payment_required: {}, policy: {} },
+        PAYMENT_BODY_SCHEMA,
+        VERDICT_OUTPUT_SCHEMA,
+      ),
     },
     "POST /v1/evaluate_mcp_payment": {
       accepts: [paymentOption(cfg)],
       description: "Evaluate an MCP payment",
       mimeType: "application/json",
-      extensions: bazaarInfo("Sign this payment?", PAYMENT_BODY_SCHEMA, VERDICT_OUTPUT_SCHEMA),
+      extensions: bazaarInfo(
+        "Sign this payment?",
+        { payment_required: {}, policy: {} },
+        PAYMENT_BODY_SCHEMA,
+        VERDICT_OUTPUT_SCHEMA,
+      ),
     },
     /**
      * intel402 (#594): three separately priced routes served on this host because intel402.xyz is
@@ -367,30 +453,40 @@ export function buildRoutesConfig(cfg: X402Config) {
      * route that will quote the wrong price.
      */
     /**
-     * Free preview (#intel402-free, 2026-12-03): with the switch on, the three routes are **not in the price table at all**, so the payment middleware
-     * never issues a 402 and the handler answers normally. That is deliberately not "charge zero": a zero-priced route still writes a receipt a client
-     * would have to reason about, and the free path is meant to be the plain answer.
+     * Free preview (#intel402-free): the three routes stay in the price table even while the
+     * preview is on, so an unpaid probe with no query still receives 402 (an indexer can only
+     * index a route that answers a challenge). `intel402FreeMiddleware` labels and meters the
+     * valid preview calls and sets `paystageFree` to skip the gate for them; paid calls now go
+     * through the gate, which is what lets a settled call index the route while the preview runs.
      */
-    ...(cfg.freeIntel402 ? {} : {
     "POST /v1/intel402/seller": {
       accepts: [paymentOption(cfg, "$0.02")],
       description: "What is this seller?",
       mimeType: "application/json",
-      extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+      extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY_EXAMPLE, QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
     },
     "POST /v1/intel402/category": {
       accepts: [paymentOption(cfg, "$0.03")],
       description: "What does this category cost?",
       mimeType: "application/json",
-      extensions: bazaarInfo("What does this category cost, and is it alive?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+      extensions: bazaarInfo(
+        "What does this category cost, and is it alive?",
+        QUERY_ONLY_BODY_EXAMPLE,
+        QUERY_ONLY_BODY,
+        INTEL_OUTPUT_SCHEMA,
+      ),
     },
     "POST /v1/intel402/cost": {
       accepts: [paymentOption(cfg, "$0.01")],
       description: "What will N calls cost versus the category median?",
       mimeType: "application/json",
-      extensions: bazaarInfo("What will N calls cost here versus the category median?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+      extensions: bazaarInfo(
+        "What will N calls cost here versus the category median?",
+        QUERY_ONLY_BODY_EXAMPLE,
+        QUERY_ONLY_BODY,
+        INTEL_OUTPUT_SCHEMA,
+      ),
     },
-    }),
     /**
      * The MBIE-derived record. It is in the x402 route table so the challenge is real, but the
      * route itself answers 503 until `MBIE_PUBLISH_APPROVED=true`; that gate runs before this
@@ -400,13 +496,19 @@ export function buildRoutesConfig(cfg: X402Config) {
       accepts: [paymentOption(cfg, "$0.05")],
       description: "One MBIE-derived NZ business entity record",
       mimeType: "application/json",
-      extensions: bazaarGetInfo("What is this NZ business?", NZ_ENTITY_QUERY, NZ_ENTITY_OUTPUT_SCHEMA),
+      extensions: bazaarGetInfo(
+        "What is this NZ business?",
+        NZ_ENTITY_QUERY_EXAMPLE,
+        { properties: NZ_ENTITY_QUERY, required: ["id"] },
+        NZ_ENTITY_OUTPUT_SCHEMA,
+      ),
     },
     /**
      * The GLEIF name resolver (#731). $0.05 per *resolved* entity, the same price and shape as the
      * other single-record lookup. `not_found`, `ambiguous` and `upstream_unavailable` are answered
      * by the pre-payment middleware, so an unpaid request to an unresolvable name gets a named
-     * refusal rather than a 402 for an answer that does not exist.
+     * refusal rather than a 402 for an answer that does not exist. A missing/malformed query is
+     * answered after the gate, so a bare unpaid probe still receives the 402 challenge.
      */
     "GET /v1/gleif/entity": {
       accepts: [paymentOption(cfg, "$0.05")],
@@ -414,7 +516,8 @@ export function buildRoutesConfig(cfg: X402Config) {
       mimeType: "application/json",
       extensions: bazaarGetInfo(
         "Who is this legal entity?",
-        GLEIF_ENTITY_QUERY,
+        GLEIF_ENTITY_QUERY_EXAMPLE,
+        { properties: GLEIF_ENTITY_QUERY, required: ["name"] },
         GLEIF_ENTITY_OUTPUT_SCHEMA,
       ),
     },
@@ -424,14 +527,16 @@ export function buildRoutesConfig(cfg: X402Config) {
       mimeType: "application/json",
       extensions: bazaarInfo(
         "Which outstanding EIP-3009 authorisations need attention?",
+        { auths: [], policy: {} },
         {
           type: "object",
           required: ["auths", "policy"],
           properties: {
-            auths: { type: "array", description: "Outstanding authorisations to evaluate" },
-            policy: { type: "object", description: "The spend policy to evaluate them against" },
+            auths: { type: "array" },
+            policy: { type: "object" },
           },
         },
+        OUTSTANDING_OUTPUT_SCHEMA,
       ),
     },
   };
