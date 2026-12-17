@@ -23,6 +23,7 @@ interface Seller {
 interface DiscoveryDocument {
   version?: number;
   resources?: string[];
+  links?: Record<string, string>;
   instructions?: string;
   sellersSchema?: string;
   generatedAt?: string;
@@ -45,14 +46,22 @@ describe("GET /.well-known/x402", () => {
     expect(body.resources).toEqual(
       expect.arrayContaining([
         "https://api.paystage.xyz/v1/evaluate_mcp_payment",
+        "https://api.paystage.xyz/v1/paid/evaluate_mcp_payment",
         "https://api.paystage.xyz/v1/evaluate_outstanding_auths",
-        "https://api.paystage.xyz/mcp",
+        "https://api.paystage.xyz/v1/gleif/entity",
         "https://api.paystage.xyz/v1/intel402/seller",
         "https://api.paystage.xyz/v1/intel402/category",
         "https://api.paystage.xyz/v1/intel402/cost",
       ]),
     );
+    // /mcp is free and answers no 402, so it is never advertised as a paid resource.
+    expect(body.resources).not.toContain("https://api.paystage.xyz/mcp");
     expect(body.instructions).toMatch(/Payment-Required/);
+    expect(body.links).toMatchObject({
+      llms: "https://api.paystage.xyz/llms.txt",
+      sitemap: "https://api.paystage.xyz/sitemap.xml",
+      openapi: "https://api.paystage.xyz/openapi.json",
+    });
   });
 
   it("carries a dated, counted, machine-readable seller list", async () => {

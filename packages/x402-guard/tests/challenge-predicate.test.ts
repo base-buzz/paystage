@@ -38,6 +38,20 @@ describe("isCorrectChallenge", () => {
     expect(result.correct).toBe(true);
     expect(result.amount).toBe("5000");
   });
+
+  it("rejects a 402 whose payTo is the zero address even when the amount is numeric", () => {
+    // api.cleave.fi's x402 challenge named 0x000…000 on 2026-12-16 (R476 / #1404). A zero
+    // payee is an invalid payee: the guard must not call it a correct challenge.
+    const zero = "0x0000000000000000000000000000000000000000";
+    const result = isCorrectChallenge(b64({ x402Version: 2, accepts: [{ payTo: zero, amount: "10000" }] }));
+    expect(result.correct).toBe(false);
+    expect(result.reason).toMatch(/zero address/i);
+    expect(result.payTo).toBe(zero);
+
+    const upper = isCorrectChallenge(b64({ x402Version: 2, accepts: [{ payTo: zero.toUpperCase(), amount: "10000" }] }));
+    expect(upper.correct).toBe(false);
+    expect(upper.reason).toMatch(/zero address/i);
+  });
 });
 
 /**

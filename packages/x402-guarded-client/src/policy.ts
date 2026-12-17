@@ -22,19 +22,30 @@
 
 /** What the gate decided about one requirement, keyed by the payee it was decided for. */
 export interface PolicyDecision {
-  /** `pay` lets it through; `review` does too only when `onReview` says so; everything else refuses. */
+  /** `pay` lets it through; `review` does too only when `stepUpAnswer` records a matched instrument; everything else refuses. */
   verdict: "pay" | "review" | "do_not_pay" | string;
   /** ISO timestamp of the decision. A decision older than `maxAgeMs` is not used. */
   at: string;
   /** Optional: the asset/network the decision was made for. A mismatch refuses. */
   asset?: string;
   network?: string;
+  /**
+   * Which pre-authorised step-up answer authorised this review (#1032).
+   *
+   * A `review` decision without this is refused, because a review is a question and a blanket
+   * `onReview: "pay"` is not an answer to it. The sync policy never verifies the instrument; it only
+   * requires the async check to have recorded that one was matched.
+   */
+  stepUpAnswer?: { answer: string; instrumentId: string };
 }
 
 export interface PolicyOptions {
   /** Decisions by payee, lower-cased. */
   decisions: Map<string, PolicyDecision> | Record<string, PolicyDecision>;
-  /** `review` passes when this is `"pay"`. Default `refuse` — a policy is the last gate, not the permissive one. */
+  /**
+   * Retained for source compatibility; no longer authorises a `review` (#1032). A review passes only
+   * when its decision carries a `stepUpAnswer` from a matched pre-authorised instrument.
+   */
   onReview?: "pay" | "refuse";
   /** A decision older than this is stale and refuses. Default 5 minutes. */
   maxAgeMs?: number;
@@ -59,7 +70,6 @@ export type PaymentPolicyLike = (version: number, requirements: RequirementLike[
 export function verdictPolicy(options: PolicyOptions): PaymentPolicyLike {
   const now = options.now ?? Date.now;
   const maxAgeMs = options.maxAgeMs ?? 5 * 60_000;
-  const onReview = options.onReview ?? "refuse";
   const lookup = (payTo: string): PolicyDecision | undefined =>
     options.decisions instanceof Map ? options.decisions.get(payTo) : options.decisions[payTo];
 
@@ -71,7 +81,12 @@ export function verdictPolicy(options: PolicyOptions): PaymentPolicyLike {
       const decision = lookup(payTo);
       if (decision === undefined) return false;
 
-      const allowed = decision.verdict === "pay" || (decision.verdict === "review" && onReview === "pay");
+      const allowed =
+        decision.verdict === "pay" ||
+        (decision.verdict === "review" &&
+          decision.stepUpAnswer !== undefined &&
+          typeof decision.stepUpAnswer.answer === "string" &&
+          typeof decision.stepUpAnswer.instrumentId === "string");
       if (!allowed) return false;
 
       const at = Date.parse(decision.at);

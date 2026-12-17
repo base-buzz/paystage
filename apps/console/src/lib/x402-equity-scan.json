@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-16",
+  "source": "R388 — keyword scan of 342 discovery manifests (/.well-known/x402)",
+  "manifestsScanned": 342,
+  "matchedHosts": 6,
+  "fractionalShareSellers": 0,
+  "keywords": [
+    "equit(y|ies)",
+    "fractional share",
+    "tokeni[sz]ed (stock|equit)",
+    "xstocks",
+    "ondo",
+    "nasdaq",
+    "nyse",
+    "etf"
+  ],
+  "matches": [
+    {
+      "host": "edgar.openverbs.com",
+      "kind": "filings data",
+      "routes": ["/v1/lookup", "/v1/financials"],
+      "note": "ticker or company → CIK and a US public-company XBRL snapshot",
+      "equityProduct": true
+    },
+    {
+      "host": "flows.xrpl-utilities.io",
+      "kind": "ETF analytics",
+      "routes": ["/scan", "/stats/correlation", "/stats/etf-flow-summary"],
+      "note": "per-ETF deep dive, XRP-ETF AUM vs on-ledger flows, per-fund AUM change and share of supply",
+      "equityProduct": true
+    },
+    {
+      "host": "vaunt-dispatch-production.up.railway.app",
+      "kind": "trade opinions and evidence",
+      "routes": ["/agent/x402/evaluate", "/agent/x402/ask", "/agent/x402/evidence"],
+      "note": "$0.50 / $0.50 / $1.00 — opinions and trade evidence, not units",
+      "equityProduct": true
+    },
+    {
+      "host": "api.quantoracle.dev",
+      "kind": "risk analytics",
+      "routes": ["/v1/risk/position-size", "/v1/risk/drawdown", "/v1/risk/full-analysis"],
+      "note": "risk calculations priced in micro-USDC (4000–5000)",
+      "equityProduct": true
+    },
+    {
+      "host": "crypto.openverbs.com",
+      "kind": "news",
+      "routes": ["/v1/news"],
+      "note": "headlines for a query",
+      "equityProduct": true
+    },
+    {
+      "host": "detect.halowerk.com",
+      "kind": "keyword false positive",
+      "routes": ["cms-fractional-rank-insertion", "commerce-newsvendor-…"],
+      "note": "2,003 tool paths; the matches are tool names, not an equity product",
+      "equityProduct": false
+    }
+  ],
+  "caveat": "Keyword scan of manifests: a seller could describe an equity product without these words. No on-chain policy read was made."
+}

@@ -3,8 +3,14 @@
  *
  * The board used to rank only the hosts our probe had called — 27–30 of them — and called that "the board". The market
  * is larger: `listings.generated.json` is a committed copy of the listings ingest (`bin/ingest-listings.mjs`), 5,705
- * hosts, 3,787 of which have a settlement in its 7-day window. This module loads that copy and exposes it as
- * `marketSellers()`; it never reads `/work/ops` at request time, because a deploy must not depend on the ops tree.
+ * merged host listings, 5,073 of which came from the x402 Observatory; the rest are merged from other listings. This
+ * module loads that copy and exposes the ranked rows as `marketSellers()`; it never reads `/work/ops` at request time,
+ * because a deploy must not depend on the ops tree.
+ *
+ * **The published settled figure is not this snapshot's `counts.settled` (#746).** That field is a hand-carried count
+ * from the 2026-11-30 copy; the tab label and the provenance sentence read `withTransfer` and `at` from the observatory's
+ * own capture (`market-observatory.generated.json`), number and date together, because a sentence that shows a date it
+ * does not read is the next version of this bug.
  *
  * Two rules it enforces, and the page repeats in prose:
  *
@@ -18,6 +24,7 @@
  * the two by lower-cased host and payee.
  */
 import generated from "@/lib/listings.generated.json";
+import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 
 export interface MarketListing {
@@ -66,7 +73,7 @@ export const MARKET_SOURCE = {
   generatedAt: MARKET.generatedAt,
   windowDays: 7,
   definition:
-    "USDC transfers to payout addresses over 7 days, multi-chain (all networks) — the observatory's count, not our index and not HTTP calls; it publishes no per-chain split",
+    "USDC transfers to payout addresses over 7 days — source-reported, chain undocumented — the observatory's count, not our index and not HTTP calls; its own income sentence is \"income is all USDC received by its payout address on Base, whatever the source\", transfers7d's event and chain are not documented, and it publishes no per-chain split",
 } as const;
 
 export interface MarketSeller {
@@ -140,14 +147,19 @@ export function marketCounts(snapshot: ListingsSnapshot = MARKET): {
   return { total: snapshot.listings.length, settledFlag, settledWithCount: marketSellers(snapshot).length, withoutTransferFields };
 }
 
-/** The page's tab label. One place, so the label and the count cannot drift. */
-export function marketTabLabel(snapshot: ListingsSnapshot = MARKET): string {
+/**
+ * The page's tab label. One place, so the label and the count cannot drift.
+ *
+ * #746: the figure and its date are read together from the observatory's own capture, never from this snapshot's
+ * hand-carried `counts.settled` (which is the 2026-11-30 copy, not the observatory's current figure).
+ */
+export function marketTabLabel(): string {
   // The tab names its population and its dimension (#907): a bare count read as "sellers".
-  return `Market · ${snapshot.counts.settled.toLocaleString("en-US")} host listings with a transfer in 7d`;
+  return `Market · ${SNAPSHOT.withTransfer.toLocaleString("en-US")} host listings with a transfer in 7d · observatory ${SNAPSHOT.at}`;
 }
 
 export const MARKET_NOTE =
-  "These are market host listings, not the hosts we probed and not a seller count. A settlement here is a USDC transfer to the payee's payout address in the x402 Observatory's 7-day window — the observatory's count, multi-chain (all networks) with no per-chain split, not our Base-mainnet index and not an HTTP call. The networks column is what a host advertises, not the chain the transfers landed on." +
+  "These are market host listings, not the hosts we probed and not a seller count. A settlement here is a USDC transfer to the payee's payout address in the x402 Observatory's 7-day window — the observatory's count, source-reported, chain undocumented with no per-chain split, not our Base-mainnet index and not an HTTP call. The source's own sentence for its 7-day income figure is \"income is all USDC received by its payout address on Base, whatever the source\"; the event and chain of transfers7d are not documented, so the field is not a chain-complete market total, and the unread chains are Ethereum, eip155:5042, eip155:4663 and Solana. The networks column is what a host advertises, not the chain the transfers landed on." +
   " The transfers figure is a reported transfers · relative index, not settled value, because an on-chain sample of the top payees runs about 5.8× lower than the field implies (R169).";
   " (reported transfers · relative index), not settled value, because an on-chain sample of"
   " the top payees runs about 5.8× lower than the field implies (R169)."

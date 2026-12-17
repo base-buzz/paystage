@@ -1,8 +1,13 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { healthRoutes } from "./routes/health.js";
-import { createEvaluateRoutes } from "./routes/evaluate.js";
-import { createIntel402Routes, intel402FreeMiddleware, intel402ReceiptMiddleware } from "./routes/intel402.js";
+import { createEvaluateRoutes, evaluatePrevalidationMiddleware } from "./routes/evaluate.js";
+import {
+  createIntel402Routes,
+  intel402FreeMiddleware,
+  intel402ReceiptMiddleware,
+  intel402SellerPrevalidationMiddleware,
+} from "./routes/intel402.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
@@ -11,6 +16,7 @@ import { wellKnownRoutes } from "./routes/well-known.js";
 import { wellKnownMcpRoutes } from "./routes/well-known-mcp.js";
 import { wellKnownManifestRoutes } from "./routes/well-known-manifest.js";
 import { guardVerdictRoutes } from "./routes/guard-verdict.js";
+import { createScreenRoutes, type ScreenSource } from "./routes/screen.js";
 import { openapiRoutes } from "./routes/openapi.js";
 import { createRunsRoutes } from "./routes/runs.js";
 import { createWalletsRoutes } from "./routes/wallets.js";
@@ -213,6 +219,11 @@ export interface CreateAppOptions {
   gleifFetch?: GleifFetch;
   gleifNow?: () => number;
   /**
+   * Test/deployment seam for the sanctions screen (#806). Defaults to the committed
+   * `docs/state/sanctions/` index and manifest, loaded on the first screen.
+   */
+  screenSource?: ScreenSource;
+  /**
    * Test/deployment seam for the paid-path replay store (#978). Defaults to a per-app in-memory
    * store; a durable shared store is the follow-up, and this is the swap point.
    */
@@ -275,6 +286,10 @@ export function toolFromPath(path: string): string | null {
     // it out of telemetry would make the one endpoint the thesis is built on invisible.
     case "/v1/nz/entity":
       return "nz_entity";
+    // #806: a sanctioned-name screen is a product call; leaving it out would make the one surface a
+    // compliance buyer uses invisible in the funnel.
+    case "/v1/screen":
+      return "screen";
     default:
       return null;
   }
@@ -349,8 +364,6 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // Only used when no CDP credentials are present (testnet).
     facilitatorUrl: env.FACILITATOR_URL ?? "https://x402.org/facilitator",
     facilitatorAuth,
-    /** The free preview removes the three routes from the price table entirely (#intel402-free). */
-    freeIntel402: env.INTEL402_FREE_MODE === "1" || env.INTEL402_FREE_MODE === "true",
   };
 
   /**
@@ -683,6 +696,12 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   app.route("/", wellKnownManifestRoutes);
   app.route("/", guardVerdictRoutes);
   app.route("/", openapiRoutes);
+  /**
+   * #806: name screening is a read of a committed snapshot, not a paid evaluation, so it is mounted
+   * before the payment gate. The route answers 503 when the snapshot is missing; it never converts
+   * an unreadable index into `no-match`.
+   */
+  app.route("/", createScreenRoutes({ ...(opts.screenSource ? { source: opts.screenSource } : {}) }));
   // Public and read-only: checking a past decision is not a new payment.
   const runsRoutes = createRunsRoutes(bundleStore);
   app.route("/", runsRoutes);
@@ -870,6 +889,16 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
      */
     app.use("*", paymentReplayMiddleware({ store: opts.paymentReplayStore }));
 
+    /**
+     * **Validate signed requests before the upfront settlement (#1525).** The side-effectful
+     * evaluate and intel402/seller routes settle before their handlers run, so a request that the
+     * handler would reject with 400/404 must be refused here first — otherwise the buyer would be
+     * charged for a rejected request. Registered inside the replay check so a recorded replay still
+     * answers before this validation. Unpaid requests pass through untouched and still get 402.
+     */
+    app.use("*", evaluatePrevalidationMiddleware());
+    app.use("*", intel402SellerPrevalidationMiddleware());
+
     // Before the payment middleware, because the quota must answer before any money moves. A limit that
     // fires after settlement would take the payment and refuse the work.
     app.use("*", paidQuotaMiddleware({
@@ -891,9 +920,10 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       opts.facilitatorClient ?? selfFacilitator ?? unconfiguredSelf,
     );
     /**
-     * The intel402 free preview (#intel402-free, 2026-12-03). Registered before the payment middleware and *outside* it: with the switch on the three
-     * routes are absent from the price table, so `payMw` has nothing to charge for, and this middleware is what labels, meters and logs the free answer.
-     * With the switch off it is a pass-through and the paid behaviour is byte-identical to before.
+     * The intel402 free preview (#intel402-free, 2026-12-03). Registered before the payment middleware: for a well-formed unpaid preview call it labels,
+     * meters and logs the free answer and sets `paystageFree` so the gate is skipped. With the switch on, the three routes still stay in the price table,
+     * so an empty unpaid probe receives the 402 challenge, and a caller who sends a payment signature is charged normally. With the switch off it is a
+     * pass-through and the paid behaviour is byte-identical to before.
      */
     app.use(
       "/v1/intel402/*",
