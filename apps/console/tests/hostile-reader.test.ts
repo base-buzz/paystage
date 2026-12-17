@@ -34,10 +34,13 @@ import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
 import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
 import { PAYEE_MARKET } from "@/lib/market-payees";
+import { PAYEE_SPLIT } from "@/lib/market-payee-split";
 import { readX402Share, knownAddressSet } from "@/lib/x402-share";
 import X402_SHARE_JSON from "@/lib/x402-share.generated.json";
 import WATCHLIST_JSON from "@/lib/payto-watchlist.generated.json";
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
+import MARKET_CONCENTRATION_JSON from "@/lib/market-concentration.generated.json";
+import X402STATS_CONCENTRATION_JSON from "@/lib/x402stats-concentration.generated.json";
 import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
@@ -47,6 +50,7 @@ import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
 import MARKET_COUNTS_RECORD from "@/lib/market-counts.record.json";
 import { FLEET_SELLERS } from "@/lib/fleet-sellers";
+import { HOST_LIVENESS } from "@/lib/host-liveness";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -99,6 +103,17 @@ const CHECKED_FIXTURE = "scripts/fixtures/checked-sellers-probe-2026-11-27.json.
 const supplyCensus = deriveSupplyCensus(JSON.parse(readArtefact(SUPPLY_FIXTURE)));
 const checkedCensus = deriveCheckedSellersCensus(JSON.parse(readArtefact(CHECKED_FIXTURE)));
 const observatory = OBSERVATORY_JSON as unknown as ObservatoryArtefact;
+const marketConcentration = MARKET_CONCENTRATION_JSON as unknown as {
+  at: string;
+  providers: number;
+  top10Share: number;
+};
+const x402statsConcentration = X402STATS_CONCENTRATION_JSON as unknown as {
+  readOn: string;
+  reported: { sellers: number };
+  organic: { sellers: number };
+  weekly: { organicSellers: number }[];
+};
 
 /** The x402 share's first window; the second reproduces it and is not a separate published count. */
 const share = readX402Share(X402_SHARE_JSON);
@@ -261,6 +276,20 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/listings.generated.json",
     derivation: "population().hostnames",
     derive: () => population().hostnames,
+  },
+  {
+    id: "population.operators",
+    surface: "market population, counted three ways — operators",
+    module: "population.ts",
+    value: 4276,
+    population:
+      "distinct operators under the shipped rule: 2,289 platform hosts over 9 multi-tenant roots plus 1,987 non-platform operators, over 5,705 hostnames",
+    captureDate: "2026-11-30",
+    exclusions:
+      "the count overcounts a team with several platform deployments (2,289 platform hosts each count as an operator), and six two-label public suffixes (com.br 17, co.uk 9, com.au 5, co.za 2, com.tr 1, com.mx 1) mis-group 35 hosts on 29 three-label domains — 0.14% of 4,276; the 1,996 two-label collapse is not this rule",
+    artefact: "apps/console/src/lib/listings.generated.json",
+    derivation: "population().operators",
+    derive: () => population().operators,
   },
   {
     id: "population.payout-addresses",
@@ -479,6 +508,59 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => PAYEE_MARKET.payees.length,
   },
   {
+    id: "market-payee-split.outside-paid",
+    surface: "market payees — outside-cohort Base-EVM payees with a Base-USDC receipt",
+    module: "market-payee-split.ts",
+    value: 1251,
+    population:
+      "the 1,932 Base-EVM payees outside the 275-payee shipping cohort (sweep 2026-12-14 joined to the 2026-12-16 volume capture)",
+    captureDate: "2026-12-16",
+    exclusions:
+      "the 275 shipping-cohort payees are outside this split; the 7-day field is Base-USDC scoped, so an other-chain receipt is not counted as paid here",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "population.outsidePaid",
+    derive: () => PAYEE_SPLIT.population.outsidePaid,
+  },
+  {
+    id: "market-payee-split.outside-unpaid",
+    surface: "market payees — outside-cohort Base-EVM payees with no Base-USDC receipt in the 7-day field",
+    module: "market-payee-split.ts",
+    value: 681,
+    population:
+      "the 1,932 Base-EVM payees outside the 275-payee shipping cohort (sweep 2026-12-14 joined to the 2026-12-16 volume capture)",
+    captureDate: "2026-12-16",
+    exclusions:
+      "Ethereum, eip155:5042, eip155:4663 and Solana were not read; the zero field is a Base-USDC receipt statement, not an all-chain zero",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "population.outsideUnpaid",
+    derive: () => PAYEE_SPLIT.population.outsideUnpaid,
+  },
+  {
+    id: "market-payee-split.non-base-evm-exposure",
+    surface: "market payees — unpaid-tail payees advertising any non-Base EVM chain",
+    module: "market-payee-split.ts",
+    value: 37,
+    population: "the 681 outside-cohort Base-EVM payees with no Base-USDC receipt in the observatory's 7-day field",
+    captureDate: "2026-12-16",
+    exclusions: "advertised networks are what each host lists, not a filter for the other-chain read (three of four receipts advertise Base only)",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "exposure.advertiseAnyNonBaseEvm",
+    derive: () => PAYEE_SPLIT.exposure.advertiseAnyNonBaseEvm,
+  },
+  {
+    id: "market-payee-split.other-chain-receipts",
+    surface: "market payees — unpaid-tail payees with a USDC receipt on Arbitrum, Polygon or Optimism",
+    module: "market-payee-split.ts",
+    value: 4,
+    population: "the 681 outside-cohort Base-EVM payees with no Base-USDC receipt in the observatory's 7-day field",
+    captureDate: "2026-12-16",
+    exclusions:
+      "Ethereum, eip155:5042, eip155:4663 and Solana were not read; only api.blackforge.so's two EIP-3009 transfers match a listed price, the other three are address inflows",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "otherChainRead.payeesWithReceipt",
+    derive: () => PAYEE_SPLIT.otherChainRead.payeesWithReceipt,
+  },
+  {
     id: "x402-share.known-payees",
     surface: "x402 share — known-address coverage",
     module: "x402-share.ts",
@@ -569,6 +651,42 @@ const FIXTURE: readonly CountFixture[] = [
     derive: deriveDistinctPayers,
   },
   {
+    id: "market-concentration.providers",
+    surface: "lab concentration block — our top-10 share denominator",
+    module: "market-concentration.ts",
+    value: 5801,
+    population: "providers in the 2026-12-16 7-day observatory market-series capture",
+    captureDate: "2026-12-16",
+    exclusions: "none — every provider in the capture is in the denominator; the top 10's share is transfers7d over all 5,801 providers",
+    artefact: "apps/console/src/lib/market-concentration.generated.json",
+    derivation: "providers in the committed market-concentration snapshot",
+    derive: () => marketConcentration.providers,
+  },
+  {
+    id: "x402stats.reported-sellers",
+    surface: "lab concentration block — x402stats seller population",
+    module: "market-concentration.ts",
+    value: 12594,
+    population: "sellers with any revenue in x402stats' 30-day reported-volume snapshot",
+    captureDate: "2026-12-16",
+    exclusions: "none — every seller with any revenue is counted; organic sellers (81) are a stricter subset that does meet the organic filter",
+    artefact: "apps/console/src/lib/x402stats-concentration.generated.json",
+    derivation: "reported.sellers in the committed x402stats snapshot",
+    derive: () => x402statsConcentration.reported.sellers,
+  },
+  {
+    id: "x402stats.organic-sellers",
+    surface: "lab concentration block — falling organic-seller line",
+    module: "market-concentration.ts",
+    value: 81,
+    population: "sellers meeting x402stats' organic filter (>= $100, >= 3 buyers, non-dust, non-settlement) in the 30-day snapshot",
+    captureDate: "2026-12-16",
+    exclusions: "12,513 of 12,594 sellers with any revenue are excluded because they fail the organic filter; the line starts at 173 on 2026-07-01",
+    artefact: "apps/console/src/lib/x402stats-concentration.generated.json",
+    derivation: "last weekly[].organicSellers in the committed x402stats history",
+    derive: () => x402statsConcentration.weekly.at(-1)?.organicSellers ?? Number.NaN,
+  },
+  {
     id: "market-counts.host-listings",
     surface: "the four market counts — host listings",
     module: "payee-figures.ts",
@@ -656,6 +774,124 @@ const FIXTURE: readonly CountFixture[] = [
         (MARKET_COUNTS_RECORD as { counts: { id: string; value: number }[] }).counts.find((count) => count.id === "shipping-payees")
           ?.value,
       ),
+  },
+  {
+    id: "host-liveness.root-404",
+    surface: "402board /liveness — root-404 host count",
+    module: "host-liveness.ts",
+    value: 698,
+    population: "hosts whose root https://<host>/ answered 404 in the 2026-12-16 host-liveness probe sample of the market capture",
+    captureDate: "2026-12-16",
+    exclusions:
+      "not the full market capture — hosts that did not answer 404 at the root are outside this view; the probe is one dated sample, not a market verdict",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where rootStatus === 404",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.rootStatus === 404).length,
+  },
+  {
+    id: "host-liveness.live",
+    surface: "402board /liveness — live root-404 hosts with a 402 resource",
+    module: "host-liveness.ts",
+    value: 74,
+    population:
+      "root-404 hosts whose .well-known/x402 discovery file lists a resource that answered 402 to GET in the 2026-12-16 probe sample",
+    captureDate: "2026-12-16",
+    exclusions:
+      "a discovery file alone is not live: discovery-only, discovery-unprobed, dead and unknown hosts are not in this count; resources outside the 400-URL sample are not probed",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'live'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "live").length,
+  },
+  {
+    id: "host-liveness.discovery-only",
+    surface: "402board /liveness — discovery-only hosts",
+    module: "host-liveness.ts",
+    value: 120,
+    population:
+      "root-404 hosts whose discovery file answered 200 but whose probed resources all answered non-402, or whose file lists no resources",
+    captureDate: "2026-12-16",
+    exclusions:
+      "never counted live; hosts with no probed resource are either discovery-only (no resources listed) or discovery-unprobed (resources listed), not mixed into live",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'discovery-only'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "discovery-only").length,
+  },
+  {
+    id: "host-liveness.discovery-unprobed",
+    surface: "402board /liveness — discovery-unprobed hosts",
+    module: "host-liveness.ts",
+    value: 148,
+    population: "root-404 hosts whose discovery file lists resources, none of which fell in the 2026-12-16 resource sample",
+    captureDate: "2026-12-16",
+    exclusions: "not counted live and not counted dead; the resources are listed but were not probed in this sample",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'discovery-unprobed'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "discovery-unprobed").length,
+  },
+  {
+    id: "host-liveness.dead",
+    surface: "402board /liveness — dead hosts with no discovery file",
+    module: "host-liveness.ts",
+    value: 350,
+    population: "root-404 hosts whose https://<host>/.well-known/x402 discovery file also answered 404 in the 2026-12-16 probe",
+    captureDate: "2026-12-16",
+    exclusions:
+      "root-404 hosts with a discovery file that answered something other than 404 are not dead; a root 404 alone is never counted dead",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'dead'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "dead").length,
+  },
+  {
+    id: "host-liveness.unknown",
+    surface: "402board /liveness — unknown hosts",
+    module: "host-liveness.ts",
+    value: 6,
+    population:
+      "root-404 hosts whose discovery file answered something other than 200 or 404, or did not answer, in the 2026-12-16 probe",
+    captureDate: "2026-12-16",
+    exclusions: "not counted live and not counted dead; unknown hosts are reported apart from both",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'unknown'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "unknown").length,
+  },
+  {
+    id: "host-liveness.resources-402",
+    surface: "402board /liveness — sampled resources that answered 402",
+    module: "host-liveness.ts",
+    value: 355,
+    population:
+      "resource URLs sampled from root-404 discovery files that answered 402 to GET in the 2026-12-16 probe sample",
+    captureDate: "2026-12-16",
+    exclusions:
+      "a 402 is a challenge, not a payment; listed resources outside the 400-URL sample are not probed and are excluded from this count",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "sum of resourceCount across rows",
+    derive: () => HOST_LIVENESS.rows.reduce((sum, row) => sum + row.resourceCount, 0),
+  },
+  {
+    id: "host-liveness.resources-probed",
+    surface: "402board /liveness — sampled resources probed",
+    module: "host-liveness.ts",
+    value: 400,
+    population: "resource URLs from root-404 discovery files in the deterministic 400-resource GET sample on 2026-12-16",
+    captureDate: "2026-12-16",
+    exclusions: "the remaining listed resources are not in this sample; a resource is one URL, not a paid call",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "sum of resourcesProbed across rows",
+    derive: () => HOST_LIVENESS.rows.reduce((sum, row) => sum + row.resourcesProbed, 0),
+  },
+  {
+    id: "host-liveness.sample-hosts",
+    surface: "402board /liveness — hosts in the resource sample",
+    module: "host-liveness.ts",
+    value: 98,
+    population: "root-404 hosts with at least one listed discovery-file resource in the 2026-12-16 probe sample",
+    captureDate: "2026-12-16",
+    exclusions:
+      "hosts whose resources are all outside the sample, or whose discovery file lists no resources, are not in this count",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where resourcesProbed > 0",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.resourcesProbed > 0).length,
   },
 ];
 
@@ -886,5 +1122,21 @@ describe("#977 one hostile reader covers every published count", () => {
 
     // A sanity check that the fixture actually walked the counts; a silently empty fixture would pass above.
     expect(FIXTURE.length).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe("#1347 the operator fixture states the shipped rule, not the two-label collapse", () => {
+  it("asserts 4,276 under the shipped rule and rejects the 1,996 collapse", () => {
+    const entry = FIXTURE.find((candidate) => candidate.id === "population.operators");
+    expect(entry).toBeDefined();
+    expect(entry?.value).toBe(4276);
+    expect(entry?.derive()).toBe(4276);
+    expect(entry?.population).toMatch(/2,289 platform hosts over 9 multi-tenant roots/);
+    expect(entry?.population).toMatch(/1,987 non-platform operators/);
+    expect(entry?.exclusions).toMatch(/six two-label public suffixes/);
+    expect(entry?.exclusions).toMatch(/35 hosts on 29 three-label domains/);
+    expect(entry?.exclusions).toMatch(/0\.14% of 4,276/);
+    expect(entry?.exclusions).not.toMatch(/2,237 platform hosts collapse into 7/);
+    expect(entry?.exclusions).not.toMatch(/value 1,996/);
   });
 });

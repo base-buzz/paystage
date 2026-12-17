@@ -1022,6 +1022,13 @@ html[data-admin] select:focus-visible {
   .admin-table td[data-label=""]::before {
     content: none;
   }
+
+  /* #1388: the traffic downloads table has six short numeric columns; a fixed label gutter lines the
+     values up on a phone instead of starting each one after a different-length label. */
+  [data-panel="traffic-downloads"] .admin-table td.admin-num::before {
+    display: inline-block;
+    min-width: 7rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
