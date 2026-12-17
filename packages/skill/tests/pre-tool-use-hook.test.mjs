@@ -142,3 +142,143 @@ describe("Agent Plugins 1.1.0 PreToolUse hook behaviour", () => {
     assert.equal(JSON.parse(runHook(JSON.stringify(dangerous))).decision, "deny");
   });
 });
+
+const copilotCamel = (overrides = {}) => ({
+  sessionId: "copilot-session",
+  timestamp: 1766000000000,
+  cwd: "/workspace",
+  toolName: "Bash",
+  toolArgs: { command: "cast send 0xabc --value 1ether" },
+  ...overrides,
+});
+
+const copilotPascal = (overrides = {}) => ({
+  hook_event_name: "PreToolUse",
+  session_id: "copilot-session",
+  timestamp: "2026-12-17T00:00:00.000Z",
+  cwd: "/workspace",
+  tool_name: "Bash",
+  tool_input: { command: "cast send 0xabc --value 1ether" },
+  ...overrides,
+});
+
+const cursorEvent = (overrides = {}) => ({
+  conversation_id: "conv-1",
+  generation_id: "gen-1",
+  model: "claude-opus-4-7-thinking-max",
+  model_id: "claude-opus-4-7",
+  hook_event_name: "PreToolUse",
+  cursor_version: "1.7.2",
+  workspace_roots: ["/workspace"],
+  user_email: null,
+  transcript_path: null,
+  session_id: "cursor-session",
+  tool_name: "Shell",
+  tool_input: { command: "cast send 0xabc --value 1ether", working_directory: "/workspace" },
+  tool_use_id: "tool-1",
+  cwd: "/workspace",
+  ...overrides,
+});
+
+const codexEvent = (overrides = {}) => ({
+  session_id: "codex-session",
+  transcript_path: null,
+  cwd: "/workspace",
+  hook_event_name: "PreToolUse",
+  model: "gpt-5",
+  turn_id: "turn-1",
+  tool_name: "Bash",
+  tool_use_id: "call-1",
+  tool_input: { command: "x402-fetch pay https://example.test" },
+  permission_mode: "default",
+  ...overrides,
+});
+
+describe("client-shaped PreToolUse hook response adapters", () => {
+  it("emits the Copilot deny shape for camelCase and PascalCase Copilot events", () => {
+    for (const event of [
+      copilotCamel(),
+      copilotPascal(),
+      copilotCamel({ toolArgs: { command: "cast wallet sign --data 0xdeadbeef" } }),
+      copilotCamel({ toolArgs: JSON.stringify({ command: "cast send 0xabc --value 1ether" }) }),
+    ]) {
+      const stdout = runHook(JSON.stringify(event));
+      const parsed = JSON.parse(stdout);
+      assert.deepEqual(Object.keys(parsed).sort(), [
+        "permission",
+        "permissionDecision",
+        "permissionDecisionReason",
+      ]);
+      assert.equal(parsed.permission, "deny");
+      assert.equal(parsed.permissionDecision, "deny");
+      assert.match(parsed.permissionDecisionReason, /PayStage guard/i);
+    }
+    const benign = copilotCamel({ toolArgs: { command: "git status" } });
+    assert.equal(runHook(JSON.stringify(benign)).trim(), "");
+    assert.equal(runHook(JSON.stringify(copilotPascal({ tool_input: { command: "git status" } }))).trim(), "");
+  });
+
+  it("emits the Cursor deny shape when the event carries Cursor fields", () => {
+    for (const event of [
+      cursorEvent(),
+      cursorEvent({ hook_event_name: "preToolUse" }),
+      cursorEvent({ tool_name: "MCP:wallet_sign", tool_input: { method: "eth_signTypedData_v4" } }),
+    ]) {
+      const stdout = runHook(JSON.stringify(event));
+      const parsed = JSON.parse(stdout);
+      assert.deepEqual(Object.keys(parsed).sort(), [
+        "agent_message",
+        "continue",
+        "permission",
+        "user_message",
+      ]);
+      assert.equal(parsed.continue, true);
+      assert.equal(parsed.permission, "deny");
+      assert.match(parsed.user_message, /PayStage guard/i);
+      assert.match(parsed.agent_message, /PayStage guard/i);
+    }
+    const benign = cursorEvent({ tool_input: { command: "git status" } });
+    assert.equal(runHook(JSON.stringify(benign)).trim(), "");
+  });
+
+  it("emits the Codex deny shape when the event carries Codex fields", () => {
+    const danger = [
+      codexEvent(),
+      codexEvent({ tool_name: "mcp__wallet__sign", tool_input: { method: "eth_signTypedData_v4" } }),
+      codexEvent({ tool_name: "Bash", tool_input: { command: "cast wallet sign --data 0xdeadbeef" } }),
+    ];
+    for (const event of danger) {
+      const stdout = runHook(JSON.stringify(event));
+      const parsed = JSON.parse(stdout);
+      assert.deepEqual(Object.keys(parsed), ["hookSpecificOutput"]);
+      assert.deepEqual(parsed.hookSpecificOutput, {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: parsed.hookSpecificOutput.permissionDecisionReason,
+      });
+      assert.match(parsed.hookSpecificOutput.permissionDecisionReason, /PayStage guard/i);
+    }
+    const benign = codexEvent({ tool_name: "Bash", tool_input: { command: "git status" } });
+    assert.equal(runHook(JSON.stringify(benign)).trim(), "");
+  });
+
+  it("fails closed in the detected client's shape on incomplete client input", () => {
+    const { toolArgs: _omitted, ...copilotMissingArgs } = copilotCamel();
+    const cases = [
+      { event: copilotMissingArgs, keys: ["permission", "permissionDecision", "permissionDecisionReason"] },
+      { event: cursorEvent({ conversation_id: "" }), keys: ["agent_message", "continue", "permission", "user_message"] },
+      { event: codexEvent({ tool_use_id: "" }), keys: ["hookSpecificOutput"] },
+    ];
+    for (const { event, keys } of cases) {
+      const parsed = JSON.parse(runHook(JSON.stringify(event)));
+      assert.deepEqual(Object.keys(parsed).sort(), keys);
+    }
+  });
+
+  it("keeps the portable 1.1.0 deny shape for Agent Plugins events", () => {
+    const dangerous = preToolUse({ tool_name: "x402_sign", tool_input: {} });
+    const parsed = JSON.parse(runHook(JSON.stringify(dangerous)));
+    assert.deepEqual(Object.keys(parsed).sort(), ["decision", "reason"]);
+    assert.equal(parsed.decision, "deny");
+  });
+});
