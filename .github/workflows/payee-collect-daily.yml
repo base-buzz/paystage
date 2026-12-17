@@ -3,10 +3,14 @@
 # The address set is `docs/state/payee-collection.json`: the 2,571 payees (2,570 excluding the zero
 # address) of the clean 2026-12-16 pass. Each run re-derives the set from the newest complete clean
 # host pass under `docs/research/*-fresh-host-sweep-*.json` target-host rows (`--require-clean-pass`
-# fails closed if none is present), never from the cumulative host-sweep file. Every run writes rows
-# with `observed_at`; the store-level `last_collected_at` is the newest `observed_at` across the store
-# and is returned by GET /wallets/:address. The trailing freshness check fails when that timestamp
-# is older than 48h or a sampled payee has zero rows, so a silent scheduler failure turns red.
+# fails closed if none is present or if the clean pass is older than the newest scheduled daily sweep
+# `docs/state/host-sweep-<date>.json`), never from the cumulative host-sweep file. The scheduled host
+# sweep writes the clean pass, so the set changes only when a new clean pass is written. The collector
+# output names the input date/sha256 and the 2,463 EVM collected / 107 non-EVM skipped split. Every run
+# writes rows with `observed_at`; the store-level `last_collected_at` is the newest `observed_at`
+# across the store and is returned by GET /wallets/:address. The trailing freshness check fails when
+# that timestamp is older than 48h or a sampled payee has zero rows, so a silent scheduler failure
+# turns red.
 #
 # Requires repository secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (server-only). GOPLUS_API_KEY
 # is optional; without it the collector reads GoPlus's public endpoint and records that in warnings.
@@ -44,6 +48,9 @@ jobs:
 
       - name: Build the classifier and shipped lists the collector imports
         run: npm run build -w @paystage/policy -w @paystage/preflight
+
+      - name: Fail when no clean pass is newer than the latest daily host sweep
+        run: node bin/payee-collect-sweep.mjs --check-input
 
       - name: Collect the committed payee address set
         env:

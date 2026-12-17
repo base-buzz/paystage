@@ -23,6 +23,18 @@
     "non_evm_case_preserved": true,
     "target_rows_only": true
   },
+  "input": {
+    "date": "2026-12-16",
+    "at": "2026-12-16T10:53:28.549Z",
+    "file": "docs/research/r455-fresh-host-sweep-2026-12-16.json",
+    "sha256": "b9f41b9c463d06d397fe4ccf6559a61da36e9bc6e01876bfaf009bf221fea7d7",
+    "evm_collected": 2463,
+    "non_evm_skipped": 107,
+    "universe": 2570,
+    "daily_sweep_dir": "docs/state",
+    "daily_sweep_pattern": "host-sweep-<YYYY-MM-DD>.json",
+    "freshness_rule": "fail when no clean pass is newer than the latest daily host sweep"
+  },
   "comparison": {
     "not_used": {
       "dropped_host_union_2634": {
@@ -498,7 +510,10 @@
     "source_dir": "docs/research",
     "pattern": "*-fresh-host-sweep-*.json",
     "rule": "re-derive the address set from the newest complete clean pass target-host rows each run; exclude the zero address; never derive from the cumulative host-sweep file",
-    "workflow_flag": "--require-clean-pass"
+    "workflow_flag": "--require-clean-pass",
+    "daily_sweep_dir": "docs/state",
+    "daily_sweep_pattern": "host-sweep-<YYYY-MM-DD>.json",
+    "freshness_rule": "fail when no clean pass is newer than the latest daily host sweep; the scheduled host sweep writes the clean pass so the set changes only when a clean pass is written"
   },
   "store_last_collected_at": "max(observed_at) across public.payee_observations, returned by GET /wallets/:address",
   "paid_wallet_route": {
