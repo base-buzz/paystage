@@ -149,9 +149,9 @@ describe("the safety findings are re-derived from the committed captures", () =>
     expect(probe.priceCompared).toBe(CHECKED_SELLERS.aggregate.result.priceCompared);
     expect(probe.priceMatched).toBe(CHECKED_SELLERS.aggregate.result.priceMatched);
     expect(probe.correct402 + probe.no402 + probe.error).toBe(probe.topEntries);
-    expect(html).toContain("96 returned a correct 402");
-    expect(html).toContain("1 returned no 402");
-    expect(html).toContain("3 errored");
+    expect(html).toContain("95 returned a correct 402");
+    expect(html).toContain("4 returned no 402");
+    expect(html).toContain("1 errored");
   });
 });
 
@@ -182,7 +182,7 @@ describe("the guard refuses a record that would misreport the position", () => {
   it("refuses an event link that is not https and a probe whose outcomes do not add up", () => {
     const record = doctored();
     record.record.event.url = "http://example.com/payload";
-    record.safety.checkedSellers.correct402 = 95;
+    record.safety.checkedSellers.correct402 = 94;
     const problems = beforePayloadProblems(record).join(" ");
     expect(problems).toMatch(/event link is not an https URL/);
     expect(problems).toMatch(/do not add up/);

@@ -149,13 +149,13 @@
     "checkedSellers": {
       "sourcePage": "https://paystage.xyz/lists",
       "sourceFile": "apps/console/src/lib/checked-sellers.generated.json",
-      "verifiedOn": "2026-11-27",
+      "verifiedOn": "2026-12-14",
       "topEntries": 100,
-      "correct402": 96,
-      "no402": 1,
-      "error": 3,
-      "priceCompared": 96,
-      "priceMatched": 96
+      "correct402": 95,
+      "no402": 4,
+      "error": 1,
+      "priceCompared": 95,
+      "priceMatched": 93
     }
   }
 }
