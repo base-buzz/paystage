@@ -51,14 +51,35 @@ function pricePaid(amountAtomic: string, network: string) {
   return { amount_atomic: amountAtomic, network, asset: "USDC" };
 }
 
+/** The snapshot's own dates on every response, so a reader can tell a current answer from a stale one. */
+function snapshotMeta() {
+  return {
+    date: SNAPSHOT.verifiedOn,
+    generated_at: SNAPSHOT.generatedAt,
+    census: {
+      date: SNAPSHOT.snapshot.census.date,
+      hosts: SNAPSHOT.snapshot.census.hosts,
+    },
+    atlas: {
+      date: SNAPSHOT.snapshot.atlas.date,
+      origins: SNAPSHOT.snapshot.atlas.origins,
+      routes: SNAPSHOT.snapshot.atlas.routes,
+    },
+    probe: {
+      date: SNAPSHOT.snapshot.probe.date,
+      hosts: SNAPSHOT.snapshot.probe.hosts,
+    },
+  };
+}
+
 function unknownProblem(field: string, detail: string) {
   return {
     error: "not_in_snapshot",
-    title: "Not in the checked-sellers snapshot",
+    title: "Not in the current census snapshot",
     detail,
     field,
     is_retriable: false,
-    snapshot: { verified_on: SNAPSHOT.verifiedOn, generated_at: SNAPSHOT.generatedAt },
+    snapshot: snapshotMeta(),
   };
 }
 
@@ -68,7 +89,7 @@ function percentDifference(value: number, reference: number): number {
 }
 
 function comparisonNote(seller: Seller, category: CategoryStats): string | null {
-  if (category.priceP50Usd <= 0) return null;
+  if (category.priceP50Usd <= 0 || seller.minPriceUsd === undefined) return null;
   const ratio = seller.minPriceUsd / category.priceP50Usd;
   if (ratio <= 2 && ratio >= 0.5) return null;
   return `price is ${ratio.toFixed(1)}x the ${category.slug} category median of $${category.priceP50Usd} per call`;
@@ -76,22 +97,71 @@ function comparisonNote(seller: Seller, category: CategoryStats): string | null 
 
 function sellerAnswer(seller: Seller) {
   /**
-   * **Payability, not presence (#610).** 11 of 12 EIP-8004 registrations name the standard and only 2 state a payout address — a registration asserts that a
-   * seller exists, not that it can be paid. What this route can prove is narrower: on the verified date, did a probed endpoint answer a valid x402 challenge?
+   * **Payability, not presence (#610).** A registration asserts that a seller exists, not that it can be
+   * paid. What this route can prove is narrower, and only for a host the checked-sellers probe actually
+   * called: on the verified date, did a probed endpoint answer a valid x402 challenge?
    *
-   * `true`/`false` only when the probe measured it; otherwise the field is omitted and `notes` says unknown. The spec allows no nulls, and an unmeasured seller
-   * must not be answered as `payable: false` — that is the difference between "cannot be paid" and "we did not look".
+   * `true`/`false` only when the probe measured it; otherwise the field is omitted and `notes` says
+   * unknown. A host that was never probed is `in the census, not probed` — never `live: true` and
+   * never `payable: false`.
    */
-  const probed = typeof seller.challengeCorrect === "boolean";
-  const payable = probed ? seller.challengeCorrect === true && (seller.endpointsCorrect ?? 0) > 0 : null;
+  const probed = seller.probed;
+  const payable = probed && typeof seller.challengeCorrect === "boolean"
+    ? seller.challengeCorrect === true && (seller.endpointsCorrect ?? 0) > 0
+    : null;
   const slug = seller.categories[0] ?? "other";
-  const category = findCategory(slug);
-  const notes: string[] = [
-    `live reflects the checked-sellers probe on ${seller.lastVerifiedOn}, not a request-time check`,
-    "unknown: no uptime observation in the snapshot",
-    "unknown: no response-time observation in the snapshot",
-    "unknown: no display name observed in the snapshot",
-  ];
+  const category = seller.categories.length > 0 ? findCategory(slug) : null;
+  const notes: string[] = [];
+
+  if (seller.probed) {
+    notes.push(
+      `live reflects the checked-sellers probe on ${seller.lastVerifiedOn}, not a request-time check; ` +
+        "the host is in the census and the checked-sellers snapshot",
+    );
+    notes.push("unknown: no uptime observation in the snapshot");
+    notes.push("unknown: no response-time observation in the snapshot");
+    notes.push(
+      seller.census?.name
+        ? `name is the current census listing name (${seller.census.name}), not a probed display name`
+        : "unknown: no display name observed in the snapshot",
+    );
+  } else {
+    notes.push(
+      `liveness: in the census, not probed — this host is in the ${SNAPSHOT.snapshot.census.date} census snapshot ` +
+        `and was not called by the checked-sellers probe (${SNAPSHOT.snapshot.probe.date})`,
+    );
+    notes.push("unknown: no uptime or response-time observation for this host");
+    if (seller.census?.name) notes.push(`name is the current census listing name (${seller.census.name})`);
+  }
+  notes.push(
+    `snapshot date ${SNAPSHOT.verifiedOn}: census ${SNAPSHOT.snapshot.census.date} ` +
+      `(${SNAPSHOT.snapshot.census.hosts} host listings), tools atlas ${SNAPSHOT.snapshot.atlas.date} ` +
+      `(${SNAPSHOT.snapshot.atlas.origins} origins, ${SNAPSHOT.snapshot.atlas.routes} routes), ` +
+      `probe ${SNAPSHOT.snapshot.probe.date} (${SNAPSHOT.snapshot.probe.hosts} hosts)`,
+  );
+
+  if (seller.routes !== undefined) {
+    notes.push(
+      `route_count ${seller.routes} is the host's published route total in the ${seller.routeCountAsOf ?? SNAPSHOT.snapshot.atlas.date} ` +
+        "tools atlas; it is a published count, not a settlement count or a probe count",
+    );
+    if (seller.priceBand) {
+      notes.push(
+        `price_band is the advertised per-call price distribution across ${seller.priceBand.priced_routes} priced routes in the ` +
+          `tools atlas; max excludes routes above 100x the host median or with a malformed price (${seller.priceBand.flagged_routes} flagged)`,
+      );
+    }
+    if (seller.topRoutes.length > 0) {
+      notes.push(
+        `top_routes is a sample of ${seller.topRoutes.length} of ${seller.routes} routes, highest advertised price first, ` +
+          "excluding malformed and outlier prices",
+      );
+    }
+  } else {
+    notes.push(`unknown: no route list in the ${SNAPSHOT.snapshot.atlas.date} tools atlas snapshot`);
+    notes.push(`unknown: no advertised price in the ${SNAPSHOT.verifiedOn} snapshot`);
+  }
+  if (!probed) notes.push("payable: unknown — the checked-sellers probe did not call this host");
 
   if (seller.demand) {
     notes.push(
@@ -101,7 +171,9 @@ function sellerAnswer(seller: Seller) {
   } else {
     notes.push("unknown: no settlement observed");
   }
-  if (payable === null) notes.push("unknown: the probe did not record whether a challenge was answered");
+  if (probed && payable === null) {
+    notes.push("unknown: the probe did not record whether a challenge was answered");
+  }
   if (seller.categories.length > 1) {
     notes.push(`multi-category seller: ${seller.categories.join(", ")}; category block uses ${slug}`);
   }
@@ -109,14 +181,6 @@ function sellerAnswer(seller: Seller) {
     const comparison = comparisonNote(seller, category);
     if (comparison) notes.push(comparison);
   }
-
-  /**
-   * **Payability, not presence (#610).** 11 of 12 EIP-8004 registrations name the standard and only 2 state a payout address — a registration asserts that a
-   * seller exists, not that it can be paid. What this route can prove is narrower: on the verified date a probed endpoint answered a **valid x402 challenge**.
-   *
-   * `true`/`false` only when the probe measured it; otherwise the field is omitted and `notes` says unknown — the spec allows no nulls, and an unmeasured seller
-   * must not be answered as `payable: false`.
-   */
 
   return {
     ...(payable === null
@@ -131,11 +195,37 @@ function sellerAnswer(seller: Seller) {
             ...(typeof seller.endpointsChecked === "number" ? { endpoints_checked: seller.endpointsChecked } : {}),
           },
         }),
-    live: true,
+    ...(probed ? { live: true } : {}),
+    probed,
+    liveness: probed
+      ? `answered a valid x402 challenge in the checked-sellers probe on ${seller.lastVerifiedOn}`
+      : "in the census, not probed",
+    in_census: seller.inCensus,
+    snapshot_date: SNAPSHOT.verifiedOn,
     verified_by: seller.verifiedSource,
     last_verified: seller.lastVerifiedOn,
-    price_usd: { min: seller.minPriceUsd, unit: "per call" },
+    ...(seller.minPriceUsd !== undefined ? { price_usd: { min: seller.minPriceUsd, unit: "per call" } } : {}),
+    ...(seller.priceBand ? { price_band: seller.priceBand } : {}),
+    ...(seller.routes !== undefined
+      ? { route_count: seller.routes, route_count_as_of: seller.routeCountAsOf ?? SNAPSHOT.snapshot.atlas.date }
+      : {}),
+    ...(seller.topRoutes.length > 0 ? { top_routes: seller.topRoutes } : {}),
     ...(seller.demand ? { settlement_7d: { income_usd: seller.demand.valueUsd } } : {}),
+    ...(seller.census
+      ? {
+          census: {
+            name: seller.census.name,
+            listed: seller.census.listed,
+            settled: seller.census.settled,
+            provenance: seller.census.provenance,
+            ...(seller.census.networks ? { networks: seller.census.networks } : {}),
+            ...(typeof seller.census.transfers_7d === "number" ? { transfers_7d: seller.census.transfers_7d } : {}),
+            ...(typeof seller.census.payers_7d === "number" ? { payers_7d: seller.census.payers_7d } : {}),
+            ...(typeof seller.census.income_7d_usd === "number" ? { income_7d_usd: seller.census.income_7d_usd } : {}),
+            captured_on: seller.census.captured_on,
+          },
+        }
+      : {}),
     category: category
       ? {
           slug: category.slug,
@@ -157,9 +247,11 @@ function sellerAnswer(seller: Seller) {
 function categoryAnswer(category: CategoryStats) {
   const ranked = category.topSellers;
   const notes = [
-    `prices are each seller's lowest advertised price in the ${SNAPSHOT.verifiedOn} snapshot`,
-    "unknown: share_answering — this snapshot lists only sellers that answered a payment challenge, " +
-      "so a share would describe the filter, not the category",
+    `prices are each seller's lowest advertised price in the ${SNAPSHOT.verifiedOn} snapshot ` +
+      `(census ${SNAPSHOT.snapshot.census.date}, tools atlas ${SNAPSHOT.snapshot.atlas.date})`,
+    `unknown: share_answering — the snapshot is the ${SNAPSHOT.snapshot.census.hosts}-host census and only ` +
+      `${SNAPSHOT.snapshot.probe.hosts} hosts were called by the checked-sellers probe (${SNAPSHOT.snapshot.probe.date}), ` +
+      "so a share would mix probed and unprobed hosts",
   ];
   if (ranked.length > 0) {
     notes.push(
@@ -178,8 +270,8 @@ function categoryAnswer(category: CategoryStats) {
     price_p90_usd: category.priceP90Usd,
     top_sellers: ranked.map((seller) => ({
       host: seller.host,
-      price_usd: seller.minPriceUsd,
-      routes: seller.routes,
+      ...(seller.minPriceUsd !== undefined ? { price_usd: seller.minPriceUsd } : {}),
+      ...(seller.routes !== undefined ? { routes: seller.routes } : {}),
       attributed_payments: seller.demand?.payments ?? 0,
       attributed_value_usd: seller.demand?.valueUsd ?? 0,
       captured_on: seller.demand?.capturedOn ?? SNAPSHOT.verifiedOn,
@@ -190,11 +282,38 @@ function categoryAnswer(category: CategoryStats) {
 
 
 /**
+ * A request that is actually asking for a preview, not an indexer's bare probe.
+ *
+ * x402 indexers (CDP's validator, x402scan) probe a paid route with no query to check
+ * that it answers 402. The free preview used to consume that probe and answer its own
+ * 400 `missing_query`, so the route looked like it never challenged and was rejected.
+ * Only a POST carrying the route's required query parameter is a preview call; every
+ * other request falls through to the payment middleware and receives the 402 challenge.
+ */
+function isWellFormedPreviewRequest(c: Context): boolean {
+  if (c.req.method !== "POST") return false;
+  if (c.req.path === "/v1/intel402/seller" || c.req.path === "/v1/intel402/cost") {
+    return Boolean(c.req.query("host")?.trim());
+  }
+  if (c.req.path === "/v1/intel402/category") return Boolean(c.req.query("c")?.trim());
+  return false;
+}
+
+/** A caller that brings a payment signature is a paid call, even while the preview is on. */
+function hasPaymentSignature(c: Context): boolean {
+  return Boolean(c.req.header("payment-signature") || c.req.header("x-payment"));
+}
+
+/**
  * The free preview (#intel402-free, operator 2026-12-03).
  *
- * `INTEL402_FREE_MODE=1` answers the three routes **without a 402** and without the payment middleware being consulted, capped at
+ * `INTEL402_FREE_MODE=1` answers the three routes **without a 402** for a well-formed unpaid preview call, capped at
  * `INTEL402_FREE_DAILY_LIMIT` calls per IP per day. It is a flag rather than a deletion because "free for now" has an end date, and reconstructing a
  * paywall is worse than flipping a switch back.
+ *
+ * The three routes stay in the x402 price table while the preview is on. The preview marks a served request with
+ * `paystageFree` so the gate is skipped for it; a bare unpaid probe (no required query) or a caller carrying a payment signature
+ * goes through the gate instead, so indexers see the route's 402 and a paid call can settle and be indexed.
  *
  * Three things a free answer must do to stay sellable later, all of them here: it is **labelled** (`x-intel402-mode: free` on the response *and*
  * `free_preview` in the body), it is **metered** (a 429 that names the cap and the reset), and it is **logged** (the same telemetry path a paid call
@@ -208,6 +327,8 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
   const network = options.network ?? "eip155:8453";
   return async (c, next) => {
     if (!options.enabled) return next();
+    if (hasPaymentSignature(c)) return next();
+    if (!isWellFormedPreviewRequest(c)) return next();
 
     const call = consumeIntel402FreeCall(c.req.raw);
     if (!call.allowed) {
@@ -231,8 +352,12 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
     /**
      * The shared `/seller` handler would otherwise write the same demand row (#662). Mark the request so it skips its
      * write and this middleware owns it: one call, one row, whichever mode served it.
+     *
+     * `paystageFree` is what skips the x402 payment middleware for a served preview; the routes stay priced so that
+     * probes and paid calls still reach the gate.
      */
     c.set("intel402Free", true);
+    c.set("paystageFree", true);
 
     await next();
 
@@ -271,25 +396,38 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
 }
 
 /**
- * Write the free path's demand row the way the paid `/seller` handler does (#662, #921).
+ * Write the free path's demand row the way the paid `/seller` handler does (#662, #921, #1010).
  *
  * **Same derivation, not a second one:** the host is normalised with `normaliseHost` and resolved with `findSeller`, exactly the two calls the paid
- * handler makes, so the row carries the snapshot's spelling of the host rather than whatever the caller typed. Only a 2xx answer is recorded — a cap
- * refusal is a 429 and never reaches this function, and a missing/invalid/unknown host answers 400/404, which is a failed lookup rather than demand.
+ * handler makes, so the row carries the snapshot's spelling of the host rather than whatever the caller typed.
+ *
+ * **A well-formed host that is absent from the snapshot is recorded as `unserved` (#1010).** That request is the only demand signal that needs no
+ * inference: somebody asked about a host we cannot answer, and before this row existed the refusal path returned a 404 and wrote nothing, so the
+ * one lead worth following was the one the log threw away. It is still the same cap (the middleware consumed the call before the handler ran) and
+ * the same request: the response stays a 404, a miss is not a sale.
+ *
+ * A missing or malformed `host` answers 400 and names no demand; a cap refusal is a 429 that never reaches this function; and a request labelled
+ * `our-probe` is our own uptime/canary probe, not a buyer asking — recording it would manufacture demand out of our own measurement.
  *
  * The free middleware also wraps `/v1/intel402/category` and `/v1/intel402/cost`. Category targets no host, and cost is a GET price quote with no paid
  * logging counterpart, so neither writes a demand row here; `/seller` is the route whose paid twin sets `demand_host`.
  */
 function recordFreePreviewDemand(c: Context, network: string): void {
   if (c.req.path !== "/v1/intel402/seller") return;
-  const status = c.res.status;
-  if (status < 200 || status >= 300) return;
 
   const raw = c.req.query("host");
   if (!raw) return;
   const normalised = normaliseHost(raw);
-  const seller = normalised ? findSeller(normalised) : null;
-  if (!seller) return;
+  if (!normalised) return;
+  const seller = findSeller(normalised);
+
+  const status = c.res.status;
+  const answered = status >= 200 && status < 300 && seller !== null;
+  const unserved = status === 404 && seller === null;
+  if (!answered && !unserved) return;
+
+  const source = sourceFromHeaders({ header: (n: string) => c.req.header(n) });
+  if (unserved && source === "our-probe") return;
 
   /** `c.env` is undefined in unit tests that call the app directly; an absent binding must skip telemetry, not throw a 500. */
   const env = (c.env ?? {}) as { SUPABASE_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string };
@@ -306,12 +444,12 @@ function recordFreePreviewDemand(c: Context, network: string): void {
       { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY },
       {
         tool: "intel402.seller",
-        decision: "answered",
+        decision: answered ? "answered" : "unserved",
         network,
-        source: sourceFromHeaders({ header: (n: string) => c.req.header(n) }),
+        source,
         reason_codes: [],
         channel: null,
-        demand_host: seller.host,
+        demand_host: seller ? seller.host : normalised,
       },
       waitUntil,
     );
@@ -362,7 +500,11 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
     const seller = findSeller(host);
     if (!seller) {
       return c.json(
-        unknownProblem("host", `${host} is not in the ${SNAPSHOT.verifiedOn} checked-sellers snapshot; no payment was settled.`),
+        unknownProblem(
+          "host",
+          `${host} is not in the ${SNAPSHOT.verifiedOn} census snapshot (${SNAPSHOT.snapshot.census.hosts} hosts) or the ` +
+            `${SNAPSHOT.snapshot.atlas.date} tools atlas; no payment was settled.`,
+        ),
         404,
       );
     }
@@ -406,10 +548,15 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
        * can say: the seller was found in the snapshot, the snapshot carries a verified date, and **it is not a claim that the seller can be paid right now** — the route
        * cannot prove that, and says so by naming only what it checked.
        */
+      snapshot: snapshotMeta(),
       verified: {
         in_snapshot: true,
+        in_census: seller.inCensus,
+        probed: seller.probed,
         snapshot_verified_on: SNAPSHOT.verifiedOn,
-        means: "this host was in the checked-sellers snapshot; it is not a promise that the seller is reachable or solvent",
+        means: seller.probed
+          ? "this host was in the checked-sellers probe of 2026-11-27 and the current census snapshot; it is not a promise that the seller is reachable or solvent"
+          : "this host is in the current census snapshot and was not called by the checked-sellers probe; it is not a claim that the host is live or payable",
       },
     });
   });
@@ -426,7 +573,12 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
     if (!category) {
       return c.json(
         {
-          ...unknownProblem("c", `Category "${slug}" is not in the ${SNAPSHOT.verifiedOn} checked-sellers snapshot; no payment was settled.`),
+          error: "category_not_found",
+          title: "Category not in the snapshot",
+          detail: `Category "${slug}" is not in the ${SNAPSHOT.verifiedOn} census snapshot; no payment was settled.`,
+          field: "c",
+          is_retriable: false,
+          snapshot: snapshotMeta(),
           available: categorySlugs(),
         },
         404,
@@ -437,6 +589,7 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
       question: "what does this category cost",
       answer: categoryAnswer(category),
       price_paid: pricePaid(INTEL402_PRICES.category, network),
+      snapshot: snapshotMeta(),
     });
   });
 
@@ -492,32 +645,42 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
       );
     }
     const method = c.req.query("method")?.trim().toUpperCase() || undefined;
+    const seller = findSeller(host);
+    if (!seller) {
+      return c.json(
+        unknownProblem(
+          "host",
+          `${host} is not in the ${SNAPSHOT.verifiedOn} census snapshot (${SNAPSHOT.snapshot.census.hosts} hosts) or the ` +
+            `${SNAPSHOT.snapshot.atlas.date} tools atlas; no quote was produced.`,
+        ),
+        404,
+      );
+    }
     const row = findResource(host, rawResource, method);
     if (!row) {
       const methods = resourceMethods(host, rawResource);
       return c.json(
         {
-          error: "not_in_snapshot",
-          title: "Request not in the checked-sellers snapshot",
+          error: "resource_not_in_snapshot",
+          title: "Request not in the snapshot",
           detail:
             methods.length > 0 && method
-              ? `${method} is not a method the snapshot priced for this resource; it priced ${methods.join(", ")}. No quote was produced.`
-              : `${host} has no priced snapshot row for ${rawResource}. No quote was produced.`,
+              ? `${host} is in the census snapshot, but ${method} is not a method the snapshot priced for this resource; it priced ${methods.join(", ")}. No quote was produced.`
+              : `${host} is in the census snapshot, but has no priced probe row for ${rawResource}. No quote was produced.`,
           field: methods.length > 0 && method ? "method" : "resource",
           ...(methods.length > 0 ? { available_methods: methods } : {}),
           is_retriable: false,
-          snapshot: { verified_on: SNAPSHOT.verifiedOn, generated_at: SNAPSHOT.generatedAt },
+          snapshot: snapshotMeta(),
         },
         404,
       );
     }
-    const seller = findSeller(host);
     const notes = [
       `price is the snapshot row's advertised amount, verified ${row.lastVerifiedOn}; it is not a request-time probe`,
       "excludes the buyer's gas and any upstream surcharge the seller adds",
       "free to read: this quote is not a paid call and carries no settlement receipt",
     ];
-    if (seller && row.priceUsd !== seller.minPriceUsd) {
+    if (seller.minPriceUsd !== undefined && row.priceUsd !== seller.minPriceUsd) {
       notes.push(
         `this request is $${row.priceUsd}, above the seller's lowest advertised price of $${seller.minPriceUsd} for another route`,
       );
@@ -546,6 +709,7 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
         challenge_bytes: row.challengeBytes,
       },
       notes,
+      snapshot: snapshotMeta(),
     });
   });
 
@@ -575,19 +739,33 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
     const seller = findSeller(host);
     if (!seller) {
       return c.json(
-        unknownProblem("host", `${host} is not in the ${SNAPSHOT.verifiedOn} checked-sellers snapshot; no payment was settled.`),
+        unknownProblem(
+          "host",
+          `${host} is not in the ${SNAPSHOT.verifiedOn} census snapshot (${SNAPSHOT.snapshot.census.hosts} hosts) or the ` +
+            `${SNAPSHOT.snapshot.atlas.date} tools atlas; no payment was settled.`,
+        ),
         404,
       );
     }
-    const category = findCategory(seller.categories[0] ?? "other");
-    if (!category || category.priceP50Usd <= 0) {
+    const category = seller.categories.length > 0 ? findCategory(seller.categories[0] ?? "other") : null;
+    if (seller.minPriceUsd === undefined || !category || category.priceP50Usd <= 0) {
       return c.json(
-        unknownProblem("host", `${host} has no category price to compare against; no payment was settled.`),
+        {
+          error: "quote_unavailable",
+          title: "No category price for this host",
+          detail:
+            `${host} is in the ${SNAPSHOT.verifiedOn} census snapshot, but has no advertised category price ` +
+            "to compare against; no payment was settled.",
+          field: "host",
+          is_retriable: false,
+          snapshot: snapshotMeta(),
+        },
         404,
       );
     }
-    const total = roundUsd(seller.minPriceUsd * calls);
-    const difference = percentDifference(seller.minPriceUsd, category.priceP50Usd);
+    const perCall = seller.minPriceUsd;
+    const total = roundUsd(perCall * calls);
+    const difference = percentDifference(perCall, category.priceP50Usd);
     const direction = difference < 0 ? "below" : "above";
     return c.json({
       host: seller.host,
@@ -595,16 +773,17 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
       question: `what will ${calls} calls cost`,
       answer: {
         total_usd: total,
-        per_call_usd: seller.minPriceUsd,
+        per_call_usd: perCall,
         category_median_usd: category.priceP50Usd,
         difference_pct: difference,
         notes: [
-          `${calls} calls at $${seller.minPriceUsd} is ${Math.abs(difference).toFixed(1)}% ${direction} the ` +
+          `${calls} calls at $${perCall} is ${Math.abs(difference).toFixed(1)}% ${direction} the ` +
             `${category.slug} category median of $${category.priceP50Usd} per call`,
           "total_usd is arithmetic from the snapshot's advertised price, not a quote: it excludes the buyer's gas and any upstream surcharge",
         ],
       },
       price_paid: pricePaid(INTEL402_PRICES.cost, network),
+      snapshot: snapshotMeta(),
     });
   });
 
