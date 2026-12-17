@@ -1,5 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
+import { verifyTypedData } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { ExactEvmScheme } from "@x402/evm";
 import { decodePaymentResponseHeader, wrapFetchWithPaymentFromConfig } from "@x402/fetch";
@@ -22,7 +23,9 @@ import { inspectMarketSeller } from "@/lib/marketplace-probe";
  * it; a buyer using `@x402/fetch` and a throwaway key reads the listing's payee, signs an EIP-3009
  * authorization **to that seller address**, pays, and gets the resource plus a settlement receipt.
  * 402board is not in the payment path at all: the buyer talks to the seller, and the signed
- * authorization's `to` is the seller's own payee.
+ * authorization's `to` is the seller's own payee. The test also verifies the EIP-712 signature
+ * against the payer address, so the payment evidence is a real signature and not just decoded
+ * fields.
  */
 const PAYEE = "0x7a3f0c2d9b4e1a6f8c5d2e0b9a4c7f1d3e6b8a20";
 const PRICE_MICRO = 2500;
@@ -169,12 +172,54 @@ describe("a buyer can call a listed resource and the payment goes to the seller'
     expect(receipt.payer?.toLowerCase()).toBe(payer.address.toLowerCase());
 
     expect(seen.payload).toBeDefined();
-    const authorization = (seen.payload!.payload as { authorization?: { to?: string; value?: string; from?: string } }).authorization;
+    const signed = seen.payload!.payload as {
+      signature?: `0x${string}`;
+      authorization?: {
+        from?: string;
+        to?: string;
+        value?: string;
+        validAfter?: string;
+        validBefore?: string;
+        nonce?: `0x${string}`;
+      };
+    };
+    const authorization = signed.authorization;
     expect(authorization?.to?.toLowerCase()).toBe(listing.payee);
     expect(authorization?.value).toBe(listing.priceAtomic);
     expect(authorization?.from?.toLowerCase()).toBe(payer.address.toLowerCase());
     expect(seen.payload!.accepted.payTo.toLowerCase()).toBe(listing.payee);
     expect(seen.payload!.accepted.network).toBe(HOSTED_NETWORK);
+    expect(seen.payload!.accepted.asset.toLowerCase()).toBe(HOSTED_USDC.toLowerCase());
+
+    // The authorization is a real EIP-3009 signature: verify the EIP-712 signature recovers the
+    // buyer for `from`, names the seller's payee as `to`, and carries the listing's exact price.
+    expect(signed.signature).toMatch(/^0x[0-9a-fA-F]{130}$/);
+    const chainId = Number(listing.network.split(":")[1]);
+    const signatureOk = await verifyTypedData({
+      address: payer.address,
+      domain: { name: "USDC", version: "2", chainId, verifyingContract: HOSTED_USDC },
+      types: {
+        TransferWithAuthorization: [
+          { name: "from", type: "address" },
+          { name: "to", type: "address" },
+          { name: "value", type: "uint256" },
+          { name: "validAfter", type: "uint256" },
+          { name: "validBefore", type: "uint256" },
+          { name: "nonce", type: "bytes32" },
+        ],
+      },
+      primaryType: "TransferWithAuthorization",
+      message: {
+        from: authorization!.from as `0x${string}`,
+        to: authorization!.to as `0x${string}`,
+        value: BigInt(authorization!.value!),
+        validAfter: BigInt(authorization!.validAfter!),
+        validBefore: BigInt(authorization!.validBefore!),
+        nonce: authorization!.nonce!,
+      },
+      signature: signed.signature!,
+    });
+    expect(signatureOk).toBe(true);
 
     // The buyer made exactly two calls: the unpaid 402 and the paid retry. The listing probe earlier was one more.
     expect(seen.requests.filter((path) => path === "/paid").length - paidCallsBeforeBuyer).toBe(2);
