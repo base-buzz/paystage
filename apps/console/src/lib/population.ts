@@ -1,6 +1,6 @@
 import LISTINGS from "@/lib/listings.generated.json";
 import WATCHLIST from "@/lib/payto-watchlist.generated.json";
-import { summariseOperators } from "@/lib/market-operators";
+import { OPERATOR_RULE_DISCLOSURE, summariseOperators } from "@/lib/market-operators";
 
 /**
  * The same market, counted three ways (#672).
@@ -13,7 +13,10 @@ import { summariseOperators } from "@/lib/market-operators";
 export interface Population {
   /** Distinct hostnames in the committed listings capture. */
   hostnames: number;
-  /** Distinct registrable domains behind those hostnames — one team can hold many hosts. */
+  /**
+   * Distinct operators under the shipped rule (`market-operators.ts`): **4,276** on the committed capture = 2,289 platform hosts over 9 roots + 1,987
+   * non-platform operators. See that module for the six public-suffix labels and the 2,289-platform-host overcount (#1347).
+   */
   operators: number;
   /** Distinct payout addresses the committed watchlist can attribute. Independent of the hostname count. */
   addresses: number;
@@ -40,9 +43,16 @@ export function population(
   };
 }
 
-/** One sentence, used verbatim by every surface that shows a population figure. */
+/**
+ * One sentence, used verbatim by every surface that shows a population figure. The operator clause carries the rule list and both measured caveats (#1347):
+ * 2,289 platform hosts each count as an operator, and six public-suffix labels mis-group 35 hosts on 29 three-label domains (0.14% of 4,276). If the operator
+ * figure is ever dropped (#1264), those two defects are the reason; the 1,996 two-label collapse is not this rule's count.
+ */
 export function populationSentence(p: Population = population()): string {
-  return `${p.hostnames.toLocaleString("en-US")} hostnames · ${p.operators.toLocaleString("en-US")} operators · ${p.addresses.toLocaleString("en-US")} payout addresses`;
+  return (
+    `${p.hostnames.toLocaleString("en-US")} hostnames · ${p.operators.toLocaleString("en-US")} operators · ${p.addresses.toLocaleString("en-US")} payout addresses` +
+    ` — ${OPERATOR_RULE_DISCLOSURE}.`
+  );
 }
 
 /** Which unit the ranking uses, and what that means for comparing it with a wallet count. */

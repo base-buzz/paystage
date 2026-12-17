@@ -8,7 +8,7 @@
     {
       "path": "/",
       "file": "page.tsx",
-      "title": "402board — x402 sellers ranked by attributed settlements on Base",
+      "title": "402board \u2014 x402 sellers ranked by attributed settlements on Base",
       "description": "x402 sellers ranked by USDC settlements we can attribute on Base mainnet in the last 24 hours, with every row one click from its settlement on Basescan. Settlements, not HTTP calls.",
       "priority": "1.0",
       "changeFrequency": "hourly",
@@ -21,7 +21,26 @@
       "description": "Every seller in the 402board probe: its routes, price band, settlements and attribution status. A seller with no attributed settlement says no settlement attributed.",
       "priority": "0.9",
       "changeFrequency": "hourly",
-      "navLabel": "Sellers"
+      "navLabel": "Sellers",
+      "indexable": false
+    },
+    {
+      "path": "/liveness",
+      "file": "liveness/page.tsx",
+      "title": "Host liveness: a root 404 is not a dead seller",
+      "description": "Root-404 hosts classified by whether their .well-known/x402 discovery file lists a resource that answered 402, with the probed URL on every row. A discovery file alone is not live; a root-404 host with no discovery file stays dead.",
+      "priority": "0.7",
+      "changeFrequency": "daily",
+      "navLabel": "Liveness"
+    },
+    {
+      "path": "/x402helper",
+      "file": "x402helper/page.tsx",
+      "title": "x402helper app prefixes",
+      "description": "x402helper's manifest read as 1,949 app-scoped prefixes (36,082 routes), not hosts: every route shows its app prefix and origin unverified, duplicate route sets are flagged, and the manifest's generatedAt is printed beside the count.",
+      "priority": "0.7",
+      "changeFrequency": "daily",
+      "navLabel": null
     },
     {
       "path": "/method",

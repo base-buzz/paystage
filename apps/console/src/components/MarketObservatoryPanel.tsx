@@ -4,6 +4,8 @@ import { population, populationSentence, rankingUnitSentence } from "@/lib/popul
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { transfersIndexCount } from "@/lib/transfers-index";
 import { CoverageLabel } from "@/components/CoverageLabel";
+import { ConcentrationDenominatorPanel } from "@/components/ConcentrationDenominatorPanel";
+import { MARKET_CONCENTRATION, formatCount } from "@/lib/market-concentration";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   COMMITTED_X402_COVERAGE,
@@ -27,8 +29,9 @@ import {
  *
  * Four published figures, and the honesty is in the edges:
  *
- * - **Providers, with a transfer, top-10 share** come from the committed observatory row. The percentage is
- *   derived from the counts here, so a reader can reproduce 74.7% from 3,791 / 5,073.
+ * - **Providers and with a transfer** come from the committed observatory row; **top-10 share** reads the
+ *   latest committed market-series capture (`market-concentration.generated.json`, dated beside the tile),
+ *   which is newer than the observatory snapshot until the next data sync (#1511).
  * - **The median is `unknown`, not a number.** The series records totals and a concentration share, not a
  *   percentile; quoting one from a research note would publish a figure the committed bytes cannot
  *   reproduce. The tile says so with the reason.
@@ -67,7 +70,7 @@ export type MarketObservatorySnapshot = {
      */
     unreproducible?: { reason: string; row: string | null } | null;
   }[];
-  income: {
+  income7dUsd: {
     countedUsd: number;
     naiveUsd: number;
     excludedUsd: number;
@@ -195,7 +198,7 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
 }
 
 export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: MarketObservatorySnapshot }) {
-  const { income, history } = snapshot;
+  const { income7dUsd: income, history } = snapshot;
   const unreproducibleDays = (history ?? []).filter((day) => day.unreproducible !== null && day.unreproducible !== undefined);
   const windowDays = Number(snapshot.window?.match(/\d+/)?.[0] ?? history?.[0]?.window?.match(/\d+/)?.[0] ?? 7);
   const organic = organicForCommittedCapture(income.countedUsd, windowDays);
@@ -234,8 +237,13 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           <CoverageLabel id="observatory.withTransfer" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
         </div>
         <div>
-          <div style={LABEL_STYLE}>Top-10 share</div>
-          <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>{share(snapshot.top10Share)}</div>
+          <div style={LABEL_STYLE}>Top-10 share · {MARKET_CONCENTRATION.window}</div>
+          <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }} data-observatory-top10={share(MARKET_CONCENTRATION.top10Share)}>
+            {share(MARKET_CONCENTRATION.top10Share)}
+          </div>
+          <div style={{ fontSize: 11.5, opacity: 0.65, lineHeight: 1.45, marginTop: 2 }}>
+            {formatCount(MARKET_CONCENTRATION.providers)} providers · {MARKET_CONCENTRATION.at}
+          </div>
           <CoverageLabel id="observatory.top10Share" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
         </div>
         <div>
@@ -251,6 +259,8 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           </div>
         </div>
       </div>
+
+      <ConcentrationDenominatorPanel />
 
       {history && history.length > 0 ? (
         <div style={{ marginTop: 16 }}>
