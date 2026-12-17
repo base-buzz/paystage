@@ -133,6 +133,15 @@ export async function middleware(request: NextRequest) {
   }
 
   /**
+   * 402board's own `/sellers` list is public, while the Sift dashboard's `/sellers` is private (#1165).
+   * The host-scoped rewrite in `next.config.ts` serves the board page on 402board.com; the Sift gate below
+   * must not catch it first. Other hosts keep the private gate for the dashboard path.
+   */
+  if (BOARD_HOSTS.has(host) && request.nextUrl.pathname.replace(/\/+$/, "") === "/sellers") {
+    return NextResponse.next();
+  }
+
+  /**
    * The dev pages are private (#682), on every host. This is the same session and the same
    * operator allowlist as Sift: one SIWE cookie, one `SIFT_OPERATOR_ADDRESSES`, one fail-closed
    * check. The branch sits before every rewrite and before any page or data route runs, so an
