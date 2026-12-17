@@ -36,20 +36,41 @@ emits that client's documented deny shape instead (see the adapters below).
 Of the 14 clients on `agent-plugins.org/compatible-clients`, five list hooks (Cursor, GitHub
 Copilot, ChatGPT & Codex, Kiro, Google Antigravity); only Google Antigravity's docs name the 1.1.0
 portable `hooks.json`. The other four run hooks in their own files and read their own permission
-fields, so this package's `hooks.json` is claimed for Antigravity only. The skill and MCP server are
-the layers that load across clients.
+fields, so this package's `hooks.json` is claimed for Antigravity only. Antigravity's loader
+validates our `hooks.json` once a plugin manifest exists, but the in-client deny is not yet proven
+(see the live deny proof below). The skill and MCP server are the layers that load across clients.
 
 Client docs read 2026-12-16 (R501); the Copilot, Cursor and Codex hook references were re-read
 2026-12-17:
 
 | client | hooks listed | hook file its docs describe | deny shape its docs describe | what loads from this package |
 |---|---|---|---|---|
-| Google Antigravity | yes | **1.1.0 portable `hooks.json`** | spec `{"decision":"deny","reason":…}` | skill + MCP + `hooks.json` (only client naming the 1.1.0 schema) |
+| Google Antigravity | yes | **1.1.0 portable `hooks.json`** | spec `{"decision":"deny","reason":…}` | skill + MCP; `hooks.json` loader validated once a manifest exists, live deny unverified (below) |
 | GitHub Copilot (CLI) | yes | `com.github.copilot/hooks/hooks.json` | plugin docs: `permission` + `permissionDecisionReason`; CLI reference also names `permissionDecision` + `permissionDecisionReason` | skill + MCP; guard emits Copilot shape, loader not proven |
 | Cursor / Grok Build | yes | `~/.cursor/hooks.json`, `.cursor/hooks/*.json` | `{"continue":true,"permission":"deny",…}` | skill + MCP; guard emits Cursor shape, loader not proven |
 | ChatGPT & Codex | yes | `~/.codex/hooks.json`, `config.toml [hooks]` | `hookSpecificOutput.permissionDecision` + `permissionDecisionReason` (or legacy `{"decision":"block","reason":…}`) | skill + MCP; guard emits Codex shape, loader not proven |
 | Kiro | yes | `.kiro/hooks/*.json` (`trigger`/`matcher`/`action`) | Kiro hook schema | skill + MCP only; no hook adapter claimed |
 | VS Code + 8 others | no | — | — | skill + MCP only |
+
+### Antigravity live deny proof (2026-12-17)
+
+Antigravity CLI 1.5.32 (`agy plugin validate --json`, binary `antigravity`) accepts this package's `hooks.json` —
+`agentPluginsSpec: true`, `components.hooks: 1`, two notes (1.1.0 schema, no logo) and no errors —
+**once a `plugin.json` exists**. The shipped package has no `plugin.json` yet (#1360), so
+`agy plugin validate packages/skill` currently exits 1 with `no plugin.json found at the plugin root
+or in .antigravity-plugin or .gemini-plugin`; the passing run was on a temporary plugin root holding
+the shipped `hooks.json` and `hooks/payment-guard.mjs` plus a minimal 1.1.0 manifest.
+
+On a spec-shaped `PreToolUse` event whose `tool_input.command` is `cast send …`, the handler exits 0
+and prints `{"decision":"deny","reason":"PayStage guard: …"}`. Antigravity's build-plugins docs (read
+2026-12-17) say any `deny` blocks the tool call and returns the reason to the agent.
+
+**The in-client block is unverified.** A live `PreToolUse` event could not be run here: the CLI's
+headless mode answers `Authentication required` with a Google OAuth URL and then
+`error: authentication failed or timed out` without a signed-in account. The loader half is proven;
+"deny stops a cast send" needs a signed-in Antigravity CLI/App with the plugin installed. The full
+transcript and commands are in
+[`docs/state/antigravity-validate-2026-12-17.txt`](../../docs/state/antigravity-validate-2026-12-17.txt).
 
 ### Client-shaped deny adapters
 
