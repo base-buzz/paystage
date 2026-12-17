@@ -56,7 +56,7 @@ export const CALLOUT_SAMPLES: CalloutSample[] = [
     rowId: "#1150",
     ageValue: "2h",
     elapsed: "2h",
-    points: "points unknown",
+    points: "not scored",
     txCount: "3 tx",
   },
   {
@@ -68,7 +68,7 @@ export const CALLOUT_SAMPLES: CalloutSample[] = [
     rowId: "#1151",
     ageValue: "4h",
     elapsed: "4h",
-    points: "points unknown",
+    points: "not scored",
     txCount: "1 tx",
   },
   {
@@ -80,7 +80,7 @@ export const CALLOUT_SAMPLES: CalloutSample[] = [
     rowId: "#1148",
     ageValue: "6h",
     elapsed: "6h",
-    points: "points unknown",
+    points: "not scored",
     txCount: "0 tx",
   },
   {
@@ -92,7 +92,7 @@ export const CALLOUT_SAMPLES: CalloutSample[] = [
     rowId: "#1147",
     ageValue: "9h",
     elapsed: "9h",
-    points: "points unknown",
+    points: "not scored",
     txCount: "2 tx",
   },
   {
@@ -104,7 +104,7 @@ export const CALLOUT_SAMPLES: CalloutSample[] = [
     rowId: "#1142",
     ageValue: "1d",
     elapsed: "1d",
-    points: "points unknown",
+    points: "not scored",
     txCount: "4 tx",
   },
 ];

@@ -20,5 +20,10 @@
         "type": "stdio"
       }
     }
-  ]
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "stdioOnlyReason": "Client-side payment firewall that wraps x402-fetch in the process holding the signer; a hosted transport could not hold the wallet's keys. The hosted evaluator is POST https://api.paystage.xyz/v1/evaluate_mcp_payment."
+    }
+  }
 }

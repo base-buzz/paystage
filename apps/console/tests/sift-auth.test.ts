@@ -97,9 +97,12 @@ describe("the operator gate", () => {
     // The dashboard's paths, without the old `sift` prefix (2026-12-11).
     expect(isSiftPath("/prospects")).toBe(true);
     expect(isSiftPath("/prospects/example.gov")).toBe(true);
+    expect(isSiftPath("/products")).toBe(true);
+    expect(isSiftPath("/products/anything")).toBe(true);
     expect(isSiftPath("/sellers")).toBe(true);
     expect(isSiftPath("/costs")).toBe(true);
     expect(isSiftPath("/prospectsish")).toBe(false);
+    expect(isSiftPath("/productsite")).toBe(false);
     expect(isSiftPath("/console")).toBe(false);
   });
 });
@@ -141,6 +144,26 @@ describe("the middleware refuses before the page renders", () => {
     );
     expect(res.status).toBe(200);
     expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("gates /products on the admin host too, with no 404 for an unauthorised visitor", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    const unauth = await middleware(
+      new NextRequest("https://admin.paystage.xyz/products", { headers: { host: "admin.paystage.xyz" } }),
+    );
+    expect(unauth.status).toBe(401);
+    expect(await unauth.text()).toContain("/signin");
+
+    const token = await seal(OPERATOR, 3600);
+    const ok = await middleware(
+      new NextRequest("https://admin.paystage.xyz/products", {
+        headers: { host: "admin.paystage.xyz", cookie: `${SIWE_SESSION_COOKIE}=${token}` },
+      }),
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("x-middleware-next")).toBe("1");
   });
 });
 

@@ -7,6 +7,50 @@
   "withTransfer": 3934,
   "withTransferShare": 0.7694113045178955,
   "top10Share": 0.6037491726439417,
+  "discoveryIndex": {
+    "at": "2026-12-15",
+    "fetchedAt": "2026-12-15T09:37:42.627Z",
+    "source": {
+      "cdp": "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources",
+      "circle": "https://api.circle.com/v2/x402/discovery/resources"
+    },
+    "cdp": {
+      "resources": 51140,
+      "hosts": 3990,
+      "payees": 2924,
+      "reportedTotal": 51145
+    },
+    "circle": {
+      "resources": 3812,
+      "hosts": 144,
+      "payees": 145,
+      "reportedTotal": 3857
+    },
+    "census": {
+      "at": "2026-12-15",
+      "hosts": 5711,
+      "payees": 1736,
+      "hostSource": "data/discovery-index/census-hosts-2026-12-15.json",
+      "payeeSource": "data/discovery-index/census-payees-2026-12-13.json",
+      "hostAt": "2026-12-15",
+      "payeeAt": "2026-12-13"
+    },
+    "overlap": {
+      "cdp": {
+        "hostsInCensus": 3891,
+        "payeesInCensus": 420
+      },
+      "circle": {
+        "hostsInCensus": 110,
+        "payeesInCensus": 22
+      },
+      "between": {
+        "resources": 239,
+        "hosts": 99,
+        "payees": 82
+      }
+    }
+  },
   "median": {
     "value": null,
     "reason": "the series records totals and a concentration share, not a percentile"
@@ -379,11 +423,11 @@
       "provenance": "Income from payable 402 challenges only; 3 example/template or zero-payTo entries excluded ($1,230,373,514.03), 1 declaring itself an example, template, demo or unpayable; 39 hosts above the $5.01 99th-percentile income-per-transfer ceiling are flagged."
     },
     "definitions": {
-      "transfers7d": "USDC transfers to payout addresses, all networks, not x402 calls",
-      "income7dUsd": "per payout address; shared addresses excluded from the count"
+      "transfers7d": "source-reported, chain undocumented — the source defines its 7-day income as \"income is all USDC received by its payout address on Base, whatever the source\" (https://logicnodes.io/observatory, read 2026-12-12); the event and chain of transfers7d are not documented by the source; not an x402 call count",
+      "income7dUsd": "income is all USDC received by its payout address on Base, whatever the source (https://logicnodes.io/observatory, read 2026-12-12); per payout address, shared addresses excluded from the count"
     }
   },
-  "generatedAt": "2026-12-09T06:43:29.132Z",
+  "generatedAt": "2026-12-17T12:00:58.787Z",
   "history": [
     {
       "at": "2026-11-30",
@@ -402,7 +446,8 @@
         "reason": "no stored input: the 2026-11-30 line predates the R77 rule that the capture keep the provider snapshot it summed, so the line cannot be re-derived and is kept as recorded rather than deleted",
         "row": "#726"
       },
-      "prices": null
+      "prices": null,
+      "discoveryIndex": null
     },
     {
       "at": "2026-12-01",
@@ -425,7 +470,8 @@
         "pricedSellers": 4833,
         "p50Usd": 0.005,
         "p90Usd": 0.05
-      }
+      },
+      "discoveryIndex": null
     },
     {
       "at": "2026-12-02",
@@ -448,7 +494,8 @@
         "pricedSellers": 4833,
         "p50Usd": 0.005,
         "p90Usd": 0.05
-      }
+      },
+      "discoveryIndex": null
     },
     {
       "at": "2026-12-03",
@@ -468,7 +515,8 @@
         "pricedSellers": 4928,
         "p50Usd": 0.005,
         "p90Usd": 0.05
-      }
+      },
+      "discoveryIndex": null
     },
     {
       "at": "2026-12-04",
@@ -488,7 +536,8 @@
         "pricedSellers": 4928,
         "p50Usd": 0.005,
         "p90Usd": 0.05
-      }
+      },
+      "discoveryIndex": null
     },
     {
       "at": "2026-12-05",
@@ -508,7 +557,8 @@
         "pricedSellers": 4947,
         "p50Usd": 0.005,
         "p90Usd": 0.05
-      }
+      },
+      "discoveryIndex": null
     },
     {
       "at": "2026-12-06",
@@ -528,6 +578,50 @@
         "pricedSellers": 4945,
         "p50Usd": 0.005,
         "p90Usd": 0.05
+      },
+      "discoveryIndex": {
+        "at": "2026-12-15",
+        "fetchedAt": "2026-12-15T09:37:42.627Z",
+        "source": {
+          "cdp": "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources",
+          "circle": "https://api.circle.com/v2/x402/discovery/resources"
+        },
+        "cdp": {
+          "resources": 51140,
+          "hosts": 3990,
+          "payees": 2924,
+          "reportedTotal": 51145
+        },
+        "circle": {
+          "resources": 3812,
+          "hosts": 144,
+          "payees": 145,
+          "reportedTotal": 3857
+        },
+        "census": {
+          "at": "2026-12-15",
+          "hosts": 5711,
+          "payees": 1736,
+          "hostSource": "data/discovery-index/census-hosts-2026-12-15.json",
+          "payeeSource": "data/discovery-index/census-payees-2026-12-13.json",
+          "hostAt": "2026-12-15",
+          "payeeAt": "2026-12-13"
+        },
+        "overlap": {
+          "cdp": {
+            "hostsInCensus": 3891,
+            "payeesInCensus": 420
+          },
+          "circle": {
+            "hostsInCensus": 110,
+            "payeesInCensus": 22
+          },
+          "between": {
+            "resources": 239,
+            "hosts": 99,
+            "payees": 82
+          }
+        }
       }
     }
   ],

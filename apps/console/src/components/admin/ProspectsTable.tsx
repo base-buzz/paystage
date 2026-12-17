@@ -1,17 +1,19 @@
 "use client";
 
 /**
- * The prospects table: filters, infinite scroll, whole-row click.
+ * The prospects table: filters, infinite scroll, whole-row click, and the `Feeds` edge to /products.
  *
  * Client-side because it scrolls rather than paginates — the operator asked for no pager — and because a filter that reloads the page loses
  * the scroll position. It talks to `/api/prospects`, which is gated by the same session as this page, and it keeps the URL in step so a
  * filtered view can be sent to someone.
  *
  * Every row is one click target (`onClick` plus `tabIndex`/Enter) — a table where only the first cell is a link is a table that makes the
- * reader aim.
+ * reader aim. A chip inside a row stops propagation: it opens its product, not the prospect detail.
  */
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { PRODUCTS, productsForCategory } from "@/lib/product-sources";
 
 interface Row {
   host: string;
@@ -35,13 +37,63 @@ interface Row {
 
 const PAGE = 100;
 
-export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string }) {
+export interface ProspectsTableProps {
+  initialQuery?: string;
+  initialCategories?: string[];
+  initialProduct?: string;
+  initialVerdicts?: string[];
+  initialEases?: string[];
+  initialMinPayers?: number;
+}
+
+/**
+ * One prospect's `Feeds` cell: one chip per product its category maps to, or a dash when the category has no product yet.
+ * The dash is deliberate — an unmapped category is blank, not "unused".
+ */
+export function FeedsCell({ category }: { category: string }) {
+  const products = productsForCategory(category);
+  if (products.length === 0) {
+    return (
+      <span className="admin-meta" data-feeds-empty={category} title="no product yet">
+        <span aria-hidden="true">—</span>
+        <span className="visually-hidden">no product yet</span>
+      </span>
+    );
+  }
+  return (
+    <div className="admin-chips" style={{ margin: 0 }}>
+      {products.map((product) => (
+        <Link
+          key={product.slug}
+          href={`/products#${product.slug}`}
+          className="admin-chip"
+          data-feed-chip={product.slug}
+          style={{ whiteSpace: "nowrap" }}
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          {product.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function ProspectsTable({
+  initialQuery = "",
+  initialCategories = [],
+  initialProduct = "",
+  initialVerdicts = [],
+  initialEases = [],
+  initialMinPayers = 0,
+}: ProspectsTableProps) {
   const router = useRouter();
   const [q, setQ] = useState(initialQuery);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [verdicts, setVerdicts] = useState<string[]>([]);
-  const [eases, setEases] = useState<string[]>([]);
-  const [minPayers, setMinPayers] = useState(0);
+  const [categories, setCategories] = useState<string[]>([...initialCategories]);
+  const [product, setProduct] = useState(initialProduct);
+  const [verdicts, setVerdicts] = useState<string[]>([...initialVerdicts]);
+  const [eases, setEases] = useState<string[]>([...initialEases]);
+  const [minPayers, setMinPayers] = useState(initialMinPayers);
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -60,12 +112,13 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
       const sp = new URLSearchParams({ page: String(page), pageSize: String(PAGE) });
       if (q.trim()) sp.set("q", q.trim());
       for (const c of categories) sp.append("category", c);
+      if (product) sp.set("product", product);
       for (const v of verdicts) sp.append("verdict", v);
       for (const e of eases) sp.append("ease", e);
       if (minPayers > 0) sp.set("minPayers", String(minPayers));
       return sp;
     },
-    [q, categories, verdicts, eases, minPayers],
+    [q, categories, product, verdicts, eases, minPayers],
   );
 
   const load = useCallback(
@@ -105,7 +158,7 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
     router.replace(qs ? `/prospects?${qs}` : "/prospects", { scroll: false });
     void load(1, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, categories, verdicts, eases, minPayers]);
+  }, [q, categories, product, verdicts, eases, minPayers]);
 
   // Infinite scroll: one observer, one sentinel, and it stops when the total is reached.
   useEffect(() => {
@@ -135,13 +188,31 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <label className="admin-meta" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <label className="admin-meta" style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 140px", minWidth: 0 }}>
+          product
+          <select
+            className="admin-input"
+            value={product}
+            onChange={(e) => setProduct(e.target.value)}
+            aria-label="Filter by product"
+            style={{ flex: 1, minWidth: 0, width: "100%" }}
+          >
+            <option value="">any</option>
+            {PRODUCTS.map((candidate) => (
+              <option key={candidate.slug} value={candidate.slug}>
+                {candidate.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="admin-meta" style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 140px", minWidth: 0 }}>
           verdict
           <select
             className="admin-input"
             value={verdicts[0] ?? ""}
             onChange={(e) => setVerdicts(e.target.value ? [e.target.value] : [])}
             aria-label="Filter by verdict"
+            style={{ flex: 1, minWidth: 0, width: "100%" }}
           >
             <option value="">any</option>
             <option value="approach">approach</option>
@@ -149,13 +220,14 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
             <option value="reject">reject</option>
           </select>
         </label>
-        <label className="admin-meta" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <label className="admin-meta" style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 140px", minWidth: 0 }}>
           ease
           <select
             className="admin-input"
             value={eases[0] ?? ""}
             onChange={(e) => setEases(e.target.value ? [e.target.value] : [])}
             aria-label="Filter by ease"
+            style={{ flex: 1, minWidth: 0, width: "100%" }}
           >
             <option value="">any</option>
             <option value="E">easy</option>
@@ -163,13 +235,14 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
             <option value="H">hard</option>
           </select>
         </label>
-        <label className="admin-meta" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <label className="admin-meta" style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 140px", minWidth: 0 }}>
           demand
           <select
             className="admin-input"
             value={String(minPayers)}
             onChange={(e) => setMinPayers(Number(e.target.value))}
             aria-label="Minimum paying agents per week"
+            style={{ flex: 1, minWidth: 0, width: "100%" }}
           >
             <option value="0">any</option>
             <option value="10">≥ 10 / 7d</option>
@@ -180,9 +253,35 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
         </label>
       </form>
 
+      {categories.length > 0 && (
+        <div className="admin-chips" aria-label="Active category filters">
+          {categories.map((category) => (
+            <button
+              key={category}
+              type="button"
+              className="admin-chip"
+              aria-pressed="true"
+              style={{ background: "transparent", cursor: "pointer" }}
+              onClick={() => setCategories((prev) => prev.filter((item) => item !== category))}
+            >
+              {category} ×
+            </button>
+          ))}
+          <button
+            type="button"
+            className="admin-chip"
+            style={{ background: "transparent", cursor: "pointer" }}
+            onClick={() => setCategories([])}
+          >
+            clear categories
+          </button>
+        </div>
+      )}
+
       <p className="admin-meta">
         Showing <strong>{rows.length}</strong> of <strong>{total}</strong> · read 2026-12-12
-        {categories.length > 0 && ` · ${categories.length} dataset filter${categories.length === 1 ? "" : "s"}`}
+        {categories.length > 0 && ` · ${categories.length} category filter${categories.length === 1 ? "" : "s"}`}
+        {product && ` · product ${PRODUCTS.find((candidate) => candidate.slug === product)?.label ?? product}`}
         {loading && " · loading…"}
       </p>
 
@@ -190,17 +289,18 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
 
       {rows.length > 0 && (
         <div className="admin-card" style={{ overflowX: "auto" }}>
-          <table className="admin-table">
+          <table className="admin-table" data-mobile-card>
             <thead>
               <tr>
-                <th scope="col">Source</th>
-                <th scope="col">Dataset</th>
-                <th scope="col">Location</th>
-                <th scope="col">Route to data</th>
-                <th scope="col">Time to monetise</th>
-                <th scope="col">Ease</th>
-                <th scope="col">Demand (proxy)</th>
-                <th scope="col">Verdict</th>
+                <th scope="col" style={{ minWidth: "12rem" }}>Source</th>
+                <th scope="col" style={{ minWidth: "11rem" }}>Dataset</th>
+                <th scope="col" style={{ minWidth: "13rem" }}>Feeds</th>
+                <th scope="col" style={{ minWidth: "8rem" }}>Location</th>
+                <th scope="col" style={{ minWidth: "9rem" }}>Route to data</th>
+                <th scope="col" style={{ minWidth: "8rem" }}>Time to monetise</th>
+                <th scope="col" style={{ minWidth: "5rem" }}>Ease</th>
+                <th scope="col" style={{ minWidth: "8rem" }}>Demand (proxy)</th>
+                <th scope="col" style={{ minWidth: "6.5rem" }}>Verdict</th>
               </tr>
             </thead>
             <tbody>
@@ -218,26 +318,29 @@ export function ProspectsTable({ initialQuery = "" }: { initialQuery?: string })
                     }
                   }}
                 >
-                  <td>
+                  <td data-label="Source">
                     <strong>{r.name}</strong>
                     <div className="admin-cell-sub">{r.host}</div>
                   </td>
-                  <td>{r.dataset}</td>
-                  <td>
+                  <td data-label="Dataset">{r.dataset}</td>
+                  <td data-label="Feeds">
+                    <FeedsCell category={r.category} />
+                  </td>
+                  <td data-label="Location">
                     {r.region ?? (r.jurisdiction_level === "federal" ? "federal" : "—")}
                     <div className="admin-cell-sub">{r.country ?? "unverified"}{r.region_basis ? ` · ${r.region_basis}` : ""}</div>
                   </td>
-                  <td>
+                  <td data-label="Route to data">
                     {r.access_route ?? "—"}
                     {r.http_status && r.http_status !== 200 ? <div className="admin-cell-sub">HTTP {r.http_status}{r.evidence_date ? ` · read ${r.evidence_date}` : ""}</div> : null}
                   </td>
-                  <td>{r.monetise_class ?? "—"}</td>
-                  <td>{r.ease === "E" ? "easy" : r.ease === "M" ? "medium" : r.ease === "H" ? "hard" : (r.ease ?? "—")}</td>
-                  <td>
+                  <td data-label="Time to monetise">{r.monetise_class ?? "—"}</td>
+                  <td data-label="Ease" style={{ whiteSpace: "nowrap" }}>{r.ease === "E" ? "easy" : r.ease === "M" ? "medium" : r.ease === "H" ? "hard" : (r.ease ?? "—")}</td>
+                  <td data-label="Demand (proxy)">
                     {r.domain_payers_7d ?? "—"}
                     {r.hits_are_proxy && <div className="admin-cell-sub">domain proxy</div>}
                   </td>
-                  <td>{r.verdict ? <span className="badge">{r.verdict}</span> : <span className="admin-meta">unreviewed</span>}</td>
+                  <td data-label="Verdict" style={{ whiteSpace: "nowrap" }}>{r.verdict ? <span className="badge">{r.verdict}</span> : <span className="admin-meta">unreviewed</span>}</td>
                 </tr>
               ))}
             </tbody>

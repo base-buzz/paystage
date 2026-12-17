@@ -152,6 +152,8 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         mintRewrite("/", MINT_PREFIX),
+        /* #1303: the corpus licence page lives at `/mint/corpus` on any host; mint402.xyz gets the clean `/corpus`. */
+        mintRewrite("/corpus", `${MINT_PREFIX}/corpus`),
 
         siftRewrite("/", "/sift/prospects"),
         siftRewrite("/prospects", "/sift/prospects"),
@@ -160,7 +162,10 @@ const nextConfig: NextConfig = {
         boardRewrite("/", BOARD_PREFIX),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
         boardRewrite("/seller/:address", `${BOARD_PREFIX}/seller/:address`),
+        boardRewrite("/x402helper", `${BOARD_PREFIX}/x402helper`),
+        boardRewrite("/liveness", `${BOARD_PREFIX}/liveness`),
         boardRewrite("/method", `${BOARD_PREFIX}/method`),
+        boardRewrite("/citations", `${BOARD_PREFIX}/citations`),
         boardRewrite("/about", `${BOARD_PREFIX}/about`),
         boardRewrite("/status", `${BOARD_PREFIX}/status`),
         boardRewrite("/terms", `${BOARD_PREFIX}/terms`),
@@ -183,6 +188,7 @@ const nextConfig: NextConfig = {
         intelRewrite("/cost", `${INTEL_PREFIX}/cost.html`),
         intelRewrite("/category", `${INTEL_PREFIX}/category.html`),
         intelRewrite("/method", `${INTEL_PREFIX}/method.html`),
+        intelRewrite("/missing-api", `${INTEL_PREFIX}/missing-api.html`),
         intelRewrite("/pricing", `${INTEL_PREFIX}/pricing.html`),
         intelRewrite("/quickstart", `${INTEL_PREFIX}/quickstart.html`),
         intelRewrite("/terms", `${INTEL_PREFIX}/terms.html`),

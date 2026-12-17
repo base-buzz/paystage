@@ -22,6 +22,8 @@ import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
 import { payeeSources, sellerDiscovery } from "@/lib/seller-discovery";
 import { boardUrl, sellerPath } from "@/lib/board-site";
+import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
+import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -42,6 +44,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const seller = EVM_ADDRESS.test(clean)
     ? sellersFromDirectory().sellers.find((entry) => entry.payees.includes(clean)) ?? null
     : null;
+  const fleet = EVM_ADDRESS.test(clean) ? fleetForPayee(clean) : null;
   const card = seller
     ? {
         url: boardUrl(`/s/${seller.host}.png`),
@@ -51,8 +54,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       }
     : { url: boardUrl("/board-brand/mark-square.svg"), alt: "402board" };
   return {
-    title: `Seller ${label}`,
-    description: `The routes, price band, settlements and attribution evidence for ${label} on 402board. A seller with no attributed settlement says no settlement attributed.`,
+    title: fleet ? `${fleet.label} — seller` : `Seller ${label}`,
+    description: fleet
+      ? `The ${fleet.label} on 402board: ${formatFleetCount(fleet.fleetClaim.products)} products (the fleet's own list, dated ${fleet.fleetClaim.measuredOn}) and ${formatFleetCount(fleet.census.hosts)} hosts (our census, dated ${fleet.census.measuredOn}) — two units, two dated counts.`
+      : `The routes, price band, settlements and attribution evidence for ${label} on 402board. A seller with no attributed settlement says no settlement attributed.`,
     alternates: { canonical: boardUrl(sellerPath(clean)) },
     openGraph: {
       type: "website",
@@ -80,6 +85,7 @@ export default async function SellerPage({ params }: PageProps) {
   const read = await readBoard();
   const { sellers } = sellersFromDirectory();
   const seller = sellers.find((entry) => entry.payees.includes(clean)) ?? null;
+  const fleet = fleetForPayee(clean);
   const settlements = read.ok ? read.settlements.filter((settlement) => settlement.payee === clean) : [];
   const now = read.ok ? read.board.now : Date.now();
   const dayAgo = now - 86_400_000;
@@ -103,7 +109,7 @@ export default async function SellerPage({ params }: PageProps) {
         <p className="bs-eyebrow">
           <Link href="/sellers">← all sellers</Link>
         </p>
-        <h1>{seller ? seller.host : `Payee ${shortAddress(clean)}`}</h1>
+        <h1>{seller ? seller.host : fleet ? fleet.label : `Payee ${shortAddress(clean)}`}</h1>
         <p>
           {seller ? (
             <>
@@ -125,6 +131,27 @@ export default async function SellerPage({ params }: PageProps) {
                 </>
               )}
             </>
+          ) : fleet ? (
+            <>
+              This payee is the {fleet.label}: {formatFleetCount(fleet.fleetClaim.products)} products on{" "}
+              {formatFleetCount(fleet.census.hosts)} hosts as two dated lists — the fleet&apos;s own product list dated{" "}
+              {fleet.fleetClaim.measuredOn}, our census dated {fleet.census.measuredOn}. Products and hosts are different
+              units.{" "}
+              {!read.ok
+                ? "The settlement index could not be read this request, so no settlement count is shown."
+                : settlements.length === 0
+                  ? (
+                    <>
+                      This payee reads <strong>{STATUS.noSettlement}</strong> in our index — that is a fact about our
+                      instrumentation, not about the seller.
+                    </>
+                  )
+                  : (
+                    <>
+                      {settlements.length} settlement{settlements.length === 1 ? "" : "s"} recorded to this payee.
+                    </>
+                  )}
+            </>
           ) : (
             <>
               This address is not in our checked-seller liveness and price monitor, so no listing can be attributed to it.{" "}
@@ -139,6 +166,8 @@ export default async function SellerPage({ params }: PageProps) {
       </header>
 
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
+
+      {fleet ? <FleetSellerCard fleet={fleet} /> : null}
 
       <div className="bs-seller-card">
         <section className="bs-section" aria-labelledby="facts-heading">

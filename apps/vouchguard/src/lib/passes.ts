@@ -22,7 +22,13 @@
 
 import { buildStoredApplePass, type PassAssets } from "@paystage/pass";
 import { readAuthConfig, type AuthEnv, type Session } from "./auth.ts";
+import { markPassUpdated, type PassUpdateResult } from "./pass-updates.ts";
 import { passAssetBytes } from "./pass-assets.generated.ts";
+import {
+  readRevocationSigningKey,
+  signRevocationStatement,
+  type RevocationStatement,
+} from "./revocation.ts";
 import { runtimeEnv } from "./runtime-env.ts";
 
 export const PASSES_TABLE = "vouchguard_passes";
@@ -30,7 +36,7 @@ export const PASSES_TABLE = "vouchguard_passes";
 /** What one row is, as the deployed PostgREST table returns it. The deployed table has no `pass_bytes` column. */
 export interface PassRow {
   id: string;
-  owner_id: string;
+  owner_id: string | null;
   owner_email_hash: string | null;
   /**
    * The wallet that holds this pass (#1256), and null for every pass issued before SIWE. **The conflict this line came from is worth recording:** the
@@ -58,6 +64,8 @@ export interface OwnedPass {
   createdAt: string;
   revokedAt: string | null;
   status: PassStatus;
+  /** The bound wallet, when there is one. The card's ACTING FOR names it instead of the filler "this account". */
+  holderAddress?: string | null;
 }
 
 /**
@@ -78,6 +86,18 @@ export type StoreFailure = {
 };
 export type ListResult = { ok: true; passes: OwnedPass[] } | StoreFailure;
 export type IssueResult = { ok: true; pass: OwnedPass } | StoreFailure;
+export type RevokeResult =
+  | {
+      ok: true;
+      pass: OwnedPass;
+      /** The signed statement that authorised the write; `null` on an idempotent repeat of an existing revoke. */
+      statement: RevocationStatement | null;
+      /** True when the row was already revoked and the first timestamp was returned unchanged. */
+      alreadyRevoked: boolean;
+      /** Whether the Wallet web-service update tag moved, and how many device registrations it touched. */
+      passUpdate: PassUpdateResult | null;
+    }
+  | StoreFailure;
 
 /** Named failures in the words the dashboard will show. No address, no token. */
 export const PASS_STORE_ERRORS: Record<string, string> = {
@@ -90,10 +110,13 @@ export const PASS_STORE_ERRORS: Record<string, string> = {
   "invalid-payees": "Add at least one allowed payee.",
   "email-hash-unavailable": "This deployment has no email-hash salt, so a pass cannot be recorded without storing an address in the clear. Set VOUCHGUARD_EMAIL_SALT (or SURVEY_IP_SALT) first.",
   "sign-in-required": "Sign in to issue a pass.",
-  "wallet-session-cannot-issue": "This is a wallet session. Passes are issued from the email account; sign in with the email link to issue one.",
+  "wallet-issuing-not-configured": "This deployment has no service key, so a wallet session cannot write a pass. Set VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY on the Worker and deploy again.",
   "invalid-holder-address": "The holder wallet must be a 0x-prefixed 40-hex-character address, or left empty.",
   "write-refused": "The pass store refused the write. Nothing was recorded.",
   "not-found": "No pass with that id belongs to this session.",
+  "invalid-pass-id": "Open a stored pass before revoking it.",
+  "revocation-key-unavailable": "This deployment has no revocation signing key, so nothing was revoked. Set VOUCHGUARD_REVOCATION_KEY (or SIWE_SESSION_SECRET) first.",
+  "wallet-revoke-not-configured": "This deployment has no service key, so a wallet session cannot revoke a pass. Set VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY on the Worker and deploy again.",
 };
 
 export function messageForPassStoreReason(reason: string): string {
@@ -161,6 +184,7 @@ const SELECT_COLUMNS = [
   "id",
   "owner_id",
   "owner_email_hash",
+  "holder_address",
   "max_per_call_usdc",
   "max_per_day_usdc",
   "expires_at",
@@ -186,6 +210,7 @@ export function toOwnedPass(row: PassRow, now = new Date()): OwnedPass {
     createdAt: row.created_at,
     revokedAt: row.revoked_at,
     status: passStatus(row, now),
+    holderAddress: typeof row.holder_address === "string" && row.holder_address.length > 0 ? row.holder_address : null,
   };
 }
 
@@ -345,8 +370,13 @@ export function normaliseHolderAddress(value: unknown): string | null | false {
  * email is hashed before it leaves this function; a deployment without a salt fails by name instead of storing it.
  */
 export async function issuePass(session: Session, input: IssuePassInput, options: StoreCallOptions = {}): Promise<IssueResult> {
-  if (session?.walletAddress) return storeFailure("wallet-session-cannot-issue");
-  if (!session?.userId || !session?.accessToken) return storeFailure("sign-in-required");
+  const walletAddress = session?.walletAddress ?? null;
+  /**
+   * **A wallet session can issue too ($2026-12-15).** It has no Supabase JWT and no auth.uid(), so the row is written with
+   * the service-role key and carries `holder_address` = the signing wallet (the RLS insert policy stays unchanged for
+   * email sessions). The wallet column is the owner for a wallet-issued pass; owner_id / owner_email_hash are null.
+   */
+  if (!walletAddress && (!session?.userId || !session?.accessToken)) return storeFailure("sign-in-required");
   const env = options.env ?? (await runtimeEnv());
   const config = readAuthConfig(env);
   if (!config) return storeFailure("auth-not-configured");
@@ -359,15 +389,21 @@ export async function issuePass(session: Session, input: IssuePassInput, options
   if (!expiresAt) return storeFailure("invalid-expiry");
   const payees = normalisePayees(input?.payees);
   if (!payees) return storeFailure("invalid-payees");
-  const holderAddress = normaliseHolderAddress(input?.holderAddress);
-  if (holderAddress === false) return storeFailure("invalid-holder-address");
+  const formHolder = normaliseHolderAddress(input?.holderAddress);
+  if (formHolder === false && !walletAddress) return storeFailure("invalid-holder-address");
+  /** A wallet session cannot choose another holder: the signing address is the holder. */
+  const holderAddress = walletAddress ?? formHolder;
 
-  const ownerEmail: string | null = session.emailHash;
-  if (!ownerEmail) return storeFailure("email-hash-unavailable");
+  const ownerEmail: string | null = walletAddress ? null : session.emailHash;
+  if (!walletAddress && !ownerEmail) return storeFailure("email-hash-unavailable");
+  const serviceKey = walletAddress
+    ? ((env.VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim() || null)
+    : null;
+  if (walletAddress && !serviceKey) return storeFailure("wallet-issuing-not-configured");
 
   const row: PassRow = {
     id: globalThis.crypto.randomUUID(),
-    owner_id: session.userId,
+    owner_id: walletAddress ? null : session.userId,
     owner_email_hash: ownerEmail,
     max_per_call_usdc: maxPerCall,
     max_per_day_usdc: maxPerDay,
@@ -385,8 +421,8 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     const response = await fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}`, {
       method: "POST",
       headers: {
-        apikey: config.key,
-        Authorization: `Bearer ${session.accessToken}`,
+        apikey: walletAddress ? (serviceKey as string) : config.key,
+        Authorization: `Bearer ${walletAddress ? (serviceKey as string) : session.accessToken}`,
         "Content-Type": "application/json",
         Accept: "application/json",
         Prefer: "return=representation",
@@ -401,8 +437,200 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     const body = (await response.json()) as unknown;
     const inserted = Array.isArray(body) ? (body[0] as PassRow | undefined) : undefined;
     // Never trust the echo for ownership: a returned row for another user is a refusal, not a pass.
-    if (!inserted || inserted.owner_id !== session.userId) return storeFailure("write-refused");
+    if (walletAddress) {
+      if (!inserted || String(inserted.holder_address ?? "").toLowerCase() !== walletAddress) return storeFailure("write-refused");
+    } else if (!inserted || inserted.owner_id !== session.userId) {
+      return storeFailure("write-refused");
+    }
     return { ok: true, pass: toOwnedPass(inserted, now) };
+  } catch {
+    return storeFailure("store-unreachable");
+  }
+}
+
+function ownerForRevoke(session: Session): { value: string; wallet: boolean } | null {
+  if (typeof session?.walletAddress === "string" && /^0x[0-9a-f]{40}$/.test(session.walletAddress)) {
+    return { value: session.walletAddress, wallet: true };
+  }
+  if (typeof session?.userId === "string" && session.userId !== "" && typeof session?.accessToken === "string" && session.accessToken !== "") {
+    return { value: session.userId, wallet: false };
+  }
+  return null;
+}
+
+async function missingStatementColumn(response: Response): Promise<boolean> {
+  if (response.status !== 400) return false;
+  try {
+    const body = (await response.clone().json()) as Record<string, unknown>;
+    const code = typeof body.code === "string" ? body.code : "";
+    const message = typeof body.message === "string" ? body.message : "";
+    return (code === "PGRST204" || code === "42703") && message.includes("revocation_statement");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Revoke one of this session's own stored passes (#1306).
+ *
+ * The write is a **signed statement**, never a bare toggle: `signRevocationStatement` binds the pass
+ * serial, the owner (Supabase user id or holder wallet), the revoke instant and the server key; the
+ * statement is sent with the PATCH and stored in `revocation_statement` when the optional migration is
+ * applied (on an older table the write falls back to `revoked_at` alone). Everything else is a guard:
+ *
+ *   - **ownership** is checked twice: `getPass` reuses `listPasses` (owner filter + client filter), and
+ *     the PATCH itself repeats `owner_id=eq.<user>` / `holder_address=eq.<wallet>` and validates the
+ *     echoed row's owner;
+ *   - **terminal** is structural: a revoked row returns the first `revoked_at` with no write, the PATCH
+ *     names `revoked_at=is.null`, and the SQL migration's trigger refuses any un-revoke at the database;
+ *   - **next download** is already honest: `toOwnedPass` maps the row to `status: "revoked"`, and
+ *     `buildPkpass` emits `voided: true` for a revoked row;
+ *   - **Wallet fetch** sees the change because the registration store's `updated_tag` moves after the
+ *     write (#719); a failed tag move is reported in `passUpdate`, not hidden, and never rolls back a
+ *     revocation that already succeeded.
+ */
+export async function revokePass(
+  session: Session,
+  idInput: unknown,
+  options: StoreCallOptions = {},
+): Promise<RevokeResult> {
+  const owner = ownerForRevoke(session);
+  if (!owner) return storeFailure("not-authorised");
+  const id = typeof idInput === "string" ? idInput.trim() : "";
+  if (!id || id.length > 200 || /[\s\u0000-\u001f\u007f]/.test(id)) return storeFailure("invalid-pass-id");
+  const env = options.env ?? (await runtimeEnv());
+  const config = readAuthConfig(env);
+  if (!config) return storeFailure("auth-not-configured");
+  const now = options.now ?? new Date();
+  const fetchImpl = options.fetchImpl ?? fetch;
+
+  // Read first: this is the owner-scoped check and the source of the current state (revoked rows are
+  // terminal, so the first timestamp must win without a second write).
+  const current = await getPass(session, id, { env, fetchImpl, now });
+  if (!current.ok) return current;
+  if (current.pass.revokedAt) {
+    return {
+      ok: true,
+      pass: current.pass,
+      statement: null,
+      alreadyRevoked: true,
+      passUpdate: null,
+    };
+  }
+
+  const secret = readRevocationSigningKey(env);
+  if (!secret) return storeFailure("revocation-key-unavailable");
+  let statement: RevocationStatement;
+  try {
+    statement = await signRevocationStatement(
+      { serial: current.pass.id, owner: owner.value, revokedAt: now },
+      { secret, now },
+    );
+  } catch {
+    return storeFailure("revocation-key-unavailable");
+  }
+
+  let headers: Record<string, string>;
+  if (owner.wallet) {
+    const serviceKey = (env.VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
+    if (!serviceKey) return storeFailure("wallet-revoke-not-configured");
+    headers = {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Prefer: "return=representation",
+    };
+  } else {
+    headers = {
+      apikey: config.key,
+      Authorization: `Bearer ${session.accessToken}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Prefer: "return=representation",
+    };
+  }
+
+  const params = new URLSearchParams({ id: `eq.${current.pass.id}`, revoked_at: "is.null" });
+  if (owner.wallet) params.set("holder_address", `eq.${owner.value}`);
+  else params.set("owner_id", `eq.${owner.value}`);
+  const patchUrl = `${config.url}/rest/v1/${PASSES_TABLE}?${params.toString()}`;
+
+  const send = async (body: Record<string, unknown>): Promise<Response> =>
+    fetchImpl(patchUrl, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+
+  try {
+    let response: Response;
+    try {
+      response = await send({ revoked_at: statement.revoked_at, revocation_statement: statement });
+    } catch {
+      return storeFailure("store-unreachable");
+    }
+    if (!response.ok && (await missingStatementColumn(response))) {
+      // The deployed table predates the optional `revocation_statement` column: `revoked_at` is still
+      // the contract the scan and download read, so apply the revoke without inventing a column.
+      try {
+        response = await send({ revoked_at: statement.revoked_at });
+      } catch {
+        return storeFailure("store-unreachable");
+      }
+    }
+    if (!response.ok) {
+      const reason = response.status === 401 || response.status === 403 ? "not-authorised" : "write-refused";
+      return failureFromResponse(response, reason);
+    }
+
+    const body = (await response.json().catch(() => null)) as unknown;
+    if (!Array.isArray(body)) return storeFailure("invalid-response");
+    const updated = body[0] as PassRow | undefined;
+    if (body.length === 0) {
+      // The `revoked_at=is.null` filter matched nothing: either a concurrent revoke won or the row is
+      // no longer this session's. Re-read through the owner-scoped path to tell the two apart.
+      const after = await getPass(session, id, { env, fetchImpl, now });
+      if (after.ok && after.pass.revokedAt) {
+        return { ok: true, pass: after.pass, statement: null, alreadyRevoked: true, passUpdate: null };
+      }
+      if (!after.ok && after.reason === "not-found") return storeFailure("not-found");
+      return storeFailure("write-refused");
+    }
+    const echoedOwnerMatches = owner.wallet
+      ? String(updated?.holder_address ?? "").toLowerCase() === owner.value
+      : updated?.owner_id === owner.value;
+    const echoedTimeMatches =
+      typeof updated?.revoked_at === "string" &&
+      Number.isFinite(Date.parse(updated.revoked_at)) &&
+      Date.parse(updated.revoked_at) === Date.parse(statement.revoked_at);
+    if (!updated || updated.id !== current.pass.id || !echoedOwnerMatches || !echoedTimeMatches) {
+      return storeFailure("write-refused");
+    }
+
+    const revokedPass = toOwnedPass(updated, now);
+    let passUpdate: PassUpdateResult | null = null;
+    const passTypeIdentifier = String(env.APPLE_PASS_TYPE_ID ?? "").trim();
+    if (passTypeIdentifier) {
+      try {
+        passUpdate = await markPassUpdated(passTypeIdentifier, revokedPass.id, statement.revoked_at, {
+          env,
+          fetchImpl,
+        });
+      } catch {
+        passUpdate = { ok: false, updated: 0, reason: "pass-update-store-unreachable" };
+      }
+    } else {
+      passUpdate = { ok: false, updated: 0, reason: "pass-type-id-missing" };
+    }
+    return {
+      ok: true,
+      pass: revokedPass,
+      statement,
+      alreadyRevoked: false,
+      passUpdate,
+    };
   } catch {
     return storeFailure("store-unreachable");
   }
@@ -487,9 +715,10 @@ function bundledPassAssets(): PassAssets {
  * row's own numbers.
  */
 export function storedPassToRecord(pass: OwnedPass) {
+  const holder = pass.holderAddress ? `${pass.holderAddress.slice(0, 6)}…${pass.holderAddress.slice(-4)}` : "this account";
   return {
     serial: pass.id,
-    principal: "this account",
+    principal: holder,
     agent: "your agent",
     perPayment: pass.maxPerCallUsdc,
     windowAmount: pass.maxPerDayUsdc,

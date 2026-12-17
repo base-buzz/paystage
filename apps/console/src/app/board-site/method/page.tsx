@@ -11,6 +11,7 @@ import {
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
+import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -158,6 +159,8 @@ export default async function MethodPage() {
         </dl>
       </section>
 
+      <DeadPathSection />
+
       <section className="bs-section" aria-labelledby="not">
         <h2 id="not">What the numbers do not mean</h2>
         <ul className="bs-prose">
@@ -225,6 +228,7 @@ export default async function MethodPage() {
 
       <p className="board-method-links">
         <Link href="/">← back to the board</Link>
+        <Link href="/x402helper">x402helper app prefixes →</Link>
         <Link href="/list">Add your project →</Link>
       </p>
     </main>

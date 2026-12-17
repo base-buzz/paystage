@@ -998,6 +998,11 @@ html[data-admin] select:focus-visible {
     white-space: normal;
   }
 
+  /* Card tables opt into the same gutter the desktop cells use, so a phone card's text is not flush against its border. */
+  .admin-table[data-mobile-card] td {
+    padding: 4px var(--admin-cell-x);
+  }
+
   .admin-table td::before {
     content: attr(data-label);
     display: inline;
@@ -1016,6 +1021,13 @@ html[data-admin] select:focus-visible {
 
   .admin-table td[data-label=""]::before {
     content: none;
+  }
+
+  /* #1388: the traffic downloads table has six short numeric columns; a fixed label gutter lines the
+     values up on a phone instead of starting each one after a different-length label. */
+  [data-panel="traffic-downloads"] .admin-table td.admin-num::before {
+    display: inline-block;
+    min-width: 7rem;
   }
 }
 
