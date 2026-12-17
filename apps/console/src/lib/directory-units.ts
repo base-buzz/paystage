@@ -120,7 +120,7 @@ function besideComparator(before: string, after: string): boolean {
  * A comparator only counts when a figure sits immediately beside it, so the idiomatic `115 of 407 hold more than
  * one payee` (a ratio, and an adjective phrase rather than a comparison of figures) is not policed. The scanner
  * deliberately does not police numbers outside comparisons either: a date, a block height, a price or a per-row
- * subset (`4,723 of the 5,073`) is not a comparative claim.
+ * subset (`5,848 of the 5,855`) is not a comparative claim.
  */
 export function findComparativeFiguresWithoutUnit(text: string): string[] {
   const findings: string[] = [];

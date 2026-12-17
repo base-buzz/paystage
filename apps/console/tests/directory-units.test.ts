@@ -81,10 +81,10 @@ describe("the directory unit table on /method", () => {
   });
 
   it("fails a pasted number that has no unit, and passes the same comparison with units", () => {
-    const pasted = "agent402 publishes 665 versus 2s publishing 575.";
+    const pasted = "agent402 publishes 673 versus 2s publishing 575.";
     expect(findComparativeFiguresWithoutUnit(pasted)).toHaveLength(2);
 
-    const labelled = "agent402 publishes 665 tools versus 2s publishing 575+ endpoints.";
+    const labelled = "agent402 publishes 673 tools versus 2s publishing 575+ endpoints.";
     expect(findComparativeFiguresWithoutUnit(labelled)).toEqual([]);
   });
 
