@@ -129,6 +129,7 @@ export function SiteHeader({ property = "paystage" }: { property?: "paystage" | 
           <Link href={navHref("/lists")}>{lang === "zh" ? "名单" : "Lists"}</Link>
           <Link href={navHref("/glossary")}>{lang === "zh" ? "术语表" : "Glossary"}</Link>
           <Link href={navHref("/console")}>{lang === "zh" ? "控制台" : "Console"}</Link>
+          <Link href={navHref("/status")}>{lang === "zh" ? "状态" : "Status"}</Link>
           <Link href={navHref("/developers")}>{lang === "zh" ? "开发者" : "Developers"}</Link>
           <Link href={navHref("/verify")}>{lang === "zh" ? "验证" : "Verify"}</Link>
         </nav>
@@ -182,6 +183,7 @@ export function SiteHeader({ property = "paystage" }: { property?: "paystage" | 
                 <Link href={navHref(lang === "zh" ? "/zh#why" : "/#why")}>{lang === "zh" ? "为什么现在" : "Why now"}</Link>
                 <Link href={navHref(lang === "zh" ? "/zh#agents" : "/#agents")}>{lang === "zh" ? "面向智能体" : "For agents"}</Link>
                 <Link href={navHref("/console")}>{lang === "zh" ? "控制台" : "Console"}</Link>
+                <Link href={navHref("/status")}>{lang === "zh" ? "状态" : "Status"}</Link>
                 <Link href={navHref("/developers")}>{lang === "zh" ? "开发者" : "Developers"}</Link>
                 <Link href={navHref("/verify")}>{lang === "zh" ? "验证" : "Verify"}</Link>
               </div>
@@ -194,6 +196,7 @@ export function SiteHeader({ property = "paystage" }: { property?: "paystage" | 
                 <Link href={navHref("/contact")}>{lang === "zh" ? "联系" : "Contact"}</Link>
                 <Link href={navHref("/lists")}>{lang === "zh" ? "名单" : "Lists"}</Link>
                 <Link href={navHref("/glossary")}>{lang === "zh" ? "术语表" : "Glossary"}</Link>
+                <Link href={navHref("/wallet")}>{lang === "zh" ? "钱包" : "Wallet"}</Link>
                 <a href="https://github.com/base-buzz/paystage/blob/main/LIMITS.md">LIMITS.md</a>
               </div>
             </div>
