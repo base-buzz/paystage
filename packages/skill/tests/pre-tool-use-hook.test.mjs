@@ -1,13 +1,99 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { accessSync, constants, readFileSync, statSync } from "node:fs";
+import { accessSync, constants, existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PACKAGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const HOOKS_JSON = join(PACKAGE_DIR, "hooks.json");
+const PLUGIN_JSON = join(PACKAGE_DIR, "plugin.json");
 const HANDLER = join(PACKAGE_DIR, "hooks", "payment-guard.mjs");
+
+const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+const HOOK_EVENTS = new Set(["SessionStart", "UserPromptSubmit", "Stop", "PreToolUse", "PostToolUse"]);
+const HANDLER_KEYS = new Set(["command", "args", "extensions"]);
+const PLUGIN_KEYS = new Set([
+  "$schema",
+  "name",
+  "version",
+  "displayName",
+  "description",
+  "author",
+  "homepage",
+  "repository",
+  "license",
+  "privacyPolicyUrl",
+  "termsOfServiceUrl",
+  "keywords",
+  "extensions",
+]);
+
+/** The published 1.1.0 hooks schema constraints the loader enforces (hooks.schema.json, read 2026-12-17). */
+const assertHooksSchema = (config) => {
+  assert.ok(isPlainObject(config), "hooks.json must be an object");
+  assert.deepEqual(Object.keys(config).sort(), ["$schema", "hooks"], "hooks.json accepts only $schema and hooks");
+  assert.equal(config.$schema, "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json");
+  assert.ok(isPlainObject(config.hooks) && Object.keys(config.hooks).length > 0, "hooks must declare an event");
+  for (const [event, handlers] of Object.entries(config.hooks)) {
+    assert.ok(HOOK_EVENTS.has(event), `unknown hook event: ${event}`);
+    assert.ok(Array.isArray(handlers) && handlers.length >= 1, `${event} must be a non-empty handler array`);
+    for (const handler of handlers) {
+      assert.ok(isPlainObject(handler), `${event} handler must be an object`);
+      for (const key of Object.keys(handler)) assert.ok(HANDLER_KEYS.has(key), `unknown handler key: ${key}`);
+      assert.equal(typeof handler.command, "string", `${event} handler command must be a string`);
+      assert.ok(handler.command.length > 0, `${event} handler command must be non-empty`);
+      if ("args" in handler) {
+        assert.ok(Array.isArray(handler.args) && handler.args.every((arg) => typeof arg === "string"));
+      }
+      if ("extensions" in handler) {
+        assert.ok(isPlainObject(handler.extensions));
+        for (const value of Object.values(handler.extensions)) assert.ok(isPlainObject(value));
+      }
+    }
+  }
+};
+
+/** The published 1.1.0 plugin schema constraints the loader enforces (plugin.schema.json, read 2026-12-17). */
+const assertPluginSchema = (manifest) => {
+  assert.ok(isPlainObject(manifest), "plugin.json must be an object");
+  for (const key of Object.keys(manifest)) assert.ok(PLUGIN_KEYS.has(key), `unknown plugin.json property: ${key}`);
+  assert.equal(manifest.$schema, "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json");
+  assert.equal(typeof manifest.name, "string");
+  assert.ok(manifest.name.length >= 1 && manifest.name.length <= 64, "plugin name length 1..64");
+  assert.match(manifest.name, /^[a-z0-9]/, "plugin name starts with a-z0-9");
+  assert.doesNotMatch(manifest.name, /[^a-z0-9.-]|[.-]$|--|[.][.]/, "plugin name uses a-z0-9.-, no --, .. or trailing punctuation");
+  for (const field of [
+    "version",
+    "displayName",
+    "description",
+    "homepage",
+    "repository",
+    "license",
+    "privacyPolicyUrl",
+    "termsOfServiceUrl",
+  ]) {
+    if (field in manifest) assert.equal(typeof manifest[field], "string", `${field} must be a string`);
+  }
+  if ("author" in manifest) {
+    assert.ok(isPlainObject(manifest.author));
+    for (const [key, value] of Object.entries(manifest.author)) {
+      assert.ok(["name", "email", "url"].includes(key), `unknown author key: ${key}`);
+      assert.equal(typeof value, "string");
+    }
+  }
+  if ("keywords" in manifest) {
+    assert.ok(Array.isArray(manifest.keywords) && manifest.keywords.every((key) => typeof key === "string"));
+  }
+  if ("extensions" in manifest) {
+    assert.ok(isPlainObject(manifest.extensions));
+    for (const [namespace, value] of Object.entries(manifest.extensions)) {
+      assert.ok(namespace.includes("."), `extensions key must be a reverse-domain namespace: ${namespace}`);
+      assert.ok(isPlainObject(value));
+    }
+  }
+};
 
 const runHook = (input) => {
   const result = spawnSync(HANDLER, [], {
@@ -28,6 +114,17 @@ const preToolUse = (overrides = {}) => ({
   tool_name: "RunCommand",
   tool_input: {},
   ...overrides,
+});
+
+describe("Agent Plugins 1.1.0 manifest validation", () => {
+  it("keeps hooks.json valid against the published 1.1.0 hooks schema constraints", () => {
+    assertHooksSchema(JSON.parse(readFileSync(HOOKS_JSON, "utf8")));
+  });
+
+  it("keeps plugin.json valid against the published 1.1.0 plugin schema constraints once the package ships it", (t) => {
+    if (!existsSync(PLUGIN_JSON)) return t.skip("plugin.json is not shipped yet (row #1360 owns packaging)");
+    assertPluginSchema(JSON.parse(readFileSync(PLUGIN_JSON, "utf8")));
+  });
 });
 
 describe("Agent Plugins 1.1.0 PreToolUse hook configuration", () => {
