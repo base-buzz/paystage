@@ -38,6 +38,8 @@ import { readX402Share, knownAddressSet } from "@/lib/x402-share";
 import X402_SHARE_JSON from "@/lib/x402-share.generated.json";
 import WATCHLIST_JSON from "@/lib/payto-watchlist.generated.json";
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
+import MARKET_CONCENTRATION_JSON from "@/lib/market-concentration.generated.json";
+import X402STATS_CONCENTRATION_JSON from "@/lib/x402stats-concentration.generated.json";
 import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
@@ -100,6 +102,17 @@ const CHECKED_FIXTURE = "scripts/fixtures/checked-sellers-probe-2026-11-27.json.
 const supplyCensus = deriveSupplyCensus(JSON.parse(readArtefact(SUPPLY_FIXTURE)));
 const checkedCensus = deriveCheckedSellersCensus(JSON.parse(readArtefact(CHECKED_FIXTURE)));
 const observatory = OBSERVATORY_JSON as unknown as ObservatoryArtefact;
+const marketConcentration = MARKET_CONCENTRATION_JSON as unknown as {
+  at: string;
+  providers: number;
+  top10Share: number;
+};
+const x402statsConcentration = X402STATS_CONCENTRATION_JSON as unknown as {
+  readOn: string;
+  reported: { sellers: number };
+  organic: { sellers: number };
+  weekly: { organicSellers: number }[];
+};
 
 /** The x402 share's first window; the second reproduces it and is not a separate published count. */
 const share = readX402Share(X402_SHARE_JSON);
@@ -582,6 +595,42 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-payer-concentration.generated.json",
     derivation: "union of payer keys across measured apps",
     derive: deriveDistinctPayers,
+  },
+  {
+    id: "market-concentration.providers",
+    surface: "lab concentration block — our top-10 share denominator",
+    module: "market-concentration.ts",
+    value: 5801,
+    population: "providers in the 2026-12-16 7-day observatory market-series capture",
+    captureDate: "2026-12-16",
+    exclusions: "none — every provider in the capture is in the denominator; the top 10's share is transfers7d over all 5,801 providers",
+    artefact: "apps/console/src/lib/market-concentration.generated.json",
+    derivation: "providers in the committed market-concentration snapshot",
+    derive: () => marketConcentration.providers,
+  },
+  {
+    id: "x402stats.reported-sellers",
+    surface: "lab concentration block — x402stats seller population",
+    module: "market-concentration.ts",
+    value: 12594,
+    population: "sellers with any revenue in x402stats' 30-day reported-volume snapshot",
+    captureDate: "2026-12-16",
+    exclusions: "none — every seller with any revenue is counted; organic sellers (81) are a stricter subset that does meet the organic filter",
+    artefact: "apps/console/src/lib/x402stats-concentration.generated.json",
+    derivation: "reported.sellers in the committed x402stats snapshot",
+    derive: () => x402statsConcentration.reported.sellers,
+  },
+  {
+    id: "x402stats.organic-sellers",
+    surface: "lab concentration block — falling organic-seller line",
+    module: "market-concentration.ts",
+    value: 81,
+    population: "sellers meeting x402stats' organic filter (>= $100, >= 3 buyers, non-dust, non-settlement) in the 30-day snapshot",
+    captureDate: "2026-12-16",
+    exclusions: "12,513 of 12,594 sellers with any revenue are excluded because they fail the organic filter; the line starts at 173 on 2026-07-01",
+    artefact: "apps/console/src/lib/x402stats-concentration.generated.json",
+    derivation: "last weekly[].organicSellers in the committed x402stats history",
+    derive: () => x402statsConcentration.weekly.at(-1)?.organicSellers ?? Number.NaN,
   },
   {
     id: "market-counts.host-listings",
