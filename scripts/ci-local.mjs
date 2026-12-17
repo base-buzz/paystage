@@ -269,6 +269,12 @@ const runFast = (label, command, commandArgs, cwd) => {
        the inputs, a multi-host payee contributes once, no earnings surface prints a per-host figure
        without the repeat warning, and no income-per-call figure is published. Static, no network. */
     "check-income-per-payee.mjs",
+    /* #1557/R452: the payee-market paid/tail split re-derives from R452's research artefact and
+       renders with both capture dates (sweep 2026-12-14, volume 2026-12-16), its chain scope and the
+       unread chains; the zero-field label is "no Base-USDC receipt in the observatory's 7-day field".
+       Static, no network. */
+    "gen-market-payee-split.mjs --check",
+    "check-market-payee-split.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
@@ -506,6 +512,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #809/R146: the zero address is no address, one row per distinct payee, and the top-two share
      re-derives from the payee rows and the committed sweep + volume capture. Offline. */
   runFast("test scripts/market-payees", "node", ["--test", "scripts/market-payees.test.mjs"], ROOT);
+  /* #1557/R452: the split guard's negative cases — a missing date, chain scope or unread chain fails,
+     and a surface printing the split without them fails. Offline. */
+  runFast("test scripts/check-market-payee-split", "node", ["--test", "scripts/check-market-payee-split.test.mjs"], ROOT);
   /* #813/R148: a payee with several hosts contributes its income once, and a surface that prints a
      per-host figure without the repeat warning is caught. The wording, not the field name, is checked. */
   runFast("test scripts/check-income-per-payee", "node", ["--test", "scripts/check-income-per-payee.test.mjs"], ROOT);
@@ -930,6 +939,12 @@ try {
        the inputs, a multi-host payee contributes once, no earnings surface prints a per-host figure
        without the repeat warning, and no income-per-call figure is published. Static, no network. */
     "check-income-per-payee.mjs",
+    /* #1557/R452: the payee-market paid/tail split re-derives from R452's research artefact and
+       renders with both capture dates (sweep 2026-12-14, volume 2026-12-16), its chain scope and the
+       unread chains; the zero-field label is "no Base-USDC receipt in the observatory's 7-day field".
+       Static, no network. */
+    "gen-market-payee-split.mjs --check",
+    "check-market-payee-split.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import "../../landing.css";
 import "./chain-split.css";
@@ -28,6 +29,15 @@ import {
   type MeasuredChainCell,
 } from "@/lib/market-chain-split";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import {
+  splitChainScopeSentence,
+  splitDatesLabel,
+  splitExposureSentence,
+  splitHeadlineSentence,
+  splitOtherChainSentence,
+  splitReceiptsSentence,
+  splitZeroFieldSentence,
+} from "@/lib/market-payee-split";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
@@ -304,6 +314,34 @@ export default function ChainSplitPage() {
             </details>
           ) : null}
         </header>
+
+        {/* #1557 / R452: the payee-market paid/tail split, with its chain scope and both capture dates. */}
+        <section className="chain-split-panel" data-payee-split>
+          <h2>The payee-market paid/tail split, with its chain scope</h2>
+          <p>
+            <strong>{splitHeadlineSentence()}</strong> {splitZeroFieldSentence()}
+          </p>
+          <p className="chain-split-note" data-payee-split-dates={splitDatesLabel()}>
+            <strong>{splitDatesLabel()}</strong>
+          </p>
+          <p className="chain-split-note" data-payee-split-chain-scope={splitChainScopeSentence()}>
+            {splitChainScopeSentence()}
+          </p>
+          <p className="chain-split-note" data-payee-split-exposure>
+            {splitExposureSentence()}
+          </p>
+          <p className="chain-split-note" data-payee-split-other-chain>
+            {splitOtherChainSentence()}
+          </p>
+          <p className="chain-split-note">{splitReceiptsSentence()}</p>
+          <p className="chain-split-note">
+            The full split and its four receipts are on the{" "}
+            <Link className="chain-split-link" href="/market/payees#payee-split">
+              payee market
+            </Link>
+            .
+          </p>
+        </section>
 
         <section className="chain-split-panel" data-payer-concentration>
           <h2>Payer concentration per app — {PAYER_CONCENTRATION.window.label} on-chain sample</h2>
