@@ -34,6 +34,7 @@ import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
 import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
 import { PAYEE_MARKET } from "@/lib/market-payees";
+import { PAYEE_SPLIT } from "@/lib/market-payee-split";
 import { readX402Share, knownAddressSet } from "@/lib/x402-share";
 import X402_SHARE_JSON from "@/lib/x402-share.generated.json";
 import WATCHLIST_JSON from "@/lib/payto-watchlist.generated.json";
@@ -505,6 +506,59 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-payees.generated.json",
     derivation: "number of rows in the committed payees[] table",
     derive: () => PAYEE_MARKET.payees.length,
+  },
+  {
+    id: "market-payee-split.outside-paid",
+    surface: "market payees — outside-cohort Base-EVM payees with a Base-USDC receipt",
+    module: "market-payee-split.ts",
+    value: 1251,
+    population:
+      "the 1,932 Base-EVM payees outside the 275-payee shipping cohort (sweep 2026-12-14 joined to the 2026-12-16 volume capture)",
+    captureDate: "2026-12-16",
+    exclusions:
+      "the 275 shipping-cohort payees are outside this split; the 7-day field is Base-USDC scoped, so an other-chain receipt is not counted as paid here",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "population.outsidePaid",
+    derive: () => PAYEE_SPLIT.population.outsidePaid,
+  },
+  {
+    id: "market-payee-split.outside-unpaid",
+    surface: "market payees — outside-cohort Base-EVM payees with no Base-USDC receipt in the 7-day field",
+    module: "market-payee-split.ts",
+    value: 681,
+    population:
+      "the 1,932 Base-EVM payees outside the 275-payee shipping cohort (sweep 2026-12-14 joined to the 2026-12-16 volume capture)",
+    captureDate: "2026-12-16",
+    exclusions:
+      "Ethereum, eip155:5042, eip155:4663 and Solana were not read; the zero field is a Base-USDC receipt statement, not an all-chain zero",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "population.outsideUnpaid",
+    derive: () => PAYEE_SPLIT.population.outsideUnpaid,
+  },
+  {
+    id: "market-payee-split.non-base-evm-exposure",
+    surface: "market payees — unpaid-tail payees advertising any non-Base EVM chain",
+    module: "market-payee-split.ts",
+    value: 37,
+    population: "the 681 outside-cohort Base-EVM payees with no Base-USDC receipt in the observatory's 7-day field",
+    captureDate: "2026-12-16",
+    exclusions: "advertised networks are what each host lists, not a filter for the other-chain read (three of four receipts advertise Base only)",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "exposure.advertiseAnyNonBaseEvm",
+    derive: () => PAYEE_SPLIT.exposure.advertiseAnyNonBaseEvm,
+  },
+  {
+    id: "market-payee-split.other-chain-receipts",
+    surface: "market payees — unpaid-tail payees with a USDC receipt on Arbitrum, Polygon or Optimism",
+    module: "market-payee-split.ts",
+    value: 4,
+    population: "the 681 outside-cohort Base-EVM payees with no Base-USDC receipt in the observatory's 7-day field",
+    captureDate: "2026-12-16",
+    exclusions:
+      "Ethereum, eip155:5042, eip155:4663 and Solana were not read; only api.blackforge.so's two EIP-3009 transfers match a listed price, the other three are address inflows",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "otherChainRead.payeesWithReceipt",
+    derive: () => PAYEE_SPLIT.otherChainRead.payeesWithReceipt,
   },
   {
     id: "x402-share.known-payees",
