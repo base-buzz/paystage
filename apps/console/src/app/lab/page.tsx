@@ -564,7 +564,7 @@ export default async function LabPage() {
 
         {/*
           #691: the weekly per-chain split. Linked from the market section because the observatory's income figure is
-          multi-chain, and the split page is where the part the capture cannot split is labelled rather than guessed.
+          source-reported, chain undocumented, and the split page is where the part the capture cannot split is labelled rather than guessed.
         */}
         <p style={{ fontSize: 13, lineHeight: 1.7, marginTop: 12 }}>
           <a href="/market/chain-split">Per-chain split of the top 50 sellers →</a>{" "}

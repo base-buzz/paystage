@@ -31,6 +31,7 @@ import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
+import { OBSERVATORY_TRANSFERS7D_NOTE } from "@/lib/network-coverage";
 import { PAYTO_REVENUE_THIRD_ADDRESS } from "@/lib/sponsor-concentration";
 
 /**
@@ -220,6 +221,9 @@ export default function ChainSplitPage() {
               ) : null}
             </section>
           ) : null}
+          <p className="chain-split-note" data-transfers7d-chain-scope>
+            <strong>What the observatory&apos;s 7-day field counts.</strong> {OBSERVATORY_TRANSFERS7D_NOTE}
+          </p>
           <p className="mesh-lede mesh-lede--hero">
             The income the capture can split is {formatUsdWhole(counted)} {countedLabel}; {formatUsdWhole(notMeasured)} is
             not measured. The top 50 sellers by observatory income account for {formatUsdWhole(week.market.top50IncomeUsd)} in

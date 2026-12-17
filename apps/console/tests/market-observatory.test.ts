@@ -76,6 +76,14 @@ describe("market observatory block", () => {
     expect(snapshot.income7dUsd.unattributedUsd).toBeGreaterThanOrEqual(0);
   });
 
+
+  it("labels the 7-day field source-reported, chain undocumented and states the Base sentence and unread chains", () => {
+    expect(html).toContain("source-reported, chain undocumented");
+    expect(html).toContain("income is all USDC received by its payout address on Base, whatever the source");
+    for (const chain of ["Ethereum", "eip155:5042", "eip155:4663", "Solana"]) expect(html).toContain(chain);
+    expect(html).not.toMatch(/all[- ]networks/i);
+  });
+
   it("carries its source and read date", () => {
     expect(html).toContain("https://logicnodes.io/v1/observatory/providers");
     // The read date moves with the daily collector; pinning it to a day made this test fail on the calendar.
