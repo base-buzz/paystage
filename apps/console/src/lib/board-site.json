@@ -43,6 +43,15 @@
       "navLabel": null
     },
     {
+      "path": "/scan",
+      "file": "scan/page.tsx",
+      "title": "Scan",
+      "description": "One search over hosts, payees, providers and prices on 402board. Every result is labelled by kind with its source and date: a listing hit never wears a settlement label.",
+      "priority": "0.9",
+      "changeFrequency": "daily",
+      "navLabel": "Scan"
+    },
+    {
       "path": "/method",
       "file": "method/page.tsx",
       "title": "How attribution works",
@@ -106,5 +115,7 @@
       "navLabel": null,
       "cta": true
     }
-  ]
+  ],
+  "payeePattern": "/p/[payee]",
+  "payeeFile": "p/[payee]/page.tsx"
 }
