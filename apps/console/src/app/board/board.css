@@ -38,6 +38,14 @@
   line-height: 1.5;
 }
 
+/* The unavailable state prints the exact query. It must wrap on a phone rather than be cut at the
+   container edge; a query a reader cannot copy is not evidence. */
+.board-unavailable .board-code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
 .board-mono,
 .board-code code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
