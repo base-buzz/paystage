@@ -140,13 +140,13 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
         <div>
           <div style={LABEL_STYLE}>Reported · {figures.windowDays} days</div>
-          <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(figures.reportedUsd)}</div>
+          <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }} data-figure="observatory.reported">{usd(figures.reportedUsd)}</div>
           <CoverageLabel id="observatory.reported" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{REPORTED_DEFINITION}</p>
         </div>
         <div>
           <div style={LABEL_STYLE}>Organic · {figures.windowDays} days</div>
-          <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>{usd(figures.organicUsd)}</div>
+          <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }} data-figure="observatory.organic">{usd(figures.organicUsd)}</div>
           <CoverageLabel id="observatory.organic" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{ORGANIC_DEFINITION}</p>
           <p style={{ margin: "2px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>
@@ -223,12 +223,12 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           marginTop: 12,
         }}
       >
-        <div>
+        <div data-figure="observatory.providers">
           <div style={LABEL_STYLE}>Providers listed</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>{snapshot.providers.toLocaleString("en-US")}</div>
           <CoverageLabel id="observatory.providers" coverage={directoryCoverage()} />
         </div>
-        <div>
+        <div data-figure="observatory.withTransfer">
           <div style={LABEL_STYLE}>With a transfer · 7 days</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>
             {snapshot.withTransfer.toLocaleString("en-US")}{" "}
@@ -236,7 +236,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           </div>
           <CoverageLabel id="observatory.withTransfer" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
         </div>
-        <div>
+        <div data-figure="observatory.top10Share">
           <div style={LABEL_STYLE}>Top-10 share · {MARKET_CONCENTRATION.window}</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }} data-observatory-top10={share(MARKET_CONCENTRATION.top10Share)}>
             {share(MARKET_CONCENTRATION.top10Share)}
@@ -333,7 +333,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
 
       <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
         <strong>Income, {windowDays} days to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
-        <strong>{usd(income.countedUsd)}</strong> counted of a naive <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
+        <strong data-figure="observatory.income">{usd(income.countedUsd)}</strong> counted of a naive <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
         {income.excluded.map((provider) => (
           <span key={provider.host}>
             <code style={{ fontSize: 12 }}>{provider.host}</code> at <strong>{usd(provider.income7dUsd)}</strong>

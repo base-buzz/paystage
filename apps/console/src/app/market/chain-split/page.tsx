@@ -235,7 +235,7 @@ export default function ChainSplitPage() {
             <strong>What the observatory&apos;s 7-day field counts.</strong> {OBSERVATORY_TRANSFERS7D_NOTE}
           </p>
           <p className="mesh-lede mesh-lede--hero">
-            The income the capture can split is {formatUsdWhole(counted)} {countedLabel}; {formatUsdWhole(notMeasured)} is
+            The income the capture can split is <span data-figure="market.chainSplit.countedIncome">{formatUsdWhole(counted)}</span> {countedLabel}; {formatUsdWhole(notMeasured)} is
             not measured. The top 50 sellers by observatory income account for {formatUsdWhole(week.market.top50IncomeUsd)} in
             the week ending <strong>{week.capture.used.at}</strong> ({formatPercent(week.market.top50ShareOfCounted)} of the
             market&apos;s counted income). The capture publishes each seller&apos;s income and the chains it advertises,
@@ -347,7 +347,7 @@ export default function ChainSplitPage() {
           </p>
         </section>
 
-        <section className="chain-split-panel" data-payer-concentration>
+        <section className="chain-split-panel" data-payer-concentration data-figure="market.chainSplit.payerConcentration">
           <h2>Payer concentration per app — {PAYER_CONCENTRATION.window.label} on-chain sample</h2>
           <p className="chain-split-note" data-payer-sample>
             <strong>What the sample is:</strong> a {PAYER_CONCENTRATION.window.label} <span className="chain-split-code">eth_getLogs</span>{" "}
@@ -363,7 +363,7 @@ export default function ChainSplitPage() {
             <strong>{PAYER_CONCENTRATION.sample.notMeasuredApps} apps are not measured</strong> — an unmeasured app or
             chain reads <strong>not measured</strong>, never a zero. The {PAYER_CONCENTRATION.window.label} sample holds{" "}
             <strong>{formatCount(PAYER_CONCENTRATION.sample.transfers6h)} transfers</strong> from{" "}
-            <strong>{formatCount(PAYER_CONCENTRATION.sample.distinctPayers)} distinct payer wallets</strong>.
+            <strong data-figure="market.chainSplit.distinctPayers">{formatCount(PAYER_CONCENTRATION.sample.distinctPayers)} distinct payer wallets</strong>.
           </p>
           <p className="chain-split-note" data-payer-r81>
             <strong>Why the noun is wallet:</strong> R81 traced ax1&apos;s top ten payer wallets on-chain on
@@ -609,12 +609,12 @@ export default function ChainSplitPage() {
                   <th className="chain-split-num">Top-50 income</th>
                   <th className="chain-split-num">Counted</th>
                   <th className="chain-split-num">Not measured</th>
-                  <th className="chain-split-num">Counted share</th>
+                  <th className="chain-split-num" data-figure="market.chainSplit.countedShare">Counted share</th>
                 </tr>
               </thead>
               <tbody>
                 {CHAIN_SPLIT.weeks.map((row) => (
-                  <tr key={row.week}>
+                  <tr key={row.week} data-row-key={row.week}>
                     <td>{row.week}</td>
                     <td>{row.capture.used.at}</td>
                     <td>{row.window.endsAt}</td>
