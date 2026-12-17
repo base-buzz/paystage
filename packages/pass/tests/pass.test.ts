@@ -258,15 +258,18 @@ describe("@paystage/pass — the Apple archive", () => {
     expect(pass.storeCard.primaryFields).toEqual([
       expect.objectContaining({ key: "limit", label: "UP TO", value: "$2.00" }),
     ]);
+    /*
+     * 2026-12-15 phone review: the strip is plain (Wallet paints the primary over it), so PER PURCHASE must not repeat
+     * the primary, and the VERIFY/PASS short codes left the face because they did not resolve. The header logo
+     * carries the wordmark, so logoText is off.
+     */
+    expect(pass.logoText).toBeUndefined();
     expect(pass.storeCard.secondaryFields).toEqual([
-      expect.objectContaining({ key: "percall", label: "PER PURCHASE", value: "$2.00" }),
       expect.objectContaining({ key: "dailycap", label: "DAILY CAP", value: "$20.00" }),
       expect.objectContaining({ key: "expires", label: "EXPIRES", value: "1 Dec 2026" }),
       expect.objectContaining({ key: "actingfor", label: "ACTING FOR", value: "Northwind Ltd" }),
     ]);
     expect(pass.storeCard.auxiliaryFields).toEqual([
-      expect.objectContaining({ key: "verify", label: "VERIFY" }),
-      expect.objectContaining({ key: "pass", label: "PASS" }),
       expect.objectContaining({ key: "issuedby", label: "ISSUED BY", value: "PayStage" }),
       expect.objectContaining({ key: "fundedby", label: "FUNDED BY" }),
     ]);
@@ -305,6 +308,18 @@ describe("@paystage/pass — the Apple archive", () => {
     }
     // The pass is the Vouch sibling brand: its logo is not the PayStage site wordmark.
     expect(logo.equals(await readFile(new URL("logo.png", consoleDir)))).toBe(false);
+    // ...and the package's logo is the deep-ink wordmark for the white Wallet header, not the paper variant.
+    const { sharp } = (await import("sharp")) as typeof import("sharp");
+    const { data: logoPixels, info: logoInfo } = await sharp(logo).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    let dark = 0;
+    let opaque = 0;
+    for (let i = 0; i < logoPixels.length; i += logoInfo.channels) {
+      if (logoPixels[i + 3] < 128) continue;
+      opaque += 1;
+      if (logoPixels[i] + logoPixels[i + 1] + logoPixels[i + 2] < 3 * 128) dark += 1;
+    }
+    expect(opaque).toBeGreaterThan(200);
+    expect(dark / opaque, "the Wallet logo must be dark ink on the white header").toBeGreaterThan(0.5);
   });
 });
 
@@ -615,7 +630,6 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
       }),
     );
     expect(pass.storeCard.secondaryFields).toEqual([
-      expect.objectContaining({ key: "percall", value: "$0.50" }),
       expect.objectContaining({ key: "dailycap", value: "$5.00" }),
       expect.objectContaining({ key: "expires", value: "12 Jan 2027" }),
       expect.objectContaining({ key: "actingfor", value: "this account" }),

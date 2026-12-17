@@ -168,6 +168,11 @@ describe("the real tree passes", () => {
  * public tree in 7ee4d890), so this exercises the extension on a self-contained fixture.
  */
 function coverageFixture() {
+  const sourceSentence = "income is all USDC received by its payout address on Base, whatever the source";
+  const definitions = {
+    transfers7d: `${sourceSentence}; USDC transfers to payout addresses, source-reported, chain undocumented, not an x402 call count`,
+    income7dUsd: sourceSentence,
+  };
   const figureIds = [
     "observatory.providers",
     "observatory.withTransfer",
@@ -181,14 +186,20 @@ function coverageFixture() {
     "board.index7d",
   ];
   return {
-    observatoryJson: JSON.stringify({ income7dUsd: { definitions: { transfers7d: "USDC transfers to payout addresses, all networks" } } }),
+    observatoryJson: JSON.stringify({ income7dUsd: { definitions } }),
+    observatorySourceJson: `${JSON.stringify({ at: "2026-12-17", definitions, prices: {} })}\n`,
     x402Json: JSON.stringify({ asset: { network: "eip155:8453" } }),
-    networkModel: "market-observatory.generated.json x402-share.generated.json multi-chain: all networks Base only not derivable from this capture",
+    networkModel:
+      "market-observatory.generated.json x402-share.generated.json " +
+      "source-reported, chain undocumented Base only not derivable from this capture " +
+      sourceSentence +
+      " Ethereum eip155:5042 eip155:4663 Solana",
     lab: [
-      "multi-chain: all networks",
+      "source-reported, chain undocumented",
       "Base only",
       "not derivable from this capture",
       "split",
+      "COMMITTED_OBSERVATORY_COVERAGE.statement",
       ...["observatory.providers", "observatory.withTransfer", "observatory.top10Share", "observatory.income", "observatory.reported", "observatory.organic"].map(
         (id) => `data-network-coverage="${id}" data-figure="${id}"`,
       ),
@@ -196,6 +207,9 @@ function coverageFixture() {
       'figureId="x402share.count"',
     ].join("\n"),
     board: [
+      "COMMITTED_OBSERVATORY_COVERAGE.statement",
+      "OBSERVATORY_INCOME_SOURCE_SENTENCE",
+      "OBSERVATORY_UNREAD_CHAINS_LABEL",
       'data-network-coverage="board.settlements"',
       'data-network-coverage="board.income"',
       'data-network-coverage="board.index"',
@@ -203,6 +217,7 @@ function coverageFixture() {
       'data-figure="board.income7d"',
       'data-figure="board.index7d"',
     ].join("\n"),
+    chainSplit: "OBSERVATORY_TRANSFERS7D_NOTE",
     intel402: [
       'data-network-coverage="intel402.prices"',
       'data-network-coverage="intel402.origins"',

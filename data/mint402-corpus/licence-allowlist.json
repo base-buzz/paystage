@@ -1,0 +1,389 @@
+{
+  "schema": 1,
+  "id": "#1270",
+  "evidence": "docs/research/r383-the-licence-allowlist-is-24-ids-and-five-of-them-need-a-human.md",
+  "measured": "2026-12-15",
+  "fields": [
+    "license_id (CKAN)",
+    "licenseId (Socrata)"
+  ],
+  "method": "CKAN license_id over 4,000 rows (1,000 per portal: data.gov.uk, data.ca.gov, data.gov.ie, open.canada.ca) and Socrata licenseId over 180 dataset metadata records across four hosts (data.ny.gov, data.cityofchicago.org, data.texas.gov, data.sf.gov).",
+  "counts": {
+    "admitted": 23,
+    "refused": 2,
+    "distinct_ids": 25,
+    "r383_headline": {
+      "distinct_ids": 24,
+      "admitted": 19,
+      "refused": 5
+    }
+  },
+  "note": "R383's headline says 24 distinct ids and 19 admitted, but its own vocabulary enumerates 25 distinct id strings: 20 admitted and 5 refused. The extra admitted string is CC0 under its two portal spellings: cc-zero (CKAN) and CC0_10 (Socrata). Both are listed here so neither field value is refused by omission; the enumerated set is the authority and the row's headline count is off by one. The absent field ((none), 114 of 180 Socrata records) is not a licence id and is refused with report 'licence not stated'. R386 (2026-12-15) read the three bespoke licences and moved me-custom, oir-psi and ca-odla-aldg from refused to admitted, each with a quoted basis and a licence URL. Counts are now 23 admitted, 2 refused (notspecified, SEE_TERMS_OF_USE), 25 distinct ids.",
+  "admitted": [
+    {
+      "id": "CC-BY-4.0",
+      "label": "Creative Commons Attribution 4.0",
+      "source": "data.gov.ie CKAN license_id",
+      "rows": 989,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": true
+      },
+      "standard_attribution": "Creative Commons Attribution 4.0 International (CC BY 4.0): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by/4.0/), and indicate if changes were made.",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "cc-by",
+      "label": "Creative Commons Attribution",
+      "source": "data.gov.uk, data.ca.gov CKAN license_id",
+      "rows": 782,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": true
+      },
+      "standard_attribution": "Creative Commons Attribution (the CKAN license_id states no version): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by/), and indicate if changes were made.",
+      "licence_url": "https://creativecommons.org/licenses/by/"
+    },
+    {
+      "id": "qc-cc-by",
+      "label": "CC-BY — Quebec",
+      "source": "open.canada.ca CKAN license_id",
+      "rows": 361,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": true
+      },
+      "standard_attribution": "Creative Commons Attribution 4.0 International — Québec (CC BY 4.0): give appropriate credit, provide a link to the licence (https://donneesquebec.ca/fr/licence/), and indicate if changes were made.",
+      "licence_url": "https://www.donneesquebec.ca/licence/"
+    },
+    {
+      "id": "CC-BY-SA-4.0",
+      "label": "CC-BY ShareAlike",
+      "source": "data.gov.ie CKAN license_id",
+      "rows": 1,
+      "condition": "share-alike — permitted, with a condition on the derived work",
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": true,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": true
+      },
+      "standard_attribution": "Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0): give appropriate credit, provide a link to the licence (https://creativecommons.org/licenses/by-sa/4.0/), and indicate if changes were made, and distribute adaptations under the same licence.",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "id": "cc-zero",
+      "label": "CC0",
+      "source": "open.canada.ca, data.ca.gov CKAN license_id",
+      "rows": 20,
+      "conditions": {
+        "attribution_required": false,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": null
+    },
+    {
+      "id": "CC0_10",
+      "label": "CC0 1.0",
+      "source": "Socrata licenseId across four hosts",
+      "rows": 2,
+      "conditions": {
+        "attribution_required": false,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": null
+    },
+    {
+      "id": "other-pd",
+      "label": "Other (Public Domain)",
+      "source": "data.ca.gov CKAN license_id",
+      "rows": 45,
+      "conditions": {
+        "attribution_required": false,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": null
+    },
+    {
+      "id": "odc-by",
+      "label": "ODC Attribution",
+      "source": "data.ca.gov CKAN license_id",
+      "rows": 5,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": false,
+        "no_endorsement": false,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": "Open Data Commons Attribution License 1.0 (ODC-BY 1.0): include a copy of the licence or its URI (https://opendatacommons.org/licenses/by/1-0/) with the database and keep notices.",
+      "licence_url": "https://opendatacommons.org/licenses/by/1-0/"
+    },
+    {
+      "id": "odc-pddl",
+      "label": "ODC PDDL",
+      "source": "data.ca.gov CKAN license_id",
+      "rows": 2,
+      "conditions": {
+        "attribution_required": false,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": null
+    },
+    {
+      "id": "PDDL",
+      "label": "Open Data Commons PDDL",
+      "source": "data.sf.gov Socrata licenseId",
+      "rows": 5,
+      "conditions": {
+        "attribution_required": false,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": null
+    },
+    {
+      "id": "PUBLIC_DOMAIN",
+      "label": "Public Domain",
+      "source": "data.texas.gov Socrata licenseId",
+      "rows": 10,
+      "conditions": {
+        "attribution_required": false,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": null
+    },
+    {
+      "id": "USGOV_WORKS",
+      "label": "Public Domain U.S. Government",
+      "source": "data.texas.gov Socrata licenseId",
+      "rows": 4,
+      "conditions": {
+        "attribution_required": false,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": null
+    },
+    {
+      "id": "uk-ogl",
+      "label": "UK Open Government Licence",
+      "source": "data.gov.uk CKAN license_id",
+      "rows": 6,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": true,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": "Contains public sector information licensed under the Open Government Licence v3.0.",
+      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    },
+    {
+      "id": "ca-ogl-lgo",
+      "label": "Open Government Licence — Canada",
+      "source": "open.canada.ca CKAN license_id",
+      "rows": 134,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": true,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Canada.",
+      "licence_url": "https://open.canada.ca/en/open-government-licence-canada"
+    },
+    {
+      "id": "yk-oglyk",
+      "label": "Open Government Licence — Yukon",
+      "source": "open.canada.ca CKAN license_id",
+      "rows": 411,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": true,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Yukon."
+    },
+    {
+      "id": "ns-oglns",
+      "label": "OGL — Nova Scotia",
+      "source": "open.canada.ca CKAN license_id",
+      "rows": 37,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": true,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Nova Scotia."
+    },
+    {
+      "id": "nwt-tno",
+      "label": "OGL — Northwest Territories",
+      "source": "open.canada.ca CKAN license_id",
+      "rows": 33,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": true,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Northwest Territories."
+    },
+    {
+      "id": "ab-ogla",
+      "label": "OGL — Alberta",
+      "source": "open.canada.ca CKAN license_id",
+      "rows": 13,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": true,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Alberta."
+    },
+    {
+      "id": "bc-oglbc",
+      "label": "OGL — British Columbia",
+      "source": "open.canada.ca CKAN license_id",
+      "rows": 8,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": true,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": "Contains information licensed under the Open Government Licence – British Columbia.",
+      "licence_url": "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/open-government-licence-bc"
+    },
+    {
+      "id": "nb-oglnb",
+      "label": "OGL — New Brunswick",
+      "source": "open.canada.ca CKAN license_id",
+      "rows": 1,
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": true,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": "Contains information licensed under the Open Government Licence – New Brunswick."
+    },
+    {
+      "id": "me-custom",
+      "label": "Met Éireann Custom Open Data Licence (22 May 2018)",
+      "source": "data.gov.ie CKAN license_id",
+      "rows": 1,
+      "basis": "the Licensor hereby grants You a worldwide, royalty-free, non-sublicensable, non-exclusive, irrevocable licence to exercise the Licensed Rights in the Licensed Material to: reproduce and Share the Licensed Material, in whole or in part; and produce, reproduce, and Share Adapted Material.",
+      "licence_url": "https://www.met.ie/cms/assets/uploads/2018/05/Met-%C3%89ireann-Open-Data-Custom-Licence_Final.odt",
+      "condition": "attribution — credit the source; non-sublicensable; no downstream restrictions; no endorsement",
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": false,
+        "no_endorsement": true,
+        "no_additional_restrictions": true
+      },
+      "standard_attribution": "Met Éireann Open Data Custom Licence (22 May 2018): credit the source; the licence is non-sublicensable and imposes no downstream restrictions (https://www.met.ie/cms/assets/uploads/2018/05/Met-%C3%89ireann-Open-Data-Custom-Licence_Final.odt)."
+    },
+    {
+      "id": "oir-psi",
+      "label": "Oireachtas (Open Data) PSI Licence",
+      "source": "data.gov.ie CKAN license_id",
+      "rows": 1,
+      "basis": "The terms on which the Licensee may re-use documents covered by this Licence are those set out in the Creative Commons Attribution 4.0 International License. (Title: Licence incorporating the Creative Commons Attribution 4.0 International License for the re-use of Public Sector Information)",
+      "licence_url": "https://www.oireachtas.ie/en/open-data/license/",
+      "condition": "attribution — CC-BY 4.0 terms apply through the PSI wrapper",
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": false,
+        "no_additional_restrictions": true
+      },
+      "standard_attribution": "Oireachtas (Open Data) PSI Licence, incorporating Creative Commons Attribution 4.0 International: give appropriate credit, provide a link to the licence (https://www.oireachtas.ie/en/open-data/license/), and indicate if changes were made."
+    },
+    {
+      "id": "ca-odla-aldg",
+      "label": "Open Data Licence Agreement — Office of the Commissioner of Lobbying, v2.0",
+      "source": "open.canada.ca CKAN license_id",
+      "rows": 2,
+      "basis": "The Information Provider grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information, including for commercial purposes, subject to the terms below.",
+      "licence_url": "https://lobbycanada.gc.ca/en/open-data/open-data-licence-agreement/",
+      "condition": "attribution — OGL-style, credit the Information Provider; live page 403s, read via Wayback snapshot 2026-05-20",
+      "conditions": {
+        "attribution_required": true,
+        "share_alike": false,
+        "sublicensable": true,
+        "no_endorsement": true,
+        "no_additional_restrictions": false
+      },
+      "standard_attribution": "Open Data Licence Agreement — Office of the Commissioner of Lobbying, v2.0: acknowledge the source of the Information (https://lobbycanada.gc.ca/en/open-data/open-data-licence-agreement/)."
+    }
+  ],
+  "refused": [
+    {
+      "id": "notspecified",
+      "source": "data.ca.gov CKAN license_id",
+      "rows": 107,
+      "reason": "the publisher wrote \"not specified\" — the field is real and says nothing",
+      "report": "licence not stated"
+    },
+    {
+      "id": "SEE_TERMS_OF_USE",
+      "source": "data.cityofchicago.org, data.texas.gov Socrata licenseId",
+      "rows": 50,
+      "reason": "a pointer to a terms page, not a licence",
+      "report": "licence not stated"
+    }
+  ],
+  "absent": {
+    "field": "licenseId (Socrata)",
+    "rows": 114,
+    "records": 180,
+    "reason": "the licence field is absent",
+    "report": "licence not stated"
+  },
+  "basis_evidence": "docs/research/r386-the-three-bespoke-licences-permit-commercial-reuse-so-no-quoted-clause-registry.md",
+  "conditions_note": "The condition flags and standard_attribution are a reading of each licence text (R397, 2026-12-15), not legal advice and not a claim of compliance. A corpus row's flags are computed from these conditions by its licence_id; the allowlist is the source of truth. no_additional_restrictions covers the CC clause (five CC-family ids) and the equivalent no-downstream-restrictions clause in me-custom."
+}

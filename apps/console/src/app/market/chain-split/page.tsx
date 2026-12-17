@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import "../../landing.css";
 import "./chain-split.css";
@@ -28,9 +29,19 @@ import {
   type MeasuredChainCell,
 } from "@/lib/market-chain-split";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import {
+  splitChainScopeSentence,
+  splitDatesLabel,
+  splitExposureSentence,
+  splitHeadlineSentence,
+  splitOtherChainSentence,
+  splitReceiptsSentence,
+  splitZeroFieldSentence,
+} from "@/lib/market-payee-split";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
+import { OBSERVATORY_TRANSFERS7D_NOTE } from "@/lib/network-coverage";
 import { PAYTO_REVENUE_THIRD_ADDRESS } from "@/lib/sponsor-concentration";
 
 /**
@@ -220,6 +231,9 @@ export default function ChainSplitPage() {
               ) : null}
             </section>
           ) : null}
+          <p className="chain-split-note" data-transfers7d-chain-scope>
+            <strong>What the observatory&apos;s 7-day field counts.</strong> {OBSERVATORY_TRANSFERS7D_NOTE}
+          </p>
           <p className="mesh-lede mesh-lede--hero">
             The income the capture can split is <span data-figure="market.chainSplit.countedIncome">{formatUsdWhole(counted)}</span> {countedLabel}; {formatUsdWhole(notMeasured)} is
             not measured. The top 50 sellers by observatory income account for {formatUsdWhole(week.market.top50IncomeUsd)} in
@@ -304,6 +318,34 @@ export default function ChainSplitPage() {
             </details>
           ) : null}
         </header>
+
+        {/* #1557 / R452: the payee-market paid/tail split, with its chain scope and both capture dates. */}
+        <section className="chain-split-panel" data-payee-split>
+          <h2>The payee-market paid/tail split, with its chain scope</h2>
+          <p>
+            <strong>{splitHeadlineSentence()}</strong> {splitZeroFieldSentence()}
+          </p>
+          <p className="chain-split-note" data-payee-split-dates={splitDatesLabel()}>
+            <strong>{splitDatesLabel()}</strong>
+          </p>
+          <p className="chain-split-note" data-payee-split-chain-scope={splitChainScopeSentence()}>
+            {splitChainScopeSentence()}
+          </p>
+          <p className="chain-split-note" data-payee-split-exposure>
+            {splitExposureSentence()}
+          </p>
+          <p className="chain-split-note" data-payee-split-other-chain>
+            {splitOtherChainSentence()}
+          </p>
+          <p className="chain-split-note">{splitReceiptsSentence()}</p>
+          <p className="chain-split-note">
+            The full split and its four receipts are on the{" "}
+            <Link className="chain-split-link" href="/market/payees#payee-split">
+              payee market
+            </Link>
+            .
+          </p>
+        </section>
 
         <section className="chain-split-panel" data-payer-concentration data-figure="market.chainSplit.payerConcentration">
           <h2>Payer concentration per app — {PAYER_CONCENTRATION.window.label} on-chain sample</h2>

@@ -49,3 +49,24 @@ test("a page removed from the inventory is caught even if its file exists", () =
   broken.inventory.pages = broken.inventory.pages.filter((page) => page.path !== "/terms");
   assert.match(evaluate(broken).join("\n"), /required page \/terms is not in board-site\.json/);
 });
+
+test("a seller row without the discovery block is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/sellers/page.tsx";
+  broken.files.set(key, broken.files.get(key).replace("<SellerDiscovery", "<MissingDiscovery"));
+  assert.match(evaluate(broken).join("\n"), /does not render SellerDiscovery/);
+});
+
+test("a discovery cell that drops the explicit not-published label is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/components/board-site/SellerDiscovery.tsx";
+  broken.files.set(key, broken.files.get(key).replaceAll("NOT_PUBLISHED_LABEL", '""'));
+  assert.match(evaluate(broken).join("\n"), /not published/);
+});
+
+test("a board header that renders the season block again is caught (#1158)", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  broken.files.set(key, `${broken.files.get(key)}\n<SeasonCard board={board} />\n`);
+  assert.match(evaluate(broken).join("\n"), /season\/arena block/);
+});

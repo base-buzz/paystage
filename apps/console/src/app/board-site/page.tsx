@@ -6,12 +6,12 @@ import {
   BoardTable,
   Coverage,
   KingCard,
-  SeasonCard,
   SprintCard,
   Ticker,
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
@@ -157,12 +157,9 @@ export default async function BoardSiteHome({
       {tab === "arena" ? null : <BoardLivePipeline />}
 
       {/*
-        #633: Season 1 is a property-level race, so it sits above both tabs rather than inside the probe tab —
-        a visitor on the default market view still sees the countdown. The top ten is the board's own ranking, which
-        is the one query both tabs read; nothing is ranked a second way for the season.
+        #1158: the Season 1 block closed with no ranked seller and is gone from the board header. The game and its
+        seasons live on their own host (the402pump.fun); this index does not hold space for an empty season.
       */}
-      <SeasonCard board={board} />
-
       {tab === "arena" ? null : (
         <SettlementsFeedLive chunkBlocks={CHUNK_BLOCKS} watchlistCount={WATCHLIST.addresses.length} methodHref="/method" />
       )}
@@ -170,6 +167,7 @@ export default async function BoardSiteHome({
       {tab === "market" ? (
         <>
           <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
+          <DiscoveryIndexPanel />
           <MarketRankings />
           <LastHourStrip market={market} />
           <RaceStrip market={market} />
