@@ -27,7 +27,10 @@ export type PolicyInput = unknown;
 export interface PaystageToolsOptions {
   /** Policy document (schema: @paystage/policy). Validated on first call, not at construction. */
   policy: PolicyInput;
-  /** `pay` lets a `review` verdict proceed; anything else treats it as a refusal. Default `pay`. */
+  /**
+   * Retained for source compatibility; a blanket `"pay"` no longer turns a `review` into permission
+   * (#1032). A review has no pre-authorised instrument on this surface, so it is always refused.
+   */
   onReview?: "pay" | "refuse";
 }
 
@@ -50,10 +53,9 @@ const verdictSchema = {
  * that mistake easy.
  */
 export function paystageTools(options: PaystageToolsOptions): ToolSet {
-  const onReview = options.onReview ?? "pay";
+  void options.onReview; // Compatibility only; a review is never permission (#1032).
 
-  const refuse = (decision: string) =>
-    decision === "do_not_pay" || (decision === "review" && onReview === "refuse");
+  const refuse = (decision: string) => decision === "do_not_pay" || decision === "review";
 
   const evaluate = tool({
     description:
