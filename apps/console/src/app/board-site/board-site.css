@@ -123,7 +123,10 @@ html {
   margin: 0 auto;
   padding: 28px var(--bs-gutter) 56px;
   border-top: 1px solid var(--lp-line);
-  color: var(--lp-faint);
+  /* The footer's 12px copy was the faint grey; a vision review of /citations named it as hard to read on both
+     widths, and the measured ratio of #7c8496 on #07080b is 5.3:1 — passing, but only just at this size. Using the
+     dim tone raises it without changing the layout. */
+  color: var(--lp-dim);
   font-size: 12px;
 }
 
@@ -152,14 +155,16 @@ html {
 .bs-footer-links {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* Text baseline, not box centre: the link row and the status span are both 12px text, and the image review read the
+     centred boxes as a stagger. */
+  align-items: baseline;
   gap: 6px 16px;
   margin: 0;
 }
 
 .bs-footer-links span {
   margin-left: auto;
-  color: var(--lp-faint);
+  color: var(--lp-dim);
   overflow-wrap: anywhere;
 }
 
@@ -167,6 +172,17 @@ html {
 
 .bs-page {
   min-height: 60vh;
+}
+
+/* The header and footer are centred in the 1120px frame; `.board` is full-bleed because the home board is a wide
+   table. The citations page is prose and cards, so it takes the frame too — otherwise its left edge is 40px while the
+   header, the footer and every other sentence on the page start at 276px, which an image review read as a stagger. */
+.board.bs-citations-page {
+  max-width: var(--bs-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--bs-gutter);
+  padding-right: var(--bs-gutter);
 }
 
 /* The home page puts its h1 in the board top bar, next to the network badge. */
@@ -329,6 +345,145 @@ html {
   margin: 0;
   color: var(--lp-text);
   font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- citations ---------- */
+
+.bs-empty {
+  margin: 26px 0 0;
+  padding: 18px 20px;
+  border: 1px solid var(--lp-line);
+  border-left: 3px solid var(--lp-amber);
+  border-radius: 10px;
+  background: var(--lp-panel);
+  max-width: 78ch;
+}
+
+.bs-empty h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--lp-text);
+}
+
+.bs-empty p {
+  margin: 0 0 10px;
+  color: var(--lp-dim);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.bs-empty p:last-child {
+  margin-bottom: 0;
+}
+
+.bs-empty strong {
+  color: var(--lp-text);
+}
+
+.bs-citation-summary {
+  margin: 0 0 16px;
+  color: var(--lp-dim);
+  font-size: 14px;
+}
+
+.bs-citations {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-citation {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+.bs-citation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  min-width: 0;
+}
+
+.bs-citation-url {
+  color: var(--lp-mint);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.bs-citation-url:hover,
+.bs-citation-url:focus-visible {
+  color: var(--lp-mint-dim);
+  text-decoration: underline;
+}
+
+.bs-citation-date {
+  /* The read date is one of the four facts a citation has to carry, so it is evidence rather than fine print.
+     The image review named the original faint tone as hard to read; this is the full text tone, at 13px rather
+     than the 12px chrome size, because it is evidence a reader has to be able to check. */
+  color: var(--lp-text);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bs-citation-quote {
+  margin: 12px 0 0;
+  padding: 0 0 0 14px;
+  border-left: 3px solid color-mix(in srgb, var(--lp-mint) 35%, transparent);
+  color: var(--lp-text);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.bs-citation-points {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 10px 0 0;
+  color: var(--lp-dim);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.bs-citation-points a {
+  color: var(--lp-mint);
+  text-decoration: none;
+}
+
+.bs-citation-points a:hover,
+.bs-citation-points a:focus-visible {
+  text-decoration: underline;
+}
+
+/* The path was inline after the link, so "/" read as a stray slash in the mobile screenshot. It now carries its own
+   label on its own line, and a long seller address can wrap without dragging the sentence out of shape. */
+.bs-citation-path {
+  display: grid;
+  /* The label and the value start on the same line in every card; a long seller path wraps under itself rather than
+     pushing "board path" onto a line of its own, which is what made two cards read with different rhythms. */
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 6px;
+  color: var(--lp-text);
+  /* The same 13px evidence size as the read date; it was 0.95em (12.35px) and read as fine print. */
+  font-size: 1em;
+}
+
+.bs-citation-points code {
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 1em;
   overflow-wrap: anywhere;
 }
 
@@ -712,6 +867,9 @@ html {
     order: 3;
     width: 100%;
     margin-left: 0;
+    /* One rail, not a wrapped second row: the image review of /citations saw "Status" stranded below the other links
+       with space left beside it. The five links fit a 390px viewport on one line; anything longer scrolls. */
+    flex-wrap: nowrap;
     overflow-x: auto;
     padding-bottom: 2px;
   }
@@ -748,6 +906,16 @@ html {
 
   .bs-brand img {
     width: 132px;
+  }
+
+  /* Five nav links plus their padding came to 394px in a 390px viewport, so the last link sat 4px under the edge.
+     Tightening the rail by 2px per side puts every link inside the viewport; anything longer still scrolls. */
+  .bs-nav {
+    gap: 2px;
+  }
+
+  .bs-nav a {
+    padding: 6px 8px;
   }
 
   .bs-kv > div {
