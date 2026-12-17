@@ -156,6 +156,65 @@ export function bucketCount(window: OverviewWindow): number {
   return window === "24h" ? 24 : window === "7d" ? 7 : 30;
 }
 
+/** One bucket of a window's time series, with a stable key and reader-locale label. */
+export interface SeriesBucket {
+  /** Stable key: `YYYY-MM-DD` for 7d/30d, `YYYY-MM-DD HH:00 UTC` for 24h. */
+  key: string;
+  /** Locale label shown on the chart axis. */
+  label: string;
+  start: number;
+  end: number;
+}
+
+/**
+ * The same bucket arithmetic `summariseEvents` uses, exposed for every chart on `/charts`.
+ *
+ * A window is divided into equal buckets: 24 hourly for `24h`, 7 daily for `7d`, 30 daily for `30d`.
+ * The label is the bucket's UTC end, formatted in the reader's locale — the same UTC-day convention Spend's
+ * bars use. One helper, so a chart and the dashboard's reader cannot disagree about which bucket a row lands in.
+ */
+export function seriesBuckets(
+  window: OverviewWindow,
+  now: number,
+  count: number = bucketCount(window),
+): SeriesBucket[] {
+  const bounds = windowBounds(window, now);
+  const width = (bounds.end - bounds.start) / count;
+  const dayFmt = new Intl.DateTimeFormat("en-NZ", { month: "short", day: "2-digit", timeZone: "UTC" });
+  const hourFmt = new Intl.DateTimeFormat("en-NZ", {
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  });
+  return Array.from({ length: count }, (_, index) => {
+    const start = bounds.start + index * width;
+    const end = bounds.start + (index + 1) * width;
+    if (window === "24h") {
+      const d = new Date(end);
+      return {
+        key: `${d.toISOString().slice(0, 13).replace("T", " ")}:00 UTC`,
+        label: `${hourFmt.format(d)} UTC`,
+        start,
+        end,
+      };
+    }
+    const d = new Date(end);
+    return { key: d.toISOString().slice(0, 10), label: dayFmt.format(d), start, end };
+  });
+}
+
+/** The bucket a timestamp belongs to, or -1 when it falls outside the window. */
+export function bucketIndexFor(at: number, buckets: readonly SeriesBucket[]): number {
+  if (!Number.isFinite(at) || buckets.length === 0) return -1;
+  const index = buckets.findIndex((bucket) => at >= bucket.start && at < bucket.end);
+  if (index >= 0) return index;
+  // A timestamp equal to the final boundary belongs to the last bucket, not nowhere.
+  if (at === buckets[buckets.length - 1]!.end) return buckets.length - 1;
+  return -1;
+}
+
 /** A percentage needs a previous measurement. No previous value is `null`, not `100%` or `Infinity`. */
 export function deltaPct(current: number, previous: number): number | null {
   if (!Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) return null;

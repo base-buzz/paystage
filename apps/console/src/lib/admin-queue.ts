@@ -40,6 +40,15 @@ export interface QueueRow {
   filed_at: string | null;
 }
 
+export interface OldestClaim {
+  id: number;
+  title: string;
+  claimedBy: string;
+  filedAt: string | null;
+  /** Age in days since `filed_at`; null when the row carries no usable filing date. */
+  ageDays: number | null;
+}
+
 export interface QueueBacklogRead {
   state: "ok" | "not_configured" | "no_service_key" | "forbidden" | "unreachable";
   /** Open rows actually read, the denominator for every count below. */
@@ -50,6 +59,8 @@ export interface QueueBacklogRead {
   /** Open rows whose claim is free or expired, earliest `filed_at` first (undated rows last, by id). */
   claimable: QueueRow[];
   claimableN: number | null;
+  /** The active claim held longest by filing time, for the Queue scorecard; null when nothing is claimed. */
+  oldestClaim?: OldestClaim | null;
 }
 
 export interface QueueTelemetrySummary {
@@ -77,6 +88,13 @@ const BACKLOG_MAX = 10_000;
 
 function isBlocking(gate: string | null): boolean {
   return Boolean(gate && !GATE_NONE.test(gate.trim()));
+}
+
+const DAY_MS = 86_400_000;
+
+function fa(filedAt: string | null): number {
+  const parsed = filedAt ? Date.parse(filedAt) : Number.NaN;
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 
 /** Earliest filing time first; a row with no usable `filed_at` is older only by row id, so it sorts last. */
@@ -148,13 +166,14 @@ export function summariseBacklog(
 ): QueueBacklogRead {
   if (!read.ok) {
     const state = read.reason === "not_configured" || read.reason === "no_service_key" || read.reason === "forbidden" || read.reason === "unreachable" ? read.reason : "unreachable";
-    return { state, n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null };
+    return { state, n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null, oldestClaim: null };
   }
 
   const rows = read.rows;
   const gateCounts = new Map<string, number>();
   const oldest = new Map<string, QueueRow>();
   const claimable: QueueRow[] = [];
+  let oldestClaim: OldestClaim | null = null;
   for (const row of rows) {
     const gate = isBlocking(row.gate) ? (row.gate as string).trim() : null;
     if (gate) {
@@ -165,6 +184,19 @@ export function summariseBacklog(
     const lease = row.lease_expires_at ? Date.parse(row.lease_expires_at) : Number.NaN;
     const free = !row.claimed_by || !Number.isFinite(lease) || lease <= now;
     if (free) claimable.push(row);
+    else {
+      const claimed: QueueRow = row;
+      if (!oldestClaim || compareOldest(claimed, { ...claimed, id: oldestClaim.id, filed_at: oldestClaim.filedAt, title: oldestClaim.title }) < 0) {
+        const filedAt = Number.isFinite(fa(claimed.filed_at)) ? new Date(fa(claimed.filed_at)!).toISOString() : null;
+        oldestClaim = {
+          id: claimed.id,
+          title: claimed.title,
+          claimedBy: claimed.claimed_by ?? "unknown",
+          filedAt,
+          ageDays: filedAt ? Math.max(0, Math.floor((now - Date.parse(filedAt)) / DAY_MS)) : null,
+        };
+      }
+    }
   }
 
   claimable.sort(compareOldest);
@@ -179,6 +211,7 @@ export function summariseBacklog(
       .sort((a, b) => a.id - b.id),
     claimable: claimable.slice(0, 5),
     claimableN: claimable.length,
+    oldestClaim,
   };
 }
 
