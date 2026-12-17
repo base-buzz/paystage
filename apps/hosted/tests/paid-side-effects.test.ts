@@ -133,7 +133,7 @@ function countBundlePuts() {
   return { store, puts };
 }
 
-function pay(
+async function pay(
   app: App,
   path: string,
   header: string,
@@ -222,11 +222,11 @@ describe("side-effectful paid routes settle before the resource (#1525)", () => 
         body: "{",
       });
       expect(malformed.status, path).toBe(400);
-      expect(((await malformed.json()) as { code?: string }).error, path).toBe("invalid_json");
+      expect(((await malformed.json()) as { error?: string }).error, path).toBe("invalid_json");
 
       const empty = await pay(app, path, header, {});
       expect(empty.status, path).toBe(400);
-      expect(((await empty.json()) as { code?: string }).error, path).toBe("missing_payment_required");
+      expect(((await empty.json()) as { error?: string }).error, path).toBe("missing_payment_required");
     }
     expect(facilitator.settleCalls()).toBe(0);
     expect(facilitator.verifyCalls()).toBe(0);
