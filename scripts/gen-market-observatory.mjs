@@ -97,6 +97,8 @@ try {
       prices: r.prices
         ? { pricedSellers: r.prices.pricedSellers ?? null, p50Usd: r.prices.p50Usd ?? null, p90Usd: r.prices.p90Usd ?? null }
         : null,
+      /** The discovery-index counts captured the same day (#1286), carried on the market-series line. */
+      discoveryIndex: r.discoveryIndex ?? null,
     }));
 } catch (error) {
   fail(2, `market-observatory: could not parse ${sourcePath}: ${error instanceof Error ? error.message : String(error)}`);
@@ -260,7 +262,7 @@ if (CHECK) {
   }
 
   console.log(
-    `market-observatory: in step — ${snapshot.providers.toLocaleString("en-US")} providers, ${snapshot.withTransfer.toLocaleString("en-US")} with a transfer, $${snapshot.income.countedUsd.toLocaleString("en-US")} counted, $${snapshot.income.unattributedUsd} unattributed; ` +
+    `market-observatory: in step — ${snapshot.providers.toLocaleString("en-US")} providers, ${snapshot.withTransfer.toLocaleString("en-US")} with a transfer, $${snapshot.income7dUsd.countedUsd.toLocaleString("en-US")} counted, $${snapshot.income7dUsd.unattributedUsd} unattributed; ` +
       `${validity.excludedCount} unpayable/zero-payTo ${validity.excludedCount === 1 ? "entry" : "entries"} excluded, ${validity.flaggedCount} host(s) above the $${validity.ceiling.valueUsd} income-per-transfer ceiling; ` +
       `${verified} line(s) re-derived, ${unverifiable} unverifiable here, ${sourceRows.filter((line) => line.unreproducible).length} labelled unreproducible`,
   );
@@ -269,7 +271,7 @@ if (CHECK) {
 
 writeProvenArtefact({ path: OUT, payload: snapshot, ...proof });
 console.log(
-  `market-observatory: ${snapshot.at} · ${snapshot.providers.toLocaleString("en-US")} providers · $${snapshot.income.countedUsd.toLocaleString("en-US")} counted of $${snapshot.income.naiveUsd.toLocaleString("en-US")} naive ` +
-    `(${validity.excludedCount} unpayable/zero-payTo entries excluded: ${snapshot.income.excluded.map((e) => e.host).join(", ") || "none"}; ` +
+  `market-observatory: ${snapshot.at} · ${snapshot.providers.toLocaleString("en-US")} providers · $${snapshot.income7dUsd.countedUsd.toLocaleString("en-US")} counted of $${snapshot.income7dUsd.naiveUsd.toLocaleString("en-US")} naive ` +
+    `(${validity.excludedCount} unpayable/zero-payTo entries excluded: ${snapshot.income7dUsd.excluded.map((e) => e.host).join(", ") || "none"}; ` +
     `${validity.flaggedCount} host(s) flagged above $${validity.ceiling.valueUsd}/transfer) → apps/console/src/lib/market-observatory.generated.json`,
 );

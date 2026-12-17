@@ -114,6 +114,8 @@ payee list. Refusing unknown selectors is what makes the guarantee real rather t
 of `(timestamp, amount)` entries and evicts anything at or before `now − 86400s`; if the ring would
 overflow, the userOp is refused (fail closed). A single "last reset" bucket was rejected: it permits up
 to twice the cap across the reset boundary, which is a different authority from the one signed. The
+ring is keyed by **account + asset + agent signer**, not by policy digest (#1180), so two mandates for
+the same agent share one per-day ceiling and revoking or replacing one does not reset the day. The
 counter is written during validation — if the execution later reverts, the spend is still counted, so
 the error is conservative (over-counting), never permissive.
 

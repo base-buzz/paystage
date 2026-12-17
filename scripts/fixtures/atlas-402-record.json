@@ -1,0 +1,68 @@
+{
+  "schema": "paystage-atlas-402-record-fixture/v1",
+  "note": "Done-when fixtures for #1404: a zero-address 402 is labelled payTo: zero and refused as a payee; one payee is recorded once with a sample count; a second distinct payTo across routes flips multiPayee; one route alone never does.",
+  "cases": [
+    {
+      "name": "api.cleave.fi names the zero address on its 402",
+      "host": "api.cleave.fi",
+      "routes": [
+        {
+          "url": "https://api.cleave.fi/paid",
+          "method": "POST",
+          "status": 402,
+          "accepts": [{ "payTo": "0x0000000000000000000000000000000000000000", "amount": "10000" }]
+        }
+      ],
+      "expectRoute": { "payToLabel": "payTo: zero", "zeroPayTo": true, "payees": [], "payTo": null },
+      "expectHost": { "payee": null, "payees": [], "sampleCount": 1, "multiPayee": false, "zeroPayToRoutes": 1, "zeroPayToLabels": ["payTo: zero"] }
+    },
+    {
+      "name": "two routes with the same payee record one payee with sample count 2",
+      "host": "single-payee.example",
+      "routes": [
+        { "url": "https://single-payee.example/a", "status": 402, "payee": "0x1111111111111111111111111111111111111111" },
+        { "url": "https://single-payee.example/b", "status": 402, "payee": "0x1111111111111111111111111111111111111111" }
+      ],
+      "expectHost": {
+        "payee": "0x1111111111111111111111111111111111111111",
+        "payees": ["0x1111111111111111111111111111111111111111"],
+        "sampleCount": 2,
+        "multiPayee": false,
+        "zeroPayToRoutes": 0
+      }
+    },
+    {
+      "name": "a second distinct payTo on a host flips the multi-payee flag",
+      "host": "payee-multi.example",
+      "routes": [
+        { "url": "https://payee-multi.example/a", "status": 402, "payee": "0x1111111111111111111111111111111111111111" },
+        { "url": "https://payee-multi.example/b", "status": 402, "payee": "0x2222222222222222222222222222222222222222" }
+      ],
+      "expectHost": {
+        "payee": null,
+        "payees": ["0x1111111111111111111111111111111111111111", "0x2222222222222222222222222222222222222222"],
+        "sampleCount": 2,
+        "multiPayee": true,
+        "zeroPayToRoutes": 0
+      }
+    },
+    {
+      "name": "one route with two accepts never calls the host multi-payee",
+      "host": "one-route.example",
+      "routes": [
+        {
+          "url": "https://one-route.example/a",
+          "status": 402,
+          "payees": ["0x1111111111111111111111111111111111111111", "0x2222222222222222222222222222222222222222"]
+        }
+      ],
+      "expectHost": {
+        "payee": null,
+        "payees": ["0x1111111111111111111111111111111111111111", "0x2222222222222222222222222222222222222222"],
+        "sampleCount": 1,
+        "multiPayee": false,
+        "zeroPayToRoutes": 0
+      }
+    }
+  ]
+}

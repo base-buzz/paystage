@@ -2,6 +2,9 @@
   "readOn": "2026-12-01",
   "source": "ops/docs/research/r8-facilitator-terms.md",
   "claim": "not published on the page a buyer lands on",
+  "windowless": {
+    "rows[].uptime": "#1118: rows[].uptime is a disclosure status read from each facilitator's own terms — \"published\", \"not published\" or \"unknown\" — not a measurement and not a count. It states whether an uptime figure is published at all, so it has no window to name. Named `uptime` on purpose and recorded here, not guessed."
+  },
   "rows": [
     { "name": "PayAI", "fee": "published", "feeNote": "per settlement, gas + 30%, live rate table", "latency": "not published", "uptime": "not published", "verifier": "not published" },
     { "name": "OpenFacilitator", "fee": "published", "feeNote": "\"free\", open source, no account, no rate limit", "latency": "not published", "uptime": "not published", "verifier": "not published" },

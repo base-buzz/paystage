@@ -75,6 +75,37 @@ authority is still wrong. Three fixtures pin this in `tests/requirement-relative
 signature is valid per `viem`'s `verifyTypedData` and agrees with a weaker requirement, and each is
 refused.
 
+## Payout-proof identity check (opt-in, free mode)
+
+A 402 names a `payTo` address; the policy can allow that address, but nothing in the challenge says the address belongs to the seller. Set `trustGuard` to add that check through [`x402-trust-guard`](https://www.npmjs.com/package/x402-trust-guard) in **free mode** — its `trustGuardHook`, which reads the seller's signed `_x402-payto` DNS proof and public seller file without an API key or a paid check:
+
+```ts
+const guarded = guardFetch(fetch, {
+  policy,
+  trustGuard: true, // or an options object, e.g. { board, doh, fetch, cacheSeconds }
+});
+
+const res = await guarded("https://api.example.com/paid");
+```
+
+**The refusal.** If the seller has an `_x402-payto` proof in the quote's chain family and that proof does not list `payTo`, the 402 is refused before policy evaluation and before anything is signed:
+
+```
+status: 402
+x-paystage-verdict: do_not_pay
+x-paystage-reason-codes: payout proof mismatch: _x402-payto DNS proof for api.example.com does not cover payTo 0x… (dns_outcome=mismatch, dns_signature=valid, dns_issued=2026-12-01)
+```
+
+A proof that lists `payTo` passes (`dns_outcome=verified`). Nothing in the upstream DNS check blocks on a missing record or an unreachable resolver by itself: only `mismatch` is treated as a payout-proof mismatch. The rest of the upstream free-mode guard still applies (the board's public seller file can return `avoid`, and `onCaution` / `onUnknown` / `onError` are passed through as documented by that package).
+
+**Off by default, and no network on the default path.** `guardFetch(fetch, { policy })` performs no DNS lookup and no board request; only the local policy is evaluated. The check runs only when `trustGuard` is set. The option object accepts the upstream free-mode options (`board`, `doh`, `fetch`, `cacheSeconds`, `onCaution`, `onUnknown`, `onError`, `onNewPayout`, `onResult`, `manifests`, …). `mode`, `dnsProofs` and `onProofMismatch` are fixed to `"free"`, `true` and `"block"`, because those are what the guarantee rests on.
+
+The same option is available on the `@x402/core` client hook; its context must carry `paymentRequired.resource.url`, and it refuses when it cannot name the resource rather than skipping the check:
+
+```ts
+client.onBeforePaymentCreation(paystageClientHook({ policy, trustGuard: true }));
+```
+
 ## Why not just `maxValue`
 
 `maxValue` in `x402-fetch` is one number. A spend policy is not one number: it is who may
@@ -245,15 +276,33 @@ The hook runs before the payment payload exists, so a refusal aborts the batch b
 `@circle-fin/x402-batching@4.0.0` type definitions in `tests/circle-batching.test.ts` — if their context shape changes, that
 test fails here instead of in someone's signing loop.
 
-## `onReview` — the default that contradicts our own skill, documented rather than changed
+## `onReview` no longer authorises a review — a step-up does (#1032)
 
-`review` means the policy found something worth a human's attention (an unknown payee, an unusual amount) but did not refuse.
-**`options.onReview` defaults to `"pay"` (`src/index.ts:168`): a `review` verdict is let through with the reason attached.**
+A `review` is a question, not a mild yes. `onReview` is retained for source compatibility, but **a blanket `onReview: "pay"` does not let a review through**:
+a caller who omitted a real decision has not chosen to pay, and a review with no `stepUp` has no answer a headless caller can give without a human. That path
+refuses with `stepup_absent`.
 
-That contradicts the instruction we give agents in `packages/skill/SKILL.md` — *"`review` means stop and ask"* — and it is the wrong default on the merits: a
-caller who omits an option has not chosen a policy, so paying on `review` is the guard inventing authority for them. It is documented here, and pinned by
-`tests/onreview-default.test.ts`, because **changing it is a semver-visible break** and a default that flips under a patch release is worse than a wrong
-default written down.
+When the review came from a policy `step_up` threshold, the evaluator returns `stepUp` (trigger, threshold, the non-interactive `answers`, human fallback) and
+`packet` (amount, payee, rule). The guard carries both into `GuardVerdict` and matches them against pre-authorised instruments:
 
-**Slated for the next major:** default to `"refuse"`, update `SKILL.md` and this section in the same commit, and put the reason in the changelog — *a caller that
-omits the option has not chosen to pay.*
+```ts
+const guarded = guardFetch(fetch, {
+  policy,
+  stepUpInstruments: [{
+    id: "mandate-1",
+    answer: "pre_signed_allowance",
+    payee: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+    amountAtomic: "600000",
+    asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    expiresAt: "2026-12-31T00:00:00.000Z",
+  }],
+});
+```
+
+A valid instrument **proceeds** and the verdict records `stepUpAnswer: { answer, instrumentId }`, plus the `x-paystage-step-up-answer` header. No instrument,
+an expired one, or one scoped to a different payee, amount or asset is a **refusal** with a named reason (`stepup_not_authorised`, `stepup_instrument_expired`,
+`stepup_instrument_payee_mismatch`, `stepup_instrument_amount_mismatch`, …). The refusal text prints the packet and the exact `stepUpInstruments` shape that
+would authorise the payment — an unknown instrument is never an allow. The same fields flow through `paystageClientHook` and `@paystage/x402-guarded-client`.
+
+`tests/onreview-default.test.ts` still pins the legacy option value so it changes deliberately rather than by drift; the behaviour that matters is now pinned by
+`tests/step-up.test.ts`.

@@ -97,22 +97,39 @@ function escapeRegExp(value: string): string {
 }
 
 const COMPARISON =
-  /\b(?:more|fewer|less|larger|bigger|higher|lower)\s+than\b|\bthan\b|\bversus\b|\bvs\.?\b|\bcompared\s+(?:with|to)\b|\boutnumbers?\b/i;
+  /\b(?:more|fewer|less|larger|bigger|higher|lower)\s+than\b|\bthan\b|\bversus\b|\bvs\.?\b|\bcompared\s+(?:with|to)\b|\boutnumbers?\b/gi;
+
+const FIGURE_TOKEN = /\d{1,3}(?:,\d{3})+(?:\+)?|\d{2,}(?:\+)?/;
+
+/** The figure immediately beside a comparator, ignoring spaces and punctuation, if there is one. */
+function besideComparator(before: string, after: string): boolean {
+  const left = before.replace(/[\s,;:()\[\]]+$/, "");
+  if (/(?:^|[^\w$.-])\d(?:(?:\d|,)*)(?:\+)?$/.test(left)) return true;
+  const right = after.replace(/^[\s,;:()\[\]]+/, "");
+  return new RegExp(`^(${FIGURE_TOKEN.source})(?![\\w-])`).test(right);
+}
 
 /**
  * Find numbers inside a comparison that do not name what they count.
  *
- * A comparison is a clause with `more than`, `versus`, `compared with`, or bare `than`. Inside one, every figure has
- * to be followed within three words by a unit noun (a number next to the noun it counts). A pair of bare figures
- * with no unit fails, and so does a figure whose unit sits more than three words away.
+ * A comparison is a clause with a comparator (`more than`, `versus`, `compared with`, bare `than`). Inside a clause
+ * that actually compares figures, every figure has to be followed within three words by a unit noun (a number next
+ * to the noun it counts). A pair of bare figures with no unit fails, and so does a figure whose unit sits more than
+ * three words away.
  *
- * The scanner deliberately does not police numbers outside comparisons: a date, a block height, a price or a
- * per-row subset (`4,723 of the 5,073`) is not a comparative claim.
+ * A comparator only counts when a figure sits immediately beside it, so the idiomatic `115 of 407 hold more than
+ * one payee` (a ratio, and an adjective phrase rather than a comparison of figures) is not policed. The scanner
+ * deliberately does not police numbers outside comparisons either: a date, a block height, a price or a per-row
+ * subset (`4,723 of the 5,073`) is not a comparative claim.
  */
 export function findComparativeFiguresWithoutUnit(text: string): string[] {
   const findings: string[] = [];
   for (const clause of text.split(/[.;!?]\s*/)) {
-    if (!COMPARISON.test(clause)) continue;
+    const comparators = [...clause.matchAll(COMPARISON)];
+    const comparesFigures = comparators.some((match) =>
+      besideComparator(clause.slice(0, match.index ?? 0), clause.slice((match.index ?? 0) + match[0].length)),
+    );
+    if (!comparesFigures) continue;
     const numbers = clause.matchAll(/(^|[^\w$.-])(\d{1,3}(?:,\d{3})+(?:\+)?|\d{2,}(?:\+)?)(?![\w-])/g);
     for (const match of numbers) {
       const value = match[2];

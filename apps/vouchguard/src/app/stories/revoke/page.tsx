@@ -14,8 +14,9 @@ export const metadata: Metadata = {
  * Story 5 (#424) — revoke whole or per agent.
  *
  * The pass advertises revocation, so the story only counts if the mechanism exists: a signed statement that names one
- * serial, is verified against the stored envelope, and is visible on the next scan. That route shipped; a self-serve
- * screen for a principal has not, and the page separates the two.
+ * serial, is verified against the stored record, and is visible on the next scan. The hosted mandate revoke route is
+ * live, and a VouchGuard pass owner can now revoke a stored pass from its own dashboard page (#1306); the hosted
+ * mandate route still requires an operator token. The page separates the two.
  */
 export default function RevokeStory() {
   return (
@@ -65,22 +66,25 @@ export default function RevokeStory() {
         <h2 className="mt-6 text-lg font-semibold text-ink">Real or self-imposed?</h2>
         <p>
           Mixed. Revocation as a signed statement is real and shipped: the mechanism exists and the next scan sees it.
-          The block that matters is self-imposed but operational — revoking requires a token held by the operator, so a
-          principal cannot yet revoke from their phone. The pass&apos;s back says revocation is instant server-side;
-          that sentence is true, and it does not yet mean self-serve.
+          A VouchGuard pass owner can now press Revoke on the pass&apos;s dashboard page — the signed statement sets
+          <code className="rounded bg-ink/5 px-1.5 py-0.5">revoked_at</code>, the next download is voided, and the Wallet
+          update tag moves. The hosted mandate route still needs an operator token, so a hosted-mandate principal
+          cannot yet revoke from their phone. The pass&apos;s back says revocation is instant server-side; that sentence
+          is true, and for a stored VouchGuard pass it is now self-serve.
         </p>
       </section>
 
       <Card className="mt-8">
         <CardHeader>
-          <CardTitle className="text-base">Status: live, with a missing screen</CardTitle>
-          <CardDescription>The signed revoke route is live per serial, so per-agent revocation is live; a self-serve screen is not built.</CardDescription>
+          <CardTitle className="text-base">Status: live, self-serve for stored passes</CardTitle>
+          <CardDescription>The signed revoke route is live per serial and a pass owner can revoke a stored VouchGuard pass from its dashboard; the hosted mandate route still needs an operator token.</CardDescription>
         </CardHeader>
         <CardContent className="text-sm leading-relaxed text-ink/80">
           <p>
-            What this page does not claim: that a person can tap &ldquo;revoke&rdquo; in this app. They cannot. The
-            mechanism is an authenticated API call, and until the screen exists the honest sentence is that revocation
-            works and the self-serve path does not.
+            What this page does not claim: that a hosted-mandate principal can revoke from the phone without an
+            operator token. They cannot yet. For a VouchGuard-issued pass the dashboard button is real — it signs the
+            statement for that serial and owner, writes the revoke time, makes the next download a voided card and
+            moves the Wallet update tag.
           </p>
         </CardContent>
       </Card>

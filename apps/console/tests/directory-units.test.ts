@@ -87,4 +87,9 @@ describe("the directory unit table on /method", () => {
     const labelled = "agent402 publishes 665 tools versus 2s publishing 575+ endpoints.";
     expect(findComparativeFiguresWithoutUnit(labelled)).toEqual([]);
   });
+
+  it("does not mistake a ratio clause with 'more than one' for a comparison of figures", () => {
+    const ratio = "Groups are over-grouped (115 of 407 hold more than one payee, R326).";
+    expect(findComparativeFiguresWithoutUnit(ratio)).toEqual([]);
+  });
 });

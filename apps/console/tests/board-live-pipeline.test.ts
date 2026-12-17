@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { ageLabelFor, pollChanged, sameTotals, shortAddress } from "../src/components/board-site/BoardLivePipeline";
 
-const TOTALS = { transfers: 179, cards: 113, usdc: 32.964331000000115, addresses: 26, buyers: 38 };
+const TOTALS = { transfers1h: 179, cards: 113, usdc: 32.964331000000115, addresses: 26, buyers: 38 };
 
 describe("the pipeline's age label", () => {
   const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
@@ -59,7 +59,7 @@ describe("the five totals are compared by value", () => {
   });
 
   it("rejects a changed number and the absent case", () => {
-    expect(sameTotals(TOTALS, { ...TOTALS, transfers: 180 })).toBe(false);
+    expect(sameTotals(TOTALS, { ...TOTALS, transfers1h: 180 })).toBe(false);
     expect(sameTotals(null, TOTALS)).toBe(false);
   });
 });
