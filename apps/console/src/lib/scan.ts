@@ -20,6 +20,7 @@
  */
 import { DIRECTORY, type DirectoryRow } from "@/lib/directory";
 import { PAYEE_MARKET, type PayeeMarketRow } from "@/lib/market-payees";
+import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { PAYEE_SWEEP } from "@/lib/payee-sweep";
 import { PROVIDER_RESOURCES, type ProviderResourceRecord } from "@/lib/provider-resources";
 import volumeJson from "@/lib/market-payees.volume.json";
@@ -190,7 +191,7 @@ function settlementResult(address: string, row: PayeeMarketRow): ScanResult {
   const rank = marketRankByPayee.get(address) ?? null;
   const incomeRank = incomeRankByPayee.get(address) ?? null;
   const payers = getSummaryOfPayee(address);
-  const perTransfer = row.transfers > 0 ? row.incomeUsd / row.transfers : null;
+  const perTransfer = row.transfers7d > 0 ? row.incomeUsd / row.transfers7d : null;
   return {
     id: `payee:${address}`,
     kind: "payee",
@@ -201,7 +202,7 @@ function settlementResult(address: string, row: PayeeMarketRow): ScanResult {
     externalHref: null,
     source: payeeSource(),
     facts: [
-      { label: "7-day transfers", value: count.format(row.transfers) },
+      { label: TRANSFERS_INDEX_LABEL, value: count.format(row.transfers7d), note: "the observatory's reported 7-day count, not settled value" },
       { label: "7-day income", value: money(row.incomeUsd), note: "the observatory's relative index, not settled value" },
       { label: "host listings", value: count.format(row.hosts) },
       { label: "rank by transfers", value: rank === null ? "not ranked" : `#${count.format(rank)} of ${count.format(PAYEE_MARKET.totals.payees)}` },
@@ -322,7 +323,7 @@ function providerResult(record: ProviderResourceRecord, kind: "provider" | "pric
     },
     facts: [
       { label: "quoted price", value: record.priceUsdText },
-      { label: "7-day transfers", value: record.transfers7d === null ? "not known" : count.format(record.transfers7d) },
+      { label: TRANSFERS_INDEX_LABEL, value: record.transfers7d === null ? "not known" : count.format(record.transfers7d), note: "the observatory's reported 7-day count, not settled value" },
       { label: "7-day income", value: record.income7dUsd === null ? "not known" : money(record.income7dUsd), note: "reported by the observatory, not settled value" },
       { label: "payer wallets", value: payerCount === null ? "not known" : count.format(payerCount) },
       { label: "per transfer", value: perTransfer === null ? "not known" : money(perTransfer) },
@@ -479,7 +480,7 @@ export function heldPayee(address: string): PayeeHeld {
     incomeRank: incomeRankByPayee.get(clean) ?? null,
     payerSum: payers.payers,
     payerHosts: payers.knownHosts,
-    perTransferUsd: market && market.transfers > 0 ? market.incomeUsd / market.transfers : null,
+    perTransferUsd: market && market.transfers7d > 0 ? market.incomeUsd / market.transfers7d : null,
     hosts,
     listedHosts: sweepRows.length,
     window: {

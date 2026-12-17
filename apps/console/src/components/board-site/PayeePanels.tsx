@@ -2,6 +2,7 @@ import { BASESCAN_ADDRESS, BASESCAN_TX, formatUtc } from "@/lib/board-model";
 import type { PayeeHeld } from "@/lib/scan";
 import { money, shortPayee } from "@/lib/scan";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
+import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 
 const count = new Intl.NumberFormat("en-US");
 const HOST_ROWS_SHOWN = 20;
@@ -43,7 +44,10 @@ export function PayeeHeldPanel({ held }: { held: PayeeHeld }) {
           </div>
           <div>
             <dt>7-day transfers</dt>
-            <dd>{count.format(market.transfers)}</dd>
+            <dd>
+              {count.format(market.transfers7d)}
+              <span className="scan-fact-note">{TRANSFERS_INDEX_LABEL}: the observatory&apos;s reported 7-day count, not settled value</span>
+            </dd>
           </div>
           <div>
             <dt>Payer wallets</dt>
