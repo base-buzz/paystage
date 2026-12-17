@@ -32,8 +32,8 @@ function card(over: Partial<ArenaCard> & Pick<ArenaCard, "rank" | "host">): Aren
 
 function standings(): Standing[] {
   return [
-    { rank: 1, host: "one.example", split: { external: 1, selfFunded: 0, unknown: 0 }, deltaPct: 12.5 },
-    { rank: 2, host: "two.example", split: { external: 0, selfFunded: 1, unknown: 0 }, deltaPct: -4.2 },
+    { rank: 1, host: "one.example", split: { external: 1, selfFunded: 0, unknown: 0 }, settlements7d: 1, usd7d: 1.5, deltaPct: 12.5 },
+    { rank: 2, host: "two.example", split: { external: 0, selfFunded: 1, unknown: 0 }, settlements7d: 1, usd7d: 0.5, deltaPct: -4.2 },
   ];
 }
 

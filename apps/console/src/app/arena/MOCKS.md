@@ -20,9 +20,9 @@ Lane B is split into rows, the ids go in the third column and this file changes 
 | 7 | Callout tab count `n 5` | Callouts tab strip | derived card count — **#1151-B2** |
 | 8 | Callouts `as of sample · 20:31 NZDT` | Callouts tab strip | request-time as-of stamp — **#1151-B2** |
 | 9 | Leaderboard top card: `Live` chip, `Season 1 points` total `12,480 pts`, four counters (`1,284 / 63 / 19 / 7d`), `Join with a handle` CTA, terms line | `LeaderboardColumn` | derived season points + settlement/payer counters; `Live` bound to settlement freshness, `Stale` when > 10 min old — **#1151-B3** |
-| 10 | Standings rows ×7 (rank, host, points, rank badge) | `LeaderboardColumn` | derived points ladder — **#1151-B3** |
-| 11 | Leaderboard tab count `n 7` | Leaderboard tab strip | derived row count — **#1151-B3** |
-| 12 | Leaderboard `as of sample · 20:31 NZDT` | Leaderboard tab strip | request-time as-of stamp — **#1151-B3** |
+| 10 | ~~Standings rows ×7~~ — replaced by the derived settlement ladder, each row linking to `/arena/seller/<host>` (**#998**) | `LeaderboardColumn` | derived ladder — **done** |
+| 11 | ~~Leaderboard tab count `n 7`~~ — now the derived row count (**#998**) | Leaderboard tab strip | **done** |
+| 12 | ~~Leaderboard `as of sample · 20:31 NZDT`~~ — now the request-time NZDT stamp (**#998**) | Leaderboard tab strip | **done** |
 | 13 | Footer line `sample rows — settlement read lands in the data lane` | `DeckFooter` | settlement source + as-of — **#1151-B1/B2/B3** |
 
 ## Sample chrome (not data)
