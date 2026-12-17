@@ -20,9 +20,11 @@ import {
   NPM_PACKAGES,
   summariseDownloads,
   summariseTraffic,
+  type DailyDownloadPoint,
   type TrafficEventRow,
   type TrafficEver,
   type TrafficRead,
+  type VersionClassCounts,
 } from "@/lib/admin-traffic";
 import {
   assemblePropertyPerformance,
@@ -639,6 +641,31 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
   },
 ];
 
+/** A fixture package's last-week downloads split across stable / canary / stage with a fixed ratio. */
+function fixtureVersionCounts(rawWeek: number): VersionClassCounts {
+  const stable = Math.round(rawWeek * 0.32);
+  const stage = Math.round(rawWeek * 0.08);
+  const canary = Math.max(0, rawWeek - stable - stage);
+  return { stable, canary, stage, other: 0 };
+}
+
+/** Seven daily points ending 2026-12-14 that sum exactly to the package's raw week. */
+function fixtureDailySeries(rawWeek: number): DailyDownloadPoint[] {
+  const weights = [0.12, 0.13, 0.15, 0.14, 0.16, 0.15, 0.15];
+  const end = Date.parse("2026-12-14T00:00:00.000Z");
+  const points: DailyDownloadPoint[] = [];
+  let previous = 0;
+  let cumulative = 0;
+  weights.forEach((weight, index) => {
+    cumulative += weight;
+    const target = index === weights.length - 1 ? rawWeek : Math.round(rawWeek * cumulative);
+    const day = new Date(end - (weights.length - 1 - index) * 86_400_000).toISOString().slice(0, 10);
+    points.push({ day, downloads: Math.max(0, target - previous) });
+    previous = target;
+  });
+  return points;
+}
+
 export function fixtureTraffic(window: OverviewWindow = "7d") {
   const missing = missingSources();
   const eventsMissing = missing.has("supabase");
@@ -657,12 +684,18 @@ export function fixtureTraffic(window: OverviewWindow = "7d") {
       )
     : summariseDownloads(
         [
-          { name: "@paystage/mcp", state: "ok", rawWeek: 1_650 },
-          { name: "@paystage/x402-guard", state: "ok", rawWeek: 1_190 },
-          { name: "@paystage/ai-sdk", state: "ok", rawWeek: 1_240 },
-          { name: "@paystage/eliza-plugin", state: "ok", rawWeek: 1_300 },
-          { name: "@paystage/n8n", state: "ok", rawWeek: 900 },
-        ],
+          { name: "@paystage/mcp", rawWeek: 1_650 },
+          { name: "@paystage/x402-guard", rawWeek: 1_190 },
+          { name: "@paystage/ai-sdk", rawWeek: 1_240 },
+          { name: "@paystage/eliza-plugin", rawWeek: 1_300 },
+          { name: "@paystage/n8n", rawWeek: 900 },
+        ].map(({ name, rawWeek }) => ({
+          name,
+          state: "ok" as const,
+          rawWeek,
+          versions: fixtureVersionCounts(rawWeek),
+          daily: fixtureDailySeries(rawWeek),
+        })),
         ANSWERED,
         undefined,
         weekly,

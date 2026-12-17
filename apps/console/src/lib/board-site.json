@@ -25,6 +25,15 @@
       "indexable": false
     },
     {
+      "path": "/liveness",
+      "file": "liveness/page.tsx",
+      "title": "Host liveness: a root 404 is not a dead seller",
+      "description": "Root-404 hosts classified by whether their .well-known/x402 discovery file lists a resource that answered 402, with the probed URL on every row. A discovery file alone is not live; a root-404 host with no discovery file stays dead.",
+      "priority": "0.7",
+      "changeFrequency": "daily",
+      "navLabel": "Liveness"
+    },
+    {
       "path": "/x402helper",
       "file": "x402helper/page.tsx",
       "title": "x402helper app prefixes",
@@ -41,6 +50,15 @@
       "priority": "0.8",
       "changeFrequency": "weekly",
       "navLabel": "Method"
+    },
+    {
+      "path": "/citations",
+      "file": "citations/page.tsx",
+      "title": "Citations",
+      "description": "Every external citation of 402board: the citing URL, the date we read it, the exact sentence quoted and where it points on the board. An empty ledger says the success sentence is not yet true.",
+      "priority": "0.7",
+      "changeFrequency": "weekly",
+      "navLabel": "Citations"
     },
     {
       "path": "/status",

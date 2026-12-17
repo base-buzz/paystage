@@ -19,6 +19,8 @@ import {
 import { DIRECTORY, formatPrice, resourcePath } from "@/lib/directory";
 import { formatPriceWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
+import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
+import { payeeSources, sellerDiscovery } from "@/lib/seller-discovery";
 import { boardUrl, sellerPath } from "@/lib/board-site";
 import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
 import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
@@ -96,6 +98,10 @@ export default async function SellerPage({ params }: PageProps) {
   const routes = seller ? DIRECTORY.rows.filter((row) => row.host === seller.host) : [];
   const ranked = read.ok ? read.board.rows.find((row) => row.host === seller?.host) ?? null : null;
   const shown = settlements.slice(0, 100);
+  const discovery = seller ? sellerDiscovery(seller.host, seller.payees) : null;
+  const payeeSource = seller
+    ? payeeSources(seller.host, seller.payees).find((entry) => entry.address === clean)?.sources ?? []
+    : [];
 
   return (
     <main className="board bs-page">
@@ -173,6 +179,9 @@ export default async function SellerPage({ params }: PageProps) {
                 <a href={BASESCAN_ADDRESS(clean)} target="_blank" rel="noopener noreferrer">
                   {clean}
                 </a>
+                {payeeSource.length > 0 ? (
+                  <span className="bs-payee-source">named by {payeeSource.join(", ")}</span>
+                ) : null}
               </dd>
             </div>
             {seller ? (
@@ -243,6 +252,26 @@ export default async function SellerPage({ params }: PageProps) {
           <SettlementCostSource className="bs-prose" />
         </section>
       </div>
+
+      <section className="bs-section" aria-labelledby="discovery-heading">
+        <h2 id="discovery-heading">Discovery files</h2>
+        {discovery ? (
+          <>
+            <SellerDiscovery view={discovery} showFilesLabel={false} />
+            <p className="bs-prose">
+              Probed <span className="bs-nowrap">{discovery.measuredOn}</span>. A file the host did not return as itself is shown as{" "}
+              <strong>not published</strong>. A payee is a <code>0x</code> address in a payee field that is not a known
+              token contract (USDC on Base, WETH on Base, zero address). Price and payee are separate facts about each
+              file, not a payability score, and the payee column names every source that produced an address.
+            </p>
+          </>
+        ) : (
+          <p className="bs-prose">
+            No discovery snapshot entry for this host — it is not one of the probed sellers, so no discovery files are
+            shown rather than claiming any is <strong>not published</strong>.
+          </p>
+        )}
+      </section>
 
       <section className="bs-section" aria-labelledby="evidence-heading">
         <h2 id="evidence-heading">Settlement evidence</h2>

@@ -269,6 +269,12 @@ const runFast = (label, command, commandArgs, cwd) => {
        the inputs, a multi-host payee contributes once, no earnings surface prints a per-host figure
        without the repeat warning, and no income-per-call figure is published. Static, no network. */
     "check-income-per-payee.mjs",
+    /* #1557/R452: the payee-market paid/tail split re-derives from R452's research artefact and
+       renders with both capture dates (sweep 2026-12-14, volume 2026-12-16), its chain scope and the
+       unread chains; the zero-field label is "no Base-USDC receipt in the observatory's 7-day field".
+       Static, no network. */
+    "gen-market-payee-split.mjs --check",
+    "check-market-payee-split.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
@@ -330,6 +336,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
+    "check-host-state.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
@@ -492,6 +500,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #790/R132: the reader accepts x402 v1 and v2 with the version recorded, a page-listed 404 is
      stale_path, and an unparseable v2 is parse_failure — three classes, no `failed` bucket. Offline. */
   runFast("test scripts/challenge-reader", "node", ["--test", "scripts/challenge-reader.test.mjs"], ROOT);
+  /* #1404: the atlas 402 record — zero payTo refused/labelled, one host payee with its sample count,
+     multiPayee only on a second distinct payTo across routes, never from one route. Offline fixtures. */
+  runFast("test scripts/atlas-402-record", "node", ["--test", "scripts/atlas-402-record.test.mjs"], ROOT);
   /* #1185/R348: both methods and redirects before a final status; a 402 is payable, a 405 is
      alive-method-mismatch and never dead, and the dead count states the shapes tried. Offline. */
   runFast("test scripts/dead-path-probe", "node", ["--test", "scripts/dead-path-probe.test.mjs"], ROOT);
@@ -501,6 +512,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #809/R146: the zero address is no address, one row per distinct payee, and the top-two share
      re-derives from the payee rows and the committed sweep + volume capture. Offline. */
   runFast("test scripts/market-payees", "node", ["--test", "scripts/market-payees.test.mjs"], ROOT);
+  /* #1557/R452: the split guard's negative cases — a missing date, chain scope or unread chain fails,
+     and a surface printing the split without them fails. Offline. */
+  runFast("test scripts/check-market-payee-split", "node", ["--test", "scripts/check-market-payee-split.test.mjs"], ROOT);
   /* #813/R148: a payee with several hosts contributes its income once, and a surface that prints a
      per-host figure without the repeat warning is caught. The wording, not the field name, is checked. */
   runFast("test scripts/check-income-per-payee", "node", ["--test", "scripts/check-income-per-payee.test.mjs"], ROOT);
@@ -771,6 +785,8 @@ try {
   run("test scripts/fetch-recording", "node", ["--test", "scripts/fetch-recording.test.mjs"], worktree);
   // #790/R132: both protocol versions, the stale-path finding and the parse-failure class, in the clean checkout too.
   run("test scripts/challenge-reader", "node", ["--test", "scripts/challenge-reader.test.mjs"], worktree);
+  // #1404: zero payTo refusal/label and the host payee/multi-payee rules, in the clean checkout too.
+  run("test scripts/atlas-402-record", "node", ["--test", "scripts/atlas-402-record.test.mjs"], worktree);
   // #1185/R348: both methods and redirects before a final status, in the clean checkout too.
   run("test scripts/dead-path-probe", "node", ["--test", "scripts/dead-path-probe.test.mjs"], worktree);
   // #666: saved PVP fixtures only — the parser must not need the portal to pass.
@@ -923,6 +939,12 @@ try {
        the inputs, a multi-host payee contributes once, no earnings surface prints a per-host figure
        without the repeat warning, and no income-per-call figure is published. Static, no network. */
     "check-income-per-payee.mjs",
+    /* #1557/R452: the payee-market paid/tail split re-derives from R452's research artefact and
+       renders with both capture dates (sweep 2026-12-14, volume 2026-12-16), its chain scope and the
+       unread chains; the zero-field label is "no Base-USDC receipt in the observatory's 7-day field".
+       Static, no network. */
+    "gen-market-payee-split.mjs --check",
+    "check-market-payee-split.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
@@ -980,6 +1002,8 @@ try {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
+    "check-host-state.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",

@@ -13,8 +13,8 @@
   --lp-line: #1e222c;
   --lp-line-soft: #171a22;
   --lp-text: #eceef4;
-  --lp-dim: #9aa0b0;
-  --lp-faint: #7c8496;
+  --lp-dim: #b4bac8;
+  --lp-faint: #9aa0b0;
   --lp-mint: #6ee7b7;
   --lp-mint-dim: #34d399;
   --lp-amber: #f5b544;
@@ -123,7 +123,10 @@ html {
   margin: 0 auto;
   padding: 28px var(--bs-gutter) 56px;
   border-top: 1px solid var(--lp-line);
-  color: var(--lp-faint);
+  /* The footer's 12px copy was the faint grey; a vision review of /citations named it as hard to read on both
+     widths, and the measured ratio of #7c8496 on #07080b is 5.3:1 — passing, but only just at this size. Using the
+     dim tone raises it without changing the layout. */
+  color: var(--lp-dim);
   font-size: 12px;
 }
 
@@ -152,14 +155,16 @@ html {
 .bs-footer-links {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* Text baseline, not box centre: the link row and the status span are both 12px text, and the image review read the
+     centred boxes as a stagger. */
+  align-items: baseline;
   gap: 6px 16px;
   margin: 0;
 }
 
 .bs-footer-links span {
   margin-left: auto;
-  color: var(--lp-faint);
+  color: var(--lp-dim);
   overflow-wrap: anywhere;
 }
 
@@ -167,6 +172,17 @@ html {
 
 .bs-page {
   min-height: 60vh;
+}
+
+/* The header and footer are centred in the 1120px frame; `.board` is full-bleed because the home board is a wide
+   table. The citations page is prose and cards, so it takes the frame too — otherwise its left edge is 40px while the
+   header, the footer and every other sentence on the page start at 276px, which an image review read as a stagger. */
+.board.bs-citations-page {
+  max-width: var(--bs-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--bs-gutter);
+  padding-right: var(--bs-gutter);
 }
 
 /* The home page puts its h1 in the board top bar, next to the network badge. */
@@ -332,6 +348,145 @@ html {
   overflow-wrap: anywhere;
 }
 
+/* ---------- citations ---------- */
+
+.bs-empty {
+  margin: 26px 0 0;
+  padding: 18px 20px;
+  border: 1px solid var(--lp-line);
+  border-left: 3px solid var(--lp-amber);
+  border-radius: 10px;
+  background: var(--lp-panel);
+  max-width: 78ch;
+}
+
+.bs-empty h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--lp-text);
+}
+
+.bs-empty p {
+  margin: 0 0 10px;
+  color: var(--lp-dim);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.bs-empty p:last-child {
+  margin-bottom: 0;
+}
+
+.bs-empty strong {
+  color: var(--lp-text);
+}
+
+.bs-citation-summary {
+  margin: 0 0 16px;
+  color: var(--lp-dim);
+  font-size: 14px;
+}
+
+.bs-citations {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-citation {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+.bs-citation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  min-width: 0;
+}
+
+.bs-citation-url {
+  color: var(--lp-mint);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.bs-citation-url:hover,
+.bs-citation-url:focus-visible {
+  color: var(--lp-mint-dim);
+  text-decoration: underline;
+}
+
+.bs-citation-date {
+  /* The read date is one of the four facts a citation has to carry, so it is evidence rather than fine print.
+     The image review named the original faint tone as hard to read; this is the full text tone, at 13px rather
+     than the 12px chrome size, because it is evidence a reader has to be able to check. */
+  color: var(--lp-text);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bs-citation-quote {
+  margin: 12px 0 0;
+  padding: 0 0 0 14px;
+  border-left: 3px solid color-mix(in srgb, var(--lp-mint) 35%, transparent);
+  color: var(--lp-text);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.bs-citation-points {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 10px 0 0;
+  color: var(--lp-dim);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.bs-citation-points a {
+  color: var(--lp-mint);
+  text-decoration: none;
+}
+
+.bs-citation-points a:hover,
+.bs-citation-points a:focus-visible {
+  text-decoration: underline;
+}
+
+/* The path was inline after the link, so "/" read as a stray slash in the mobile screenshot. It now carries its own
+   label on its own line, and a long seller address can wrap without dragging the sentence out of shape. */
+.bs-citation-path {
+  display: grid;
+  /* The label and the value start on the same line in every card; a long seller path wraps under itself rather than
+     pushing "board path" onto a line of its own, which is what made two cards read with different rhythms. */
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 6px;
+  color: var(--lp-text);
+  /* The same 13px evidence size as the read date; it was 0.95em (12.35px) and read as fine print. */
+  font-size: 1em;
+}
+
+.bs-citation-points code {
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 1em;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- seller list ---------- */
 
 .bs-sellers {
@@ -386,13 +541,139 @@ html {
 .bs-seller-links {
   display: inline-flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   align-items: flex-end;
 }
 
 .bs-seller-none {
   color: var(--lp-faint);
   font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------- discovery files (#1165) ---------- */
+
+.bs-discovery {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--lp-line-soft);
+}
+
+.bs-discovery-row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.bs-discovery-row-no-label {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bs-discovery-label {
+  color: var(--lp-dim);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bs-discovery-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.bs-discovery-file {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--lp-line);
+  border-radius: 6px;
+  background: var(--lp-panel);
+  color: var(--lp-text);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.bs-discovery-file code {
+  color: var(--lp-text);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.bs-discovery-file-absent {
+  border-style: dashed;
+}
+
+.bs-discovery-state {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--lp-text);
+}
+
+.bs-discovery-yes {
+  color: var(--lp-mint);
+  font-weight: 600;
+}
+
+.bs-discovery-none {
+  color: var(--lp-dim);
+}
+
+.bs-discovery-payees {
+  display: grid;
+  gap: 6px;
+  justify-items: stretch;
+  min-width: 0;
+}
+
+.bs-discovery-payee {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--lp-line-soft);
+  border-radius: 5px;
+  background: var(--lp-bg);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.bs-discovery-payee code {
+  color: var(--lp-text);
+}
+
+.bs-discovery-source {
+  color: var(--lp-dim);
+  font-size: 12px;
+}
+
+.bs-payee-source {
+  display: block;
+  margin-top: 2px;
+  color: var(--lp-dim);
+  font-size: 12px;
+}
+
+.bs-nowrap {
   white-space: nowrap;
 }
 
@@ -712,6 +993,9 @@ html {
     order: 3;
     width: 100%;
     margin-left: 0;
+    /* One rail, not a wrapped second row: the image review of /citations saw "Status" stranded below the other links
+       with space left beside it. The five links fit a 390px viewport on one line; anything longer scrolls. */
+    flex-wrap: nowrap;
     overflow-x: auto;
     padding-bottom: 2px;
   }
@@ -726,6 +1010,19 @@ html {
 
   .bs-seller-meta {
     grid-column: 1 / -1;
+  }
+
+  .bs-seller-links {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .bs-discovery-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 
   .bs-seller-card {
@@ -748,6 +1045,16 @@ html {
 
   .bs-brand img {
     width: 132px;
+  }
+
+  /* Five nav links plus their padding came to 394px in a 390px viewport, so the last link sat 4px under the edge.
+     Tightening the rail by 2px per side puts every link inside the viewport; anything longer still scrolls. */
+  .bs-nav {
+    gap: 2px;
+  }
+
+  .bs-nav a {
+    padding: 6px 8px;
   }
 
   .bs-kv > div {
@@ -1453,5 +1760,204 @@ html {
 
   .bs-x402helper-route-meta {
     gap: 3px 5px;
+  }
+}
+
+/* ---------- /liveness — root-404 host liveness view (#1379) ---------- */
+
+.bs-liveness-page .bs-eyebrow {
+  margin: 0 0 10px;
+}
+
+.bs-liveness-states {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+
+.bs-liveness-states > div {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--lp-line-soft);
+}
+
+.bs-liveness-states dt {
+  color: var(--lp-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.bs-liveness-states dd {
+  margin: 0;
+  color: var(--lp-dim);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.bs-liveness-group-head {
+  display: grid;
+  gap: 4px;
+}
+
+.bs-liveness-group-head h2 {
+  margin-bottom: 0;
+}
+
+.bs-liveness-group-head .bs-prose {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+}
+
+.bs-liveness-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-liveness-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(140px, 0.55fr) minmax(0, 1.5fr);
+  gap: 6px 16px;
+  align-items: start;
+  padding: 11px 14px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+.bs-liveness-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  min-width: 0;
+}
+
+.bs-liveness-host {
+  color: var(--lp-text);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.bs-liveness-host:hover,
+.bs-liveness-host:focus-visible {
+  color: var(--lp-mint);
+}
+
+.bs-liveness-state {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-line);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.bs-liveness-state-live {
+  color: var(--lp-mint);
+  border-color: color-mix(in srgb, var(--lp-mint) 40%, var(--lp-line));
+  background: color-mix(in srgb, var(--lp-mint) 9%, var(--lp-panel));
+}
+
+.bs-liveness-state-discovery-only,
+.bs-liveness-state-discovery-unprobed {
+  color: var(--lp-amber);
+  border-color: color-mix(in srgb, var(--lp-amber) 40%, var(--lp-line));
+  background: color-mix(in srgb, var(--lp-amber) 8%, var(--lp-panel));
+}
+
+.bs-liveness-state-dead {
+  color: var(--lp-red);
+  border-color: color-mix(in srgb, var(--lp-red) 36%, var(--lp-line));
+  background: color-mix(in srgb, var(--lp-red) 7%, var(--lp-panel));
+}
+
+.bs-liveness-state-unknown {
+  color: var(--lp-dim);
+}
+
+.bs-liveness-count {
+  color: var(--lp-dim);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.bs-liveness-row[data-state="live"] .bs-liveness-count {
+  color: var(--lp-mint);
+  font-weight: 650;
+}
+
+.bs-liveness-probed {
+  min-width: 0;
+  color: var(--lp-dim);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bs-liveness-label {
+  color: var(--lp-faint);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bs-liveness-probed code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--lp-panel-2);
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.bs-liveness-reason {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--lp-faint);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 860px) {
+  .bs-liveness-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .bs-liveness-probed {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .bs-liveness-states > div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .bs-liveness-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 11px 12px;
+  }
+
+  .bs-liveness-probed,
+  .bs-liveness-reason {
+    grid-column: 1 / -1;
   }
 }
