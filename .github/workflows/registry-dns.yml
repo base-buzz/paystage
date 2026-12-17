@@ -1,17 +1,13 @@
 # RETIRED — this workflow no longer publishes anything.
 #
 # The `xyz.paystage/*` namespace on registry.modelcontextprotocol.io was claimed by a
-# DNS TXT proof at the domain apex. The private key behind that record is not in this
-# repo, and `MCP_REGISTRY_KEY` does not exist as a repository secret, so the old
-# workflow could never run: it failed at `login dns` before publishing a single entry.
+# DNS TXT proof at the domain apex. Publishing to xyz.paystage/mcp is now handled by
+# `registry-xyz.yml` for the remote-only compatibility entry, using the existing
+# repository secret. The canonical namespace is `io.github.base-buzz/*`, published
+# from `release.yml` with GitHub OIDC on a stable tag.
 #
-# The canonical namespace is now `io.github.base-buzz/*`, published from `release.yml`
-# with GitHub OIDC (`./mcp-publisher login github-oidc`) on a stable tag. That path needs
-# no token and no DNS key.
-#
-# What is left of the DNS namespace on the registry is frozen published state. It is not
-# ours to delete: the entries were published by the previous owner of the proof key, and
-# nothing in this repo can update or remove them. Documents no longer cite it as current.
+# The other `xyz.paystage/*` entries (auth-watch, preflight, trade-preflight) are
+# frozen retired published state. Documents cite the canonical namespace.
 #
 # Kept as a workflow file, rather than deleted, so a bookmark or a link to it lands on an
 # explanation instead of a 404. It is inert: manual trigger only, read-only token, no
@@ -34,10 +30,10 @@ jobs:
           cat <<'EOF'
           registry-dns is retired.
 
-          The xyz.paystage/* registry namespace was claimed by a DNS TXT proof whose
-          private key is not in this repo, and the DNS proof key has no repository
-          secret. This workflow could never authenticate, so it never published.
+          The xyz.paystage/* registry namespace was claimed by a DNS TXT proof at the
+          domain apex. The remote-only compatibility entry xyz.paystage/mcp is now
+          published by registry-xyz.yml using the existing repository secret.
 
           The canonical namespace is io.github.base-buzz/*, published by release.yml
-          with GitHub OIDC on a stable tag. Documents cite that name only.
+          with GitHub OIDC on a stable tag. Documents cite that name as canonical.
           EOF

@@ -34,7 +34,7 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/scan", "/sellers", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
+const REQUIRED = ["/", "/scan", "/sellers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
 const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
@@ -276,6 +276,11 @@ export function evaluate(site) {
   for (const token of ["KingCard", "SprintCard", "BoardTable", "Ticker", "BoardMethodNote", "Coverage"]) {
     if (!home.includes(token)) fail(`the board page does not render ${token}`);
   }
+  // #1158: the Season 1 header block closed with no ranked seller and was removed from the board; the game keeps its
+  // own host (the402pump.fun), so an empty season must not hold the board's most valuable space again.
+  if (/<SeasonCard\b/.test(home) || /\bboard-season\b/.test(home)) {
+    fail("the board page renders the season/arena block — the game lives on its own host");
+  }
   if (!/since 00:00 UTC/.test(sections)) fail("the Daily Sprint does not state its 00:00 UTC window");
   if (!/HEATING UP/.test(sections) || !/PARABOLIC/.test(sections)) fail("the heat badges are missing");
   if (!/BASESCAN_TX\(row\.lastTx\)/.test(sections)) fail("a ranked row is not linked to its own settlement on Basescan");
@@ -284,6 +289,25 @@ export function evaluate(site) {
   if (!/@media \(max-width: 860px\)/.test(stylesheet) || !/@media \(max-width: 560px\)/.test(stylesheet)) {
     fail("board-site.css has no narrow-screen blocks for the 375/768 widths");
   }
+
+  // 9. Every seller row shows the three discovery files, their separate price/payee facts, an explicit
+  //    "not published" state, and a payee source (#1165).
+  const sellersPage = page("sellers/page.tsx") ?? "";
+  const sellerCardPage = page(inventory.sellerFile ?? "") ?? "";
+  const discovery = page("SellerDiscovery.tsx") ?? "";
+  if (!/<\s*SellerDiscovery\b/.test(sellersPage) || !/sellerDiscovery\(/.test(sellersPage)) {
+    fail("the seller list does not render SellerDiscovery for each row");
+  }
+  if (!/not published/.test(sellersPage) || !/NOT_PUBLISHED_LABEL/.test(discovery)) {
+    fail("a missing discovery file is not shown as `not published`");
+  }
+  for (const token of ["numeric price:", "payee:", "Payee (source)"]) {
+    if (!discovery.includes(token)) fail(`SellerDiscovery.tsx is missing ${token}`);
+  }
+  if (!/SellerDiscovery/.test(sellerCardPage) || !/discovery-heading/.test(sellerCardPage)) {
+    fail("the seller card does not show the discovery files section");
+  }
+  if (!/\.bs-discovery/.test(stylesheet)) fail("board-site.css has no discovery-row styles");
 
   return problems;
 }

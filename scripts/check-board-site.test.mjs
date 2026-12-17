@@ -58,3 +58,24 @@ test("a landing page that loses the /scan doorway is caught", () => {
   broken.files.set(key, source.replace('href="/scan"', 'href="/sellers"'));
   assert.match(evaluate(broken).join("\n"), /does not link to \/scan/);
 });
+
+test("a seller row without the discovery block is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/sellers/page.tsx";
+  broken.files.set(key, broken.files.get(key).replace("<SellerDiscovery", "<MissingDiscovery"));
+  assert.match(evaluate(broken).join("\n"), /does not render SellerDiscovery/);
+});
+
+test("a discovery cell that drops the explicit not-published label is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/components/board-site/SellerDiscovery.tsx";
+  broken.files.set(key, broken.files.get(key).replaceAll("NOT_PUBLISHED_LABEL", '""'));
+  assert.match(evaluate(broken).join("\n"), /not published/);
+});
+
+test("a board header that renders the season block again is caught (#1158)", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  broken.files.set(key, `${broken.files.get(key)}\n<SeasonCard board={board} />\n`);
+  assert.match(evaluate(broken).join("\n"), /season\/arena block/);
+});

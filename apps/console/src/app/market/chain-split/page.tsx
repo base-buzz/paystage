@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import "../../landing.css";
 import "./chain-split.css";
@@ -28,9 +29,19 @@ import {
   type MeasuredChainCell,
 } from "@/lib/market-chain-split";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import {
+  splitChainScopeSentence,
+  splitDatesLabel,
+  splitExposureSentence,
+  splitHeadlineSentence,
+  splitOtherChainSentence,
+  splitReceiptsSentence,
+  splitZeroFieldSentence,
+} from "@/lib/market-payee-split";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
+import { OBSERVATORY_TRANSFERS7D_NOTE } from "@/lib/network-coverage";
 import { PAYTO_REVENUE_THIRD_ADDRESS } from "@/lib/sponsor-concentration";
 
 /**
@@ -114,7 +125,7 @@ export default function ChainSplitPage() {
     { rows: 0, transfers: 0, revenueUsd: 0 },
   );
   const payerBeforeTransfers = payerAddresses.reduce((sum, row) => sum + row.before.transfers, 0);
-  const payerAfterTransfers = payerAddresses.reduce((sum, row) => sum + (row.transfers ?? 0), 0);
+  const payerAfterTransfers = payerAddresses.reduce((sum, row) => sum + (row.transfers6h ?? 0), 0);
   const payerBeforeIncome = payerAddresses.reduce((sum, row) => sum + row.before.incomeUsd, 0);
   const payerAfterIncome = payerAddresses.reduce((sum, row) => sum + row.incomeUsd, 0);
   const payerSharedAddresses = payerAddresses.filter((row) => row.before.rows > 1);
@@ -220,6 +231,9 @@ export default function ChainSplitPage() {
               ) : null}
             </section>
           ) : null}
+          <p className="chain-split-note" data-transfers7d-chain-scope>
+            <strong>What the observatory&apos;s 7-day field counts.</strong> {OBSERVATORY_TRANSFERS7D_NOTE}
+          </p>
           <p className="mesh-lede mesh-lede--hero">
             The income the capture can split is {formatUsdWhole(counted)} {countedLabel}; {formatUsdWhole(notMeasured)} is
             not measured. The top 50 sellers by observatory income account for {formatUsdWhole(week.market.top50IncomeUsd)} in
@@ -305,6 +319,34 @@ export default function ChainSplitPage() {
           ) : null}
         </header>
 
+        {/* #1557 / R452: the payee-market paid/tail split, with its chain scope and both capture dates. */}
+        <section className="chain-split-panel" data-payee-split>
+          <h2>The payee-market paid/tail split, with its chain scope</h2>
+          <p>
+            <strong>{splitHeadlineSentence()}</strong> {splitZeroFieldSentence()}
+          </p>
+          <p className="chain-split-note" data-payee-split-dates={splitDatesLabel()}>
+            <strong>{splitDatesLabel()}</strong>
+          </p>
+          <p className="chain-split-note" data-payee-split-chain-scope={splitChainScopeSentence()}>
+            {splitChainScopeSentence()}
+          </p>
+          <p className="chain-split-note" data-payee-split-exposure>
+            {splitExposureSentence()}
+          </p>
+          <p className="chain-split-note" data-payee-split-other-chain>
+            {splitOtherChainSentence()}
+          </p>
+          <p className="chain-split-note">{splitReceiptsSentence()}</p>
+          <p className="chain-split-note">
+            The full split and its four receipts are on the{" "}
+            <Link className="chain-split-link" href="/market/payees#payee-split">
+              payee market
+            </Link>
+            .
+          </p>
+        </section>
+
         <section className="chain-split-panel" data-payer-concentration>
           <h2>Payer concentration per app — {PAYER_CONCENTRATION.window.label} on-chain sample</h2>
           <p className="chain-split-note" data-payer-sample>
@@ -320,7 +362,7 @@ export default function ChainSplitPage() {
             <strong>{PAYER_CONCENTRATION.sample.notMeasuredChains.length} chains are not measured at all</strong> and{" "}
             <strong>{PAYER_CONCENTRATION.sample.notMeasuredApps} apps are not measured</strong> — an unmeasured app or
             chain reads <strong>not measured</strong>, never a zero. The {PAYER_CONCENTRATION.window.label} sample holds{" "}
-            <strong>{formatCount(PAYER_CONCENTRATION.sample.transfers)} transfers</strong> from{" "}
+            <strong>{formatCount(PAYER_CONCENTRATION.sample.transfers6h)} transfers</strong> from{" "}
             <strong>{formatCount(PAYER_CONCENTRATION.sample.distinctPayers)} distinct payer wallets</strong>.
           </p>
           <p className="chain-split-note" data-payer-r81>
@@ -366,7 +408,7 @@ export default function ChainSplitPage() {
                       {row.status === "measured" ? formatCount(row.distinctPayers) : <span className="chain-split-not-measured">not measured</span>}
                     </td>
                     <td className="chain-split-num">
-                      {row.status === "measured" ? formatCount(row.transfers) : <span className="chain-split-not-measured">not measured</span>}
+                      {row.status === "measured" ? formatCount(row.transfers6h) : <span className="chain-split-not-measured">not measured</span>}
                     </td>
                     <td className="chain-split-num">
                       {row.status === "measured" ? formatPayerShare(row.topPayerShare) : <span className="chain-split-not-measured">not measured</span>}
@@ -475,7 +517,7 @@ export default function ChainSplitPage() {
               endpoints&apos; block-range cap, so the range was sized first and the window shrunk to{" "}
               <strong>{week.measured.window.label}</strong> ({week.measured.window.fromIso.slice(0, 16).replace("T", " ")}Z to{" "}
               {week.measured.window.toIso.slice(0, 16).replace("T", " ")}Z). The sample size is the{" "}
-              <strong>transfer count</strong> in each cell (sample total: {week.measured.sample.transfers.toLocaleString("en-US")}{" "}
+              <strong>transfer count</strong> in each cell (sample total: {week.measured.sample.transfers24h.toLocaleString("en-US")}{" "}
               transfers); it is not a week and it is not x402 revenue. Values are
               address inflow into the seller&apos;s advertised stablecoin payout address.{" "}
               <span data-income-repeat-sentence>{INCOME_REPEAT_WARNING}</span>
@@ -517,7 +559,7 @@ export default function ChainSplitPage() {
                             <td key={chain} className="chain-split-num">
                               {cell?.status === "measured" ? (
                                 <>
-                                  {cell.transfers?.toLocaleString("en-US")} / {formatMeasuredCell(cell)}
+                                  {cell.transfers24h?.toLocaleString("en-US")} / {formatMeasuredCell(cell)}
                                 </>
                               ) : (
                                 <span className="chain-split-not-measured">not measured</span>
@@ -528,7 +570,7 @@ export default function ChainSplitPage() {
                         <td className="chain-split-note">
                           {other.length === 0
                             ? "none"
-                            : other.map((cell) => `${cell.chainName}: ${cell.status === "measured" ? `${cell.transfers} transfers` : "not measured"}`).join("; ")}
+                            : other.map((cell) => `${cell.chainName}: ${cell.status === "measured" ? `${cell.transfers24h} transfers` : "not measured"}`).join("; ")}
                         </td>
                         <td>{row.status}</td>
                       </tr>
