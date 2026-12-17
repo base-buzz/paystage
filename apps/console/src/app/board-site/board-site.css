@@ -1596,13 +1596,16 @@ html {
     gap: 8px 10px;
   }
 
+  /* Six nav links (Board, Sellers, Liveness, Method, Citations, Status) came to 407px in a 390px viewport once the
+     site gained /liveness, so Status sat past the right edge of the rail. At 11px with 5px side padding the six links
+     total about 336px, leaving room inside the 358px inner width while staying on one rail. */
   .bs-nav {
-    gap: 2px;
+    gap: 1px;
   }
 
   .bs-nav a {
-    padding: 5px 8px;
-    font-size: 12px;
+    padding: 4px 5px;
+    font-size: 11px;
   }
 
   .bs-cta {
