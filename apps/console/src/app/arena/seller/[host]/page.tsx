@@ -16,7 +16,6 @@ import {
   deriveSellerTape,
   usd,
 } from "@/lib/arena";
-import { ArenaFooter, ArenaHeader } from "@/components/arena/ArenaPanels";
 import { BASESCAN_TX, formatUtc, shortAddress } from "@/lib/board-model";
 import { PROVENANCE_TITLES } from "@/lib/provenance";
 
@@ -73,9 +72,8 @@ export default async function ArenaSellerPage({ params }: PageProps) {
   const unavailable = !read.ok;
 
   return (
-    <main className="arena">
-      <ArenaHeader now={now} />
-      <section className="arena-seller" aria-label={`Settlements behind ${host}`}>
+    <main className="arena-seller-section" aria-label={`Settlements behind ${host}`}>
+      <section className="arena-seller">
         <p className="arena-seller-back">
           <Link href="/arena#leaderboard">← leaderboard</Link>
         </p>
@@ -200,7 +198,6 @@ export default async function ArenaSellerPage({ params }: PageProps) {
           <a href={arenaUrl("/arena")}>The leaderboard →</a> {ARENA_HOST}
         </p>
       </section>
-      <ArenaFooter now={now} />
     </main>
   );
 }

@@ -22,6 +22,7 @@ import { MARKET_SOURCE } from "@/lib/listings";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import ARENA_CAPTURE from "@/lib/arena-capture.generated.json";
 import { emptySplit, splitTotal, type Provenance, type Split } from "@/lib/arena-provenance";
+import { largestSettlement } from "@/lib/arena-ledger";
 import type { ProvenanceLabel } from "@/lib/provenance";
 
 /** The game's canonical origin. Nothing in the arena links to another property's home. */
@@ -45,6 +46,9 @@ export const NO_TOKEN_LINE = "The numbers come from the chain; nothing here is f
 
 export const SEASON_RULE =
   "Season 1 scores points only. There is no prize pool and no payout, and points are never bought.";
+
+/** The points rule a reader needs beside a row that cannot carry a point figure (#1309). */
+export { SEASON_POINTS_NOTE } from "@/lib/arena-social";
 
 /**
  * #715: the ten-second answer. A stranger should not have to infer what the game is from a wordmark and panel
@@ -88,7 +92,7 @@ export const LEDGER_SOURCE =
 
 /** What the leaderboard row's order means, and what it does not. */
 export const STANDINGS_SOURCE =
-  "Each row is one x402 seller, ordered by the USDC transfers (settlements) our events index joined to its payee in the last 7 days. Each row's 7-day figure is the sum of the tape behind it, and each host opens that tape. A point total needs the season rule, and it is not shipped, so the column says unknown instead of a number.";
+  "Each row is one x402 seller, ordered by the USDC transfers (settlements) our events index joined to its payee in the last 7 days. A point total needs the season rule, and it is not shipped, so the column says unknown instead of a number.";
 
 /** The seller tape's method, in the reader's words, so the page and its test share one sentence. */
 export const SELLER_TAPE_SOURCE =
@@ -133,14 +137,28 @@ export function controlledAddresses(market: MarketView | null): Map<string, Set<
   return byPayee;
 }
 
+/**
+ * The provenance of one settlement, derived from the two addresses, never from a motive.
+ *
+ * #734 split this out of `labelSettlement` so the live stream can label a decoded Transfer without first pretending it
+ * is an `events` row. The rule is unchanged and lives in exactly one place.
+ */
+export function labelAddresses(
+  payer: string | null | undefined,
+  payee: string,
+  controlled: Map<string, Set<string>>,
+): Provenance {
+  const from = payer ? payer.toLowerCase() : null;
+  if (!from) return "unknown";
+  const to = payee.toLowerCase();
+  if (from === to) return "self-funded";
+  if (controlled.get(to)?.has(from)) return "self-funded";
+  return "external";
+}
+
 /** The provenance of one settlement, derived from the payer, never from a motive. */
 export function labelSettlement(settlement: Settlement, controlled: Map<string, Set<string>>): Provenance {
-  const payer = settlement.payer ? settlement.payer.toLowerCase() : null;
-  if (!payer) return "unknown";
-  const payee = settlement.payee.toLowerCase();
-  if (payer === payee) return "self-funded";
-  if (controlled.get(payee)?.has(payer)) return "self-funded";
-  return "external";
+  return labelAddresses(settlement.payer, settlement.payee, controlled);
 }
 
 /** Payee → the market seller that owns it, so a settlement can be named without a second query. */
@@ -198,6 +216,11 @@ export interface ArenaLedger {
   unknownUsd: number | null;
   /** Newest first, for the tape. */
   tape: LedgerLine[];
+  /**
+   * The largest USDC settlement in the window, when one exists. This is the row the page links to BaseScan; a
+   * reader should not have to pick the largest amount out of the tape themselves.
+   */
+  topSettlement?: LedgerLine | null;
 }
 
 /** The honest empty: every figure `null`, so the page prints `unknown` and never `$0.00`. */
@@ -208,6 +231,7 @@ export const NO_LEDGER: ArenaLedger = {
   selfFundedUsd: null,
   unknownUsd: null,
   tape: [],
+  topSettlement: null,
 };
 
 export function deriveLedger(
@@ -221,26 +245,24 @@ export function deriveLedger(
   const hosts = hostByPayee(market);
   const window = settlements.filter((s) => s.at >= since);
   if (window.length === 0) {
-    return { settlements: 0, grossUsd: 0, externalUsd: 0, selfFundedUsd: 0, unknownUsd: 0, tape: [] };
+    return { settlements: 0, grossUsd: 0, externalUsd: 0, selfFundedUsd: 0, unknownUsd: 0, tape: [], topSettlement: null };
   }
   let gross = 0;
   const byLabel: Record<Provenance, number> = { external: 0, "self-funded": 0, unknown: 0 };
-  const tape: LedgerLine[] = [];
-  for (const s of window) {
+  const lines = window.map((s) => {
     const label = labelSettlement(s, controlled);
     gross += s.amountUsd;
     byLabel[label] += s.amountUsd;
-    if (tape.length < 8) {
-      tape.push({
-        at: s.at,
-        host: hosts.get(s.payee.toLowerCase()) ?? null,
-        payee: s.payee,
-        amountUsd: s.amountUsd,
-        provenance: label,
-        tx: s.tx,
-      });
-    }
-  }
+    return {
+      at: s.at,
+      host: hosts.get(s.payee.toLowerCase()) ?? null,
+      payee: s.payee,
+      amountUsd: s.amountUsd,
+      provenance: label,
+      tx: s.tx,
+    } satisfies LedgerLine;
+  });
+  const tape = lines.slice(0, 24);
   return {
     settlements: window.length,
     grossUsd: gross,
@@ -248,6 +270,7 @@ export function deriveLedger(
     selfFundedUsd: byLabel["self-funded"],
     unknownUsd: byLabel.unknown,
     tape,
+    topSettlement: largestSettlement(lines),
   };
 }
 

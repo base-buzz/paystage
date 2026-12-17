@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { StandingsPanel } from "@/components/arena/ArenaPanels";
+import { LeaderboardColumn } from "@/components/deck/LeaderboardColumn";
 import {
   NO_SELLER_SETTLEMENT,
   arenaSellerPath,
@@ -260,5 +261,21 @@ describe("every leaderboard row links to its tape", () => {
     expect(panels).toContain("arenaSellerPath(row.host)");
     expect(panels).toContain("data-arena-seller={row.host}");
     expect(panels).not.toMatch(/<span className="arena-standing-host">\{row\.host\}<\/span>/);
+  });
+
+  it("renders the deck leaderboard's real rows with each host linked to its tape", () => {
+    const standings = deriveStandings(SETTLEMENTS, market(), NOW);
+    const html = renderToStaticMarkup(createElement(LeaderboardColumn, { standings, now: NOW }));
+    const rows = html.split('<li class="deck-row"').slice(1);
+    expect(rows.length).toBe(standings.length);
+    for (const row of standings) {
+      const block = rows.find((candidate) => candidate.includes(`data-row-host="${row.host}"`));
+      expect(block, `no deck row for ${row.host}`).toBeDefined();
+      expect(block).toContain(`href="${arenaSellerPath(row.host)}"`);
+      expect(block).toContain(usd(row.usd7d));
+      expect(block).not.toContain('data-mock="true"');
+    }
+    // The deck ladder is the page's leaderboard, so the mock sample rows are not rendered when real standings arrive.
+    expect(html).not.toContain('aria-label="Standings (sample)"');
   });
 });

@@ -11,7 +11,7 @@
  * writes a testnet transaction. The curated path is also the one placed behind the free tier.
  */
 import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
-import { registerAllTools, SERVER_CAPABILITIES, type ToolSurface } from "@paystage/mcp/tools";
+import { MCP_PRICING_INSTRUCTIONS, registerAllTools, SERVER_CAPABILITIES, type ToolSurface } from "@paystage/mcp/tools";
 import { createMemoryChallengeVerdictStore } from "@paystage/preflight";
 import { parsePolicyCached } from "./policy-cache.js";
 import { publicKeyJwk } from "./receipt.js";
@@ -25,10 +25,10 @@ import {
 } from "./telemetry.js";
 import { channelFromCookieHeader, channelFromUrl, firstTouch } from "./channel.js";
 import { supabaseBundleStore, type BundleStore } from "./bundle-store.js";
+import { SERVICE_NAME, SERVICE_VERSION } from "./service-info.js";
 
 export const MCP_PATH = "/mcp";
 export const CURATED_MCP_PATH = "/mcp/chatgpt";
-const SERVICE_VERSION = "2026.11.14";
 
 /**
  * The #444 repeat store for the MCP surface, per Worker isolate.
@@ -126,8 +126,8 @@ function buildServer(
   injectedStore?: BundleStore,
 ): McpServer {
   const server = new McpServer(
-    { name: "paystage", version: SERVICE_VERSION },
-    { capabilities: SERVER_CAPABILITIES },
+    { name: SERVICE_NAME, version: SERVICE_VERSION },
+    { capabilities: SERVER_CAPABILITIES, instructions: MCP_PRICING_INSTRUCTIONS },
   );
   const bundleStore = injectedStore ?? supabaseBundleStore(env);
 

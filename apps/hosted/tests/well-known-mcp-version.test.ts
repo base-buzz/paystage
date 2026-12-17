@@ -3,14 +3,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import mcpPkg from "../../../packages/mcp/package.json";
+import { TOOL_NAMES } from "@paystage/mcp/tools";
 import {
   MCP_REDIRECT_CACHE_CONTROL,
+  MCP_SERVER_CARD_PATH,
   MCP_UNVERSIONED_PATH,
   MCP_VERSION,
   MCP_VERSIONED_CACHE_CONTROL,
   MCP_VERSIONED_PATH,
   createWellKnownMcpRoutes,
   mcpManifest,
+  mcpServerCard,
   mcpVersionedPath,
 } from "../src/routes/well-known-mcp.js";
 
@@ -44,6 +47,8 @@ describe("versioned MCP manifest", () => {
     expect(body.$schema).toContain("mcp-server-card");
     expect(body.title.length).toBeGreaterThan(0);
     expect(body.description.length).toBeGreaterThan(0);
+    // The count in the prose is derived, so the card cannot say "Nine" while the endpoint serves ten.
+    expect(body.description).toContain(`${TOOL_NAMES.length} MCP tools`);
     expect(body.websiteUrl).toBe("https://paystage.xyz");
     expect(body.repository).toEqual({ url: "https://github.com/base-buzz/paystage", source: "github" });
     expect(body.capabilities).toEqual({ tools: { listChanged: false } });
@@ -66,6 +71,20 @@ describe("versioned MCP manifest", () => {
       identifier: mcpPkg.name,
       version: mcpPkg.version,
     });
+  });
+
+  it("fails if the retired hand-typed 'Nine MCP tools' count comes back (#1020)", async () => {
+    const routes = createWellKnownMcpRoutes();
+    const versioned = (await (await routes.request(MCP_VERSIONED_PATH)).json()) as ReturnType<typeof mcpManifest>;
+    const serverCard = (await (await routes.request(MCP_SERVER_CARD_PATH)).json()) as ReturnType<typeof mcpServerCard>;
+
+    // The literal api.paystage.xyz served while /mcp had ten tools (#1020). Both crawler cards are
+    // checked as serialised JSON, so a typed word anywhere in either card fails, not only in `description`.
+    for (const card of [versioned, serverCard]) {
+      expect(JSON.stringify(card)).not.toMatch(/\bnine\b/i);
+      expect(card.description).toContain(`${TOOL_NAMES.length} MCP tools`);
+      expect(Number(/(\d+) MCP tools/.exec(card.description)?.[1])).toBe(TOOL_NAMES.length);
+    }
   });
 
   it("permanently redirects the unversioned path to the versioned one for a year", async () => {

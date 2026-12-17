@@ -27,6 +27,11 @@ export interface PayeeObservationRow {
 export interface PayeeObservationStore {
   /** Rows for one canonical (lowercase) address. An empty array is a real answer; a throw is not. */
   list(address: string): Promise<PayeeObservationRow[]>;
+  /**
+   * Store-level newest `observed_at` across every address, or null when the store holds no rows yet.
+   * This is the freshness clock for the store; it is not a judgement about one address.
+   */
+  lastCollectedAt(): Promise<string | null>;
 }
 
 export interface PayeeObservationStorageEnv {
@@ -79,6 +84,21 @@ export function supabasePayeeObservationStore(
         throw new Error("payee observation read returned a non-array body");
       }
       return rows as PayeeObservationRow[];
+    },
+    async lastCollectedAt(): Promise<string | null> {
+      const query = "?select=observed_at&order=observed_at.desc&limit=1";
+      const res = await fetch(`${endpoint}${query}`, {
+        headers: { ...headers(key), Prefer: "count=none" },
+      });
+      if (!res.ok) {
+        throw new Error(`payee collection time read failed (HTTP ${res.status})`);
+      }
+      const rows = (await res.json()) as unknown;
+      if (!Array.isArray(rows)) {
+        throw new Error("payee collection time read returned a non-array body");
+      }
+      const value = (rows[0] as { observed_at?: unknown } | undefined)?.observed_at;
+      return typeof value === "string" && value.trim() !== "" ? value : null;
     },
   };
 }
