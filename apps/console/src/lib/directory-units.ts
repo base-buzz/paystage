@@ -103,8 +103,8 @@ const COMPARISON =
  * Find numbers inside a comparison that do not name what they count.
  *
  * A comparison is a clause with `more than`, `versus`, `compared with`, or bare `than`. Inside one, every figure has
- * to be followed within three words by a unit noun (`665 tools`, `575+ pay-per-call endpoints`). A bare
- * `665 versus 575` fails; so does `665 more than 2s` because neither number names its unit.
+ * to be followed within three words by a unit noun (a number next to the noun it counts). A pair of bare figures
+ * with no unit fails, and so does a figure whose unit sits more than three words away.
  *
  * The scanner deliberately does not police numbers outside comparisons: a date, a block height, a price or a
  * per-row subset (`4,723 of the 5,073`) is not a comparative claim.
