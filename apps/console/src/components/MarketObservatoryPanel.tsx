@@ -323,7 +323,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
             </div>
           ) : null}
           <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.75 }}>
-            Each row is a <strong>multi-chain: all networks</strong> capture of the observatory&apos;s{" "}
+            Each row is a <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> capture of the observatory&apos;s{" "}
             <strong>{history[0]?.window ?? "7"} day</strong> window — the capture publishes no per-chain split — and every one excludes{" "}
             {history.flatMap((day) => day.excluded.map((x) => x.host)).filter((host, i, all) => all.indexOf(host) === i).join(", ")} under the same rule as
             the totals above — displayed, never summed. {history.length < 7 ? `${history.length} capture${history.length === 1 ? "" : "s"} so far; the window is comparable after seven.` : null}
@@ -394,9 +394,9 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         <strong>Income is per payee.</strong> {INCOME_REPEAT_WARNING}
       </p>
 
-      <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-network-coverage="observatory.income" data-coverage-kind="multi-chain">
+      <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-network-coverage="observatory.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
         <strong>Network coverage.</strong> The 7-day income figure is <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}.
-        It is <strong>not</strong> a Base-only market measure, and no sentence here calls it one.
+        It is <strong>not</strong> a chain-complete market total, and no sentence here calls it one.
       </p>
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-split-availability={observatorySplit().derivable ? "derivable" : "not-derivable"}>
