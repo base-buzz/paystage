@@ -3436,7 +3436,7 @@ html[data-theme="light"] .lp-aurora span,
 /* Nine columns do not fit the 780px prose measure, so this page gets its own width while keeping `.lp-prose`'s
    typography. The table scrolls inside its own box on a phone via the rule above; it never pushes the page sideways. */
 .lp-prose.directory-page {
-  max-width: 1180px;
+  max-width: 1440px;
 }
 
 .directory-page table {
@@ -3448,8 +3448,15 @@ html[data-theme="light"] .lp-aurora span,
   padding-right: 14px;
 }
 
+/* Ten columns fit the wide page when headers wrap and long host paths can break; before this the min-content
+   width pushed the table past its own container on desktop. */
+.directory-page th {
+  white-space: normal;
+}
+
 .directory-page td {
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .directory-page td .lp-note {
@@ -3459,6 +3466,95 @@ html[data-theme="light"] .lp-aurora span,
 .directory-page td a {
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* The upstream cell carries a vendor or dataset name, or the visible literal `unstated`; long multi-vendor lists wrap
+   inside the cell rather than widening the table past its column. */
+.directory-page td.directory-upstream {
+  max-width: 26ch;
+  overflow-wrap: anywhere;
+}
+
+/* A route that wraps many vendors (e.g. a multi-provider LLM gateway) gets a wider, slightly smaller cell so the list
+   does not stretch one desktop row to twice its neighbours' height. */
+.directory-page td.directory-upstream-long {
+  max-width: 34ch;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.directory-page td.directory-upstream-unstated {
+  font-style: italic;
+  opacity: 0.78;
+}
+
+.directory-page code {
+  white-space: nowrap;
+}
+
+/* On phones the ten-column table becomes one card per row (see the #1253 mobile fix): the Upstream cell sits
+   beside the Price cell, so `unstated` stays visible without a sideways scroll. */
+@media (max-width: 900px) {
+  .directory-page table {
+    display: block;
+    overflow-x: visible;
+    width: 100%;
+  }
+
+  .directory-page table thead {
+    display: none;
+  }
+
+  .directory-page table tbody {
+    display: block;
+  }
+
+  .directory-page table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 18px;
+    padding: 12px 0;
+    border-bottom: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+  }
+
+  .directory-page table td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .directory-page table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.62;
+  }
+
+  .directory-page table td:first-child,
+  .directory-page table td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
+  .directory-page table td:nth-child(3) {
+    grid-column: 1;
+  }
+
+  .directory-page table td:nth-child(4) {
+    grid-column: 2;
+  }
+
+  .directory-page table td:first-child::before {
+    content: none;
+  }
+
+  .directory-page td.directory-upstream {
+    max-width: none;
+  }
 }
 
 .directory-page caption {
