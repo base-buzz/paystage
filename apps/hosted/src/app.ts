@@ -16,6 +16,7 @@ import {
   type PassSource,
 } from "./pass-authorisation.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
+import { denyListRoutes } from "./routes/deny-list.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
 import { publicChainRoutes } from "./routes/public-chain.js";
@@ -316,6 +317,11 @@ export function toolFromPath(path: string): string | null {
     // it out of telemetry would make the one endpoint the thesis is built on invisible.
     case "/v1/nz/entity":
       return "nz_entity";
+    // #1162: a drip is a real call by a real client, and its `x-paystage-client` header is the attribution
+    // the faucet asks for. Before this the path was skipped by telemetry, so the header the MCP tool already
+    // sends was dropped on arrival.
+    case "/faucet":
+      return "request_testnet_funds";
     // #806: a sanctioned-name screen is a product call; leaving it out would make the one surface a
     // compliance buyer uses invisible in the funnel.
     case "/v1/screen":
@@ -558,7 +564,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     const start = Date.now();
     const method = c.req.method;
     const path = c.req.path;
-    const tool = toolFromPath(path);
+    // A faucet GET is the free description, not a drip: only the POST that asks for funds is a tool call.
+    const tool = path === "/faucet" && method !== "POST" ? null : toolFromPath(path);
     const source = sourceFromHeaders(c.req);
     // Provenance is proven by a signed header, never inferred. `unknown` is not "external" (#430).
     const callerProvenance = await provenanceFromHeaders(c.req, provenanceKeyFrom(env));
@@ -726,6 +733,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
 
   // Public status feed — must be mounted BEFORE payment middleware.
   app.route("/", publicStatusRoutes);
+  // Free public deny list (#1161): no key, no payment, mounted before the gate with its own stated rate limit.
+  app.route("/", denyListRoutes);
   app.route("/", receiptKeyRoutes);
   app.route("/", publicChainRoutes);
   app.route("/", wellKnownRoutes);

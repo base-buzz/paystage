@@ -36,6 +36,13 @@ const INVENTORY = join(LIB, "board-site.json");
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
 const REQUIRED = ["/", "/scan", "/sellers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
 const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
+/**
+ * The free APIs the row names (#1173): the directory JSON (linked on the board and named in llms.txt) and /lists
+ * (named in llms.txt and served as JSON on Accept; the board redirects /lists to paystage.xyz since #1157).
+ */
+const FREE_APIS = ["/directory.json", "/lists"];
+/** The free API the board itself links; /lists belongs to paystage.xyz and must not be linked from board sources. */
+const BOARD_LINKED_APIS = ["/directory.json"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
 
@@ -211,6 +218,11 @@ export function evaluate(site) {
   ]) {
     if (!existsSync(join(APP, route))) fail(`machine file route is missing: ${route}`);
   }
+  for (const route of ["directory.json/route.ts", "lists.json/route.ts", "lists/page.tsx"]) {
+    if (!existsSync(join(site.root, "apps/console/src/app", route))) {
+      fail(`free API route is missing: apps/console/src/app/${route}`);
+    }
+  }
 
   // 2. The nav and the mandatory CTA are in the shared chrome, which the layout renders on every page.
   const layout = page("layout.tsx") ?? "";
@@ -224,7 +236,7 @@ export function evaluate(site) {
   if (!/href="\/method"/.test(chrome)) fail("the shared footer does not link the method note");
 
   // 3. Internal links resolve to a declared page, a machine file or a real asset.
-  const knownPages = new Set([...REQUIRED, ...MACHINE, ...declared]);
+  const knownPages = new Set([...REQUIRED, ...MACHINE, ...FREE_APIS, ...declared]);
   const knownAsset = (path) => existsSync(join(PUBLIC, path.replace(/^\//, "")));
   let linkCount = 0;
   for (const [rel, source] of site.files) {
@@ -373,6 +385,26 @@ export function evaluate(site) {
     fail("middleware does not leave board hosts untouched, so PayStage's markdown/x402 rewrites could answer for 402board");
   }
 
+  // 6b. The free APIs the row names (#1173): llms.txt names both, the board links directory.json, and /lists
+  // negotiates JSON before the board-host fallthrough (#1157 moved the /lists page to paystage.xyz).
+  const boardSources = [...site.files.entries()].filter(([rel]) => rel.endsWith(".tsx")).map(([, source]) => source).join("\n");
+  for (const api of FREE_APIS) {
+    if (!llms.includes(`boardUrl("${api}")`)) fail(`llms.txt does not name ${api}`);
+  }
+  for (const api of BOARD_LINKED_APIS) {
+    if (!boardSources.includes(`href="${api}"`)) fail(`the board does not link ${api}`);
+  }
+  if (!/Accept:\s*application\/json/.test(llms)) fail("llms.txt does not say /lists answers JSON on Accept: application/json");
+  if (!/wantsListsJson/.test(site.middleware) || !/url\.pathname = "\/lists\.json"/.test(site.middleware)) {
+    fail("middleware does not negotiate /lists to /lists.json on Accept: application/json");
+  }
+  const boardFallthrough = site.middleware.indexOf("if (BOARD_HOSTS.has(host)) return NextResponse.next();");
+  if (boardFallthrough < 0) {
+    fail("middleware does not leave board hosts untouched, so /lists JSON negotiation cannot be checked before it");
+  } else if (site.middleware.indexOf("wantsListsJson({") >= boardFallthrough) {
+    fail("the /lists JSON negotiation sits after the board-host fallthrough, so 402board.com/lists would not negotiate");
+  }
+
   // 7. No external font, CDN or script, and no tracking.
   const EXTERNAL = /fonts\.googleapis|fonts\.gstatic|cdn\.|unpkg|jsdelivr|googletagmanager|google-analytics|@import\s+url\(/i;
   for (const [rel, source] of site.files) {
@@ -444,6 +476,28 @@ export function evaluate(site) {
     fail("the seller card does not show the discovery files section");
   }
   if (!/\.bs-discovery/.test(stylesheet)) fail("board-site.css has no discovery-row styles");
+
+  // 11. #1163: the refund convention is rendered on the seller card and the seller list, and the fallback
+  // wording is the exact `not published` — never a blank and never "no refunds".
+  const refundComponent = page("RefundTerm.tsx") ?? "";
+  const refundLibPath = join(site.root, "apps/console/src/lib/refund-terms.ts");
+  const refundLib = existsSync(refundLibPath) ? readFileSync(refundLibPath, "utf8") : "";
+  if (!/RefundTermSection/.test(sellerCardPage)) fail("the seller card does not render RefundTermSection");
+  if (!/refundTermForHost/.test(sellerCardPage) || !/REFUND_TERMS/.test(sellerCardPage)) {
+    fail("the seller card does not read the committed refund-term snapshot");
+  }
+  if (!/RefundTermInline/.test(sellersPage) || !/refundTermForHost/.test(sellersPage)) {
+    fail("the seller list does not render a refund term for each seller");
+  }
+  if (!/refundProbeSentence/.test(sellersPage)) fail("the seller list does not state the refund probe population");
+  if (!/REFUND_TERM_NOT_PUBLISHED/.test(refundComponent)) fail("RefundTerm.tsx does not use the not-published fallback");
+  if (!/data-refund-term="not-published"/.test(refundComponent)) fail("RefundTerm.tsx has no not-published branch to test");
+  if (!/data-refund-term="published"/.test(refundComponent)) fail("RefundTerm.tsx has no published branch to test");
+  if (!/REFUND_TERM_NOT_PUBLISHED\s*=\s*"not published"/.test(refundLib)) {
+    fail('refund-terms.ts does not define REFUND_TERM_NOT_PUBLISHED = "not published"');
+  }
+  if (!/unsecured/i.test(refundComponent)) fail("RefundTerm.tsx does not label the promise unsecured");
+  if (!/\.bs-seller-refund/.test(stylesheet)) fail("board-site.css has no style for the refund line");
 
   return problems;
 }

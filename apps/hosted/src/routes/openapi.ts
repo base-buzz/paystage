@@ -22,7 +22,7 @@ import { Hono } from "hono";
  *
  * **Everything else is a free, public route**: facilitator discovery and verification (`/supported`,
  * `/verify`, `/settle`), read-only records (`/runs/:id`, `/wallets/:address`, `/v1/mandate/:serial`,
- * `/v1/public/rollup`, `/v1/public/status`, `/v1/public/chain.json`, the example receipt/key), the
+ * `/v1/public/rollup`, `/v1/public/status`, `/v1/public/chain.json`, `/v1/deny-list`, the example receipt/key), the
  * bearer-token-gated mandate writes (`POST /v1/mandate`, `POST /v1/mandate/:serial/revoke`), the
  * telemetry collector (`/v1/guard-verdict`), the testnet faucet, the two MCP transports, `/health`, and
  * this document. None of them is payable and none declares `x-payment-info`; a caller that needs a
@@ -1159,6 +1159,63 @@ export const OPENAPI_DOCUMENT = {
         operationId: "get_public_status",
         responses: {
           "200": json("The current status document. Always 200; absence of telemetry is a `note`, not an error.", STATUS_SCHEMA),
+        },
+      },
+    },
+    "/v1/deny-list": {
+      get: {
+        summary: "The public deny list as JSON with per-entry provenance",
+        description:
+          "Use this to check an address or sync a payment guard against the same deny lists the /lists page shows. " +
+          "Do NOT use it as a compliance product or as proof that an unlisted address is safe: it is exact-address " +
+          "matching against public lists, each entry carries its source and dates, and absence is not clearance. " +
+          "Free and no key; the stated limit is 120 requests per 60 seconds per IP per Worker instance, echoed in the " +
+          "RateLimit headers and the body's rateLimit object. `entries` holds one row per address per list (234 list " +
+          "memberships today, 230 unique addresses): {address, list, source, retrievedAt, lastChangedAt}, where `list` " +
+          "is one of ofac, drainers, nonReceivable, circleBlacklist and a null date means the page records no such date.",
+        operationId: "get_deny_list",
+        responses: {
+          "200": json("The deny list: entries with per-entry provenance, generatedAt and the stated rateLimit.", {
+            type: "object",
+            required: ["entries", "generatedAt", "rateLimit"],
+            properties: {
+              entries: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["address", "list", "source", "retrievedAt", "lastChangedAt"],
+                  properties: {
+                    address: { type: "string", pattern: "^0x[0-9a-f]{40}$" },
+                    list: { type: "string", enum: ["ofac", "drainers", "nonReceivable", "circleBlacklist"] },
+                    source: { type: ["string", "null"], description: "Publisher URL or source citation; null only if the list has no source." },
+                    retrievedAt: { type: ["string", "null"], description: "ISO date or timestamp this repository retrieved/read the entry." },
+                    lastChangedAt: { type: ["string", "null"], description: "Upstream change or on-chain event timestamp; null when not recorded (drainers, sinks)." },
+                  },
+                },
+              },
+              generatedAt: { type: "string", description: "Date the list manifest was generated, shared with the /lists page." },
+              rateLimit: {
+                type: "object",
+                properties: {
+                  limit: { type: "integer" },
+                  windowSeconds: { type: "integer" },
+                  scope: { type: "string" },
+                  note: { type: "string" },
+                },
+              },
+            },
+          }),
+          "429": json("Rate limit exceeded for this IP on this Worker instance; Retry-After is set.", {
+            type: "object",
+            properties: {
+              error: { type: "string", const: "rate_limited" },
+              detail: { type: "string" },
+              limit: { type: "integer" },
+              windowSeconds: { type: "integer" },
+              retryAfterSeconds: { type: "integer" },
+              scope: { type: "string" },
+            },
+          }),
         },
       },
     },

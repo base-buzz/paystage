@@ -41,10 +41,10 @@ export const BOARD_METHOD_SUMMARY =
  * most easily hears as "sale" or "invoice".
  */
 export const ATTRIBUTION_RULE =
-  "A settlement is one USDC transfer on Base mainnet (eip155:8453) to a payee address we have seen an x402 seller " +
+  "A settlement is one USDC transfer on Base mainnet (eip155:8453) to a payee address we have seen in an x402 seller " +
   "quote. We attribute it to that seller when the payee is the address the seller listed in our probe of 2026-11-27 " +
-  "and the amount is one of the prices that seller quoted; we mark it unattributed when either check fails, and it " +
-  "still counts as a settlement. A settlement is not an HTTP call, not an HTLC, not an invoice and not revenue: it " +
+  "and the amount is one of the prices that seller quoted; we mark it unattributed when either check fails; it " +
+  "still counts as a settlement. A settlement is not an HTTP call, not an HTLC, not an invoice, and not revenue: it " +
   "is the transfer itself, and every one on this page links to Basescan.";
 
 /** The status vocabulary, in one place so the page and its tests cannot drift. */

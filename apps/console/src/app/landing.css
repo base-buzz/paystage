@@ -135,6 +135,45 @@
   text-underline-offset: 2px;
 }
 
+/* #1161: the JSON endpoint callout on /lists. A bordered block with the URL on its own line on a
+   phone, so the long token never presses against the prose edge or wraps the last two letters. */
+.lp-list-api {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in oklab, currentColor 14%, transparent);
+  border-radius: 10px;
+  background: color-mix(in oklab, currentColor 4%, transparent);
+}
+
+.lp-list-api a {
+  text-decoration: none;
+}
+
+.lp-list-api a:hover code {
+  border-color: color-mix(in oklab, currentColor 45%, transparent);
+}
+
+.lp-list-api code {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in oklab, currentColor 22%, transparent);
+  background: color-mix(in oklab, currentColor 8%, transparent);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .lp-list-api {
+    padding: 12px;
+  }
+  .lp-list-api a {
+    display: block;
+    margin: 8px 0;
+  }
+  .lp-list-api code {
+    font-size: 0.74em;
+  }
+}
+
 /* Data tables: readable at 16px, ruled, and never wider than the column. A table of sources is the answer on the deny
    lists page, so it is styled rather than left as markup. */
 .lp-prose table {
@@ -283,6 +322,8 @@
 
 .lp-eyebrow {
   display: inline-flex;
+  word-break: keep-all;
+  overflow-wrap: normal;
   align-items: center;
   gap: 8px;
   font-size: 12px;
@@ -407,6 +448,95 @@
   margin: 18px 0 0;
   font-size: 13px;
   color: var(--lp-faint);
+}
+
+/* ---------- faucet (#1162) ---------- */
+
+/* Above the fold, beside the hero CTA: the one thing an x402 developer needs before the first paid call.
+   The limits are printed as limits, and the curl wraps inside its own box rather than widening the page. */
+.lp-faucet {
+  margin: 18px 0 16px;
+  padding: 14px 16px;
+}
+
+.lp-faucet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+}
+
+.lp-faucet-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lp-text);
+}
+
+.lp-faucet-limits {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--lp-dim);
+}
+
+.lp-faucet .lp-copy {
+  display: flex;
+  width: 100%;
+}
+
+.lp-faucet .lp-copy-code {
+  flex: 1;
+  height: auto;
+  min-height: 40px;
+  padding: 9px 12px;
+  justify-content: flex-start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: visible;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.lp-faucet-note {
+  margin: 9px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--lp-faint);
+}
+
+@media (max-width: 900px) {
+  .lp-faucet {
+    margin: 12px 0 10px;
+    padding: 12px 13px;
+  }
+  .lp-faucet .lp-copy {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lp-faucet .lp-copy-code {
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 1.65;
+    border-radius: 8px;
+  }
+  .lp-faucet .lp-copy-btn {
+    align-self: flex-end;
+    margin-top: 6px;
+    height: 32px;
+    border-left: 1px solid color-mix(in srgb, var(--lp-fg) 22%, transparent);
+    border-radius: 8px;
+  }
+  .lp-faucet-note {
+    margin-top: 7px;
+  }
+}
+
+.lp-faucet-note code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: color-mix(in oklab, currentColor 10%, transparent);
 }
 
 /* ---------- gate visual ---------- */
@@ -1281,7 +1411,7 @@ body {
 /* Copy affordance: the command is meant to be copied, not read. */
 .lp-copy {
   display: inline-flex;
-  align-items: stretch;
+  align-items: flex-start;
   gap: 0;
   /* The command is 40+ characters; on a 390px screen it must wrap or scroll inside its own box,
      never widen the page. Measured: without this the document was 438px wide. */
@@ -1291,8 +1421,16 @@ body {
 
 .lp-copy-code {
   min-width: 0;
-  overflow-x: auto;
-  white-space: nowrap;
+  /* Long commands wrap inside their own box on narrow screens instead of being clipped or widening the page. */
+  height: auto;
+  min-height: 40px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+  justify-content: flex-start;
+  line-height: 1.45;
 }
 
 .lp-copy-code {
@@ -1301,6 +1439,7 @@ body {
 }
 
 .lp-copy-btn {
+  height: 40px;
   font: inherit;
   font-size: 13px;
   padding: 0 14px;
@@ -3646,6 +3785,17 @@ html[data-theme="light"] .lp-aurora span,
   display: block;
   margin-top: 0.25rem;
   color: #93370d;
+}
+
+/* Mobile hero sits under a 64px header; pull the content up so the faucet block is inside the first screen. */
+@media (max-width: 900px) {
+  .lp-hero {
+    padding-top: 40px;
+  }
+  /* The decorative rule before the eyebrow reads as a stray dash on a narrow screen. */
+  .lp-eyebrow::before {
+    display: none;
+  }
 }
 
 /* #972 — the barrier table is the page's evidence, and inside a 780px prose column its

@@ -50,6 +50,35 @@ test("a page removed from the inventory is caught even if its file exists", () =
   assert.match(evaluate(broken).join("\n"), /required page \/terms is not in board-site\.json/);
 });
 
+test("an llms.txt that stops naming the free APIs is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/llms.txt/route.ts";
+  broken.files.set(key, broken.files.get(key).replace('boardUrl("/directory.json")', "removed").replace('boardUrl("/lists")', "removed"));
+  assert.match(evaluate(broken).join("\n"), /llms\.txt does not name \/directory\.json/);
+});
+
+test("a board page that loses the directory.json link is caught", () => {
+  const broken = fresh();
+  for (const [key, value] of [...broken.files]) {
+    if (key.endsWith(".tsx")) broken.files.set(key, value.replace('href="/directory.json"', 'href="/gone"'));
+  }
+  assert.match(evaluate(broken).join("\n"), /the board does not link \/directory\.json/);
+});
+
+test("a seller card that drops the refund term is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/seller/[address]/page.tsx";
+  broken.files.set(key, broken.files.get(key).replaceAll("RefundTermSection", "RemovedWidget"));
+  assert.match(evaluate(broken).join("\n"), /seller card does not render RefundTermSection/);
+});
+
+test("a seller list without a refund term per seller is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/sellers/page.tsx";
+  broken.files.set(key, broken.files.get(key).replaceAll("RefundTermInline", "RemovedWidget"));
+  assert.match(evaluate(broken).join("\n"), /seller list does not render a refund term/);
+});
+
 test("a meta description whose window diverges from the page's ranking window is caught", () => {
   const broken = fresh();
   const home = broken.inventory.pages.find((page) => page.path === "/");
