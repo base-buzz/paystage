@@ -199,6 +199,64 @@ test("the generator refuses a snapshot whose bytes do not match the recorded has
     assert.equal(existsSync(source), false);
   }));
 
+test("a committed capture whose snapshot was pruned is kept and does not block a new append", () =>
+  withFixture((dir) => {
+    const state = join(dir, "state");
+    writeState(state, [{ at: "2026-12-09", rows: providerRows() }]);
+    const source = join(dir, "series.jsonl");
+    const projection = join(dir, "series.json");
+    const args = ["--source", source, "--projection", projection, "--state-dir", state];
+    const first = spawnSync(process.execPath, [GEN, ...args], { encoding: "utf8" });
+    assert.equal(first.status, 0, first.stderr);
+    const before = readFileSync(source, "utf8");
+
+    // Add a new capture, then prune the already-committed 12-09 snapshot from ops state.
+    writeState(state, [
+      { at: "2026-12-09", rows: providerRows() },
+      { at: "2026-12-10", rows: providerRows() },
+    ]);
+    const seriesRows = readFileSync(join(state, "market-series.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    rmSync(join(state, "market-snapshots", `${seriesRows[0].at}-${seriesRows[0].snapshotSha256}.json.gz`));
+
+    const second = spawnSync(process.execPath, [GEN, ...args], { encoding: "utf8" });
+    assert.equal(second.status, 0, second.stderr);
+    assert.match(second.stdout, /kept committed capture 2026-12-09/);
+    const after = readFileSync(source, "utf8");
+    assert.ok(after.startsWith(before), "the published 12-09 row must stay byte-identical");
+    assert.deepEqual(
+      after
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line).at),
+      ["2026-12-09", "2026-12-10"],
+    );
+
+    const check = spawnSync(process.execPath, [GEN, ...args, "--check"], { encoding: "utf8" });
+    assert.equal(check.status, 0, check.stderr);
+    assert.match(check.stdout, /snapshot pruned/);
+  }));
+
+test("the generator refuses a new capture whose snapshot is missing", () =>
+  withFixture((dir) => {
+    const state = join(dir, "state");
+    writeState(state, [{ at: "2026-12-09", rows: providerRows() }]);
+    const seriesRow = JSON.parse(readFileSync(join(state, "market-series.jsonl"), "utf8").trim());
+    rmSync(join(state, "market-snapshots", `${seriesRow.at}-${seriesRow.snapshotSha256}.json.gz`));
+    const source = join(dir, "series.jsonl");
+    const projection = join(dir, "series.json");
+    const result = spawnSync(
+      process.execPath,
+      [GEN, "--state-dir", state, "--source", source, "--projection", projection],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 10);
+    assert.match(result.stderr, /missing/);
+    assert.equal(existsSync(source), false);
+  }));
+
 test("the committed series parses, names its outlier and carries the five thresholds", () => {
   const lines = readFileSync(COMMITTED, "utf8").trim().split("\n");
   assert.ok(lines.length >= 7, "the committed series should cover the seven stored captures");

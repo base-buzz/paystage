@@ -1,6 +1,6 @@
 {
   "schema": "paystage-market-shape/v1",
-  "generatedAt": "2026-12-14T22:47:53.249Z",
+  "generatedAt": "2026-12-18T09:34:30.269Z",
   "source": {
     "marketSeries": "docs/state/market-series.jsonl",
     "observatory": "https://logicnodes.io/v1/observatory/providers",
@@ -456,68 +456,194 @@
           "share": 0.002993
         }
       ]
+    },
+    {
+      "schema": "paystage-market-shape/v1",
+      "at": "2026-12-15",
+      "week": "2026-W51",
+      "window": {
+        "label": "7 days",
+        "endsAt": "2026-12-15"
+      },
+      "source": "https://logicnodes.io/v1/observatory/providers",
+      "capture": {
+        "used": {
+          "at": "2026-12-15",
+          "file": "docs/state/market-snapshots/2026-12-15-660b9eb5944891ca.json.gz",
+          "sha256": "660b9eb5944891ca",
+          "rows": 5711
+        }
+      },
+      "population": {
+        "sellers": 5710,
+        "providers": 5711,
+        "unreadableIncome": 0,
+        "excluded": [
+          {
+            "host": "api.cleave.fi",
+            "income7dUsd": 942329721,
+            "reason": "named in the market-series row's excludedProviders (the outlier cut)"
+          }
+        ]
+      },
+      "market": {
+        "at": "2026-12-15",
+        "income7dCounted": 594103,
+        "providers": 5711,
+        "withTransfer": 4174
+      },
+      "thresholds": [
+        {
+          "thresholdUsd": 0.14,
+          "sellers": 2424,
+          "share": 0.424518
+        },
+        {
+          "thresholdUsd": 1,
+          "sellers": 1442,
+          "share": 0.252539
+        },
+        {
+          "thresholdUsd": 10,
+          "sellers": 732,
+          "share": 0.128196
+        },
+        {
+          "thresholdUsd": 100,
+          "sellers": 54,
+          "share": 0.009457
+        },
+        {
+          "thresholdUsd": 1000,
+          "sellers": 18,
+          "share": 0.003152
+        }
+      ]
+    },
+    {
+      "schema": "paystage-market-shape/v1",
+      "at": "2026-12-16",
+      "week": "2026-W51",
+      "window": {
+        "label": "7 days",
+        "endsAt": "2026-12-16"
+      },
+      "source": "https://logicnodes.io/v1/observatory/providers",
+      "capture": {
+        "used": {
+          "at": "2026-12-16",
+          "file": "docs/state/market-snapshots/2026-12-16-6c0ebf9404b8b7a0.json.gz",
+          "sha256": "6c0ebf9404b8b7a0",
+          "rows": 5801
+        }
+      },
+      "population": {
+        "sellers": 5800,
+        "providers": 5801,
+        "unreadableIncome": 0,
+        "excluded": [
+          {
+            "host": "api.cleave.fi",
+            "income7dUsd": 947243706,
+            "reason": "named in the market-series row's excludedProviders (the outlier cut)"
+          }
+        ]
+      },
+      "market": {
+        "at": "2026-12-16",
+        "income7dCounted": 988248,
+        "providers": 5801,
+        "withTransfer": 4240
+      },
+      "thresholds": [
+        {
+          "thresholdUsd": 0.14,
+          "sellers": 2462,
+          "share": 0.424483
+        },
+        {
+          "thresholdUsd": 1,
+          "sellers": 1487,
+          "share": 0.256379
+        },
+        {
+          "thresholdUsd": 10,
+          "sellers": 704,
+          "share": 0.121379
+        },
+        {
+          "thresholdUsd": 100,
+          "sellers": 55,
+          "share": 0.009483
+        },
+        {
+          "thresholdUsd": 1000,
+          "sellers": 19,
+          "share": 0.003276
+        }
+      ]
     }
   ],
   "latest": {
     "schema": "paystage-market-shape/v1",
-    "at": "2026-12-14",
+    "at": "2026-12-16",
     "week": "2026-W51",
     "window": {
       "label": "7 days",
-      "endsAt": "2026-12-14"
+      "endsAt": "2026-12-16"
     },
     "source": "https://logicnodes.io/v1/observatory/providers",
     "capture": {
       "used": {
-        "at": "2026-12-14",
-        "file": "docs/state/market-snapshots/2026-12-14-260f35c2bef1cbf6.json.gz",
-        "sha256": "260f35c2bef1cbf6",
-        "rows": 5680
+        "at": "2026-12-16",
+        "file": "docs/state/market-snapshots/2026-12-16-6c0ebf9404b8b7a0.json.gz",
+        "sha256": "6c0ebf9404b8b7a0",
+        "rows": 5801
       }
     },
     "population": {
-      "sellers": 5679,
-      "providers": 5680,
+      "sellers": 5800,
+      "providers": 5801,
       "unreadableIncome": 0,
       "excluded": [
         {
           "host": "api.cleave.fi",
-          "income7dUsd": 1012216815,
+          "income7dUsd": 947243706,
           "reason": "named in the market-series row's excludedProviders (the outlier cut)"
         }
       ]
     },
     "market": {
-      "at": "2026-12-14",
-      "income7dCounted": 607851,
-      "providers": 5680,
-      "withTransfer": 4082
+      "at": "2026-12-16",
+      "income7dCounted": 988248,
+      "providers": 5801,
+      "withTransfer": 4240
     },
     "thresholds": [
       {
         "thresholdUsd": 0.14,
-        "sellers": 2228,
-        "share": 0.392323
+        "sellers": 2462,
+        "share": 0.424483
       },
       {
         "thresholdUsd": 1,
-        "sellers": 1397,
-        "share": 0.245994
+        "sellers": 1487,
+        "share": 0.256379
       },
       {
         "thresholdUsd": 10,
-        "sellers": 718,
-        "share": 0.126431
+        "sellers": 704,
+        "share": 0.121379
       },
       {
         "thresholdUsd": 100,
-        "sellers": 47,
-        "share": 0.008276
+        "sellers": 55,
+        "share": 0.009483
       },
       {
         "thresholdUsd": 1000,
-        "sellers": 17,
-        "share": 0.002993
+        "sellers": 19,
+        "share": 0.003276
       }
     ]
   },

@@ -16,7 +16,9 @@
  * Every row carries the capture date, the named outlier, the population and the five threshold
  * counts. The JSONL is the series of record: a run appends a new capture date and refuses to rewrite
  * an existing one, so a published shape cannot move under a later reader. Captures that predate the
- * stored snapshots (2026-11-30..2026-12-02) are recorded as gaps, never filled with a guess.
+ * stored snapshots (2026-11-30..2026-12-02) are recorded as gaps, never filled with a guess. A
+ * capture whose snapshot has since been pruned from ops keeps its committed row, so old captures
+ * cannot block a new append; a new capture without its snapshot is refused.
  *
  *   node scripts/gen-market-shape.mjs                  # append new captures + refresh the JSON projection
  *   node scripts/gen-market-shape.mjs --check          # fail when committed bytes no longer re-derive
@@ -87,7 +89,7 @@ function readSnapshot(marketRow) {
   const path = snapshotPathFor(reference);
   if (path === null) return { skipped: "the market-series row predates stored snapshots (no snapshot field)" };
   if (!existsSync(path)) {
-    fail(10, `capture ${marketRow.at}: the snapshot named in the market-series row is missing (${reference})`);
+    return { missing: `the snapshot named in the market-series row is missing (${reference})` };
   }
   let bytes;
   try {
@@ -181,6 +183,7 @@ function projection(rows, gaps) {
 const marketRows = readMarketRows();
 const derived = [];
 const gaps = [];
+const missingSnapshots = [];
 if (marketRows !== null) {
   for (const marketRow of marketRows) {
     const snapshot = readSnapshot(marketRow);
@@ -188,10 +191,15 @@ if (marketRows !== null) {
       gaps.push({ at: marketRow.at, reason: snapshot.skipped });
       continue;
     }
+    if (snapshot.missing) {
+      missingSnapshots.push({ at: marketRow.at, reason: snapshot.missing });
+      continue;
+    }
     derived.push(deriveRow(marketRow, snapshot));
   }
 }
 const derivedByAt = new Map(derived.map((row) => [row.at, row]));
+const missingByAt = new Map(missingSnapshots.map((entry) => [entry.at, entry]));
 
 if (CHECK) {
   const committed = readCommittedSeries();
@@ -217,6 +225,7 @@ if (CHECK) {
     process.exit(0);
   }
   for (const row of committed) {
+    if (missingByAt.has(row.at)) continue;
     const rederived = derivedByAt.get(row.at);
     if (!rederived) {
       fail(10, `capture ${row.at} is committed but has no derivable snapshot in the ops tree`);
@@ -229,17 +238,27 @@ if (CHECK) {
   if (canonical(stripGeneratedAt(actual)) !== canonical(stripGeneratedAt(expectedProjection))) {
     fail(10, "the generated JSON projection is out of step with the committed JSONL — run the generator");
   }
-  console.log(`gen-market-shape: ${committed.length} capture(s) re-derived from ${derived.length} snapshot(s)`);
+  console.log(
+    `gen-market-shape: ${committed.length} capture(s) verified, ${derived.length} re-derived from snapshot(s)` +
+      (missingSnapshots.length > 0 ? `; ${missingSnapshots.length} committed capture(s) kept from bytes (snapshot pruned)` : ""),
+  );
   process.exit(0);
 }
 
 if (marketRows === null) fail(2, `market-series not found at ${join(OPS_STATE, "market-series.jsonl")}`);
-if (derived.length === 0) fail(2, `no derivable observatory captures under ${OPS_STATE}`);
 
 const existing = REBUILD ? [] : readCommittedSeries();
 validateRows(existing);
 const existingByAt = new Map(existing.map((row) => [row.at, row]));
 const byAt = new Map(existing.map((row) => [row.at, row]));
+
+for (const missing of missingSnapshots) {
+  if (!existingByAt.has(missing.at)) {
+    fail(10, `capture ${missing.at}: ${missing.reason}`);
+  }
+  console.log(`gen-market-shape: kept committed capture ${missing.at} — ${missing.reason}`);
+}
+if (derived.length === 0) fail(2, `no derivable observatory captures under ${OPS_STATE}`);
 
 for (const row of derived) {
   const current = existingByAt.get(row.at);
