@@ -15,6 +15,7 @@ import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-or
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
+import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import {
@@ -195,6 +196,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
+      <X402ShareSeries />
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>
