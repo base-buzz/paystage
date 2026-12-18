@@ -182,7 +182,7 @@ body {
 }
 
 .arena-asof {
-  color: var(--arena-text-muted);
+  color: var(--arena-text-2);
   font-size: 10px;
   white-space: nowrap;
 }
@@ -307,7 +307,7 @@ body {
 .arena-card {
   position: relative;
   display: grid;
-  grid-template-columns: 16px 24px minmax(0, 1fr) auto;
+  grid-template-columns: 16px 24px minmax(0, 1fr) 142px;
   align-items: center;
   gap: 8px;
   /* #670: dense enough that ten rows clear the first screen at 1440×1000; the reference fits twelve here. */
@@ -343,12 +343,14 @@ body {
 
 .arena-card-id {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
 }
 
 .arena-card-host {
+  max-width: 100%;
   color: var(--arena-text);
   font-size: 14px;
   font-weight: 500;
@@ -373,6 +375,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  min-width: 0;
+  width: 100%;
   gap: 1px;
   text-align: right;
 }
@@ -413,9 +417,18 @@ body {
 }
 
 .arena-card-sub {
-  color: var(--arena-text-muted);
+  max-width: 100%;
+  color: var(--arena-text-3);
   font-size: 10px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The split is the longer of the two sub-lines; let it wrap instead of hiding half of it. */
+.arena-card-sub:last-child {
+  white-space: normal;
 }
 
 .arena-hot {
@@ -501,10 +514,11 @@ body {
     "time prov amount";
   align-items: center;
   gap: 0 8px;
-  padding: 6px 8px;
+  padding: 7px 8px;
   background: var(--arena-row);
   border: 1px solid var(--arena-border);
   border-radius: var(--arena-radius);
+  line-height: 1.45;
 }
 
 .arena-tape-time {
@@ -527,6 +541,7 @@ body {
   grid-area: prov;
   color: var(--arena-accent);
   font-size: 10px;
+  overflow-wrap: anywhere;
 }
 
 .arena-tape-prov-self {
@@ -598,12 +613,14 @@ body {
  */
 .arena-standing {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto 44px 56px auto;
-  grid-template-areas: "rank host split delta spark points";
-  align-items: center;
-  min-height: 44px;
-  gap: 0 8px;
-  padding: 0 10px;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "rank host points"
+    "rank meta points";
+  align-items: start;
+  min-height: 52px;
+  gap: 1px 8px;
+  padding: 6px 10px;
   background: var(--arena-row);
   border: 1px solid var(--arena-border);
   border-radius: var(--arena-radius);
@@ -614,8 +631,18 @@ body {
   grid-area: rank;
 }
 
+.arena-standing-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
 .arena-standing .arena-standing-split {
-  grid-area: split;
+  color: var(--arena-text-3);
+  font-size: 10px;
 }
 
 /**
@@ -623,10 +650,8 @@ body {
  * meant to see, so it carries its own colour and full opacity (#670).
  */
 .arena-standing .arena-standing-delta {
-  grid-area: delta;
-  text-align: right;
   font-variant-numeric: tabular-nums;
-  font-size: 12.5px;
+  font-size: 12px;
   opacity: 0.45;
 }
 
@@ -638,25 +663,48 @@ body {
 }
 
 .arena-standing .arena-standing-spark {
-  grid-area: spark;
+  width: 56px;
   height: 16px;
   border-radius: 3px;
   border: 1px dashed var(--arena-border);
   opacity: 0.35;
 }
 
-.arena-standing-host {
+/* The host is the link to its tape; the value underneath is the 7-day figure the tape sums to. */
+.arena-standing-id {
   grid-area: host;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.arena-standing-host {
+  display: block;
   color: var(--arena-text);
   font-size: 14px;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.arena-standing-host:hover,
+.arena-standing-host:focus-visible {
+  color: var(--arena-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.arena-standing-value {
+  color: var(--arena-text-3);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .arena-standing-split {
-  grid-area: split;
-  color: var(--arena-text-muted);
+  color: var(--arena-text-3);
   font-size: 10px;
 }
 
@@ -673,6 +721,295 @@ body {
   display: block;
   color: var(--arena-text-muted);
   font-size: 10px;
+}
+
+/*
+ * Phone: the host, its 7-day figure and the points are the row. The split, delta and spark slot are hidden on a
+ * phone because they would squeeze the link into an ellipsis at 390px.
+ */
+@media (max-width: 700px) {
+  .arena-standing {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    grid-template-areas: "rank host points";
+  }
+
+  .arena-standing .arena-standing-meta {
+    display: none;
+  }
+
+  /* On a phone the host gets its own line; the numbers wrap underneath instead of squeezing it to an ellipsis. */
+  .arena-card {
+    grid-template-columns: 16px 24px minmax(0, 1fr);
+    grid-template-areas:
+      "rank avatar id"
+      "numbers numbers numbers";
+    row-gap: 4px;
+  }
+
+  .arena-card .arena-rank {
+    grid-area: rank;
+  }
+
+  .arena-card .arena-avatar {
+    grid-area: avatar;
+  }
+
+  .arena-card .arena-card-id {
+    grid-area: id;
+  }
+
+  .arena-card .arena-card-numbers {
+    grid-area: numbers;
+    max-width: none;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .arena-card .arena-card-sub {
+    white-space: normal;
+  }
+}
+
+/* ---- seller tape (#998) --------------------------------------------------------------------------------------- */
+
+/* The seller tape is a page inside the deck shell: one full-width scroll area, not a fourth column. */
+.arena-seller-section {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+}
+
+.arena-seller {
+  flex: 1;
+  width: 100%;
+  padding: 12px;
+}
+
+.arena-seller-back,
+.arena-seller-kicker {
+  margin: 0 0 6px;
+  color: var(--arena-text-2);
+  font-size: 10px;
+}
+
+.arena-seller-back a,
+.arena-seller-rule a {
+  color: var(--arena-text-2);
+  text-decoration: none;
+}
+
+.arena-seller-back a:hover,
+.arena-seller-rule a:hover {
+  color: var(--arena-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.arena-seller-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.arena-seller-title {
+  margin: 0;
+  color: var(--arena-text);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.arena-seller-facts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.arena-seller-facts > div {
+  min-width: 0;
+  padding: 10px;
+  background: var(--arena-row);
+  border: 1px solid var(--arena-border);
+  border-radius: var(--arena-radius);
+}
+
+.arena-seller-facts dt {
+  color: var(--arena-text-2);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.arena-seller-fact-value {
+  margin: 2px 0;
+  color: var(--arena-text);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.arena-seller-fact-note {
+  display: block;
+  color: var(--arena-text-2);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.arena-seller-source,
+.arena-seller-rule {
+  margin: 0 0 8px;
+  color: var(--arena-text-2);
+  font-size: 11px;
+  line-height: 1.5;
+  max-width: 76ch;
+}
+
+.arena-seller-empty {
+  margin: 0 0 10px;
+  padding: 12px;
+  color: var(--arena-text-2);
+  background: var(--arena-row);
+  border: 1px dashed var(--arena-border-strong);
+  border-radius: var(--arena-radius);
+  font-size: 12px;
+}
+
+.arena-seller-tape-head,
+.arena-seller-tape-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.3fr) 150px 100px 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+}
+
+.arena-seller-tape-head {
+  min-height: 28px;
+  color: var(--arena-text-2);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.arena-seller-tape {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.arena-seller-tape-row {
+  min-height: 40px;
+  padding-block: 7px;
+  background: var(--arena-row);
+  border: 1px solid var(--arena-border);
+  border-radius: var(--arena-radius);
+  color: var(--arena-text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.arena-seller-tape-tx a {
+  color: var(--arena-text);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.arena-seller-tape-tx a:hover {
+  color: var(--arena-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.arena-seller-tape-date,
+.arena-seller-tape-payer {
+  color: var(--arena-text-2);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.arena-seller-tape-amount {
+  color: var(--arena-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.arena-seller-tape-label {
+  color: var(--arena-accent);
+  font-size: 11px;
+  text-transform: lowercase;
+}
+
+.arena-seller-tape-label-self {
+  color: var(--arena-text-2);
+}
+
+.arena-seller-tape-label-unknown {
+  color: var(--arena-warning);
+}
+
+.arena-seller-payer-label {
+  color: var(--arena-text-2);
+}
+
+@media (max-width: 900px) {
+  .arena-seller-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .arena-seller-facts > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .arena-seller-tape-head {
+    display: none;
+  }
+
+  .arena-seller-tape-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 10px;
+    padding: 8px 10px 10px;
+    line-height: 1.5;
+  }
+
+  .arena-seller-tape-amount {
+    font-size: 11px;
+  }
+
+  .arena-seller-tape-row > [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--arena-text-3);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* The payer address and its label each get a line, so the label never orphans one word on a 167px column. */
+  .arena-seller-payer-sep {
+    display: none;
+  }
+
+  .arena-seller-payer-label {
+    display: block;
+  }
+
+  .arena-seller-tape-tx {
+    grid-column: 1 / -1;
+  }
+
 }
 
 /* ---- chains --------------------------------------------------------------------------------------------------- */
@@ -705,6 +1042,8 @@ body {
   font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
 }
 
 /* ---- footer --------------------------------------------------------------------------------------------------- */
@@ -715,10 +1054,10 @@ body {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 8px 12px;
+  padding: 10px 12px 14px;
   border-top: 1px solid var(--arena-border);
   background: var(--arena-panel);
-  color: var(--arena-text-muted);
+  color: var(--arena-text-2);
   font-size: 10px;
 }
 
@@ -874,9 +1213,28 @@ body {
   .arena-appbar {
     gap: 8px;
     padding: 0 10px;
+    overflow-x: auto;
+  }
+  .arena-appbar-tabs {
+    display: none;
   }
   .arena-appbar-search input {
     width: 110px;
+  }
+  .arena-appbar-right {
+    gap: 6px;
+  }
+  /* The two decorative chips go before the as-of clock, which is a fact the reader needs. */
+  .arena-appbar-right .arena-chip-notoken,
+  .arena-appbar-right .arena-live {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  /* The seller tape page has no standings to filter; dropping the search keeps the as-of clock unclipped. */
+  .arena-appbar-search {
+    display: none;
   }
 }
 
@@ -978,6 +1336,7 @@ body {
 
 .arena-social-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 8px 12px 0;
   border-bottom: 1px solid var(--arena-border);

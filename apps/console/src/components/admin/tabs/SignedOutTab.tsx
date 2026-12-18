@@ -21,6 +21,7 @@ const PANELS: Record<Exclude<TabId, "now">, readonly string[]> = {
   market: ["Sellers measured", "Hosts serving a 402", "Median price", "Settlement coverage", "Capture dates"],
   money: ["Settlements in the window", "Unique payers", "Per-network split", "What the aggregate includes", "Last five settlements"],
   spend: ["Spend today", "Last 7 days, day by day", "By model", "What the total includes"],
+  properties: ["Property performance"],
 };
 
 export function SignedOutTab({ tab }: { tab: TabId }) {

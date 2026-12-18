@@ -1,0 +1,10 @@
+{
+  "description": "Falling organic-seller series fixture: count declines while volume rises, so the trend direction must follow the count and not the volume.",
+  "windowDays": 30,
+  "series": [
+    { "date": "2026-01-05", "organicSellers": 220, "organicVolumeUsd": 300000 },
+    { "date": "2026-01-12", "organicSellers": 185, "organicVolumeUsd": 420000 },
+    { "date": "2026-01-19", "organicSellers": 140, "organicVolumeUsd": 610000 },
+    { "date": "2026-01-26", "organicSellers": 96, "organicVolumeUsd": 880000 }
+  ]
+}

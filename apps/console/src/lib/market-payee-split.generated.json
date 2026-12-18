@@ -1,0 +1,177 @@
+{
+  "schema": "paystage-market-payee-split/v1",
+  "sources": {
+    "research": {
+      "file": "docs/research/r452-other-chain-read-2026-12-17.json",
+      "schema": "paystage-r452-other-chain-read/v1",
+      "generatedAt": "2026-12-17T11:42:10.209Z",
+      "sha256": "94d31021f24bacae297de7c9831f01d198fd1391c75a5604e30caccfa487cc53"
+    },
+    "sweep": {
+      "file": "docs/state/host-sweep-2026-12-14.json",
+      "date": "2026-12-14",
+      "window": "2026-12-14 host sweep, grouped by payTo"
+    },
+    "volume": {
+      "file": "docs/state/market-snapshots/2026-12-16-6c0ebf9404b8b7a0.json.gz",
+      "date": "2026-12-16",
+      "window": "observatory 7-day field captured 2026-12-16"
+    }
+  },
+  "labels": {
+    "paidField": "Base-USDC receipt in the observatory's 7-day field",
+    "zeroField": "no Base-USDC receipt in the observatory's 7-day field",
+    "caveat": "Only api.blackforge.so's two EIP-3009 transfers match a listed price; the other three are bridge, ERC-4337 and withdrawal address inflows, not x402 revenue."
+  },
+  "population": {
+    "baseEvmPayees": 2207,
+    "shippingCohort": 275,
+    "outsideCohort": 1932,
+    "outsidePaid": 1251,
+    "outsideUnpaid": 681,
+    "outsideUnpaidPct": 35.2,
+    "unpaidNoMainnetHost": 64
+  },
+  "exposure": {
+    "advertiseAnyNonBaseEvm": 37,
+    "advertiseAnyNonBaseEvmPct": 5.4,
+    "advertiseSolana": 56,
+    "advertiseBaseOnly": 523,
+    "advertiseNoNetworks": 51,
+    "advertiseOnlyRareChains": 5,
+    "sweepHostRowsForUnpaid": 801,
+    "joinedHostRows": 746
+  },
+  "otherChainRead": {
+    "window": {
+      "from": "2026-12-09T00:00:00.000Z",
+      "to": "2026-12-16T00:00:00.000Z"
+    },
+    "chainsRead": [
+      {
+        "chain": "arbitrum",
+        "name": "Arbitrum",
+        "payeesRead": 681,
+        "payeesWithReceipt": 3,
+        "transfers": 8
+      },
+      {
+        "chain": "optimism",
+        "name": "Optimism",
+        "payeesRead": 681,
+        "payeesWithReceipt": 1,
+        "transfers": 1
+      },
+      {
+        "chain": "polygon",
+        "name": "Polygon",
+        "payeesRead": 681,
+        "payeesWithReceipt": 0,
+        "transfers": 0
+      }
+    ],
+    "payeesWithReceipt": 4,
+    "payeesWithReceiptPct": 0.59,
+    "payeesWithNoReceipt": 677,
+    "payeesWithNoReceiptPct": 99.41,
+    "receipts": [
+      {
+        "payee": "0x9723b022cebb47ba2af605144ef0b2cd8d85d832",
+        "host": "api.blackforge.so",
+        "path": "api.blackforge.so/v1/latest",
+        "advertisedNetworks": [
+          "eip155:137",
+          "eip155:24101",
+          "eip155:42161",
+          "eip155:8453"
+        ],
+        "reportedTransfers7d": 0,
+        "listedPriceUsd": 0.005,
+        "chains": [
+          "arbitrum"
+        ],
+        "transfers": 2,
+        "amountUsd": 0.01,
+        "atListedPrice": true,
+        "shape": "2 × EIP-3009 transferWithAuthorization at the listed 0.005 USDC price on Arbitrum"
+      },
+      {
+        "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+        "host": "api.ftkai.io",
+        "path": "api.ftkai.io/v1/funding",
+        "advertisedNetworks": [
+          "eip155:8453"
+        ],
+        "reportedTransfers7d": 0,
+        "listedPriceUsd": 0.01,
+        "chains": [
+          "arbitrum"
+        ],
+        "transfers": 5,
+        "amountUsd": 1148.800044,
+        "atListedPrice": false,
+        "shape": "receiveMessage bridge call plus 4 plain transfers on Arbitrum"
+      },
+      {
+        "payee": "0x789deab8c53f8f70f396e695daf05a8064897601",
+        "host": "check.sheya7.com",
+        "path": "check.sheya7.com/api/v1/check",
+        "advertisedNetworks": [
+          "eip155:8453"
+        ],
+        "reportedTransfers7d": 0,
+        "listedPriceUsd": 0.02,
+        "chains": [
+          "optimism"
+        ],
+        "transfers": 1,
+        "amountUsd": 6.9979,
+        "atListedPrice": false,
+        "shape": "withdrawV2 withdrawal on Optimism"
+      },
+      {
+        "payee": "0x97837b167517fad8d55be4b4cb0b7f98aa6c1446",
+        "host": "x402-v1.sky-1.org",
+        "path": "x402-v1.sky-1.org/v1/assets",
+        "advertisedNetworks": [
+          "eip155:8453"
+        ],
+        "reportedTransfers7d": 0,
+        "listedPriceUsd": 0.0001,
+        "chains": [
+          "arbitrum"
+        ],
+        "transfers": 1,
+        "amountUsd": 0.009972,
+        "atListedPrice": false,
+        "shape": "ERC-4337 EntryPoint handleOps on Arbitrum"
+      }
+    ],
+    "unreadChains": [
+      {
+        "chain": "eip155:1",
+        "name": "Ethereum",
+        "label": "Ethereum",
+        "reason": "public RPCs refused archive logs; Flashbots pruned history"
+      },
+      {
+        "chain": "eip155:5042",
+        "name": null,
+        "label": "eip155:5042",
+        "reason": "4 payees advertise"
+      },
+      {
+        "chain": "eip155:4663",
+        "name": null,
+        "label": "eip155:4663",
+        "reason": "1 payee advertises"
+      },
+      {
+        "chain": "Solana",
+        "name": "Solana",
+        "label": "Solana",
+        "reason": "EVM payee address cannot be queried"
+      }
+    ]
+  }
+}

@@ -13,6 +13,7 @@
  *      present.
  */
 import brand from "../../../../brand.json";
+import { configuredApiBase, mandateJsonUrl } from "./verify.ts";
 
 export type LiveStatus = "active" | "revoked" | "expired" | "unknown";
 
@@ -35,7 +36,7 @@ export interface LivePassesResult {
   error: string | null;
 }
 
-const API_BASE = (brand as { apiBase?: string }).apiBase ?? "https://api.paystage.xyz";
+const API_BASE = configuredApiBase();
 const SERIALS = ((brand as { demoSerials?: string[] }).demoSerials ?? []).filter(Boolean);
 
 /** Seconds, because a dashboard may be open all day and a mandate's state can change under it. */
@@ -49,7 +50,7 @@ function windowLabel(seconds: number): string {
 
 async function one(serial: string): Promise<LivePass | { serial: string; error: string }> {
   try {
-    const res = await fetch(`${API_BASE}/v1/mandate/${encodeURIComponent(serial)}`, {
+    const res = await fetch(mandateJsonUrl(serial, API_BASE), {
       next: { revalidate: REVALIDATE },
       headers: { accept: "application/json" },
     });

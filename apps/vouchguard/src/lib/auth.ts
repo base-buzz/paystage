@@ -108,8 +108,14 @@ export interface Session {
   refreshToken: string | null;
   /** Epoch milliseconds, from Supabase's `expires_in`. */
   expiresAt: number;
-  /** Salted hash only — never the address. `null` when no salt is configured. */
+  /** Salted hash only — never the address. `null` when no salt is configured or the session is a wallet one. */
   emailHash: string | null;
+  /**
+   * Present only for a wallet (SIWE) session (#1256): the lower-cased address that signed. A wallet session has no
+   * Supabase access token — its subject is the address, and `lib/passes.ts` reads that holder's rows through a
+   * narrowly-scoped RPC rather than with a user JWT.
+   */
+  walletAddress?: string | null;
 }
 
 interface GoTrueSessionPayload {
@@ -168,6 +174,7 @@ export function serializeSessionCookie(session: Session, secure = process.env.NO
       refreshToken: session.refreshToken,
       expiresAt: session.expiresAt,
       emailHash: session.emailHash,
+      ...(session.walletAddress ? { walletAddress: session.walletAddress } : {}),
     }),
   );
   const attributes = [
@@ -205,7 +212,13 @@ export function sessionFromCookieValue(value: string | undefined | null, allowEx
   const body = parsed as Record<string, unknown>;
   if (body.v !== 1) return null;
   if (typeof body.userId !== "string" || body.userId.length === 0) return null;
-  if (typeof body.accessToken !== "string" || body.accessToken.length === 0) return null;
+  if (typeof body.accessToken !== "string") return null;
+  const walletAddress =
+    typeof body.walletAddress === "string" && /^0x[0-9a-f]{40}$/.test(body.walletAddress)
+      ? body.walletAddress
+      : null;
+  // A wallet session has no Supabase token; every other session must carry one.
+  if (!walletAddress && body.accessToken.length === 0) return null;
   if (typeof body.expiresAt !== "number" || !Number.isFinite(body.expiresAt)) return null;
   if (!allowExpired && (body.expiresAt as number) <= Date.now()) return null;
   return {
@@ -214,6 +227,7 @@ export function sessionFromCookieValue(value: string | undefined | null, allowEx
     refreshToken: typeof body.refreshToken === "string" ? body.refreshToken : null,
     expiresAt: body.expiresAt,
     emailHash: typeof body.emailHash === "string" ? body.emailHash : null,
+    ...(walletAddress ? { walletAddress } : {}),
   };
 }
 
@@ -445,22 +459,59 @@ export async function refreshSession(refreshTokenInput: unknown, options: AuthCa
   }
 }
 
+/** A session whose subject is a wallet, not a Supabase user (#1256). It has no Supabase tokens by design. */
+export function walletSession(address: string, nowMs = Date.now()): Session {
+  return {
+    userId: address,
+    accessToken: "",
+    refreshToken: null,
+    expiresAt: nowMs + SESSION_MAX_AGE_SECONDS * 1000,
+    emailHash: null,
+    walletAddress: address,
+  };
+}
+
+/**
+ * The session a cookie value resolves to, without reading a request jar.
+ *
+ * **This is the function the sign-out bug lived in** (#1256). It refreshes an expired Supabase access token through
+ * `refreshSession` and returns the refreshed session — but it cannot write a cookie, so the rotated `refresh_token` is
+ * discarded. Supabase rotates refresh tokens: the next process to refresh with the old one is refused, and the reader
+ * returns `null`. Two calls across one expiry are enough to lose a signed-in holder. `lib/session-refresh.ts` is the
+ * writer that fixes it; this function stays as the reader of last resort.
+ *
+ * Wallet sessions do not refresh: their lifetime is the cookie's `Max-Age`.
+ */
+export async function resolveSession(
+  cookieValue: string | undefined | null,
+  options: AuthCallOptions & { nowMs?: number } = {},
+): Promise<Session | null> {
+  const nowMs = options.nowMs ?? Date.now();
+  // Expiry is checked below rather than in the parser: an expired access token is refreshed, not treated as no session.
+  const session = sessionFromCookieValue(cookieValue, true);
+  if (!session) return null;
+  if (session.walletAddress) return session.expiresAt > nowMs ? session : null;
+  if (session.expiresAt > nowMs + 30_000) return session;
+  if (!session.refreshToken) return null;
+  const env = options.env ?? (await (await import("./runtime-env.ts")).runtimeEnv());
+  const refreshed = await refreshSession(session.refreshToken, {
+    env,
+    ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+    ...(options.now ? { now: options.now } : {}),
+  });
+  return refreshed.ok ? refreshed.session : null;
+}
+
 /**
  * The session for the current request, or `null`.
  *
  * Called from server components and server actions. The cookie is read through `next/headers` — imported lazily so this
- * module can be unit-tested, and so nothing here depends on a rendered request. An expired access token is refreshed in
- * memory; persisting that new cookie is the caller's job (a route handler or action can set it, a render cannot).
+ * module can be unit-tested, and so nothing here depends on a rendered request. Middleware (`lib/session-refresh.ts`)
+ * refreshes-and-persists before a render, so this normally sees a fresh cookie. When it does not, the refresh still
+ * happens here and is still in memory only — the writer is middleware, never a render.
  */
 export async function getSession(): Promise<Session | null> {
   const { cookies } = await import("next/headers");
   const jar = await cookies();
-  // Expiry is checked below rather than in the parser: an expired access token is refreshed, not treated as no session.
-  const session = sessionFromCookieValue(jar.get(SESSION_COOKIE)?.value, true);
-  if (!session) return null;
-  if (session.expiresAt > Date.now() + 30_000) return session;
-  if (!session.refreshToken) return null;
-  const { runtimeEnv } = await import("./runtime-env.ts");
-  const refreshed = await refreshSession(session.refreshToken, { env: await runtimeEnv() });
-  return refreshed.ok ? refreshed.session : null;
+  return resolveSession(jar.get(SESSION_COOKIE)?.value);
 }

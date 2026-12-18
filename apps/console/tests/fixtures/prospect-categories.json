@@ -1,0 +1,18 @@
+{
+  "source": "Supabase public.prospects (106 rows)",
+  "capturedOn": "2026-12-16",
+  "total": 106,
+  "byCategory": {
+    "unclaimed-property": 55,
+    "company-registry": 12,
+    "professional-licence": 12,
+    "court-records": 7,
+    "property-tax": 6,
+    "procurement": 4,
+    "other-public-data": 4,
+    "enforcement": 3,
+    "sanctions": 1,
+    "vehicle": 1,
+    "charity": 1
+  }
+}
