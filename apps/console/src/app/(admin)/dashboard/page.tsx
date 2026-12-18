@@ -11,6 +11,7 @@ import { MoneyTab } from "@/components/admin/tabs/MoneyTab";
 import { QueueTab } from "@/components/admin/tabs/QueueTab";
 import { ResearchTab } from "@/components/admin/tabs/ResearchTab";
 import { SpendTab } from "@/components/admin/tabs/SpendTab";
+import { PropertiesTab } from "@/components/admin/tabs/PropertiesTab";
 import { TrafficTab } from "@/components/admin/tabs/TrafficTab";
 import { SignedOutTab } from "@/components/admin/tabs/SignedOutTab";
 import { OVERVIEW_WINDOWS, resolveDashboardWindow, type OverviewWindow } from "@/lib/admin-overview";
@@ -110,6 +111,8 @@ function TabPanels({ tab, window }: { tab: TabId; window: OverviewWindow }) {
       return <MoneyTab window={window} />;
     case "spend":
       return <SpendTab />;
+    case "properties":
+      return <PropertiesTab />;
     default:
       return null;
   }

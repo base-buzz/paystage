@@ -1,8 +1,20 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { healthRoutes } from "./routes/health.js";
-import { createEvaluateRoutes } from "./routes/evaluate.js";
-import { createIntel402Routes, intel402FreeMiddleware, intel402ReceiptMiddleware } from "./routes/intel402.js";
+import { createEvaluateRoutes, evaluatePrevalidationMiddleware } from "./routes/evaluate.js";
+import {
+  createIntel402Routes,
+  intel402FreeMiddleware,
+  intel402ReceiptMiddleware,
+  INTEL402_PRICES,
+  intel402SellerPrevalidationMiddleware,
+} from "./routes/intel402.js";
+import {
+  intel402PassMiddleware,
+  supabasePassSource,
+  type PassAuthorisation,
+  type PassSource,
+} from "./pass-authorisation.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
@@ -147,6 +159,8 @@ type Variables = NzEntityVariables &
     bundleStore: BundleStore | undefined;
     /** Listing channel for this request (#326); null is unknown, never "direct". */
     channel: string | null;
+    /** Set by the pass layer (#667) when a VouchGuard pass authorises an intel402 call. */
+    intel402Pass: PassAuthorisation | undefined;
   };
 
 export interface CreateAppOptions {
@@ -223,6 +237,12 @@ export interface CreateAppOptions {
    * store; a durable shared store is the follow-up, and this is the swap point.
    */
   paymentReplayStore?: PaymentReplayStore;
+  /**
+   * Test/deployment seam for the VouchGuard pass store (#667). `undefined` reads
+   * Supabase from the same bindings the other hosted stores use; `null` means
+   * "no store", and every pass call is refused by name rather than treated as valid.
+   */
+  passSource?: PassSource | null;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -250,6 +270,9 @@ const CORS_ALLOW_HEADERS = [
   "x-paystage-provenance",
   "X-Paystage-Provenance-Sig",
   "x-paystage-provenance-sig",
+  // #667: a browser-based agent can send a VouchGuard pass on the data routes.
+  "X-VouchGuard-Pass",
+  "x-vouchguard-pass",
 ];
 
 const CORS_EXPOSE_HEADERS = [
@@ -359,8 +382,6 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // Only used when no CDP credentials are present (testnet).
     facilitatorUrl: env.FACILITATOR_URL ?? "https://x402.org/facilitator",
     facilitatorAuth,
-    /** The free preview removes the three routes from the price table entirely (#intel402-free). */
-    freeIntel402: env.INTEL402_FREE_MODE === "1" || env.INTEL402_FREE_MODE === "true",
   };
 
   /**
@@ -484,6 +505,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       ? { timeoutMs: Number(env.GLEIF_TIMEOUT_MS) }
       : {}),
   });
+  // #667: the pass store is the authorisation layer above the x402 rail. `undefined`
+  // means "read the same Supabase project the pass dashboard writes to"; `null` is an
+  // explicit no-store value that refuses every pass call rather than letting one through.
+  const passSource =
+    opts.passSource !== undefined ? opts.passSource : supabasePassSource(env);
   app.use("*", async (c, next) => {
     c.set(BUNDLE_STORE_VAR, bundleStore);
     await next();
@@ -869,6 +895,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // free tier and the quota so both see the same `payment-signature` the gate will read.
     app.use("*", legacyPaymentHeaderMiddleware());
 
+    // #667: the VouchGuard pass authorises an intel402 call before x402 would ask for a
+    // payment. It only reads a pass row, checks the cap/expiry/revoke/allowlist and sets a
+    // context flag; it never moves money or touches the settlement rail.
+    app.use("/v1/intel402/*", intel402PassMiddleware({ source: passSource, prices: INTEL402_PRICES }));
+
     // Free tier first: a caller without a payment signature may still be served, up to a
     // daily per-IP allowance. Marked on the context so the payment middleware steps aside
     // instead of answering 402 to a caller we already agreed to serve.
@@ -885,6 +916,16 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
      * one, receipt included, because the layers below have all run by the time it reads `c.res`.
      */
     app.use("*", paymentReplayMiddleware({ store: opts.paymentReplayStore }));
+
+    /**
+     * **Validate signed requests before the upfront settlement (#1525).** The side-effectful
+     * evaluate and intel402/seller routes settle before their handlers run, so a request that the
+     * handler would reject with 400/404 must be refused here first — otherwise the buyer would be
+     * charged for a rejected request. Registered inside the replay check so a recorded replay still
+     * answers before this validation. Unpaid requests pass through untouched and still get 402.
+     */
+    app.use("*", evaluatePrevalidationMiddleware());
+    app.use("*", intel402SellerPrevalidationMiddleware());
 
     // Before the payment middleware, because the quota must answer before any money moves. A limit that
     // fires after settlement would take the payment and refuse the work.
@@ -907,9 +948,10 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       opts.facilitatorClient ?? selfFacilitator ?? unconfiguredSelf,
     );
     /**
-     * The intel402 free preview (#intel402-free, 2026-12-03). Registered before the payment middleware and *outside* it: with the switch on the three
-     * routes are absent from the price table, so `payMw` has nothing to charge for, and this middleware is what labels, meters and logs the free answer.
-     * With the switch off it is a pass-through and the paid behaviour is byte-identical to before.
+     * The intel402 free preview (#intel402-free, 2026-12-03). Registered before the payment middleware: for a well-formed unpaid preview call it labels,
+     * meters and logs the free answer and sets `paystageFree` so the gate is skipped. With the switch on, the three routes still stay in the price table,
+     * so an empty unpaid probe receives the 402 challenge, and a caller who sends a payment signature is charged normally. With the switch off it is a
+     * pass-through and the paid behaviour is byte-identical to before.
      */
     app.use(
       "/v1/intel402/*",
@@ -920,7 +962,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     );
 
     app.use("*", (c, next) =>
-      c.get("paystageFree") === true || c.get("nzEntityFree") === true ? next() : payMw(c, next),
+      c.get("paystageFree") === true ||
+        c.get("nzEntityFree") === true ||
+        c.get("intel402Pass") !== undefined
+        ? next()
+        : payMw(c, next),
     );
   }
 

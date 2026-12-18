@@ -104,7 +104,8 @@ export type AccrualDecision = {
   id: string;
   ts: string;
   decision: string;
-  amount_usdc?: string | number | null;
+  /** Exact decimal text from `amount_usdc::text`; parsed to minor units by `decimalToMinor`. */
+  amount_usdc?: string | null;
   pay_to?: string | null;
   network?: string | null;
 };

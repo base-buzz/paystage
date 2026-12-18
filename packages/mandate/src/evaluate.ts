@@ -48,6 +48,41 @@ export interface EvaluateMandateInput {
   now?: Date;
 }
 
+/**
+ * One settled payment with the mandate serial that incurred it (#1180).
+ *
+ * `evaluateMandate()` is per-serial: a second mandate for the same principal and agent would get a
+ * fresh window and could double the person's per-day exposure. `evaluateMandateGroup()` accepts the
+ * serial-tagged ledger for every mandate sharing that principal and agent and sums all of it against
+ * the presented mandate's rolling window.
+ */
+export interface MandateSpendEntry extends MandateSpend {
+  /** The serial of the mandate the payment was made under. */
+  serial: string;
+}
+
+export interface EvaluateMandateGroupInput {
+  /** The mandate authorising this payment. */
+  mandate: Mandate;
+  /**
+   * Every mandate for the same principal and agent whose spend shares this per-day cap, including
+   * the presented mandate. All entries must have the same `window_seconds`; a group that mixes
+   * principals, agents or window lengths is refused as malformed rather than narrowed silently.
+   */
+  group: readonly Mandate[];
+  payment: MandatePayment;
+  /**
+   * The group's settled spend, tagged by serial. Every entry must name a serial in `group`; a ledger
+   * entry outside the group is refused as malformed rather than ignored, because ignoring it would
+   * silently under-count the shared cap.
+   */
+  history?: readonly MandateSpendEntry[];
+  /** Verified revocation statements. A matching serial denies before expiry is considered. */
+  revocations?: readonly Revocation[];
+  /** Injectable clock for expiry and window tests. */
+  now?: Date;
+}
+
 /** The rule names a refusal can carry. They are stable strings, not prose to be parsed. */
 export type MandateRule = "per-payment" | "window" | "payee" | "expiry" | "revoked" | "malformed";
 
@@ -168,4 +203,90 @@ export function evaluateMandate(input: EvaluateMandateInput): MandateEvaluation 
   }
 
   return { ok: true, mandate };
+}
+
+/**
+ * Evaluate one payment against a mandate **and every sibling mandate that shares the same per-day
+ * budget** (#1180).
+ *
+ * The funding design is pass-only: the person's wallet holds the money and the per-day cap is the loss
+ * ceiling if an agent key is compromised. Evaluating each serial in isolation would let an agent take
+ * a second mandate for the same principal and agent and spend the cap twice. This function accepts
+ * the group and its serial-tagged spend ledger, refuses a group that is not one principal/agent/window
+ * (never silently narrowing or widening it), and runs the presented mandate's rules over the combined
+ * in-window spend.
+ */
+export function evaluateMandateGroup(input: EvaluateMandateGroupInput): MandateEvaluation {
+  const { mandate, group } = input;
+
+  if (!Array.isArray(group) || group.length === 0) {
+    return denied(
+      "malformed",
+      "mandate.malformed: group must contain at least the presented mandate",
+    );
+  }
+
+  const presentedSerial = typeof mandate === "object" && mandate !== null ? mandate.serial : undefined;
+  if (typeof presentedSerial !== "string" || presentedSerial === "") {
+    return denied("malformed", "mandate.malformed: the presented mandate has no serial");
+  }
+  if (!group.some((entry) => entry !== null && typeof entry === "object" && entry.serial === presentedSerial)) {
+    return denied(
+      "malformed",
+      `mandate.malformed: group does not include the presented mandate serial ${JSON.stringify(presentedSerial)}`,
+    );
+  }
+
+  const principal = (mandate as { principal?: unknown }).principal;
+  const agent = (mandate as { agent?: unknown }).agent;
+  const windowSeconds = (mandate as { scope?: { window_seconds?: unknown } }).scope?.window_seconds;
+  const serials = new Set<string>();
+  for (const entry of group) {
+    if (entry === null || typeof entry !== "object") {
+      return denied("malformed", "mandate.malformed: group contains a non-object mandate");
+    }
+    if (typeof entry.serial !== "string" || entry.serial === "") {
+      return denied("malformed", "mandate.malformed: group contains a mandate with no serial");
+    }
+    if (serials.has(entry.serial)) {
+      return denied(
+        "malformed",
+        `mandate.malformed: group repeats mandate serial ${JSON.stringify(entry.serial)}`,
+      );
+    }
+    serials.add(entry.serial);
+    if (entry.principal !== principal || entry.agent !== agent) {
+      return denied(
+        "malformed",
+        `mandate.malformed: group mixes principals or agents (${JSON.stringify(entry.serial)} is ${JSON.stringify(entry.principal)} → ${JSON.stringify(entry.agent)}; presented mandate is ${JSON.stringify(principal)} → ${JSON.stringify(agent)})`,
+      );
+    }
+    if (entry.scope?.window_seconds !== windowSeconds) {
+      return denied(
+        "malformed",
+        `mandate.malformed: group mixes window lengths (${JSON.stringify(entry.serial)} is ${JSON.stringify(entry.scope?.window_seconds)}s; presented mandate is ${JSON.stringify(windowSeconds)}s)`,
+      );
+    }
+  }
+
+  const history = input.history ?? [];
+  for (const entry of history) {
+    if (entry === null || typeof entry !== "object" || typeof entry.serial !== "string" || entry.serial === "") {
+      return denied("malformed", "mandate.malformed: group spend history entry has no mandate serial");
+    }
+    if (!serials.has(entry.serial)) {
+      return denied(
+        "malformed",
+        `mandate.malformed: group spend history names serial ${JSON.stringify(entry.serial)}, which is not in the group`,
+      );
+    }
+  }
+
+  return evaluateMandate({
+    mandate,
+    payment: input.payment,
+    history,
+    ...(input.revocations === undefined ? {} : { revocations: input.revocations }),
+    now: input.now ?? new Date(),
+  });
 }

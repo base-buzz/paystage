@@ -11,13 +11,15 @@ import "server-only";
  * `docs/decisions.md`: the schema stays unexposed, so the console reads the host's loop API with a bearer token rather than adding a
  * production-wide schema grant for one read path). One endpoint, per the contract: `GET ${LOOP_API_URL}/telemetry`.
  *
- * **What that endpoint returns** (`bin/loop-api.mjs`): `{ generated_at, hours, sessions, queue }`, plus — since 2026-12-12 — a
- * `properties` array of `{ property, closed_30d, closed_total }` rows and a `properties_basis` sentence. The rows are the loop's own
- * count, so they are mapped straight onto the table and shown with their basis printed verbatim under the column: the basis says the
- * count is a proxy until `loop.items` carries a property field (`#992`), and that sentence is the column's honesty, not a footnote.
+ * **What that endpoint returns** (`bin/loop-api.mjs`): `{ generated_at, hours, sessions, queue }`, plus a `properties` array of
+ * `{ property, closed_30d, closed_total, basis }` rows. `#992` gave `loop.items` a real `property` column and the API reads
+ * `loop.property_closures`, so each row's `basis` says whether its count came from that column (`exact`), from the title match used
+ * before the column existed (`proxy`), or from both (`mixed`). That label is the column's honesty: a number counted from the field is
+ * never captioned as a proxy, and a number that still needs the title match says so.
  *
- * Older payloads (no `properties` key) keep the previous behaviour: if item rows are present they are counted, otherwise the page shows
- * `—` with the caption that says the API reports totals. A missing key is never read as seven zeros.
+ * Older payloads (no `properties` key, or rows with no `basis`) keep the previous behaviour: a row with no label is read as a proxy
+ * because the pre-#992 API only had a title match. If item rows are present they are counted, otherwise the page shows `—` with the
+ * caption that says the API reports totals. A missing key is never read as seven zeros, and a property the API omits renders `—`.
  *
  * The failure mode is the one the rest of the admin refuses: a missing credential renders `—` and names the missing thing, never `0`.
  */
@@ -99,15 +101,35 @@ export const LOOP_NO_ITEM_ROWS = "the loop API reports hourly totals, not item r
 const LOOP_TIMEOUT_MS = 5_000;
 const WINDOW_DAYS = 30;
 
+/** How a count was attributed: from the row's own property field, from its title, or from both. */
+export type CountBasis = "exact" | "proxy" | "mixed";
+
+/** One property's measured cell. The basis is part of the number, not a footnote under the table. */
+export interface PropertyClosed {
+  count: number;
+  basis: CountBasis;
+}
+
+/** The sentence printed under a measured cell, chosen by the basis the loop API reported. */
+export function countBasisNote(basis: CountBasis): string {
+  if (basis === "exact") return "counted from loop.items.property — exact";
+  if (basis === "mixed") return "property matches, plus title matches for rows with no property";
+  return "no property on these rows, so this is a title match — a proxy";
+}
+
+/** A property the API answered without a row for: absent is not zero. */
+export const PROPERTY_NOT_REPORTED = "the loop API did not report this property";
+
 /** What the page needs from the loop API, and nothing more: a number per property, or the reason it has none. */
 export type LoopClosedRows =
   | {
       state: "measured";
       generatedAt: string;
-      /** Domain → count. A domain the API did not report is absent, not zero. */
-      closed: Readonly<Record<string, number>>;
-      /** The API's own basis sentence, or the legacy window note, printed verbatim under the column. */
+      /** Domain → count and basis. A domain the API did not report is absent, not zero. */
+      closed: Readonly<Record<string, PropertyClosed>>;
+      /** The overall basis, or the legacy window note, for a caption above/under the column. */
       caption: string;
+      basis: CountBasis;
     }
   | { state: "not_configured" }
   | { state: "unreachable" }
@@ -129,6 +151,8 @@ interface TelemetryPayload {
 interface ClosedItem {
   title: string;
   closedAt: number;
+  /** The row's own property, when the payload carries it. `null` means the title fallback is the only attribution. */
+  property: string | null;
 }
 
 function asIsoDate(value: number): string {
@@ -139,21 +163,35 @@ function asIsoDate(value: number): string {
  * The API's per-property rows, mapped onto the domain keys the page uses.
  *
  * `closed_30d` is the loop's own count, so it is used exactly as sent — no arithmetic on it, and no zero invented for a property the
- * response omitted (the row renders `—` instead). Returns `null` when the key is absent or carries nothing usable, which is the older
- * API's shape and falls back to the legacy item-row logic below.
+ * response omitted (the row renders `—` instead). The `basis` label travels with the number: `exact` only when the loop says the count
+ * came from `loop.items.property`; a row without a label is a proxy because that is all the pre-#992 API could measure. Returns `null`
+ * when the key is absent or carries nothing usable, which falls back to the legacy item-row logic below.
  */
-function closedFromProperties(value: unknown): Record<string, number> | null {
+function closedFromProperties(value: unknown): Record<string, PropertyClosed> | null {
   if (!Array.isArray(value)) return null;
-  const closed: Record<string, number> = {};
+  const closed: Record<string, PropertyClosed> = {};
   for (const entry of value) {
     if (!entry || typeof entry !== "object") continue;
     const row = entry as Record<string, unknown>;
     const domain = typeof row.property === "string" ? row.property.trim().toLowerCase() : "";
     const count = row.closed_30d;
     if (!domain || typeof count !== "number" || !Number.isFinite(count)) continue;
-    closed[domain] = Math.max(0, Math.trunc(count));
+    closed[domain] = { count: Math.max(0, Math.trunc(count)), basis: countBasis(row) };
   }
   return Object.keys(closed).length > 0 ? closed : null;
+}
+
+/** The API's label for one row; anything unrecognised is the proxy the old endpoint measured. */
+function countBasis(row: Record<string, unknown>): CountBasis {
+  const written = typeof row.basis === "string" ? row.basis.trim().toLowerCase() : "";
+  return written === "exact" || written === "mixed" || written === "proxy" ? written : "proxy";
+}
+
+/** One label for the whole column: exact only when every reported row is exact. */
+function overallBasis(closed: Readonly<Record<string, PropertyClosed>>): CountBasis {
+  const kinds = new Set(Object.values(closed).map((entry) => entry.basis));
+  if (kinds.size === 1) return [...kinds][0] as CountBasis;
+  return "mixed";
 }
 
 /**
@@ -173,11 +211,12 @@ function closedItems(payload: TelemetryPayload, since: number): ClosedItem[] | n
     const title = typeof row.title === "string" ? row.title : null;
     if (!title) continue;
     itemShaped = true;
+    const property = typeof row.property === "string" && row.property.trim() ? row.property.trim().toLowerCase() : null;
     if (row.state !== undefined && row.state !== "closed" && row.state !== "done") continue;
     const stamped = row.closed_at ?? row.closedAt;
     const closedAt = typeof stamped === "string" ? Date.parse(stamped) : typeof stamped === "number" ? stamped : Number.NaN;
     if (!Number.isFinite(closedAt) || closedAt < since) continue;
-    rows.push({ title, closedAt });
+    rows.push({ title, closedAt, property });
   }
   return itemShaped ? rows : null;
 }
@@ -232,17 +271,18 @@ export async function readLoopClosedRows(): Promise<LoopClosedRows> {
   const generatedAtIso = new Date(asOf).toISOString();
 
   /*
-   * The API's own per-property count first. The basis sentence goes through verbatim — it says "a proxy until loop.items carries a
-   * property field", which is the fact the column has to carry.
+   * The API's per-property rows first. Each row labels itself exact/proxy/mixed, and that label — not a sentence typed into this
+   * module — decides the caption under the cell, so a count from the property field can never be described as a title match.
    */
   const properties = closedFromProperties(payload.properties);
   if (properties) {
-    const basis = typeof payload.properties_basis === "string" ? payload.properties_basis : null;
+    const basis = overallBasis(properties);
     return {
       state: "measured",
       generatedAt: generatedAtIso,
       closed: properties,
-      caption: basis ?? `closed in the last ${WINDOW_DAYS} days`,
+      basis,
+      caption: countBasisNote(basis),
     };
   }
 
@@ -251,14 +291,23 @@ export async function readLoopClosedRows(): Promise<LoopClosedRows> {
   const items = closedItems(payload, since);
   if (!items) return { state: "no_item_rows", generatedAt: generatedAtIso };
 
-  const closed: Record<string, number> = {};
+  // A payload where no row carries a property is pre-#992 throughout: every count is a title match, including a zero.
+  const anyProperty = items.some((item) => item.property !== null);
+  const closed: Record<string, PropertyClosed> = {};
   for (const property of PROPERTIES) {
-    closed[property.domain] = items.filter((item) => mentions(item.title, property.domain)).length;
+    // Exact rows are the ones that carry the field; only a row with no property may fall back to its title.
+    const exact = items.filter((item) => item.property === property.domain).length;
+    const proxy = items.filter((item) => item.property === null && mentions(item.title, property.domain)).length;
+    closed[property.domain] = {
+      count: exact + proxy,
+      basis: proxy === 0 ? (anyProperty ? "exact" : "proxy") : exact === 0 ? "proxy" : "mixed",
+    };
   }
   return {
     state: "measured",
     generatedAt: generatedAtIso,
     closed,
+    basis: overallBasis(closed),
     caption: `closed since ${asIsoDate(since)}`,
   };
 }
