@@ -2,6 +2,7 @@ import "server-only";
 
 import { BUILD_INFO } from "@/lib/build-info.generated";
 import { readLoopTelemetry, type LoopTelemetryRead } from "@/lib/admin-loop";
+import { readTelemetryManagerSnapshot, type TelemetryManagerRead } from "@/lib/admin-telemetry";
 import mergeHealthSnapshot from "@/lib/merge-health.generated.json";
 import { assertMergeHealthRecord, type MergeHealthRecord } from "@/lib/merge-health";
 
@@ -80,6 +81,8 @@ export interface MachineData {
   mergeHealth: MergeHealthRecord;
   /** Live oldest claim from the loop API's `merge_health.claim_age` block (#1221). */
   oldestClaim: OldestClaimRead;
+  /** Telemetry Manager snapshot (#1648): loop API `telemetry_manager` or Supabase singleton row. */
+  telemetryManager: TelemetryManagerRead;
 }
 
 /** The committed snapshot is validated once at module load; a bad base ref fails before any figure prints. */
@@ -213,6 +216,9 @@ export function summariseOldestClaim(read: LoopTelemetryRead): OldestClaimRead {
 
 export async function readMachine(now: number = Date.now()): Promise<MachineData> {
   const [ci, canary, loop] = await Promise.all([readCiRuns(), readCanary(), readLoopTelemetry()]);
+  const telemetryManager = await readTelemetryManagerSnapshot({
+    loopSnapshot: loop.ok ? loop.telemetryManager : null,
+  });
   return {
     readAt: new Date(now).toISOString(),
     ci,
@@ -225,5 +231,6 @@ export async function readMachine(now: number = Date.now()): Promise<MachineData
     scheduler: summariseScheduler(loop),
     mergeHealth: MACHINE_MERGE_HEALTH,
     oldestClaim: summariseOldestClaim(loop),
+    telemetryManager,
   };
 }

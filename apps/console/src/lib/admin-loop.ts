@@ -1,12 +1,16 @@
 import "server-only";
 
+import { parseTelemetryManagerSnapshot, type TelemetryManagerSnapshot } from "@/lib/admin-telemetry";
+
 /**
  * The loop API's `/telemetry` payload, parsed once for the admin tabs.
  *
  * The loop schema is deliberately **not** exposed through PostgREST (decision 2026-12-12), so the
  * Worker reads the host's loop API with a bearer token. The contract is one endpoint:
  * `GET ${LOOP_API_URL}/telemetry` returns
- * `{ generated_at, hours, sessions, queue, properties, properties_basis }` (`bin/loop-api.mjs`).
+ * `{ generated_at, hours, sessions, queue, properties, properties_basis, merge_health }` plus, since
+ * #1647, `telemetry_manager` (the Telemetry Manager snapshot the Machine tab renders, absent/null on
+ * an older API; `bin/loop-api.mjs`).
  *
  * What this reader is careful about, because every tab depends on it:
  *
@@ -66,6 +70,8 @@ export type LoopTelemetryRead =
       sessions: LoopSession[];
       queue: LoopQueueCount[];
       mergeHealth: LoopMergeHealthSummary;
+      /** The #1647 telemetry_manager block, or null when the API answered without it. */
+      telemetryManager: TelemetryManagerSnapshot | null;
     }
   | { ok: false; reason: "not_configured" | "forbidden" | "unreachable" };
 
@@ -197,6 +203,7 @@ export async function readLoopTelemetry(): Promise<LoopTelemetryRead> {
       sessions: parseSessions(record.sessions),
       queue: parseQueue(record.queue),
       mergeHealth: parseMergeHealth(record.merge_health, answeredAt),
+      telemetryManager: parseTelemetryManagerSnapshot(record.telemetry_manager),
     };
   } catch {
     return { ok: false, reason: "unreachable" };

@@ -68,6 +68,7 @@ const machineMissing: MachineData = {
   canary: { version: null, publishedAt: null, state: "unreachable" },
   scheduler: { state: "not_configured", newestHour: null, generatedAt: null, sessionCount: null },
   oldestClaim: { state: "not_configured", asOf: null, claimed: null, live: null, stale: null, cap: null, oldestMinutes: null },
+  telemetryManager: { state: "not_configured", source: null, asOf: null, snapshot: null },
 };
 
 const researchMissing: ResearchData = buildResearch({ state: "no_service_key" }, "7d", NOW);
@@ -175,9 +176,9 @@ describe("one absence, one banner — per tab", () => {
     expect(markup).not.toContain("data-figure");
   });
 
-  it("machine: four missing sources are four banners, and the committed merge snapshot does not repeat a sentence", () => {
+  it("machine: five missing sources are five banners, and the committed merge snapshot does not repeat a sentence", () => {
     const markup = render(createElement(MachineView, { data: machineMissing }));
-    expect(count(markup, /data-absence-banner=/g)).toBe(4);
+    expect(count(markup, /data-absence-banner=/g)).toBe(5);
     expect(count(markup, /LOOP_API_URL/g)).toBe(1);
     expect(count(markup, /allowance is exhausted/g)).toBe(1);
     // The merge-health snapshot is committed, so it still renders; the live oldest-claim panel waits for the loop.

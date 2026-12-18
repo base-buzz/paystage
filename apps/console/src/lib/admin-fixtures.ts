@@ -5,6 +5,7 @@ import { buildMarket } from "@/lib/admin-market";
 import { emptyPaidCallsRead, summariseMoney, type Settlement } from "@/lib/admin-money";
 import { buildResearch } from "@/lib/admin-research";
 import type { MachineData, OldestClaimRead } from "@/lib/admin-machine";
+import type { TelemetryManagerRead, TelemetryManagerSnapshot } from "@/lib/admin-telemetry";
 import { buildMergeHealthRecord, type MergeHealthRecord, type MergeLane } from "@/lib/merge-health";
 import type { QueueData } from "@/lib/admin-queue";
 import { emptyAdminDaily, summariseAdminDaily, type AdminDailyData, type AdminDailyRow } from "@/lib/admin-daily";
@@ -456,6 +457,121 @@ export function fixtureOldestClaim(): OldestClaimRead {
   };
 }
 
+/** The 2026-12-18 TM snapshot shape (#1647), with seven zones, vitals, alerts, Dave queue and schedule health. */
+export function fixtureTelemetryManagerSnapshot(): TelemetryManagerSnapshot {
+  return {
+    generatedAt: "2026-12-18T01:02:35.000Z",
+    at: "2026-12-18T01:02:23.890Z",
+    vitals: {
+      at: "2026-12-18T01:02:23.890Z",
+      memTotalMb: 62147,
+      memAvailMb: 43114,
+      memUsedMb: 19033,
+      load1: 2.41,
+      oomKills: 0,
+      diskFreeGb: 398.6,
+    },
+    zones: [
+      { name: "402board.com", tag: "0bf56a689b472d68debb5be91de5d38c", ok: true, status: 200, requests: 3339, bytes: 111391997, errors: null },
+      { name: "402board.xyz", tag: "3ba11a2f31deda3149a980fba93dfe09", ok: true, status: 200, requests: 72, bytes: 48365, errors: null },
+      { name: "intel402.xyz", tag: "d4d7d0e31a2e532b325d698e3651b055", ok: true, status: 200, requests: 411, bytes: 1566316, errors: null },
+      { name: "mint402.xyz", tag: "635e040ca08daaf652ed4a2008b85750", ok: true, status: 200, requests: 695, bytes: 7529616, errors: null },
+      { name: "paystage.xyz", tag: "48f1adcc5a3aac110c30180e13a977f1", ok: true, status: 200, requests: 12422, bytes: 266605241, errors: null },
+      { name: "the402pump.fun", tag: "54f7f968a1774f950ba835115e86820d", ok: true, status: 200, requests: 14922, bytes: 38292166, errors: null },
+      { name: "vouchguard.app", tag: "df0d1560510d923afd0e13470087b3b0", ok: true, status: 200, requests: 2632, bytes: 22369386, errors: null },
+    ],
+    alerts: [
+      { key: "main-broken", message: "main is failure at 7852c936 (base-buzz/paystage-ops)" },
+      { key: "dave-queue", message: "30 rows are waiting on Dave (threshold 15)" },
+      { key: "stale:bm", message: "bm is stale — 9.4h since 2026-12-17T15:36:00.000Z" },
+      { key: "missing:router", message: "router has no timestamp — source missing or never written" },
+      { key: "missing:rm", message: "rm has no timestamp — source missing or never written" },
+    ],
+    waitingOnDave: 30,
+    sessions_waiting_approval: 0,
+    scheduleHealth: {
+      at: "2026-12-18T08:59:26.626Z",
+      targets: 14,
+      unhealthy: 0,
+      sources: [
+        {
+          sessionId: "session-45bb3f8b-7b64-42fe-9f1f-65e4db29298c",
+          title: "Escalation triage",
+          schedules: 9,
+          healthy: true,
+          kind: null,
+          detail: "rerouted after the last error — awaiting the next turn",
+          provider: "open-design-ai2",
+          lastDelivery: "2026-12-18T08:00:00.056Z",
+          awaiting: true,
+          lastTurn: {
+            at: "2026-12-18T08:00:01.990Z",
+            kind: "error",
+            error: "402: {\"code\":\"insufficient_balance\",\"details\":{\"billingReason\":\"first_recharge_required\"}}",
+          },
+        },
+        {
+          sessionId: "session-7be123fc-9c53-4bb0-aeb9-33f76d1d2e6a",
+          title: "Monthly x402 insights report",
+          schedules: 11,
+          healthy: true,
+          kind: null,
+          detail: null,
+          provider: "open-design-ai2",
+          lastDelivery: "2026-12-18T08:50:00.064Z",
+          awaiting: false,
+          lastTurn: { at: "2026-12-18T08:50:48.870Z", kind: "completed", error: null },
+        },
+        {
+          sessionId: "session-60dbd428-f54e-4e8b-aed3-448fa29eca62",
+          title: "Pipeline health monitor",
+          schedules: 12,
+          healthy: true,
+          kind: null,
+          detail: null,
+          provider: "open-design-ai2",
+          lastDelivery: "2026-12-18T08:52:17.304Z",
+          awaiting: false,
+          lastTurn: { at: "2026-12-18T08:52:29.037Z", kind: "completed", error: null },
+        },
+      ],
+    },
+    traffic: { ok: true, at: "2026-12-18T01:02:31.023Z", error: null },
+    sources: {
+      board: { at: "2026-12-18T01:01:05.516Z", ageHours: 0.02, fresh: true, stale: false, missing: false },
+      bm: { at: "2026-12-17T15:36:00.000Z", ageHours: 9.4, fresh: false, stale: true, missing: false },
+      mail: { at: "2026-12-18T00:55:13.814Z", ageHours: 0.12, fresh: true, stale: false, missing: false },
+      loop: { at: "2026-12-18T01:01:05.511Z", ageHours: 0.02, fresh: true, stale: false, missing: false },
+      router: { at: null, ageHours: null, fresh: false, stale: false, missing: true },
+      rm: { at: null, ageHours: null, fresh: false, stale: false, missing: true },
+      vitals: { at: "2026-12-18T01:02:23.890Z", ageHours: 0, fresh: true, stale: false, missing: false },
+      traffic: { at: "2026-12-18T01:02:31.023Z", ageHours: 0, fresh: true, stale: false, missing: false },
+      main: { at: "2026-12-18T01:02:23.890Z", ageHours: 0, fresh: true, stale: false, missing: false },
+    },
+    main: {
+      repo: "base-buzz/paystage-ops",
+      conclusion: "failure",
+      createdAt: "2026-12-16T22:56:30.000Z",
+      headSha: "7852c9362e8f75351dafe0649b480c6dad52276d",
+      status: "completed",
+      url: "https://github.com/base-buzz/paystage-ops/actions/runs/49926166706",
+    },
+  };
+}
+
+export function fixtureTelemetryManager(): TelemetryManagerRead {
+  const missing = missingSources();
+  if (missing.has("telemetry")) {
+    return { state: "missing_table", source: "supabase", asOf: null, snapshot: null, status: 404 };
+  }
+  return {
+    state: "ok",
+    source: "supabase",
+    asOf: "2026-12-18T01:02:35.000Z",
+    snapshot: fixtureTelemetryManagerSnapshot(),
+  };
+}
+
 export function fixtureMachine(): MachineData {
   const missing = missingSources();
   const loopMissing = missing.has("loop");
@@ -504,6 +620,7 @@ export function fixtureMachine(): MachineData {
     oldestClaim: loopMissing
       ? { state: "not_configured", asOf: null, claimed: null, live: null, stale: null, cap: null, oldestMinutes: null }
       : fixtureOldestClaim(),
+    telemetryManager: fixtureTelemetryManager(),
   };
 }
 
