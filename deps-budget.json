@@ -11,6 +11,13 @@
         "node_modules/zod"
       ]
     },
+    "@paystage/ask": {
+      "budget": 1,
+      "resolvedPackages": [
+        "node_modules/@paystage/ask"
+      ],
+      "reason": "1: no runtime dependencies — the mandate envelope is implemented with WebCrypto so the same tarball imports in a browser bundle, a Node agent and a serverless handler."
+    },
     "@paystage/auth-watch": {
       "budget": 6,
       "resolvedPackages": [

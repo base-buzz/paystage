@@ -1,4 +1,4 @@
-import type { ArenaLedger } from "@/lib/arena";
+import type { ArenaLedger, Standing } from "@/lib/arena";
 import { topSettlementOf } from "@/lib/arena-ledger";
 import type { AchievementAward, CrownHold, SeasonRecord } from "@/lib/arena-social";
 
@@ -9,6 +9,8 @@ import { StocksColumn } from "./StocksColumn";
 
 export interface ArenaDeckProps {
   ledger: ArenaLedger;
+  /** The real standings ladder; omitted only by tests that exercise the Lane A sample shell. */
+  standings?: Standing[];
   now: number;
   unavailable: boolean;
   /** The social read, already taken once by the page; defaults let the shell tests render without a database. */
@@ -29,7 +31,7 @@ export interface ArenaDeckProps {
  * tape and passes it in, while `tests/arena-deck-shell.test.ts` renders this component with a fixture. The rail is the
  * only panel reading a real settlement today; the other three are still the Lane A sample until Lane B lands.
  */
-export function ArenaDeck({ ledger, now, unavailable, social }: ArenaDeckProps) {
+export function ArenaDeck({ ledger, standings, now, unavailable, social }: ArenaDeckProps) {
   const topSettlement = topSettlementOf(ledger);
   const seasons = social?.seasons ?? [];
   return (
@@ -37,6 +39,8 @@ export function ArenaDeck({ ledger, now, unavailable, social }: ArenaDeckProps) 
       <SellersColumn topSettlement={topSettlement} />
       <CalloutsColumn />
       <LeaderboardColumn
+        standings={standings}
+        now={now}
         seasons={seasons}
         currentSeasonId={social?.currentSeasonId}
         socialUnavailable={social?.unavailable ?? false}

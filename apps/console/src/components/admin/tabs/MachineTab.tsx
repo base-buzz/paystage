@@ -2,6 +2,7 @@ import { AbsenceBanner, AdminTable, Cell, EnumChip, Figure, FigureGrid, Panel, P
 import { formatInteger, formatNzt } from "@/lib/admin-format";
 import { readMachine, type MachineData } from "@/lib/admin-machine";
 import { adminFixtureMode, fixtureMachine } from "@/lib/admin-fixtures";
+import { MergeHealthPanel } from "@/components/admin/tabs/MergeHealthPanel";
 
 /**
  * `?tab=machine` — the build machine, not the product.
@@ -51,7 +52,7 @@ export function machineBanners(data: MachineData): MachineBanner[] {
 }
 
 export function MachineView({ data }: { data: MachineData }) {
-  const { ci, deploy, canary, scheduler } = data;
+  const { ci, deploy, canary, scheduler, mergeHealth, oldestClaim } = data;
   const banners = machineBanners(data);
 
   return (
@@ -61,6 +62,8 @@ export function MachineView({ data }: { data: MachineData }) {
       ))}
 
       <PanelGrid>
+        <MergeHealthPanel merge={mergeHealth} oldestClaim={oldestClaim} />
+
         {ci.state === "ok" && (
           <Panel
             id="machine-ci"

@@ -109,6 +109,13 @@ describe("#939 every plural 'sellers' on the market tab names its population", (
   );
   const text = textOf(marketTab);
 
+  it("states the source's Base sentence and the unread chains, never all networks", () => {
+    expect(text).toContain("income is all USDC received by its payout address on Base, whatever the source");
+    for (const chain of ["Ethereum", "eip155:5042", "eip155:4663", "Solana"]) expect(text).toContain(chain);
+    expect(text).not.toMatch(/multi-chain \(all networks\)/i);
+    expect(text).not.toMatch(/USDC transfer[^.]*all[- ]networks/i);
+  });
+
   it("does not render a bare 'sellers' anywhere on the market tab", () => {
     for (const match of text.matchAll(/\bsellers\b/gi)) {
       const start = Math.max(0, (match.index ?? 0) - 90);

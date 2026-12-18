@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { ArenaJoin } from "@/components/arena/ArenaJoin";
+import { arenaSellerPath, formatDelta, splitLabel, usd, type Standing } from "@/lib/arena";
+import { nzClock, nzZone } from "@/lib/arena-time";
 import type { AchievementAward, CrownHold, SeasonRecord } from "@/lib/arena-social";
 
 import { DeckColumn, type DeckControlId, type DeckTab } from "./DeckColumn";
@@ -56,6 +58,10 @@ const TABS: DeckTab[] = [
 export interface LeaderboardColumnProps {
   /** The season total as it should read. A prop (not a constant read inside) so the 7-digit step is testable. */
   total?: string;
+  /** The real ladder. Omitted only by the Lane A shell tests, which keep the sample rows. */
+  standings?: Standing[];
+  /** Read time for the real ladder's as-of stamp. */
+  now?: number;
   /** Social-layer data (#636/#645/#677/#718) shown on the Rewards tab. */
   seasons?: readonly SeasonRecord[];
   currentSeasonId?: string;
@@ -67,6 +73,8 @@ export interface LeaderboardColumnProps {
 
 export function LeaderboardColumn({
   total = SEASON_POINTS_TOTAL,
+  standings,
+  now,
   seasons = [],
   currentSeasonId,
   socialUnavailable = false,
@@ -75,6 +83,9 @@ export function LeaderboardColumn({
   awards = [],
 }: LeaderboardColumnProps) {
   const [view, setView] = useState<"traders" | "rewards">("traders");
+  const real = standings !== undefined;
+  const rows = standings ?? [];
+  const asOf = now !== undefined ? `as of ${nzClock(now).slice(0, 5)} ${nzZone(now)}` : SAMPLE_AS_OF_SHORT;
   return (
     <DeckColumn
       id="leaderboard"
@@ -85,10 +96,12 @@ export function LeaderboardColumn({
       onTab={(id) => setView(id === "rewards" ? "rewards" : "traders")}
       aside={
         <>
-          <span className="deck-count-chip" data-window="7d" data-mock="true">
-            n {STANDING_SAMPLES.length}
+          <span className="deck-count-chip" data-window="7d" data-mock={real ? undefined : "true"}>
+            n {real ? rows.length : STANDING_SAMPLES.length}
           </span>
-          <span className="deck-asof" data-mock="true">{SAMPLE_AS_OF_SHORT}</span>
+          <span className="deck-asof" data-mock={real ? undefined : "true"}>
+            {real ? asOf : SAMPLE_AS_OF_SHORT}
+          </span>
         </>
       }
     >
@@ -129,27 +142,56 @@ export function LeaderboardColumn({
       <ArenaJoin />
 
       <p className="deck-standings-label">
-        Standings <span>· 7d · {SAMPLE_AS_OF}</span>
+        Standings <span>· 7d · {real ? asOf : SAMPLE_AS_OF}</span>
       </p>
-      <ol className="deck-row-list" aria-label="Standings (sample)">
-        {STANDING_SAMPLES.map((row) => (
-          <DeckRow
-            key={row.host}
-            href="#leaderboard"
-            rank={String(row.rank)}
-            avatar={row.host}
-            primary={row.host}
-            secondary={`${row.points} · 7d`}
-            figures={[
-              { value: row.figure, figure: "standing-points-7d", className: "deck-figure--primary" },
-              { value: `#${row.rank}`, tone: row.direction === "down" ? "down" : "flat", figure: "standing-rank" },
-            ]}
-            badge={`rank ${row.rank}`}
-            shape="circle"
-            label={`${row.host} — sample rank ${row.rank}, ${row.figure}`}
-          />
-        ))}
-      </ol>
+      {real && rows.length === 0 ? (
+        <p className="deck-empty">
+          No seller has a labelled settlement in the 7-day window. The ladder is unknown, not zero.
+        </p>
+      ) : (
+        <ol className="deck-row-list" aria-label={real ? "Standings" : "Standings (sample)"}>
+          {real
+            ? rows.map((row) => (
+                <DeckRow
+                  key={row.host}
+                  href={arenaSellerPath(row.host)}
+                  rank={String(row.rank)}
+                  avatar={row.host}
+                  primary={row.host}
+                  secondary={`${row.settlements7d} settlement${row.settlements7d === 1 ? "" : "s"} · 7d`}
+                  secondaryTitle={`${splitLabel(row.split)} — the tape behind this row sums to ${usd(row.usd7d)}`}
+                  figures={[
+                    { value: usd(row.usd7d), figure: "standing-usd-7d", className: "deck-figure--primary" },
+                    {
+                      value: row.deltaPct === null ? "—" : formatDelta(row.deltaPct),
+                      tone: row.deltaPct === null ? "flat" : row.deltaPct > 0 ? "up" : row.deltaPct < 0 ? "down" : "flat",
+                      figure: "standing-delta",
+                    },
+                  ]}
+                  shape="circle"
+                  label={`${row.host} — rank ${row.rank}, ${row.settlements7d} labelled settlements, ${usd(row.usd7d)} in the 7-day window`}
+                  mock={false}
+                />
+              ))
+            : STANDING_SAMPLES.map((row) => (
+                <DeckRow
+                  key={row.host}
+                  href="#leaderboard"
+                  rank={String(row.rank)}
+                  avatar={row.host}
+                  primary={row.host}
+                  secondary={`${row.points} · 7d`}
+                  figures={[
+                    { value: row.figure, figure: "standing-points-7d", className: "deck-figure--primary" },
+                    { value: `#${row.rank}`, tone: row.direction === "down" ? "down" : "flat", figure: "standing-rank" },
+                  ]}
+                  badge={`rank ${row.rank}`}
+                  shape="circle"
+                  label={`${row.host} — sample rank ${row.rank}, ${row.figure}`}
+                />
+              ))}
+        </ol>
+      )}
       </div>
       <div data-deck-panel="rewards" hidden={view !== "rewards"}>
         <DeckSocial

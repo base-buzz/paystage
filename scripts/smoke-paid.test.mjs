@@ -17,7 +17,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(ROOT, "scripts", "smoke-paid.mjs");
-const STAGE_ORDER = ["challenge", "sign", "verify", "settle", "receipt", "replay"];
+const STAGE_ORDER = ["challenge", "sign", "upfront", "settle", "receipt", "replay"];
 
 function runSmoke(args = []) {
   return new Promise((resolve) => {
@@ -69,17 +69,13 @@ test("the paid smoke runs all six stages in order and prints one line per stage"
   assert.equal(lines.at(-1), "smoke: 6/6 stages ok");
 });
 
-test("a facilitator verify failure exits 1 and names stage 3", { timeout: 240_000 }, async () => {
+test("the upfront route never calls verify, so --break=verify still passes", { timeout: 240_000 }, async () => {
   const { code, stdout, stderr } = await runSmoke(["--break=verify"]);
-  assert.equal(code, 1, `expected exit 1\nstdout:\n${stdout}\nstderr:\n${stderr}`);
+  assert.equal(code, 0, `expected exit 0\nstdout:\n${stdout}\nstderr:\n${stderr}`);
   const lines = stageLines(stdout);
-  // Stages 1 and 2 completed, then stage 3 failed — and the order is preserved.
-  assert.equal(lines.length, 3, `expected stages 1-2 plus the failure, got:\n${stdout}`);
-  assert.equal(lines[0].split(" ")[1], "challenge");
-  assert.equal(lines[1].split(" ")[1], "sign");
-  assert.ok(lines[2].startsWith("3 verify · FAILED · "), `failing stage not named: ${lines[2]}`);
-  assert.match(stdout, /^smoke: failed at stage 3\/6 \(verify\)$/m);
-  assert.doesNotMatch(stdout, /smoke: 6\/6 stages ok/);
+  assertStageOrder(lines);
+  assert.ok(lines[2].includes("verify=0"), `stage 3 did not prove verify was skipped: ${lines[2]}`);
+  assert.match(stdout, /^smoke: 6\/6 stages ok$/m);
 });
 
 test("a facilitator settle failure exits 1 and names stage 4, not stage 3", { timeout: 240_000 }, async () => {

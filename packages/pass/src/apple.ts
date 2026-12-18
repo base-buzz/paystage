@@ -92,7 +92,7 @@ function backFields(face: PassFace, live: boolean, signed: boolean) {
       "chain",
       "WHO IS ACCOUNTABLE",
       signed
-        ? "Northwind Ltd authorises the agent; PayStage issues the pass and signs the mandate; the mandate names the caps."
+        ? `${face.principal} authorises the agent; PayStage issues the pass and signs the mandate; the mandate names the caps.`
         : "The account that issued this pass set its limits; PayStage issues the card. The verification link is the live check.",
     ),
     field(
@@ -101,7 +101,19 @@ function backFields(face: PassFace, live: boolean, signed: boolean) {
       "Merchants: scan the code or open the verify link before charging. Owner: open the link and press Manage to change or revoke.",
     ),
     field("mandate", signed ? "MANDATE ID" : "PASS ID", face.serial),
-    field("limits", "LIMITS", `${face.perPayment} per purchase; ${face.windowAmount} ${face.windowLabel}; expires ${face.expiryLabel}`),
+    field(
+      "limits",
+      "LIMITS",
+      [
+        `${face.perPayment} per purchase`,
+        `${face.windowAmount} ${face.windowLabel}`,
+        ...(face.totalCapLabel === null ? [] : [face.totalCapLabel]),
+        `expires ${face.expiryLabel}`,
+      ].join("; "),
+    ),
+    ...(face.payees.length === 0
+      ? []
+      : [field("payees", "ALLOWED PAYEES", face.payees.join(", "))]),
     /**
      * #719: the back says which kind of pass this is. A pass with `webServiceURL` can be updated by a
      * push; one without it is a signed snapshot (#503). The two sentences must not both appear, because
@@ -176,23 +188,32 @@ function passJson(
     /** A revoked row becomes a voided pass, never a fresh-looking one. */
     ...(options.voided ? { voided: true } : {}),
     storeCard: {
-      headerFields: [],
+      /**
+       * #1079: the network is a native field when the record names one. A record that names no network
+       * prints no line — there is no default chain and no "any" placeholder.
+       */
+      headerFields: face.networkLine === null ? [] : [field("networks", "NETWORKS", face.networkLine)],
       /** StoreCard allows one primary field; the limit is the one a holder needs first. */
       primaryFields: [field("limit", "UP TO", face.perPayment)],
       /**
        * No PER PURCHASE: the primary already says UP TO $X. The strip carries only the primary, so the band behind
-       * the limit is art-free and the native fields below are DAILY CAP, EXPIRES and ACTING FOR. VERIFY/PASS left
-       * the face because the short code printed there did not resolve; the QR and the back field carry the URL and
-       * the serial. (Screenshot review, 2026-12-15: fields painted over the old strip art.)
+       * the limit is art-free and the native fields below are DAILY CAP, LIFETIME CAP, EXPIRES and ACTING FOR.
+       * VERIFY/PASS left the face because the short code printed there did not resolve; the QR and the back field
+       * carry the URL and the serial. (Screenshot review, 2026-12-15: fields painted over the old strip art.)
        */
       secondaryFields: [
         field("dailycap", "DAILY CAP", face.windowAmount),
+        /**
+         * #1079: the lifetime cap is its own lane. A stored pass with `max_total_usdc` prints it; a
+         * signed mandate with only one rolling window leaves it out rather than re-labelling that window.
+         */
+        ...(face.totalCapLabel === null ? [] : [field("totalcap", "LIFETIME CAP", face.totalCapLabel)]),
         field("expires", "EXPIRES", face.expiryLabel),
         field("actingfor", "ACTING FOR", face.principal),
       ],
       auxiliaryFields: [
         field("issuedby", "ISSUED BY", "PayStage"),
-        field("fundedby", "FUNDED BY", face.fundedFrom ?? "test credits"),
+        field("fundedby", "FUNDED BY", face.fundedFrom ?? "account credits"),
       ],
       backFields: backFields(face, webService !== null, options.signed),
     },
