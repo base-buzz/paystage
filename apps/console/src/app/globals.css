@@ -858,6 +858,7 @@ html[data-admin] .lp-wide {
   display: inline-flex;
   align-items: center;
   gap: var(--admin-gap-1);
+  text-wrap: balance;
   font-size: var(--admin-fs-label);
   font-weight: 600;
   letter-spacing: var(--admin-track-label);

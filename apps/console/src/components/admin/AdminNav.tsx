@@ -18,7 +18,7 @@ export const ADMIN_NAV_ITEMS = [
   { href: "/documents", label: "Documents", hint: "the strategy documents, readable" },
   { href: "/plan", label: "Plan", hint: "the master plan, and its drift check" },
   { href: "/prospects", label: "Prospects", hint: "targets, no API" },
-  { href: "/products", label: "Products", hint: "our four data APIs — sources, state, price" },
+  { href: "/products", label: "Products", hint: "four data APIs, sources and price" },
   { href: "/sellers", label: "Sellers", hint: "the market, measured demand" },
   { href: "/admin/packages", label: "Packages", hint: "real calls, not downloads" },
   { href: "/costs", label: "Costs", hint: "usage against free tiers" },
@@ -62,7 +62,7 @@ export function AdminNavMobile() {
           <Link
             key={item.href}
             href={item.href}
-            className={`rounded-md px-2 py-1 text-xs no-underline ${
+            className={`rounded-md px-1.5 py-1 text-[11px] no-underline ${
               active ? "bg-[var(--panel-2)] text-[var(--text)]" : "text-[var(--muted)]"
             }`}
           >
