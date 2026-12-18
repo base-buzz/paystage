@@ -121,7 +121,7 @@ describe("/admin/packages", () => {
     state.readable = false;
     const html = await renderPage();
     expect(html).toContain('data-packages-unreadable="unreachable"');
-    expect(html).toContain("This is a failed read, not a quiet week");
+    expect(html).toContain("A failed read, not a quiet week");
     expect(html).toContain(">unknown</td>");
     // A failed read must not print `never` for any package.
     expect(html).not.toContain('data-earliest-external-call="never"');
