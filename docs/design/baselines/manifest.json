@@ -1,6 +1,6 @@
 {
   "note": "Committed visual baselines (#1199). Compare with `node scripts/check-visual.mjs`; a route whose pixels differ by more than 2% breaks the build.",
-  "capturedAt": "2026-12-18T11:24:06.338Z",
+  "capturedAt": "2026-12-18T11:38:08.180Z",
   "threshold": 0.02,
   "viewports": [
     {
