@@ -5,6 +5,7 @@ import {
   formatRouteDescription,
   formatRouteMethod,
   formatRoutePrice,
+  hostFilterFromSearch,
   parsePriceUsd,
   searchRoutes,
   type RouteHostData,
@@ -76,6 +77,12 @@ export function RouteExplorer({
   const [minInput, setMinInput] = useState("");
   const [maxInput, setMaxInput] = useState("");
   const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    if (mode !== "all" || initialHost) return;
+    const fromQuery = hostFilterFromSearch(window.location.search);
+    if (fromQuery !== "") setHostInput(fromQuery);
+  }, [mode, initialHost]);
 
   useEffect(() => {
     let cancelled = false;

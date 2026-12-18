@@ -21,6 +21,23 @@ export interface RouteHostData {
   routes: RouteTuple[];
 }
 
+/**
+ * Read the `?host=` query the host page links with, so "search this host in the full catalogue" opens with that host
+ * already filtered instead of showing the whole atlas. Returns the normalised lowercase host or an empty string.
+ */
+export function hostFilterFromSearch(search: string): string {
+  const raw = (new URLSearchParams(search).get("host") ?? "").trim().toLowerCase();
+  if (raw === "") return "";
+  if (/^https?:\/\//.test(raw)) {
+    try {
+      return new URL(raw).hostname.toLowerCase();
+    } catch {
+      return raw;
+    }
+  }
+  return raw.replace(/\/+$/, "");
+}
+
 export interface RouteFilters {
   host: string;
   path: string;

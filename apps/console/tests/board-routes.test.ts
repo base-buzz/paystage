@@ -18,6 +18,7 @@ import {
   formatRouteDescription,
   formatRouteMethod,
   formatRoutePrice,
+  hostFilterFromSearch,
   parsePriceUsd,
   searchRoutes,
   type RouteHostData,
@@ -136,6 +137,14 @@ describe("route price parsing and search", () => {
     expect(parsePriceUsd("")).toBeNull();
     expect(parsePriceUsd("0.02/chunk")).toBeNull();
     expect(parsePriceUsd("KognaiSkin.mintFee()")).toBeNull();
+  });
+
+  it("reads the host filter the host page links with from the query string", () => {
+    expect(hostFilterFromSearch("?host=x402helper.xyz")).toBe("x402helper.xyz");
+    expect(hostFilterFromSearch("?host=HTTPS%3A%2F%2FX402Helper.xyz%2Fabc&path=%2Fsvg")).toBe("x402helper.xyz");
+    expect(hostFilterFromSearch("?host=x402helper.xyz%2F")).toBe("x402helper.xyz");
+    expect(hostFilterFromSearch("")).toBe("");
+    expect(hostFilterFromSearch("?path=%2Fsvg")).toBe("");
   });
 
   it("formats quoted and missing prices without rounding the host's own value", () => {
