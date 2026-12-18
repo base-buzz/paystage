@@ -306,6 +306,20 @@ export function evaluate(site) {
     fail("paystage.xyz/lists does not link back to 402board.com");
   }
 
+  // 5c. #1159: `/sellers` is the public seller table on the board host. A header nav link to a page that is hidden from the
+  // sitemap/robots hands a crawler a URL the machine files disown, so a nav entry may not be `indexable: false`.
+  for (const entry of inventory.pages) {
+    if (entry.navLabel !== null && entry.indexable === false) {
+      fail(
+        `page ${entry.path} is in the header nav but hidden from the sitemap/robots (indexable: false) — a nav link must not point at a page crawlers are told to skip`,
+      );
+    }
+  }
+  const sellersEntry = inventory.pages.find((entry) => entry.path === "/sellers");
+  if (!sellersEntry || sellersEntry.indexable === false) {
+    fail("the public seller list /sellers is hidden from the sitemap/robots — it answers anonymously on 402board.com (#1159)");
+  }
+
   // 6. Machine files agree on one host and one page inventory.
   const robot = page("robots.txt/route.ts") ?? "";
   const sitemap = page("sitemap.xml/route.ts") ?? "";
