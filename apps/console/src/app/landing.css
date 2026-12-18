@@ -45,6 +45,17 @@
   text-decoration: none;
 }
 
+/* Inside a landing paragraph, the shared `.link` class was overridden by `.lp a:not(.lp-btn)`
+   (color inherit, no underline), so "Verify a pass" read as body text. Make the inline action a
+   link again without the 44px control height the generic class carries. */
+.lp a.link {
+  color: var(--lp-mint);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  display: inline;
+  min-height: 0;
+}
+
 .lp-wrap {
   width: 100%;
   max-width: 1080px;
@@ -2215,6 +2226,7 @@ html[data-theme="light"] .lp-aurora span,
 
 .site-nav {
   display: flex;
+  align-items: center;
   gap: 18px;
   margin-left: 8px;
   font-size: 13.5px;
@@ -2316,7 +2328,10 @@ html[data-theme="light"] .lp-aurora span,
   padding: 7px 12px;
   border-radius: 8px;
   border: 1px solid var(--lp-mint-dim);
-  background: color-mix(in srgb, var(--lp-mint) 12%, transparent);
+  /* A hairline, not a fill: the wallet is a site action, and a tinted pill beside the try-it CTA
+     read as a second primary button in both vision reviews (2026-12-14). It keeps the mint border
+     so it is still findable; the fill arrives on hover. */
+  background: transparent;
   color: var(--lp-text);
   font: inherit;
   font-size: 13px;
@@ -3386,11 +3401,17 @@ html[data-theme="light"] .lp-aurora span,
 .lp-wide-head { max-width: 78ch; }
 
 .backlog-table { margin-top: 18px; }
+/* Six columns (with the PIR) do not fit 390px; the container scrolls instead of compressing the title into a word stack. */
+.backlog-table .table { min-width: 880px; table-layout: fixed; }
+.backlog-table .table thead th { color: var(--ink); }
 
 .backlog-toolbar {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   padding: 10px 0 14px; border-bottom: 1px solid var(--stone);
-  position: sticky; top: 0; background: var(--paper); z-index: 2;
+  /* The site header is also sticky at the top and is 85px tall at both review widths; at `top: 0` the toolbar
+     scrolled underneath it and the state filter was clipped by the header (found in the #936 vision review).
+     Keep the toolbar below the header rather than hiding the only way to leave the `open` filter. */
+  position: sticky; top: 85px; background: var(--lp-bg); z-index: 2;
 }
 .backlog-toolbar .input {
   flex: 1 1 320px; min-width: 220px; padding: 8px 10px; font: inherit;
@@ -3415,11 +3436,31 @@ html[data-theme="light"] .lp-aurora span,
 .table tbody tr:target { background: color-mix(in srgb, var(--review) 12%, transparent); }
 .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
 .muted { color: var(--muted); }
-.backlog-title { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.chip { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--stone); color: var(--muted); white-space: nowrap; }
+.backlog-title { display: inline-flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--stone); color: var(--muted); white-space: nowrap; line-height: 1.5; }
 .chip-priority { border-color: var(--review); color: var(--review); }
 .chip-open { border-color: var(--ink); color: var(--ink); }
-.chip-gate { border-style: dashed; }
+.chip-done { border-color: var(--stone); color: #333; }
+.chip-gate { border-style: solid; }
+/* the PIR beside a closed row (#936): verdict first, then the review's evidence behind a disclosure */
+.chip-pir-pass { border-color: var(--ink); color: var(--ink); font-weight: 600; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.chip-pir-fail { border-color: #b42318; color: #8a1c12; font-weight: 600; background: color-mix(in srgb, #b42318 8%, transparent); }
+.chip-pir-invalid { border-color: #b42318; color: #8a1c12; font-weight: 600; background: color-mix(in srgb, #b42318 8%, transparent); }
+.chip-pir-missing { border-color: #b42318; color: #8a1c12; font-weight: 600; background: color-mix(in srgb, #b42318 8%, transparent); }
+.chip-pir-prerule { border-color: #8a8478; color: #222; background: #e8e4dc; }
+.backlog-table .cell { min-width: 0; }
+.pir-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; width: 100%; max-width: 100%; overflow-wrap: anywhere; }
+.pir-meta { font-size: 11px; line-height: 1.45; color: #444; }
+.pir-problem, .pir-remedial { display: block; margin: 2px 0 2px; font-size: 13px; line-height: 1.45; color: #7a1810; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.pir-evidence { font-size: 11px; line-height: 1.4; max-width: 100%; }
+.pir-evidence summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.pir-evidence summary:hover { color: var(--ink); }
+.pir-evidence ul { margin: 4px 0 0; padding-left: 16px; }
+.pir-evidence li { overflow-wrap: anywhere; word-break: break-word; }
+.pir-evidence a { color: var(--review); overflow-wrap: anywhere; word-break: break-word; }
+.pir-donewhen { margin: 5px 0 0; color: #444; overflow-wrap: anywhere; }
+.backlog-title, .backlog-title a { min-width: 0; overflow-wrap: anywhere; }
+.backlog-toolbar .input::placeholder { color: #666; }
 /* the manifest's own vocabulary: a status is not a priority, so it gets its own tone rather than the pin colour */
 .chip-promoted { border-color: var(--review); color: var(--review); }
 .chip-rejected { border-color: var(--stone); color: var(--muted); text-decoration: line-through; }
@@ -3431,6 +3472,21 @@ html[data-theme="light"] .lp-aurora span,
 @media (max-width: 720px) {
   .lp-wide { padding-left: 12px; padding-right: 12px; }
   .table thead th:nth-child(4), .table tbody td:nth-child(4) { display: none; }
+  /* The backlog becomes one card per row, so the PIR is not off the right edge of a scroll container. */
+  .backlog-table .table { min-width: 0; display: block; }
+  .backlog-table .table thead { display: none; }
+  .backlog-table .table tbody, .backlog-table .table tr, .backlog-table .table td { display: block; width: auto; }
+  .backlog-table .table tr {
+    border: 1px solid var(--stone); border-radius: 8px; margin: 0 0 10px; padding: 10px 12px;
+    background: #fff;
+  }
+  .backlog-table .table tbody td { border: 0; padding: 5px 0; }
+  .backlog-table .table tbody td:nth-child(4) { display: block; }
+  .backlog-table .table td .cell::before {
+    content: attr(data-label); display: block; font-size: 10px; letter-spacing: .05em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 2px;
+  }
+  .backlog-table .pir-cell { max-width: none; }
 }
 
 /* ---------- /compare/prices — per-call prices, one unit per column (#966) ---------- */
@@ -3503,6 +3559,84 @@ html[data-theme="light"] .lp-aurora span,
   text-underline-offset: 2px;
 }
 
+/* #972 — the access-barrier table. The badge is the barrier, not a decoration: none reads green,
+   registration and paid plan read amber (a known gate), manual approval and contract only read red
+   (a gate a buyer cannot clear by themselves on the same page). */
+.lp-barrier-badge {
+  display: inline-block;
+  border-radius: 9999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.lp-barrier-none {
+  background: #ecfdf3;
+  color: #05603a;
+  border: 1px solid #abefc6;
+}
+.lp-barrier-registration,
+.lp-barrier-paid {
+  background: #fffaeb;
+  color: #93370d;
+  border: 1px solid #fedf89;
+}
+.lp-barrier-approval,
+.lp-barrier-contract {
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+.lp-barrier-cost {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lp-faint);
+}
+.lp-barrier-cost-text {
+  display: block;
+  margin-top: 3px;
+  font-weight: 600;
+  color: var(--lp-text);
+}
+.lp-barrier-terms {
+  display: block;
+  margin-top: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  color: var(--lp-mint);
+}
+.lp-barrier-urls,
+.lp-barrier-quotes,
+.lp-barrier-unread {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.lp-barrier-quotes li + li,
+.lp-barrier-urls li + li {
+  margin-top: 6px;
+}
+.lp-barrier-proof {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  color: var(--lp-faint);
+}
+.lp-barrier-dates {
+  white-space: normal;
+}
+.lp-barrier-date {
+  white-space: nowrap;
+}
+.lp-barrier-unread li + li {
+  margin-top: 8px;
+}
+
 /* #968 — the per-call catalogue's gap column. A status is a label, not a decoration:
    covered reads green, an unquoted vendor or a blocked resale reads amber, no vendor reads red. */
 .lp-gap-badge {
@@ -3551,4 +3685,65 @@ html[data-theme="light"] .lp-aurora span,
   display: block;
   margin-top: 0.25rem;
   color: #93370d;
+}
+
+/* #972 — the barrier table is the page's evidence, and inside a 780px prose column its
+   quoted-sentence column sat behind a horizontal scroll even at 1624px (measured: wrapper
+   730px, table 1236px). The page gets a wider container; prose stays at a readable measure,
+   the tables take the full width, and fixed columns wrap instead of widening the table.
+   Below 900px the table keeps its own horizontal scroll, which is the honest mobile shape. */
+.lp-access-barriers {
+  max-width: 1120px;
+}
+.lp-access-barriers > h1,
+.lp-access-barriers > p,
+.lp-access-barriers > .lp-lead,
+.lp-access-barriers section > h2,
+.lp-access-barriers section > p {
+  max-width: 780px;
+}
+.lp-access-barriers .lp-compare-scroll {
+  max-width: 100%;
+}
+.lp-barrier-table {
+  table-layout: fixed;
+  min-width: 0;
+}
+.lp-barrier-table th,
+.lp-barrier-table td {
+  overflow-wrap: anywhere;
+}
+/* `.lp-prose th` is nowrap for short label headers; this table's row headers are source names. */
+.lp-barrier-table th {
+  white-space: normal;
+}
+.lp-barrier-table .lp-barrier-badge {
+  white-space: nowrap;
+}
+.lp-barrier-table th:nth-child(1),
+.lp-barrier-table td:nth-child(1) { width: 10%; }
+.lp-barrier-table th:nth-child(2),
+.lp-barrier-table td:nth-child(2) { width: 13%; }
+.lp-barrier-table th:nth-child(3),
+.lp-barrier-table td:nth-child(3) { width: 11%; }
+.lp-barrier-table th:nth-child(4),
+.lp-barrier-table td:nth-child(4) { width: 12%; }
+.lp-barrier-table th:nth-child(5),
+.lp-barrier-table td:nth-child(5) { width: 18%; }
+.lp-barrier-table th:nth-child(6),
+.lp-barrier-table td:nth-child(6) { width: 26%; }
+.lp-barrier-table th:nth-child(7),
+.lp-barrier-table td:nth-child(7) { width: 10%; }
+@media (max-width: 900px) {
+  .lp-barrier-table {
+    table-layout: auto;
+    min-width: 980px;
+  }
+  .lp-barrier-table th,
+  .lp-barrier-table td {
+    overflow-wrap: normal;
+  }
+  .lp-barrier-table th {
+    white-space: nowrap;
+  }
 }

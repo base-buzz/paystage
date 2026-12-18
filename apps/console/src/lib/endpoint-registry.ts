@@ -41,6 +41,11 @@ export interface RegistryEntry {
   price: string;
   /** CAIP-2, e.g. `eip155:8453`. */
   chain: string;
+  /** Seller-declared category of the route (#1325); absent when the seller declared none. */
+  category?: string;
+  categorySource?: "seller-declared";
+  categoryAttestedBy?: "seller";
+  categoryAttestedAt?: string;
   status: EndpointStatus;
   submittedAt: string;
   /** Present only on an approved row; set by the human who promoted it. */
@@ -111,7 +116,12 @@ export interface ValidSubmission {
   name: string;
   price: string;
   chain: string;
+  /** The seller's own route category, when declared; provenance is always seller-declared. */
+  category?: string;
 }
+
+/** The row's category cap: a short label, not a sentence. */
+export const ENDPOINT_CATEGORY_MAX = 60;
 
 export type ValidationResult = { ok: true; value: ValidSubmission } | { ok: false; problem: ProblemDetails };
 
@@ -227,7 +237,54 @@ export function validateSubmission(payload: unknown): ValidationResult {
     };
   }
 
-  return { ok: true, value: { url: checkedUrl.url, name, price, chain } };
+  // #1325: the category is the seller's own declaration. It is optional (undeclared is a real
+  // answer), recorded with attested_by: seller and the date at submission, and never labelled
+  // verified anywhere.
+  let category: string | undefined;
+  if (body.category !== undefined && body.category !== null) {
+    const rawCategory = asText(body.category)?.trim() ?? "";
+    if (rawCategory !== "") {
+      if (rawCategory.length > ENDPOINT_CATEGORY_MAX) {
+        return {
+          ok: false,
+          problem: problem({
+            status: 400,
+            code: "invalid_endpoint_category",
+            title: "That category label is too long",
+            detail: `category is ${rawCategory.length} characters; the cap is ${ENDPOINT_CATEGORY_MAX}.`,
+            field: "category",
+            fix: `Shorten the category to at most ${ENDPOINT_CATEGORY_MAX} characters.`,
+          }),
+        };
+      }
+      // eslint-disable-next-line no-control-regex
+      if (/[\u0000-\u001f\u007f]/.test(rawCategory)) {
+        return {
+          ok: false,
+          problem: problem({
+            status: 400,
+            code: "invalid_endpoint_category",
+            title: "That category label contains a control character",
+            detail: "A category with a newline or a control character would break a directory listing.",
+            field: "category",
+            fix: "Send the category as one line of printable text.",
+          }),
+        };
+      }
+      category = rawCategory;
+    }
+  }
+
+  return {
+    ok: true,
+    value: {
+      url: checkedUrl.url,
+      name,
+      price,
+      chain,
+      ...(category === undefined ? {} : { category }),
+    },
+  };
 }
 
 /** Duplicate identity is the origin plus the path, ignoring query and a trailing slash. */
@@ -380,6 +437,14 @@ export async function handleEndpointSubmission(input: {
     name: validated.value.name,
     price: validated.value.price,
     chain: validated.value.chain,
+    ...(validated.value.category === undefined
+      ? {}
+      : {
+          category: validated.value.category,
+          categorySource: "seller-declared" as const,
+          categoryAttestedBy: "seller" as const,
+          categoryAttestedAt: now.toISOString(),
+        }),
     status: "pending",
     submittedAt: now.toISOString(),
   };
@@ -421,20 +486,48 @@ export function buildPublicRegistry(entries: RegistryEntry[], now: Date = new Da
     price: string;
     chain: string;
     approvedAt?: string;
+    category?: string;
+    category_attestation?: {
+      category: string;
+      attested_by: "seller";
+      source: "seller-declared";
+      at: string;
+    };
   }>;
 } {
   const approved = entries
     .filter((entry) => entry.status === "approved")
-    .map((entry) => ({
-      id: entry.id,
-      url: entry.url,
-      name: entry.name,
-      price: entry.price,
-      chain: entry.chain,
-      // Present only when the human who promoted the row recorded it. An empty string would be an invalid date
-      // that makes a strict directory reject the whole document, so the field is omitted instead.
-      ...(entry.approvedAt ? { approvedAt: entry.approvedAt } : {}),
-    }))
+    .map((entry) => {
+      const categoryAttestation =
+        typeof entry.category === "string" &&
+        entry.category.trim() !== "" &&
+        entry.categoryAttestedBy === "seller" &&
+        entry.categorySource === "seller-declared" &&
+        typeof entry.categoryAttestedAt === "string" &&
+        !Number.isNaN(Date.parse(entry.categoryAttestedAt))
+          ? {
+              category: entry.category.trim(),
+              attested_by: "seller" as const,
+              source: "seller-declared" as const,
+              at: entry.categoryAttestedAt,
+            }
+          : undefined;
+      return {
+        id: entry.id,
+        url: entry.url,
+        name: entry.name,
+        price: entry.price,
+        chain: entry.chain,
+        // Present only when the human who promoted the row recorded it. An empty string would be an invalid date
+        // that makes a strict directory reject the whole document, so the field is omitted instead.
+        ...(entry.approvedAt ? { approvedAt: entry.approvedAt } : {}),
+        // A category is published only with its full seller-declared provenance (#1325); a
+        // category without `attested_by: seller` and the date is an assertion, not a claim we can label.
+        ...(categoryAttestation === undefined
+          ? {}
+          : { category: categoryAttestation.category, category_attestation: categoryAttestation }),
+      };
+    })
     .sort((a, b) => a.name.localeCompare(b.name) || a.url.localeCompare(b.url));
 
   return {
@@ -473,6 +566,18 @@ export function endpointRegistrySchema(): Record<string, unknown> {
             price: { type: "string", pattern: "^(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$" },
             chain: { type: "string", pattern: "^[a-z][a-z0-9-]{2,7}:[-_a-zA-Z0-9]{1,32}$" },
             approvedAt: { type: "string", format: "date-time" },
+            category: { type: "string", minLength: 1, maxLength: ENDPOINT_CATEGORY_MAX },
+            category_attestation: {
+              type: "object",
+              required: ["category", "attested_by", "source", "at"],
+              additionalProperties: false,
+              properties: {
+                category: { type: "string", minLength: 1, maxLength: ENDPOINT_CATEGORY_MAX },
+                attested_by: { const: "seller" },
+                source: { const: "seller-declared" },
+                at: { type: "string", format: "date-time" },
+              },
+            },
           },
         },
       },

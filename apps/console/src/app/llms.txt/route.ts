@@ -231,6 +231,8 @@ An agent that reads only the API misses the pages a person reads. These are cano
 - https://paystage.xyz/llms-full.txt — this file with the full text instead of the map
 - https://paystage.xyz/docs — quickstart: evaluate, the hosted endpoint, verify a receipt
 - https://paystage.xyz/pricing — 0.002 USDC per hosted evaluation, and the free self-hosted path
+- https://paystage.xyz/developers — join the developer program with one wallet signature (no form); membership is stored server-side against the address
+- https://paystage.xyz/developers/resources — every endpoint in one list: price, free allowance and a copy-paste curl
 - https://paystage.xyz/unclaimed — unclaimed-property name screening at 10–25 cents per query, never per hit: the statutory fee cap, the assumed hit rate and the arithmetic, published before the product is live
 - https://vouchguard.app — the reference instance: a wallet pass carrying an SME's agent limits, plus the MIT brand pack to fork it
 - https://402board.com — 402board: x402 sellers ranked by attributed settlements on Base mainnet, with the method stated on the page

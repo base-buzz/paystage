@@ -66,11 +66,11 @@ export function SignInForm() {
           placeholder="you@example.com"
           disabled={pending}
         />
-        <p className="text-[11px] text-muted">
+        <p className="text-xs leading-relaxed text-muted">
           We mail a one-use link. No password, and the address is stored only as a salted hash.
         </p>
       </div>
-      <Button type="submit" disabled={pending} className="w-full sm:w-auto">
+      <Button type="submit" disabled={pending} className="w-full">
         <Mail aria-hidden="true" />
         {pending ? "Sending…" : "Email me a sign-in link"}
       </Button>

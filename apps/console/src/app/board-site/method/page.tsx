@@ -11,6 +11,8 @@ import {
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
+import { DeadPathSection } from "@/components/board-site/DeadPathSection";
+import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -131,6 +133,54 @@ export default async function MethodPage() {
         </dl>
       </section>
 
+      <section className="bs-section" aria-labelledby="units" data-directory-unit-table>
+        <h2 id="units">The directories count different units</h2>
+        <p className="bs-prose">
+          Four directories, four different units — and no two of them count the same thing. Each row names the unit the
+          directory publishes, links to the page it was read from, dates the read, and says what the number does and
+          does not include. This is not a leaderboard: a count of tools cannot be ranked against a count of host
+          listings, and a bigger number here is not a larger market.
+        </p>
+        <div className="board-table-wrap">
+          <table className="board-table bs-unit-table">
+            <thead>
+              <tr>
+                <th scope="col">Directory</th>
+                <th scope="col">Published unit</th>
+                <th scope="col">Source and date read</th>
+                <th scope="col">What the number counts, and does not</th>
+              </tr>
+            </thead>
+            <tbody>
+              {DIRECTORY_UNIT_TABLE.rows.map((row) => (
+                <tr
+                  key={row.id}
+                  data-directory-unit-row
+                  data-directory-unit={row.publishedUnit}
+                  data-source-url={row.sourceUrl}
+                  data-date-read={row.dateRead}
+                >
+                  <td data-label="Directory">
+                    <a href={row.homepage}>{row.directory}</a>
+                  </td>
+                  <td data-label="Published unit">
+                    <strong>{row.publishedUnit}</strong>
+                    <span className="bs-unit-figure">{row.figure}</span>
+                  </td>
+                  <td data-label="Source and date read">
+                    <a className="bs-unit-source" href={row.sourceUrl}>
+                      {row.sourceUrl}
+                    </a>
+                    <span className="bs-unit-date">read {row.dateRead}</span>
+                  </td>
+                  <td data-label="What the number counts, and does not">{row.counts}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <section className="bs-section" aria-labelledby="vocabulary">
         <h2 id="vocabulary">The three status words</h2>
         <dl className="board-vocab">
@@ -157,6 +207,8 @@ export default async function MethodPage() {
           </div>
         </dl>
       </section>
+
+      <DeadPathSection />
 
       <section className="bs-section" aria-labelledby="not">
         <h2 id="not">What the numbers do not mean</h2>
@@ -225,6 +277,7 @@ export default async function MethodPage() {
 
       <p className="board-method-links">
         <Link href="/">← back to the board</Link>
+        <Link href="/x402helper">x402helper app prefixes →</Link>
         <Link href="/list">Add your project →</Link>
       </p>
     </main>

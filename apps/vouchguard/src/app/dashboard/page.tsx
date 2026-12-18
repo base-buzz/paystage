@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, LogIn, Plus, Send, WalletCards } from "lucide-react";
 
 import { issuePassAction } from "./actions";
+import { WalletSignIn } from "@/components/wallet-signin";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,11 @@ import {
 } from "@/components/ui/table";
 import { getSession, type Session } from "@/lib/auth";
 import { getLivePasses } from "@/lib/live-passes";
+import { operatorIssueDefaults } from "@/lib/operator-envelope";
+import { passLimits } from "@/lib/pass-limits";
 import { listPasses, messageForPassStoreReason, pkpassReadiness } from "@/lib/passes";
 import { runtimeEnv } from "@/lib/runtime-env";
+import { getPassUsage, type PassUsage } from "@/lib/settlements";
 
 export const metadata: Metadata = { title: "Passes" };
 
@@ -67,19 +71,28 @@ async function SignedOutPasses() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-ink/10 bg-paper px-4 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4">
-        <div>
-          <p className="text-sm font-semibold text-ink">Sign in to issue a pass</p>
-          <p className="mt-0.5 text-xs text-ink/60">
-            A one-use email link. Signed in, this page lists only the passes your account owns.
-          </p>
+      <div className="rounded-lg border border-ink/10 bg-paper px-4 py-3">
+        <div className="sm:flex sm:items-center sm:justify-between sm:gap-4">
+          <div>
+            <p className="text-sm font-semibold text-ink">Sign in to issue a pass</p>
+            <p className="mt-0.5 text-xs text-ink/60">
+              A one-use email link, or a wallet that already holds a pass. Signed in, this page lists only the passes
+              your account owns.
+            </p>
+          </div>
+          <Button asChild variant="outline" className="mt-3 w-full sm:mt-0 sm:w-auto">
+            <Link href="/signin">
+              <LogIn aria-hidden="true" />
+              Sign in
+            </Link>
+          </Button>
         </div>
-        <Button asChild variant="outline" className="mt-3 w-full sm:mt-0 sm:w-auto">
-          <Link href="/signin">
-            <LogIn aria-hidden="true" />
-            Sign in
-          </Link>
-        </Button>
+        {process.env.SIWE_SESSION_SECRET ? (
+          <div className="mt-4 border-t border-ink/10 pt-4 sm:max-w-xs">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink/60">Wallet sign-in</p>
+            <WalletSignIn />
+          </div>
+        ) : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -215,6 +228,17 @@ async function SignedInPasses({
 }) {
   const result = await listPasses(session);
   const passes = result.ok ? result.passes : [];
+  /**
+   * #1079: usage is computed here, on the server, from settlements. There is no client arithmetic and no
+   * caller-supplied headroom: a page render cannot become the authority for a number.
+   */
+  const usage = new Map<string, PassUsage>(
+    await Promise.all(
+      passes.map(async (pass) => [pass.id, await getPassUsage(session, pass)] as const),
+    ),
+  );
+  const defaults = operatorIssueDefaults();
+  const rows = passes.map((pass) => ({ pass, limits: passLimits(pass), usage: usage.get(pass.id) }));
   // One readiness answer for the page: the table link and the banner must not disagree about whether a card exists.
   const card = pkpassReadiness(await runtimeEnv());
   const active = passes.filter((pass) => pass.status === "active").length;
@@ -224,7 +248,6 @@ async function SignedInPasses({
   const errorDetail =
     typeof params.detail === "string" && /^\d{3}(?: · [^\n]{1,200})?$/.test(params.detail) ? params.detail : null;
   const issued = typeof params.issued === "string" ? params.issued : null;
-  const defaultExpiry = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
   return (
     <div className="space-y-6">
@@ -232,8 +255,9 @@ async function SignedInPasses({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Passes</h1>
           <p className="mt-1 text-sm text-ink/60">
-            Passes your account owns. Another account&apos;s pass is not here — the store filters by owner, and this page
-            filters again.
+            {session.walletAddress
+              ? "Passes this wallet holds. Nothing else is read — the holder lookup is scoped to the address that signed."
+              : "Passes your account owns. Another account's pass is not here — the store filters by owner, and this page filters again."}
           </p>
         </div>
         <p className="text-[11px] text-muted">Signed in · your passes only</p>
@@ -274,7 +298,7 @@ async function SignedInPasses({
             <CardTitle className="text-3xl">{active}</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-xs text-muted">of {passes.length} pass(es) you own</p>
+            <p className="text-xs text-muted">of {passes.length} pass(es) {session.walletAddress ? "this wallet holds" : "you own"}</p>
           </CardContent>
         </Card>
         <Card>
@@ -289,10 +313,14 @@ async function SignedInPasses({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Owner</CardDescription>
-            <CardTitle className="font-mono text-sm">{session.userId.slice(0, 8)}…</CardTitle>
+            <CardTitle className="font-mono text-sm">
+              {session.walletAddress ? `${session.walletAddress.slice(0, 6)}…${session.walletAddress.slice(-4)}` : session.userId.slice(0, 8) + "…"}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-xs text-muted">your account id, never your address</p>
+            <p className="text-xs text-muted">
+              {session.walletAddress ? "the wallet that signed in" : "your account id, never your address"}
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -304,34 +332,91 @@ async function SignedInPasses({
             <CardTitle className="text-base">Issue a pass</CardTitle>
           </div>
           <CardDescription>
-            One row in <span className="font-mono text-[11px]">vouchguard_passes</span>, owned by this session. The card
-            itself needs the signing certificate; the mandate does not.
+            {session.walletAddress ? (
+              <>
+                One row in <span className="font-mono text-[11px]">vouchguard_passes</span>, held by this wallet. The card
+                itself needs the signing certificate; the mandate does not.
+              </>
+            ) : (
+              <>
+                One row in <span className="font-mono text-[11px]">vouchguard_passes</span>, owned by this session. The card
+                itself needs the signing certificate; the mandate does not.
+              </>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form action={issuePassAction} className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="max_per_call_usdc">Max per call (USD)</Label>
-              <Input id="max_per_call_usdc" name="max_per_call_usdc" inputMode="decimal" defaultValue="0.50" required />
+              <Input
+                id="max_per_call_usdc"
+                name="max_per_call_usdc"
+                inputMode="decimal"
+                defaultValue={defaults.maxPerCallUsdc}
+                required
+              />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="max_per_day_usdc">Max per day (USD)</Label>
-              <Input id="max_per_day_usdc" name="max_per_day_usdc" inputMode="decimal" defaultValue="5.00" required />
+              <Label htmlFor="max_per_day_usdc">Max per 24h (USD)</Label>
+              <Input
+                id="max_per_day_usdc"
+                name="max_per_day_usdc"
+                inputMode="decimal"
+                defaultValue={defaults.maxPer24hUsdc}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="max_total_usdc">Lifetime cap (USD)</Label>
+              <Input
+                id="max_total_usdc"
+                name="max_total_usdc"
+                inputMode="decimal"
+                defaultValue={defaults.maxTotalUsdc}
+                required
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="expires_at">Expires</Label>
-              <Input id="expires_at" name="expires_at" type="date" defaultValue={defaultExpiry} required />
+              <Input id="expires_at" name="expires_at" type="date" defaultValue={defaults.expiresAt} required />
             </div>
+            {session.walletAddress ? (
+              <div className="space-y-1.5">
+                <Label>Holder wallet</Label>
+                <p className="break-all font-mono text-[11px] text-ink">{session.walletAddress}</p>
+                <input type="hidden" name="holder_address" value={session.walletAddress} />
+                <p className="text-[11px] text-muted">The wallet that signed this session will hold the pass.</p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="holder_address">Holder wallet (optional)</Label>
+                <Input
+                  id="holder_address"
+                  name="holder_address"
+                  placeholder="0x…"
+                  pattern="^0x[0-9a-fA-F]{40}$"
+                  spellCheck={false}
+                />
+                <p className="text-[11px] text-muted">
+                  The address that may sign in with this pass. Leave empty for an email-only pass.
+                </p>
+              </div>
+            )}
             <div className="space-y-1.5 sm:row-span-2">
               <Label htmlFor="payees">Allowed payees</Label>
               <textarea
                 id="payees"
                 name="payees"
                 rows={3}
-                defaultValue="api.vendor-a.example"
+                defaultValue={defaults.payees}
                 className="flex w-full rounded-md border border-ink/15 bg-paper px-3 py-2 text-sm text-ink shadow-sm placeholder:text-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep/40"
               />
               <p className="text-[11px] text-muted">One host or address per line. At least one.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="allowed_networks">Network (CAIP-2)</Label>
+              <Input id="allowed_networks" name="allowed_networks" defaultValue={defaults.allowedNetworks.join(",")} />
             </div>
             <div className="flex items-end">
               <Button type="submit" className="w-full sm:w-auto">
@@ -349,7 +434,9 @@ async function SignedInPasses({
             <CardTitle className="text-base">Your passes</CardTitle>
             <CardDescription>
               {result.ok
-                ? `Read from vouchguard_passes where owner_id is this session at ${new Date().toISOString().slice(11, 19)}Z.`
+                ? session.walletAddress
+                  ? `Read from the holder lookup for ${session.walletAddress.slice(0, 6)}…${session.walletAddress.slice(-4)} at ${new Date().toISOString().slice(11, 19)}Z.`
+                  : `Read from vouchguard_passes where owner_id is this session at ${new Date().toISOString().slice(11, 19)}Z.`
                 : "The store could not be read; no passes are shown rather than a stale list."}
             </CardDescription>
           </div>
@@ -379,7 +466,7 @@ async function SignedInPasses({
           ) : (
             <>
               <ul className="divide-y divide-ink/10 md:hidden">
-                {passes.map((pass) => (
+                {rows.map(({ pass, limits, usage }) => (
                   <li key={pass.id} className="px-4 py-4">
                     <div className="flex items-center justify-between gap-3">
                       <Link
@@ -392,10 +479,16 @@ async function SignedInPasses({
                       <StatusBadge status={pass.status} />
                     </div>
                     <p className="mt-1 text-xs text-ink/70">
-                      {pass.maxPerCallUsdc} per call · {pass.maxPerDayUsdc} per day · expires{" "}
-                      {pass.expiresAt.slice(0, 10)}
+                      {limits.perCallLabel} per call · {limits.per24hLabel}
+                      {limits.totalCapLabel === null ? "" : ` · ${limits.totalCapLabel}`} · expires{" "}
+                      {limits.expiryLabel}
                     </p>
-                    <p className="mt-1 text-[11px] text-muted">{pass.payees.join(", ")}</p>
+                    <p className="mt-1 text-[11px] text-ink/70">
+                      {usage?.available
+                        ? `${usage.spentTotalUsdc ? `$${usage.spentTotalUsdc}` : "—"} spent · ${usage.settledCalls} settled call${usage.settledCalls === 1 ? "" : "s"} · ${usage.headroomUsdc ? `$${usage.headroomUsdc} headroom` : "headroom unavailable"}`
+                        : `Spend not shown: ${usage?.reason ?? "no settlement read"}`}
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted">{limits.payees.join(", ")}</p>
                     <Link href={`/dashboard/passes/${pass.id}`} className="mt-2 inline-block text-xs font-semibold text-deep hover:underline">
                       Details
                     </Link>
@@ -408,13 +501,13 @@ async function SignedInPasses({
                     <TableRow>
                       <TableHead className="pl-6">Pass</TableHead>
                       <TableHead>Limits</TableHead>
-                      <TableHead>Payees</TableHead>
+                      <TableHead>Spent / headroom</TableHead>
                       <TableHead>Expires</TableHead>
                       <TableHead className="pr-6">Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {passes.map((pass) => (
+                    {rows.map(({ pass, limits, usage }) => (
                       <TableRow key={pass.id}>
                         <TableCell className="pl-6 font-mono text-xs font-semibold text-deep">
                           <Link
@@ -433,11 +526,26 @@ async function SignedInPasses({
                           </Link>
                         </TableCell>
                         <TableCell>
-                          <span className="block text-sm text-ink">{pass.maxPerCallUsdc} per call</span>
-                          <span className="block text-xs text-muted">{pass.maxPerDayUsdc} per 24h</span>
+                          <span className="block text-sm text-ink">{limits.perCallLabel} per call</span>
+                          <span className="block text-xs text-muted">{limits.per24hLabel}</span>
+                          <span className="block text-xs text-muted">
+                            {limits.totalCapLabel ?? "no lifetime cap"}
+                          </span>
                         </TableCell>
-                        <TableCell className="max-w-[15rem] text-xs text-ink/70">{pass.payees.join(", ")}</TableCell>
-                        <TableCell className="text-sm text-ink/70">{pass.expiresAt.slice(0, 10)}</TableCell>
+                        <TableCell className="max-w-[15rem] text-xs text-ink/70">
+                          <span className="block">
+                            {usage?.available
+                              ? `${usage.spentTotalUsdc ? `$${usage.spentTotalUsdc}` : "—"} spent · ${usage.settledCalls} settled`
+                              : "Spend not shown"}
+                          </span>
+                          <span className="block text-muted">
+                            {usage?.available
+                              ? `${usage.headroomUsdc ? `$${usage.headroomUsdc} headroom` : "headroom unavailable"} · from settlements`
+                              : usage?.reason ?? ""}
+                          </span>
+                          <span className="mt-1 block text-[10px] text-muted">{limits.payees.join(", ")}</span>
+                        </TableCell>
+                        <TableCell className="text-sm text-ink/70">{limits.expiryLabel}</TableCell>
                         <TableCell className="pr-6">
                           <StatusBadge status={pass.status} />
                         </TableCell>
@@ -451,6 +559,12 @@ async function SignedInPasses({
         </CardContent>
       </Card>
 
+      {passes.length > 0 && usage.get(passes[0]!.id) ? (
+        <p className="text-[11px] leading-relaxed text-muted" data-settlement-source>
+          Spend and headroom are computed on the server from {usage.get(passes[0]!.id)!.source}.{" "}
+          {usage.get(passes[0]!.id)!.limitation}
+        </p>
+      ) : null}
       <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted">
         <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         Reading is live. The .pkpass card needs an Apple Pass Type ID certificate, so issuing records the mandate and names

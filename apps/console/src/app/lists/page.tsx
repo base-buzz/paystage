@@ -238,6 +238,10 @@ export default function ListsPage() {
         source, retrieval and last-change dates shown on this page.
       </p>
       <p>
+        See <a href="https://402board.com">402board</a> for who sells this and whether they are real. This page is the
+        guard&apos;s evidence on PayStage.
+      </p>
+      <p>
         Circle&apos;s on-chain USDC <code>Blacklisted(address)</code> and <code>UnBlacklisted(address)</code> events on
         Base are enforced too: a payment on Base to an address whose <em>latest</em> event is a freeze is refused with
         the reason code <code>payee_blacklisted_onchain</code>, and an address Circle later unfroze is not refused on
