@@ -50,7 +50,7 @@ const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".html"
  * is caught here.
  */
 export const QUOTING_SURFACES = [
-  "apps/console/src/app/directory/page.tsx",
+  "apps/console/src/components/DirectoryTable.tsx",
   "apps/console/src/app/price-index/page.tsx",
   "apps/console/src/app/board-site/seller/[address]/page.tsx",
   "apps/console/src/app/compare/prices/page.tsx",

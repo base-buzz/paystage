@@ -5,9 +5,12 @@
  *   node scripts/smoke-paid.mjs
  *
  * Builds the real Hono app in-process with a **counting mock facilitator**, runs the
- * 402 → sign → verify → settle → receipt → replay cycle through `app.request()`, and prints
+ * 402 → sign → upfront settle → receipt → replay cycle through `app.request()`, and prints
  * **exactly one line per stage**. Any failure prints the failing stage and exits 1; a clean
  * run prints `smoke: 6/6 stages ok` and exits 0.
+ *
+ * The route under test is the side-effectful `POST /v1/intel402/seller`, which uses x402 v2's
+ * `upfront` flow (#1525): settlement happens before the handler, so `verify` is never called.
  *
  * Local only, by construction:
  *  - the facilitator is a plain object in this file (`verify`/`settle` counters), never the network;
@@ -25,8 +28,9 @@
  * the hosted `esbuild`, aliasing the workspace packages to their sources, so it cannot test a stale
  * `dist/`.
  *
- * Test seam: `--break=verify|settle` makes the mock facilitator fail deliberately.
- * `scripts/smoke-paid.test.mjs` uses it to prove the non-zero exit and the named failing stage.
+ * Test seam: `--break=settle` makes the mock facilitator fail deliberately, proving the non-zero
+ * exit and the named failing stage; `--break=verify` proves the upfront route never calls verify.
+ * `scripts/smoke-paid.test.mjs` uses both.
  */
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
@@ -47,7 +51,7 @@ const TX = `0x${"ab".repeat(32)}`;
 const STAGES = [
   { n: 1, name: "challenge" },
   { n: 2, name: "sign" },
-  { n: 3, name: "verify" },
+  { n: 3, name: "upfront" },
   { n: 4, name: "settle" },
   { n: 5, name: "receipt" },
   { n: 6, name: "replay" },
@@ -191,8 +195,12 @@ async function runSmoke({ createApp, write, breakAt = "" }) {
       assert(raw, "402 response has no PAYMENT-REQUIRED header");
       const challenge = decodeBase64Json(raw, "PAYMENT-REQUIRED");
       assert(Array.isArray(challenge.accepts) && challenge.accepts.length > 0, "challenge has no accepts[]");
+      assert(
+        challenge.accepts[0]?.extra?.paymentFlow === "upfront",
+        `challenge does not advertise extra.paymentFlow=upfront (got ${String(challenge.accepts[0]?.extra?.paymentFlow)})`,
+      );
       state.challenge = challenge;
-      return `402 · PAYMENT-REQUIRED present (${raw.length} bytes)`;
+      return `402 · PAYMENT-REQUIRED present (${raw.length} bytes) · extra.paymentFlow=upfront`;
     },
 
     async sign() {
@@ -254,24 +262,26 @@ async function runSmoke({ createApp, write, breakAt = "" }) {
       return `ephemeral EIP-712 key ${shortAddress(account.address)} signed TransferWithAuthorization`;
     },
 
-    async verify() {
+    async upfront() {
       const res = await app.request(PATH_UNDER_TEST, {
         method: "POST",
         headers: { "payment-signature": state.paymentHeader },
       });
       state.paid = res;
-      assert(facilitator.verifyCalls() === 1, `verify called ${facilitator.verifyCalls()} times, expected 1`);
-      // A non-200 with no settle is verify's failure. A non-200 after a settle belongs to stage 4,
-      // so the failure names the stage that actually broke.
-      if (res.status !== 200 && facilitator.settleCalls() === 0) {
-        throw new Error(`verify did not pass: HTTP ${res.status}, settle was not called`);
-      }
-      return `mocked facilitator verify=1 · HTTP ${res.status}`;
+      // x402 v2's upfront flow settles before the resource runs, so verify is skipped entirely.
+      assert(facilitator.verifyCalls() === 0, `verify called ${facilitator.verifyCalls()} times on the upfront flow, expected 0`);
+      assert(
+        facilitator.settleCalls() === 1,
+        `settle called ${facilitator.settleCalls()} times before the handler, expected 1`,
+      );
+      // A non-200 after the upfront settlement attempt belongs to the settle stage, so the failure
+      // names the stage that actually broke rather than blaming prevalidation.
+      return `mocked facilitator verify=0 · settle attempted before handler · HTTP ${res.status}`;
     },
 
     async settle() {
       assert(facilitator.settleCalls() === 1, `settle called ${facilitator.settleCalls()} times, expected 1`);
-      assert(state.paid.status === 200, `paid request answered ${state.paid.status} after verify, expected 200`);
+      assert(state.paid.status === 200, `paid request answered ${state.paid.status} after upfront settlement, expected 200`);
       const raw = state.paid.headers.get("payment-response");
       assert(raw, "paid response has no PAYMENT-RESPONSE header");
       const receipt = decodeBase64Json(raw, "PAYMENT-RESPONSE");
@@ -299,10 +309,10 @@ async function runSmoke({ createApp, write, breakAt = "" }) {
       assert(res.status === 200, `replay answered ${res.status}, expected 200`);
       assert(res.headers.get("x-paystage-replay") === "1", "replay was not served by the #978 middleware");
       assert(facilitator.settleCalls() === 1, `replay settled again: settle=${facilitator.settleCalls()}`);
-      assert(facilitator.verifyCalls() === 1, `replay verified again: verify=${facilitator.verifyCalls()}`);
+      assert(facilitator.verifyCalls() === 0, `replay verified again: verify=${facilitator.verifyCalls()}`);
       const body = new Uint8Array(await res.arrayBuffer());
       assert(Buffer.compare(Buffer.from(body), Buffer.from(state.firstBody)) === 0, "replay body differs from the first response");
-      return `#978 middleware present · identical body · verify=1 · settle=1`;
+      return `#978 middleware present · identical body · verify=0 · settle=1`;
     },
   };
 

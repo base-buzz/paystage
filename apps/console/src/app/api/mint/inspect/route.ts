@@ -4,6 +4,7 @@ import { mintPayTo } from "@/lib/mint/config";
 import { inspectSourceDefault } from "@/lib/mint/inspect";
 import { parseMintKind } from "@/lib/mint/kind";
 import { mintPrice } from "@/lib/mint/pricing";
+import { MINT_TERMS_HASH, MINT_TERMS_POLICY_PATH, MINT_TERMS_VERSION } from "@/lib/mint/terms";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -78,5 +79,14 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  return NextResponse.json({ ok: true, inspection: outcome, price, payTo }, { headers: NO_STORE });
+  return NextResponse.json(
+    {
+      ok: true,
+      inspection: outcome,
+      price,
+      payTo,
+      terms: { version: MINT_TERMS_VERSION, hash: MINT_TERMS_HASH, path: MINT_TERMS_POLICY_PATH },
+    },
+    { headers: NO_STORE },
+  );
 }

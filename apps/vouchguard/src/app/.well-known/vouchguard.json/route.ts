@@ -1,4 +1,5 @@
 import brand from "../../../../../../brand.json";
+import intel402ApprovedPayees from "../../../../../../data/payees/intel402-approved.json";
 
 import { verificationSource } from "../../../lib/verify.ts";
 
@@ -30,6 +31,12 @@ export function GET() {
     related: [
       { name: "PayStage", homepage: "https://paystage.xyz", llms_txt: "https://paystage.xyz/llms.txt", role: "engine" },
     ],
+    /**
+     * The data endpoints a pass holder's agent can see before it needs them (#667).
+     * This is the same shared file PayStage's agent manifest reads, so the pass
+     * surface and the engine cannot name different caps for the same merchant.
+     */
+    approved_payees: intel402ApprovedPayees,
     verify: {
       page: verify.page,
       api: verify.api,

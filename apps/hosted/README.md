@@ -32,6 +32,10 @@ Set via `wrangler secret put <NAME>` (never commit values):
 
 No private keys are stored in the Worker. `PAYSTAGE_PAYTO` is the treasury address that receives USDC; the CDP secrets are only used to authenticate to the facilitator.
 
+## Batch settlement
+
+Paid routes advertise `exact` and x402 `batch-settlement`: one ERC-3009 deposit opens a channel and each call presents a cumulative EIP-712 voucher against it (settlement is a voucher, not a per-call transaction). Set `PAYSTAGE_BATCH_SETTLEMENT=false` to advertise `exact` only (default on). Set `PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER` to override the channel receiver-authorizer address (defaults to `PAYSTAGE_PAYTO`). Neither variable is a secret or read from a request.
+
 ## Minting a mandate
 
 `POST /v1/mandate` records a signed mandate envelope so `GET /v1/mandate/:serial` can answer with a

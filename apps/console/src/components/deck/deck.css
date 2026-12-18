@@ -773,6 +773,19 @@
   border-radius: 4px;
 }
 
+/* #1123: the capture's two checkedAt window groups, printed beside the seller changes. */
+.deck-window-note {
+  margin: 10px var(--deck-row-edge) 12px;
+  padding: 10px 12px;
+  background: var(--deck-panel-raised);
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  color: var(--deck-text-2);
+  font-size: 12px;
+  line-height: 20px;
+  overflow-wrap: break-word;
+}
+
 /* ---- the 56px row primitive ------------------------------------------------------------------------ */
 
 .deck-row-list {
@@ -1804,6 +1817,276 @@
   100% {
     transform: scaleX(0);
   }
+}
+
+/* ---- social layer in the Leaderboard column's Rewards tab (#636/#645/#677/#718) ----------------------- */
+
+.deck-shell [hidden] {
+  display: none !important;
+}
+
+.deck-social {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 20px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.deck-social-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.deck-social-title {
+  color: var(--deck-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.deck-social-kicker,
+.deck-social-note,
+.deck-social-classnote,
+.deck-social-empty,
+.deck-social-rule,
+.deck-social-foot,
+.deck-social-composition {
+  color: var(--deck-text-2);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.deck-social-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--deck-border);
+}
+
+.deck-social-subtitle {
+  color: var(--deck-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.deck-social-crown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  background: var(--deck-panel-raised);
+}
+
+.deck-social-crown-line {
+  color: var(--deck-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.deck-social-classes,
+.deck-social-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deck-social-class {
+  padding: 8px 10px;
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  background: var(--deck-panel-raised);
+}
+
+.deck-social-classhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deck-social-classname {
+  color: var(--deck-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.deck-social-chip {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--deck-border);
+  border-radius: 6px;
+  color: var(--deck-text-2);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.deck-social-classnote {
+  margin-top: 2px;
+}
+
+.deck-social-rows {
+  margin-top: 8px;
+}
+
+.deck-social-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--deck-border);
+}
+
+.deck-social-rank {
+  color: var(--deck-text-3);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.deck-social-handle {
+  color: var(--deck-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck-social-points {
+  color: var(--deck-text);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.deck-social-composition {
+  grid-column: 2 / -1;
+  overflow-wrap: anywhere;
+}
+
+.deck-social-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  background: var(--deck-panel-raised);
+}
+
+.deck-social-badge-name {
+  color: var(--deck-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.deck-shell .arena-join {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 12px 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  background: var(--deck-panel-raised);
+}
+
+.deck-shell .arena-join p {
+  margin: 0;
+  color: var(--deck-text-2);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.deck-shell .arena-join .arena-social-join {
+  color: var(--deck-text-2);
+}
+
+.deck-shell .arena-join-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.deck-shell .arena-join-label {
+  color: var(--deck-text-3);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.deck-shell .arena-join-input {
+  flex: 1 1 140px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--deck-border);
+  border-radius: 6px;
+  background: var(--deck-panel);
+  color: var(--deck-text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.deck-shell .arena-join-input:focus-visible {
+  outline: 2px solid var(--deck-accent);
+  outline-offset: -2px;
+}
+
+.deck-shell .arena-join-button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--deck-accent);
+  color: #0a0b0d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deck-shell .arena-join-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.deck-shell .arena-join-status {
+  overflow-wrap: anywhere;
+}
+
+.deck-shell .arena-join code {
+  color: var(--deck-text-2);
+}
+
+.deck-social-rule {
+  padding-top: 10px;
+  border-top: 1px solid var(--deck-border);
+}
+
+.deck-social-foot {
+  font-variant-numeric: tabular-nums;
 }
 
 /* One block, and it kills every animation and transition in the deck. */

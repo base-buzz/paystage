@@ -1,0 +1,779 @@
+{
+  "schema": "paystage-seller-discovery/v1",
+  "measuredOn": "2026-12-14",
+  "measuredAt": "2026-12-14T21:59:39.773Z",
+  "population": "the 30 hosts in apps/console/src/lib/directory.generated.json (the sellers on 402board /sellers)",
+  "method": "one GET per file per host, 8 s timeout, redirects followed; published = 200 and structurally the file (not HTML); numeric price = a positive numeric value beside a price-ish key or a positive $ figure; payee = a 0x address in a payee-ish field that is not a known token contract",
+  "files": [
+    {
+      "id": "openapi",
+      "label": "openapi.json",
+      "path": "/openapi.json"
+    },
+    {
+      "id": "x402",
+      "label": ".well-known/x402",
+      "path": "/.well-known/x402"
+    },
+    {
+      "id": "llms",
+      "label": "llms.txt",
+      "path": "/llms.txt"
+    }
+  ],
+  "tokenContractsExcluded": [
+    {
+      "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "label": "USDC on Base"
+    },
+    {
+      "address": "0x4200000000000000000000000000000000000006",
+      "label": "WETH on Base"
+    },
+    {
+      "address": "0x0000000000000000000000000000000000000000",
+      "label": "zero address"
+    }
+  ],
+  "hosts": {
+    "agent.pocket.network": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xf732ea490c5766071785a2310523f7fa2cebb829"
+        ]
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "agent402.tools": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+          "0x77065d81e18ad403bcd6e9a0616b288e16744121"
+        ]
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "agents.dyoeway.org": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0x834b189a1c087d0af169a905454979952f59e8ac"
+        ]
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "api.agents-trust.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "api.arkm.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "api.clawfetch.ai": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xc2afb91833f4de19542a025872c6085cc29185eb"
+        ]
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xc2afb91833f4de19542a025872c6085cc29185eb"
+        ]
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xc2afb91833f4de19542a025872c6085cc29185eb"
+        ]
+      }
+    },
+    "api.exa.ai": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "api.kadec0.xyz": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0x4df66b6c140778fe0717880a7c6dde5ea53acdea"
+        ]
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0x4df66b6c140778fe0717880a7c6dde5ea53acdea"
+        ]
+      },
+      "llms": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "api.linkedpanda.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xe740d5701749d262da5e4fcb9f814c5b6d91cf46"
+        ]
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xe740d5701749d262da5e4fcb9f814c5b6d91cf46"
+        ]
+      },
+      "llms": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "api.sitecheck-api.workers.dev": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xb8491f953e6860d3b5840b73c60883ff099ceafa"
+        ]
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xb8491f953e6860d3b5840b73c60883ff099ceafa"
+        ]
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "api.solenrich.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0x8ede9ed2e6acdd9b2bafa42ff4078d3f3263607c"
+        ]
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "api.zerion.io": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "automaton-tx-explainer.vercel.app": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0x679af3a893edd0aef4ac4c7776ba581b238c0717"
+        ]
+      }
+    },
+    "ax1-new.vercel.app": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "blockrun.ai": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xe9030014f5dae217d0a152f02a043567b16c1abf",
+          "0x6e007731870ede419cfb31889cd5c4493cecb04c"
+        ]
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "console.ax1.vc": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "glim.sh": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xc751344ee09b5159160173f77d4a1169bcd386a1"
+        ]
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "keyring-agent.blockchhub.link": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0x17cd53c04d707ef0dd615ef56c633f02915a7905"
+        ]
+      },
+      "x402": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "keywords.duoleads.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "ladyfortunalx402.vercel.app": {
+      "openapi": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "shopperpulse.theaslangroupllc.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "stableenrich.dev": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "stormstation247.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0x44adc7d3199486730d6346f2dc2424de97124700"
+        ]
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "win.oneshotagent.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "www.api-xpay.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0x589a2314a2e05f45e40c4823da3ba58d421db3d8"
+        ]
+      },
+      "x402": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "x402.clashofcoins.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
+          "0x2588c78ddb0015f033fba8485beeae8e9a05db63"
+        ]
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": true,
+        "payees": [
+          "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d"
+        ]
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "x402.ottoai.services": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "x402.sniperx.fun": {
+      "openapi": {
+        "status": 200,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 200,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "x402.tbs-digital.com": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": true,
+        "payees": [
+          "0xd6fce15298fc9d60f867d9455d497177da9bfb0a"
+        ]
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": true,
+        "payees": [
+          "0xd6fce15298fc9d60f867d9455d497177da9bfb0a"
+        ]
+      },
+      "llms": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      }
+    },
+    "x402.twit.sh": {
+      "openapi": {
+        "status": 200,
+        "published": true,
+        "numericPrice": true,
+        "payee": false,
+        "payees": []
+      },
+      "x402": {
+        "status": 200,
+        "published": true,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      },
+      "llms": {
+        "status": 404,
+        "published": false,
+        "numericPrice": false,
+        "payee": false,
+        "payees": []
+      }
+    }
+  }
+}

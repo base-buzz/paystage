@@ -29,6 +29,7 @@ const DECLARED = [
   { file: "packages/trade-preflight/src/hyperliquid.ts", host: "api.hyperliquid.xyz", what: "trade-preflight → market context" },
   // A caller-supplied URL, so there is no literal host to match — declared because it exists.
   { file: "packages/x402-guard/src/index.ts", host: null, what: "guard → optional telemetryUrl supplied by the caller" },
+  { file: "packages/ask/src/browser.ts", host: null, what: "ask → web component POSTs the decision to the endpoint the host configures" },
 ];
 
 const found = [];

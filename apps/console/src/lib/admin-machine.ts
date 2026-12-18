@@ -2,6 +2,8 @@ import "server-only";
 
 import { BUILD_INFO } from "@/lib/build-info.generated";
 import { readLoopTelemetry, type LoopTelemetryRead } from "@/lib/admin-loop";
+import mergeHealthSnapshot from "@/lib/merge-health.generated.json";
+import { assertMergeHealthRecord, type MergeHealthRecord } from "@/lib/merge-health";
 
 /**
  * The Machine tab: the build machine, not the product.
@@ -54,6 +56,16 @@ export interface SchedulerRead {
   sessionCount: number | null;
 }
 
+export interface OldestClaimRead {
+  state: "ok" | "not_reported" | "not_configured" | "forbidden" | "unreachable";
+  asOf: string | null;
+  claimed: number | null;
+  live: number | null;
+  stale: number | null;
+  cap: number | null;
+  oldestMinutes: number | null;
+}
+
 export interface MachineData {
   readAt: string;
   ci: CiRead;
@@ -64,7 +76,14 @@ export interface MachineData {
   };
   canary: CanaryRead;
   scheduler: SchedulerRead;
+  /** Dated lane-branch snapshot, measured against `origin/main` by `scripts/gen-admin-merge-health.mjs`. */
+  mergeHealth: MergeHealthRecord;
+  /** Live oldest claim from the loop API's `merge_health.claim_age` block (#1221). */
+  oldestClaim: OldestClaimRead;
 }
+
+/** The committed snapshot is validated once at module load; a bad base ref fails before any figure prints. */
+export const MACHINE_MERGE_HEALTH: MergeHealthRecord = assertMergeHealthRecord(mergeHealthSnapshot);
 
 function ghHeaders(token: string | null): HeadersInit {
   const headers: Record<string, string> = {
@@ -157,6 +176,41 @@ export function summariseScheduler(read: LoopTelemetryRead): SchedulerRead {
   };
 }
 
+export function summariseOldestClaim(read: LoopTelemetryRead): OldestClaimRead {
+  if (!read.ok) {
+    return {
+      state: read.reason,
+      asOf: null,
+      claimed: null,
+      live: null,
+      stale: null,
+      cap: null,
+      oldestMinutes: null,
+    };
+  }
+  const health = read.mergeHealth;
+  if (health.state !== "ok") {
+    return {
+      state: "not_reported",
+      asOf: health.asOf ?? read.generatedAt,
+      claimed: null,
+      live: null,
+      stale: null,
+      cap: null,
+      oldestMinutes: null,
+    };
+  }
+  return {
+    state: "ok",
+    asOf: health.asOf ?? read.generatedAt,
+    claimed: health.claimed,
+    live: health.live,
+    stale: health.stale,
+    cap: health.cap,
+    oldestMinutes: health.oldestMinutes,
+  };
+}
+
 export async function readMachine(now: number = Date.now()): Promise<MachineData> {
   const [ci, canary, loop] = await Promise.all([readCiRuns(), readCanary(), readLoopTelemetry()]);
   return {
@@ -169,5 +223,7 @@ export async function readMachine(now: number = Date.now()): Promise<MachineData
     },
     canary,
     scheduler: summariseScheduler(loop),
+    mergeHealth: MACHINE_MERGE_HEALTH,
+    oldestClaim: summariseOldestClaim(loop),
   };
 }

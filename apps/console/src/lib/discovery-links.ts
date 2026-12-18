@@ -9,4 +9,5 @@
 export const ALTERNATE_TYPES: Record<string, string> = {
   "text/plain": "/llms.txt",
   "application/json": "/.well-known/paystage.json",
+  "application/rss+xml": "/notes/feed.xml",
 };
