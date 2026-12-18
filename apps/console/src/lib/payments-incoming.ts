@@ -36,22 +36,22 @@ export type IncomingSnapshot = {
   asset: { symbol: string; address: string; decimals: number };
   payTo: string;
   window: { days: number; start: string; end: string; label: string; fromBlock: number; toBlock: number };
-  counts: { transfers: number; ours: number; external: number; unattributed: number; distinctPayers: number };
+  counts: { transfers30d: number; ours: number; external: number; unattributed: number; distinctPayers: number };
   totals: { amountAtomic: string; amountUsdc: string };
   lastExternal: { date: string; at: string; tx: string; payer: string | null } | null;
   knownPayers: KnownPayer[];
   knownPayersSource: string;
-  payers: Array<{
+  payers30d: Array<{
     payer: string | null;
     bucket: Bucket;
     label: string | null;
-    transfers: number;
+    transfers30d: number;
     amountAtomic: string;
     amountUsdc: string;
     firstAt: string;
     lastAt: string;
   }>;
-  transfers: IncomingTransfer[];
+  transfers30d: IncomingTransfer[];
 };
 
 export const INCOMING = snapshot as unknown as IncomingSnapshot;
@@ -61,7 +61,7 @@ const ADDRESS_RE = /^0x[0-9a-f]{40}$/i;
 
 /** The exact sentence the pricing page publishes. One function, so the page and its test cannot drift. */
 export function formatSentence(data: IncomingSnapshot = INCOMING): string {
-  const count = data.counts.transfers;
+  const count = data.counts.transfers30d;
   const noun = count === 1 ? "transfer" : "transfers";
   const last = data.lastExternal?.date ?? "none";
   const unattributed = data.counts.unattributed > 0 ? ` (${data.counts.unattributed} with no readable payer)` : "";
@@ -77,17 +77,17 @@ export function formatSentence(data: IncomingSnapshot = INCOMING): string {
  */
 export function assertClassified(data: IncomingSnapshot = INCOMING): void {
   const ours = new Set(data.knownPayers.map((entry) => entry.address.toLowerCase()));
-  if (data.counts.transfers !== data.transfers.length) {
-    throw new Error(`counts.transfers ${data.counts.transfers} does not match ${data.transfers.length} rows`);
+  if (data.counts.transfers30d !== data.transfers30d.length) {
+    throw new Error(`counts.transfers ${data.counts.transfers30d} does not match ${data.transfers30d.length} rows`);
   }
-  if (data.counts.transfers !== data.counts.ours + data.counts.external) {
-    throw new Error(`counts do not sum: ${data.counts.ours} ours + ${data.counts.external} external != ${data.counts.transfers}`);
+  if (data.counts.transfers30d !== data.counts.ours + data.counts.external) {
+    throw new Error(`counts do not sum: ${data.counts.ours} ours + ${data.counts.external} external != ${data.counts.transfers30d}`);
   }
-  const unattributed = data.transfers.filter((transfer) => transfer.payer === null).length;
+  const unattributed = data.transfers30d.filter((transfer) => transfer.payer === null).length;
   if (data.counts.unattributed !== unattributed) {
     throw new Error(`counts.unattributed ${data.counts.unattributed} does not match ${unattributed} transfers with no payer`);
   }
-  for (const [index, transfer] of data.transfers.entries()) {
+  for (const [index, transfer] of data.transfers30d.entries()) {
     const where = `transfers[${index}] ${transfer.tx ?? "(no tx)"}`;
     if (!BUCKETS.has(transfer.bucket)) throw new Error(`${where}: unclassified bucket ${JSON.stringify(transfer.bucket)}`);
     if (transfer.payer === null) {

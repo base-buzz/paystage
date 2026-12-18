@@ -5,11 +5,15 @@ import { hashEmail } from "../src/lib/auth.ts";
 import {
   PASS_SIGNING_UNAVAILABLE,
   buildPkpass,
+  getPass,
   issuePass,
   listPasses,
   messageForPassStoreReason,
   normaliseAmount,
   normalisePayees,
+  pkpassReadiness,
+  storedPassToRecord,
+  toOwnedPass,
 } from "../src/lib/passes.ts";
 
 /**
@@ -49,14 +53,13 @@ function row(overrides = {}) {
   return {
     id: "11111111-1111-4111-8111-111111111111",
     owner_id: USER_A.userId,
-    owner_email: USER_A.emailHash,
+    owner_email_hash: USER_A.emailHash,
     max_per_call_usdc: "0.50",
     max_per_day_usdc: "5.00",
     expires_at: "2027-01-01T00:00:00.000Z",
     payees: ["api.vendor-a.example"],
     created_at: "2026-11-30T00:00:00.000Z",
     revoked_at: null,
-    pass_bytes: null,
     ...overrides,
   };
 }
@@ -82,7 +85,7 @@ test("a second user's pass is absent from the first user's list", async () => {
   // The store ignores the filter on purpose: both users' rows come back.
   const rows = [
     row({ id: "pass-owned-by-a" }),
-    row({ id: "pass-owned-by-b", owner_id: USER_B.userId, owner_email: USER_B.emailHash }),
+    row({ id: "pass-owned-by-b", owner_id: USER_B.userId, owner_email_hash: USER_B.emailHash }),
   ];
   const fetchImpl = fakeFetch(rows);
   const result = await listPasses(USER_A, { env: ENV, fetchImpl, now: NOW });
@@ -153,11 +156,12 @@ test("issuing writes the session's owner and only the salted hash of an address"
   assert.equal(call.init.method, "POST");
   const sent = JSON.parse(call.init.body);
   assert.equal(sent.owner_id, USER_A.userId);
-  assert.equal(sent.owner_email, await hashEmail("a@example.com", ENV.VOUCHGUARD_EMAIL_SALT));
-  assert.notEqual(sent.owner_email, "a@example.com");
+  assert.equal(sent.owner_email_hash, await hashEmail("a@example.com", ENV.VOUCHGUARD_EMAIL_SALT));
+  assert.notEqual(sent.owner_email_hash, "a@example.com");
   assert.equal(call.init.body.includes("a@example.com"), false);
   assert.equal(call.init.body.includes(USER_B.userId), false);
   assert.deepEqual(sent.payees, ["api.vendor-a.example"]);
+  assert.equal(sent.mandate_serial, null, "the dashboard form names no signed mandate");
   assert.equal(sent.expires_at, "2027-01-01T23:59:59.999Z");
   assert.match(sent.id, /^[0-9a-f-]{36}$/);
   assert.equal(result.pass.status, "active");
@@ -216,10 +220,35 @@ test("a write refused by the store, or echoed for another owner, is not a pass",
   assert.equal(mismatch.reason, "write-refused");
 });
 
-test("no signer means null, and the reason names the missing certificate", () => {
-  assert.equal(buildPkpass({ id: "x" }), null);
-  assert.match(PASS_SIGNING_UNAVAILABLE, /certificate/);
-  assert.match(PASS_SIGNING_UNAVAILABLE, /recorded/);
+test("no signing secrets means a named refusal, not a fabricated pass", async () => {
+  const readiness = pkpassReadiness({});
+  assert.equal(readiness.ready, false);
+  assert.match(readiness.reason, /APPLE_PASS_P12_BASE64/);
+  assert.match(readiness.reason, /APPLE_PASS_P12_PASSWORD/);
+  assert.match(readiness.reason, /APPLE_PASS_TYPE_ID/);
+  assert.match(readiness.reason, /APPLE_TEAM_ID/);
+  assert.match(readiness.reason, /The row is real; the card is not/);
+
+  const built = await buildPkpass(row(), { env: {} });
+  assert.equal(built.ok, false);
+  assert.match(built.reason, /could not be built/);
+  assert.match(PASS_SIGNING_UNAVAILABLE, /card could not be built/);
+  assert.match(PASS_SIGNING_UNAVAILABLE, /row is real/);
+});
+
+test("getPass is owner-scoped and 404s a serial this session cannot see", async () => {
+  const rows = [
+    row({ id: "mine" }),
+    row({ id: "theirs", owner_id: USER_B.userId, owner_email_hash: USER_B.emailHash }),
+  ];
+  const fetchImpl = fakeFetch(rows);
+  const mine = await getPass(USER_A, "mine", { env: ENV, fetchImpl, now: NOW });
+  assert.equal(mine.ok, true);
+  if (mine.ok) assert.equal(mine.pass.id, "mine");
+
+  const theirs = await getPass(USER_A, "theirs", { env: ENV, fetchImpl, now: NOW });
+  assert.equal(theirs.ok, false);
+  if (!theirs.ok) assert.equal(theirs.reason, "not-found");
 });
 
 test("amounts and payees are normalised, not coerced", () => {
@@ -229,4 +258,67 @@ test("amounts and payees are normalised, not coerced", () => {
   assert.equal(normaliseAmount("1e3"), null);
   assert.deepEqual(normalisePayees("A.example\nb.example,A.example"), ["a.example", "b.example"]);
   assert.equal(normalisePayees(Array.from({ length: 21 }, (_, i) => `h${i}.example`)), null);
+});
+
+const WALLET = {
+  userId: "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e",
+  accessToken: "",
+  refreshToken: null,
+  expiresAt: Date.now() + 3_600_000,
+  emailHash: null,
+  walletAddress: "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e",
+};
+const WALLET_ENV = { ...ENV, VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY: "service-key-for-test" };
+
+test("a wallet session issues a pass held by the signing wallet, ignoring a posted holder", async () => {
+  const fetchImpl = fakeFetch([], { insert: (body) => [body] });
+  const result = await issuePass(
+    WALLET,
+    {
+      maxPerCallUsdc: "0.50",
+      maxPerDayUsdc: "5",
+      expiresAt: "2027-01-01",
+      payees: "api.vendor-a.example",
+      holderAddress: "0x1111111111111111111111111111111111111111",
+    },
+    { env: WALLET_ENV, fetchImpl, now: NOW },
+  );
+  assert.equal(result.ok, true);
+  const [call] = fetchImpl.calls;
+  const sent = JSON.parse(call.init.body);
+  assert.equal(sent.owner_id, null);
+  assert.equal(sent.owner_email_hash, null);
+  assert.equal(sent.holder_address, WALLET.walletAddress);
+  assert.equal(call.init.headers.Authorization, "Bearer service-key-for-test");
+  assert.equal(call.init.headers.apikey, "service-key-for-test");
+});
+
+test("a wallet session without the service key is refused by name before anything is written", async () => {
+  const fetchImpl = fakeFetch([]);
+  const result = await issuePass(
+    WALLET,
+    { maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: "a.example" },
+    { env: ENV, fetchImpl, now: NOW },
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "wallet-issuing-not-configured");
+  assert.equal(fetchImpl.calls.length, 0);
+});
+
+/**
+ * #937: a row that records a signed mandate must print that mandate's serial on the card.
+ * The old card printed the row's UUID, and `paystage.xyz/m/<uuid>` answers "malformed" — a
+ * verification link that cannot resolve is worse than no link.
+ */
+test("a mandate-backed row points its QR at the mandate serial, not the row id", () => {
+  const owned = toOwnedPass(row({ id: "row-uuid", mandate_serial: "vch_0123456789abcdefghijkl" }), NOW);
+  const record = storedPassToRecord(owned);
+  assert.equal(record.serial, "vch_0123456789abcdefghijkl");
+  assert.equal(owned.mandateSerial, "vch_0123456789abcdefghijkl");
+});
+
+test("a form-issued row keeps the row id and is honestly marked as having no mandate", () => {
+  const owned = toOwnedPass(row({ id: "row-uuid", mandate_serial: null }), NOW);
+  assert.equal(owned.mandateSerial, null);
+  assert.equal(storedPassToRecord(owned).serial, "row-uuid");
 });
