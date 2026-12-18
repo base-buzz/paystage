@@ -186,3 +186,10 @@ test("a header nav entry hidden from the sitemap is caught (#1159)", () => {
   method.indexable = false;
   assert.match(evaluate(broken).join("\n"), /in the header nav but hidden from the sitemap\/robots/);
 });
+
+test("removing the discovery toll from the board page is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  broken.files.set(key, broken.files.get(key).replace("<DiscoveryToll />", ""));
+  assert.match(evaluate(broken).join("\n"), /DiscoveryToll/);
+});
