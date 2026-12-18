@@ -1,0 +1,200 @@
+diff --git a/apps/scan/src/lib/resources.ts b/apps/scan/src/lib/resources.ts
+index 8d03da8..4449ff6 100644
+--- a/apps/scan/src/lib/resources.ts
++++ b/apps/scan/src/lib/resources.ts
+@@ -15,7 +15,7 @@ import type {
+ import { isX402PaymentOption } from '@/lib/discovery/utils';
+ 
+ import { getOriginFromUrl, normalizeResourceUrl } from '@/lib/url';
+-import { jsonObjectSchema } from '@/lib/json';
++import { jsonObjectSchema, type JsonValue } from '@/lib/json';
+ import type { FreeAuthMode } from '@/lib/resource-auth';
+ 
+ import { upsertResourceResponse } from '@/services/db/resources/response';
+@@ -27,7 +27,9 @@ import { outputSchemaV1 } from '@/lib/x402/v1';
+ import {
+   normalizeChainId,
+   parseX402Response,
++  getCustomExtensions,
+   getOutputSchema,
++  isV2Response,
+   type OutputSchema,
+   type ParsedX402Response,
+ } from '@/lib/x402';
+@@ -63,6 +65,12 @@ type DiscoveryResourceMetadata = {
+   pricingMode?: string;
+   price?: string;
+   description?: string;
++  /**
++   * Non-bazaar 402 extensions preserved verbatim (e.g. `builder-code`,
++   * `paystage.provenance`) so the resource API carries them; `bazaar` stays in
++   * accepts.outputSchema and the raw response.
++   */
++  extensions?: Record<string, JsonValue>;
+ };
+ 
+ /**
+@@ -525,6 +533,12 @@ export const registerResource = async (
+   if (options.pricingMode) discoveryMetadata.pricingMode = options.pricingMode;
+   if (options.price) discoveryMetadata.price = options.price;
+   if (options.description) discoveryMetadata.description = options.description;
++  if (isV2Response(parsedPaymentRequiredBody.data)) {
++    const extensions = getCustomExtensions(
++      parsedPaymentRequiredBody.data.extensions
++    );
++    if (extensions) discoveryMetadata.extensions = extensions;
++  }
+ 
+   const resource = await upsertResource({
+     resource: cleanUrl,
+diff --git a/apps/scan/src/lib/x402/v2/schema.test.ts b/apps/scan/src/lib/x402/v2/schema.test.ts
+index b1eb608..1cac0fd 100644
+--- a/apps/scan/src/lib/x402/v2/schema.test.ts
++++ b/apps/scan/src/lib/x402/v2/schema.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, it, expect } from 'vitest';
+-import { parseX402Response, isV2Response } from '../index';
++import { parseX402Response, isV2Response, getCustomExtensions } from '../index';
+ 
+ import type { JsonValue } from '@/lib/json';
+ 
+@@ -246,6 +246,76 @@ describe('parseV2', () => {
+     }
+   });
+ 
++  it('should preserve unknown extension keys such as builder-code and paystage.provenance', () => {
++    const response = {
++      x402Version: 2,
++      accepts: [
++        {
++          scheme: 'exact' as const,
++          network: 'eip155:8453',
++          amount: '10000',
++          payTo: '0x1234567890123456789012345678901234567890',
++          maxTimeoutSeconds: 60,
++          asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
++          extra: {},
++        },
++      ],
++      resource: {
++        url: 'https://api.example.com/endpoint',
++        description: 'A test API endpoint',
++        mimeType: 'application/json',
++      },
++      extensions: {
++        bazaar: {
++          info: {
++            input: {
++              type: 'http',
++              method: 'POST',
++              bodyType: 'json',
++              body: { prompt: 'hello' },
++            },
++          },
++        },
++        'builder-code': {
++          code: 'bc_f7k4qn7g',
++          app: 'paystage',
++        },
++        'paystage.provenance': {
++          source: 'https://api.paystage.xyz/v1/intel402/seller',
++          datasetVersion: '2026-12-16',
++          asOf: '2026-12-16T12:00:00.000Z',
++          snapshotId: 'sha256:abc123',
++        },
++      },
++    };
++
++    const result = parseV2(response);
++
++    expect(result.success).toBe(true);
++    if (result.success) {
++      expect(result.data.extensions?.bazaar?.info?.input?.method).toBe('POST');
++      expect(result.data.extensions?.['builder-code']).toEqual({
++        code: 'bc_f7k4qn7g',
++        app: 'paystage',
++      });
++      expect(result.data.extensions?.['paystage.provenance']).toEqual({
++        source: 'https://api.paystage.xyz/v1/intel402/seller',
++        datasetVersion: '2026-12-16',
++        asOf: '2026-12-16T12:00:00.000Z',
++        snapshotId: 'sha256:abc123',
++      });
++      expect(getCustomExtensions(result.data.extensions)).toEqual({
++        'builder-code': { code: 'bc_f7k4qn7g', app: 'paystage' },
++        'paystage.provenance': {
++          source: 'https://api.paystage.xyz/v1/intel402/seller',
++          datasetVersion: '2026-12-16',
++          asOf: '2026-12-16T12:00:00.000Z',
++          snapshotId: 'sha256:abc123',
++        },
++      });
++    }
++  });
++
+   it('should parse V2 response with POST body fields', () => {
+     const result = parseV2(v2Responses.withPostBody);
+ 
+diff --git a/apps/scan/src/lib/x402/v2/schema.ts b/apps/scan/src/lib/x402/v2/schema.ts
+index 3b43708..92dbab8 100644
+--- a/apps/scan/src/lib/x402/v2/schema.ts
++++ b/apps/scan/src/lib/x402/v2/schema.ts
+@@ -6,6 +6,8 @@ import { z as z3 } from 'zod3';
+ 
+ import { jsonValueSchema3 } from '../shared';
+ 
++import type { JsonValue } from '@/lib/json';
++
+ /**
+  * A JSON-Schema-shaped node as attached by bazaar discovery extensions.
+  * The structural keys we consume are typed; all other keys are preserved
+@@ -71,9 +73,24 @@ const bazaarDiscoverySchema = z3.object({
+ 
+ export type BazaarDiscovery = z3.infer<typeof bazaarDiscoverySchema>;
+ 
+-const extensionsSchemaV2 = z3.object({
+-  bazaar: bazaarDiscoverySchema.optional(),
+-});
++export type X402ExtensionsV2 = {
++  bazaar?: BazaarDiscovery;
++  [key: string]: JsonValue | undefined;
++};
++
++// `jsonValueSchema3` is typed as the broad `ZodType`, so zod3's `CatchallOutput`
++// collapses the inferred index signature; annotate the output explicitly.
++type ExtensionsSchemaV2 = z3.ZodType<X402ExtensionsV2, z3.ZodTypeDef, unknown>;
++
++const extensionsSchemaV2 = z3
++  .object({
++    bazaar: bazaarDiscoverySchema.optional(),
++  })
++  // Zod strips unknown keys by default; 402 challenges carry other extension
++  // payloads (builder-code, paystage.provenance, payment-identifier, ...) and
++  // they must survive parsing, so every non-bazaar key is preserved as raw
++  // JSON alongside the typed `bazaar` extension.
++  .catchall(jsonValueSchema3) as ExtensionsSchemaV2;
+ 
+ export const x402ResponseSchemaV2 = z3.object({
+   x402Version: z3.literal(2),
+@@ -84,3 +101,21 @@ export const x402ResponseSchemaV2 = z3.object({
+ });
+ 
+ export type X402ResponseV2 = z3.infer<typeof x402ResponseSchemaV2>;
++
++/**
++ * The non-bazaar extension payloads on a v2 challenge, keyed by extension name
++ * (e.g. `builder-code`, `paystage.provenance`). `bazaar` is omitted because it
++ * is parsed separately as the resource's input/output schema; every other
++ * extension is returned verbatim.
++ */
++export function getCustomExtensions(
++  extensions: X402ExtensionsV2 | null | undefined
++): Record<string, JsonValue> | undefined {
++  if (!extensions) return undefined;
++  const custom: Record<string, JsonValue> = {};
++  for (const [key, value] of Object.entries(extensions)) {
++    if (key === 'bazaar' || value === undefined) continue;
++    custom[key] = value;
++  }
++  return Object.keys(custom).length > 0 ? custom : undefined;
++}

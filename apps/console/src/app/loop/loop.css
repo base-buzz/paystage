@@ -1,0 +1,239 @@
+/* #1202 — the weekly loop series. A responsive grid; no client JavaScript and no hidden horizontal scroll. */
+.loop-series-page {
+  max-width: 1180px;
+}
+
+.loop-series-back {
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+.loop-series-panel {
+  margin-top: 8px;
+  color: #0b0d12;
+}
+
+.loop-series-eyebrow {
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: #0b0d12;
+}
+
+.loop-series-head h1 {
+  margin: 0 0 14px;
+  font-size: clamp(22px, 4vw, 34px);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  overflow-wrap: normal;
+  text-wrap: pretty;
+}
+
+.loop-series-not-target {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.loop-series-why {
+  max-width: 88ch;
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.7;
+  font-weight: 500;
+  color: #0b0d12;
+}
+
+.loop-series-caption {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 500;
+  color: #0b0d12;
+}
+
+.loop-series-grid {
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 8px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.loop-series-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1.3fr 1.15fr 0.78fr 1.2fr 0.7fr 0.9fr 1.35fr;
+  gap: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.loop-series-row:last-child {
+  border-bottom: 0;
+}
+
+.loop-series-row-head {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.loop-series-row-head > div {
+  padding: 10px 9px;
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-weight: 650;
+  color: #0b0d12;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+.loop-series-cell {
+  min-width: 0;
+  padding: 12px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  vertical-align: top;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.loop-series-value {
+  display: block;
+  min-width: 0;
+  align-self: start;
+}
+
+.loop-series-cell-week {
+  font-weight: 600;
+}
+
+.loop-series-week {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.loop-series-week-meta,
+.loop-series-cell-note {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: #0b0d12;
+}
+
+.loop-series-figure {
+  display: block;
+  font-weight: 700;
+}
+
+.loop-series-doubling {
+  display: inline-block;
+  font-weight: 700;
+}
+
+.loop-series-doubling[data-doubled="true"] {
+  color: var(--lp-mint, #6ee7b7);
+}
+
+.loop-series-notes {
+  margin-top: 18px;
+  max-width: 92ch;
+  font-size: 13px;
+  line-height: 1.65;
+  font-weight: 500;
+  color: #0b0d12;
+}
+
+.loop-series-notes p {
+  margin: 0 0 8px;
+}
+
+.loop-series-notes code {
+  font-size: 12px;
+}
+
+/*
+ * At phone widths each week becomes a stacked card: each label sits on the left with its value on the right,
+ * so no column is clipped, truncated mid-word, or hidden behind a horizontal scroll.
+ */
+@media (max-width: 760px) {
+  .loop-series-page {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .loop-series-back {
+    margin-bottom: 10px;
+  }
+  .loop-series-head h1 {
+    font-size: 18px;
+    line-height: 1.25;
+    margin-bottom: 8px;
+  }
+  .loop-series-eyebrow {
+    margin-bottom: 6px;
+  }
+  .loop-series-not-target {
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .loop-series-caption {
+    margin-bottom: 8px;
+  }
+  .loop-series-row.loop-series-row-head {
+    display: none;
+  }
+  .loop-series-grid {
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .loop-series-row {
+    display: block;
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+    border-radius: 8px;
+  }
+  .loop-series-row:last-child {
+    margin-bottom: 0;
+  }
+  .loop-series-cell {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: start;
+    padding: 5px 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .loop-series-cell:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .loop-series-cell::before {
+    content: attr(data-label);
+    grid-column: 1;
+    font-size: 10px;
+    line-height: 1.4;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #0b0d12;
+    font-weight: 650;
+  }
+  .loop-series-value {
+    grid-column: 2;
+  }
+  .loop-series-cell-week {
+    padding-top: 0;
+    padding-bottom: 6px;
+  }
+  .loop-series-week {
+    font-size: 15px;
+  }
+  .loop-series-figure {
+    font-size: 14px;
+  }
+}

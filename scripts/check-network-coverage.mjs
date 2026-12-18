@@ -1,22 +1,26 @@
 #!/usr/bin/env node
 /**
- * #690's guard: every published market figure names the networks it covers, and no copy calls a
- * multi-chain number the Base market.
+ * #690 / #1558 guard: every published market figure names the networks it covers, and no copy
+ * calls the source-reported, chain-undocumented field a Base-only or chain-complete market total.
  *
- * The defect: the observatory's dollar figure is defined as "USDC transfers to payout addresses, all
- * networks", yet it was published under a 402board header that said "Base mainnet · USDC". R60 showed
- * a three-chain count reproducing bitrefill's weekly transfers where Base alone projected 112.
+ * #1558: the observatory's 7-day field is source-reported, chain undocumented. Its own income
+ * sentence is Base (`https://logicnodes.io/observatory`, read 2026-12-12), `transfers7d`'s event and
+ * chain are undocumented (R256), and four of the 681 tail payees reported at 0 have an Arbitrum or
+ * Optimism receipt (R452). The retired all-networks label must not return.
  *
  * Checked, all static and **no network**:
  *
- *  1. the committed observatory row still defines transfers as "all networks";
+ *  1. the committed observatory definitions quote the source's Base sentence, label transfers7d
+ *     source-reported/chain undocumented, and never say all networks (source series and generated);
  *  2. the x402 share's committed asset network is still `eip155:8453` (Base only, #683);
  *  3. every figure id in `PUBLISHED_FIGURES` has a `data-network-coverage` label on its surface;
- *  4. no surface says "Base market", and the aggregate is labelled multi-chain;
- *  5. the split is stated and says it is not derivable from this capture;
- *  6. the R57 top-20 probe amounts are the committed research bytes;
- *  7. intel402 labels its prices Base only and its origins/liveness coverage unstated;
- *  8. the model reads the committed JSON rather than hard-coding the answer.
+ *  4. no surface says "Base market", and the aggregate is labelled source-reported/chain undocumented;
+ *  5. no public surface for transfers7d/income carries the retired all-networks phrase;
+ *  6. the market and chain-split panels state the source's Base sentence and the unread chains;
+ *  7. the split is stated and says it is not derivable from this capture;
+ *  8. the R57 top-20 probe amounts are the committed research bytes;
+ *  9. intel402 labels its prices Base only and its origins/liveness coverage unstated;
+ * 10. the model reads the committed JSON rather than hard-coding the answer.
  *
  *   node scripts/check-network-coverage.mjs
  *
@@ -42,15 +46,22 @@ let files;
 try {
   files = {
     observatoryJson: read("apps/console/src/lib/market-observatory.generated.json"),
+    observatorySourceJson: read("apps/console/src/lib/market-observatory.source.json"),
     x402Json: read("apps/console/src/lib/x402-share.generated.json"),
     networkModel: read("apps/console/src/lib/network-coverage.ts"),
+    figureRegister: read("apps/console/src/lib/figure-register.generated.json"),
     lab:
       read("apps/console/src/components/MarketObservatoryPanel.tsx") +
       "\n" +
       read("apps/console/src/components/X402ShareFigure.tsx"),
     board: read("apps/console/src/components/board-site/MarketSections.tsx"),
+    chainSplit: read("apps/console/src/app/market/chain-split/page.tsx"),
     intel402: htmlFiles.map((name) => read(`apps/intel402/${name}`)).join("\n"),
-    research: read("docs/research/r57-chain-coverage.md"),
+    // #1558: docs/research is private since 7ee4d890; keep the probe-bytes check when the
+    // research tree is mounted (ops/dev), and do not fail the public checkout on its absence.
+    research: existsSync(join(ROOT, "docs/research/r57-chain-coverage.md"))
+      ? read("docs/research/r57-chain-coverage.md")
+      : null,
     listings: read("apps/console/src/lib/listings.ts"),
     organic: read("apps/console/src/lib/market-organic.ts"),
     pricedIntel402Pages: ["seller.html", "category.html", "cost.html", "pricing.html", "quickstart.html"],
@@ -69,5 +80,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `network-coverage: ${files.pricedIntel402Pages.length} priced intel402 pages, the lab aggregate (multi-chain) and the x402 share (Base only) all carry their labels; no "Base market" copy.`,
+  `network-coverage: ${files.pricedIntel402Pages.length} priced intel402 pages, the lab aggregate (source-reported, chain undocumented) and the x402 share (Base only) all carry their labels; no retired all-networks wording, no "Base market" copy.`,
 );

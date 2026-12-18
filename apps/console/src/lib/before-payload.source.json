@@ -1,0 +1,353 @@
+{
+  "schema": "paystage.before-payload.v1",
+  "record": {
+    "measuredOn": "2026-12-17",
+    "marketMeasuredOn": "2026-12-16",
+    "publishedOn": "2026-12-17",
+    "event": {
+      "title": "x402 {payload} North America 2027",
+      "dates": "February 8–9, 2027",
+      "startDate": "2027-02-08",
+      "endDate": "2027-02-09",
+      "location": "San Francisco",
+      "host": "Linux Foundation",
+      "url": "https://events.linuxfoundation.org/x402-payload-north-america/",
+      "urlReadOn": "2026-12-16"
+    },
+    "travel": {
+      "attending": false,
+      "travelSpendUsd": 0,
+      "headline": "No travel spend is planned.",
+      "statement": "The project is not attending x402 Payload North America 2027; no ticket, flight, hotel or sponsorship is budgeted. This page is the dated, citable record instead."
+    }
+  },
+  "x402stats": {
+    "sourceUrl": "https://x402stats.io/api/stats",
+    "methodologyUrl": "https://x402stats.io/methodology",
+    "methodologyVersion": "2026-07-01.v1",
+    "updatedAt": "2026-12-16T22:29:56.054Z",
+    "readAt": "2026-12-16T22:37:16Z",
+    "snapshot": {
+      "windowDays": 30,
+      "computedAt": "2026-12-16T22:29:56.070Z",
+      "sellers": 12594,
+      "volumeUsd": 2114079.6470491355,
+      "organicSellers": 81,
+      "organicVolumeUsd": 1573965.4848739996,
+      "medianSellerRevenueUsd": 0.042,
+      "avgPaymentUsd": 0.23669199538156027,
+      "top10VolumeShare": 0.8944205443698936
+    },
+    "organicRule": "organic = ≥$100 revenue over 30 days, ≥3 distinct buyer wallets, average payment ≥$0.001, and the wallet is not a known facilitator settlement address (Meridian, RelAI, FluxA); x402stats labels this filter a heuristic that can overcount organic",
+    "unitNote": "x402stats counts seller wallets; our observatory series counts provider hostnames. The two populations are different units and are not comparable.",
+    "fields": {
+      "windowDays": "snapshot.windowDays",
+      "sellers": "snapshot.sellers",
+      "volumeUsd": "snapshot.volumeUsd",
+      "organicSellers": "snapshot.organicSellers",
+      "organicVolumeUsd": "snapshot.organicVolumeUsd",
+      "medianSellerRevenueUsd": "snapshot.medianSellerRevenueUsd"
+    }
+  },
+  "observatory": {
+    "sourceFile": "docs/state/market-series.jsonl",
+    "sourceUrl": "https://logicnodes.io/v1/observatory/providers",
+    "row": {
+      "at": "2026-12-16",
+      "window": "7 days",
+      "source": "https://logicnodes.io/v1/observatory/providers",
+      "providers": 5801,
+      "withTransfer": 4240,
+      "transfers7d": 3941661,
+      "transfersDeduplicated": 1760493,
+      "payerAddresses7d": 48708,
+      "income7dCounted": 988248,
+      "income7dNaive": 948231954,
+      "excludedProviders": [
+        {
+          "host": "api.cleave.fi",
+          "income7dUsd": 947243706
+        }
+      ],
+      "outlierCutUsd": 1033925,
+      "concentration": {
+        "top10Share": 0.6442106512964966
+      },
+      "prices": {
+        "pricedSellers": 5559,
+        "p50Usd": 0.005,
+        "p90Usd": 0.05,
+        "note": "cheapest advertised call per seller as listed; population is the priced sellers in this capture, not the full directory"
+      },
+      "definitions": {
+        "transfers": "USDC received by the payout address on Base over 7 days — the source's own income definition, `https://logicnodes.io/observatory`, read 2026-12-12; the event and chain of `transfers7d` are not documented by the source; not an x402 call count",
+        "income": "per payout address; shared addresses excluded from the count"
+      },
+      "transfers7dReproduction": {
+        "label": "source-reported-not-reproducible",
+        "provider": "ax1-new.vercel.app",
+        "measuredAt": "2026-12-13T23:03:28Z",
+        "chainTransfers": 901069,
+        "sourceTransfers": 1016297,
+        "ratioChainOverSource": 0.8866,
+        "sourceOverChain": 1.13,
+        "window": {
+          "blocks": 3024003,
+          "days": 7,
+          "fromBlock": 67037652,
+          "toBlock": 70061654
+        }
+      },
+      "coverage": {
+        "outlierCutUsd": 1033924.9643999999,
+        "countableProviders": 5800,
+        "totalUsd": 988247.6255670137,
+        "addressableUsd": 370431.4350030053,
+        "evmUsd": 370402.952767005,
+        "solanaUsd": 28.48223600000001,
+        "nullUsd": 609744.0043190015,
+        "unjoinedUsd": 8072.186245000038,
+        "malformedUsd": 0,
+        "evmHosts": 3827,
+        "solanaHosts": 111,
+        "nullHosts": 815,
+        "nullRows": 1076,
+        "malformedHosts": 0,
+        "zeroAddressHosts": 1,
+        "unjoinedHosts": 1047,
+        "missingPayToField": 0,
+        "addressablePct": 37.48366557323806,
+        "nullPct": 61.699516249194794,
+        "unjoinedPct": 0.816818177566434,
+        "line": "of $988,248 countable, 37.5% is addressable",
+        "split": "EVM $370,403 on 3,827 hosts + Solana $28 on 111 hosts + null payee $609,744 on 815 hosts + not in the sweep $8,072 on 1,047 hosts",
+        "sweep": "docs/state/host-sweep-2026-12-14.json",
+        "sweepAt": "2026-12-14T14:23:47.017Z",
+        "note": "payee map is from 2026-12-14; income is the capture day — an unmapped host is a coverage gap, not a payee seen earliest today"
+      },
+      "snapshot": "docs/state/market-snapshots/2026-12-16-6c0ebf9404b8b7a0.json.gz",
+      "snapshotSha256": "6c0ebf9404b8b7a0",
+      "snapshotRows": 5801
+    },
+    "fields": {
+      "providers": "providers",
+      "transfers7d": "transfers7d",
+      "payerAddresses7d": "payerAddresses7d",
+      "income7dCounted": "income7dCounted"
+    }
+  },
+  "operators": {
+    "research": "R448",
+    "sourceFile": "docs/state/operators-payee.json",
+    "measuredOn": "2026-12-16",
+    "readOn": "2026-12-17",
+    "split": {
+      "hostnames": 5705,
+      "operators": 4367,
+      "platformHosts": 2289,
+      "workerTenants": 1295,
+      "workerAccounts": 433,
+      "workersCollapsedOperators": 3505,
+      "operatorsWithPayee": 3170,
+      "operatorsWithoutPayee": 1197,
+      "distinctPayees": 2260,
+      "sharedPayees": 251,
+      "sharedPayeeCoverage": 1250,
+      "operatorsWithMultiplePayees": 36
+    },
+    "topClusters": [
+      {
+        "payee": "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f",
+        "operators": 282,
+        "cluster": "kopachelli worker tenants"
+      },
+      {
+        "payee": "0xc22f9caebac37fe72d5142f35f21f6696ea9ef69",
+        "operators": 84,
+        "cluster": "x402-v2-mint-* + grokzilla.shop"
+      },
+      {
+        "payee": "0xb2070a4a874e7141e551890a3642bf7b24a1a148",
+        "operators": 68,
+        "cluster": "fmf-x402"
+      }
+    ],
+    "method": "R380 rule: a host on one of the 13 multi-tenant suffixes is its own operator tenant; every other host collapses to its registrable domain under the full Public Suffix List (ICANN + PRIVATE). Payee join on the 2026-12-14 host sweep payTo (then the 2026-12-06 sweep for hosts missing there). workers.dev accounts are the label before workers.dev.",
+    "caveats": "The zero address is included in the 2,260 distinct non-empty payTo strings. Only workers.dev collapses to an account; other platform suffixes remain host-level.",
+    "line": "4,367 operator tenants · 1,295 on workers.dev across 433 accounts · 3,170 joined to a payee (2,260 distinct)"
+  },
+  "mapCoverage": {
+    "research": "R449",
+    "sourceFile": "docs/state/payee-coverage-2026-12-17.json",
+    "sweepFile": "docs/state/host-sweep-2026-12-14.json",
+    "sweepAt": "2026-12-14T14:23:47.017Z",
+    "measuredOn": "2026-12-17",
+    "coverage": {
+      "censusPayees": 2304,
+      "mappedPayees": 826,
+      "censusInMap": 716,
+      "recoveredBeyondMap": 1588,
+      "watchedPayees": 2414,
+      "hostsWithPayee": 4037,
+      "hostsBeyondMap": 2644
+    },
+    "hour": {
+      "from": "2026-12-17T08:00:00.000Z",
+      "to": "2026-12-17T09:00:00.000Z",
+      "fromBlock": 71520122,
+      "toBlock": 71538121,
+      "transfers": 130541,
+      "mapped826": {
+        "payees": 826,
+        "transfers": 4769,
+        "shareByCountPct": 3.6533
+      },
+      "extended2414": {
+        "payees": 2414,
+        "transfers": 5599,
+        "shareByCountPct": 4.2891,
+        "usdIncludingZeroAddress": 659920.06,
+        "usdExcludingZeroAddress": 259.19
+      },
+      "recovered1588": {
+        "payees": 1588,
+        "transfersAdded": 830,
+        "shareOfExtendedCountPct": 14.82,
+        "shareOfAllTransfersPp": 0.636
+      },
+      "zeroAddress": {
+        "address": "0x0000000000000000000000000000000000000000",
+        "label": "0x0 — not a seller",
+        "transfers": 94,
+        "usd": 659660.86,
+        "excludedFromValue": true,
+        "hosts": [
+          "api.cleave.fi",
+          "witan.markets"
+        ]
+      }
+    },
+    "note": "The value jump is one address: the zero address 0x0000…0000 — 94 transfers, $659,660.86. Excluding it the extended value is $259.19. The 1,588 beyond are payTo values from the 2026-12-14 sweep, not new sellers; one Base hour only."
+  },
+  "parity": {
+    "research": "R491",
+    "measuredOn": "2026-12-17",
+    "day": "2026-12-16",
+    "x402scan": {
+      "sourceUrl": "https://www.x402scan.com/all",
+      "readAt": "2026-12-17T10:58:00Z",
+      "latestBlockTimestamp": "2026-12-17T10:56:01Z",
+      "window": "1-day trailing total (OverallStats defaults to ActivityTimeframe.OneDay)",
+      "transactions": 196474,
+      "buyers": 4612,
+      "sellers": 2245,
+      "amountMicroUsdc": 33408357051,
+      "amountUsd": 33408
+    },
+    "x402stats": {
+      "sourceUrl": "https://x402stats.io/api/stats",
+      "day": "2026-12-16",
+      "transactions": 209970,
+      "sellers": 2301,
+      "volumeUsd": 41110,
+      "buyers": 7997
+    },
+    "note": "x402scan /all header is a 1-day total; on the same day x402scan and x402stats agree on transactions (93.6%), sellers (97.6%) and volume (81.3%), while buyers differ (57.7%). The ~60× gap against x402stats' 30-day raw ($2,114,080 / $33,408 = 63.3×) is the 30-day vs 1-day window, not a population gap. x402scan total_amount is micro-USDC; its window ends at the latest synced block (10:56Z), not midnight."
+  },
+  "facilitators": {
+    "research": "R492",
+    "measuredOn": "2026-12-17",
+    "sourceUrl": "https://x402stats.io/api/stats",
+    "reports": {
+      "nov2026": {
+        "url": "https://x402stats.io/reports/2026-11",
+        "updatedAt": "2026-11-01T07:00:00Z",
+        "coinbasePct": 37,
+        "fluxaPct": 54,
+        "others": {
+          "meridianPct": 7,
+          "payAiPct": 1,
+          "ultravioletaPct": 0,
+          "threeWsPct": 0
+        }
+      },
+      "dec2026": {
+        "url": "https://x402stats.io/reports/2026-12",
+        "coinbasePct": 78,
+        "fluxaPct": 16,
+        "others": {
+          "meridianPct": 4,
+          "payAiPct": 2
+        }
+      }
+    },
+    "live": {
+      "readAt": "2026-12-17T10:58:39Z",
+      "windowDays": 30,
+      "coinbase": {
+        "sharePct": 70.6,
+        "usd": 1496471
+      },
+      "fluxa": {
+        "sharePct": 24.6,
+        "usd": 522234
+      },
+      "others": [
+        {
+          "operator": "Meridian",
+          "sharePct": 2.8,
+          "usd": 59948
+        },
+        {
+          "operator": "PayAI",
+          "sharePct": 1.4,
+          "usd": 29722
+        },
+        {
+          "operator": "Ultravioleta",
+          "sharePct": 0.5,
+          "usd": 9982
+        },
+        {
+          "operator": "Polymer",
+          "sharePct": 0.1
+        }
+      ]
+    },
+    "ourAttribution": {
+      "sourceFile": "apps/console/src/lib/facilitator-attribution.generated.json",
+      "readOn": "2026-12-03",
+      "window": "7 days 2026-11-26T14:01:16Z → 2026-12-03T14:01:16Z",
+      "transfers7d": 348895,
+      "usdc": 22400.60927,
+      "addresses": 491,
+      "payers7d": 1206,
+      "attributedTransfers7d": 0,
+      "unattributedPct": 100
+    },
+    "note": "Three dated snapshots from one source: November report fluxa 54% / coinbase 37%; December report coinbase 78% / fluxa 16%; live 2026-12-17 30-day coinbase 70.6% / fluxa 24.6%. The 45- and 41-point swings in consecutive months are not a trend. Our own attribution table is 100% unattributed (348,895 transfers, $22,400.61, 2026-12-03), so we cannot add a second source to the split."
+  },
+  "safety": {
+    "denyListCoverage": {
+      "sourcePage": "https://paystage.xyz/lists",
+      "sourceFile": "apps/console/src/lib/lists.generated.ts",
+      "catalogueSnapshot": "2026-12-05",
+      "generatedAt": "2026-12-09",
+      "uniqueAddresses": 230,
+      "lists": 4,
+      "cataloguePayees": 1573,
+      "coveragePercent": 14.621741894469167
+    },
+    "checkedSellers": {
+      "sourcePage": "https://paystage.xyz/lists",
+      "sourceFile": "apps/console/src/lib/checked-sellers.generated.json",
+      "verifiedOn": "2026-12-14",
+      "topEntries": 100,
+      "correct402": 95,
+      "no402": 4,
+      "error": 1,
+      "priceCompared": 95,
+      "priceMatched": 93
+    }
+  }
+}

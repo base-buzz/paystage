@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { MiddlewareHandler } from "hono";
 import { PROBLEMS } from "../problem.js";
 import { buildReceipt } from "../receipt.js";
 import {
@@ -19,11 +20,6 @@ import {
   createRpcClient,
   resolveRpcUrl,
 } from "@paystage/auth-watch";
-
-export function createEvaluateRoutes(
-  options: { mandateSource?: MandateSource } = {},
-): Hono<{ Variables: { bundleStore: BundleStore | undefined } }> {
-  const routes = new Hono<{ Variables: { bundleStore: BundleStore | undefined } }>();
 
 /**
  * Parse the optional `mandate` field (#473).
@@ -67,13 +63,25 @@ function parseMandateInput(
   };
 }
 
-routes.post("/v1/evaluate_mcp_payment", async (c) => {
-  let body: unknown;
-  try {
-    body = await c.req.json();
-  } catch {
-    return c.json(PROBLEMS.invalidJson(), 400);
-  }
+type EvaluateRequest = {
+  normalized: ReturnType<typeof normalizePaymentRequired>;
+  policy: ReturnType<typeof parsePolicyCached>;
+  agentId: string | undefined;
+  mandate: MandateEvaluationInput | undefined;
+};
+
+type EvaluateBodyResult =
+  | { ok: true; value: EvaluateRequest }
+  | { ok: false; problem: unknown };
+
+/**
+ * Parse and validate the JSON body shared by `/v1/evaluate_mcp_payment` and its paid alias.
+ *
+ * The same validation runs before the payment gate (#1525), because the route settles before
+ * the handler executes; without it a malformed body would be charged before the 400 could be
+ * returned. Keeping one function means the prepayment check and the handler cannot disagree.
+ */
+function parseEvaluateBody(body: unknown): EvaluateBodyResult {
   const b = body as {
     payment_required?: unknown;
     policy?: unknown;
@@ -81,18 +89,77 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
     mandate?: unknown;
   };
   if (!b || typeof b !== "object" || b.payment_required == null) {
-    return c.json(PROBLEMS.missingPaymentRequired(), 400);
+    return { ok: false, problem: PROBLEMS.missingPaymentRequired() };
   }
   if (b.agent_id !== undefined && typeof b.agent_id !== "string") {
-    return c.json(PROBLEMS.agentIdType(), 400);
+    return { ok: false, problem: PROBLEMS.agentIdType() };
   }
   const mandate = parseMandateInput(b.mandate);
   if (!mandate.ok) {
-    return c.json(PROBLEMS.invalidMandate(mandate.detail), 400);
+    return { ok: false, problem: PROBLEMS.invalidMandate(mandate.detail) };
   }
   try {
     const normalized = normalizePaymentRequired(b.payment_required as never);
     const policy = parsePolicyCached(b.policy);
+    return {
+      ok: true,
+      value: {
+        normalized,
+        policy,
+        agentId: typeof b.agent_id === "string" ? b.agent_id : undefined,
+        mandate: mandate.value,
+      },
+    };
+  } catch (err) {
+    return { ok: false, problem: PROBLEMS.evaluationFailed((err as Error).message) };
+  }
+}
+
+/**
+ * Validate a signed evaluate request before the upfront settlement runs (#1525). Unpaid
+ * requests are left alone so the 402 challenge still comes before body validation, and a
+ * request without a signature can still reach the free tier as before.
+ */
+export function evaluatePrevalidationMiddleware(): MiddlewareHandler {
+  return async (c, next) => {
+    if (c.req.method !== "POST") return next();
+    if (c.req.path !== "/v1/evaluate_mcp_payment" && c.req.path !== "/v1/paid/evaluate_mcp_payment") {
+      return next();
+    }
+    const hasPayment =
+      c.req.header("payment-signature") ||
+      c.req.header("PAYMENT-SIGNATURE") ||
+      c.req.header("x-payment") ||
+      c.req.header("X-PAYMENT");
+    if (!hasPayment) return next();
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json(PROBLEMS.invalidJson(), 400);
+    }
+    const parsed = parseEvaluateBody(body);
+    if (!parsed.ok) return c.json(parsed.problem, 400);
+    return next();
+  };
+}
+
+export function createEvaluateRoutes(
+  options: { mandateSource?: MandateSource } = {},
+): Hono<{ Variables: { bundleStore: BundleStore | undefined } }> {
+  const routes = new Hono<{ Variables: { bundleStore: BundleStore | undefined } }>();
+
+routes.post("/v1/evaluate_mcp_payment", async (c) => {
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json(PROBLEMS.invalidJson(), 400);
+  }
+  const parsed = parseEvaluateBody(body);
+  if (!parsed.ok) return c.json(parsed.problem, 400);
+  const { normalized, policy, agentId, mandate } = parsed.value;
+  try {
     // Without this the hosted API could not reach per-agent budgets at all: the policy
     // declares them, the packages enforce them, and the endpoint silently judged every
     // caller against the loosest rules in the file.
@@ -111,10 +178,10 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
      */
     const decision = await evaluateWithChallengeIdempotency(normalized, policy, {
       now: evaluatedAt,
-      ...(typeof b.agent_id === "string" ? { agentId: b.agent_id } : {}),
+      ...(agentId === undefined ? {} : { agentId }),
       // #473: a revoked mandate must refuse the very next payment. The evaluator has supported this
       // since #412; the hosted route was the missing seam, so a caller could not exercise it here.
-      ...(mandate.value === undefined ? {} : { mandate: mandate.value }),
+      ...(mandate === undefined ? {} : { mandate }),
     });
 
     /**
@@ -127,8 +194,8 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
      * `review` rather than `pay`, because "we could not check" and "we checked, it is active" are
      * different answers. No store configured (a deployment without Supabase) skips the lookup.
      */
-    if (mandate.value !== undefined && options.mandateSource !== undefined) {
-      const serial = mandate.value.mandate.serial;
+    if (mandate !== undefined && options.mandateSource !== undefined) {
+      const serial = mandate.mandate.serial;
       if (typeof serial === "string" && serial.length > 0) {
         try {
           const stored = await options.mandateSource.get(serial);
@@ -287,7 +354,7 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
           policy,
           options: {
             now: evaluatedAt,
-            ...(typeof b.agent_id === "string" ? { agent_id: b.agent_id } : {}),
+            ...(agentId === undefined ? {} : { agent_id: agentId }),
           },
           receipt,
         },
@@ -362,7 +429,19 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
 routes.post("/v1/paid/evaluate_mcp_payment", async (c) => {
   const url = new URL(c.req.url);
   url.pathname = "/v1/evaluate_mcp_payment";
-  return routes.fetch(new Request(url.toString(), c.req.raw));
+  /**
+   * Forward the cached body text rather than `c.req.raw`: the prepayment validation has already
+   * read the body through Hono's cache, and reusing the consumed stream would forward an empty
+   * request to the canonical handler.
+   */
+  const text = await c.req.text();
+  return routes.fetch(
+    new Request(url.toString(), {
+      method: "POST",
+      headers: c.req.raw.headers,
+      body: text,
+    }),
+  );
 });
 
 routes.post("/v1/evaluate_outstanding_auths", async (c) => {

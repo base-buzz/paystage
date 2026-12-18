@@ -27,5 +27,10 @@
         }
       ]
     }
-  ]
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "stdioOnlyReason": "Reads a local policy file (PAYSTAGE_POLICY_PATH) and makes no network call to decide, so there is no hosted MCP endpoint to name; remote callers use the stateless POST https://api.paystage.xyz/v1/evaluate_mcp_payment instead."
+    }
+  }
 }

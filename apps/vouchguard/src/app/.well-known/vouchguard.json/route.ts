@@ -1,6 +1,8 @@
 import brand from "../../../../../../brand.json";
 import intel402ApprovedPayees from "../../../../../../data/payees/intel402-approved.json";
 
+import { verificationSource } from "../../../lib/verify.ts";
+
 export const dynamic = "force-static";
 
 /**
@@ -8,10 +10,14 @@ export const dynamic = "force-static";
  *
  * `related` is the field that matters: it names the engine this instance verifies against, so an agent that finds one
  * brand can reach the other without a human telling it they are connected.
+ *
+ * `verify` comes from the same module the `/verify` page uses (#1310), so the page's URL and the JSON endpoint it
+ * fetches cannot drift from what this descriptor tells an agent.
  */
 export function GET() {
   const config = brand as { name: string; domain: string; mode: string; organizationName: string };
   const site = `https://${config.domain}`;
+  const verify = verificationSource();
   const descriptor = {
     name: config.name,
     description:
@@ -32,10 +38,10 @@ export function GET() {
      */
     approved_payees: intel402ApprovedPayees,
     verify: {
-      page: "https://paystage.xyz/verify",
-      api: "https://api.paystage.xyz/v1/mandate/{serial}",
-      answers: ["active", "revoked", "expired", "unknown"],
-      note: "unknown means do not trust the pass",
+      page: verify.page,
+      api: verify.api,
+      answers: verify.answers,
+      note: verify.note,
     },
   };
   return Response.json(descriptor, { headers: { "cache-control": "public, max-age=300" } });

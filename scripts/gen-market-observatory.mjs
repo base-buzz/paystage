@@ -79,6 +79,9 @@ try {
       window: r.window ?? null,
       providers: r.providers ?? null,
       withTransfer: r.withTransfer ?? null,
+      transfers7d: r.transfers7d ?? null,
+      payerAddresses7d: r.payerAddresses7d ?? null,
+      top10Share: r.concentration?.top10Share ?? null,
       incomeCountedUsd: r.income7dCounted ?? null,
       incomeNaiveUsd: r.income7dNaive ?? null,
       excluded: (r.excludedProviders ?? []).map((x) => ({ host: x.host, incomeUsd: x.income7dUsd ?? null })),
@@ -97,6 +100,8 @@ try {
       prices: r.prices
         ? { pricedSellers: r.prices.pricedSellers ?? null, p50Usd: r.prices.p50Usd ?? null, p90Usd: r.prices.p90Usd ?? null }
         : null,
+      /** The discovery-index counts captured the same day (#1286), carried on the market-series line. */
+      discoveryIndex: r.discoveryIndex ?? null,
     }));
 } catch (error) {
   fail(2, `market-observatory: could not parse ${sourcePath}: ${error instanceof Error ? error.message : String(error)}`);

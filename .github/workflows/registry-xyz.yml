@@ -1,0 +1,48 @@
+# Publish the xyz.paystage/mcp compatibility entry with the hosted remote.
+#
+# `search=paystage` matches server names only, so the canonical
+# io.github.base-buzz/x402-payment-safety entry (which already carries
+# remotes streamable-http https://api.paystage.xyz/mcp) is invisible to that query.
+# The existing xyz.paystage/mcp name was frozen at 0.3.2 (published before the
+# remote field existed). The DNS proof key for xyz.paystage is held in the
+# repository secret MCP_REGISTRY_KEY — it published 0.3.2 on 2026-11-10 — so a
+# remote-only version under the SAME name can be published without rotating the
+# apex TXT record in paystage.xyz.
+#
+# Manual trigger only. The canonical io.github.base-buzz/* entries continue to
+# publish via GitHub OIDC in release.yml.
+
+name: registry-xyz
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the publisher
+        run: |
+          curl -sSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher --version || ./mcp-publisher --help | head -5
+
+      - name: Validate the remote-only xyz.paystage/mcp manifest
+        run: ./mcp-publisher validate registry/publish/xyz.paystage-mcp/server.json
+
+      - name: Authenticate with DNS for xyz.paystage
+        env:
+          REGISTRY_KEY: ${{ secrets.MCP_REGISTRY_KEY }}
+        run: |
+          if [ -z "$REGISTRY_KEY" ]; then
+            echo "MCP_REGISTRY_KEY is not set — cannot prove ownership of xyz.paystage"
+            exit 1
+          fi
+          ./mcp-publisher login dns --domain paystage.xyz --private-key "$REGISTRY_KEY"
+
+      - name: Publish xyz.paystage/mcp
+        run: ./mcp-publisher publish registry/publish/xyz.paystage-mcp/server.json
