@@ -4,6 +4,7 @@ import { mintPayTo } from "@/lib/mint/config";
 import { inspectSourceDefault } from "@/lib/mint/inspect";
 import { parseMintKind } from "@/lib/mint/kind";
 import { mintPrice } from "@/lib/mint/pricing";
+import { MINT_TERMS_HASH, MINT_TERMS_POLICY_PATH, MINT_TERMS_VERSION } from "@/lib/mint/terms";
 import { DATASET_MAX_BYTES, datasetQuoteFor, parseMintMode } from "@/lib/mint/tier";
 
 export const runtime = "nodejs";
@@ -84,6 +85,8 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  const terms = { version: MINT_TERMS_VERSION, hash: MINT_TERMS_HASH, path: MINT_TERMS_POLICY_PATH };
+
   if (mode.mode === "dataset") {
     const quote = datasetQuoteFor({ bytes: outcome.bytes, rows: outcome.rows });
     if (!quote.ok) {
@@ -93,7 +96,7 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
     return NextResponse.json(
-      { ok: true, mode: "dataset", inspection: outcome, dataset: quote.quote, payTo },
+      { ok: true, mode: "dataset", inspection: outcome, dataset: quote.quote, payTo, terms },
       { headers: NO_STORE },
     );
   }
@@ -112,5 +115,5 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  return NextResponse.json({ ok: true, mode: "preview", inspection: outcome, price, payTo }, { headers: NO_STORE });
+  return NextResponse.json({ ok: true, mode: "preview", inspection: outcome, price, payTo, terms }, { headers: NO_STORE });
 }

@@ -5,6 +5,7 @@ import { inspectSourceDefault } from "@/lib/mint/inspect";
 import { parseMintKind } from "@/lib/mint/kind";
 import { mintPrice } from "@/lib/mint/pricing";
 import { createMint } from "@/lib/mint/store";
+import { checkMintAcceptance } from "@/lib/mint/terms";
 import {
   DATASET_MAX_BYTES,
   datasetBasis,
@@ -33,12 +34,17 @@ const INPUT_FAILURES = new Set([
  *
  * The source is inspected again here rather than trusted from the wizard's earlier call: the persisted facts and the
  * endpoint's handler must describe a URL this server saw, not one a browser claimed to see. Then the 402 endpoint is
- * registered, the request row is written, and the first challenge is captured.
+ * registered, the request row is written, and the first challenge is captured. The response carries the receipt URL;
+ * nothing is deployed and no payment is moved.
  *
  * A preview mint is unchanged: at most 256 KB inspected, a `fetch:` handler returning the first 64 KB, priced at the
  * advertised-price median. A dataset mint captures the exact body in the same fetch, stores it as a snapshot (refusing
  * anything over the 10 MB storage cap), registers a `snapshot:` handler that serves `?offset=` / `?range=` reads, and
  * prices it at the seller's price for the snapshot's size tier — never silently at the median.
+ *
+ * **Terms acceptance is a required part of the request (#1258).** The body must carry the accepting wallet, an
+ * explicit acceptance flag and the hash of the terms version the seller read. The wallet, hash, version, source URL
+ * and acceptance timestamp are written on the mint row, so the disclaimer is backed by a record rather than a page.
  */
 export async function POST(request: Request): Promise<Response> {
   let body: unknown;
@@ -50,6 +56,9 @@ export async function POST(request: Request): Promise<Response> {
 
   const payload = (body ?? {}) as {
     url?: unknown;
+    wallet?: unknown;
+    termsAccepted?: unknown;
+    termsHash?: unknown;
     kind?: unknown;
     mode?: unknown;
     price?: unknown;
@@ -57,6 +66,18 @@ export async function POST(request: Request): Promise<Response> {
     pay_to?: unknown;
     payTo?: unknown;
   };
+  const acceptance = checkMintAcceptance({
+    wallet: payload.wallet,
+    termsAccepted: payload.termsAccepted,
+    termsHash: payload.termsHash,
+  });
+  if (!acceptance.ok) {
+    const status = acceptance.reason === "terms_changed" ? 409 : 400;
+    return NextResponse.json(
+      { ok: false, reason: acceptance.reason, detail: acceptance.detail },
+      { status, headers: NO_STORE },
+    );
+  }
   const url = payload.url;
   const kind = parseMintKind(payload.kind);
   if (!kind.ok) {
@@ -130,6 +151,11 @@ export async function POST(request: Request): Promise<Response> {
       price: { kind: kind.kind, priceMicroUsd: priceResult.priceMicroUsd, basis },
       origin,
       payTo: payToInput,
+      acceptance: {
+        wallet: acceptance.wallet,
+        termsHash: acceptance.termsHash,
+        termsVersion: acceptance.termsVersion,
+      },
       dataset: {
         tier: tierLookup.tier,
         bytes: outcome.body,
@@ -157,6 +183,13 @@ export async function POST(request: Request): Promise<Response> {
         firstChallenge: created.row.first_challenge_at
           ? { status: created.row.first_challenge_status, capturedAt: created.row.first_challenge_at }
           : null,
+        accepted: {
+          wallet: created.row.wallet_address,
+          termsHash: created.row.terms_hash,
+          termsVersion: created.row.terms_version,
+          termsAcceptedAt: created.row.terms_accepted_at,
+          sourceUrl: created.row.source_url,
+        },
       },
       { status: 201, headers: NO_STORE },
     );
@@ -187,7 +220,17 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const created = await createMint({ inspect: outcome, price, origin, payTo: payToInput });
+  const created = await createMint({
+    inspect: outcome,
+    price,
+    origin,
+    payTo: payToInput,
+    acceptance: {
+      wallet: acceptance.wallet,
+      termsHash: acceptance.termsHash,
+      termsVersion: acceptance.termsVersion,
+    },
+  });
   if (!created.ok) {
     const status =
       created.reason === "write_failed" || created.reason === "not_configured"
@@ -212,6 +255,13 @@ export async function POST(request: Request): Promise<Response> {
       firstChallenge: created.row.first_challenge_at
         ? { status: created.row.first_challenge_status, capturedAt: created.row.first_challenge_at }
         : null,
+      accepted: {
+        wallet: created.row.wallet_address,
+        termsHash: created.row.terms_hash,
+        termsVersion: created.row.terms_version,
+        termsAcceptedAt: created.row.terms_accepted_at,
+        sourceUrl: created.row.source_url,
+      },
     },
     { status: 201, headers: NO_STORE },
   );

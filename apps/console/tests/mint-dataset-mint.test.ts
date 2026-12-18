@@ -4,6 +4,7 @@ import { parseChallenge } from "@/lib/mint/challenge";
 import { inspectSource } from "@/lib/mint/inspect";
 import { mintPrice } from "@/lib/mint/pricing";
 import { createMemorySnapshotStore } from "@/lib/mint/snapshot";
+import { MINT_TERMS_HASH, MINT_TERMS_VERSION } from "@/lib/mint/terms";
 import { DATASET_MAX_BYTES, datasetBasis, datasetTierForBytes, resolveDatasetPrice } from "@/lib/mint/tier";
 
 /**
@@ -39,6 +40,12 @@ vi.mock("@/lib/mint/snapshot-store", () => ({
 }));
 
 import { createMint } from "@/lib/mint/store";
+
+const ACCEPTANCE = {
+  wallet: "0x2222222222222222222222222222222222222222",
+  termsHash: MINT_TERMS_HASH,
+  termsVersion: MINT_TERMS_VERSION,
+};
 
 function csv(rows: number): Uint8Array {
   const lines = ["id,value"];
@@ -84,6 +91,7 @@ describe("createMint — dataset tier and unchanged preview", () => {
       inspect: inspected,
       price: { kind: "current", priceMicroUsd: resolved.priceMicroUsd, basis },
       origin: "https://mint402.xyz",
+      acceptance: ACCEPTANCE,
       dataset: { tier: tier.tier, bytes: inspected.body, rows: inspected.rows, sellerSet: resolved.sellerSet, store },
     });
 
@@ -131,6 +139,7 @@ describe("createMint — dataset tier and unchanged preview", () => {
       inspect: inspected,
       price: median,
       origin: "https://mint402.xyz",
+      acceptance: ACCEPTANCE,
     });
 
     expect(created.ok).toBe(true);

@@ -1,0 +1,319 @@
+{
+ "schema": "paystage-r452-other-chain-read/v1",
+ "generatedAt": "2026-12-17T11:42:10.209Z",
+ "question": "R452: are the 681 Base-EVM payees with no Base-USDC receipt in the observatory 7-day field paid on another chain?",
+ "population": {
+  "predicate": "reproduced from R168: sweep 2026-12-14 grouped by payTo (0x, 42 chars); joined to market snapshot 2026-12-16; mainnet host = networks contains eip155 outside testnets or solana/starknet; shipping = payee with >=2 mainnet hosts and transfers7d>0; outside = rest; paid = summed transfers7d>0",
+  "baseEvmPayees": 2207,
+  "shippingCohort": 275,
+  "outsideCohort": 1932,
+  "outsidePaid": 1251,
+  "outsideUnpaid": 681,
+  "outsideUnpaidNoMainnetHost": 64
+ },
+ "hostRead": {
+  "sweepHostRowsFor681": 801,
+  "joinedHostRows": 746,
+  "advertisedNetworkCounts": {
+   "eip155:8453": 606,
+   "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": 54,
+   "eip155:137": 20,
+   "eip155:42161": 18,
+   "eip155:84532": 15,
+   "eip155:5042": 10,
+   "eip155:4663": 8,
+   "eip155:43114": 5,
+   "eip155:56": 4,
+   "eip155:196": 3,
+   "eip155:1329": 3,
+   "eip155:143": 3,
+   "eip155:999": 3,
+   "eip155:1": 2,
+   "eip155:10": 2,
+   "eip155:130": 2,
+   "eip155:146": 2,
+   "eip155:480": 2,
+   "xrpl:0": 2,
+   "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1": 2,
+   "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=": 2,
+   "eip155:24101": 1,
+   "sui:mainnet": 1,
+   "eip155:1187947933": 1,
+   "zcash:mainnet": 1,
+   "stellar:pubnet": 1,
+   "eip155:5042002": 1
+  },
+  "payeesAdvertiseAnyNonBaseEvm": 37,
+  "payeesAdvertiseOnlyRareChain5042or4663": 5,
+  "payeesAdvertiseSolana": 56,
+  "payeesAdvertiseNoNetworks": 51,
+  "payeesAdvertiseBaseOnlyExactly": 523
+ },
+ "window": {
+  "from": "2026-12-09T00:00:00.000Z",
+  "to": "2026-12-16T00:00:00.000Z"
+ },
+ "chains": {
+  "arbitrum": {
+   "rpc": "https://arb1.arbitrum.io/rpc",
+   "assets": [
+    "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "0xFF970A61A04b1cA14834A43f5dE4533eBDDB5CC8"
+   ],
+   "fromBlock": 531565958,
+   "toBlock": 533684583,
+   "blockChunk": 100000,
+   "addressChunk": 100,
+   "payeesRead": 681,
+   "hits": [
+    {
+     "chain": "arbitrum",
+     "payee": "0x9723b022cebb47ba2af605144ef0b2cd8d85d832",
+     "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+     "tx": "0x312f7c9d9f97740f5ba7f05ade320d7a8a5d34c6d121261f4f51ffce1e821109",
+     "block": 533204925,
+     "amount": "5000"
+    },
+    {
+     "chain": "arbitrum",
+     "payee": "0x9723b022cebb47ba2af605144ef0b2cd8d85d832",
+     "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+     "tx": "0x6ddb7727940b08ef2f591b681b5a7845b255ac36b82d2a31a1c606c6d663cda8",
+     "block": 533204929,
+     "amount": "5000"
+    },
+    {
+     "chain": "arbitrum",
+     "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+     "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+     "tx": "0x763428aac57fcfe9c324fe985e1dd396ab91754d771e00e74847731914209ccc",
+     "block": 531991866,
+     "amount": "1148800000"
+    },
+    {
+     "chain": "arbitrum",
+     "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+     "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+     "tx": "0x9419686312f4780af7c71f815f2a5244a8a0a995daff2f12b3e1f2a16afcf6e2",
+     "block": 531993787,
+     "amount": "11"
+    },
+    {
+     "chain": "arbitrum",
+     "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+     "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+     "tx": "0x86dfb9df9391bfc064fe36cb04c1ebdaaf5d399b69df664e90dd12da7b3969e8",
+     "block": 531994521,
+     "amount": "11"
+    },
+    {
+     "chain": "arbitrum",
+     "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+     "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+     "tx": "0xfe88cc0a536c438e114e689d90dc40c2f73c7e0e597a1238bb6dfda0f3d405e8",
+     "block": 532022744,
+     "amount": "11"
+    },
+    {
+     "chain": "arbitrum",
+     "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+     "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+     "tx": "0xf64214db822a6e24e49024b590b4f1d2794516aa4cc9f561cffcbc9dc8cbd3f7",
+     "block": 532023591,
+     "amount": "11"
+    },
+    {
+     "chain": "arbitrum",
+     "payee": "0x97837b167517fad8d55be4b4cb0b7f98aa6c1446",
+     "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+     "tx": "0xc3e7e06ec17aee66df3617d171019bc375160b746b9a9a72e2be4d89452b0b9c",
+     "block": 533461331,
+     "amount": "9972"
+    }
+   ]
+  },
+  "optimism": {
+   "rpc": "https://mainnet.optimism.io",
+   "assets": [
+    "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+    "0x7F5c764cBc14f9669B88837ca1490cCa17c31607"
+   ],
+   "fromBlock": 160587812,
+   "toBlock": 160890212,
+   "blockChunk": 10000,
+   "addressChunk": 100,
+   "payeesRead": 681,
+   "hits": [
+    {
+     "chain": "optimism",
+     "payee": "0x789deab8c53f8f70f396e695daf05a8064897601",
+     "asset": "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
+     "tx": "0xf24f1bab7505e7d32b22ad06553e97b6e6633d7eb4dc72ea2fdfec08d3fe4147",
+     "block": 160821090,
+     "amount": "6997900"
+    }
+   ]
+  },
+  "polygon": {
+   "rpc": "https://polygon-bor-rpc.publicnode.com",
+   "assets": [
+    "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+    "0x2791bca1f2de4661ed88a30c99a7a9449aa84174"
+   ],
+   "fromBlock": 98712597,
+   "toBlock": 99115788,
+   "blockChunk": 10000,
+   "addressChunk": 100,
+   "payeesRead": 681,
+   "hits": []
+  }
+ },
+ "notRead": [
+  "eip155:1 Ethereum (public RPCs refused archive logs; Flashbots pruned history)",
+  "eip155:5042 (4 payees advertise)",
+  "eip155:4663 (1 payee advertises)",
+  "Solana (EVM payee address cannot be queried)"
+ ],
+ "methodNotes": {
+  "transfers": "ERC-20 Transfer logs, topic2 = the payee address (padded), native USDC and USDC.e per chain; address inflow, not x402 revenue",
+  "controls": "a broad 200-block query found a recent recipient then the filtered query found the same recipient; passed for arbitrum, optimism, polygon"
+ },
+ "hits": [
+  {
+   "chain": "arbitrum",
+   "payee": "0x9723b022cebb47ba2af605144ef0b2cd8d85d832",
+   "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+   "tx": "0x312f7c9d9f97740f5ba7f05ade320d7a8a5d34c6d121261f4f51ffce1e821109",
+   "block": 533204925,
+   "amount": "5000"
+  },
+  {
+   "chain": "arbitrum",
+   "payee": "0x9723b022cebb47ba2af605144ef0b2cd8d85d832",
+   "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+   "tx": "0x6ddb7727940b08ef2f591b681b5a7845b255ac36b82d2a31a1c606c6d663cda8",
+   "block": 533204929,
+   "amount": "5000"
+  },
+  {
+   "chain": "arbitrum",
+   "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+   "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+   "tx": "0x763428aac57fcfe9c324fe985e1dd396ab91754d771e00e74847731914209ccc",
+   "block": 531991866,
+   "amount": "1148800000"
+  },
+  {
+   "chain": "arbitrum",
+   "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+   "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+   "tx": "0x9419686312f4780af7c71f815f2a5244a8a0a995daff2f12b3e1f2a16afcf6e2",
+   "block": 531993787,
+   "amount": "11"
+  },
+  {
+   "chain": "arbitrum",
+   "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+   "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+   "tx": "0x86dfb9df9391bfc064fe36cb04c1ebdaaf5d399b69df664e90dd12da7b3969e8",
+   "block": 531994521,
+   "amount": "11"
+  },
+  {
+   "chain": "arbitrum",
+   "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+   "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+   "tx": "0xfe88cc0a536c438e114e689d90dc40c2f73c7e0e597a1238bb6dfda0f3d405e8",
+   "block": 532022744,
+   "amount": "11"
+  },
+  {
+   "chain": "arbitrum",
+   "payee": "0xa89198990f10faf56ec9585c16dfd931973bfbd7",
+   "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+   "tx": "0xf64214db822a6e24e49024b590b4f1d2794516aa4cc9f561cffcbc9dc8cbd3f7",
+   "block": 532023591,
+   "amount": "11"
+  },
+  {
+   "chain": "arbitrum",
+   "payee": "0x97837b167517fad8d55be4b4cb0b7f98aa6c1446",
+   "asset": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+   "tx": "0xc3e7e06ec17aee66df3617d171019bc375160b746b9a9a72e2be4d89452b0b9c",
+   "block": 533461331,
+   "amount": "9972"
+  },
+  {
+   "chain": "optimism",
+   "payee": "0x789deab8c53f8f70f396e695daf05a8064897601",
+   "asset": "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
+   "tx": "0xf24f1bab7505e7d32b22ad06553e97b6e6633d7eb4dc72ea2fdfec08d3fe4147",
+   "block": 160821090,
+   "amount": "6997900"
+  }
+ ],
+ "payeesWithHits": {
+  "0x9723b022cebb47ba2af605144ef0b2cd8d85d832": [
+   {
+    "host": "api.blackforge.so",
+    "path": "api.blackforge.so/v1/latest",
+    "pagePrice": 0.005,
+    "status": 402,
+    "networks": [
+     "eip155:137",
+     "eip155:24101",
+     "eip155:42161",
+     "eip155:8453"
+    ],
+    "transfers7d": 0,
+    "income7dUsd": "0.00",
+    "payers7d": 0
+   }
+  ],
+  "0xa89198990f10faf56ec9585c16dfd931973bfbd7": [
+   {
+    "host": "api.ftkai.io",
+    "path": "api.ftkai.io/v1/funding",
+    "pagePrice": 0.01,
+    "status": 402,
+    "networks": [
+     "eip155:8453"
+    ],
+    "transfers7d": 0,
+    "income7dUsd": "0.00",
+    "payers7d": 0
+   }
+  ],
+  "0x97837b167517fad8d55be4b4cb0b7f98aa6c1446": [
+   {
+    "host": "x402-v1.sky-1.org",
+    "path": "x402-v1.sky-1.org/v1/assets",
+    "pagePrice": 0.0001,
+    "status": 402,
+    "networks": [
+     "eip155:8453"
+    ],
+    "transfers7d": 0,
+    "income7dUsd": "0.00",
+    "payers7d": 0
+   }
+  ],
+  "0x789deab8c53f8f70f396e695daf05a8064897601": [
+   {
+    "host": "check.sheya7.com",
+    "path": "check.sheya7.com/api/v1/check",
+    "pagePrice": 0.02,
+    "status": 402,
+    "networks": [
+     "eip155:8453"
+    ],
+    "transfers7d": 0,
+    "income7dUsd": "0.00",
+    "payers7d": 0
+   }
+  ]
+ },
+ "sampleR168": {
+  "note": "before the full read, a 132-payee sample (all 32 of the 681 advertising a major non-Base EVM chain plus 100 sorted others) was read on the three chains and found 1 payee (api.blackforge.so) on Arbitrum; the full 681 read supersedes it"
+ }
+}

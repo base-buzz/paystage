@@ -19,8 +19,10 @@ import type { InspectResult } from "@/lib/mint/inspect";
 import type { MintPrice } from "@/lib/mint/pricing";
 import type { MintRequestRow, ReceiptOutcome } from "@/lib/mint/receipt";
 import { createMint } from "@/lib/mint/store";
+import { MINT_TERMS_HASH, MINT_TERMS_VERSION } from "@/lib/mint/terms";
 
 const SELLER = "0x2222222222222222222222222222222222222222";
+const ACCEPTANCE = { wallet: SELLER, termsHash: MINT_TERMS_HASH, termsVersion: MINT_TERMS_VERSION };
 const SOLANA = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
 const INSPECT: InspectResult = {
@@ -123,7 +125,7 @@ describe("resolveMintPayTo", () => {
 
 describe("createMint — per-mint pay_to", () => {
   it("stores the seller pay_to on the rows and in the first 402 challenge", async () => {
-    const created = await createMint({ inspect: INSPECT, price: PRICE, origin: "https://mint402.xyz", payTo: SELLER });
+    const created = await createMint({ inspect: INSPECT, price: PRICE, origin: "https://mint402.xyz", payTo: SELLER, acceptance: ACCEPTANCE });
     expect(created.ok).toBe(true);
     if (!created.ok) return;
 
@@ -145,7 +147,7 @@ describe("createMint — per-mint pay_to", () => {
   });
 
   it("keeps the deployment default for a mint with no seller pay_to", async () => {
-    const created = await createMint({ inspect: INSPECT, price: PRICE, origin: "https://mint402.xyz" });
+    const created = await createMint({ inspect: INSPECT, price: PRICE, origin: "https://mint402.xyz", acceptance: ACCEPTANCE });
     expect(created.ok).toBe(true);
     if (!created.ok) return;
 
@@ -162,7 +164,7 @@ describe("createMint — per-mint pay_to", () => {
   });
 
   it("refuses an invalid pay_to before writing any row", async () => {
-    const created = await createMint({ inspect: INSPECT, price: PRICE, origin: "https://mint402.xyz", payTo: "bad" });
+    const created = await createMint({ inspect: INSPECT, price: PRICE, origin: "https://mint402.xyz", payTo: "bad", acceptance: ACCEPTANCE });
     expect(created.ok).toBe(false);
     if (created.ok) return;
     expect(created.reason).toBe("invalid_pay_to");

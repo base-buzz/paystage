@@ -1,11 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { WrappedValue } from "@/components/WrappedValue";
 import { parsePriceMicros } from "@/lib/hosted-endpoints";
 import { historyBasis, type MintKind } from "@/lib/mint/kind";
+import { MINT_BYTE_CAPS_COPY, REPLY_CAP_LABEL } from "@/lib/mint/limits";
 import { MINT_TEMPLATES } from "@/lib/mint/templates";
+import { MINT_TERMS_HASH, MINT_TERMS_POLICY_PATH, MINT_TERMS_VERSION } from "@/lib/mint/terms";
 import { DERIVED_RATE_NOTE, PREVIEW_TIER, derivedRateSentence } from "@/lib/mint/tier";
 
 /**
@@ -96,6 +100,8 @@ export function MintWizard() {
   const [kind, setKind] = useState<MintKind>("current");
   const [mode, setMode] = useState<MintMode>("preview");
   const [price, setPrice] = useState("");
+  const [wallet, setWallet] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [busy, setBusy] = useState<"inspect" | "mint" | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -158,6 +164,9 @@ export function MintWizard() {
           mode,
           ...(payTo.trim() ? { pay_to: payTo.trim() } : {}),
           ...(mode === "dataset" && price.trim() ? { price: price.trim() } : {}),
+          wallet,
+          termsAccepted,
+          termsHash: MINT_TERMS_HASH,
         }),
       });
       const payload = (await response.json()) as
@@ -201,7 +210,9 @@ export function MintWizard() {
                   <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink/60">{template.source}</span>
                 </span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">{template.what}</span>
-                <code className="mt-2 block break-all rounded-md border border-[color:var(--lp-line)] bg-black/15 px-2 py-1 font-mono text-[11px] leading-snug text-ink/70">{template.url}</code>
+                <code className="mt-2 block min-w-0 rounded-md border border-[color:var(--lp-line)] bg-black/15 px-2 py-1.5 font-mono text-[11px] leading-relaxed text-ink/70 [overflow-wrap:anywhere]">
+                  <WrappedValue value={template.url} />
+                </code>
               </button>
             </li>
           ))}
@@ -277,7 +288,7 @@ export function MintWizard() {
               <span>
                 <span className="block font-semibold text-ink">Preview mint</span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">
-                  A live fetch per paid call, returning the first 64 KB. Priced at the advertised median.
+                  A live fetch per paid call, returning the first {REPLY_CAP_LABEL}. Priced at the advertised median.
                 </span>
               </span>
             </label>
@@ -300,7 +311,7 @@ export function MintWizard() {
                 <span className="block font-semibold text-ink">Dataset snapshot</span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">
                   Stores the source at mint (up to 10 MB). Paid reads advance with <span className="font-mono">?offset=</span> or{" "}
-                  <span className="font-mono">?range=</span> in 64 KB slices. You set the price.
+                  <span className="font-mono">?range=</span> in {REPLY_CAP_LABEL} slices. You set the price.
                 </span>
               </span>
             </label>
@@ -368,9 +379,8 @@ export function MintWizard() {
           ) : null}
         </fieldset>
         <p className="mt-4 max-w-2xl text-xs leading-relaxed text-ink/70">
-          {mode === "dataset"
-            ? "We fetch it from our server once: http(s) only, public addresses only, no redirects off the public internet, a 5-second timeout and a 10 MB snapshot cap. The snapshot is stored at mint and served in 64 KB reads after payment; a larger source is refused."
-            : "We fetch it from our server once: http(s) only, public addresses only, no redirects off the public internet, a 5-second timeout and a 256 KB body cap."}
+          We fetch it from our server once: http(s) only, public addresses only, no redirects off the public internet,
+          and a 5-second timeout. {MINT_BYTE_CAPS_COPY}
         </p>
       </form>
 
@@ -540,7 +550,7 @@ export function MintWizard() {
               <dt className="text-ink/70">Endpoint</dt>
               <dd className="text-ink/85">
                 {quote.mode === "dataset"
-                  ? "A registered hosted 402 on this Worker serving the stored snapshot in 64 KB range reads after payment; the URL is assigned at mint and printed on the receipt."
+                  ? `A registered hosted 402 on this Worker serving the stored snapshot in ${REPLY_CAP_LABEL} range reads after payment; the URL is assigned at mint and printed on the receipt.`
                   : "A registered hosted 402 on this Worker; the URL is assigned at mint and printed on the receipt."}
               </dd>
               <dt className="text-ink/70">Price</dt>
@@ -555,17 +565,64 @@ export function MintWizard() {
               <dt className="text-ink/70">Listing</dt>
               <dd className="text-ink/85">The hosted-endpoint list, linked from the receipt.</dd>
             </dl>
+
+            <div className="mt-5 border-t border-[color:var(--lp-line)] pt-5">
+              <label className="block text-sm font-medium text-ink/80" htmlFor="mint-wallet">
+                Wallet that accepts these terms
+              </label>
+              <input
+                className={FIELD}
+                id="mint-wallet"
+                name="wallet"
+                type="text"
+                required
+                minLength={42}
+                maxLength={42}
+                spellCheck={false}
+                autoComplete="off"
+                placeholder="0x… (42 characters)"
+                value={wallet}
+                onChange={(event) => setWallet(event.target.value)}
+              />
+              <p className="mt-1 text-xs leading-relaxed text-ink/50">
+                Recorded on the mint row with the accepted terms hash and source URL. It is not a sign-in and is not
+                verified on chain here. Payment still goes to the address shown above.
+              </p>
+
+              <label className="mt-4 flex items-start gap-3 text-sm leading-relaxed text-ink/75" htmlFor="mint-terms">
+                <input
+                  id="mint-terms"
+                  name="termsAccepted"
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 shrink-0"
+                  checked={termsAccepted}
+                  onChange={(event) => setTermsAccepted(event.target.checked)}
+                />
+                <span>
+                  I accept the{" "}
+                  <Link className="underline" href={MINT_TERMS_POLICY_PATH} target="_blank" rel="noopener">
+                    mint402 terms ({MINT_TERMS_VERSION})
+                  </Link>
+                  : I am responsible for the source and my rights to resell it; mint402 does not verify accuracy,
+                  legality or ownership, and may suspend an endpoint on a complaint or an illegal-content report.
+                  <span className="mt-1 block break-all font-mono text-[11px] text-ink/45">
+                    terms sha256 {MINT_TERMS_HASH}
+                  </span>
+                </span>
+              </label>
+            </div>
+
             <button
               className="lp-btn lp-btn-primary mt-5 h-12 px-6"
               type="button"
               onClick={mint}
-              disabled={busy !== null}
+              disabled={busy !== null || !termsAccepted}
             >
               {busy === "mint" ? "Minting…" : "Mint this endpoint"}
             </button>
-            <p className="mt-2 text-xs leading-relaxed text-ink/65">
-              Minting writes the request row and registers the 402. It does not deploy a Worker, move money, or list the
-              endpoint anywhere outside this project.
+            <p className="mt-2 text-xs leading-relaxed text-ink/70">
+              Minting writes the request row with the accepted terms hash, wallet and source URL, and registers the 402.
+              It does not deploy a Worker, move money, or list the endpoint anywhere outside this project.
             </p>
           </section>
         </div>
