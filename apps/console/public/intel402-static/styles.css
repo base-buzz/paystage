@@ -560,6 +560,96 @@ th.num {
   }
 }
 
+/* The three-tier table gets explicit column widths on desktop so a row does not collapse a
+   column into one-word lines; the widths are scoped to min-width so the mobile stacked rule
+   below owns the table at 390px (#1173). */
+@media (min-width: 769px) {
+  .tier-table {
+    table-layout: fixed;
+  }
+
+  .tier-table th:nth-child(1),
+  .tier-table td:nth-child(1) { width: 12%; }
+
+  .tier-table th:nth-child(2),
+  .tier-table td:nth-child(2) { width: 18%; }
+
+  .tier-table th:nth-child(3),
+  .tier-table td:nth-child(3) { width: 22%; }
+
+  .tier-table th:nth-child(4),
+  .tier-table td:nth-child(4) { width: 20%; }
+
+  .tier-table th:nth-child(5),
+  .tier-table td:nth-child(5) { width: 28%; }
+}
+
+.tier-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.tier-table td {
+  line-height: 1.5;
+}
+
+/* The three-tier table stacks into labelled rows on a phone (#1173): five columns clipped the PRICE
+   column at 390px, and a horizontal scroll hid exactly the limit the tier page exists to state. */
+@media (max-width: 768px) {
+  .tier-table thead {
+    display: none;
+  }
+
+  .tier-table,
+  .tier-table tbody,
+  .tier-table tr,
+  .tier-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .tier-table tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tier-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tier-table td {
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .tier-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .tier-table td:first-child::before {
+    display: none;
+  }
+
+  .tier-table td:first-child {
+    padding-top: 0;
+    font-size: 1.05rem;
+  }
+
+  .tier-table code {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 430px) {
   .wrap {
     padding: 0 16px;

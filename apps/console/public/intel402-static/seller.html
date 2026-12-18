@@ -64,17 +64,15 @@
         <dt>question</dt><dd>&quot;what is this seller&quot;</dd>
         <dt>answer</dt><dd>probed, liveness, in_census, snapshot_date, price_usd, price_band, route_count, route_count_as_of, top_routes, census, category, notes</dd>
         <dt>price_paid</dt><dd>&lt;USDC amount actually charged, or 0 in the free preview&gt;</dd>
-        <dt>free_preview</dt><dd>&lt;present only while the free preview is on: mode, note, remaining_today&gt;</dd>
+        <dt>free_preview</dt><dd>&lt;present while the free preview is on (it is live today): mode, note, limit_per_day, remaining_today&gt;</dd>
         <dt>snapshot</dt><dd>&lt;date: census date, atlas date, probe date and counts&gt;</dd>
-        <dt>verified</dt><dd>&lt;in_snapshot, in_census, probed, snapshot_verified_on, means — what the route checked, and what it does not promise&gt;</dd>
-      </dl>
+        <dt>verified</dt><dd>&lt;in_snapshot, in_census, probed, snapshot_verified_on, means — what the route checked, and what it does not promise&gt;</dd>      </dl>
       <p class="plain"><span>In plain words</span>This is the shape a paid answer carries — the field list was corrected against the route itself. A host in the census that the checked-sellers probe did not call is answered as <em>in the census, not probed</em>, never as live. The route is deployed, so no value here is a claim about anybody.</p>
     </div>
     <aside class="cert-side">
       <p class="cert-label">Price for this answer</p>
       <p class="big-price">$0.02<small>USDC on Base only (eip155:8453) · per call</small></p>
-      <p class="muted">No account, no API key. There are no volume tiers.</p>
-      <a class="btn" href="/quickstart">How to call it</a>
+      <p class="muted">No account, no API key. The free preview answers 20 calls per day per IP without a key; a paid call is $0.02 and there are no volume tiers. <a href="/pricing">All three tiers and their limits</a>.</p>      <a class="btn" href="/quickstart">How to call it</a>
     </aside>
   </div>
 </section>
