@@ -5,6 +5,7 @@ import { buildMarket } from "@/lib/admin-market";
 import { emptyPaidCallsRead, summariseMoney, type Settlement } from "@/lib/admin-money";
 import { buildResearch } from "@/lib/admin-research";
 import type { MachineData, OldestClaimRead } from "@/lib/admin-machine";
+import type { TelemetryManagerRead } from "@/lib/admin-telemetry-manager";
 import { buildMergeHealthRecord, type MergeHealthRecord, type MergeLane } from "@/lib/merge-health";
 import type { QueueData } from "@/lib/admin-queue";
 import { emptyAdminDaily, summariseAdminDaily, type AdminDailyData, type AdminDailyRow } from "@/lib/admin-daily";
@@ -456,9 +457,106 @@ export function fixtureOldestClaim(): OldestClaimRead {
   };
 }
 
+/**
+ * Telemetry Manager snapshot fixture (#1614): the measured 2026-12-18 shape scaled to the fixture clock, with a
+ * failed zone, a measured zero (OOM kills and stalled approvals), and unhealthy schedule targets so every
+ * "not recorded" vs measured-zero path is renderable. `ADMIN_FIXTURES_MISSING=telemetry` turns the live path off.
+ */
+export function fixtureTelemetryManager(): TelemetryManagerRead {
+  const missing = missingSources();
+  if (missing.has("telemetry") || missing.has("tm")) return { state: "not_configured", snapshot: null };
+  return {
+    state: "ok",
+    source: "supabase",
+    readAt: ANSWERED,
+    snapshot: {
+      generated_at: ANSWERED,
+      at: ANSWERED,
+      vitals: {
+        at: ANSWERED,
+        memTotalMb: 62147,
+        memAvailMb: 43114,
+        memUsedMb: 19033,
+        load1: 2.41,
+        oomKills: 0,
+        diskFreeGb: 398.6,
+      },
+      zones: [
+        { name: "402board.com", tag: "0bf56a689b472d68debb5be91de5d38c", ok: true, status: 200, requests: 3339, bytes: 111391997 },
+        { name: "402board.xyz", tag: "3ba11a2f31deda3149a980fba93dfe09", ok: true, status: 200, requests: 72, bytes: 48365 },
+        { name: "intel402.xyz", tag: "d4d7d0e31a2e532b325d698e3651b055", ok: true, status: 200, requests: 411, bytes: 1566316 },
+        { name: "mint402.xyz", tag: "635e040ca08daaf652ed4a2008b85750", ok: true, status: 200, requests: 695, bytes: 7529616 },
+        { name: "paystage.xyz", tag: "48f1adcc5a3aac110c30180e13a977f1", ok: true, status: 200, requests: 12422, bytes: 266605241 },
+        { name: "the402pump.fun", tag: "54f7f968a1774f950ba835115e86820d", ok: true, status: 200, requests: 14922, bytes: 38292166 },
+        { name: "vouchguard.app", tag: "df0d1560510d923afd0e13470087b3b0", ok: false, status: 403, requests: null, bytes: null },
+      ],
+      alerts: [
+        { key: "main-broken", message: "main is failure" },
+        { key: "dave-queue", message: "30 rows are waiting on Dave (threshold 15)" },
+      ],
+      waitingOnDave: 30,
+      sessions_waiting_approval: 0,
+      scheduleHealth: {
+        at: ANSWERED,
+        targets: 14,
+        unhealthy: 9,
+        sources: [
+          {
+            sessionId: "session-45bb3f8b-7b64-42fe-9f1f-65e4db29298c",
+            title: "Escalation triage",
+            schedules: 9,
+            healthy: false,
+            kind: "provider-billing",
+            detail: "402: insufficient_balance — no other Open Design account answers 200; held",
+            provider: "open-design-ai2",
+            lastDelivery: ANSWERED,
+            awaiting: null,
+          },
+          {
+            sessionId: "session-27459897-c12c-4cf8-83c3-452fc6a182ea",
+            title: "Acceptance output every six hours",
+            schedules: 8,
+            healthy: true,
+            kind: null,
+            detail: null,
+            provider: null,
+            lastDelivery: ANSWERED,
+            awaiting: null,
+          },
+          {
+            sessionId: "session-7be123fc-9c53-4bb0-aeb9-33f76d1d2e6a",
+            title: "Monthly x402 insights report",
+            schedules: 11,
+            healthy: false,
+            kind: "provider-billing",
+            detail: "402: insufficient_balance — held",
+            provider: "open-design-ai2",
+            lastDelivery: ANSWERED,
+            awaiting: null,
+          },
+          {
+            sessionId: "session-394139a0-cd53-4c11-aa6b-9282a8cbc53e",
+            title: "Outreach daily scan and at most one contact",
+            schedules: 1,
+            healthy: null,
+            kind: null,
+            detail: null,
+            provider: "open-design-ai2",
+            lastDelivery: ANSWERED,
+            awaiting: true,
+          },
+        ],
+      },
+      traffic: { ok: false, at: ANSWERED, error: "one zone fetch was refused" },
+      sources: null,
+    },
+  };
+}
+
 export function fixtureMachine(): MachineData {
   const missing = missingSources();
   const loopMissing = missing.has("loop");
+  const telemetryManager = fixtureTelemetryManager();
   return {
     readAt: ANSWERED,
     ci: {
@@ -504,6 +602,7 @@ export function fixtureMachine(): MachineData {
     oldestClaim: loopMissing
       ? { state: "not_configured", asOf: null, claimed: null, live: null, stale: null, cap: null, oldestMinutes: null }
       : fixtureOldestClaim(),
+    telemetryManager,
   };
 }
 

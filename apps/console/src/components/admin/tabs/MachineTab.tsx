@@ -1,8 +1,10 @@
 import { AbsenceBanner, AdminTable, Cell, EnumChip, Figure, FigureGrid, Panel, PanelGrid, TextCell } from "@/components/admin/tabs/parts";
 import { formatInteger, formatNzt } from "@/lib/admin-format";
 import { readMachine, type MachineData } from "@/lib/admin-machine";
+import { telemetryManagerFailureSentence } from "@/lib/admin-telemetry-manager";
 import { adminFixtureMode, fixtureMachine } from "@/lib/admin-fixtures";
 import { MergeHealthPanel } from "@/components/admin/tabs/MergeHealthPanel";
+import { TelemetryManagerPanels } from "@/components/admin/tabs/TelemetryManagerPanel";
 
 /**
  * `?tab=machine` — the build machine, not the product.
@@ -48,11 +50,17 @@ export function machineBanners(data: MachineData): MachineBanner[] {
       what: `${data.deploy.absent ?? "This build carries no stamp"}. The deploy sha panel would be filled from it.`,
     });
   }
+  if (data.telemetryManager.state !== "ok") {
+    banners.push({
+      source: "Telemetry Manager · telemetry/latest.json + schedule-health.json",
+      what: telemetryManagerFailureSentence(data.telemetryManager.state),
+    });
+  }
   return banners;
 }
 
 export function MachineView({ data }: { data: MachineData }) {
-  const { ci, deploy, canary, scheduler, mergeHealth, oldestClaim } = data;
+  const { ci, deploy, canary, scheduler, mergeHealth, oldestClaim, telemetryManager } = data;
   const banners = machineBanners(data);
 
   return (
@@ -63,6 +71,8 @@ export function MachineView({ data }: { data: MachineData }) {
 
       <PanelGrid>
         <MergeHealthPanel merge={mergeHealth} oldestClaim={oldestClaim} />
+
+        <TelemetryManagerPanels telemetry={telemetryManager} />
 
         {ci.state === "ok" && (
           <Panel

@@ -63,6 +63,8 @@ export const ENUMS: Record<EnumKind, readonly string[]> = {
     "completed",
     "waiting",
     "requested",
+    "healthy",
+    "unhealthy",
   ],
   source: ["dev-loadgen", "our-probe", "operator-agent", "unknown-agent", "test"],
 };
