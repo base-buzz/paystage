@@ -15,11 +15,14 @@ import { MarketRankings } from "@/components/board-site/MarketRankings";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
 import { readBoard, unavailableReason } from "@/lib/board";
+import { readVerdicts } from "@/lib/board-verdicts";
+import { deriveMeasurementBoard } from "@/lib/board-measurements";
 import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { BoardArena } from "@/components/board-site/BoardArena";
+import { MeasurementBoard } from "@/components/board-site/MeasurementBoard";
 import { HeadlineFigure } from "@/components/board-site/HeadlineFigure";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { latestSettlementAt, selectReplay } from "@/lib/board-arena";
@@ -110,6 +113,8 @@ export default async function BoardSiteHome({
 
   const { board, market } = read;
   const asOf = formatUtc(board.now);
+  const verdictRead = await readVerdicts();
+  const measurementView = verdictRead.ok ? deriveMeasurementBoard(verdictRead.rows) : null;
 
   return (
     <main className="board bs-page">
@@ -212,6 +217,12 @@ export default async function BoardSiteHome({
           <Coverage board={board} />
         </>
       )}
+
+      <MeasurementBoard
+        view={measurementView}
+        unavailable={verdictRead.ok ? null : unavailableReason(verdictRead.reason)}
+        compact
+      />
     </main>
   );
 }
