@@ -95,7 +95,8 @@ const response = await client.spend("https://api.example.com/data"); // one toke
 ## Policy at purchase
 
 Both sides use the same `@paystage/preflight` evaluator and `@paystage/policy` schema as the
-guard. The client refuses with `PackPolicyRefusalError` before creating a payment payload;
+guard, so the verdict is one of `pay`, `review` or `do_not_pay`. The client refuses with
+`PackPolicyRefusalError` before creating a payment payload;
 the seller refuses with `403 policy_refused` before calling `verify` or `settle`. A pack
 whose one payment exceeds `max_amount` is refused at purchase even though the per-call cost
 afterwards is zero.
