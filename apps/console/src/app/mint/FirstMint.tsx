@@ -163,7 +163,7 @@ export function FirstMint() {
         </h2>
         <div className="mt-4 grid gap-6 text-sm leading-relaxed text-ink/70 sm:grid-cols-2">
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink/50">Proves</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink/65">Proves</h3>
             <ul className="mt-2 list-disc space-y-2 pl-5">
               <li>
                 A source outside this project was described by URL, fetched by the inspector, and returned HTTP{" "}
@@ -181,7 +181,7 @@ export function FirstMint() {
             </ul>
           </div>
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink/50">Does not prove</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink/65">Does not prove</h3>
             <ul className="mt-2 list-disc space-y-2 pl-5">
               <li>
                 <strong className="text-ink">That a stranger did it.</strong> The project team ran this walk on{" "}

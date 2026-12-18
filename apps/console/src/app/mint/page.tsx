@@ -125,7 +125,7 @@ export default function MintHomePage() {
             It does not deploy a Worker per seller, move money, or list the endpoint on a third-party index. The receipt
             says so too, because a proof that overstates what happened is not a proof.
           </p>
-          <p className="mt-3 text-xs leading-relaxed text-ink/50">
+          <p className="mt-3 text-xs leading-relaxed text-ink/65">
             Minting requires accepting the{" "}
             <Link className="underline" href="/mint/policy">
               terms and policy
