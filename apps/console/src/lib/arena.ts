@@ -275,25 +275,50 @@ export function deriveLedger(
 }
 
 /**
- * #670: the signed change, from two dated captures rather than from a guess.
+ * #670/#1123: the signed change, from two dated captures only where they share a `checkedAt` window.
  *
- * `arena-capture.generated.json` holds the observatory's 7-day transfer count for each host on
- * `from` and `to`. A row prints `+x%` only where both captures carry a count; where they do not,
- * the row prints a dash and says why on hover. The previous lane's placeholder was honest but
- * inert — the loss colour never reached a number. This is the smallest thing that makes it mean
- * something: one real percentage, signed, in the palette the spec already requires.
+ * `arena-capture.generated.json` holds the observatory's 7-day transfer count for each host on `from` and `to`,
+ * plus the two groups (`window-ended-unchanged` / `window-moved`) and their medians. A host's `transfers7d` is a
+ * seven-day count whose window end is its `checkedAt` date; when that date moved between the captures, the
+ * subtraction compares two different weeks — a period change, not growth (R329). The generator emits `deltaPct`
+ * only for a shared window, so the card and standing rows print `+x%` only for those hosts and fall back to no
+ * figure (with the reason on hover) for a moved or unreadable window.
  */
 export const ARENA_CAPTURE_DATES = { from: ARENA_CAPTURE.from, to: ARENA_CAPTURE.to } as const;
 
 export const ARENA_CAPTURE_DEFINITION =
-  `Change in the observatory's 7-day USDC-transfer count per host, ${ARENA_CAPTURE.from} → ${ARENA_CAPTURE.to}. ` +
-  "A host needs a count on both dates; a change from zero has no percentage and is omitted, never invented.";
+  `Change in the observatory's 7-day USDC-transfer count per host, ${ARENA_CAPTURE.from} → ${ARENA_CAPTURE.to}, ` +
+  "quoted only where both captures carry the same checkedAt window end date. A window-moved difference is a period change, not growth; a change from zero has no percentage and is omitted, never invented.";
+
+export interface WindowGroup {
+  label: string;
+  n: number;
+  medianPopulation: number;
+  medianChangePct: number | null;
+  medianReason?: string;
+}
+
+export interface ArenaWindowComparison {
+  rule: string;
+  groups: Record<"window-ended-unchanged" | "window-moved", WindowGroup>;
+  differs: boolean;
+  windowUnknown: { label: string; n: number; note: string };
+  alsoTrue: string;
+}
+
+export const ARENA_WINDOW_COMPARISON = ARENA_CAPTURE.windowComparison as ArenaWindowComparison;
 
 export interface DeltaEntry {
   /** The observatory's count on the later capture. Shown as the card's number when present. */
   transfers7d: number;
   previousTransfers7d: number;
-  deltaPct: number;
+  /** Null unless the two captures share a `checkedAt` window (or a change has no denominator). */
+  deltaPct: number | null;
+  windowStatus: "window-ended-unchanged" | "window-moved" | "window-unknown";
+  sharedWindow: boolean;
+  windowEndedFrom: string | null;
+  windowEndedTo: string | null;
+  windowReason: string | null;
 }
 
 /** The two-capture entry for one host, or null when either side is missing. */
@@ -301,6 +326,15 @@ export function captureFor(host: string | null): DeltaEntry | null {
   if (!host) return null;
   const entry = (ARENA_CAPTURE.byHost as Record<string, DeltaEntry | undefined>)[host.toLowerCase()];
   return entry ?? null;
+}
+
+/** Why a host keeps its counts but prints no change: the checkedAt window did not match or could not be read. */
+export function captureWindowNote(entry: DeltaEntry | null): string | null {
+  if (!entry || entry.sharedWindow) return null;
+  if (entry.windowStatus === "window-moved") {
+    return `CheckedAt window moved ${entry.windowEndedFrom ?? "unknown"} → ${entry.windowEndedTo ?? "unknown"}: a period change, not growth — no change figure is quoted.`;
+  }
+  return "CheckedAt window is missing on one side: the captures do not share a window, so no change figure is quoted.";
 }
 
 /** `+16.6%` · `−26.3%` · `0.0%` — the sign is explicit, and the minus is U+2212 so it reads as a value. */
@@ -311,6 +345,32 @@ export function formatDelta(pct: number): string {
   if (rounded < 0) return `−${Math.abs(rounded).toFixed(1)}%`;
   return "0.0%";
 }
+
+/** A group's median with its population; a null median prints its reason, never 0. */
+export function formatGroupMedian(group: WindowGroup): string {
+  if (group.medianChangePct === null) return group.medianReason ?? "median not computed";
+  return `median ${formatDelta(group.medianChangePct)} (n = ${group.medianPopulation})`;
+}
+
+const unchangedGroup = ARENA_WINDOW_COMPARISON.groups["window-ended-unchanged"];
+const movedGroup = ARENA_WINDOW_COMPARISON.groups["window-moved"];
+
+/**
+ * The page's window-group sentence: both groups with their medians and populations, the unreadable-window
+ * count, and the two caveats that survive the split.
+ */
+export const ARENA_CAPTURE_WINDOW_GROUPS_LINE =
+  `Checked by checkedAt window (${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}): ` +
+  `${unchangedGroup.label} — ${formatGroupMedian(unchangedGroup)}; ` +
+  `${movedGroup.label} — ${formatGroupMedian(movedGroup)} ` +
+  "(a moved window is a period change, not growth).";
+
+export const ARENA_CAPTURE_WINDOW_NOTE =
+  `${ARENA_CAPTURE_WINDOW_GROUPS_LINE} ` +
+  `${ARENA_WINDOW_COMPARISON.windowUnknown.n} host${ARENA_WINDOW_COMPARISON.windowUnknown.n === 1 ? "" : "s"} ` +
+  "carry no readable checkedAt window on one side and are not compared. " +
+  "A capture can mix windows in both directions, so any unfiltered statistic mixes two weeks; " +
+  "a host still carrying a stale window can never read zero transfers, so a zero-rate counted from an unfiltered capture is understated.";
 
 /** The class that carries the colour: green for up, the loss token for down, muted for flat. */
 export function deltaClass(pct: number): string {
@@ -326,8 +386,10 @@ export interface ArenaCard {
   payers7d: number | null;
   heat: "hot" | "warm" | null;
   split: Split;
-  /** Signed change between the two dated observatory captures, or null when there are not two. */
+  /** Signed change between the two dated observatory captures, or null when the window is not shared. */
   deltaPct: number | null;
+  /** Why a null change is null (window moved or unreadable), when a capture entry exists. */
+  deltaNote?: string | null;
 }
 
 /**
@@ -366,7 +428,8 @@ export function deriveCards(market: MarketView | null, settlements: Settlement[]
       payers7d: row.payers7d,
       heat: row.heat ?? null,
       split: splitByHost.get(row.host.toLowerCase()) ?? emptySplit(),
-      deltaPct: capture ? capture.deltaPct : null,
+      deltaPct: capture?.sharedWindow ? capture.deltaPct : null,
+      deltaNote: captureWindowNote(capture),
     };
   });
 }
@@ -381,6 +444,8 @@ export interface Standing {
   usd7d: number;
   /** Signed change from the same observatory pair; a market fact beside a game rank, labelled as such. */
   deltaPct: number | null;
+  /** Why a null change is null (window moved or unreadable), when a capture entry exists. */
+  deltaNote?: string | null;
 }
 
 /**
@@ -413,14 +478,18 @@ export function deriveStandings(settlements: Settlement[] | null, market: Market
   return [...byHost.entries()]
     .sort((a, b) => splitTotal(b[1].split) - splitTotal(a[1].split))
     .slice(0, 8)
-    .map(([host, row], i) => ({
-      rank: i + 1,
-      host,
-      split: row.split,
-      settlements7d: splitTotal(row.split),
-      usd7d: row.usd,
-      deltaPct: captureFor(host)?.deltaPct ?? null,
-    }));
+    .map(([host, row], i) => {
+      const capture = captureFor(host);
+      return {
+        rank: i + 1,
+        host,
+        split: row.split,
+        settlements7d: splitTotal(row.split),
+        usd7d: row.usd,
+        deltaPct: capture?.sharedWindow ? capture.deltaPct : null,
+        deltaNote: captureWindowNote(capture),
+      };
+    });
 }
 
 /** One line of a seller's tape. `payerLabel` is `unknown` exactly when the payer address is missing. */
