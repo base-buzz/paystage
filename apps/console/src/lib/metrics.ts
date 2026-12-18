@@ -24,7 +24,8 @@ type EventRow = {
   reason_codes: string[] | null;
   network: string | null;
   latency_ms: number | null;
-  amount_usdc: number | string | null;
+  /* `amount_usdc` is not mapped here; the metrics payload carries no money figure. When one is added it
+     must be selected `::text` and decoded by `lib/numeric.ts`, never coerced. */
   tx_hash: string | null;
   /** Added 2026-11-12: the address that settled, from the PAYMENT-RESPONSE receipt. */
   payer: string | null;

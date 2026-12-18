@@ -9,6 +9,8 @@ Replace `SELLER_URL` with the endpoint your agent is paying.
 ## 1. Get the challenge the seller sends
 
 Any x402 seller answers an unpaid request with a `payment-required` header holding a base64 JSON challenge.
+PayStage's own 402 puts the challenge in the header and only `{"error":"Payment required"}` in the body, so a
+body-reading client sees no challenge — read the header as below, even when the seller also returns a body.
 
 ```bash
 curl -si -X POST "$SELLER_URL" -H 'content-type: application/json' -d '{}' \

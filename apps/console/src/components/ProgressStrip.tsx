@@ -217,7 +217,7 @@ export async function ProgressStrip() {
         */}
       <p className="muted" style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.6 }}>
         <strong>What these numbers include:</strong> npm&apos;s last-month download count, stated with the number of published versions and the per-version
-        constant, because the figure tracks **releases, not people** — every fetch of a tarball, <strong>including our own CI</strong> on
+        constant, because the figure tracks <strong>releases, not people</strong> — every fetch of a tarball, <strong>including our own CI</strong> on
         every push, registry mirrors and cache misses. It is not a count of people, and it does not move when a listing changes: across five weeks our own figure
         swung from 0 to 5,983 with nothing announced, and weekday downloads are only 1.25× weekend ones. Treat it as liveness, not demand.
       </p>

@@ -119,6 +119,14 @@ body {
   text-decoration: none;
   font-weight: 600;
 }
+.site-brand-text {
+  /* The funnel's wordmark. The PayStage lockup would be the wrong brand above a mint402 page. */
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
 .site-brand-lockup {
   /* 40 px tall is 121.5 px wide — the spec's 120 px lockup floor. Painted from the generated SVG as a mask so
      `currentColor` makes it ink on paper or paper on ink from the header's own text colour; no second drawing. */
@@ -262,31 +270,61 @@ body {
   grid-template-columns: 1fr;
   gap: 6px;
 }
-@media (min-width: 720px) {
-  .progress-grid { grid-template-columns: 1fr 1fr; }
-}
+/* One shared three-column grid, not two independent halves: the vision review could not read
+   the download column as a column because the right-hand half pushed its values to the card edge. */
 .progress-item {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px 14px;
   align-items: baseline;
   font-size: 13px;
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
 }
-.progress-name { color: var(--text); font-size: 12px; }
+.progress-name {
+  color: var(--text);
+  font-size: 12px;
+  overflow-wrap: normal;
+}
 .progress-dl {
-  margin-left: auto;
+  margin-left: 0;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
+@media (max-width: 640px) {
+  /* A package name is one token; breaking it at an arbitrary character ("@paystag / e/mcp")
+     is the defect the first three-column pass introduced. Give it the full row instead. */
+  .progress-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .progress-name {
+    grid-column: 1 / -1;
+  }
+}
+
 .progress-footer {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   gap: 12px;
-  justify-content: space-between;
+  align-items: baseline;
   margin-top: 12px;
   font-size: 13px;
+}
+
+.progress-footer > :last-child {
+  justify-self: end;
+}
+
+@media (max-width: 640px) {
+  .progress-footer {
+    grid-template-columns: 1fr;
+  }
+
+  .progress-footer > :last-child {
+    justify-self: start;
+  }
 }
 
 /**
@@ -441,13 +479,336 @@ html[data-admin] .lp-wide {
 
 .admin-chips {
   display: flex;
-  gap: var(--admin-gap-1);
+  gap: var(--admin-gap-2);
   flex-wrap: wrap;
   margin: 0 0 var(--admin-gap-2);
 }
 
 .admin-card-pad {
   padding: var(--admin-gap-4);
+}
+
+/*
+ * The panel grid: two-up at ≥1200px, one-up below (#1222).
+ *
+ * Four cards across 1624px left each panel narrower than one 40-character cell, which is how the Queue
+ * tab ended up with sentences inside tables and text spilling over its neighbours. Two columns is the
+ * widest layout that still fits a table; below 1200 it is one column.
+ */
+.admin-panel-grid {
+  display: grid;
+  gap: var(--admin-gap-4);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.admin-panel-grid > * {
+  min-width: 0;
+}
+
+.admin-panel-wide {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1200px) {
+  .admin-panel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A card is title + one-line meaning + body + meta; the body never widens its column. */
+.admin-card {
+  min-width: 0;
+}
+
+.admin-panel {
+  display: grid;
+  gap: var(--admin-gap-2);
+  align-content: start;
+}
+
+.admin-panel-body {
+  display: grid;
+  gap: var(--admin-gap-3);
+  min-width: 0;
+}
+
+.admin-meaning {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--admin-fs-body);
+  line-height: var(--admin-lh-body);
+  overflow-wrap: anywhere;
+}
+
+.admin-figure {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-figure-value {
+  font-size: var(--admin-fs-title);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-figure-grid {
+  display: grid;
+  gap: var(--admin-gap-3);
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+/* A money figure keeps its value and its four-label provenance split together in one block. */
+.admin-money-figure {
+  display: grid;
+  gap: var(--admin-gap-1);
+  margin: 0;
+  min-width: 0;
+}
+
+.admin-provenance-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--admin-gap-2);
+  min-width: 0;
+}
+
+.admin-provenance-split .admin-chip {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.admin-provenance-split .admin-chip strong {
+  margin-left: var(--admin-gap-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin-cell-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* A chip is a label, not a bar: inside a grid cell it sits at its own width. */
+.admin-figure > .admin-chip,
+.admin-table td > .admin-chip {
+  justify-self: start;
+}
+
+@media (max-width: 420px) {
+  .admin-figure-value {
+    font-size: 18px;
+  }
+}
+
+.admin-statement,
+.admin-quote {
+  overflow-wrap: anywhere;
+}
+
+.admin-quote {
+  border-left: 2px solid var(--border);
+  padding-left: var(--admin-gap-3);
+  font-size: var(--admin-fs-body);
+  line-height: var(--admin-lh-body);
+}
+
+/* One banner per missing source, at the top of the tab, replacing that source's panels. */
+.admin-banner {
+  display: grid;
+  gap: var(--admin-gap-1);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--warn);
+  background: var(--panel);
+  border-radius: var(--admin-radius);
+  padding: var(--admin-gap-4);
+  margin-bottom: var(--admin-gap-4);
+  overflow-wrap: anywhere;
+}
+
+.admin-banner-title {
+  margin: 0;
+  font-size: var(--admin-fs-section);
+  font-weight: 600;
+}
+
+.admin-banner-body {
+  margin: 0;
+  /* A full-width sentence at 1624px is a 150-character line; 80ch is the readable measure, not the card's edge. */
+  max-width: 80ch;
+  color: var(--muted);
+  font-size: var(--admin-fs-body);
+  line-height: var(--admin-lh-body);
+}
+
+.admin-empty {
+  display: grid;
+  gap: var(--admin-gap-2);
+}
+
+/* Long tokens wrap inside a card instead of widening the page. */
+.admin-card p,
+.admin-card li,
+.admin-card h2,
+.admin-card td,
+.admin-card th {
+  overflow-wrap: anywhere;
+}
+
+/* Property performance (#1175): one row per property, its metrics, and its as-of. */
+.admin-property-coverage {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: var(--admin-gap-3) var(--admin-gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--admin-radius-sm);
+  background: var(--panel-2);
+  overflow-wrap: anywhere;
+}
+
+.admin-property-coverage .admin-cell-sub {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--admin-fs-label);
+}
+
+.admin-property-list {
+  display: grid;
+  gap: var(--admin-gap-3);
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-property-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, auto);
+  grid-template-areas: "head asof" "metrics asof";
+  gap: var(--admin-gap-2) var(--admin-gap-4);
+  align-items: start;
+  padding: var(--admin-gap-4) 0;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.admin-property-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.admin-property-head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--admin-gap-2);
+  min-width: 0;
+}
+
+.admin-property-domain {
+  font-size: var(--admin-fs-section);
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.admin-property-domain:hover,
+.admin-property-domain:focus-visible {
+  text-decoration: underline;
+  color: var(--text);
+}
+
+.admin-property-metrics {
+  grid-area: metrics;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--admin-gap-3);
+  min-width: 0;
+}
+
+.admin-property-metric {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  align-content: start;
+}
+
+.admin-property-metric .admin-cell-sub {
+  text-wrap: pretty;
+  color: color-mix(in srgb, var(--text) 78%, var(--muted));
+  font-size: 12px;
+}
+
+.admin-nowrap {
+  white-space: nowrap;
+}
+
+.admin-property-value {
+  font-size: var(--admin-fs-section);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.admin-property-missing {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.admin-property-asof {
+  grid-area: asof;
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  text-align: right;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--text) 78%, var(--muted));
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .admin-property-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Nine tabs on a phone: a balanced three-up grid instead of one orphaned pill on its own row. */
+@media (max-width: 760px) {
+  nav[aria-label="Dashboard tabs"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  nav[aria-label="Dashboard tabs"] .admin-chip {
+    justify-content: center;
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-property-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "metrics" "asof";
+  }
+
+  .admin-property-asof {
+    justify-items: start;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .admin-property-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ── controls: one input, one button, one chip ───────────────────────────────────────────────────── */
@@ -488,6 +849,8 @@ html[data-admin] .lp-wide {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 3px var(--admin-gap-2);
+  min-height: 28px;
+  line-height: 1.5;
   text-decoration: none;
   transition: border-color var(--admin-duration) ease, color var(--admin-duration) ease;
 }
@@ -504,10 +867,22 @@ html[data-admin] .lp-wide {
 }
 
 /* ── the table: 40px rows, no column rules, hover at 6% ─────────────────────────────────────────── */
+.admin-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .admin-table {
   width: 100%;
+  max-width: 100%;
   border-collapse: collapse;
   font-size: var(--admin-fs-table);
+  table-layout: auto;
+}
+
+.admin-table td {
+  overflow-wrap: anywhere;
 }
 
 .admin-table th {
@@ -545,9 +920,238 @@ html[data-admin] .lp-wide {
   background: var(--admin-hover);
 }
 
+/*
+ * The Prospects table carries twelve columns; tighter gutters and wrapped labels keep it inside the content
+ * width at 1624px instead of pushing the Verdict column off the card into a hidden horizontal scroll.
+ */
+html[data-admin] [data-prospects-table] th,
+html[data-admin] [data-prospects-table] td {
+  padding-left: var(--admin-gap-2);
+  padding-right: var(--admin-gap-2);
+}
+
+/*
+ * The base table sets `overflow-wrap: anywhere`, which makes a column shrink to one character and splits host names
+ * ("www.cookcountyclerk.c / om") and badges ("UNREACHABL / E"). Break long words only when a whole one cannot fit,
+ * and keep the small status badges on one line.
+ */
+html[data-admin] [data-prospects-table] td {
+  overflow-wrap: break-word;
+}
+
+html[data-admin] [data-prospects-table] .badge {
+  white-space: nowrap;
+}
+
+html[data-admin] [data-prospects-table] th {
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  vertical-align: bottom;
+}
+
+/* Keep the table's first/last text on the same inset as the cards above it, even with the tighter gutters. */
+html[data-admin] [data-prospects-table] th:first-child,
+html[data-admin] [data-prospects-table] td:first-child {
+  padding-left: var(--admin-gap-3);
+}
+
+html[data-admin] [data-prospects-table] th:last-child,
+html[data-admin] [data-prospects-table] td:last-child {
+  padding-right: var(--admin-gap-3);
+}
+
 .admin-cell-sub {
   font-size: var(--admin-fs-label);
   color: var(--muted);
+}
+
+/*
+ * `/admin/packages` has seven measured columns, which cannot fit a phone without a swipe.
+ *
+ * The table is the desktop answer; below 1100px the same rows render as cards and the table is not
+ * shown at all, so the earliest-call column is never the one hidden beyond the scroll edge. The
+ * card's `dl` uses a narrower label column than the generic admin list because "distinct external
+ * payers 7d" is the longest label on the page.
+ */
+.admin-packages-cards {
+  display: none;
+}
+
+/*
+ * Fixed proportions, so the package column is wide enough for a real package name.
+ *
+ * Auto layout gave the package column 126px after a long prose cell requested more, and the names
+ * broke after the scope slash. These percentages reserve 17% for the identifier and keep the counts
+ * right-aligned under their own headers.
+ */
+.admin-packages-grid {
+  table-layout: fixed;
+}
+
+.admin-packages-grid th {
+  white-space: normal;
+}
+
+.admin-packages-grid th:nth-child(1),
+.admin-packages-grid td:nth-child(1) {
+  width: 18%;
+}
+.admin-packages-grid th:nth-child(2),
+.admin-packages-grid td:nth-child(2) {
+  width: 8.5%;
+  text-align: right;
+}
+.admin-packages-grid th:nth-child(3),
+.admin-packages-grid td:nth-child(3) {
+  width: 15%;
+  text-align: right;
+}
+.admin-packages-grid th:nth-child(4),
+.admin-packages-grid td:nth-child(4) {
+  width: 14%;
+}
+.admin-packages-grid th:nth-child(5),
+.admin-packages-grid td:nth-child(5) {
+  width: 15%;
+}
+.admin-packages-grid th:nth-child(6),
+.admin-packages-grid td:nth-child(6) {
+  width: 18%;
+}
+.admin-packages-grid th:nth-child(7),
+.admin-packages-grid td:nth-child(7) {
+  width: 11.5%;
+  text-align: right;
+}
+
+.admin-packages-grid code {
+  display: block;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-packages-grid td {
+  overflow-wrap: anywhere;
+}
+
+.admin-packages-card {
+  min-width: 0;
+}
+
+.admin-packages-card-title {
+  font-size: var(--admin-fs-body);
+  font-weight: 600;
+  margin: 0 0 var(--admin-gap-2);
+  overflow-wrap: anywhere;
+}
+
+.admin-packages-card .admin-dl {
+  grid-template-columns: minmax(7.5rem, 40%) minmax(0, 1fr);
+}
+
+.admin-packages-card .admin-dl dd {
+  overflow-wrap: anywhere;
+}
+
+/* Notes under a card value are secondary, not unreadable: the muted token clears AA on the light card. */
+.admin-packages-card .admin-cell-sub {
+  margin-top: 2px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* A two-line note under a value needs its own breathing room, or the row below looks tight against it. */
+.admin-packages-grid .admin-cell-sub {
+  margin-top: 2px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.admin-packages-grid td:nth-child(7) .admin-cell-sub {
+  text-align: right;
+}
+
+/*
+ * On a phone, the two-column label/value grid forces long labels to wrap and leaves the values in a
+ * different gutter per card. Stack them: label, value, label, value — one readable column.
+ */
+@media (max-width: 480px) {
+  .admin-packages-card .admin-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .admin-packages-card .admin-dl dt {
+    margin-top: var(--admin-gap-2);
+    font-size: var(--admin-fs-label);
+  }
+
+  .admin-packages-card .admin-dl dt:first-child {
+    margin-top: 0;
+  }
+
+  .admin-packages-card .admin-dl dd {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 1499px) {
+  .admin-packages-desktop {
+    display: none;
+  }
+
+  .admin-packages-cards {
+    display: grid;
+    gap: var(--admin-gap-3);
+  }
+}
+
+/* Figures in a reading table: right-aligned and tabular so bytes and revision counts line up down the column. */
+.admin-table .admin-num,
+.admin-table th.admin-num,
+.admin-table td.admin-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/*
+ * A whole-row link without client JS, the same target the prospects table gives: the title's anchor stretches over the row via
+ * `::after`, so a click anywhere in the row opens the document. `position: relative` on the row is what anchors the overlay.
+ */
+.admin-row {
+  position: relative;
+  cursor: pointer;
+}
+
+.admin-row-hit {
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-row-hit:hover {
+  text-decoration: underline;
+}
+
+.admin-row-hit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* The stored document text, verbatim: preformatted, wrapped, not re-rendered. */
+.admin-doc-body {
+  margin: 0;
+  padding: var(--admin-gap-4);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: var(--admin-fs-table);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
 }
 
 /* ── focus: visible on every interactive thing, once ────────────────────────────────────────────── */
@@ -577,9 +1181,870 @@ html[data-admin] select:focus-visible {
   margin: 0;
 }
 
+/*
+ * At a phone width a five-column table cannot fit, so the row becomes a labelled block: the header is
+ * dropped and each cell prints its own label. A horizontal scrollbar would be a hidden overflow, which
+ * is the thing this pass removes.
+ */
+@media (max-width: 759px) {
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-table tr {
+    padding: var(--admin-gap-2) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .admin-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .admin-table td {
+    display: block;
+    border: 0;
+    padding: 3px 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* Card tables opt into the same gutter the desktop cells use, so a phone card's text is not flush against its border. */
+  .admin-table[data-mobile-card] td {
+    padding: 4px var(--admin-cell-x);
+  }
+
+  .admin-table td::before {
+    content: attr(data-label);
+    display: inline;
+    margin-right: var(--admin-gap-2);
+    color: var(--muted);
+    font-size: var(--admin-fs-label);
+    font-weight: 600;
+    letter-spacing: var(--admin-track-label);
+    text-transform: uppercase;
+  }
+
+  .admin-table td.admin-num {
+    text-align: left;
+    white-space: normal;
+  }
+
+  .admin-table td[data-label=""]::before {
+    content: none;
+  }
+
+  /* #1388: the traffic downloads table has six short numeric columns; a fixed label gutter lines the
+     values up on a phone instead of starting each one after a different-length label. */
+  [data-panel="traffic-downloads"] .admin-table td.admin-num::before {
+    display: inline-block;
+    min-width: 7rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-admin] * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* ── document reader: links, anchors and the table of contents ──────────────────────────────────── */
+.admin-doc-toc {
+  margin-top: var(--admin-gap-3);
+}
+
+.admin-doc-toc-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  columns: 2;
+  column-gap: var(--admin-gap-6);
+  font-size: var(--admin-fs-table);
+}
+
+.admin-doc-toc-list li {
+  break-inside: avoid;
+  margin: 0 0 var(--admin-gap-1);
+}
+
+/* The heading's target sits inside preformatted text, so the scroll offset is set on the anchor itself. */
+.admin-doc-anchor {
+  scroll-margin-top: 5rem;
+}
+
+/* A link target that is not in the store keeps its label and loses its link: text plus a named marker. */
+.admin-doc-miss {
+  font-size: var(--admin-fs-label);
+  font-weight: 600;
+  letter-spacing: var(--admin-track-label);
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px dashed var(--border);
+  white-space: nowrap;
+}
+
+/* ── the three public surfaces, after the split (#1088) ─────────────────────────────────────────── */
+
+.console-page {
+  padding-bottom: 72px;
+}
+/* The try-it page is the one surface whose promise is "no wallet, no key, no account", and on
+   /wallet the page itself carries the wallet action. A Connect wallet control in either header
+   contradicted that promise or duplicated the button below it, and read as a second primary
+   action in every vision review (2026-12-14). The wallet keeps its own footer link on /console. */
+body:has(.console-page) .site-wallet,
+body:has(.wallet-wrap) .site-wallet {
+  display: none;
+}
+
+
+.console-wrap {
+  padding-top: 44px;
+  padding-bottom: 24px;
+}
+
+.console-h1 {
+  max-width: 880px;
+  margin: 0 0 14px;
+}
+
+.console-lede {
+  max-width: 720px;
+  margin-bottom: 22px;
+}
+
+.console-try {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  padding: 22px;
+  margin: 8px 0 14px;
+}
+
+@media (min-width: 860px) {
+  .console-try {
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: start;
+    padding: 26px;
+  }
+
+  .console-try-copy {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .console-try-action {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .console-try-facts {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+}
+
+@media (max-width: 859px) {
+  .console-wrap {
+    padding-top: 12px;
+  }
+
+  .console-h1 {
+    font-size: clamp(30px, 8vw, 38px);
+  }
+
+  .console-lede {
+    font-size: 15px;
+    margin-bottom: 16px;
+  }
+
+  .console-try {
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .console-try-title {
+    font-size: 24px;
+  }
+
+  .console-try-lede {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .console-try-note {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+}
+
+.console-eyebrow {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-mint, #6ee7b7);
+}
+
+.console-try-title {
+  margin: 0 0 10px;
+  font-size: clamp(22px, 2.6vw, 30px);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+}
+
+.console-try-lede {
+  margin: 0 0 14px;
+  max-width: 58ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.console-try-facts {
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.console-try-facts li {
+  display: list-item;
+}
+
+.console-try-action {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+
+.console-payment {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.console-cta {
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--lp-mint, #6ee7b7) 70%, transparent);
+  border-radius: 8px;
+  background: var(--lp-mint, #6ee7b7);
+  color: var(--lp-on-mint, #05100c);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.console-cta:hover,
+.console-cta:focus-visible {
+  filter: brightness(1.06);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.console-cta:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.console-try-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.console-verdict {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.console-rule {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.console-mcp {
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 1px solid var(--border);
+}
+
+.console-mcp-title {
+  margin: 0 0 8px;
+  font-size: clamp(19px, 2.2vw, 24px);
+}
+
+.console-mcp-lede {
+  margin: 0 0 14px;
+  max-width: 68ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.mcp-config {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  max-width: 620px;
+}
+
+.mcp-config-code {
+  margin: 0;
+  padding: 16px 16px 14px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.mcp-config-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, var(--text));
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mcp-config-copy:hover,
+.mcp-config-copy:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.console-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 30px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.console-links a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.console-links a:hover,
+.console-links a:focus-visible {
+  text-decoration: underline;
+}
+
+/* ── /status — the public trust page ────────────────────────────────────────────────────────────── */
+
+.status-page {
+  padding-top: 32px;
+  padding-bottom: 64px;
+}
+
+.status-hero {
+  max-width: 820px;
+}
+
+.status-eyebrow {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-mint, #6ee7b7);
+}
+
+.status-title {
+  margin: 0 0 10px;
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.status-lede {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.status-feed {
+  padding: 16px;
+}
+
+.status-feed-copy {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.status-feed-copy strong {
+  color: var(--text);
+}
+
+.provenance-ledger {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-size: 13px;
+}
+
+.provenance-ledger li {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+}
+
+.provenance-ledger code {
+  font-size: 11px;
+}
+
+.status-footnote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ── /wallet — wallet and pass state, off the try-it path ──────────────────────────────────────── */
+
+.wallet-wrap {
+  padding-top: 44px;
+  padding-bottom: 64px;
+}
+
+.wallet-title {
+  margin: 0 0 12px;
+}
+
+.wallet-lede {
+  max-width: 740px;
+}
+
+.wallet-stack {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.wallet-stack .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.wallet-stack .mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+/* The two panels on /wallet answer different questions, so they get a hierarchy rather than two
+   identical grey buttons: the scan is the page's action, the preference sync is optional. The vision
+   review read the grey pair as disabled and as two competing CTAs (2026-12-14). */
+.wallet-stack .wallet-primary {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  background: var(--lp-mint, #047857);
+  color: var(--lp-on-mint, #ffffff);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.wallet-stack .wallet-primary:hover:not(:disabled),
+.wallet-stack .wallet-primary:focus-visible {
+  background: color-mix(in srgb, var(--lp-mint, #047857) 88%, #000);
+  border-color: transparent;
+}
+
+.wallet-stack .wallet-secondary {
+  background: transparent;
+  border-color: var(--border);
+}
+
+/* ── admin /ops ────────────────────────────────────────────────────────────────────────────────── */
+
+.ops-stack {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+/* The public surfaces follow the visitor's theme.
+ *
+ * `--text` and `--muted` already follow the landing palette, but `--panel`/`--border` are fixed dark values. Without
+ * this block, light mode paints near-black ink on a near-black panel — measured on the first screenshot of the split,
+ * and exactly the contrast defect the vision review named. The admin host already re-binds these tokens; these three
+ * surfaces are the public half of the same rule. */
+html[data-theme="light"] .console-page,
+html[data-theme="light"] .status-page,
+html[data-theme="light"] .wallet-wrap {
+  --bg: var(--lp-bg, #f7f8fa);
+  --panel: var(--lp-panel, #ffffff);
+  --panel-2: var(--lp-panel-2, #f1f3f7);
+  --border: var(--lp-line, #d8dde6);
+  --text: var(--lp-text, #12151c);
+  --muted: var(--lp-dim, #495260);
+  --accent: #1d4ed8;
+  --good: #047857;
+  --warn: #b45309;
+  --bad: #b91c1c;
+  --synth: #6d28d9;
+}
+
+@media (prefers-color-scheme: light) {
+  html:not([data-theme]) .console-page,
+  html:not([data-theme]) .status-page,
+  html:not([data-theme]) .wallet-wrap {
+    --bg: var(--lp-bg, #f7f8fa);
+    --panel: var(--lp-panel, #ffffff);
+    --panel-2: var(--lp-panel-2, #f1f3f7);
+    --border: var(--lp-line, #d8dde6);
+    --text: var(--lp-text, #12151c);
+    --muted: var(--lp-dim, #495260);
+    --accent: #1d4ed8;
+    --good: #047857;
+    --warn: #b45309;
+    --bad: #b91c1c;
+    --synth: #6d28d9;
+  }
+}
+
+/* Mobile trims for the try-it page, last so they win over the base declarations above. */
+@media (max-width: 859px) {
+  .console-page .console-wrap {
+    padding-top: 12px;
+  }
+
+  .console-page .console-h1 {
+    font-size: clamp(30px, 8vw, 38px);
+  }
+
+  .console-page .console-lede {
+    font-size: 15px;
+    margin-bottom: 16px;
+  }
+
+  .console-page .console-try {
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .console-page .console-try-title {
+    font-size: 24px;
+  }
+
+  .console-page .console-try-lede {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .console-page .console-try-note {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+}
+
+/* ---------- the four market counts side by side (#1117) ---------- */
+
+.market-counts {
+  margin: 2rem 0 0;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--border, #232733);
+  border-radius: 10px;
+  background: var(--panel, #111318);
+  color: #f0f2f6;
+}
+
+.market-counts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.market-counts-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: #f0f2f6;
+}
+
+.market-counts-date {
+  font-size: 0.72rem;
+  color: #d2d7e1;
+}
+
+.market-counts-line {
+  margin: 0.55rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #f0f2f6;
+  overflow-wrap: break-word;
+}
+
+.market-counts-summary {
+  margin: 0.35rem 0 0;
+  max-width: 88ch;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #d2d7e1;
+}
+
+.market-counts-seller {
+  margin: 0.4rem 0 0;
+  max-width: 88ch;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #e6e9f0;
+}
+
+.market-counts-nowrap {
+  white-space: nowrap;
+}
+
+.market-counts-line,
+.market-counts-summary,
+.market-counts-seller,
+.market-counts-item dt,
+.market-counts-item dd {
+  text-wrap: pretty;
+}
+
+.market-counts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+  margin: 0.8rem 0 0;
+  align-items: stretch;
+}
+
+@media (min-width: 720px) {
+  .market-counts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Only the wide board method column uses four across; /price-index is a narrow 64rem column. */
+@media (min-width: 1200px) {
+  .market-counts-wide .market-counts-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.market-counts-item {
+  min-width: 0;
+  padding: 0.8rem 0.9rem 1rem;
+  border: 1px solid var(--border, #232733);
+  border-radius: 8px;
+  background: var(--panel-2, #161922);
+}
+
+.market-counts-item dt {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f0f2f6;
+}
+
+.market-counts-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.market-counts-unit {
+  font-weight: 600;
+}
+
+.market-counts-item dd {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
+.market-counts-window {
+  color: #d2d7e1;
+}
+
+.market-counts-meta {
+  color: #e6e9f0;
+}
+
+.market-counts-note {
+  color: #d2d7e1;
+}
+
+/* ── /charts: scorecard strip and hand-rolled SVG chart panels ───────────────────────────────────── */
+.admin-scorecard-grid {
+  display: grid;
+  gap: var(--admin-gap-3);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  margin: 0 0 var(--admin-gap-4);
+}
+.admin-scorecard {
+  display: grid;
+  gap: var(--admin-gap-1);
+  align-content: start;
+  min-width: 0;
+}
+.admin-scorecard-value {
+  font-size: var(--admin-fs-title);
+  line-height: 1.15;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.admin-scorecard-spark {
+  height: 34px;
+  min-width: 0;
+}
+.admin-scorecard-note,
+.admin-scorecard-detail,
+.admin-scorecard-meta {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.admin-chart-panel .admin-meta,
+.admin-scorecard-meta,
+.admin-scorecard-note,
+.admin-scorecard-detail {
+  color: color-mix(in srgb, var(--text) 45%, var(--muted));
+}
+.admin-scorecard-meta {
+  color: var(--muted);
+}
+.admin-chart-panel {
+  gap: var(--admin-gap-2);
+}
+.admin-chart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--admin-gap-3);
+  flex-wrap: wrap;
+}
+.admin-chart-head > div:first-child {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+.admin-chart-value {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+  min-width: 0;
+}
+.admin-chart-value strong {
+  font-size: var(--admin-fs-title);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.admin-chart-value .admin-meta {
+  margin: 0;
+}
+.admin-chart-body {
+  min-width: 0;
+}
+.admin-chart {
+  display: grid;
+  gap: var(--admin-gap-2);
+  min-width: 0;
+}
+.admin-chart svg {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+.admin-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--admin-gap-2) var(--admin-gap-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--admin-fs-label);
+  color: var(--text);
+}
+.admin-chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--admin-gap-1);
+  min-width: 0;
+  white-space: nowrap;
+}
+.admin-chart-legend strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.admin-chart-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+.admin-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--admin-gap-1);
+  font-size: var(--admin-fs-label);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.admin-chart-empty {
+  margin: 0;
+  padding: var(--admin-gap-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--admin-radius-sm);
+  color: var(--muted);
+  font-size: var(--admin-fs-body);
 }

@@ -36,7 +36,7 @@ export function Brand({
       <span className="flex flex-col leading-none">
         <span className="text-[17px] font-bold tracking-tight">{brand.wordmark}</span>
         {showIssuer ? (
-          <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
+          <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ink/80">
             vouched by PayStage
           </span>
         ) : null}

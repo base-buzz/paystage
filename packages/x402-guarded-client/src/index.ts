@@ -16,6 +16,7 @@ export {
   interpretOutcome,
   type GuardDecisionOptions,
   type GuardOutcome,
+  type StepUpProceed,
   type HookableClient,
   type PaymentCreationContextLike,
   type PaymentRequirementsLike,
