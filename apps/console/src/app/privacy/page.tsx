@@ -30,7 +30,11 @@ export default function PrivacyPage() {
       </p>
 
       <h2>What a call records</h2>
-      <p>One row per call, in our own database:</p>
+      <p>
+        One row per call, in our own database. A batch-settled call also records <code>channel_id</code>,{" "}
+        <code>settlement_kind</code> and <code>settlement_statement</code> — the channel the payment went through,
+        whether it settled by cumulative voucher, and the human-readable statement shown with the response:
+      </p>
       <ul>
         <li>
           <strong>when</strong> — a timestamp
