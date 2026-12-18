@@ -347,6 +347,71 @@ describe("the validator itself", () => {
   });
 });
 
+describe("#1325 seller-declared category on a directory record", () => {
+  it("records a submitted category with attested_by seller and the date, and shows it as seller-declared when approved", async () => {
+    const store = new MemoryStore();
+    const result = await submit({ ...BASE, url: "https://seller.example/api/dataset", category: "data" }, store);
+    expect(result.status).toBe(202);
+    const pending = store.entries[0]!;
+    expect(pending.category).toBe("data");
+    expect(pending.categorySource).toBe("seller-declared");
+    expect(pending.categoryAttestedBy).toBe("seller");
+    expect(pending.categoryAttestedAt).toBe("2026-12-10T00:00:00.000Z");
+
+    const publicDoc = buildPublicRegistry([
+      { ...pending, status: "approved", approvedAt: "2026-12-11T00:00:00.000Z" },
+    ]);
+    expect(publicDoc.endpoints[0]).toMatchObject({
+      category: "data",
+      category_attestation: {
+        category: "data",
+        attested_by: "seller",
+        source: "seller-declared",
+        at: "2026-12-10T00:00:00.000Z",
+      },
+    });
+    expect(JSON.stringify(publicDoc)).not.toMatch(/\bverified\b/i);
+  });
+
+  it("omits the category when the seller declares none, and never invents provenance", () => {
+    const body = buildPublicRegistry([
+      {
+        id: "a",
+        url: "https://seller.example/api/no-category",
+        name: "No categorised",
+        price: "0.01",
+        chain: "eip155:8453",
+        status: "approved",
+        submittedAt: "2026-12-10T00:00:00.000Z",
+      },
+      {
+        id: "b",
+        url: "https://seller.example/api/no-provenance",
+        name: "Unprovenanced",
+        price: "0.01",
+        chain: "eip155:8453",
+        category: "data",
+        status: "approved",
+        submittedAt: "2026-12-10T00:00:00.000Z",
+      },
+    ]);
+    expect(body.endpoints[0]).not.toHaveProperty("category");
+    expect(body.endpoints[1]).not.toHaveProperty("category");
+    expect(body.endpoints[1]).not.toHaveProperty("category_attestation");
+  });
+
+  it("refuses an over-long or control-character category with a named field", () => {
+    const long = validateSubmission({ ...BASE, category: "x".repeat(61) });
+    expect(long.ok).toBe(false);
+    if (!long.ok) {
+      expect(long.problem.error).toBe("invalid_endpoint_category");
+      expect(long.problem.field).toBe("category");
+    }
+    const control = validateSubmission({ ...BASE, category: "data\nscope" });
+    expect(control.ok).toBe(false);
+  });
+});
+
 describe("the page is wired into the site's inventory", () => {
   it("lists /register in sitemap.xml", () => {
     const sitemap = readFileSync(new URL("../src/app/sitemap.xml/route.ts", import.meta.url), "utf8");

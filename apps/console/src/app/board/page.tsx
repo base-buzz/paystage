@@ -9,7 +9,7 @@ import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
-import { SeasonCard } from "@/components/board-site/BoardSections";
+import { LoopBoardPanel } from "@/components/LoopBoardPanel";
 import { SiweStub } from "@/components/SiweStub";
 import {
   ATTRIBUTION_RULE,
@@ -501,8 +501,7 @@ export default async function BoardPage() {
         <SprintCard board={board} />
       </div>
 
-      {/* #633: the season is derived once from `board.now`; the 15 s board refresh re-renders it. */}
-      <SeasonCard board={board} />
+      {/* #1158: the season block is gone from the board — the game lives on the402pump.fun. */}
 
       <SettlementsFeedLive chunkBlocks={CHUNK_BLOCKS} watchlistCount={WATCHLIST.addresses.length} />
       <BoardTable board={board} />
@@ -510,6 +509,7 @@ export default async function BoardPage() {
       <SettlementCostSource className="board-note" />
       <Ticker board={board} />
       <Coverage board={board} />
+      <LoopBoardPanel />
       {/*
         #641: sign-in is SIWE, and the routes already exist (`/api/siwe/nonce|verify|logout`, HttpOnly session cookie,
         SameSite=lax). Nothing new is built here — the stub is wired to those routes, and the one thing the page has to say

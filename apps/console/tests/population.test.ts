@@ -1,5 +1,8 @@
 /**
- * #672: the same market, counted three ways.
+ * #672: the same market, counted three ways. #1347 corrects the operator premise: the shipped rule (13 multi-tenant suffixes,
+ * each host its own operator) gives 4,276 operators on the committed capture = 2,289 platform hosts over 9 roots + 1,987
+ * non-platform operators. The 1,996 figure is the two-label collapse and is not this rule's count; six public-suffix labels
+ * cover 35 hosts on 29 three-label domains (0.14% of 4,276).
  *
  * x402stats counts wallets; we count hostnames. Neither is wrong, and a page that shows one number without naming its unit
  * invites a comparison that cannot be made. This test pins all three figures, the sentence that names them, and the statement
@@ -22,6 +25,21 @@ describe("the three population figures", () => {
     expect(p.operators).toBeGreaterThanOrEqual(1);
     expect(p.operators).toBeLessThanOrEqual(p.hostnames);
     expect(p.rankingUnit).toBe("hostname");
+  });
+
+  it("pins the committed operator count at 4,276 under the shipped rule, not the 1,996 two-label collapse (#1347)", () => {
+    const p = population();
+    expect(p.hostnames).toBe(5705);
+    expect(p.operators).toBe(4276);
+    expect(p.addresses).toBe(805);
+    const sentence = populationSentence(p);
+    expect(sentence).toMatch(/13 multi-tenant suffixes/);
+    expect(sentence).toContain("workers.dev");
+    expect(sentence).toContain("com.br");
+    expect(sentence).toContain("co.uk");
+    expect(sentence).toMatch(/2,289 platform hosts each count as an operator/);
+    expect(sentence).toMatch(/35 hosts on 29 three-label domains \(0\.14% of 4,276\)/);
+    expect(sentence).not.toContain("1,996");
   });
 
   it("names all three in one sentence, and says which unit the ranking uses", () => {

@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import { IncomeRanking, MarketRankings, TransfersRanking } from "@/components/board-site/MarketRankings";
 import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
-import { marketTabLabel } from "@/lib/listings";
+import { MARKET, marketTabLabel } from "@/lib/listings";
+import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import {
   PAYABLE_INCOME,
   RANKING_CAPTURE_DATE,
@@ -85,6 +86,15 @@ describe("#907 every market ranking names its dimension in its heading", () => {
     expect(tab).toContain("host listings");
     expect(tab).toContain("transfer");
     expect(tab).not.toMatch(/sellers/i);
+  });
+
+  it("#746 reads the tab's settled figure and its date from the observatory capture, not the listings copy", () => {
+    const tab = marketTabLabel();
+    // Number and date come from the same capture object, so the label cannot show a date it does not read.
+    expect(tab).toContain(SNAPSHOT.withTransfer.toLocaleString("en-US"));
+    expect(tab).toContain(SNAPSHOT.at);
+    // The hand-carried 2026-11-30 count must not return to the rendered label.
+    expect(tab).not.toContain(MARKET.counts.settled.toLocaleString("en-US"));
   });
 });
 

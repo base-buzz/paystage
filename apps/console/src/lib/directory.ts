@@ -10,7 +10,9 @@
  *  - a listing means the host answered a payment challenge when we asked, not that anybody paid it;
  *  - demand is only shown where x402scan published it for the row's `payTo`, with the explorer named and dated; a
  *    row with no match says `not known`, never `0`;
- *  - rows are ordered by observed price, cheapest first, and that order is not a ranking of quality.
+ *  - rows are ordered by observed price, cheapest first, and that order is not a ranking of quality;
+ *  - every row's `upstream` is the vendor or dataset its host's own catalogue names for the route, or the literal
+ *    `unstated` — never guessed from the hostname — and `unstated` is rendered so the gap stays visible.
  */
 import generated from "@/lib/directory.generated.json";
 
@@ -26,6 +28,8 @@ export interface X402scanDemand {
 export interface DirectoryRow {
   host: string;
   resource: string;
+  /** The vendor or dataset the host's own catalogue names for the route, or the literal `unstated`. */
+  upstream: string;
   category: string;
   categoryBasis: "path" | "listing-description" | "default";
   priceUsd: number;
@@ -70,6 +74,11 @@ export interface DirectorySnapshot {
       level: "recipient";
       note: string;
     } | null;
+    upstream: {
+      capturedOn: string;
+      method: string;
+      evidence: string;
+    };
   };
   ordering: { by: string; direction: string; tieBreak: string; reason: string };
   taxonomy: DirectoryTaxonomyEntry[];
@@ -81,11 +90,13 @@ export interface DirectorySnapshot {
     byCategory: Record<string, number>;
     withDemand: number;
     withoutDemand: number;
+    withUpstream: number;
+    unstated: number;
   };
   rows: DirectoryRow[];
 }
 
-/** The committed snapshot. Regenerate with `node /work/ops/bin/directory-build.mjs`, never by editing this file. */
+/** The committed snapshot. Regenerate the census with `/work/ops/bin/directory-build.mjs`, then apply the upstream backfill with `node scripts/backfill-directory-upstream.mjs`; never edit this file by hand. */
 export const DIRECTORY: DirectorySnapshot = generated as DirectorySnapshot;
 
 /**
@@ -98,6 +109,8 @@ export function hasEvidence(row: DirectoryRow): boolean {
     row.host.trim() !== "" &&
     typeof row.resource === "string" &&
     /^https:\/\//.test(row.resource) &&
+    typeof row.upstream === "string" &&
+    row.upstream.trim() !== "" &&
     Number.isFinite(row.priceUsd) &&
     row.priceUsd >= 0 &&
     typeof row.firstVerifiedOn === "string" &&
@@ -125,6 +138,26 @@ export function directoryView(snapshot: DirectorySnapshot = DIRECTORY): Director
     count: rows.filter((row) => row.category === entry.id).length,
   }));
   return { rows, withheld: snapshot.rows.length - rows.length, byCategory };
+}
+
+/** The literal value a row carries when its host's catalogue names no upstream. Shown, never blank. */
+export const UPSTREAM_UNSTATED = "unstated";
+
+/** What the table cell shows for a row: the named upstream, or the visible word `unstated`. */
+export function upstreamLabel(upstream: string | null | undefined): string {
+  return typeof upstream === "string" && upstream.trim() !== "" ? upstream : UPSTREAM_UNSTATED;
+}
+
+/** The published count of rows that name an upstream and rows that say `unstated`. */
+export function upstreamCounts(snapshot: DirectorySnapshot = DIRECTORY): { withUpstream: number; unstated: number } {
+  const unstated = snapshot.rows.filter((row) => upstreamLabel(row.upstream) === UPSTREAM_UNSTATED).length;
+  return { withUpstream: snapshot.rows.length - unstated, unstated };
+}
+
+/** What the page says about where upstreams came from and how many rows cannot name one. */
+export function upstreamSentence(snapshot: DirectorySnapshot = DIRECTORY): string {
+  const { counts } = snapshot;
+  return `${counts.withUpstream} of the ${counts.resources} rows name an upstream; ${counts.unstated} say unstated because their hostname's own catalogue names none. Upstreams were read from each hostname's own catalogue on ${snapshot.source.upstream?.capturedOn ?? "an unrecorded date"}; none was guessed from a hostname.`;
 }
 
 /** The exact object `/directory.json` serves. The page reads `DIRECTORY`; the test asserts both carry the same rows. */

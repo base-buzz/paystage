@@ -57,6 +57,14 @@ export default function PrivacyPage() {
           &quot;direct&quot;.
         </li>
         <li>
+          <strong>batch-settlement fields</strong> — <code>channel_id</code>, <code>settlement_kind</code> and{" "}
+          <code>settlement_statement</code>, recorded only when a payment settled through a batch-settlement channel:{" "}
+          <code>channel_id</code> is the bytes32 channel identifier, <code>settlement_kind</code> is{" "}
+          <code>voucher</code> for a cumulative voucher (absent for an exact per-call transaction), and{" "}
+          <code>settlement_statement</code> is the human-readable sentence describing that settlement. An exact
+          per-call payment records none of the three.
+        </li>
+        <li>
           <strong>demand host</strong> — when a paid intel402 call names a seller with <code>?host=</code>, that hostname is
           recorded so we can tell which sellers agents look for and do not find. It is the hostname the caller typed,
           which is public by definition (it is the site being asked about); no person, IP address or user-agent string is
@@ -192,6 +200,26 @@ export default function PrivacyPage() {
         Nothing else is stored, no session cookie identifies you across the site, and <strong>no feature requires it</strong>
         — signing out loses nothing except cross-device sync. Agents are never asked to sign in; the MCP server does not
         read this at all.
+      </p>
+
+      <h2>Developer program membership</h2>
+      <p>
+        Joining the developer program is optional and uses the same wallet signature. The membership is a row in
+        our database against the address, not only a cookie:
+      </p>
+      <ul>
+        <li>
+          <strong>wallet address</strong> — the address that signed the SIWE message; it is already public on chain
+        </li>
+        <li>
+          <strong>created_at</strong> — when the membership was stored
+        </li>
+      </ul>
+      <p>
+        App records you create add a row in <code>developer_apps</code>: an app id, the owning wallet address, the
+        property it belongs to, the app name you choose, the displayed key prefix, a SHA-256 hash of the full app
+        key (never the full key), a created timestamp and a revoke timestamp when you revoke it. There is no email
+        field, no password and no second account system; revoking an app keeps the record with its revoke date.
       </p>
 
       <h2>On-chain data is public</h2>

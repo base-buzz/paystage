@@ -30,11 +30,13 @@ const CARD_HEADERS = {
   "content-type": "image/png",
 };
 
-function stat(label: string, value: string) {
+function stat(label: string, value: string, options: { fontSize?: number; maxWidth?: number; marginRight?: number } = {}) {
+  const { fontSize = 40, maxWidth, marginRight = 64 } = options;
+  const column = { display: "flex", flexDirection: "column", marginRight, ...(maxWidth ? { maxWidth } : {}) } as const;
   return (
-    <div style={{ display: "flex", flexDirection: "column", marginRight: 64 }}>
+    <div style={column}>
       <div style={{ display: "flex", fontSize: 20, letterSpacing: 2, color: DIM, textTransform: "uppercase" }}>{label}</div>
-      <div style={{ display: "flex", fontSize: 40, fontWeight: 700, marginTop: 6 }}>{value}</div>
+      <div style={{ display: "flex", fontSize, fontWeight: 700, marginTop: 6, lineHeight: 1.15, whiteSpace: "normal" }}>{value}</div>
     </div>
   );
 }
@@ -99,7 +101,7 @@ function card(text: ShareCardText) {
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", borderTop: `1px solid #1d2a3f`, paddingTop: 24 }}>
           {stat("24h settlements", text.settlements)}
-          {stat("price band", text.price)}
+          {stat("price band", text.price, { fontSize: 22, maxWidth: 430, marginRight: 40 })}
           {stat("board date", text.date)}
         </div>
         <div style={{ display: "flex", fontSize: 22, color: DIM, marginTop: 26 }}>402board.com · settlements, not HTTP calls</div>

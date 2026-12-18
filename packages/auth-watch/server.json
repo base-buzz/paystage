@@ -32,5 +32,10 @@
         }
       ]
     }
-  ]
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "stdioOnlyReason": "Reads on-chain ERC-20, Permit2 and EIP-3009 authorizations for a wallet supplied in the tool call; it holds no hosted state, no keys and has no hosted MCP endpoint."
+    }
+  }
 }

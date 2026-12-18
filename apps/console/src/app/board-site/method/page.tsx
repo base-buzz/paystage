@@ -10,6 +10,9 @@ import {
   formatUtc,
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import { MarketCountsPanel } from "@/components/MarketCountsPanel";
+import { DeadPathSection } from "@/components/board-site/DeadPathSection";
+import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -43,6 +46,8 @@ export default async function MethodPage() {
           probe snapshot.
         </p>
       </header>
+
+      <MarketCountsPanel className="bs-section market-counts-wide" />
 
       <section className="bs-section" aria-labelledby="rule">
         <h2 id="rule">The rule</h2>
@@ -90,7 +95,7 @@ export default async function MethodPage() {
         <h2 id="populations">The populations</h2>
         <dl className="bs-kv">
           <div>
-            <dt>Sellers probed</dt>
+            <dt>Host listings probed</dt>
             <dd>
               {read.ok
                 ? `${read.board.coverage.probedSellers} hostnames with a Base payee answered our payment challenge on ${read.board.coverage.probeDate ?? "an unrecorded date"}.`
@@ -100,14 +105,14 @@ export default async function MethodPage() {
           <div>
             <dt>Ranked on the board</dt>
             <dd>
-              Sellers with at least one attributed settlement in the last 24 hours. A row exists only when it can link
+              Host listings with at least one attributed settlement in the last 24 hours. A row exists only when it can link
               to a transfer, which is why the board is not a directory.
             </dd>
           </div>
           <div>
             <dt>{STATUS.noSettlement}</dt>
             <dd>
-              Sellers in the probe with no transfer to their listed payee in the window. This is a fact about our index.
+              Host listings in the probe with no transfer to their listed payee in the window. This is a fact about our index.
               It does not mean the seller has no buyers, and it is not a verdict on the business.
             </dd>
           </div>
@@ -126,6 +131,54 @@ export default async function MethodPage() {
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section className="bs-section" aria-labelledby="units" data-directory-unit-table>
+        <h2 id="units">The directories count different units</h2>
+        <p className="bs-prose">
+          Four directories, four different units — and no two of them count the same thing. Each row names the unit the
+          directory publishes, links to the page it was read from, dates the read, and says what the number does and
+          does not include. This is not a leaderboard: a count of tools cannot be ranked against a count of host
+          listings, and a bigger number here is not a larger market.
+        </p>
+        <div className="board-table-wrap">
+          <table className="board-table bs-unit-table">
+            <thead>
+              <tr>
+                <th scope="col">Directory</th>
+                <th scope="col">Published unit</th>
+                <th scope="col">Source and date read</th>
+                <th scope="col">What the number counts, and does not</th>
+              </tr>
+            </thead>
+            <tbody>
+              {DIRECTORY_UNIT_TABLE.rows.map((row) => (
+                <tr
+                  key={row.id}
+                  data-directory-unit-row
+                  data-directory-unit={row.publishedUnit}
+                  data-source-url={row.sourceUrl}
+                  data-date-read={row.dateRead}
+                >
+                  <td data-label="Directory">
+                    <a href={row.homepage}>{row.directory}</a>
+                  </td>
+                  <td data-label="Published unit">
+                    <strong>{row.publishedUnit}</strong>
+                    <span className="bs-unit-figure">{row.figure}</span>
+                  </td>
+                  <td data-label="Source and date read">
+                    <a className="bs-unit-source" href={row.sourceUrl}>
+                      {row.sourceUrl}
+                    </a>
+                    <span className="bs-unit-date">read {row.dateRead}</span>
+                  </td>
+                  <td data-label="What the number counts, and does not">{row.counts}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="bs-section" aria-labelledby="vocabulary">
@@ -186,6 +239,7 @@ export default async function MethodPage() {
           hostnames and 2,929 payees; the coverage panel on the board names all three units for each source it fetches.
         </p>
       </section>
+      <DeadPathSection />
 
       <section className="bs-section" aria-labelledby="not">
         <h2 id="not">What the numbers do not mean</h2>
@@ -258,6 +312,7 @@ export default async function MethodPage() {
 
       <p className="board-method-links">
         <Link href="/">← back to the board</Link>
+        <Link href="/x402helper">x402helper app prefixes →</Link>
         <Link href="/list">Add your project →</Link>
       </p>
     </main>

@@ -119,12 +119,16 @@ describe("the settlement query is the only score input", () => {
     }
   });
 
-  it("passes only readBoard's settlements to the score functions", () => {
+  it("feeds the settlement rail and the standings ladder without inventing a score", () => {
+    // #998: the leaderboard rows are now derived from the same settlement read as the ledger, so the page may derive
+    // standings. It must still not derive cards or points, and it must not pass a request count into any of them.
     const page = read("app/arena/page.tsx");
-    expect(page).toContain("read.settlements");
-    expect(page).toContain("deriveStandings(settlements, market, now)");
-    expect(page).toContain("deriveLedger(settlements, market, now)");
-    expect(page).toContain("deriveCards(market, settlements, now)");
+    expect(page).toContain("readBoard");
+    expect(page).toContain("deriveLedger");
+    expect(page).toContain("deriveStandings");
+    expect(page).not.toMatch(/deriveCards/);
+    expect(page).not.toContain("request");
+    expect(page).toContain("ArenaDeck");
   });
 });
 

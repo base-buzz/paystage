@@ -18,7 +18,9 @@ export {
 } from "./google.js";
 export {
   PASS_CERT_ENV,
+  PASS_CERT_BASE64_ENV,
   PASS_CERT_PASSWORD_ENV,
+  PASS_CERT_PASSWORD_PATH_ENV,
   loadSigningIdentity,
   signManifest,
   type CertificateOptions,
@@ -27,6 +29,7 @@ export {
 } from "./certificate.js";
 export {
   buildApplePass,
+  buildStoredApplePass,
   type ApplePassArtifact,
   type ApplePassOptions,
 } from "./apple.js";
@@ -42,14 +45,18 @@ export {
   assertSignedMandate,
   VOUCHED_BY,
   formatExpiry,
+  formatNetworkLine,
   formatUsd,
   formatWindow,
+  networkLabel,
   mandateState,
   passFace,
+  passFaceFromRecord,
   shortCode,
   verificationUrl,
   type MandateState,
   type PassFace,
+  type PassRecord,
   type StateInput,
 } from "./face.js";
 export {
@@ -63,6 +70,7 @@ export {
   PassError,
 } from "./errors.js";
 export { createZip, listZip, readZipEntry, type ZipEntry, type ZipListing } from "./zip.js";
+export { APPLE_WWDR_G4_PEM } from "./wwdr.js";
 
 import type { Mandate, Revocation } from "@paystage/mandate";
 import { buildApplePass, type ApplePassArtifact, type ApplePassOptions } from "./apple.js";

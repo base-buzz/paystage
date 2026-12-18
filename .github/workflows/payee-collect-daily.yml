@@ -1,0 +1,76 @@
+# #1361/#1394 — collect the committed payee address set once a day into public.payee_observations.
+#
+# The address set is `docs/state/payee-collection.json`: the 2,571 payees (2,570 excluding the zero
+# address) of the clean 2026-12-16 pass. Each run re-derives the set from the newest complete clean
+# host pass under `docs/research/*-fresh-host-sweep-*.json` target-host rows (`--require-clean-pass`
+# fails closed if none is present or if the clean pass is older than the newest scheduled daily sweep
+# `docs/state/host-sweep-<date>.json`), never from the cumulative host-sweep file. The scheduled host
+# sweep writes the clean pass, so the set changes only when a new clean pass is written. The collector
+# output names the input date/sha256 and the 2,463 EVM collected / 107 non-EVM skipped split. Every run
+# writes rows with `observed_at`; the store-level `last_collected_at` is the newest `observed_at`
+# across the store and is returned by GET /wallets/:address. The trailing freshness check fails when
+# that timestamp is older than 48h or a sampled payee has zero rows, so a silent scheduler failure
+# turns red.
+#
+# Requires repository secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (server-only). GOPLUS_API_KEY
+# is optional; without it the collector reads GoPlus's public endpoint and records that in warnings.
+# Read-only on the repository: the store is the state, not a committed file.
+
+name: payee-collect
+
+on:
+  schedule:
+    - cron: "43 2 * * *" # daily at 02:43 UTC — off the hour so it does not queue behind every other cron
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payee-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: collect payee observations
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Build the classifier and shipped lists the collector imports
+        run: npm run build -w @paystage/policy -w @paystage/preflight
+
+      - name: Fail when no clean pass is newer than the latest daily host sweep
+        run: node bin/payee-collect-sweep.mjs --check-input
+
+      - name: Collect the committed payee address set
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GOPLUS_API_KEY: ${{ secrets.GOPLUS_API_KEY }}
+        run: |
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "payee-collect: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required repository secrets; refusing to run without the store" >&2
+            exit 2
+          fi
+          node bin/payee-collect-sweep.mjs --require-clean-pass --ingest --concurrency 4 --out "$RUNNER_TEMP/payee-collection-run.json"
+
+      - name: Fail when the store is stale or a sampled payee is empty
+        run: node scripts/check-payee-freshness.mjs --sample 5
+
+      - name: Upload the run summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: payee-collection-run
+          path: ${{ runner.temp }}/payee-collection-run.json
+          if-no-files-found: ignore
