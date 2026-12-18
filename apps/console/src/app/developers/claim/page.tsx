@@ -22,7 +22,8 @@ export default function ClaimKeyPage() {
         from the dashboard; skipping it leaves the key working anonymously.
       </p>
       <section className="dev-section" aria-label="Claim key">
-        <ClaimKeyPanel />
+        {/* Resolved on the server: a client component must not read process.env (check-client-env). */}
+        <ClaimKeyPanel allowLocal={process.env.NODE_ENV !== "production"} />
       </section>
     </>
   );

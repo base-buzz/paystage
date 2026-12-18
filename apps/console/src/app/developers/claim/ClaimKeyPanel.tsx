@@ -33,11 +33,16 @@ type Handoff =
 
 const ID_RE = /^[0-9a-f]{24}$/;
 
-export function ClaimKeyPanel() {
+/**
+ * `allowLocal` is resolved on the server and passed in (#1632 follow-up): a client component must not read
+ * `process.env` — @opennextjs/cloudflare copies the Worker's request-time env onto process.env for the server,
+ * so a client-side read can disagree with the build and fail `scripts/check-client-env.mjs`.
+ */
+export function ClaimKeyPanel({ allowLocal = false }: { allowLocal?: boolean }) {
   const [handoff, setHandoff] = useState<Handoff>({ status: "waiting" });
   const openerOrigin = useRef<string | null>(null);
   const opener = useRef<Window | null>(null);
-  const local = process.env.NODE_ENV !== "production";
+  const local = allowLocal;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
