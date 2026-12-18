@@ -372,6 +372,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
     "check-alpha-manifest.mjs",
+    /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
+       includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
+       host list, and the status stays x402-list.com's own field. Static, no network. */
+    "check-x402-list.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
        must require evidence of sending, and the compliance boundary may not weaken. Offline. */
@@ -466,6 +470,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        row, and no row presented as publicly redistributable without its sentence, URL and date.
        Offline, and it negates its own rules on a copy of the committed payload. */
     "check-alpha-manifest.mjs",
+    /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
+       includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
+       host list, and the status stays x402-list.com's own field. Static, no network. */
+    "check-x402-list.mjs",
   ]) {
     const [script, ...scriptArgs] = cheap.split(" ");
     /**
@@ -484,6 +492,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
+  /* #1298: the x402-list pager — page-only requests, a partial page or moving total fails, a
+     licence/attribution change fails, and the census diff/summary re-derive from offline fixtures. */
+  runFast("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
   /* #721: Wisconsin's parser is built from the published columns; the committed sample pins the owner key and both
@@ -804,6 +815,8 @@ try {
   }
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
+  // #1298: the x402-list pager, licence guard and census diff, in the clean checkout too.
+  run("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
   run("test scripts/r721-wisconsin-file", "node", ["--test", "scripts/r721-wisconsin-file.test.mjs"], worktree);
   // #552: threshold logic only — the live check is a network read and belongs in pipeline-status, not CI.
@@ -1111,6 +1124,10 @@ try {
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
     "check-alpha-manifest.mjs",
+    /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
+       includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
+       host list, and the status stays x402-list.com's own field. Static, no network. */
+    "check-x402-list.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
        must require evidence of sending, and the compliance boundary may not weaken. Offline. */
