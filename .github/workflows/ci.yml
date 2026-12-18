@@ -239,6 +239,9 @@ jobs:
       # The six story routes and the machine-readable index share one source; a stale index, a fifth frame or an
       # image that does not exist is a failed claim, so it fails here.
       - run: node scripts/check-mocks-index.mjs
+      # #1151: every deck mock carries data-mock="true" and is listed in app/arena/MOCKS.md; a stale manifest row or
+      # a closed replacement package fails here, and the real settlement rail must not be marked as a mock.
+      - run: node scripts/check-arena-mocks.mjs
       # #482: the mesh page's five panels must still sum to the committed snapshot, and a row without
       # a tx hash is not a payment. No network: the snapshot is committed.
       - run: node scripts/check-soak-mesh.mjs
