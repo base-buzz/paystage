@@ -35,8 +35,8 @@ describe("the published package list", () => {
     expect([...PUBLISHED_PACKAGES].sort()).toEqual(publishedWorkspacePackages());
   });
 
-  it("is the 20 packages the workspace publishes", () => {
-    expect(PUBLISHED_PACKAGES).toHaveLength(20);
+  it("is the 21 packages the workspace publishes", () => {
+    expect(PUBLISHED_PACKAGES).toHaveLength(21);
   });
 
   it("has no duplicates", () => {
