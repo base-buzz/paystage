@@ -733,9 +733,9 @@ html {
 
 .bs-seller {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.25fr) 230px 64px;
   gap: 14px;
-  align-items: center;
+  align-items: start;
   padding: 12px 14px;
   border: 1px solid var(--lp-line);
   border-radius: 10px;
@@ -756,6 +756,11 @@ html {
 .bs-seller-meta {
   color: var(--lp-dim);
   font-size: 13px;
+}
+
+.bs-seller-meta-line {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 .bs-seller-num {
@@ -783,6 +788,32 @@ html {
   color: var(--lp-faint);
   font-size: 12px;
   white-space: nowrap;
+}
+
+/* #1163: the refund convention is a seller-published promise, never a held balance. */
+.bs-seller-refund {
+  display: block;
+  margin-top: 4px;
+  color: var(--lp-dim);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.bs-seller-refund-published {
+  color: var(--lp-mint);
+}
+
+.bs-refund-term .bs-kv {
+  margin-top: 8px;
+}
+
+.bs-refund-term code {
+  white-space: nowrap;
+}
+
+.bs-refund-callout {
+  margin: 10px 0 0;
+  border-left-color: var(--lp-mint);
 }
 
 /* ---------- discovery files (#1165) ---------- */
@@ -1294,6 +1325,15 @@ html {
   .bs-kv > div {
     grid-template-columns: 1fr;
     gap: 2px;
+  }
+
+  .bs-seller-refund {
+    white-space: normal;
+  }
+
+  .bs-kv dd a[href^="https://basescan.org/address/"] {
+    font-size: 12px;
+    word-break: break-all;
   }
 
   .bs-footer-links span {
