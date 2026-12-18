@@ -28,8 +28,8 @@ const flag = (name, dflt = null) => {
   const i = argv.indexOf(`--${name}`);
   return i > -1 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : dflt;
 };
-const BASELINE = resolve(flag("baseline") ?? process.env.CLOSURE_PIR_BASELINE ?? resolve(ROOT, "scripts/lib/closure-pir-baseline.json"));
-const FILE = flag("file") ?? flag("fixture") ?? process.env.BACKLOG_FILE ?? "/work/ops/docs/backlog.md";
+const BASELINE = resolve(flag("baseline") ?? resolve(ROOT, "scripts/lib/closure-pir-baseline.json"));
+const FILE = flag("file") ?? flag("fixture") ?? "/work/ops/docs/backlog.md";
 const FORCE_TABLE = argv.includes("--table");
 const LIST = argv.includes("--list");
 const RESET = argv.includes("--reset-baseline");

@@ -45,7 +45,7 @@ if (reviewedBy.length < 3) usage("--reviewed-by must name the session or person 
 const remedial = (flag("remedial") ?? "").trim();
 if (verdict === "fail" && remedial.length === 0) usage("a fail verdict needs --remedial: what goes back to the queue");
 
-const backlogPath = resolve(flag("backlog") ?? process.env.BACKLOG_FILE ?? "/work/ops/docs/backlog.md");
+const backlogPath = resolve(flag("backlog") ?? "/work/ops/docs/backlog.md");
 let text;
 try {
   text = readFileSync(backlogPath, "utf8");
