@@ -159,6 +159,9 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
   host is not settling; the \`x-paystage-facilitator\` header says \`self\`, \`self-unconfigured\` or \`cdp\`, and \`/verify\` and
   \`/settle\` return 503 unless a local facilitator is loaded.
 - \`/v1/public/chain.json\` — the on-chain settlement summary.
+- \`GET /v1/deny-list\` — the public deny list as JSON, free and with no key: one entry per address per list
+  with \`list\`, \`source\`, \`retrievedAt\` and \`lastChangedAt\`, plus \`generatedAt\`; the same rows and provenance
+  as https://paystage.xyz/lists. Stated limit: 120 requests per 60 seconds per IP per Worker instance (headers and body).
 - \`GET /v1/public/rollup?unit=…\` — a unit's totals including every descendant. Mandate counts and the
   descendant list are real; spend and refusals carry an explicit \`*_unavailable_reason\` when the event rows
   cannot be attributed, so a zero is never read as a measured total.

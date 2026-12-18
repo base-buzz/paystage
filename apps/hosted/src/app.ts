@@ -16,6 +16,7 @@ import {
   type PassSource,
 } from "./pass-authorisation.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
+import { denyListRoutes } from "./routes/deny-list.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
 import { publicChainRoutes } from "./routes/public-chain.js";
@@ -726,6 +727,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
 
   // Public status feed — must be mounted BEFORE payment middleware.
   app.route("/", publicStatusRoutes);
+  // Free public deny list (#1161): no key, no payment, mounted before the gate with its own stated rate limit.
+  app.route("/", denyListRoutes);
   app.route("/", receiptKeyRoutes);
   app.route("/", publicChainRoutes);
   app.route("/", wellKnownRoutes);
