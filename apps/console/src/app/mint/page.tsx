@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import "../landing.css";
+import { mintPayTo } from "@/lib/mint/config";
 import { mintPrice } from "@/lib/mint/pricing";
 import { usd } from "@/lib/price-comparison";
 import { FirstMint } from "./FirstMint";
 import { MintWizard } from "./MintWizard";
+
+/** Read MINT402_PAY_TO at request time so the named payTo matches the challenge the route mints. */
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "mint402 — turn one URL into a paying x402 endpoint",
@@ -33,13 +38,14 @@ export const metadata: Metadata = {
  * seller, not the game.
  */
 export default function MintHomePage() {
+  const defaultPayTo = mintPayTo();
   const price = mintPrice();
 
   return (
     <div className="lp">
-      <main className="lp-wrap" style={{ paddingTop: 72, paddingBottom: 96 }}>
+      <main className="lp-wrap" style={{ paddingTop: "clamp(20px, 5.5vw, 72px)", paddingBottom: 96 }}>
         <p className="lp-eyebrow">MINT402 · SELL WHAT YOU ALREADY HAVE</p>
-        <h1 className="lp-h1" style={{ maxWidth: "18ch" }}>
+        <h1 className="lp-h1" style={{ maxWidth: "22ch" }}>
           Turn one URL into a paying x402 endpoint.
         </h1>
         <p className="lp-lede" style={{ maxWidth: "52ch" }}>
@@ -47,9 +53,37 @@ export default function MintHomePage() {
           and put a 402 in front of it — then mint a paper receipt with the first challenge as proof.
         </p>
 
-        {/* The nav's "How to mint" lands on the wizard, not on an anchor that does not exist on this host. */}
+        {/* The nav's "How to mint" lands on the funnel's own wizard, not on an anchor that exists only on paystage.xyz. */}
         <section id="how" className="scroll-mt-24" aria-label="How to mint">
+          <p className="mb-6 max-w-2xl text-sm leading-relaxed text-ink/65" id="pay-to-note">
+            The payment&rsquo;s <code>payTo</code> is the address the 402 challenge tells the payer to send USDC to. This
+            deployment&rsquo;s configured address is{" "}
+            <span className="mt-1 block max-w-full break-all font-mono text-[11px] leading-relaxed text-ink/80">{defaultPayTo}</span>
+            <span className="mt-1 block">
+              (<code>MINT402_PAY_TO</code>); any payout address you enter below replaces it on the minted challenge and the
+              receipt.
+            </span>
+          </p>
+
           <MintWizard />
+        </section>
+
+        <section className="mt-8 max-w-2xl rounded-xl border border-[color:var(--lp-line)] bg-[color:var(--lp-surface)] p-5" aria-labelledby="byo-heading">
+          <p className="lp-eyebrow">ALREADY HAVE A 402?</p>
+          <h2 className="mt-1 text-base font-semibold text-ink" id="byo-heading">
+            Register your own endpoint instead.
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink/65">
+            If your server already answers an x402 402, keep it there: supply your URL, price, networks, payTo and
+            metadata, or paste an <span className="font-mono">x402.json</span> URL to prefill the route. We record and
+            probe it once; no data flows through our proxy. The hosted mint above stays the fallback when you only have a
+            source URL.
+          </p>
+          <p className="mt-3 text-sm">
+            <Link className="underline" href="/mint/register">
+              Register an external endpoint
+            </Link>
+          </p>
         </section>
 
         <FirstMint />
@@ -60,16 +94,38 @@ export default function MintHomePage() {
           aria-labelledby="pricing-heading"
         >
           <p className="lp-eyebrow">WHAT IT COSTS</p>
-          <h2 className="lp-h2" id="pricing-heading">
-            A per-call price from advertised market prices.
+          <h2 className="mt-1 text-base font-semibold text-ink" id="pricing-heading">
+            Minting costs nothing. The price is yours to set.
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-ink/70">
-            The recommended price is <span className="font-mono">{usd(price.priceMicroUsd / 1_000_000)}</span> per call —
-            the median of {price.sample} advertised prices. The band is <span className="font-mono">{price.text}</span>{" "}
-            per call, {price.pair}. You set the price yourself after minting; the receipt shows the price the challenge
-            actually carries.
+          <p className="mt-3 text-sm leading-relaxed text-ink/60">
+            We take no minting fee and no share of what the endpoint charges: the 402 names the payTo you supply, and the
+            payment settles there. If you leave payTo blank, it names this deployment&rsquo;s treasury — the field says so
+            before you mint.
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-ink/60">{price.basis}</p>
+          <p className="mt-3 text-sm leading-relaxed text-ink/60">
+            The recommended current-value price is <span className="font-mono">{usd(price.lowUsd)}</span> per call, in a
+            band of <span className="font-mono">{price.text}</span>. {price.basis}
+          </p>
+          <p className="mt-3 text-xs leading-relaxed text-ink/50">
+            A history series defaults to {usd(price.lowUsd * 2.5)} from that current band. You can change the price after
+            minting; the receipt shows the price the challenge actually carries.
+          </p>
+        </section>
+
+        <section className="mt-14 max-w-2xl border-t border-[color:var(--lp-line)] pt-6" aria-labelledby="corpus-licences">
+          <h2 className="text-sm font-semibold text-ink" id="corpus-licences">
+            Every dataset&rsquo;s licence, stated.
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink/60">
+            The corpus admits a dataset only when the licence field its catalogue publishes is on the written allowlist.
+            The licence page prints each dataset&rsquo;s attribution statement, licence link, non-endorsement line and
+            share-alike notice — and says when a condition is absent.
+          </p>
+          <p className="mt-3 text-sm">
+            <Link className="font-medium underline underline-offset-2" href="/mint/corpus">
+              Read the corpus licence page →
+            </Link>
+          </p>
         </section>
 
         <section className="mt-14 max-w-2xl border-t border-[color:var(--lp-line)] pt-6" aria-labelledby="what-this-does">
@@ -80,6 +136,10 @@ export default function MintHomePage() {
             <li>Registers a hosted endpoint on this Worker that answers a real x402 402 challenge.</li>
             <li>Forwards a paid call to the URL you pasted — https only, no redirects followed.</li>
             <li>Writes the request row the receipt reads, and captures the first challenge with its timestamp.</li>
+            <li>
+              Or register your own endpoint instead: it stays on your server and receives your payments, and we only
+              record and probe it.
+            </li>
           </ol>
           <p className="mt-3 text-xs leading-relaxed text-ink/50">
             It does not deploy a Worker per seller, move money, or list the endpoint on a third-party index. The receipt

@@ -18,6 +18,8 @@ import { navForProperty, type PropertyId } from "@/lib/properties";
  * Three controls, and only three on PayStage:
  *   ⋯      theme, language, docs — the things a visitor changes once
  *   wallet the only identity this product has; a chip, not a profile picture, because there is no account
+ *
+ * mint402 gets its brand, four links that stay on its host, and one explicit "by PayStage" attribution link.
  */
 type Theme = "system" | "light" | "dark";
 
@@ -117,17 +119,6 @@ export function SiteHeader({ property }: { property?: PropertyId | null }) {
         </nav>
 
         <div className="site-actions" ref={menuRef}>
-          {config.attribution ? (
-            <a
-              className="site-attribution"
-              href={config.attribution.href}
-              data-attribution="true"
-              rel="noopener noreferrer"
-            >
-              {config.attribution.label}
-            </a>
-          ) : null}
-
           {config.menu ? (
             <>
               <button
@@ -193,12 +184,30 @@ export function SiteHeader({ property }: { property?: PropertyId | null }) {
                       <Link href="/contact">{lang === "zh" ? "联系" : "Contact"}</Link>
                       <Link href="/lists">{lang === "zh" ? "名单" : "Lists"}</Link>
                       <Link href="/glossary">{lang === "zh" ? "术语表" : "Glossary"}</Link>
+                      <Link href="/wallet">{lang === "zh" ? "钱包" : "Wallet"}</Link>
                       <a href="https://github.com/base-buzz/paystage/blob/main/LIMITS.md">LIMITS.md</a>
+                      <a href="https://github.com/base-buzz/paystage">GitHub</a>
+                      <a href="https://www.npmjs.com/package/@paystage/mcp">npm</a>
                     </div>
                   ) : null}
                 </div>
               )}
             </>
+          ) : null}
+
+          {config.attribution ? (
+            <span className="site-attribution-line">
+              <span aria-hidden="true">by </span>
+              <a
+                className="site-attribution"
+                data-attribution={config.attribution.marker}
+                href={config.attribution.href}
+                rel="noopener noreferrer"
+                aria-label={`${config.attribution.label} — the maker of ${config.brand.label}`}
+              >
+                {config.attribution.label}
+              </a>
+            </span>
           ) : null}
 
           {config.wallet ? <WalletChip /> : null}

@@ -55,6 +55,7 @@ export interface QuotedVendor {
   id: string;
   name: string;
   unitId: string;
+  priceUsd: number;
   priceText: string;
   url: string;
   quote: string;
@@ -126,6 +127,7 @@ function productVendor(vendor: VendorPrice): QuotedVendor {
     id: vendor.id,
     name: vendor.name,
     unitId: vendor.unitId,
+    priceUsd: vendor.priceUsd,
     priceText: vendor.priceText,
     url: vendor.url,
     quote: vendor.quote,
@@ -141,6 +143,7 @@ function serviceVendor(row: ServiceRow, index: number, unitId: string): QuotedVe
     id: `${row.id}-human-${index}`,
     name: price.name,
     unitId,
+    priceUsd: price.priceUsd,
     priceText: price.priceText,
     url: price.url,
     quote: price.quote,
@@ -285,6 +288,17 @@ export function gapsForCatalogueRow(row: CatalogueRow): string[] {
   if (row.status === "not resellable") {
     if (!row.resale?.reason?.trim()) gaps.push(`${label}: not resellable with no reason`);
     if (row.ourPrice !== null) gaps.push(`${label}: not resellable row carries an our-price`);
+  }
+
+  // A vendor price above zero may only sit in the catalogue against a stated resale basis:
+  // a resellable row needs its quoted basis, a not-resellable row needs its quoted prohibition.
+  const hasPaidVendor = row.quotedVendors.some((vendor) => (vendor.priceUsd ?? 0) > 0);
+  if (hasPaidVendor) {
+    const basis =
+      row.resaleStatus === "resellable" ? row.resale?.basis?.trim() : row.resale?.reason?.trim();
+    if (!basis) gaps.push(`${label}: third-party price above zero without a resale basis`);
+    if (!row.resale?.quote?.trim()) gaps.push(`${label}: third-party price above zero with no quoted resale term`);
+    if (!row.resale?.url?.trim() || !HTTP.test(row.resale.url)) gaps.push(`${label}: third-party price above zero with no resale source URL`);
   }
 
   for (const vendor of row.quotedVendors) {

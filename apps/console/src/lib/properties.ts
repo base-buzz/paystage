@@ -4,8 +4,8 @@ import registry from "./properties.json";
  * The property registry and shared-header opt-in (#1259).
  *
  * A host renders no shared header unless `hosts[host].sharedNav` is explicitly `true`. 402board, the402pump.fun,
- * admin.paystage.xyz, Sift and intel402 each own their chrome and stay out of the map's opt-in; mint402.xyz opts in
- * with its own brand and four links, all relative to its own host, plus the one attested PayStage attribution link.
+ * admin.paystage.xyz and Sift each own their chrome and stay out of the map's opt-in; mint402.xyz opts in with its
+ * own brand and four links, all relative to its own host, plus the one attested PayStage attribution link.
  */
 export type PropertyId = "paystage" | "mint402";
 export type HostProperty = "paystage" | "mint402" | "402board" | "the402pump" | "sift402" | "admin";
@@ -20,6 +20,7 @@ export interface PropertyNavItem {
 export interface AttributionLink {
   label: string;
   href: string;
+  marker: string;
 }
 
 export interface PropertyNavConfig {

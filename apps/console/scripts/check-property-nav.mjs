@@ -2,10 +2,14 @@
 /**
  * The property nav guard (#1259).
  *
- * Every host in the middleware host map is fetched from a built app, and its rendered shared header is read the way a
- * visitor reads it: a nav link must stay on that host, except the one attested attribution link a property declares
+ * Every host in the middleware host map is fetched from a built app, and its rendered nav is read the way a visitor
+ * reads it: a nav link must stay on that host, except the one attested attribution link a property declares
  * (mint402's "PayStage" link back to paystage.xyz). The inversion is checked too: a host that did not opt in must
  * render no shared header at all.
+ *
+ * For an opted-in property, the guard also fetches every path its nav names (`/operators`, `/console`, …), so a
+ * destination cannot carry a second header or a cross-host nav of its own — and it fails if a configured destination
+ * is missing from the rendered header.
  *
  *   node scripts/check-property-nav.mjs --base http://127.0.0.1:3007
  *   node scripts/check-property-nav.mjs --start            # spawns `next start` on a free port
@@ -34,39 +38,126 @@ export function loadRegistry(file = REGISTRY_PATH) {
   return { hosts: raw.hosts, properties: raw.properties };
 }
 
-export function extractSharedHeader(html) {
-  const open = /<header\b[^>]*class="[^"]*\bsite-header\b[^"]*"[^>]*>/i.exec(html);
-  if (!open) return null;
-  const start = open.index + open[0].length;
-  const end = html.indexOf("</header>", start);
-  if (end === -1) return null;
-  return html.slice(start, end);
-}
-
-export function headerAnchors(header) {
-  const anchors = [];
-  for (const match of header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
-    const href = /\bhref="([^"]*)"/i.exec(match[1])?.[1] ?? null;
-    const text = match[2]
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&amp;/g, "&")
-      .replace(/&#x27;|&#39;/g, "'")
-      .replace(/&quot;/g, '"')
-      .replace(/\s+/g, " ")
-      .trim();
-    anchors.push({ href, text });
-  }
-  return anchors;
-}
-
 export function normalizeHost(host) {
   return String(host ?? "").trim().toLowerCase().replace(/:\d+$/, "");
 }
 
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+function decode(value) {
+  return value.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (whole, entity) => {
+    if (entity[0] === "#") {
+      const code = entity[1]?.toLowerCase() === "x" ? Number.parseInt(entity.slice(2), 16) : Number.parseInt(entity.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+    }
+    return ENTITIES[entity.toLowerCase()] ?? whole;
+  });
+}
+
+function textOf(html) {
+  return decode(html.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+}
+
+function attr(attrs, name) {
+  const match = attrs.match(new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"));
+  if (!match) return null;
+  return decode(match[2] ?? match[3] ?? match[4] ?? "");
+}
+
+function anchorsIn(block, where) {
+  const links = [];
+  for (const match of block.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const href = attr(match[1], "href");
+    if (!href) continue;
+    links.push({
+      href,
+      text: textOf(match[2]),
+      marker: attr(match[1], "data-attribution"),
+      where,
+    });
+  }
+  return links;
+}
+
+/** All anchors inside a rendered `<header>` or `<nav>` block, deduplicated in order. */
+export function extractNavLinks(html) {
+  const seen = new Set();
+  const links = [];
+  const blocks = [];
+  for (const match of html.matchAll(/<header\b[^>]*>([\s\S]*?)<\/header>/gi)) {
+    blocks.push({ where: "header", body: match[1] });
+  }
+  for (const match of html.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/gi)) {
+    blocks.push({ where: "nav", body: match[1] });
+  }
+  for (const block of blocks) {
+    for (const link of anchorsIn(block.body, block.where)) {
+      const key = `${link.href}\u0000${link.text}\u0000${link.marker ?? ""}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      links.push(link);
+    }
+  }
+  return links;
+}
+
+/** Anchors in the shared site header only (`<header class="site-header">`). */
+export function extractSharedHeaderLinks(html) {
+  const links = [];
+  for (const match of html.matchAll(/<header\b([^>]*)>([\s\S]*?)<\/header>/gi)) {
+    if (!/\bclass\s*=\s*("([^"]*\bsite-header\b[^"]*)"|'([^']*\bsite-header\b[^']*)'|\([^)]*\bsite-header\b[^)]*\))/i.test(match[1])) continue;
+    links.push(...anchorsIn(match[2], "header"));
+  }
+  return links;
+}
+
+/** Whether the page rendered the shared site header at all. */
+export function hasSharedHeader(html) {
+  return /<header\b[^>]*\bclass\s*=\s*("[^"]*\bsite-header\b[^"]*"|'[^']*\bsite-header\b[^']*')/i.test(html ?? "");
+}
+
+function attributionMatches(target, link, attribution) {
+  if (!attribution) return false;
+  let expected;
+  try {
+    expected = new URL(attribution.href);
+  } catch {
+    return false;
+  }
+  if (target.hostname.toLowerCase() !== expected.hostname.toLowerCase()) return false;
+  if (target.pathname !== expected.pathname) return false;
+  if (link.text !== attribution.label) return false;
+  if (attribution.marker && link.marker !== attribution.marker) return false;
+  return true;
+}
+
+/** Offender links among extracted links that leave `host` without an attested attribution. */
+export function findCrossHostLinks(links, host, attribution = null) {
+  const expected = normalizeHost(host);
+  const offenders = [];
+  for (const link of links) {
+    const href = link.href.trim();
+    if (!href || href.startsWith("#")) continue;
+    if (/^(mailto|tel|javascript|data):/i.test(href)) continue;
+    let target;
+    try {
+      target = new URL(href, `https://${expected}/`);
+    } catch {
+      continue;
+    }
+    if (target.protocol !== "http:" && target.protocol !== "https:") continue;
+    if (target.hostname.toLowerCase() === expected) continue;
+    if (attributionMatches(target, link, attribution)) continue;
+    offenders.push(link);
+  }
+  return offenders;
+}
+
 /**
  * Pure page checker — exported so the regression test can feed it the pre-fix mint402 page and watch it fail.
+ * `scope: "all"` reads every header/nav anchor (mint402's site-wide rule); `"shared"` reads the shared header only.
  */
-export function evaluatePage({ registry, host, status, html }) {
+export function evaluatePage({ registry, host, status, html, scope = "shared" }) {
   const key = normalizeHost(host);
   const entry = registry.hosts[key];
   const problems = [];
@@ -80,21 +171,21 @@ export function evaluatePage({ registry, host, status, html }) {
   if (status >= 500) {
     return { problems: [`${key}: server answered HTTP ${status}`], headerLinks, crossHostLinks, attestedLinks };
   }
-  // Alias redirects (www -> apex, board.xyz -> board.com) never render a page; the canonical host is checked on its own.
   if (status >= 300 && status < 400) {
     return { problems, headerLinks, crossHostLinks, attestedLinks };
   }
 
-  const header = extractSharedHeader(html ?? "");
-  if (entry.sharedNav && !header) {
+  const shared = extractSharedHeaderLinks(html ?? "");
+  const renderedShared = hasSharedHeader(html ?? "");
+  if (entry.sharedNav && !renderedShared) {
     problems.push(`${key}: opts into the shared nav but rendered no <header class="site-header"> (HTTP ${status})`);
     return { problems, headerLinks, crossHostLinks, attestedLinks };
   }
-  if (!entry.sharedNav && header) {
+  if (!entry.sharedNav && renderedShared) {
     problems.push(`${key}: rendered the shared nav without opting in (HTTP ${status})`);
     return { problems, headerLinks, crossHostLinks, attestedLinks };
   }
-  if (!header) return { problems, headerLinks, crossHostLinks, attestedLinks };
+  if (!renderedShared) return { problems, headerLinks, crossHostLinks, attestedLinks };
 
   const config = registry.properties[entry.property];
   if (entry.sharedNav && !config) {
@@ -102,14 +193,13 @@ export function evaluatePage({ registry, host, status, html }) {
     return { problems, headerLinks, crossHostLinks, attestedLinks };
   }
   const attribution = config?.attribution ?? null;
+  const links = scope === "all" ? extractNavLinks(html ?? "") : shared;
 
-  for (const anchor of headerAnchors(header)) {
-    if (!anchor.href) continue;
+  for (const anchor of links) {
     const href = anchor.href.trim();
     if (!href || href.startsWith("#")) continue;
+    if (/^(mailto|tel|javascript|data):/i.test(href)) continue;
     headerLinks += 1;
-    if (href.startsWith("/") && !href.startsWith("//")) continue;
-
     let target;
     try {
       target = new URL(href, `https://${key}/`);
@@ -124,11 +214,7 @@ export function evaluatePage({ registry, host, status, html }) {
     if (target.hostname.toLowerCase() === key) continue;
 
     crossHostLinks += 1;
-    const attested =
-      attribution &&
-      href === attribution.href &&
-      anchor.text.toLowerCase().includes(attribution.label.toLowerCase());
-    if (attested) {
+    if (attributionMatches(target, anchor, attribution)) {
       attestedLinks.push(href);
     } else {
       problems.push(
@@ -140,7 +226,7 @@ export function evaluatePage({ registry, host, status, html }) {
   return { problems, headerLinks, crossHostLinks, attestedLinks };
 }
 
-function requestPage(base, host, timeoutMs = 20_000) {
+function requestPage(base, host, path = "/", timeoutMs = 20_000) {
   const url = new URL(base);
   const request = url.protocol === "https:" ? httpsRequest : httpRequest;
   return new Promise((resolvePromise, reject) => {
@@ -149,7 +235,7 @@ function requestPage(base, host, timeoutMs = 20_000) {
         protocol: url.protocol,
         hostname: url.hostname,
         port: url.port || undefined,
-        path: "/",
+        path,
         method: "GET",
         headers: {
           host,
@@ -161,7 +247,13 @@ function requestPage(base, host, timeoutMs = 20_000) {
       (res) => {
         const chunks = [];
         res.on("data", (chunk) => chunks.push(chunk));
-        res.on("end", () => resolvePromise({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }));
+        res.on("end", () =>
+          resolvePromise({
+            status: res.statusCode ?? 0,
+            headers: res.headers,
+            body: Buffer.concat(chunks).toString("utf8"),
+          }),
+        );
       },
     );
     req.on("timeout", () => req.destroy(new Error(`timeout after ${timeoutMs}ms`)));
@@ -170,22 +262,109 @@ function requestPage(base, host, timeoutMs = 20_000) {
   });
 }
 
-export async function checkHosts(registry, base) {
-  const summary = { hosts: 0, links: 0, crossHost: 0, attested: 0, problems: [] };
-  for (const host of Object.keys(registry.hosts)) {
-    summary.hosts += 1;
-    let page;
-    try {
-      page = await requestPage(base, host);
-    } catch (error) {
-      summary.problems.push(`${host}: fetch failed — ${error.message}`);
+async function fetchRendered(base, host, startPath = "/") {
+  let logicalHost = host;
+  let path = startPath;
+  for (let hop = 0; hop < 4; hop += 1) {
+    const res = await requestPage(base, logicalHost, path);
+    const location = res.headers.location;
+    if (res.status >= 300 && res.status < 400 && typeof location === "string") {
+      const next = new URL(location, `https://${logicalHost}${path}`);
+      logicalHost = next.hostname.toLowerCase();
+      path = `${next.pathname}${next.search}`;
       continue;
     }
-    const result = evaluatePage({ registry, host, status: page.status, html: page.body });
+    return { ...res, logicalHost, path };
+  }
+  throw new Error(`too many redirects for ${host}${startPath}`);
+}
+
+function navPaths(config) {
+  const paths = (config?.nav ?? [])
+    .map((item) => {
+      try {
+        return new URL(item.href, "https://example.test/").pathname;
+      } catch {
+        return null;
+      }
+    })
+    .filter((path) => path && path !== "/");
+  return [...new Set(paths)];
+}
+
+export async function checkHosts(registry, base) {
+  const summary = { hosts: 0, pages: 0, links: 0, crossHost: 0, attested: 0, problems: [] };
+
+  const visit = (host, path, scope) => {
+    summary.pages += 1;
+    const result = evaluatePage({
+      registry,
+      host,
+      status: path.status,
+      html: path.body,
+      scope,
+    });
     summary.links += result.headerLinks;
     summary.crossHost += result.crossHostLinks;
     summary.attested += result.attestedLinks.length;
     summary.problems.push(...result.problems);
+    return { result, path };
+  };
+
+  for (const host of Object.keys(registry.hosts)) {
+    summary.hosts += 1;
+    let root;
+    try {
+      root = await fetchRendered(base, host, "/");
+    } catch (error) {
+      summary.problems.push(`${host}: fetch failed — ${error.message}`);
+      continue;
+    }
+    const finalHost = normalizeHost(root.logicalHost);
+    const entry = registry.hosts[finalHost];
+    if (!entry) {
+      summary.problems.push(`${host}: redirected to ${finalHost}, which is not in the property host map`);
+      continue;
+    }
+    const property = entry.sharedNav ? entry.property : null;
+    const config = property ? registry.properties[property] : null;
+    if (entry.sharedNav && !config) {
+      summary.problems.push(`${host}: opts into the shared nav but property "${entry.property}" has no nav config`);
+      continue;
+    }
+    const scope = property === "mint402" ? "all" : "shared";
+    const { result } = visit(finalHost, root, scope);
+    if (entry.sharedNav && root.status >= 400) {
+      summary.problems.push(`${host}: opted-in host answered HTTP ${root.status}`);
+    }
+
+    // A configured nav must be in the rendered shared header, and its declared attribution must be present.
+    if (entry.sharedNav && config) {
+      const sharedHrefs = new Set(extractSharedHeaderLinks(root.body ?? "").map((link) => link.href));
+      const missing = config.nav.map((item) => item.href).filter((href) => !sharedHrefs.has(href));
+      if (missing.length > 0) summary.problems.push(`${finalHost}: shared header is missing configured nav link(s): ${missing.join(", ")}`);
+      if (config.attribution && result.attestedLinks.length === 0) {
+        summary.problems.push(`${finalHost}: shared header is missing the attested "${config.attribution.label}" attribution link`);
+      }
+    }
+
+    // Fetch every internal destination the property's nav names, so a destination page cannot carry another brand's nav.
+    if (property && config && entry.sharedNav) {
+      for (const path of navPaths(config)) {
+        let page;
+        try {
+          page = await fetchRendered(base, host, path);
+        } catch (error) {
+          summary.problems.push(`${host}${path}: fetch failed — ${error.message}`);
+          continue;
+        }
+        if (page.status < 200 || page.status >= 400) {
+          summary.problems.push(`${host}${path}: configured nav destination answered HTTP ${page.status}`);
+        }
+        const pageHost = normalizeHost(page.logicalHost);
+        visit(pageHost, page, property === "mint402" ? "all" : "shared");
+      }
+    }
   }
   return summary;
 }
@@ -222,7 +401,7 @@ async function withStartedServer(run) {
     for (let attempt = 0; attempt < 80; attempt += 1) {
       if (child.exitCode !== null) throw new Error(`next start exited early (${child.exitCode})\n${log.slice(-800)}`);
       try {
-        await requestPage(base, "paystage.xyz", 2000);
+        await requestPage(base, "paystage.xyz", "/", 2000);
         ready = true;
         break;
       } catch {
@@ -255,12 +434,12 @@ async function main() {
   const run = async (target) => {
     const summary = await checkHosts(registry, target);
     if (summary.problems.length > 0) {
-      console.error(`property-nav: ${summary.problems.length} problem(s) across ${summary.hosts} host(s)`);
+      console.error(`property-nav: ${summary.problems.length} problem(s) across ${summary.hosts} host(s), ${summary.pages} page(s)`);
       for (const problem of summary.problems) console.error(`  ${problem}`);
       process.exit(1);
     }
     console.log(
-      `property-nav: ${summary.hosts} hosts checked · ${summary.links} shared-header links · ${summary.crossHost} cross-host (${summary.attested} attested attribution) · clean`,
+      `property-nav: ${summary.hosts} hosts, ${summary.pages} pages checked · ${summary.links} header/nav links · ${summary.crossHost} cross-host (${summary.attested} attested attribution) · clean`,
     );
   };
 

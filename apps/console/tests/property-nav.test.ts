@@ -31,6 +31,8 @@ describe("the shared nav is an explicit host opt-in (#1259)", () => {
   it("renders a header only for hosts that opt in, and the map is default-deny", () => {
     expect(propertyForHost("paystage.xyz")).toBe("paystage");
     expect(propertyForHost("mint402.xyz")).toBe("mint402");
+    expect(propertyForHost("www.paystage.xyz")).toBe("paystage");
+    expect(propertyForHost("www.mint402.xyz")).toBe("mint402");
 
     for (const host of [
       "402board.com",
@@ -59,9 +61,15 @@ describe("the shared nav is an explicit host opt-in (#1259)", () => {
       { href: "/operators", label: "Minted list" },
       { href: "/console", label: "Console" },
     ]);
-    expect(config.attribution).toEqual({ label: "PayStage", href: "https://paystage.xyz" });
-    // The bar hides .site-nav under 720px; the menu must exist to carry the same four links on a phone.
-    expect(config.menu).toBe(true);
+    expect(config.attribution).toEqual({
+      label: "PayStage",
+      href: "https://paystage.xyz/",
+      marker: "paystage",
+    });
+    // Four links and a brand: no ⋯ menu on mint402. The shared nav wraps under 720px instead of hiding behind a menu.
+    expect(config.menu).toBe(false);
+    expect(config.wallet).toBe(false);
+    expect(readFileSync(join(APP, "globals.css"), "utf8")).toContain('data-property="mint402"');
 
     // Every internal nav destination has a real route or a real anchor on the mint page.
     const mintSource =
@@ -80,7 +88,8 @@ describe("the shared nav is an explicit host opt-in (#1259)", () => {
   it("renders mint402's brand, four links and one cross-host attribution link, and the guard passes it", () => {
     const html = renderHeader("mint402");
     expect(html).toContain('aria-label="mint402"');
-    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).not.toContain('aria-haspopup="menu"');
+    expect(html).toContain('data-attribution="paystage"');
     for (const label of ["How to mint", "What it costs", "Minted list", "Console", "PayStage"]) {
       expect(html).toContain(label);
     }
@@ -89,12 +98,13 @@ describe("the shared nav is an explicit host opt-in (#1259)", () => {
     expect(result.problems).toEqual([]);
     expect(result.headerLinks).toBe(6); // brand + four surfaces + attribution
     expect(result.crossHostLinks).toBe(1);
-    expect(result.attestedLinks).toEqual(["https://paystage.xyz"]);
+    expect(result.attestedLinks).toEqual(["https://paystage.xyz/"]);
   });
 
-  it("renders PayStage's own header without a cross-host link", () => {
+  it("renders PayStage's own header with Status and without a cross-host link", () => {
     const html = renderHeader("paystage");
     expect(html).toContain("How it works");
+    expect(html).toContain("Status");
     expect(html).toContain("Console");
     const result = evaluatePage({ registry: REGISTRY, host: "paystage.xyz", status: 200, html });
     expect(result.problems).toEqual([]);
@@ -140,5 +150,19 @@ describe("the nav guard fails before it is trusted", () => {
     const result = evaluatePage({ registry: REGISTRY, host: "mint402.xyz", status: 200, html });
     expect(result.problems).toHaveLength(1);
     expect(result.problems[0]).toContain("https://example.com/data");
+  });
+
+  it("requires the attribution marker and label, and catches a cross-host nav on a nav destination page", () => {
+    const unmarked = `<header class="site-header"><nav class="site-nav">
+      <a href="https://paystage.xyz/">PayStage</a>
+    </nav></header>`;
+    expect(evaluatePage({ registry: REGISTRY, host: "mint402.xyz", status: 200, html: unmarked }).problems).toHaveLength(1);
+
+    const page = `<header class="site-header"><a class="site-brand" href="/">mint402</a></header>
+      <nav class="console-links"><a href="https://paystage.xyz/status">Status</a></nav>`;
+    expect(evaluatePage({ registry: REGISTRY, host: "mint402.xyz", status: 200, html: page, scope: "shared" }).problems).toEqual([]);
+    const all = evaluatePage({ registry: REGISTRY, host: "mint402.xyz", status: 200, html: page, scope: "all" });
+    expect(all.problems).toHaveLength(1);
+    expect(all.problems[0]).toContain("https://paystage.xyz/status");
   });
 });

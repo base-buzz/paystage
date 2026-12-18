@@ -62,7 +62,7 @@ const SURFACES = [
    * the R34 sweep a nonsense string matched two directories: the check was reading its own input and calling it proof. The versions endpoint for a named
    * server answers with the real entries, and 404s when the name does not exist — a fact, not an echo.
    */
-  { name: "MCP registry (remote entry)", url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.base-buzz%2Fx402-payment-safety/versions", mode: "json-version", owner: "us — mcp-publisher" },
+  { name: "MCP registry (remote entry)", url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.base-buzz%2Fx402-payment-safety/versions?include_deleted=true", mode: "json-version", owner: "us — mcp-publisher" },
   { name: "mcp.so", url: "https://mcp.so/servers/paystage-6d8a8f", mode: "names", owner: "them — /submit, or wait for a crawl" },
   { name: "Glama", url: "https://glama.ai/mcp/servers/base-buzz/paystage", mode: "names", owner: "them — crawls the registry" },
   { name: "GitHub README", url: "https://raw.githubusercontent.com/base-buzz/paystage/main/README.md", mode: "names", owner: "us — commit" },

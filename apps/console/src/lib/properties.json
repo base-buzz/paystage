@@ -1,10 +1,10 @@
 {
-  "$comment": "The host map and the shared-header opt-in (#1259). A host renders no shared nav unless it explicitly opts in here; a property that owns its own chrome (402board, the402pump.fun, admin, Sift, intel402) stays out, and a new third property that needs this app cannot inherit the wrong brand by omission. The guard in scripts/check-property-nav.mjs fetches every host in this map and fails on a cross-host nav link other than the attested attribution link.",
+  "$comment": "The host map and the shared-header opt-in (#1259). A host renders no shared nav unless it explicitly opts in here; a property that owns its own chrome (402board, the402pump.fun, admin, Sift, intel402) stays out, and a new third property that needs this app cannot inherit the wrong brand by omission. The guard in scripts/check-property-nav.mjs fetches every host in this map, and every path an opted-in property's nav names, failing on a cross-host nav link other than the attested attribution link.",
   "hosts": {
     "paystage.xyz": { "property": "paystage", "sharedNav": true },
-    "www.paystage.xyz": { "property": "paystage", "sharedNav": false },
+    "www.paystage.xyz": { "property": "paystage", "sharedNav": true },
     "mint402.xyz": { "property": "mint402", "sharedNav": true },
-    "www.mint402.xyz": { "property": "mint402", "sharedNav": false },
+    "www.mint402.xyz": { "property": "mint402", "sharedNav": true },
     "402board.com": { "property": "402board", "sharedNav": false },
     "www.402board.com": { "property": "402board", "sharedNav": false },
     "402board.xyz": { "property": "402board", "sharedNav": false },
@@ -25,6 +25,7 @@
         { "href": "/lists", "label": "Lists", "labelZh": "名单" },
         { "href": "/glossary", "label": "Glossary", "labelZh": "术语表" },
         { "href": "/console", "label": "Console", "labelZh": "控制台" },
+        { "href": "/status", "label": "Status", "labelZh": "状态" },
         { "href": "/developers", "label": "Developers", "labelZh": "开发者" },
         { "href": "/verify", "label": "Verify", "labelZh": "验证" }
       ],
@@ -40,9 +41,9 @@
         { "href": "/operators", "label": "Minted list" },
         { "href": "/console", "label": "Console" }
       ],
-      "attribution": { "label": "PayStage", "href": "https://paystage.xyz" },
+      "attribution": { "label": "PayStage", "href": "https://paystage.xyz/", "marker": "paystage" },
       "wallet": false,
-      "menu": true
+      "menu": false
     }
   }
 }

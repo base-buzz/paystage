@@ -12,9 +12,14 @@
  */
 import { ADVERTISED_PRICES, advertisedPriceRows } from "@/lib/advertised-prices";
 import { HOSTED_NETWORK, HOSTED_USDC } from "@/lib/hosted-endpoints";
+import { asCount } from "@/lib/numeric";
 import { priceText, usd } from "@/lib/price-comparison";
 
+import { HISTORY_MULTIPLE, historyBasis, type MintKind } from "./kind";
+
 export interface MintPrice {
+  /** `current` (one value) or `history` (a series over time). */
+  kind: MintKind;
   /** Recommended single price, in millionths of a USDC — exact, never re-derived from a float. */
   priceMicroUsd: number;
   lowUsd: number;
@@ -52,8 +57,8 @@ export function baseUsdcAdvertisedPrices(): number[] {
     if ((row.asset ?? "").toLowerCase() !== HOSTED_USDC.toLowerCase()) continue;
     if (!row.maxAmountRequired || !/^\d+$/.test(row.maxAmountRequired)) continue;
     if (seen.has(row.url)) continue;
-    const atomic = Number(row.maxAmountRequired);
-    if (!Number.isSafeInteger(atomic) || atomic <= 0) continue;
+    const atomic = asCount(row.maxAmountRequired);
+    if (atomic === null || atomic <= 0) continue;
     seen.add(row.url);
     amounts.push(atomic);
   }
@@ -64,18 +69,39 @@ export function baseUsdcAdvertisedPrices(): number[] {
  * The band. A population under five is refused at import time: one or two asks are an anecdote, not a price we can
  * defend, and the build should fail rather than print a confident-looking number from them.
  */
-export function mintPrice(): MintPrice {
+export function mintPrice(kind: MintKind = "current"): MintPrice {
   const amounts = baseUsdcAdvertisedPrices();
   if (amounts.length < 5) {
     throw new Error(`mint price band needs at least 5 advertised Base USDC prices; the capture has ${amounts.length}`);
   }
-  const lowAtomic = percentile(amounts, 0.5);
-  const highAtomic = percentile(amounts, 0.9);
-  const lowUsd = lowAtomic / ATOMIC_PER_USD;
-  const highUsd = highAtomic / ATOMIC_PER_USD;
+  const baseLowAtomic = percentile(amounts, 0.5);
+  const baseHighAtomic = percentile(amounts, 0.9);
+  const baseLowUsd = baseLowAtomic / ATOMIC_PER_USD;
+  const baseHighUsd = baseHighAtomic / ATOMIC_PER_USD;
   const readOn = ADVERTISED_PRICES.capture.finishedAt.slice(0, 10);
 
+  /**
+   * A history listing defaults to 2.5× the comparable current price. The arithmetic is integer micro-dollars with
+   * 5/2 (a half-micro remainder rounds to the nearest micro), never a float multiplication on a dollar string.
+   */
+  const scale = (atomic: number) => (kind === "history" ? Math.round((atomic * 5) / 2) : atomic);
+  const lowAtomic = scale(baseLowAtomic);
+  const highAtomic = scale(baseHighAtomic);
+  const lowUsd = lowAtomic / ATOMIC_PER_USD;
+  const highUsd = highAtomic / ATOMIC_PER_USD;
+
+  const basis =
+    kind === "history"
+      ? historyBasis({
+          currentBandText: priceText(baseLowUsd, baseHighUsd),
+          baseSample: amounts.length,
+          baseReadOn: readOn,
+        })
+      : `p50–p90 of ${amounts.length} Base USDC prices advertised by x402 sellers, read ${readOn}. ` +
+        `The median ${usd(lowUsd)} is the recommended price; an advertised price is what a seller asked, not what a buyer paid.`;
+
   return {
+    kind,
     priceMicroUsd: lowAtomic,
     lowUsd,
     highUsd,
@@ -83,8 +109,6 @@ export function mintPrice(): MintPrice {
     sample: amounts.length,
     pair: "USDC on Base (eip155:8453)",
     readOn,
-    basis:
-      `p50–p90 of ${amounts.length} Base USDC prices advertised by x402 sellers, read ${readOn}. ` +
-      `The median ${usd(lowUsd)} is the recommended price; an advertised price is what a seller asked, not what a buyer paid.`,
+    basis,
   };
 }
