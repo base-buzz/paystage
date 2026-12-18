@@ -392,6 +392,32 @@ export function facilitatorMode(env: AppEnv): "self" | "cdp" {
   return env.FACILITATOR_MODE === "self" ? "self" : "cdp";
 }
 
+/**
+ * A stable, unpredictable HMAC key for MPP challenge IDs (#1617).
+ *
+ * MPP binds each credential to the challenge the server issued, so the key must be identical
+ * across isolates and requests. A dedicated MPP secret is not configured yet, so derive it from
+ * a secret the deployment already has (receipt signing key on mainnet). With no secret at all
+ * — local tests — fall back to a random per-app key.
+ */
+function mppSecretKeyFor(env: AppEnv): string {
+  const stable = [
+    env.RECEIPT_SIGNING_KEY_PKCS8,
+    env.CDP_API_KEY_SECRET,
+    env.FACILITATOR_GAS_PRIVATE_KEY,
+    env.PASS_AUTH_SECRET,
+    env.SUPABASE_SERVICE_ROLE_KEY,
+  ].find((value): value is string => typeof value === "string" && value.length > 0);
+  if (stable !== undefined) {
+    let key = `paystage:mpp:v1:${stable}`;
+    while (new TextEncoder().encode(key).byteLength < 32) key += key;
+    return key;
+  }
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Variables: Variables }> {
   const mode = facilitatorMode(env);
   const facilitatorAuth: FacilitatorAuth | undefined =
@@ -413,6 +439,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       ? { channelReceiverAuthorizer: env.PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER }
       : {}),
     ...(opts.channelStorage ? { channelStorage: opts.channelStorage } : {}),
+    mppSecretKey: mppSecretKeyFor(env),
   };
 
   /**

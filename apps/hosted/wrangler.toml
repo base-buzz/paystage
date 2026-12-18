@@ -4,6 +4,11 @@ compatibility_date = "2024-11-01"
 compatibility_flags = ["nodejs_compat", "nodejs_compat_populate_process_env"] # nodejs_compat: @x402 uses node:url. populate_process_env (#431): telemetry.ts reads PAYSTAGE_PROVENANCE_KEY from process.env, and compatibility_date 2024-11-01 predates the 2025-04-01 default.
 workers_dev = true
 
+# mppx's server module contains a dynamic import of its optional MCP SDK peer that the HTTP
+# route never takes. Alias that one subpath to a stub so the Workers bundler can resolve it.
+[alias]
+"@modelcontextprotocol/sdk/types.js" = "./src/mcp-sdk-types-stub.ts"
+
 # Top-level worker = MAINNET-ready (Base mainnet, eip155:8453).
 # Facilitator is Coinbase CDP (https://api.cdp.coinbase.com/platform/v2/x402),
 # configured at runtime from CDP_API_KEY_ID / CDP_API_KEY_SECRET secrets.

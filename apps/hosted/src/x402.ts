@@ -1,4 +1,5 @@
 import { paymentMiddleware } from "@x402/hono";
+import { mpp } from "mppx/x402/hono";
 import { x402ResourceServer } from "@x402/hono";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import type { FacilitatorClient as CoreFacilitatorClient } from "@x402/core/server";
@@ -32,6 +33,12 @@ export interface X402Config {
   channelStorage?: ChannelStorage;
   /** Seconds before an uncooperative withdrawal can finalise. Defaults to the scheme minimum. */
   channelWithdrawDelay?: number;
+  /**
+   * HMAC secret (at least 32 bytes) binding MPP challenge IDs to their contents on the paid
+   * route. The app derives it from an existing deployment secret so it is stable across isolates;
+   * direct callers that omit it get a random per-middleware key.
+   */
+  mppSecretKey?: string;
 }
 
 export interface FacilitatorClient {
@@ -612,18 +619,92 @@ export function buildRoutesConfig(cfg: X402Config) {
  */
 export type PaymentFacilitatorClient = FacilitatorClient | CoreFacilitatorClient;
 
+/**
+ * The MPP `evm/charge` offer (#1617). mppx only offers its native rail on an extension-free
+ * EIP-3009 `exact` requirement, because x402 extensions change the semantics of the offer.
+ * The route is therefore handed to the mppx wrapper without its PayStage extensions, and those
+ * extensions are restored on the emitted `PAYMENT-REQUIRED` header below — so x402 discovery
+ * (`bazaar`, `payment-identifier`) stays intact while both credentials are accepted.
+ */
+function withPaymentRequiredExtensions(
+  res: Response,
+  extensions: Record<string, unknown>,
+): Response {
+  const raw = res.headers.get("payment-required");
+  if (!raw) return res;
+  try {
+    const decoded = JSON.parse(Buffer.from(raw, "base64").toString("utf8")) as Record<string, unknown>;
+    const existing =
+      typeof decoded.extensions === "object" && decoded.extensions !== null && !Array.isArray(decoded.extensions)
+        ? (decoded.extensions as Record<string, unknown>)
+        : {};
+    decoded.extensions = { ...existing, ...extensions };
+    // Mutate the existing response's headers rather than returning a new Response: Hono's
+    // `c.res` setter merges the previous response's headers back over a replacement.
+    res.headers.set("payment-required", Buffer.from(JSON.stringify(decoded), "utf8").toString("base64"));
+    return res;
+  } catch {
+    // Leave the challenge untouched if it is not the base64 JSON envelope we expect.
+    return res;
+  }
+}
+
+function randomMppSecretKey(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export function buildPaymentMiddleware(
   cfg: X402Config,
   facilitatorClient?: PaymentFacilitatorClient,
 ): MiddlewareHandler {
   const server = buildResourceServer(cfg, facilitatorClient as FacilitatorClient | undefined);
   const routes = buildRoutesConfig(cfg);
+  // mppx initializes its own x402 HTTP server on each negotiation, and x402's
+  // initialize() clears the shared resource server's supported-kind map. Give the MPP
+  // wrapper its own resource server so concurrent initializations cannot blank each
+  // other's facilitator capabilities.
+  const mppServer = buildResourceServer(cfg, facilitatorClient as FacilitatorClient | undefined);
   // Workers: do not sync facilitator on start (no long-lived process).
-  return paymentMiddleware(
+  const x402 = paymentMiddleware(
     routes as unknown as Parameters<typeof paymentMiddleware>[0],
     server,
     undefined,
     undefined,
     true,
   );
+
+  const mppRouteKey = `POST ${PAID_ALIAS}`;
+  const mppRoute = routes[mppRouteKey as keyof typeof routes];
+  const routeExtensions = mppRoute.extensions as unknown as Record<string, unknown>;
+  const mppRoutes = {
+    [mppRouteKey]: {
+      ...mppRoute,
+      // Extension-free for mppx; restored on the emitted PAYMENT-REQUIRED challenge.
+      extensions: undefined,
+    },
+  };
+  const secretKey =
+    cfg.mppSecretKey !== undefined &&
+    new TextEncoder().encode(cfg.mppSecretKey).byteLength >= 32
+      ? cfg.mppSecretKey
+      : randomMppSecretKey();
+  const mppMiddleware = mpp(
+    mppRoutes as unknown as Parameters<typeof mpp>[0],
+    mppServer,
+    { secretKey },
+  );
+
+  return async (c, next) => {
+    if (c.req.method === "POST" && c.req.path === PAID_ALIAS) {
+      const returned = (await mppMiddleware(c, next)) as Response | void;
+      const res = returned ?? c.res;
+      if (res.status === 402 && routeExtensions) {
+        withPaymentRequiredExtensions(res, routeExtensions);
+      }
+      return returned;
+    }
+    return x402(c, next);
+  };
 }

@@ -2,6 +2,7 @@ import {
   DIRECTORY_INCOME,
   directoryIncomeTotals,
   incomeDate,
+  selfPaymentRows,
   type DirectoryIncomeRow,
 } from "@/lib/directory-income";
 
@@ -13,29 +14,59 @@ function formatCount(value: number): string {
   return value.toLocaleString("en-US");
 }
 
+function formatShare(percent: number): string {
+  return `${Math.round(percent)}%`;
+}
+
 /**
- * R394's directory-income table (#1288).
+ * R394's directory-income table (#1288) with R401's payer overlap, concentration and self-payment read (#1314).
  *
  * Six paid x402 directories, each row carrying the decoded 402 payTo and the USDC that reached it on Base mainnet in
- * one seven-day window. Every figure comes from `directory-income.json`; the sentence and the footnote are the
- * finding, and the footnote states why the census's own seven-day figures are different numbers rather than
- * contradictions. It is not a claim that the directories are failing: all six were paid in the window.
+ * one seven-day window, plus how many payers also paid another directory, the top payer's share of the row, and
+ * whether a payer address is the directory's own payTo. Every figure comes from `directory-income.json`; the sentence,
+ * the overlap line and the caveats carry the finding. It is not a claim about who the payers are: a payer is a wallet
+ * address on a Transfer event, not a person or an agent.
  */
 export function DirectoryIncomeTable() {
   const data = DIRECTORY_INCOME;
   const totals = directoryIncomeTotals(data);
+  const overlap = data.overlap;
+  const selfRows = selfPaymentRows(data);
+  const selfSentence =
+    selfRows.length > 0
+      ? ` ${formatCount(totals.selfPayments)} self-payment: ${selfRows
+          .map(
+            (row) =>
+              `${row.host}'s own payTo paid itself ${formatUsd(row.selfPaymentUsd ?? 0)} across ${formatCount(
+                row.selfPaymentTransfers ?? 0,
+              )} transfers`,
+          )
+          .join("; ")}.`
+      : " No self-payment in the window.";
 
   return (
     <section className="board-section" aria-labelledby="directory-income-heading" data-directory-income>
       <div className="board-section-head">
         <h2 id="directory-income-heading">The directory-income table — six paid x402 directories</h2>
         <span className="board-section-sub">
-          {formatCount(totals.transfers)} transfers · {formatUsd(totals.usdc)} · 7 days to {incomeDate(data.asOf)}
+          {formatCount(totals.transfers)} transfers · {formatUsd(totals.usdc)} ·{" "}
+          {formatCount(overlap.distinctPayers)} payers · 7 days to {incomeDate(data.asOf)}
         </span>
       </div>
       <p className="board-summary" data-directory-income-finding>
         {totals.allPaid ? `All ${totals.directories} directories received USDC in the window. ` : null}
         The money is in submissions and services: <strong>the read toll is the smallest line</strong>.
+      </p>
+      <p className="board-summary board-directory-income-overlap" data-directory-income-overlap>
+        <strong>Overlap:</strong> no buyer cohort yet — {formatCount(overlap.payersInMoreThanOneDirectory)} of{" "}
+        {formatCount(overlap.distinctPayers)} payers pay more than one, together{" "}
+        {formatUsd(overlap.multiDirectoryTotalUsd)} (largest{" "}
+        {formatUsd(overlap.largestMultiDirectoryPayerUsd)}; no wallet pays all six).{selfSentence}
+      </p>
+      <p className="board-note board-directory-income-payer-definition" data-directory-income-payer-definition>
+        <strong>A payer is a wallet, not a person.</strong> It is the <code>from</code> address on a Base USDC{" "}
+        <code>Transfer</code> to the host&apos;s payTo; one wallet can be an agent, a person or a script. The counts
+        are addresses, not people.
       </p>
       <p className="board-caption" data-directory-income-window>
         Seven days: {data.window.start} → {data.window.end} ({formatCount(data.window.blocks)} Base blocks).{" "}
@@ -51,8 +82,29 @@ export function DirectoryIncomeTable() {
               <th scope="col" className="board-col-num" title="USDC Transfer count to this host's decoded payTo in the 7-day window.">
                 Transfers 7d
               </th>
-              <th scope="col" className="board-col-num" title="Distinct payer wallets in the window; a wallet is not a buyer.">
+              <th scope="col" className="board-col-num" title="Distinct payer wallets in the window; a wallet is not a person.">
                 Payers
+              </th>
+              <th
+                scope="col"
+                className="board-col-num"
+                title="Of this row's payers, how many also paid at least one other directory in the window. Not summed: one wallet can appear in several rows."
+              >
+                Payers &gt;1 directory
+              </th>
+              <th
+                scope="col"
+                className="board-col-num"
+                title="Share of this host's USDC in the window paid by its single largest payer wallet."
+              >
+                Top-payer share
+              </th>
+              <th
+                scope="col"
+                className="board-col-flag"
+                title="Yes when one payer address equals this host's own payTo — a payment to itself."
+              >
+                Self-payment
               </th>
               <th scope="col" className="board-col-num" title="USDC transferred to this host's decoded payTo in the 7-day window.">
                 USDC 7d
@@ -70,7 +122,28 @@ export function DirectoryIncomeTable() {
               <td className="board-directory-income-total-label">{formatCount(totals.directories)} directories</td>
               <td data-label="payTo" data-empty="true">—</td>
               <td className="board-num board-col-num" data-label="Transfers 7d">{formatCount(totals.transfers)}</td>
-              <td className="board-col-num" data-label="Payers" data-empty="true" title="Not summed: one wallet can pay more than one host.">—</td>
+              <td
+                className="board-num board-col-num"
+                data-label="Payers"
+                title="Distinct payer wallets across all six rows; the per-row counts sum to more because one wallet can pay several directories."
+              >
+                {formatCount(overlap.distinctPayers)} distinct
+              </td>
+              <td
+                className="board-num board-col-num"
+                data-label="Payers >1 directory"
+                title="Distinct wallets that pay more than one directory across all six rows; the per-row counts are not summed because one wallet can appear in several rows."
+              >
+                {formatCount(overlap.payersInMoreThanOneDirectory)}
+              </td>
+              <td className="board-col-num" data-label="Top-payer share" data-empty="true">—</td>
+              <td
+                className="board-col-flag"
+                data-label="Self-payment"
+                title="Rows with a self-payment: a payer address equal to that host's own payTo."
+              >
+                {formatCount(totals.selfPayments)}
+              </td>
               <td className="board-num board-col-num" data-label="USDC 7d">{formatUsd(totals.usdc)}</td>
             </tr>
           </tfoot>
@@ -87,14 +160,20 @@ export function DirectoryIncomeTable() {
         ))}
       </ul>
       <p className="board-note">
-        Source: {data.source} · date {incomeDate(data.asOf)} · one payTo per host, so a host with other addresses or
-        networks can show more elsewhere.
+        Source: {data.source} ({data.overlap.source}) · date {incomeDate(data.asOf)} · one payTo per host, so a host
+        with other addresses or networks can show more elsewhere.
       </p>
     </section>
   );
 }
 
 function DirectoryIncomeRowView({ row }: { row: DirectoryIncomeRow }) {
+  const selfTitle = row.selfPayment
+    ? `One payer is this host's own payTo: ${formatUsd(row.selfPaymentUsd ?? 0)} across ${formatCount(
+        row.selfPaymentTransfers ?? 0,
+      )} transfers. A payment to itself, not proof of intent.`
+    : "No payer address equals this host's own payTo.";
+
   return (
     <tr data-directory-host={row.host}>
       <td data-label="Host">
@@ -116,6 +195,35 @@ function DirectoryIncomeRowView({ row }: { row: DirectoryIncomeRow }) {
       </td>
       <td className="board-num board-col-num" data-label="Transfers 7d">{formatCount(row.transfers)}</td>
       <td className="board-num board-col-num" data-label="Payers">{formatCount(row.payers)}</td>
+      <td
+        className="board-num board-col-num"
+        data-label="Payers >1 directory"
+        title={`${formatCount(row.payersInMoreThanOneDirectory)} of ${formatCount(
+          row.payers,
+        )} payers also paid another directory in the window.`}
+      >
+        {formatCount(row.payersInMoreThanOneDirectory)}
+      </td>
+      <td
+        className="board-num board-col-num"
+        data-label="Top-payer share"
+        data-top-payer-share={row.topPayerSharePct}
+        title={`This host's single largest payer wallet paid ${formatShare(row.topPayerSharePct)} of its USDC in the window.`}
+      >
+        {formatShare(row.topPayerSharePct)}
+      </td>
+      <td
+        className="board-col-flag"
+        data-label="Self-payment"
+        data-self-payment={row.selfPayment ? "true" : "false"}
+      >
+        <span
+          className={row.selfPayment ? "board-directory-income-self-flag" : "board-dim"}
+          title={selfTitle}
+        >
+          {row.selfPayment ? "yes" : "—"}
+        </span>
+      </td>
       <td className="board-num board-col-num" data-label="USDC 7d">{formatUsd(row.usdc)}</td>
     </tr>
   );
