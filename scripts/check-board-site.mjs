@@ -34,8 +34,8 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/scan", "/sellers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
-const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
+const REQUIRED = ["/", "/scan", "/sellers", "/payers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
+const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/mcp-x402.json"];
 /**
  * The free APIs the row names (#1173): the directory JSON (linked on the board and named in llms.txt) and /lists
  * (named in llms.txt and served as JSON on Accept; the board redirects /lists to paystage.xyz since #1157).
@@ -119,6 +119,7 @@ export function evaluate(site) {
   }
   if (!inventory.sellerPattern || !inventory.sellerFile) fail("sellerPattern/sellerFile is missing from the inventory");
   if (!inventory.payeePattern || !inventory.payeeFile) fail("payeePattern/payeeFile is missing from the inventory");
+  if (!inventory.payerPattern || !inventory.payerFile) fail("payerPattern/payerFile is missing from the inventory");
 
   // 1. Every page and machine file exists, and every page is advertised with metadata and a canonical URL.
   for (const entry of inventory.pages) {
@@ -140,6 +141,10 @@ export function evaluate(site) {
   if (inventory.payeePattern && inventory.payeeFile) {
     const full = join(APP, inventory.payeeFile);
     if (!existsSync(full)) fail(`payee page ${inventory.payeePattern} has no route file at ${inventory.payeeFile}`);
+  }
+  if (inventory.payerPattern && inventory.payerFile) {
+    const full = join(APP, inventory.payerFile);
+    if (!existsSync(full)) fail(`payer page ${inventory.payerPattern} has no route file at ${inventory.payerFile}`);
   }
 
   // 1b. The home meta description states the same window the market tab ranks (#1156).
@@ -204,6 +209,7 @@ export function evaluate(site) {
     "robots.txt/route.ts",
     "llms.txt/route.ts",
     ".well-known/security.txt/route.ts",
+    "mcp-x402.json/route.ts",
   ]) {
     if (!existsSync(join(APP, route))) fail(`machine file route is missing: ${route}`);
   }
@@ -257,6 +263,12 @@ export function evaluate(site) {
           continue;
         }
         fail(`${rel}: payee link does not resolve -> ${target}`);
+        continue;
+      }
+      if (target.startsWith("/payer/")) {
+        const rest = target.slice("/payer/".length);
+        if (rest === "[address]" || /^0x[0-9a-fA-F]{40}$/.test(rest)) continue;
+        fail(`${rel}: payer link does not resolve -> ${target}`);
         continue;
       }
       if (!knownPages.has(target)) fail(`${rel}: dead internal link -> ${target}`);
@@ -364,6 +376,9 @@ export function evaluate(site) {
   }
   if (!site.config.includes("boardRewrite(\"/p/:payee\"")) {
     fail("next.config.ts has no 402board.com rewrite for payee pages");
+  }
+  if (!site.config.includes("boardRewrite(\"/payer/:address\"")) {
+    fail("next.config.ts has no 402board.com rewrite for payer cards");
   }
   for (const machine of MACHINE) {
     if (!site.config.includes(`boardRewrite("${machine}"`)) {

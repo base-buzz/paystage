@@ -24,4 +24,4 @@ export const REPLY_CAP_LABEL = kb(MAX_UPSTREAM);
 /** The seller-facing sentence shared by the mint page and the mint's `llms.txt`. */
 export const MINT_BYTE_CAPS_COPY =
   `Inspection reads up to ${INSPECT_CAP_LABEL}; a minted reply returns up to ${REPLY_CAP_LABEL} of the source; ` +
-  `a larger dataset needs a size tier, which is not built yet.`;
+  `a larger dataset can be minted as a snapshot in a size tier.`;
