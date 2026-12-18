@@ -157,6 +157,8 @@ export default function FoundationMembersPage() {
                 <code>x-service-info.protocols</code> ={" "}
                 <code className="bs-member-code-nowrap">[{lead.protocols?.map((p) => `"${p}"`).join(", ")}]</code>. The
                 spec describes its APIs as payable over MPP (Machine Payments Protocol / Tempo), x402, and np.
+                The path count is an API count; APIs and hosts are different units — one host can publish many
+                paths, so the two numbers are never added.
               </p>
               <p>
                 <strong>A lead, not a seller.</strong> No payment address (<code>payTo</code>) was observed from
