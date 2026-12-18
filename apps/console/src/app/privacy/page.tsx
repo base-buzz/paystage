@@ -30,7 +30,11 @@ export default function PrivacyPage() {
       </p>
 
       <h2>What a call records</h2>
-      <p>One row per call, in our own database:</p>
+      <p>
+        One row per call, in our own database. A batch-settled call also records <code>channel_id</code>,{" "}
+        <code>settlement_kind</code> and <code>settlement_statement</code> — the channel the payment went through,
+        whether it settled by cumulative voucher, and the human-readable statement shown with the response:
+      </p>
       <ul>
         <li>
           <strong>when</strong> — a timestamp
@@ -80,6 +84,12 @@ export default function PrivacyPage() {
           read from the payment receipt
         </li>
         <li>
+          <strong>batch settlement fields</strong> — <code>channel_id</code> (the batch-settlement channel id, bytes32),
+          <code>settlement_kind</code> (<code>voucher</code> for a batched call; absent on per-call payments) and{" "}
+          <code>settlement_statement</code> (a human-readable settlement statement for batch rows). These describe the
+          settlement on chain, not the person: no IP address or user-agent string is stored with them.
+        </li>
+        <li>
           <strong>caller provenance</strong> — one of <code>own-ci</code>, <code>own-loadgen</code>,{" "}
           <code>own-probe</code> or <code>unknown</code>. It says whether a caller proved it was our own test or probe
           traffic, by sending a header signed with our key; a caller that does not prove it is stored as{" "}
@@ -90,6 +100,12 @@ export default function PrivacyPage() {
         <li>
           <strong>request id</strong>, <strong>facilitator status</strong>, <strong>error class</strong> — for
           debugging a failure
+        </li>
+        <li>
+          <strong>channel id</strong>, <strong>settlement kind</strong> and <strong>settlement statement</strong>{" "}
+          (<code>channel_id</code>, <code>settlement_kind</code>, <code>settlement_statement</code>) — recorded for
+          batch-settlement calls only: the bytes32 channel the payment went through, whether it settled by cumulative
+          voucher or a per-call transaction, and the human-readable statement shown with the response
         </li>
       </ul>
 

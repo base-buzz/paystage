@@ -262,6 +262,10 @@ jobs:
       # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
       - run: node scripts/derive-census.mjs
       - run: node --test scripts/derive-census.test.mjs
+      # #1298: the daily x402-list.com capture — attribution, host source tag, outside-census diff
+      # and third-party status re-derive from committed bytes; a licence change fails the guard.
+      - run: node scripts/check-x402-list.mjs
+      - run: node --test scripts/x402-list.test.mjs
       # #312: the /lab follow-through snapshot is derived from the dated probe JSON; a hand edit or a stale
       # copy fails here rather than publishing a distribution the transcript does not support.
       - run: node scripts/derive-agent-followthrough.mjs --check
@@ -291,6 +295,9 @@ jobs:
       # #562: the full site — every required page, internal link, brand file, the /list promise, and sitemap/robots/
       # llms/security.txt agreeing with the one page inventory. Includes its own negative test.
       - run: node scripts/check-board-site.mjs
+      # #1293: the MCP x402 superset — all four sources readable, deduped counts/overlap and the /mcp page.
+      - run: node scripts/check-mcp-x402-superset.mjs
+      - run: node --test scripts/check-mcp-x402-superset.test.mjs
       # #1379: host state from the root-404 + discovery + resource probe; live needs a 402 resource, not just a discovery file.
       - run: node scripts/check-host-state.mjs
       - run: node --test scripts/host-state.test.mjs

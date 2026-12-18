@@ -60,6 +60,15 @@
       "navLabel": "Scan"
     },
     {
+      "path": "/mcp",
+      "file": "mcp/page.tsx",
+      "title": "MCP x402 superset — every MCP endpoint that accepts x402",
+      "description": "A dated list of MCP endpoints that accept x402 across host manifests, the official MCP registry's x402 matches, CDP and Circle discovery items with type=mcp, and the tools atlas's MCP tools, with per-source counts and the overlap.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "MCP x402"
+    },
+    {
       "path": "/method",
       "file": "method/page.tsx",
       "title": "How attribution works",
