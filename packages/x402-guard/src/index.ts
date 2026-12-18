@@ -27,6 +27,7 @@ import {
   type ReviewPacket,
   type StepUpRequirement,
 } from "@paystage/preflight";
+import { batchSettlementDepositAmount } from "./batch-settlement.js";
 import { BuilderCodeClientExtension } from "@x402/extensions";
 import { parsePolicy } from "@paystage/policy";
 import {
@@ -386,8 +387,16 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
             category = undefined;
           }
         }
+        // Evaluate each batch-settlement option on the deposit it requires, not its per-call price.
+        const evaluated = {
+          ...normalized,
+          accepts: normalized.accepts.map((accept) => {
+            const deposit = batchSettlementDepositAmount(accept);
+            return deposit === null ? accept : { ...accept, amount: deposit };
+          }),
+        };
         decision = evaluatePayment(
-          normalized,
+          evaluated,
           policy as never,
           category === undefined ? {} : { category },
         ) as never;

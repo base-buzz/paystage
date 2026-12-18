@@ -103,6 +103,15 @@ export interface ReceiptPayment {
   /** Atomic units as a string: 1000000 is 1.00 USDC at 6 decimals. */
   amount: string;
   payee: string;
+  /**
+   * For a `batch-settlement` payment: the channel contract/address named by the challenge. Absent
+   * on exact payments, so existing receipt digests do not move.
+   */
+  channel?: string;
+  /** For a `batch-settlement` payment, settlement is a cumulative voucher, not a per-call tx. */
+  settlement?: "voucher";
+  /** Atomic minimum deposit hint from the challenge, when the scheme carries one. */
+  minimum_deposit?: string;
 }
 
 export interface ReceiptPayload {

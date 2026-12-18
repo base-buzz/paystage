@@ -62,6 +62,7 @@ import {
   type FacilitatorClient,
   type X402Config,
 } from "./x402.js";
+import type { ChannelStorage } from "@x402/evm/batch-settlement/server";
 import { legacyPaymentHeaderMiddleware } from "./legacy-headers.js";
 import {
   paymentReplayMiddleware,
@@ -105,6 +106,10 @@ export interface AppEnv {
   FACILITATOR_GAS_PRIVATE_KEY?: string;
   PAID_QUOTA_ENABLED?: string;
   PAID_QUOTA_DAILY_LIMIT?: string;
+  /** `false` disables the batch-settlement accept; default on. */
+  PAYSTAGE_BATCH_SETTLEMENT?: string;
+  /** Receiver-authorizer address embedded in batch-settlement channel configs; defaults to PAYSTAGE_PAYTO. */
+  PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER?: string;
   CDP_API_KEY_ID?: string;
   CDP_API_KEY_SECRET?: string;
   SUPABASE_URL?: string;
@@ -256,6 +261,8 @@ export interface CreateAppOptions {
    * "no store", and every pass call is refused by name rather than treated as valid.
    */
   passSource?: PassSource | null;
+  /** Test/deployment seam for the batch-settlement channel store. Defaults to per-app in-memory. */
+  channelStorage?: ChannelStorage;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -400,6 +407,12 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // Only used when no CDP credentials are present (testnet).
     facilitatorUrl: env.FACILITATOR_URL ?? "https://x402.org/facilitator",
     facilitatorAuth,
+    /** Accept batch-settlement alongside exact by default; PAYSTAGE_BATCH_SETTLEMENT=false opts out. */
+    batchSettlement: env.PAYSTAGE_BATCH_SETTLEMENT !== "false",
+    ...(env.PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER
+      ? { channelReceiverAuthorizer: env.PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER }
+      : {}),
+    ...(opts.channelStorage ? { channelStorage: opts.channelStorage } : {}),
   };
 
   /**

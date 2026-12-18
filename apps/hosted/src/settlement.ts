@@ -34,6 +34,22 @@ export interface SettlementReceipt {
   network?: string;
   /** Atomic units the facilitator reports as settled. Present on a v2 settle response. */
   amount?: string | number;
+  /** Scheme-specific settle extras; batch-settlement carries channelState and chargedAmount here. */
+  extra?: {
+    chargedAmount?: string;
+    channelState?: {
+      channelId?: string;
+      balance?: string;
+      totalClaimed?: string;
+      chargedCumulativeAmount?: string;
+      withdrawRequestedAt?: number;
+      refundNonce?: string;
+    };
+    settlement?: string;
+    channelId?: string;
+    settlement_statement?: string;
+    [key: string]: unknown;
+  };
 }
 
 /** Decode the `PAYMENT-RESPONSE` header. Returns null when absent or unparseable. */
@@ -78,24 +94,96 @@ export function atomicToUsdc(atomic: unknown): number | null {
  * `x-payment` (v1). Reading it here is not trust: it is the same document the facilitator settled
  * against, recorded so a later audit can compare the two.
  */
-export function decodePaymentSignature(header: string | null | undefined): {
+export interface DecodedPaymentHeader {
   payTo: string | null;
   atomicAmount: string | null;
-} {
-  if (!header) return { payTo: null, atomicAmount: null };
+  /** Scheme the caller accepted (`exact`, `batch-settlement`, …), when readable. */
+  scheme: string | null;
+  /** Batch-settlement channelId from the signed voucher, when present. */
+  channelId: string | null;
+  /** Cumulative voucher ceiling from the signed voucher, when present. */
+  voucherCumulativeAmount: string | null;
+  /** `deposit`, `voucher`, `refund` for batch-settlement payloads. */
+  batchPayloadType: string | null;
+}
+
+export function decodePaymentSignature(header: string | null | undefined): DecodedPaymentHeader {
+  const empty: DecodedPaymentHeader = {
+    payTo: null,
+    atomicAmount: null,
+    scheme: null,
+    channelId: null,
+    voucherCumulativeAmount: null,
+    batchPayloadType: null,
+  };
+  if (!header) return empty;
   try {
     const json = typeof atob === "function"
       ? atob(header)
       : Buffer.from(header, "base64").toString("utf8");
-    const parsed = JSON.parse(json) as { accepted?: { payTo?: unknown; amount?: unknown } };
+    const parsed = JSON.parse(json) as {
+      accepted?: { payTo?: unknown; amount?: unknown; scheme?: unknown };
+      payload?: {
+        type?: unknown;
+        voucher?: { channelId?: unknown; maxClaimableAmount?: unknown };
+        channelConfig?: { receiver?: unknown };
+      };
+    };
     const accepted = parsed?.accepted ?? {};
+    const payload = parsed?.payload ?? {};
+    const voucher = payload?.voucher ?? {};
     return {
       payTo: normalisePayer(accepted.payTo),
       atomicAmount: typeof accepted.amount === "string" ? accepted.amount : null,
+      scheme: typeof accepted.scheme === "string" ? accepted.scheme : null,
+      channelId:
+        typeof voucher.channelId === "string" && /^0x[0-9a-fA-F]{64}$/.test(voucher.channelId)
+          ? voucher.channelId.toLowerCase()
+          : null,
+      voucherCumulativeAmount:
+        typeof voucher.maxClaimableAmount === "string" ? voucher.maxClaimableAmount : null,
+      batchPayloadType: typeof payload.type === "string" ? payload.type : null,
     };
   } catch {
-    return { payTo: null, atomicAmount: null };
+    return empty;
   }
+}
+
+/**
+ * Name the channel and the settlement kind on a batch-settlement `PAYMENT-RESPONSE`.
+ *
+ * The protocol response carries `extra.channelState.channelId` and `chargedAmount`, but it never
+ * says in words that the per-call settlement is a voucher against that channel rather than a
+ * per-call transaction. Additive only: exact responses are returned untouched (`null`). Returns
+ * the re-encoded header, or null when there is nothing to add.
+ */
+export function batchSettlementResponseHeader(
+  header: string | null,
+  paymentHeader: string | null | undefined,
+): string | null {
+  const receipt = decodeSettlement(header);
+  if (receipt === null || receipt.success !== true) return null;
+  const signed = decodePaymentSignature(paymentHeader);
+  if (signed.scheme !== "batch-settlement") return null;
+  const channelId =
+    (typeof receipt.extra?.channelState?.channelId === "string"
+      ? receipt.extra.channelState.channelId.toLowerCase()
+      : null) ?? signed.channelId;
+  const statement =
+    `settled by a cumulative voucher against channel ${channelId ?? "unstated"}, not a per-call transaction`;
+  const enriched: SettlementReceipt = {
+    ...receipt,
+    extra: {
+      ...(receipt.extra ?? {}),
+      ...(channelId === null ? {} : { channelId }),
+      settlement: "voucher",
+      settlement_statement: statement,
+    },
+  };
+  const text = JSON.stringify(enriched);
+  return typeof btoa === "function"
+    ? btoa(text)
+    : Buffer.from(text, "utf8").toString("base64");
 }
 
 /**
@@ -116,16 +204,33 @@ export function settlementEvent(input: {
   callerProvenance?: CallerProvenance;
 }) {
   const payer = normalisePayer(input.receipt.payer);
-  const txHash =
-    typeof input.receipt.transaction === "string"
+  const rawTx =
+    typeof input.receipt.transaction === "string" && input.receipt.transaction.trim() !== ""
       ? input.receipt.transaction
-      : typeof input.receipt.txHash === "string"
+      : typeof input.receipt.txHash === "string" && input.receipt.txHash.trim() !== ""
         ? input.receipt.txHash
         : null;
   const signed = decodePaymentSignature(input.paymentHeader);
-  const atomic = typeof input.receipt.amount === "string" || typeof input.receipt.amount === "number"
-    ? String(input.receipt.amount)
-    : signed.atomicAmount;
+  const isBatch =
+    signed.scheme === "batch-settlement" ||
+    typeof input.receipt.extra?.channelState?.channelId === "string";
+  const channelId =
+    (typeof input.receipt.extra?.channelState?.channelId === "string"
+      ? input.receipt.extra.channelState.channelId.toLowerCase()
+      : null) ??
+    signed.channelId ??
+    null;
+  // A batch-settlement call's charge is carried by a cumulative voucher; even a deposit call's
+  // transaction is the channel deposit, not a per-call anchor. Keep `tx_hash` only for exact
+  // settlements so a batch row can never be read as a per-call transaction.
+  const txHash = isBatch ? null : rawTx;
+  const receiptAtomic =
+    typeof input.receipt.amount === "string"
+      ? input.receipt.amount.trim()
+      : typeof input.receipt.amount === "number"
+        ? String(input.receipt.amount)
+        : "";
+  const atomic = receiptAtomic !== "" ? receiptAtomic : signed.atomicAmount;
   const amount = atomicToUsdc(atomic);
 
   const reasonCodes: string[] = [];
@@ -145,6 +250,13 @@ export function settlementEvent(input: {
     payer,
     request_id: input.requestId ?? null,
     channel: input.channel ?? null,
+    ...(isBatch
+      ? {
+          channel_id: channelId,
+          settlement_kind: "voucher" as const,
+          settlement_statement: `settled by a cumulative voucher against channel ${channelId ?? "unstated"}, not a per-call transaction`,
+        }
+      : {}),
     caller_provenance: input.callerProvenance ?? "unknown",
   };
 }
@@ -156,8 +268,20 @@ export function settlementCaptureMiddleware(): MiddlewareHandler {
     // A free-tier call deliberately has no settlement; nothing to capture.
     if (c.get("paystageFree") === true) return;
 
+    const paymentHeader =
+      c.req.header("payment-signature") ??
+      c.req.header("PAYMENT-SIGNATURE") ??
+      c.req.header("x-payment") ??
+      c.req.header("X-PAYMENT") ??
+      null;
+    const rawHeader =
+      c.res.headers.get("payment-response") ?? c.res.headers.get("PAYMENT-RESPONSE");
+    const enrichedHeader = batchSettlementResponseHeader(rawHeader, paymentHeader);
+    if (enrichedHeader !== null) {
+      c.res.headers.set("PAYMENT-RESPONSE", enrichedHeader);
+    }
     const receipt = decodeSettlement(
-      c.res.headers.get("payment-response") ?? c.res.headers.get("PAYMENT-RESPONSE"),
+      enrichedHeader ?? rawHeader,
     );
     if (receipt === null) return;
 
@@ -166,7 +290,7 @@ export function settlementCaptureMiddleware(): MiddlewareHandler {
         (c.env ?? {}) as never,
         settlementEvent({
           receipt,
-          paymentHeader: c.req.header("payment-signature") ?? c.req.header("x-payment") ?? null,
+          paymentHeader,
           tool: c.req.path.replace("/v1/", ""),
           source: sourceFromHeaders(c.req),
           network: receipt.network ?? (c.env as { PAYSTAGE_NETWORK?: string } | undefined)?.PAYSTAGE_NETWORK ?? null,

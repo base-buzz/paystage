@@ -48,6 +48,7 @@ import type {
   VerifyResponse,
 } from "@x402/core/types";
 import { ExactEvmScheme } from "@x402/evm/exact/facilitator";
+import { BatchSettlementEvmScheme } from "@x402/evm/batch-settlement/facilitator";
 import type { FacilitatorEvmSigner } from "@x402/evm";
 import { createPublicClient, createWalletClient, http } from "viem";
 import { base, baseSepolia } from "viem/chains";
@@ -263,6 +264,14 @@ function paymentSignature(payload: PaymentPayload): string | null {
   return typeof sig === "string" && sig.length > 0 ? sig : null;
 }
 
+/** The payer named by a batch-settlement channel config, when the payload carries one. */
+function batchPayer(payload: PaymentPayload): string | undefined {
+  if (!isObject(payload.payload)) return undefined;
+  const config = payload.payload.channelConfig;
+  if (!isObject(config)) return undefined;
+  return typeof config.payer === "string" && isAddressLike(config.payer) ? config.payer : undefined;
+}
+
 /** The in-process facilitator client, plus the state that makes settlement idempotent. */
 export class SelfFacilitatorClient implements FacilitatorClient {
   readonly facilitator: x402Facilitator;
@@ -276,10 +285,15 @@ export class SelfFacilitatorClient implements FacilitatorClient {
     this.options = options;
     this.ttlMs = options.idempotencyTtlMs ?? 24 * 60 * 60 * 1000;
     this.now = options.now ?? (() => Date.now());
-    this.facilitator = new x402Facilitator().register(
-      options.policy.network as `${string}:${string}`,
-      new ExactEvmScheme(options.signer),
-    );
+    this.facilitator = new x402Facilitator()
+      .register(
+        options.policy.network as `${string}:${string}`,
+        new ExactEvmScheme(options.signer),
+      )
+      .register(
+        options.policy.network as `${string}:${string}`,
+        new BatchSettlementEvmScheme(options.signer),
+      );
   }
 
   getSupported(): Promise<SupportedResponse> {
@@ -290,6 +304,20 @@ export class SelfFacilitatorClient implements FacilitatorClient {
     paymentPayload: PaymentPayload,
     paymentRequirements: PaymentRequirements,
   ): Promise<VerifyResponse> {
+    // Batch-settlement payloads (deposit / voucher / refund) belong to the package scheme, not
+    // the exact-scheme precheck below: its vocabulary and payload shape are different. Delegate
+    // untouched so channel state in `extra` reaches the resource server.
+    if (paymentRequirements.scheme === "batch-settlement") {
+      try {
+        return (await this.facilitator.verify(paymentPayload, paymentRequirements)) as VerifyResponse;
+      } catch (error) {
+        return {
+          isValid: false,
+          invalidReason: "invalid_payload",
+          payer: batchPayer(paymentPayload),
+        };
+      }
+    }
     const rejection = this.precheck(paymentPayload, paymentRequirements);
     if (rejection) return rejection;
 
@@ -324,6 +352,19 @@ export class SelfFacilitatorClient implements FacilitatorClient {
     paymentPayload: PaymentPayload,
     paymentRequirements: PaymentRequirements,
   ): Promise<SettleResponse> {
+    if (paymentRequirements.scheme === "batch-settlement") {
+      try {
+        return (await this.facilitator.settle(paymentPayload, paymentRequirements)) as SettleResponse;
+      } catch (error) {
+        return {
+          success: false,
+          errorReason: "settlement_failed",
+          transaction: "",
+          network: paymentRequirements.network,
+          payer: batchPayer(paymentPayload),
+        };
+      }
+    }
     const rejection = this.precheck(paymentPayload, paymentRequirements);
     if (rejection) {
       return {
