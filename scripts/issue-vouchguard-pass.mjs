@@ -40,8 +40,8 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const ARTEFACTS = join(ROOT, "artefacts");
 const SECRETS = "/work/.secrets/apple-pass";
 const CERT = process.env.APPLE_PASS_CERT ?? join(SECRETS, "vouchguard-pass.p12");
-const PASSWORD_FILE = process.env.APPLE_PASS_PASSWORD_FILE ?? join(SECRETS, "vouchguard-pass.p12.password");
-const API = (process.env.MANDATE_API_URL ?? "https://api.paystage.xyz").replace(/\/+$/, "");
+const PASSWORD_FILE = join(SECRETS, "vouchguard-pass.p12.password");
+const API = "https://api.paystage.xyz";
 const VERIFY_BASE = "https://paystage.xyz/m/";
 const LEDGER = join(ROOT, "docs/state/dogfooding.jsonl");
 const PASS_ENTRIES = ["pass.json", "icon.png", "icon@2x.png", "icon@3x.png", "logo.png", "strip.png", "manifest.json", "signature"];
@@ -442,8 +442,8 @@ async function check(serial) {
 }
 
 async function issuePassCommand() {
-  const owner = arg("owner") ?? process.env.VOUCHGUARD_OWNER_ID;
-  if (!owner) fail(2, "--owner <auth user uuid> (or VOUCHGUARD_OWNER_ID) is required");
+  const owner = arg("owner");
+  if (!owner) fail(2, "--owner <auth user uuid> is required");
   const dryRun = flag("dry-run");
   // `--resume <serial>` finishes a mint that succeeded before the build or the record did.
   // A minted envelope is immutable, so rebuilding must use that exact object rather than sign a
