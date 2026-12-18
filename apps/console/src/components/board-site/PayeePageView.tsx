@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
+import { PayeeLivePanel } from "@/components/board-site/PayeePanels";
+import type { PayeeLiveLookup } from "@/lib/payee-live";
 import {
   assertPayeeFigure,
   formatCount,
@@ -45,7 +47,7 @@ export function PayeeFigure({ figure }: { figure: DatedFigure }) {
   );
 }
 
-export function PayeeProfileView({ profile }: { profile: PayeeProfile }) {
+export function PayeeProfileView({ profile, live }: { profile: PayeeProfile; live?: PayeeLiveLookup }) {
   const coverage = profile.coverage;
   const transfersFigure = profile.figures.find((figure) => figure.id === "transfers-7d");
   const topPayerFigure = profile.figures.find((figure) => figure.id === "top-payer-share");
@@ -201,6 +203,13 @@ export function PayeeProfileView({ profile }: { profile: PayeeProfile }) {
           <Link href="/method">/method</Link>.
         </p>
       </section>
+
+      {live ? (
+        <section className="bs-section" aria-labelledby="live-heading">
+          <h2 id="live-heading">Live read (separate window)</h2>
+          <PayeeLivePanel lookup={live} />
+        </section>
+      ) : null}
     </main>
   );
 }

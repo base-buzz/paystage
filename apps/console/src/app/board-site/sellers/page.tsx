@@ -13,6 +13,8 @@ import {
   type BoardRow,
 } from "@/lib/board-model";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
+import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
+import { sellerDiscovery } from "@/lib/seller-discovery";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
 
 export const dynamic = "force-dynamic";
@@ -82,6 +84,18 @@ export default async function SellersPage() {
 
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
 
+      <p className="bs-prose">
+        Each row also shows the three discovery files we asked the host for —{" "}
+        <code className="bs-nowrap">/openapi.json</code>,{" "}
+        <code className="bs-nowrap">/.well-known/x402</code> and{" "}
+        <code className="bs-nowrap">/llms.txt</code> — and, separately for each file, whether it was
+        published, whether it states a numeric price and whether it names a payee. A payee is a <code>0x</code> address
+        in a payee field that is not a known token contract (USDC on Base, WETH on Base, zero address). A file the host
+        did not return is shown as <strong>not published</strong>, never blank. The payee column names the source of
+        each address because the 402 challenge and a metadata file can name different payees. These are separate facts,
+        not a payability score.
+      </p>
+
       {!read.ok ? (
         <p className="bs-callout">
           The settlement index could not be read this request, so the settlement columns below are unavailable rather
@@ -135,6 +149,7 @@ export default async function SellersPage() {
                       </Link>
                     </>
                   )}
+                  <SellerDiscovery view={sellerDiscovery(seller.host, seller.payees)} compact />
                 </li>
               );
             })}

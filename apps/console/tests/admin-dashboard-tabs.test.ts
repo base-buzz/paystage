@@ -17,7 +17,7 @@ import { SignedOutTab, SIGNED_OUT_TABS } from "@/components/admin/tabs/SignedOut
 import { NowTab, NowView } from "@/components/admin/NowTab";
 import { fixtureOverview, fixtureProspects, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
 import { buildMarket } from "@/lib/admin-market";
-import { summariseMoney, type MoneyData } from "@/lib/admin-money";
+import { summariseMoney, type MoneyData, type Settlement } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
 import type { QueueData } from "@/lib/admin-queue";
 import type { MachineData } from "@/lib/admin-machine";
@@ -108,7 +108,11 @@ function seed(overrides: Partial<Seed> = {}): Seed {
 
 const researchData = (seeds: Seed[]): ResearchData => buildResearch({ state: "ok", seeds }, "7d", NOW);
 
-function moneyData(rows = [{ ts: "2026-12-13T12:00:00.000Z", amountUsdc: 0.002, payer: "0xabc", network: "eip155:8453", txHash: "0xdef", source: "real" }]): MoneyData {
+function moneyData(
+  rows: Settlement[] = [
+    { ts: "2026-12-13T12:00:00.000Z", amountUsdc: 0.002, payer: "0xabc", network: "eip155:8453", txHash: "0xdef", source: "real" },
+  ],
+): MoneyData {
   return summariseMoney(
     {
       state: "ok",
@@ -135,7 +139,7 @@ const VIEWS = [
 
 describe("signed out, a tab draws names and no figures", () => {
   it("covers every data tab and none of them carries a figure or an as-of", () => {
-    expect(SIGNED_OUT_TABS).toEqual(["traffic", "queue", "machine", "research", "market", "money", "spend"]);
+    expect(SIGNED_OUT_TABS).toEqual(["traffic", "queue", "machine", "research", "market", "money", "spend", "properties"]);
     for (const tab of SIGNED_OUT_TABS) {
       const markup = renderToStaticMarkup(createElement(SignedOutTab, { tab }));
       expect(markup, tab).toContain(`data-signed-out="${tab}"`);
@@ -218,6 +222,30 @@ describe("an empty or unread source renders words, not zeros", () => {
     expect(unread).not.toContain('data-value="0"');
   });
 
+  it("money: an unreadable amount is named in the volume note and renders unreadable", () => {
+    const data = moneyData([
+      { ts: "2026-12-14T06:12:00.000Z", amountUsdc: 0.5, payer: "0xabc", network: "eip155:8453", txHash: null, source: "our-probe" },
+      { ts: "2026-12-14T05:00:00.000Z", amountUsdc: null, payer: "0xdef", network: "eip155:8453", txHash: null, source: "unknown-agent" },
+    ]);
+    expect(data.unreadableAmounts).toBe(1);
+    expect(data.volumeUsdc).toBe(0.5);
+
+    const markup = renderToStaticMarkup(createElement(MoneyView, { data }));
+    expect(markup).toContain("unreadable");
+    expect(markup).toContain("not in the volume");
+    expect(markup).not.toContain("NaN");
+  });
+
+  it("money: no readable amount is an unreadable volume, not zero", () => {
+    const data = moneyData([
+      { ts: "2026-12-14T06:12:00.000Z", amountUsdc: null, payer: null, network: null, txHash: null, source: null },
+    ]);
+    expect(data.volumeUsdc).toBeNull();
+    const markup = renderToStaticMarkup(createElement(MoneyView, { data }));
+    expect(markup).toContain("unreadable");
+    expect(markup).not.toContain("NaN");
+  });
+
   it("traffic: an unread events source is one banner and an unavailable npm read is a second", () => {
     const traffic = fixtureTraffic();
     const missing = {
@@ -253,10 +281,10 @@ describe("the placeholder is gone", () => {
   it("the shell does not reference TabPlaceholder and every tab is wired", () => {
     const page = readFileSync(new URL("../src/app/(admin)/dashboard/page.tsx", import.meta.url), "utf8");
     expect(page).not.toContain("TabPlaceholder");
-    for (const tab of ["NowTab", "TrafficTab", "QueueTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab", "SpendTab"]) {
+    for (const tab of ["NowTab", "TrafficTab", "QueueTab", "MachineTab", "ResearchTab", "MarketTab", "MoneyTab", "SpendTab", "PropertiesTab"]) {
       expect(page, `${tab} is not wired`).toContain(tab);
     }
-    expect(TABS).toHaveLength(8);
+    expect(TABS).toHaveLength(9);
   });
 });
 

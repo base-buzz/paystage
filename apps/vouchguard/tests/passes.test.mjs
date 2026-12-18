@@ -12,6 +12,8 @@ import {
   normaliseAmount,
   normalisePayees,
   pkpassReadiness,
+  storedPassToRecord,
+  toOwnedPass,
 } from "../src/lib/passes.ts";
 
 /**
@@ -159,6 +161,7 @@ test("issuing writes the session's owner and only the salted hash of an address"
   assert.equal(call.init.body.includes("a@example.com"), false);
   assert.equal(call.init.body.includes(USER_B.userId), false);
   assert.deepEqual(sent.payees, ["api.vendor-a.example"]);
+  assert.equal(sent.mandate_serial, null, "the dashboard form names no signed mandate");
   assert.equal(sent.expires_at, "2027-01-01T23:59:59.999Z");
   assert.match(sent.id, /^[0-9a-f-]{36}$/);
   assert.equal(result.pass.status, "active");
@@ -255,4 +258,67 @@ test("amounts and payees are normalised, not coerced", () => {
   assert.equal(normaliseAmount("1e3"), null);
   assert.deepEqual(normalisePayees("A.example\nb.example,A.example"), ["a.example", "b.example"]);
   assert.equal(normalisePayees(Array.from({ length: 21 }, (_, i) => `h${i}.example`)), null);
+});
+
+const WALLET = {
+  userId: "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e",
+  accessToken: "",
+  refreshToken: null,
+  expiresAt: Date.now() + 3_600_000,
+  emailHash: null,
+  walletAddress: "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e",
+};
+const WALLET_ENV = { ...ENV, VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY: "service-key-for-test" };
+
+test("a wallet session issues a pass held by the signing wallet, ignoring a posted holder", async () => {
+  const fetchImpl = fakeFetch([], { insert: (body) => [body] });
+  const result = await issuePass(
+    WALLET,
+    {
+      maxPerCallUsdc: "0.50",
+      maxPerDayUsdc: "5",
+      expiresAt: "2027-01-01",
+      payees: "api.vendor-a.example",
+      holderAddress: "0x1111111111111111111111111111111111111111",
+    },
+    { env: WALLET_ENV, fetchImpl, now: NOW },
+  );
+  assert.equal(result.ok, true);
+  const [call] = fetchImpl.calls;
+  const sent = JSON.parse(call.init.body);
+  assert.equal(sent.owner_id, null);
+  assert.equal(sent.owner_email_hash, null);
+  assert.equal(sent.holder_address, WALLET.walletAddress);
+  assert.equal(call.init.headers.Authorization, "Bearer service-key-for-test");
+  assert.equal(call.init.headers.apikey, "service-key-for-test");
+});
+
+test("a wallet session without the service key is refused by name before anything is written", async () => {
+  const fetchImpl = fakeFetch([]);
+  const result = await issuePass(
+    WALLET,
+    { maxPerCallUsdc: "0.5", maxPerDayUsdc: "5", expiresAt: "2027-01-01", payees: "a.example" },
+    { env: ENV, fetchImpl, now: NOW },
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "wallet-issuing-not-configured");
+  assert.equal(fetchImpl.calls.length, 0);
+});
+
+/**
+ * #937: a row that records a signed mandate must print that mandate's serial on the card.
+ * The old card printed the row's UUID, and `paystage.xyz/m/<uuid>` answers "malformed" — a
+ * verification link that cannot resolve is worse than no link.
+ */
+test("a mandate-backed row points its QR at the mandate serial, not the row id", () => {
+  const owned = toOwnedPass(row({ id: "row-uuid", mandate_serial: "vch_0123456789abcdefghijkl" }), NOW);
+  const record = storedPassToRecord(owned);
+  assert.equal(record.serial, "vch_0123456789abcdefghijkl");
+  assert.equal(owned.mandateSerial, "vch_0123456789abcdefghijkl");
+});
+
+test("a form-issued row keeps the row id and is honestly marked as having no mandate", () => {
+  const owned = toOwnedPass(row({ id: "row-uuid", mandate_serial: null }), NOW);
+  assert.equal(owned.mandateSerial, null);
+  assert.equal(storedPassToRecord(owned).serial, "row-uuid");
 });

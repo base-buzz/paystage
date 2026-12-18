@@ -1,25 +1,27 @@
 #!/usr/bin/env node
 /**
  * Build the arena's dated two-capture file: the observatory's 7-day USDC-transfer count per host on
- * two days, and the change between them.
+ * two days, and the change between them — **only where the two captures share a `checkedAt` window** (#1123).
  *
  *   node scripts/gen-arena-capture.mjs \
  *     --baseline apps/console/src/lib/listings.generated.json \
- *     --current /work/ops/docs/state/market-snapshots/2026-12-06-453d19154d458600.json.gz \
- *     --from 2026-12-01 --to 2026-12-06 \
+ *     --current /work/ops/docs/state/market-snapshots/2026-12-14-260f35c2bef1cbf6.json.gz \
+ *     --from 2026-12-01 --to 2026-12-14 \
  *     --out apps/console/src/lib/arena-capture.generated.json
  *
- * Why two captures and not one: a percentage needs a previous number. The arena prints `+x%` / `−y%`
- * only where two real captures exist, and prints nothing where they do not. The file is committed, so
- * the deployed page never reads `/work/ops`; the two source paths are recorded in the output for the
- * reader who wants to re-run this.
+ * Why two captures and not one: a percentage needs a previous number. But a host's `transfers7d` is a seven-day
+ * count whose window end is the row's `checkedAt` date. If that date moved between the captures, subtracting the
+ * two counts compares two different weeks — a period change, not growth (R329). This generator therefore emits
+ * `deltaPct` only for hosts whose two rows carry the same `checkedAt` date, and records the two groups
+ * (`window-ended-unchanged` / `window-moved`) with their medians and populations. A host with a missing
+ * `checkedAt` on either side is counted as `window-unknown` and quoted no change at all.
  *
- * The baseline is the committed listings snapshot (the same observatory file the page already prints)
- * and the current side is a stored observatory snapshot. Both carry `transfers7d`; a host absent from
- * either side is omitted rather than given a fabricated zero.
+ * The file is committed, so the deployed page never reads `/work/ops`; the two source paths are recorded in the
+ * output for the reader who wants to re-run this.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import { buildArenaCapture } from "./lib/arena-capture.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name) => {
@@ -40,50 +42,35 @@ const readJson = (path) => {
   const buf = readFileSync(path);
   return JSON.parse(path.endsWith(".gz") ? gunzipSync(buf).toString("utf8") : buf.toString("utf8"));
 };
-const number = (value) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
-};
 
-const baselineRaw = readJson(baseline);
+let baselineRaw;
+let currentRows;
+try {
+  baselineRaw = readJson(baseline);
+  currentRows = readJson(current);
+} catch (error) {
+  console.error(`gen-arena-capture: cannot read input (${error instanceof Error ? error.message : String(error)})`);
+  process.exit(2);
+}
 const baselineRows = Array.isArray(baselineRaw) ? baselineRaw : (baselineRaw.listings ?? []);
-const currentRows = readJson(current);
 if (!Array.isArray(baselineRows) || !Array.isArray(currentRows)) {
   console.error("gen-arena-capture: both sides must carry a row array");
   process.exit(2);
 }
 
-const previous = new Map();
-for (const row of baselineRows) {
-  if (!row.host) continue;
-  const n = number(row.transfers7d);
-  if (n !== null) previous.set(row.host.toLowerCase(), n);
-}
-const latest = new Map();
-for (const row of currentRows) {
-  if (!row.host) continue;
-  const n = number(row.transfers7d);
-  if (n !== null) latest.set(row.host.toLowerCase(), n);
-}
-
-const byHost = {};
-for (const [host, before] of previous) {
-  if (before <= 0) continue; // a change from zero has no percentage; omit rather than print Infinity
-  const after = latest.get(host);
-  if (after === null || after === undefined) continue; // no second capture: no delta, not a zero
-  const deltaPct = Math.round(((after - before) / before) * 1000) / 10;
-  byHost[host] = { transfers7d: after, previousTransfers7d: before, deltaPct };
-}
-
-const outDoc = {
-  generatedAt: new Date().toISOString(),
+const outDoc = buildArenaCapture({
+  baselineRows,
+  currentRows,
   from,
   to,
-  definition:
-    "The observatory's 7-day USDC transfers to payout addresses per host, captured on two dates. deltaPct = (to − from) / from × 100, rounded to one decimal. A host missing from either capture has no entry; a change from zero is omitted because it has no percentage.",
   source: { baseline, current },
-  hosts: Object.keys(byHost).length,
-  byHost,
-};
+});
 writeFileSync(out, `${JSON.stringify(outDoc)}\n`);
-console.log(`arena-capture: ${outDoc.hosts} hosts · ${from} → ${to} · wrote ${out}`);
+
+const unchanged = outDoc.windowGroups["window-ended-unchanged"];
+const moved = outDoc.windowGroups["window-moved"];
+const unknown = outDoc.windowComparison.windowUnknown;
+const fmt = (group) => `n=${group.n}${group.medianChangePct === null ? " median not computed" : ` median ${group.medianChangePct}%`}`;
+console.log(
+  `arena-capture: ${outDoc.hosts} hosts · ${from} → ${to} · window-ended-unchanged ${fmt(unchanged)} · window-moved ${fmt(moved)} · window-unknown n=${unknown.n} · wrote ${out}`,
+);

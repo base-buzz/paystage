@@ -3,8 +3,26 @@ import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
 import pricing from "@/lib/pricing.generated.json";
-import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, underCentPercent } from "@/lib/provider-resources";
-import { priceLabelWithSettlement, usdLabelWithSettlement } from "@/lib/settlement-cost";
+import {
+  HOST_LISTING_DISTRIBUTION,
+  HOST_LISTINGS_LABEL,
+  PAYEE_GROUP_DISTRIBUTION,
+  PAYEE_GROUPS_LABEL,
+  PAYEE_PROXY_NOTE,
+  PRICE_DISTRIBUTIONS,
+  PRICE_TIERS,
+  PRICE_TIER_ACTIVE_DEFINITION,
+  PROVIDER_PAYEE_GROUPS,
+  PROVIDER_RESOURCES,
+  PROVIDER_VERIFICATION,
+  countText as tierCountText,
+  distributionPopulation,
+  linkedProviders,
+  sharePercent,
+  underCentPercent,
+  usdLabel,
+} from "@/lib/provider-resources";
+import { priceLabelWithSettlement, settlementCostNote, usdLabelWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices } from "@/lib/page-path-liveness";
 import { PROVIDER_PATHS, challengePriceRows, challengePriceSentence, disagreementRows, hostsWithoutChallenge, providerPathsSentence } from "@/lib/provider-paths";
@@ -34,6 +52,7 @@ import {
   UNVISITED_POPULATION,
   UNVISITED_PROBE,
   coverageNumbers,
+  displayDate,
   reachableToday,
   unvisitedCoverageSentence,
 } from "@/lib/unvisited-probe";
@@ -87,6 +106,12 @@ const money = (value: number | null | undefined) =>
 
 const number = (value: number | null | undefined) => (value === null || value === undefined ? "—" : value.toLocaleString("en-US"));
 
+/** Percentile prices keep three decimals below a cent and two at or above it, so p95 reads $0.10 not $0.1. */
+const percentileMoney = (value: number | null | undefined) =>
+  value === null || value === undefined
+    ? "not recorded"
+    : `$${(value >= 0.01 ? value.toFixed(2) : value.toFixed(3).replace(/0+$/, "").replace(/\.$/, ""))}`;
+
 export default function PriceIndexPage() {
   const row = (id: string) => PROVENANCE_ROWS.find((candidate) => candidate.id === id);
   const wisconsin = row("wi-hit-rate");
@@ -103,7 +128,7 @@ export default function PriceIndexPage() {
       <h1 className="text-3xl font-bold tracking-tight text-ink">The x402 price index</h1>
       <p className="mt-3 text-sm leading-relaxed text-ink/70">
         What a call costs on x402, measured from the settlements we can attribute — and the daily series behind it. This is the fifth property: the number is free and
-        the history is the asset, because a snapshot can be recomputed by anyone and **the past cannot**.
+        the history is the asset, because a snapshot can be recomputed by anyone and <strong>the past cannot</strong>.
       </p>
 
       <p className="mt-4 text-sm leading-relaxed text-ink/70">
@@ -126,28 +151,36 @@ export default function PriceIndexPage() {
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">capture</th>
+                <th className="py-2 pr-4 font-normal align-top">capture</th>
                 <th
-                  className="py-2 pr-4 font-normal"
+                  className="py-2 pr-4 font-normal align-top"
                   title="The observatory's provider population in this capture — host listings, not distinct payees. The capture date is the row's own date."
                 >
                   providers (host listings)
                 </th>
-                <th className="py-2 pr-4 font-normal">with a settlement</th>
-                <th className="py-2 pr-4 font-normal">attributed income</th>
-                <th className="py-2 pr-4 font-normal" title="median cheapest advertised call across the priced host listings, dated by the capture it was read in">
+                <th className="py-2 pr-4 font-normal align-top">with a settlement</th>
+                <th className="py-2 pr-4 font-normal align-top">attributed income</th>
+                <th
+                  className="py-2 pr-4 font-normal align-top"
+                  data-population="priced host listings in each dated capture"
+                  title="median (p50) cheapest advertised call across the priced host listings, dated by the capture it was read in"
+                >
                   median call (priced host listings)
                 </th>
-                <th className="py-2 pr-4 font-normal" title="p90 cheapest advertised call across the priced host listings, dated by the capture it was read in">
+                <th
+                  className="py-2 pr-4 font-normal align-top"
+                  data-population="priced host listings in each dated capture"
+                  title="p90 cheapest advertised call across the priced host listings, dated by the capture it was read in"
+                >
                   p90 call (priced host listings)
                 </th>
-                <th className="py-2 font-normal">naive total</th>
+                <th className="py-2 font-normal align-top">naive total</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
               {captures.map((capture) => (
                 <tr key={capture.at} className="border-t border-ink/10">
-                  <td className="py-2 pr-4">{capture.at}</td>
+                  <td className="whitespace-nowrap py-2 pr-4">{capture.at}</td>
                   <td className="py-2 pr-4 tabular-nums">{number(capture.providers)}</td>
                   <td className="py-2 pr-4 tabular-nums">{number(capture.withTransfer)}</td>
                   <td className="py-2 pr-4 tabular-nums">{money(capture.incomeCountedUsd)}</td>
@@ -155,20 +188,26 @@ export default function PriceIndexPage() {
                     {capture.prices?.p50Usd === null || capture.prices?.p50Usd === undefined ? (
                       "not captured"
                     ) : (
-                      <>
+                      <span
+                        data-percentile="p50"
+                        data-population={`priced sellers in the ${capture.at} capture (${number(capture.prices?.pricedSellers)})`}
+                      >
                         {usdLabelWithSettlement(capture.prices.p50Usd)}
                         <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
-                      </>
+                      </span>
                     )}
                   </td>
                   <td className="py-2 pr-4 tabular-nums">
                     {capture.prices?.p90Usd === null || capture.prices?.p90Usd === undefined ? (
                       "not captured"
                     ) : (
-                      <>
+                      <span
+                        data-percentile="p90"
+                        data-population={`priced sellers in the ${capture.at} capture (${number(capture.prices?.pricedSellers)})`}
+                      >
                         {usdLabelWithSettlement(capture.prices.p90Usd)}
                         <span className="block text-xs font-normal text-ink/40">{priceDateLabel(capture.at)}</span>
-                      </>
+                      </span>
                     )}
                   </td>
                   <td className="py-2 tabular-nums opacity-70">{money(capture.incomeNaiveUsd)}</td>
@@ -182,12 +221,17 @@ export default function PriceIndexPage() {
           each provider is one host in the observatory&apos;s capture — not a count of distinct payees, and the date in the
           row is the date that capture was taken.
         </p>
-        <p className="mt-3 text-xs leading-relaxed text-ink/70" data-series-price-date>
+        <p
+          className="mt-3 text-xs leading-relaxed text-ink/70"
+          data-series-price-date
+          data-population="priced sellers (priced hosts) in each dated capture"
+        >
           <strong>{seriesPriceDateSentence()}</strong>
         </p>
-        <p className="mt-3 text-xs leading-relaxed text-ink/50">
-          <strong>The median and p90 columns</strong> are the percentiles of the **cheapest advertised call per host listing**, over the priced host listings in each capture —
-          **never an average**, because one operator holds 15% of all transfers and would pull it far above the median of the same hosts — so the median is the figure shown
+        <p className="mt-3 text-xs leading-relaxed text-ink/50" data-population="priced host listings in each dated capture">
+          <strong>The median and p90 columns</strong> are the percentiles of the{" "}
+          <strong>cheapest advertised call per host listing</strong>, over the priced host listings in each capture —
+          <strong>never an average</strong>, because one operator holds 15% of all transfers and would pull it far above the median of the same hosts — so the median is the figure shown
           and no average is published here. A capture that predates the field reads{" "}
           <em>not captured</em> rather than showing a number it did not measure.
         </p>
@@ -223,17 +267,121 @@ export default function PriceIndexPage() {
           list it was joined to was captured on {PROVIDER_RESOURCES.source.capturedOn ?? "an unrecorded date"}. The
           capture date is not the price&apos;s date.
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          Across those {number(PROVIDER_RESOURCES.distribution.pricedSellers)} host listings the <strong>median cheapest call is{" "}
-          {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p50Usd)}</strong>, p90 is <strong>{usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p90Usd)}</strong>,
-          quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}, and{" "}
-          <strong>{underCentPercent()}</strong> are under a cent ({number(PROVIDER_RESOURCES.distribution.underCent)} of{" "}
-          {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.minUsd)} to{" "}
-          {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.maxUsd)}. The percentiles are
-          nearest-rank over quoted prices, so each is a price a seller actually asks, never an interpolation between two
-          quotes. {number(PROVIDER_RESOURCES.population.unresolved)} providers could not be given a path — their detail
-          answered a 404 or published no priced endpoint — and are counted in the record as unresolved rather than dropped.
-        </p>
+        <div className="mt-6" data-price-distribution>
+          <h3 className="text-base font-semibold tracking-tight text-ink">The price distribution, over both populations</h3>
+          <p
+            className="mt-2 text-sm leading-relaxed text-ink/70 text-pretty"
+            data-distribution-sentence
+            data-population="host listings and payee groups (identical-figures proxy)"
+          >
+            <strong>host listings {number(HOST_LISTING_DISTRIBUTION.population)} · payee groups{" "}
+            {number(PAYEE_GROUP_DISTRIBUTION.population)} · p50/p90/p95 for each</strong>. The host-listing distribution counts
+            every priced provider host; the payee-group distribution collapses hosts that report identical 7-day figures to
+            one group, which is a <strong>proxy</strong>, not a payout-address census. Both use the prices quoted on{" "}
+            {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}; the payee grouping joins them to the{" "}
+            {PROVIDER_PAYEE_GROUPS.source.capturedOn ?? "dated"} snapshot figures.
+          </p>
+          <div className="mt-4 overflow-x-auto">
+            <table
+              className="w-full table-fixed border-collapse text-xs sm:text-sm"
+              data-percentile-table
+              data-population="host listings and payee groups (identical-figures proxy)"
+            >
+              <caption
+                className="pb-2 text-left text-xs text-ink/50"
+                data-population="host listings and payee groups (identical-figures proxy)"
+              >
+                Each row states its population and count; every percentile names the population it describes. Percentiles are
+                nearest-rank over quoted prices, so each is a price a seller actually asks, never an interpolation between two quotes.
+              </caption>
+              <colgroup>
+                <col style={{ width: "36%" }} />
+                <col style={{ width: "14%" }} />
+                <col style={{ width: "17%" }} />
+                <col style={{ width: "16%" }} />
+                <col style={{ width: "17%" }} />
+              </colgroup>
+              <thead>
+                <tr className="border-b border-ink/10 text-left text-ink/50">
+                  <th className="whitespace-nowrap py-2 pr-2 font-normal sm:pr-4">population</th>
+                  <th className="whitespace-nowrap py-2 pr-2 text-right font-normal sm:pr-4">count</th>
+                  <th className="whitespace-nowrap py-2 pr-2 text-right font-normal sm:pr-4"><span className="sr-only">host listings and payee groups </span>p50</th>
+                  <th className="whitespace-nowrap py-2 pr-2 text-right font-normal sm:pr-4"><span className="sr-only">host listings and payee groups </span>p90</th>
+                  <th className="whitespace-nowrap py-2 pr-2 text-right font-normal sm:pr-4"><span className="sr-only">host listings and payee groups </span>p95</th>
+                </tr>
+              </thead>
+              <tbody className="text-ink/75">
+                {PRICE_DISTRIBUTIONS.map((distribution) => {
+                  const population = distributionPopulation(distribution);
+                  return (
+                    <tr
+                      key={distribution.label}
+                      data-distribution={distribution.proxy ? "payee-groups" : "host-listings"}
+                      data-population={population}
+                    >
+                      <td className="py-2 pr-2 sm:pr-4">{distribution.proxy ? "payee groups" : distribution.label}</td>
+                      <td className="whitespace-nowrap py-2 pr-2 text-right tabular-nums sm:pr-4">
+                        {number(distribution.population)}
+                      </td>
+                      {(["p50Usd", "p90Usd", "p95Usd"] as const).map((key) => (
+                        <td
+                          key={key}
+                          className="whitespace-nowrap py-2 pr-2 text-right tabular-nums sm:pr-4"
+                          data-percentile={key.replace("Usd", "")}
+                          data-population={population}
+                        >
+                          {percentileMoney(distribution[key])}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p
+            className="mt-3 text-xs leading-relaxed text-ink/50 text-pretty"
+            data-settlement-cost-note
+            data-population="host listings and payee groups (identical-figures proxy)"
+          >
+            <strong>Both p50 percentiles are sub-cent</strong> (host listings {usdLabel(HOST_LISTING_DISTRIBUTION.p50Usd)},
+            payee groups {usdLabel(PAYEE_GROUP_DISTRIBUTION.p50Usd)}): {settlementCostNote(HOST_LISTING_DISTRIBUTION.p50Usd)}. The
+            dated settlement-cost source line is below.
+          </p>
+          <p
+            className="mt-2 text-xs leading-6 text-ink/50 text-pretty"
+            data-payee-group-detail
+            data-population="identical-figures proxy"
+          >
+            <strong>Proxy, not an address census.</strong> {PAYEE_PROXY_NOTE}
+          </p>
+          <p
+            className="mt-3 text-xs leading-6 text-ink/50 text-pretty"
+            data-payee-group-counts
+            data-population="identical-figures proxy"
+          >
+            {number(PROVIDER_PAYEE_GROUPS.payeeGroups.matchedHosts)} of{" "}
+            {number(HOST_LISTING_DISTRIBUTION.population)} host listings matched the {PROVIDER_PAYEE_GROUPS.source.capturedOn ?? "dated"}{" "}
+            snapshot; {number(PROVIDER_PAYEE_GROUPS.payeeGroups.unmatchedHosts)} unmatched hosts are kept as singleton groups, never
+            dropped. The grouping collapses {number(PROVIDER_PAYEE_GROUPS.payeeGroups.hostsSharingFigures)} hosts across{" "}
+            {number(PROVIDER_PAYEE_GROUPS.payeeGroups.multiHostGroups)} multi-host groups. In the snapshot,{" "}
+            {number(PROVIDER_PAYEE_GROUPS.payeeGroups.payoutAddressSharedHosts)} matched hosts (
+            {((PROVIDER_PAYEE_GROUPS.payeeGroups.payoutAddressSharedShare ?? 0) * 100).toFixed(1)}%) carry the{" "}
+            <span className="whitespace-nowrap font-medium">payoutAddressShared: true</span> flag, which corroborates that the proxy is
+            finding shared payouts rather than only coincidences.
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-ink/70" data-population="host listings (4,723)">
+            Across those {number(PROVIDER_RESOURCES.distribution.pricedSellers)} host listings the <strong>median cheapest call is{" "}
+            {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p50Usd)}</strong>, p90 is <strong>{usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.p90Usd)}</strong>,
+            quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}, and{" "}
+            <strong>{underCentPercent()}</strong> are under a cent ({number(PROVIDER_RESOURCES.distribution.underCent)} of{" "}
+            {number(PROVIDER_RESOURCES.distribution.pricedSellers)}), from {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.minUsd)} to{" "}
+            {usdLabelWithSettlement(PROVIDER_RESOURCES.distribution.maxUsd)}. The percentiles are
+            nearest-rank over quoted prices, so each is a price a seller actually asks, never an interpolation between two
+            quotes. {number(PROVIDER_RESOURCES.population.unresolved)} providers could not be given a path — their detail
+            answered a 404 or published no priced endpoint — and are counted in the record as unresolved rather than dropped.
+          </p>
+        </div>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-2 text-left text-xs text-ink/50">
@@ -243,24 +391,24 @@ export default function PriceIndexPage() {
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">host listing</th>
-                <th className="py-2 pr-4 font-normal">cheapest call</th>
-                <th className="py-2 pr-4 font-normal">priced resource</th>
-                <th className="py-2 font-normal">method</th>
+                <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">host listing</th>
+                <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">cheapest call</th>
+                <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">priced resource</th>
+                <th className="whitespace-nowrap py-2 font-normal align-top">method</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
               {linkedProviders().map((provider) => (
                 <tr key={provider.host} className="border-t border-ink/10">
-                  <td className="py-2 pr-4">{provider.host}</td>
-                  <td className="py-2 pr-4 tabular-nums">{priceLabelWithSettlement(provider)}</td>
-                  <td className="py-2 pr-4 break-all">
+                  <td className="py-2 pr-4 align-top">{provider.host}</td>
+                  <td className="py-2 pr-4 align-top tabular-nums">{priceLabelWithSettlement(provider)}</td>
+                  <td className="py-2 pr-4 align-top break-words">
                     <a className="text-deep hover:underline" href={provider.url} rel="noopener noreferrer">
                       {provider.path}
                     </a>
                     {provider.tiedPathCount > 1 ? <span className="text-ink/40"> (+{provider.tiedPathCount - 1} at this price)</span> : null}
                   </td>
-                  <td className="py-2">{provider.method}</td>
+                  <td className="py-2 align-top">{provider.method}</td>
                 </tr>
               ))}
             </tbody>
@@ -277,6 +425,89 @@ export default function PriceIndexPage() {
           from CI because the endpoints belong to other people.
         </p>
         <SettlementCostSource className="mt-2 text-xs leading-relaxed text-ink/50" />
+      </section>
+
+      <section className="mt-12" data-price-tier-histogram>
+        <h2 className="text-xl font-bold tracking-tight text-ink">The price-tier histogram, with activity</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          The same {tierCountText(PRICE_TIERS.population.pricedHostListings)} priced host listings, split into {PRICE_TIERS.tiers.length} price tiers.
+          Every tier counts two populations <strong>separately</strong>: <strong>{HOST_LISTINGS_LABEL}</strong> — one row per priced host
+          listing in the provider record, never de-duplicated — and <strong>{PAYEE_GROUPS_LABEL}</strong> — matched host listings
+          de-duplicated by identical 7-day figures (an identical-figure proxy for a shared payee, a lower bound on sharing and
+          not a seller count). Across the five tiers the populations close to {tierCountText(PRICE_TIERS.population.pricedHostListings)}{" "}
+          {HOST_LISTINGS_LABEL} and {tierCountText(PRICE_TIERS.population.payeeGroups)} {PAYEE_GROUPS_LABEL}.
+        </p>
+        <p className="mt-2 rounded border border-sky-500/40 bg-sky-500/5 p-3 text-sm leading-relaxed text-ink/80">
+          <strong data-active-definition>{PRICE_TIER_ACTIVE_DEFINITION}</strong> — the active share below is the share of payee groups
+          with at least one transfer in the 7-day window. It measures breadth, not depth: one transfer and a thousand both count
+          as active.
+        </p>
+        <ul className="mt-4 space-y-3" data-price-tier-rows>
+          {PRICE_TIERS.tiers.map((tier) => {
+            const maxHost = Math.max(...PRICE_TIERS.tiers.map((row) => row.hostListings));
+            const maxGroups = Math.max(...PRICE_TIERS.tiers.map((row) => row.payeeGroups));
+            const hostWidth = maxHost > 0 ? (tier.hostListings / maxHost) * 100 : 0;
+            const groupWidth = maxGroups > 0 ? (tier.payeeGroups / maxGroups) * 100 : 0;
+            return (
+              <li
+                key={tier.id}
+                data-price-tier-row
+                data-price-tier={tier.id}
+                className="rounded border border-ink/10 bg-ink/[0.02] p-4"
+              >
+                <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)] sm:items-start">
+                  <div className="col-span-2 sm:col-span-1">
+                    <div className="text-sm font-semibold text-ink">{tier.label}</div>
+                    <div className="mt-0.5 text-xs text-ink/50">{tier.range}</div>
+                  </div>
+                  <div data-host-listings={tier.hostListings} className="min-w-0">
+                    <div className="text-xs uppercase tracking-wide text-ink/50">{HOST_LISTINGS_LABEL}</div>
+                    <div className="mt-1 text-2xl font-bold leading-none tabular-nums text-ink">{tierCountText(tier.hostListings)}</div>
+                    <div className="mt-1 text-xs text-ink/50">{sharePercent(tier.hostListingShare)} of listings</div>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-500/20" aria-hidden="true">
+                      <div
+                        className="h-full rounded-full bg-sky-500/70"
+                        style={{ width: `${hostWidth.toFixed(1)}%`, minWidth: tier.hostListings > 0 ? "6px" : 0 }}
+                      />
+                    </div>
+                  </div>
+                  <div data-payee-groups={tier.payeeGroups} className="min-w-0">
+                    <div className="text-xs uppercase tracking-wide text-ink/50">{PAYEE_GROUPS_LABEL}</div>
+                    <div className="mt-1 text-2xl font-bold leading-none tabular-nums text-ink">{tierCountText(tier.payeeGroups)}</div>
+                    <div className="mt-1 text-xs text-ink/50">{sharePercent(tier.payeeGroupShare)} of groups</div>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-500/20" aria-hidden="true">
+                      <div
+                        className="h-full rounded-full bg-amber-500/70"
+                        style={{ width: `${groupWidth.toFixed(1)}%`, minWidth: tier.payeeGroups > 0 ? "6px" : 0 }}
+                      />
+                    </div>
+                  </div>
+                  <div
+                    data-active-payee-groups={tier.activePayeeGroups}
+                    data-active-share={tier.activeShare === null ? "n/a" : String(tier.activeShare)}
+                    className="col-span-2 min-w-0 sm:col-span-1"
+                  >
+                    <div className="text-xs uppercase tracking-wide text-ink/50">active share</div>
+                    <div className="mt-1 text-2xl font-bold leading-none tabular-nums text-ink">{sharePercent(tier.activeShare)}</div>
+                    <div className="mt-1 text-xs leading-relaxed text-ink/60">
+                      {tierCountText(tier.activePayeeGroups)} of {tierCountText(tier.payeeGroups)} {PAYEE_GROUPS_LABEL} active
+                    </div>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50" data-price-tier-method>
+          <strong>Method and dates.</strong> {PRICE_TIERS.method.join} {PRICE_TIERS.method.grouping} {PRICE_TIERS.method.unmatched}{" "}
+          In this join {tierCountText(PRICE_TIERS.population.matchedHostListings)} of {tierCountText(PRICE_TIERS.population.pricedHostListings)}{" "}
+          host listings matched the {PRICE_TIERS.source.snapshotDate} capture ({tierCountText(PRICE_TIERS.population.unmatchedHostListings)} unmatched,
+          kept as {tierCountText(PRICE_TIERS.population.unmatchedPayeeGroups)} inactive singleton groups; {tierCountText(PRICE_TIERS.population.matchedHostListings)}{" "}
+          matched listings collapse into {tierCountText(PRICE_TIERS.population.matchedPayeeGroups)} identical-figure groups). Prices are the cheapest
+          priced endpoint per host listing from the provider record captured {PRICE_TIERS.source.providerCaptureDate} and read{" "}
+          {PRICE_TIERS.source.priceDetailReadOn}; activity is from the {PRICE_TIERS.source.snapshotDate} capture. The two dates are shown
+          separately rather than calling price and activity one snapshot.
+        </p>
       </section>
 
       {/*
@@ -309,9 +540,9 @@ export default function PriceIndexPage() {
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">method</th>
-                <th className="py-2 pr-4 font-normal">endpoint</th>
-                <th className="py-2 font-normal">price per call</th>
+                <th className="py-2 pr-4 font-normal align-top">method</th>
+                <th className="py-2 pr-4 font-normal align-top">endpoint</th>
+                <th className="py-2 font-normal align-top">price per call</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
@@ -351,14 +582,14 @@ export default function PriceIndexPage() {
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">figure</th>
-                <th className="py-2 pr-4 font-normal">value · source file · date read</th>
-                <th className="py-2 font-normal">state</th>
+                <th className="py-2 pr-4 font-normal align-top">figure</th>
+                <th className="py-2 pr-4 font-normal align-top">value · source file · date read</th>
+                <th className="py-2 font-normal align-top">state</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
               {PROVENANCE_ROWS.map((row) => (
-                <tr key={row.id} className="border-t border-ink/10">
+                <tr key={row.id} className="border-t border-ink/10" data-population={row.basis}>
                   <td className="py-2 pr-4">{row.figure}</td>
                   <td className="py-2 pr-4">
                     <strong className="tabular-nums">{row.valueDisplay}</strong> · {row.file} · read {row.dateRead}
@@ -425,10 +656,10 @@ export default function PriceIndexPage() {
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">host</th>
-                <th className="py-2 pr-4 font-normal">page price</th>
-                <th className="py-2 pr-4 font-normal">state</th>
-                <th className="py-2 font-normal">why withheld</th>
+                <th className="py-2 pr-4 font-normal align-top">host</th>
+                <th className="py-2 pr-4 font-normal align-top">page price</th>
+                <th className="py-2 pr-4 font-normal align-top">state</th>
+                <th className="py-2 font-normal align-top">why withheld</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
@@ -488,12 +719,12 @@ export default function PriceIndexPage() {
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">host</th>
-                <th className="py-2 pr-4 font-normal">resource</th>
-                <th className="py-2 pr-4 font-normal">402 price</th>
-                <th className="py-2 pr-4 font-normal">page says (aid only)</th>
-                <th className="py-2 pr-4 font-normal">read</th>
-                <th className="py-2 font-normal">page vs 402</th>
+                <th className="py-2 pr-4 font-normal align-top">host</th>
+                <th className="py-2 pr-4 font-normal align-top">resource</th>
+                <th className="py-2 pr-4 font-normal align-top">402 price</th>
+                <th className="py-2 pr-4 font-normal align-top">page says (aid only)</th>
+                <th className="py-2 pr-4 font-normal align-top">read</th>
+                <th className="py-2 font-normal align-top">page vs 402</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
@@ -558,9 +789,13 @@ export default function PriceIndexPage() {
           {unvisitedCoverageSentence()} A host is in exactly one bucket, so the three sum to the{" "}
           {UNVISITED_PROBE.coverage.total.toLocaleString("en-US")} priced hosts that carry a listed path — no host
           appears twice and none is dropped. The {UNVISITED_POPULATION.probed.toLocaleString("en-US")} hosts that had
-          never been checked were fetched once each at their listed path on {UNVISITED_PROBE.probeDate} (NZDT);
-          {" "}{UNVISITED_PROBE.probeSummary.answered402.toLocaleString("en-US")} answered a 402. A probe that failed
-          keeps its status in the committed artefact and is counted as checked-not-reachable, not silently removed.
+          never been checked were fetched once each at their listed path on {displayDate(UNVISITED_PROBE.probeDate)} (NZDT);
+          {" "}{UNVISITED_PROBE.probeSummary.answered402.toLocaleString("en-US")} answered a 402 in total
+          {UNVISITED_PROBE.reprobe
+            ? `, including ${UNVISITED_PROBE.reprobe.answered.toLocaleString("en-US")} of the ${UNVISITED_PROBE.reprobe.rowsProbed.toLocaleString("en-US")} no-answer rows re-probed on ${displayDate(UNVISITED_PROBE.reprobe.on)} with a 2\u2011second per-address budget`
+            : ""}
+          . A probe that failed keeps its status in the committed artefact and is counted as checked-not-reachable,
+          not silently removed; a host with no HTTP answer is labelled &quot;no answer on {displayDate(UNVISITED_PROBE.probeSummary.noAnswerOn)}&quot;.
         </p>
         <dl className="mt-4 grid gap-3 sm:grid-cols-3">
           {coverageNumbers().map((item) => (
@@ -578,7 +813,7 @@ export default function PriceIndexPage() {
         <p className="mt-3 text-sm leading-relaxed text-ink/70">
           Reachable today is <strong>{number(reachableToday())}</strong> — priced plus sampled-reachable, a derived
           sum rather than a fourth bucket. This is not one &quot;alive&quot; percentage: the priced number is a
-          recorded answer, the sampled number is a 402 seen on {UNVISITED_PROBE.probeDate}, and the
+          recorded answer, the sampled number is a 402 seen on {displayDate(UNVISITED_PROBE.probeDate)}, and the
           checked-not-reachable number is every remaining host with its status on file. Of the{" "}
           {UNVISITED_POPULATION.pricedHosts.toLocaleString("en-US")} priced hosts in the capture,{" "}
           {UNVISITED_POPULATION.excludedWithoutListedPath.toLocaleString("en-US")} carry no listed path in the provider
@@ -611,7 +846,8 @@ export default function PriceIndexPage() {
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">What this page cannot say yet, and why</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          The percentile columns above are the **market's**, over every priced host listing. The split **by category** is the part still missing: the upstream feed carries no
+          The percentile columns above are the <strong>market&apos;s</strong>, over every priced host listing. The split{" "}
+          <strong>by category</strong> is the part still missing: the upstream feed carries no
           category, and ours is derived in the repository from resource paths that feed does not publish, so the split waits on a host→category map rather than being
           guessed here — and a number invented to fill the column is the exact defect this project keeps fixing.
         </p>

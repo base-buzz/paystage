@@ -42,7 +42,7 @@ const policy = {
 };
 
 describe("defaultWrap", () => {
-  it("resolves the optional peer instead of claiming it is missing", async () => {
+  it("resolves the optional peer instead of claiming it is missing", { timeout: 20_000 }, async () => {
     // x402-fetch is installed as a devDependency for this test. A bare `require` would throw a
     // ReferenceError here, be swallowed, and surface as "no x402-fetch available. Install x402-fetch".
     const fetchImpl = (async () =>

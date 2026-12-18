@@ -13,11 +13,12 @@ import { Hono } from "hono";
  *
  * ## The document covers both surfaces
  *
- * **The paid surface** is six operations, all `POST`, and each carries `x-payment-info` plus a declared
- * 402: `/v1/evaluate_mcp_payment`, `/v1/paid/evaluate_mcp_payment` (the always-challenging alias) and
- * `/v1/evaluate_outstanding_auths`, plus intel402's `/v1/intel402/seller` (2¢), `/v1/intel402/category`
- * (3¢) and `/v1/intel402/cost` (1¢). Those are the operations x402scan indexes, and their detail is kept
- * deliberately richer than the rest.
+ * **The paid surface** is seven operations, each carrying `x-payment-info` plus a declared 402:
+ * `/v1/evaluate_mcp_payment`, `/v1/paid/evaluate_mcp_payment` (the always-challenging alias),
+ * `/v1/evaluate_outstanding_auths`, `/v1/gleif/entity` (GET, 5¢), plus intel402's `/v1/intel402/seller`
+ * (2¢), `/v1/intel402/category` (3¢) and `/v1/intel402/cost` (1¢). Those are the operations x402scan
+ * indexes, and their detail is kept deliberately richer than the rest. The paid list is compared to
+ * `/.well-known/x402` by `apps/hosted/tests/discovery-parity.test.ts`.
  *
  * **Everything else is a free, public route**: facilitator discovery and verification (`/supported`,
  * `/verify`, `/settle`), read-only records (`/runs/:id`, `/wallets/:address`, `/v1/mandate/:serial`,
@@ -53,6 +54,12 @@ const PAYMENT_BODY = {
         revocations: { type: "array", description: "Verified revocation statements naming the serial" },
       },
       required: ["mandate"],
+    },
+    vouchguard_pass: {
+      type: "string",
+      format: "uuid",
+      description:
+        "Optional VouchGuard pass id (#1079). The evaluator reads the issuer's `vouchguard_passes` row; a revoked pass refuses with `accept.vouchguard_pass.revoked` and a reason naming the revocation time.",
     },
   },
 } as const;
@@ -331,10 +338,16 @@ const RUN_JSON_SCHEMA = {
 
 const WALLET_SCHEMA = {
   type: "object",
-  required: ["schema", "address", "labels", "observations", "disagreements"],
+  required: ["schema", "address", "last_collected_at", "observation_count", "labels", "observations", "disagreements"],
   properties: {
     schema: { type: "string", enum: ["paystage.payee-categories.v1"] },
     address: { type: "string", pattern: "^0x[0-9a-f]{40}$", description: "Lower-cased address the observations are keyed by." },
+    last_collected_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "Store-level newest observed_at across every stored payee observation, or null when no collection run has written rows yet.",
+    },
+    observation_count: { type: "integer", minimum: 0, description: "Number of stored observations returned for this address." },
     labels: { type: "array", items: { type: "object" }, description: "Categorised labels, each carrying its source and read date." },
     observations: { type: "array", items: { type: "object" }, description: "The stored observations behind the labels." },
     disagreements: { type: "array", items: { type: "object" }, description: "Fields two sources disagree about, with both values — never collapsed into one." },
@@ -621,9 +634,12 @@ function paidOperation(
           },
         },
       },
-      // The field x402scan reads to decide this operation is payable and at what price.
+      // The field x402scan and @agentcash/discovery read to decide this operation is payable, at what price, and by
+      // which protocol. `protocols` is the canonical structured shape (an array of protocol objects); a bare
+      // string array was parsed by neither, so every paid route was reported as `L2_PRICE_MISSING_ON_PAID` and
+      // `L2_PROTOCOLS_MISSING_ON_PAID` despite both fields being present.
       "x-payment-info": {
-        protocols: ["x402"],
+        protocols: [{ x402: {} }],
         network: NETWORK,
         price: { mode: "fixed", currency: "USD", amount: options.price ?? PRICE },
       },
@@ -878,13 +894,13 @@ export const OPENAPI_DOCUMENT = {
       get: {
         operationId: "outputSchema",
         summary: "The shape of a paid answer, before you pay for one",
-        description: "`verdict` (the evaluate routes), `intel402` (the seller, category and cost routes) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
+        description: "`verdict` (the evaluate routes), `outstanding-auths` (the outstanding-authorisations route), `intel402` (the seller, category and cost routes) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
         parameters: [
           {
             name: "name",
             in: "path",
             required: true,
-            schema: { type: "string", enum: ["verdict", "intel402", "gleif-entity"] },
+            schema: { type: "string", enum: ["verdict", "outstanding-auths", "intel402", "gleif-entity"] },
           },
         ],
         responses: {
@@ -955,7 +971,9 @@ export const OPENAPI_DOCUMENT = {
         "it is dealing with. Do not use it as proof the entity exists, is solvent, or is the entity you meant — it is a name-to-LEI lookup, not a credit or ownership check. " +
         "Every field is a JSON string exactly as GLEIF publishes it (dates ISO-8601, jurisdiction as an ISO-3166 code where GLEIF supplies one); nothing is numeric and no field is an atomic amount. " +
         "A name that does not resolve to exactly one entity answers 404 not_found or 409 ambiguous with candidates, " +
-        "before payment and at no charge; 503 upstream_unavailable is retriable and invents no LEI.",
+        "before payment and at no charge; 503 upstream_unavailable is retriable and invents no LEI. An unpaid probe " +
+        "with no `name` still receives the 402 challenge (the query parameter carries an example); a missing or " +
+        "malformed name on a paid request answers 400 and is not settled.",
       { type: "object", properties: {} },
       {
         method: "get",
@@ -967,7 +985,7 @@ export const OPENAPI_DOCUMENT = {
             name: "name",
             in: "query",
             required: true,
-            schema: { type: "string" },
+            schema: { type: "string", example: "Microsoft Corporation" },
             description: "Company legal name, e.g. Microsoft Corporation. Exact legal-form suffix improves the match.",
           },
         ],
@@ -1255,7 +1273,7 @@ export const OPENAPI_DOCUMENT = {
         summary: "This document",
         description:
           "Use this to load the API contract into a client or discovery indexer. Do NOT use it to discover x402 pricing " +
-          "only: the three paid operations carry `x-payment-info`, and the rest of this document is free public surface. " +
+          "only: the seven paid operations carry `x-payment-info`, and the rest of this document is free public surface. " +
           "The response is the OpenAPI 3.1 object itself, cached for an hour.",
         operationId: "get_openapi",
         responses: {
@@ -1329,9 +1347,11 @@ export const OPENAPI_DOCUMENT = {
         summary: "What sources observed about one payee",
         description:
           "Use this to read the stored observations about a payment address: labels, the source and read date behind " +
-          "each one, and fields two sources disagree about. Do NOT use it as a trust score: there is no score, no trust " +
-          "level and no aggregated verdict, because the observations cannot support one. An address with no rows answers " +
-          "200 with empty arrays — that is a real answer; missing or failed storage answers 503, never an empty 200.",
+          "each one, and fields two sources disagree about. `last_collected_at` is the store-wide newest " +
+          "observed_at (null before any collection run has written rows) and `observation_count` is the count for this " +
+          "address. Do NOT use it as a trust score: there is no score, no trust level and no aggregated verdict, " +
+          "because the observations cannot support one. An address with no rows answers 200 with empty arrays — " +
+          "that is a real answer; missing or failed storage answers 503, never an empty 200.",
         operationId: "get_wallet",
         parameters: [
           {

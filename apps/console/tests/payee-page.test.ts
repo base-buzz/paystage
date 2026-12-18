@@ -1,8 +1,23 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import PayeePage, { generateMetadata } from "@/app/board-site/p/[address]/page";
+vi.mock("@/lib/payee-live", () => ({
+  readPayeeLiveLookup: async () => ({
+    status: "failed",
+    reason: "test transport",
+    readAt: "2026-12-18T00:00:00.000Z",
+    cached: false,
+    rateLimited: false,
+    window: null,
+    endpoint: null,
+    transfers: null,
+    totalInWindow: null,
+    truncated: false,
+  }),
+}));
+
+import PayeePage, { generateMetadata } from "@/app/board-site/p/[payee]/page";
 import { PayeeProfileView } from "@/components/board-site/PayeePageView";
 import {
   MAPPED_PAYEE_ADDRESSES,
@@ -109,11 +124,14 @@ describe("#1164 the payee map covers every address we can map", () => {
     expect(readPayeeProfile("not-an-address")).toBeNull();
   });
 
-  it("answers with a rendered page for a mapped address and 404s an unknown one", async () => {
-    const html = renderToStaticMarkup(await PayeePage({ params: Promise.resolve({ address: BITREFILL }) }));
+  it("answers with a rendered page for a mapped address, keeps the live fallback for an unmapped one, and 404s a non-address", async () => {
+    const html = renderToStaticMarkup(await PayeePage({ params: Promise.resolve({ payee: BITREFILL }) }));
     expect(html).toContain(`data-payee="${BITREFILL}"`);
     expect(html).toContain("What this page is and is not");
-    await expect(PayeePage({ params: Promise.resolve({ address: `0x${"2".repeat(40)}` }) })).rejects.toThrow();
+    const unknown = renderToStaticMarkup(await PayeePage({ params: Promise.resolve({ payee: `0x${"2".repeat(40)}` }) }));
+    expect(unknown).toContain('data-panel="held"');
+    expect(unknown).toContain("Not measured in our dated captures — not zero.");
+    await expect(PayeePage({ params: Promise.resolve({ payee: "not-an-address" }) })).rejects.toThrow();
   });
 
   it("accepts a mixed-case EVM spelling and a Solana payee", () => {
@@ -171,7 +189,7 @@ describe("#1164 the page shows hosts, price, transfers, payer share, earliest se
   });
 
   it("renders every summary and host figure with an as-of date, and carries the coverage line", async () => {
-    const html = renderToStaticMarkup(await PayeePage({ params: Promise.resolve({ address: XPAY }) }));
+    const html = renderToStaticMarkup(await PayeePage({ params: Promise.resolve({ payee: XPAY }) }));
     assertEveryRenderedFigureHasAsOf(html);
     expect(html).toContain("data-payee-coverage");
     expect(html).toContain('data-coverage-as-of="2026-12-13"');
@@ -217,7 +235,7 @@ describe("#1164 the page shows hosts, price, transfers, payer share, earliest se
   });
 
   it("sets the canonical address and title in metadata", async () => {
-    const metadata = await generateMetadata({ params: Promise.resolve({ address: "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A" }) });
+    const metadata = await generateMetadata({ params: Promise.resolve({ payee: "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A" }) });
     expect(metadata.alternates?.canonical).toBe(`https://402board.com/p/${BITREFILL}`);
     expect(String(metadata.title)).toContain("Payee");
   });
