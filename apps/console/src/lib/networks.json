@@ -34,6 +34,14 @@
       "evidence": "chainId 8453 · name 'Base' · shortName 'base'",
       "readOn": "2026-12-09"
     },
+    "cardano:mainnet": {
+      "caip2": "cardano:mainnet",
+      "verdict": "mainnet",
+      "name": "Cardano Mainnet",
+      "source": "https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_cardano.md",
+      "evidence": "Network Identifiers: 'The canonical network identifiers for this scheme are `cardano:mainnet`, `cardano:preprod`, and `cardano:preview`.' The same section maps mainnet to the CIP-34 form `cip34:1-764824073` (mainnet)",
+      "readOn": "2026-12-17"
+    },
     "eip155:1": {
       "caip2": "eip155:1",
       "verdict": "mainnet",
@@ -138,6 +146,14 @@
       "evidence": "chainId 56 · name 'BNB Smart Chain Mainnet' · shortName 'bnb'",
       "readOn": "2026-12-09"
     },
+    "eip155:57073": {
+      "caip2": "eip155:57073",
+      "verdict": "mainnet",
+      "name": "Ink",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 57073 · name 'Ink' · shortName 'ink'; the registry lists the test network separately as chainId 763373 'Ink Sepolia'",
+      "readOn": "2026-12-17"
+    },
     "eip155:8453": {
       "caip2": "eip155:8453",
       "verdict": "mainnet",
@@ -153,6 +169,22 @@
       "source": "https://chainid.network/chains.json",
       "evidence": "chainId 999 · name 'Wanchain Testnet' · shortName 'twan'; the registry entry is the test network, not Wanchain mainnet",
       "readOn": "2026-12-09"
+    },
+    "eip155:99901": {
+      "caip2": "eip155:99901",
+      "verdict": "mainnet",
+      "name": "Elysium",
+      "source": "https://chainid.network/chains.json",
+      "evidence": "chainId 99901 · name 'Elysium' · shortName 'elysium'; the registry lists no test network for this chain and its faucets list is empty",
+      "readOn": "2026-12-17"
+    },
+    "hedera:testnet": {
+      "caip2": "hedera:testnet",
+      "verdict": "testnet",
+      "name": "Hedera Testnet",
+      "source": "https://namespaces.chainagnostic.org/hedera/caip2",
+      "evidence": "Reference is one of mainnet, testnet, previewnet, devnet; Test Cases: '# Hedera testnet hedera:testnet'",
+      "readOn": "2026-12-17"
     },
     "nano:mainnet": {
       "caip2": "nano:mainnet",

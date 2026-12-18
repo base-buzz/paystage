@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { WrappedValue } from "@/components/WrappedValue";
 import { formatPriceMicros, networkLabel } from "@/lib/hosted-endpoints";
 import { atomicUsdc } from "@/lib/mint/challenge";
 import { DEFAULT_MINT_PAY_TO } from "@/lib/mint/config";
@@ -36,7 +37,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <>
       <dt className="text-[11px] uppercase tracking-[0.08em] text-black/60">{label}</dt>
-      <dd className="min-w-0 break-words font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
+      <dd className="min-w-0 break-words pr-2 font-mono text-[13px] leading-relaxed text-black/85 [overflow-wrap:anywhere]">{children}</dd>
     </>
   );
 }
@@ -49,7 +50,10 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
         <h1 className="mt-2 font-serif text-2xl font-semibold" id="no-receipt">
           No receipt was issued.
         </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-black/70">{outcome.detail}.</p>
+        <p className="mt-3 max-w-xl break-words text-sm leading-relaxed text-black/70">
+          {outcome.detail}
+          {/[.!?]$/.test(outcome.detail) ? "" : "."}
+        </p>
         <dl className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
           <Row label="Endpoint">{row.endpoint_url}</Row>
           <Row label="Checked at">{outcome.checkedAt}</Row>
@@ -93,8 +97,15 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
       </p>
 
       <dl className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
-        <Row label="Source">{row.final_url}</Row>
-        <Row label="Endpoint URL">{row.endpoint_url}</Row>
+        <Row label="Source (seller-declared)">
+          <WrappedValue value={row.source_url} />
+        </Row>
+        <Row label="Fetched URL">
+          <WrappedValue value={row.final_url} />
+        </Row>
+        <Row label="Endpoint URL">
+          <WrappedValue value={row.endpoint_url} />
+        </Row>
         <Row label="Payee">
           {challenge.payTo ?? "not stated by the challenge"}
           {challenge.payTo ? (
@@ -107,7 +118,7 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
         </Row>
         <Row label="Listing">
           <Link className="underline" href={row.listing_url}>
-            {row.listing_url}
+            <WrappedValue value={row.listing_url} />
           </Link>
         </Row>
         <Row label="Price">{price}</Row>
@@ -120,6 +131,24 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
         <Row label="Captured at">{challenge.capturedAt}</Row>
         <Row label="WWW-Authenticate">
           {challenge.wwwAuthenticate ?? "not sent (x402 v2 carries the terms in PAYMENT-REQUIRED)"}
+        </Row>
+        <Row label="Accepted by wallet">
+          {row.wallet_address ? <WrappedValue value={row.wallet_address} /> : "not recorded at mint (row predates terms acceptance)"}
+        </Row>
+        <Row label="Terms">
+          {row.terms_hash ? (
+            <>
+              {row.terms_version ?? "version not recorded"} · sha256{" "}
+              <WrappedValue value={row.terms_hash} breakEvery={16} />
+              {row.terms_accepted_at ? (
+                <>
+                  {" "}· accepted <WrappedValue value={row.terms_accepted_at} />
+                </>
+              ) : null}
+            </>
+          ) : (
+            "not recorded at mint (row predates terms acceptance)"
+          )}
         </Row>
         <Row label="Request">{row.id}</Row>
       </dl>

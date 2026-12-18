@@ -39,6 +39,8 @@ function card(over: Partial<ArenaCard> & Pick<ArenaCard, "rank" | "host">): Aren
 function standing(over: Partial<Standing> & Pick<Standing, "rank" | "host">): Standing {
   return {
     split: { external: 1, selfFunded: 0, unknown: 0 },
+    settlements7d: 1,
+    usd7d: 1,
     deltaPct: null,
     ...over,
   };

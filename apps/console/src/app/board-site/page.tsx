@@ -10,14 +10,20 @@ import {
   Ticker,
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
+import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
 import { readBoard, unavailableReason } from "@/lib/board";
+import { readVerdicts } from "@/lib/board-verdicts";
+import { deriveMeasurementBoard } from "@/lib/board-measurements";
 import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { BoardArena } from "@/components/board-site/BoardArena";
+import { MeasurementBoard } from "@/components/board-site/MeasurementBoard";
+import { HeadlineFigure } from "@/components/board-site/HeadlineFigure";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { latestSettlementAt, selectReplay } from "@/lib/board-arena";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
@@ -107,6 +113,8 @@ export default async function BoardSiteHome({
 
   const { board, market } = read;
   const asOf = formatUtc(board.now);
+  const verdictRead = await readVerdicts();
+  const measurementView = verdictRead.ok ? deriveMeasurementBoard(verdictRead.rows) : null;
 
   return (
     <main className="board bs-page">
@@ -116,6 +124,7 @@ export default async function BoardSiteHome({
           <span className="board-net">our index: Base mainnet · USDC</span>
         </div>
         <BoardRefresh asOf={asOf} />
+        <HeadlineFigure market={market} />
       </header>
 
       <nav className="board-tabs" aria-label="Populations">
@@ -147,6 +156,15 @@ export default async function BoardSiteHome({
       </nav>
 
       {/*
+        #1074: the doorway, not a second ranking. The scan view searches the same captures and labels every hit by
+        kind; the board below still ranks exactly as it did, and nothing on it is re-sorted by the search.
+      */}
+      <p className="board-scan-doorway">
+        <Link href="/scan">Search a host, payee, provider or price →</Link>{" "}
+        <span>one input, four labelled kinds. The ranking below is unchanged.</span>
+      </p>
+
+      {/*
         #632: the live pipeline is above both board tabs, because the board should move when reality moves on the default view
         too — not only for a visitor who clicks the probed-sample tab. It polls the `since` cursor every 5 s and renders
         nothing when the cursor returns nothing.
@@ -169,10 +187,12 @@ export default async function BoardSiteHome({
           <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
           <DiscoveryIndexPanel />
           <MarketRankings />
+          <MarketShapeCurve />
           <LastHourStrip market={market} />
           <RaceStrip market={market} />
           <MarketTable market={market} order={order} />
           <FacilitatorSettlingPanel methodHref="/method" />
+          <DemandGapsSection />
           <MarketCoverage market={market} />
         </>
       ) : tab === "arena" ? (
@@ -197,6 +217,12 @@ export default async function BoardSiteHome({
           <Coverage board={board} />
         </>
       )}
+
+      <MeasurementBoard
+        view={measurementView}
+        unavailable={verdictRead.ok ? null : unavailableReason(verdictRead.reason)}
+        compact
+      />
     </main>
   );
 }

@@ -1,0 +1,18 @@
+{
+  "note": "#1103 fixture: an incomparable column whose second row does not render its unit. Must fail (exit 10).",
+  "figures": [
+    {
+      "id": "fixture.unrendered",
+      "label": "Price, shown apart",
+      "population": "vendors in different units, never averaged",
+      "unit": "not one unit",
+      "unitId": "unknown",
+      "unitLabel": "not published as one unit",
+      "incomparable": true,
+      "rows": [
+        { "key": "row-usd", "unitId": "usd", "unit": "USD", "rendersUnit": true },
+        { "key": "row-usdc", "unitId": "usdc", "rendersUnit": false }
+      ]
+    }
+  ]
+}
