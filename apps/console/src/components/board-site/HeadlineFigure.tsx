@@ -47,6 +47,12 @@ function share(part: number, whole: number): string {
   return `${((part / whole) * 100).toFixed(1)}%`;
 }
 
+/** `7 days` → `7-day` for the headline sentence; the date string itself is still printed beside it. */
+function windowPhrase(window: string): string {
+  const match = /^(\d+)\s*days?$/i.exec(window.trim());
+  return match ? `${match[1]}-day` : window;
+}
+
 export function HeadlineFigure({
   market,
   snapshot = SNAPSHOT,
@@ -75,7 +81,7 @@ export function HeadlineFigure({
         {usd(income)}
       </p>
       <p className="board-headline-label">
-        counted income across the x402 market in the observatory&apos;s {snapshot.window} window
+        counted income across the x402 market in the observatory&apos;s {windowPhrase(snapshot.window)} window
       </p>
       <dl className="board-headline-facts">
         <div>
