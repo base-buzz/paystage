@@ -232,7 +232,8 @@ describe("the Machine tab renders the TM snapshot", () => {
     expect(markup).toContain('data-value="2.41"');
     expect(markup).toContain('data-value="0"');
     expect(markup).toContain('data-count-state="zero"');
-    expect(markup).toContain("of 62,147 MB total");
+    expect(markup).toContain("data-value=\"62,147 MB\"");
+    expect(markup).toContain("memory total");
   });
 
   it("shows per-zone 24h requests and a failed zone as not recorded", () => {

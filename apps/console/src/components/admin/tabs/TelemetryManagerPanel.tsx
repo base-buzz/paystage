@@ -1,4 +1,6 @@
-import { AdminTable, Cell, EnumChip, Figure, FigureGrid, Panel, TextCell } from "@/components/admin/tabs/parts";
+import { Fragment } from "react";
+
+import { AdminTable, EnumChip, Figure, FigureGrid, Panel, TextCell } from "@/components/admin/tabs/parts";
 import { formatInteger } from "@/lib/admin-format";
 import {
   TM_VITALS_FIELDS,
@@ -51,6 +53,7 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
 
   const memUsed = numericValue(vitals.memUsedMb, formatMb);
   const memAvail = numericValue(vitals.memAvailMb, formatMb);
+  const memTotal = numericValue(vitals.memTotalMb, formatMb);
   const diskFree = numericValue(vitals.diskFreeGb, formatGb);
   const load = numericValue(vitals.load1, formatLoad);
   const oom = numericValue(vitals.oomKills, formatInteger);
@@ -81,17 +84,9 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
         note="An absent vitals field is shown as not recorded, never 0; a measured zero (for example zero OOM kills) stays 0."
       >
         <FigureGrid>
-          <Figure
-            id="tm-mem-used"
-            value={memUsed.value}
-            state={memUsed.state}
-            label={
-              vitals.memTotalMb === null
-                ? "memory used · total not recorded"
-                : `memory used of ${formatInteger(vitals.memTotalMb)} MB total`
-            }
-          />
+          <Figure id="tm-mem-used" value={memUsed.value} state={memUsed.state} label="memory used" />
           <Figure id="tm-mem-avail" value={memAvail.value} state={memAvail.state} label="memory available" />
+          <Figure id="tm-mem-total" value={memTotal.value} state={memTotal.state} label="memory total" />
           <Figure id="tm-disk-free" value={diskFree.value} state={diskFree.state} label="disk free" />
           <Figure id="tm-load" value={load.value} state={load.state} label="load average (1m)" />
           <Figure id="tm-oom" value={oom.value} state={oom.state} label="cumulative OOM kills" />
@@ -120,14 +115,18 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
             No current alerts (measured zero).
           </p>
         ) : (
-          <AdminTable head={["Alert", "Message"]}>
+          <dl className="admin-dl admin-tm-dl" data-tm-alerts>
             {alerts.map((alert, index) => (
-              <tr key={`${alert.key ?? "alert"}-${index}`} data-tm-alert={alert.key ?? ""}>
-                <TextCell label="Alert" value={alert.key ?? "not recorded"} mono />
-                <TextCell label="Message" value={alert.message ?? "not recorded"} />
-              </tr>
+              <Fragment key={`${alert.key ?? "alert"}-${index}`}>
+                <dt data-tm-alert={alert.key ?? ""}>
+                  <span className="admin-chip" style={{ textTransform: "none" }}>
+                    {alert.key ?? "not recorded"}
+                  </span>
+                </dt>
+                <dd>{alert.message ?? "not recorded"}</dd>
+              </Fragment>
             ))}
-          </AdminTable>
+          </dl>
         )}
       </Panel>
 
@@ -228,13 +227,13 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
                   schedule.unhealthy === null ? "not recorded" : formatInteger(schedule.unhealthy)
                 }
                 state={schedule.unhealthy === null ? "unknown" : schedule.unhealthy === 0 ? "zero" : "positive"}
-                label="unhealthy schedule targets"
+                label="unhealthy targets"
               />
               <Figure
                 id="tm-schedule-targets"
                 value={schedule.targets === null ? "not recorded" : formatInteger(schedule.targets)}
                 state={schedule.targets === null ? "unknown" : schedule.targets === 0 ? "zero" : "positive"}
-                label="schedule targets"
+                label="total targets"
               />
             </FigureGrid>
             {schedule.sources === null ? (
@@ -246,20 +245,30 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
                 No schedule sources were recorded (measured zero).
               </p>
             ) : (
-              <AdminTable head={["Target", "Schedules", "Health", "Kind", "Provider", "Detail"]} numeric={["Schedules"]}>
+              <div className="admin-tm-sources" data-tm-schedule-sources>
                 {schedule.sources.map((row, index) => (
-                  <tr key={`${row.sessionId ?? row.title ?? "schedule"}-${index}`} data-tm-schedule-source={row.sessionId ?? ""}>
-                    <TextCell label="Target" value={row.title ?? row.sessionId ?? "not recorded"} />
-                    <TextCell label="Schedules" value={row.schedules === null ? "not recorded" : formatInteger(row.schedules)} num />
-                    <Cell label="Health">
+                  <dl
+                    key={`${row.sessionId ?? row.title ?? "schedule"}-${index}`}
+                    className="admin-dl admin-tm-dl"
+                    data-tm-schedule-source={row.sessionId ?? ""}
+                  >
+                    <dt>Target</dt>
+                    <dd>{row.title ?? row.sessionId ?? "not recorded"}</dd>
+                    <dt>Schedules</dt>
+                    <dd>{row.schedules === null ? "not recorded" : formatInteger(row.schedules)}</dd>
+                    <dt>Health</dt>
+                    <dd>
                       <EnumChip kind="status" value={healthLabel(row)} />
-                    </Cell>
-                    <TextCell label="Kind" value={row.kind ?? "not recorded"} />
-                    <TextCell label="Provider" value={row.provider ?? "not recorded"} />
-                    <TextCell label="Detail" value={row.detail ?? "not recorded"} />
-                  </tr>
+                    </dd>
+                    <dt>Kind</dt>
+                    <dd>{row.kind ?? "not recorded"}</dd>
+                    <dt>Provider</dt>
+                    <dd>{row.provider ?? "not recorded"}</dd>
+                    <dt>Detail</dt>
+                    <dd>{row.detail ?? "not recorded"}</dd>
+                  </dl>
                 ))}
-              </AdminTable>
+              </div>
             )}
           </>
         )}

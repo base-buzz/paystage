@@ -1181,6 +1181,55 @@ html[data-admin] select:focus-visible {
   margin: 0;
 }
 
+/* Telemetry Manager panels: full alert/schedule text wraps instead of clipping in a table cell. */
+.admin-tm-dl {
+  overflow-wrap: break-word;
+}
+
+/* TM panel grids: three vitals columns (six fields, two balanced rows) and a compact two-figure summary. */
+.admin-panel[data-panel="machine-tm-vitals"] .admin-figure-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-panel[data-panel="machine-tm-schedule"] .admin-figure-grid {
+  grid-template-columns: repeat(2, minmax(0, 12rem));
+}
+
+.admin-tm-sources {
+  display: grid;
+  gap: var(--admin-gap-3);
+}
+
+.admin-tm-sources .admin-tm-dl {
+  padding-top: var(--admin-gap-3);
+  border-top: 1px solid var(--border);
+}
+
+.admin-tm-sources .admin-tm-dl:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (max-width: 480px) {
+  .admin-panel[data-panel="machine-tm-vitals"] .admin-figure-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-tm-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .admin-tm-dl dt {
+    margin-top: var(--admin-gap-2);
+    font-size: var(--admin-fs-label);
+  }
+
+  .admin-tm-dl dt:first-child {
+    margin-top: 0;
+  }
+}
+
 /*
  * At a phone width a five-column table cannot fit, so the row becomes a labelled block: the header is
  * dropped and each cell prints its own label. A horizontal scrollbar would be a hidden overflow, which
@@ -1243,7 +1292,8 @@ html[data-admin] select:focus-visible {
 
   /* #1388: the traffic downloads table has six short numeric columns; a fixed label gutter lines the
      values up on a phone instead of starting each one after a different-length label. */
-  [data-panel="traffic-downloads"] .admin-table td.admin-num::before {
+  [data-panel="traffic-downloads"] .admin-table td.admin-num::before,
+  [data-panel="machine-tm-traffic"] .admin-table td::before {
     display: inline-block;
     min-width: 7rem;
   }
