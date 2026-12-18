@@ -338,6 +338,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
+    /* #1367: the x402 share series is captured weekly at the fixed Wed 02:00–03:00 UTC slot under the
+       826-payee map; every point re-derives from its own x402/all-USDC counts and value, the page prints
+       the numerator and denominator beside each share, and growth wording is gated on the x402 count
+       having risen. Static, no network. */
+    "check-x402-share-series.mjs",
     /* #956: /.well-known/x402 now carries a seller list. The generated document must stay in step with
        the two committed artefacts it derives from, and every seller must render with price/chain/asset/cap.
        Static, no network. */
@@ -359,6 +364,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1352/#1375: the payer view names the delegate and key count; frames is keyCount 0 (root key only);
+       the keyCount 1 fixture pins type+expiry; extra keys carry no safety verdict. Static, no network. */
+    "check-payer-type.mjs",
+    /* #1293: the MCP x402 superset is readable across all four source artifacts, complete and published on 402board. */
+    "check-mcp-x402-superset.mjs",
     /* #1163: the committed refund-term snapshot must still match the directory population and its own counts. */
     "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
@@ -370,6 +380,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
     "check-alpha-manifest.mjs",
+    /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
+       includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
+       host list, and the status stays x402-list.com's own field. Static, no network. */
+    "check-x402-list.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
        must require evidence of sending, and the compliance boundary may not weaken. Offline. */
@@ -430,6 +444,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-openapi-parity.mjs",
     /* #586: the discovery shares are derived from the atlas; the snapshot must match the rows it claims to summarise. */
     "gen-discovery-shares.mjs",
+    /* #1294: the route leaderboard snapshot is derived from the atlas; flagged artifacts stay flagged. */
+    "gen-route-leaderboard.mjs --check",
+    "check-route-leaderboard.mjs",
     /* #328/#34: the published reason-code list must match the guards that raise them. */
     "gen-reason-codes.mjs",
     /* #1139: the admin table guide's §4 — allowlisted table classes only, admin-title + admin-lead on every
@@ -464,6 +481,13 @@ const runFast = (label, command, commandArgs, cwd) => {
        row, and no row presented as publicly redistributable without its sentence, URL and date.
        Offline, and it negates its own rules on a copy of the committed payload. */
     "check-alpha-manifest.mjs",
+    /* #1321: one dated line per day for the x402helper listing — no duplicate date, and
+       firstAppearance matches the append-only history. Offline, no network. */
+    "check-x402helper-discovery.mjs --check",
+    /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
+       includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
+       host list, and the status stays x402-list.com's own field. Static, no network. */
+    "check-x402-list.mjs",
   ]) {
     const [script, ...scriptArgs] = cheap.split(" ");
     /**
@@ -482,6 +506,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
+  /* #1298: the x402-list pager — page-only requests, a partial page or moving total fails, a
+     licence/attribution change fails, and the census diff/summary re-derive from offline fixtures. */
+  runFast("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
   /* #721: Wisconsin's parser is built from the published columns; the committed sample pins the owner key and both
@@ -504,6 +531,10 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1375: the payer probe's fixtures pin keyCount/keyAt/getKeySettings decoding without a network call. */
+  runFast("test scripts/probe-payer-types", "node", ["--test", "scripts/probe-payer-types.test.mjs"], ROOT);
+  /* #1293: an unreadable source artifact must fail the superset guard rather than read as empty. */
+  runFast("test scripts/check-mcp-x402-superset", "node", ["--test", "scripts/check-mcp-x402-superset.test.mjs"], ROOT);
   /* #1163: a tampered/no-key/out-of-scope refund promise must fail, and a hand-edited snapshot count must be caught. */
   runFast("test scripts/check-refund-convention", "node", ["--test", "scripts/check-refund-convention.test.mjs"], ROOT);
   runFast("test scripts/gen-refund-terms", "node", ["--test", "scripts/gen-refund-terms.test.mjs"], ROOT);
@@ -526,6 +557,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-profile-probes", "node", ["--test", "scripts/check-profile-probes.test.mjs"], ROOT);
   /* #1117: "1,310 sellers" fails while "1,310 identical-figure groups" passes; a percentile without a population fails. */
   runFast("test scripts/check-market-count-units", "node", ["--test", "scripts/check-market-count-units.test.mjs"], ROOT);
+  /* #1321: once a day, one query + manifest grep, first appearance recorded, and a 429
+     waits for `until` rather than retrying immediately. Offline fixtures, no socket. */
+  runFast("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
@@ -800,12 +834,16 @@ try {
   }
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
+  // #1298: the x402-list pager, licence guard and census diff, in the clean checkout too.
+  run("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
   run("test scripts/r721-wisconsin-file", "node", ["--test", "scripts/r721-wisconsin-file.test.mjs"], worktree);
   // #552: threshold logic only — the live check is a network read and belongs in pipeline-status, not CI.
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  // #1293: the same negative cases for the MCP x402 superset guard in the clean checkout.
+  run("test scripts/check-mcp-x402-superset", "node", ["--test", "scripts/check-mcp-x402-superset.test.mjs"], worktree);
   // #1163: the refund-convention checker and snapshot guard, in the clean checkout as in the fast pass.
   run("test scripts/check-refund-convention", "node", ["--test", "scripts/check-refund-convention.test.mjs"], worktree);
   run("test scripts/gen-refund-terms", "node", ["--test", "scripts/gen-refund-terms.test.mjs"], worktree);
@@ -857,6 +895,8 @@ try {
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
+  // #1321: the daily x402helper log's guard — same-day rerun is a no-op, a 429 waits for `until`, first appearance is dated.
+  run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
   // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
   run("test scripts/check-agents-md", "node", ["--test", "scripts/check-agents-md.test.mjs"], worktree);
 
@@ -1092,6 +1132,11 @@ try {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1352/#1375: the payer view names the delegate and key count; frames is keyCount 0 (root key only);
+       the keyCount 1 fixture pins type+expiry; extra keys carry no safety verdict. Static, no network. */
+    "check-payer-type.mjs",
+    /* #1293: the MCP x402 superset is readable across all four source artifacts, complete and published on 402board. */
+    "check-mcp-x402-superset.mjs",
     /* #1163: the committed refund-term snapshot must still match the directory population and its own counts. */
     "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
@@ -1103,6 +1148,10 @@ try {
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
     "check-alpha-manifest.mjs",
+    /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
+       includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
+       host list, and the status stays x402-list.com's own field. Static, no network. */
+    "check-x402-list.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
        must require evidence of sending, and the compliance boundary may not weaken. Offline. */
@@ -1137,6 +1186,8 @@ try {
     "check-deps-budget.mjs",
     "check-pypi-package.mjs",
     "check-registry-namespace.mjs --accept-retired",
+    /* #1321: the daily x402helper line — one per UTC date and a consistent first-appearance record. */
+    "check-x402helper-discovery.mjs --check",
   ]) {
     const [script, ...scriptArgs] = check.split(" ");
     if (!existsSync(join(worktree, "scripts", script))) continue;

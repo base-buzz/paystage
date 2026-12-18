@@ -14,6 +14,7 @@ import {
   mint402ErrorBody,
 } from "@/lib/mint/contract";
 import { recordHostedEndpointOutcome } from "@/lib/mint/hosted-health";
+import { supabaseSnapshotStore } from "@/lib/mint/snapshot-store";
 import { channelLabel, isActiveTakedown, publicSuspension } from "@/lib/mint/takedown";
 import { activeTakedownFor } from "@/lib/mint/takedown-store";
 
@@ -272,7 +273,26 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
     );
   }
 
-  const answer = await runHostedHandler(endpoint.handler, request, body.body);
+  const answer = await runHostedHandler(endpoint.handler, request, body.body, {
+    readSnapshot: (id) => supabaseSnapshotStore.get(id),
+  });
+  if (answer.raw) {
+    return finalize(
+      new Response(answer.raw.bytes, {
+        status: answer.status,
+        headers: {
+          ...challengeHeaders,
+          ...answer.extraHeaders,
+          "content-type": answer.raw.contentType,
+          "payment-response": payment.responseHeader,
+          "x-hosted-by": HOSTED_BY_LABEL,
+          "x-payment-transaction": payment.transaction,
+          "access-control-expose-headers":
+            "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-SNAPSHOT-ID, X-SNAPSHOT-TOTAL-BYTES, X-SNAPSHOT-OFFSET, X-SNAPSHOT-NEXT-OFFSET, X-SNAPSHOT-EOF",
+        },
+      }),
+    );
+  }
   if (answer.status >= 400) {
     const code = endpoint.handler.startsWith("fetch:") ? "upstream_failed" : "handler_failed";
     return finalize(

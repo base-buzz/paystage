@@ -23,9 +23,11 @@ import { fileURLToPath } from "node:url";
 import {
   ALLOWLIST_PATH,
   ARTEFACT_PATH,
+  OGL_ADMITTED,
   PORTAL_IDS,
   SHAPES,
   SELECTION_PATH,
+  oglInstrumentProblems,
   validateCorpusScan,
 } from "./lib/mint402-corpus.mjs";
 
@@ -95,6 +97,7 @@ export function checkMint402Corpus({ scan, selection, allowlist } = {}) {
   }
   if ((doc?.admitted ?? []).length !== 23) problems.push(`allowlist snapshot has ${doc?.admitted?.length ?? 0} admitted ids, expected 23`);
   if ((doc?.refused ?? []).length !== 2) problems.push(`allowlist snapshot has ${doc?.refused?.length ?? 0} refused ids, expected 2`);
+  problems.push(...oglInstrumentProblems(doc));
 
   return { code: problems.length ? 1 : 0, problems, artefact, manifest, allowlist: doc };
 }
@@ -158,6 +161,31 @@ export function mutationProblems(artefact, doc) {
   }
   missingShape.summary = { ...missingShape.summary };
   expectProblem("shape coverage dropped", missingShape, /covers no source of shape api/);
+
+  // #1603: the eight OGL entries are eight instruments. Each mutation must produce the named failure.
+  const expectAllowlistProblem = (name, mutated, pattern) => {
+    const found = oglInstrumentProblems(mutated);
+    if (!found.some((problem) => pattern.test(problem))) {
+      problems.push(`allowlist mutation ${name} stopped biting (expected ${pattern}, got ${JSON.stringify(found.slice(0, 3))})`);
+    }
+  };
+  for (const field of ["licence_version", "governing_law", "courts"]) {
+    const missingField = structuredClone(doc);
+    delete missingField.admitted.find((entry) => entry.id === "ca-ogl-lgo")[field];
+    expectAllowlistProblem(`missing ${field}`, missingField, new RegExp(`ca-ogl-lgo[^]*${field}`));
+  }
+  const sharedLabel = structuredClone(doc);
+  for (const id of OGL_ADMITTED) {
+    const entry = sharedLabel.admitted.find((row) => row.id === id);
+    entry.label = "OGL v3.0";
+    entry.standard_attribution = "Contains public sector information licensed under the Open Government Licence v3.0.";
+  }
+  expectAllowlistProblem("all eight OGLs share one OGL v3.0 label", sharedLabel, /share one|v3\.0/);
+  const frenchOnly = structuredClone(doc);
+  const nwt = frenchOnly.admitted.find((entry) => entry.id === "nwt-tno");
+  nwt.licence_url = "https://www.gov.nt.ca/en/open-government-licence-northwest-territories";
+  nwt.licence_language = "fr";
+  expectAllowlistProblem("nwt English statement while only French text", frenchOnly, /English statement[^]*French|French[^]*English/);
 
   return problems;
 }

@@ -24,6 +24,15 @@
       "navLabel": "Sellers"
     },
     {
+      "path": "/payers",
+      "file": "payers/page.tsx",
+      "title": "Payers — type and account keys",
+      "description": "The top x402 payers on Base, with the three-way account type (EOA, 7702-delegated EOA, contract), the delegate and verification status, and the account key count — root key only is a distinct state from extra keys.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Payers"
+    },
+    {
       "path": "/liveness",
       "file": "liveness/page.tsx",
       "title": "Host liveness: a root 404 is not a dead seller",
@@ -31,6 +40,15 @@
       "priority": "0.7",
       "changeFrequency": "daily",
       "navLabel": "Liveness"
+    },
+    {
+      "path": "/routes",
+      "file": "routes/page.tsx",
+      "title": "Most expensive routes — advertised x402 prices",
+      "description": "The tools atlas sorted by advertised x402 route price, with a sanity rule that flags values above 100x the host median or malformed strings.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Prices"
     },
     {
       "path": "/x402helper",
@@ -49,6 +67,15 @@
       "priority": "0.9",
       "changeFrequency": "daily",
       "navLabel": "Scan"
+    },
+    {
+      "path": "/mcp",
+      "file": "mcp/page.tsx",
+      "title": "MCP x402 superset — every MCP endpoint that accepts x402",
+      "description": "A dated list of MCP endpoints that accept x402 across host manifests, the official MCP registry's x402 matches, CDP and Circle discovery items with type=mcp, and the tools atlas's MCP tools, with per-source counts and the overlap.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "MCP x402"
     },
     {
       "path": "/method",
@@ -124,6 +151,8 @@
       "cta": true
     }
   ],
+  "payerPattern": "/payer/[address]",
+  "payerFile": "payer/[address]/page.tsx",
   "payeePattern": "/p/[payee]",
   "payeeFile": "p/[payee]/page.tsx"
 }

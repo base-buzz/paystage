@@ -207,7 +207,16 @@
         "no_additional_restrictions": false
       },
       "standard_attribution": "Contains public sector information licensed under the Open Government Licence v3.0.",
-      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "licence_url_checked": "2026-12-18",
+      "licence_url_status": "live 200",
+      "licence_grant": "The Licensor grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information subject to the conditions below.",
+      "licence_version": "3.0",
+      "licence_version_sentence": "This is version 3.0 of the Open Government Licence.",
+      "governing_law": "This licence is governed by the laws of the jurisdiction in which the Information Provider has its principal place of business, unless otherwise specified by the Information Provider.",
+      "courts": null,
+      "courts_note": "The UK Open Government Licence states no courts clause.",
+      "licence_language": "en"
     },
     {
       "id": "ca-ogl-lgo",
@@ -222,7 +231,15 @@
         "no_additional_restrictions": false
       },
       "standard_attribution": "Contains information licensed under the Open Government Licence – Canada.",
-      "licence_url": "https://open.canada.ca/en/open-government-licence-canada"
+      "licence_url": "https://open.canada.ca/en/open-government-licence-canada",
+      "licence_url_checked": "2026-12-18",
+      "licence_url_status": "live 200",
+      "licence_grant": "The Information Provider grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information, including for commercial purposes, subject to the terms below.",
+      "licence_version": "2.0",
+      "licence_version_sentence": "This is version 2.0 of the Open Government Licence – Canada.",
+      "governing_law": "This licence is governed by the laws of the province of Ontario and the applicable laws of Canada.",
+      "courts": "Legal proceedings related to this licence may only be brought in the courts of Ontario or the Federal Court of Canada.",
+      "licence_language": "en"
     },
     {
       "id": "yk-oglyk",
@@ -236,7 +253,21 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – Yukon."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Yukon.",
+      "licence_url": "https://open.yukon.ca/open-government-licence-yukon",
+      "licence_url_checked": "2026-12-18",
+      "licence_url_status": "wayback 20250806213935",
+      "licence_url_fallback": {
+        "url": "https://web.archive.org/web/20250806213935/https://open.yukon.ca/open-government-licence-yukon",
+        "snapshot_date": "2025-08-06",
+        "snapshot_timestamp": "20250806213935"
+      },
+      "licence_grant": "The Information Provider grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information, including for commercial purposes, subject to the terms below.",
+      "licence_version": "2.0",
+      "licence_version_sentence": "This is version 2.0 of the Open Government Licence for Government of Yukon Information.",
+      "governing_law": "This licence is governed by the laws of of Yukon and the applicable laws of Canada.",
+      "courts": "Legal proceedings related to this licence may only be brought in the courts of Yukon.",
+      "licence_language": "en"
     },
     {
       "id": "ns-oglns",
@@ -250,7 +281,21 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – Nova Scotia."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Nova Scotia",
+      "licence_url": "https://novascotia.ca/opendata/licence.asp",
+      "licence_url_checked": "2026-12-18",
+      "licence_url_status": "wayback 20250419083048",
+      "licence_url_fallback": {
+        "url": "https://web.archive.org/web/20250419083048/https://novascotia.ca/opendata/licence.asp",
+        "snapshot_date": "2025-04-19",
+        "snapshot_timestamp": "20250419083048"
+      },
+      "licence_grant": "The Information Provider grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information, including for commercial purposes, subject to the terms below.",
+      "licence_version": "1.1",
+      "licence_version_sentence": "This is version 1.1 of the Open Government Licence – Nova Scotia.",
+      "governing_law": "This licence is governed by the laws of the Province of Nova Scotia and the applicable laws of Canada.",
+      "courts": "Legal proceedings related to this licence may only be brought in the courts of Nova Scotia.",
+      "licence_language": "en"
     },
     {
       "id": "nwt-tno",
@@ -264,7 +309,22 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – Northwest Territories."
+      "standard_attribution": "Contains information licensed under the Open Government Licence Northwest Territories.",
+      "licence_url": "https://gnwt.ca/your-government/open-government/open-government-licence-northwest-territories",
+      "licence_url_checked": "2026-12-18",
+      "licence_url_status": "live 200",
+      "licence_url_redirect": {
+        "from": "https://www.gov.nt.ca/en/open-government-licence-northwest-territories",
+        "to": "https://www.gov.nt.ca/en/licence-de-gouvernement-ouvert-des-territoires-du-nord-ouest",
+        "http_status": 301,
+        "date": "2026-12-18"
+      },
+      "licence_grant": "The Information Provider grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information, including for commercial purposes, subject to the terms below.",
+      "licence_version": "1.0",
+      "licence_version_sentence": "This is version 1.0 of the Open Government Licence Northwest Territories.",
+      "governing_law": "This licence is governed by the laws of the Northwest Territories and the applicable laws of Canada.",
+      "courts": "Legal proceedings related to this licence may only be brought in the courts of the Northwest Territories or the Federal Court of Canada.",
+      "licence_language": "en"
     },
     {
       "id": "ab-ogla",
@@ -278,7 +338,21 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – Alberta."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – Alberta.",
+      "licence_url": "https://open.alberta.ca/licence",
+      "licence_url_checked": "2026-12-18",
+      "licence_url_status": "wayback 20261209210226",
+      "licence_url_fallback": {
+        "url": "https://web.archive.org/web/20261209210226/https://open.alberta.ca/licence",
+        "snapshot_date": "2026-12-09",
+        "snapshot_timestamp": "20261209210226"
+      },
+      "licence_grant": "The Information Provider grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information, including for commercial purposes, subject to the terms below.",
+      "licence_version": "2.2",
+      "licence_version_sentence": "This is version 2.2 of the Open Government Licence – Alberta.",
+      "governing_law": "This licence is governed by the laws of the province of Alberta and the applicable laws of Canada.",
+      "courts": "Legal proceedings related to this licence may only be brought in the courts of Alberta.",
+      "licence_language": "en"
     },
     {
       "id": "bc-oglbc",
@@ -293,7 +367,15 @@
         "no_additional_restrictions": false
       },
       "standard_attribution": "Contains information licensed under the Open Government Licence – British Columbia.",
-      "licence_url": "https://www2.gov.bc.ca/gov/content/data/policy-standards/data-policies/open-data/open-government-licence-bc"
+      "licence_url": "https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc",
+      "licence_url_checked": "2026-12-18",
+      "licence_url_status": "live 200",
+      "licence_grant": "The Information Provider grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information, including for commercial purposes, subject to the terms below.",
+      "licence_version": "2.0",
+      "licence_version_sentence": "This is version 2.0 of the Open Government Licence for Government of British Columbia Information.",
+      "governing_law": "This licence is governed by the laws of the province of British Columbia and the applicable laws of Canada",
+      "courts": "Legal proceedings related to this licence may only be brought in the courts of British Columbia",
+      "licence_language": "en"
     },
     {
       "id": "nb-oglnb",
@@ -307,7 +389,21 @@
         "no_endorsement": true,
         "no_additional_restrictions": false
       },
-      "standard_attribution": "Contains information licensed under the Open Government Licence – New Brunswick."
+      "standard_attribution": "Contains information licensed under the Open Government Licence – New Brunswick.",
+      "licence_url": "http://www.snb.ca/e/2000/data-E.html",
+      "licence_url_checked": "2026-12-18",
+      "licence_url_status": "wayback 20261214122723",
+      "licence_url_fallback": {
+        "url": "https://web.archive.org/web/20261214122723/https://www.snb.ca/e/2000/data-E.html",
+        "snapshot_date": "2026-12-14",
+        "snapshot_timestamp": "20261214122723"
+      },
+      "licence_grant": "The Information Provider grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information, including for commercial purposes, subject to the terms below.",
+      "licence_version": "2",
+      "licence_version_sentence": "This is version 2 of the Open Government Licence for New Brunswick.",
+      "governing_law": "This licence is governed by the laws of the province of New Brunswick and the applicable laws of Canada.",
+      "courts": "Legal proceedings related to this licence may only be brought in the courts of New Brunswick.",
+      "licence_language": "en"
     },
     {
       "id": "me-custom",
@@ -385,5 +481,5 @@
     "report": "licence not stated"
   },
   "basis_evidence": "docs/research/r386-the-three-bespoke-licences-permit-commercial-reuse-so-no-quoted-clause-registry.md",
-  "conditions_note": "The condition flags and standard_attribution are a reading of each licence text (R397, 2026-12-15), not legal advice and not a claim of compliance. A corpus row's flags are computed from these conditions by its licence_id; the allowlist is the source of truth. no_additional_restrictions covers the CC clause (five CC-family ids) and the equivalent no-downstream-restrictions clause in me-custom."
+  "conditions_note": "The condition flags and standard_attribution are a reading of each licence text (R397, 2026-12-15), not legal advice and not a claim of compliance. A corpus row's flags are computed from these conditions by its licence_id; the allowlist is the source of truth. no_additional_restrictions covers the CC clause (five CC-family ids) and the equivalent no-downstream-restrictions clause in me-custom. The eight Open Government Licence ids are eight separate instruments: the conditions flags are identical, but each has its own licence_version, governing_law, courts and standard_attribution, recorded from the licence text on 2026-12-18 (#1603/R442)."
 }
