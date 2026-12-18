@@ -97,7 +97,7 @@ export const VOUCH_STORIES: readonly VouchStory[] = [
     rule: "Revocation is a signed statement that names one serial, outranks expiry, and cannot be undone by a cache.",
     block: "mixed",
     status: "live",
-    statusNote: "The signed revoke route is live per serial, so per-agent revocation is live; a self-serve screen is not built.",
+    statusNote: "The signed revoke route is live per serial and a pass owner can revoke a stored VouchGuard pass from its dashboard; the hosted mandate route still needs an operator token.",
   },
   {
     slug: "point-in-time",

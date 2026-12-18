@@ -25,6 +25,33 @@
       "indexable": false
     },
     {
+      "path": "/liveness",
+      "file": "liveness/page.tsx",
+      "title": "Host liveness: a root 404 is not a dead seller",
+      "description": "Root-404 hosts classified by whether their .well-known/x402 discovery file lists a resource that answered 402, with the probed URL on every row. A discovery file alone is not live; a root-404 host with no discovery file stays dead.",
+      "priority": "0.7",
+      "changeFrequency": "daily",
+      "navLabel": "Liveness"
+    },
+    {
+      "path": "/x402helper",
+      "file": "x402helper/page.tsx",
+      "title": "x402helper app prefixes",
+      "description": "x402helper's manifest read as 1,949 app-scoped prefixes (36,082 routes), not hosts: every route shows its app prefix and origin unverified, duplicate route sets are flagged, and the manifest's generatedAt is printed beside the count.",
+      "priority": "0.7",
+      "changeFrequency": "daily",
+      "navLabel": null
+    },
+    {
+      "path": "/scan",
+      "file": "scan/page.tsx",
+      "title": "Scan",
+      "description": "One search over hosts, payees, providers and prices on 402board. Every result is labelled by kind with its source and date: a listing hit never wears a settlement label.",
+      "priority": "0.9",
+      "changeFrequency": "daily",
+      "navLabel": "Scan"
+    },
+    {
       "path": "/method",
       "file": "method/page.tsx",
       "title": "How attribution works",
@@ -32,6 +59,15 @@
       "priority": "0.8",
       "changeFrequency": "weekly",
       "navLabel": "Method"
+    },
+    {
+      "path": "/citations",
+      "file": "citations/page.tsx",
+      "title": "Citations",
+      "description": "Every external citation of 402board: the citing URL, the date we read it, the exact sentence quoted and where it points on the board. An empty ledger says the success sentence is not yet true.",
+      "priority": "0.7",
+      "changeFrequency": "weekly",
+      "navLabel": "Citations"
     },
     {
       "path": "/status",
@@ -79,5 +115,7 @@
       "navLabel": null,
       "cta": true
     }
-  ]
+  ],
+  "payeePattern": "/p/[payee]",
+  "payeeFile": "p/[payee]/page.tsx"
 }

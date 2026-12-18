@@ -7,7 +7,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { MoneyView } from "@/components/admin/tabs/MoneyTab";
+import { TrafficView } from "@/components/admin/tabs/TrafficTab";
 import { SpendView } from "@/components/admin/tabs/SpendTab";
+import { PropertiesView } from "@/components/admin/tabs/PropertiesTab";
 import { MachineView } from "@/components/admin/tabs/MachineTab";
 import { MarketView } from "@/components/admin/tabs/MarketTab";
 import { QueueView } from "@/components/admin/tabs/QueueTab";
@@ -17,11 +19,14 @@ import { CELL_MAX, ENUMS, clipCell } from "@/components/admin/tabs/parts";
 import { buildMarket } from "@/lib/admin-market";
 import { summariseMoney, type MoneyData } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
+import { summariseSpend } from "@/lib/admin-spend";
+import { NPM_PACKAGES, summariseDownloads } from "@/lib/admin-traffic";
 import type { MachineData } from "@/lib/admin-machine";
 import type { QueueData } from "@/lib/admin-queue";
 import type { OverviewPayload } from "@/lib/admin-overview";
-import { fixtureMachine, fixtureOverview, fixtureProspects, fixtureQueue, fixtureResearchSeeds, fixtureSpend } from "@/lib/admin-fixtures";
+import { fixtureMachine, fixtureOverview, fixtureProspects, fixturePropertyPerformance, fixtureQueue, fixtureResearchSeeds, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
 import type { ProspectStats } from "@/lib/prospects-query";
+import type { PropertyPerformanceData } from "@/lib/property-performance";
 
 /**
  * #1222's four rules, pinned against the rendered markup rather than the source:
@@ -110,8 +115,10 @@ const FULL_VIEWS = [
   ["queue", () => render(createElement(QueueView, { data: fixtureQueue() }))],
   ["research", () => render(createElement(ResearchView, { data: buildResearch({ state: "ok", seeds: fixtureResearchSeeds() }, "7d", NOW) }))],
   ["market", () => render(createElement(MarketView, { data: buildMarket(NOW) }))],
+  ["traffic", () => render(createElement(TrafficView, { data: fixtureTraffic() }))],
   ["money", () => render(createElement(MoneyView, { data: fixtureMoneyForTest() }))],
   ["spend", () => render(createElement(SpendView, { data: fixtureSpend() }))],
+  ["properties", () => render(createElement(PropertiesView, { data: fixturePropertyPerformance() }))],
 ] as const;
 
 function fixtureMoneyForTest(): MoneyData {
@@ -191,6 +198,17 @@ describe("one absence, one banner — per tab", () => {
     expect(count(markup, /data-figure/g)).toBe(0);
   });
 
+  it("research: an empty window collapses the three windowed panels into one measured zero", () => {
+    const data = buildResearch({ state: "ok", seeds: fixtureResearchSeeds() }, "24h", NOW);
+    const markup = render(createElement(ResearchView, { data }));
+    expect(count(markup, /data-panel=/g)).toBe(3);
+    expect(markup).toContain('data-panel="research-window-empty"');
+    expect(markup).not.toContain('data-panel="research-opened"');
+    expect(markup).not.toContain('data-panel="research-closed"');
+    expect(markup).not.toContain('data-panel="research-conversion"');
+    expect(count(markup, /a measured zero for this window/g)).toBe(1);
+  });
+
   it("market: every panel states a distinct meaning, and no absence sentence is repeated", () => {
     const markup = render(createElement(MarketView, { data: buildMarket(NOW) }));
     expect(count(markup, /data-absence-banner=/g)).toBe(0);
@@ -211,7 +229,70 @@ describe("one absence, one banner — per tab", () => {
     const empty = render(createElement(MoneyView, { data: moneyEmpty }));
     expect(count(empty, /data-empty-tab=/g)).toBe(1);
     expect(count(empty, /data-panel=/g)).toBe(0);
-    expect(count(empty, /No settlements in this window/g)).toBe(1);
+    expect(count(empty, /0 settlements in this window/g)).toBe(1);
+  });
+
+  it("traffic: an unread events source and an unavailable npm read are two banners, not cards", () => {
+    const traffic = fixtureTraffic();
+    const missing = {
+      ...traffic,
+      read: { state: "no_service_key" as const, n: null, asOf: null, truncated: false },
+      total: null,
+      externalCalls: null,
+      externalPayers: null,
+      channels: null,
+      downloads: summariseDownloads(
+        NPM_PACKAGES.map((name) => ({ name, state: "unreachable" as const, rawWeek: null })),
+        new Date(NOW).toISOString(),
+      ),
+    };
+    const markup = render(createElement(TrafficView, { data: missing }));
+    expect(count(markup, /data-absence-banner=/g)).toBe(2);
+    expect(count(markup, /data-panel=/g)).toBe(0);
+    expect(count(markup, /needs a service key/g)).toBe(1);
+    expect(count(markup, /package download reads failed/g)).toBe(1);
+    expect(markup).not.toContain('data-value="0"');
+  });
+
+  it("spend: an unread ledger is one banner and an empty ledger is one sentence, never four cards", () => {
+    const unread = render(
+      createElement(SpendView, {
+        data: summariseSpend({ state: "no_service_key", n: null, asOf: null, rows: [], truncated: false }, NOW),
+      }),
+    );
+    expect(count(unread, /data-absence-banner=/g)).toBe(1);
+    expect(count(unread, /data-panel=/g)).toBe(0);
+    expect(count(unread, /needs a service key/g)).toBe(1);
+
+    const empty = render(
+      createElement(SpendView, {
+        data: summariseSpend({ state: "ok", n: 0, asOf: null, rows: [], truncated: false }, NOW),
+      }),
+    );
+    expect(count(empty, /data-empty-tab=/g)).toBe(1);
+    expect(count(empty, /data-panel=/g)).toBe(0);
+    expect(count(empty, /No spend recorded/g)).toBe(1);
+  });
+
+  it("properties: one failed source is one banner naming every table it leaves unmeasured", () => {
+    vi.stubEnv("ADMIN_FIXTURES_MISSING", "supabase");
+    let data: PropertyPerformanceData;
+    try {
+      data = fixturePropertyPerformance();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    const markup = render(createElement(PropertiesView, { data }));
+    expect(count(markup, /data-absence-banner=/g)).toBe(1);
+    expect(count(markup, /the source needs a service key the Worker does not have/g)).toBe(1);
+    expect(markup).toContain("Supabase · ");
+    expect(markup).toContain("faucet_drips");
+    expect(markup).toContain("vouchguard_passes");
+    expect(markup).toContain("mint_requests");
+    expect(count(markup, /data-panel=/g)).toBe(1);
+    // Only the committed-sweep row still has a measured number; no absent field becomes a zero.
+    expect(markup).toContain('data-property="402board.com"');
+    expect(markup).not.toContain('data-value="0"');
   });
 });
 
@@ -283,7 +364,7 @@ describe("an enum cell is a chip, and an unknown value is named unknown", () => 
     expect(research).toMatch(/data-enum="status" data-enum-value="answered"/);
     const money = render(createElement(MoneyView, { data: fixtureMoneyForTest() }));
     expect(money).toMatch(/data-enum="source" data-enum-value="our-probe"/);
-    expect(money).toMatch(/data-enum="source" data-enum-value="unknown"/);
+    expect(money).toMatch(/data-enum="source" data-enum-value="unknown-agent"/);
   });
 
   it("a known enum's chip text is the enum value, never the raw prose", () => {
@@ -314,9 +395,11 @@ describe("panels are two-up at ≥1200px and one-up below", () => {
     expect(render(createElement(MachineView, { data: fixtureMachine() }))).toContain('class="admin-panel-grid"');
     expect(render(createElement(MarketView, { data: buildMarket(NOW) }))).toContain('class="admin-panel-grid"');
     expect(render(createElement(MoneyView, { data: fixtureMoneyForTest() }))).toContain('class="admin-panel-grid"');
+    expect(render(createElement(TrafficView, { data: fixtureTraffic() }))).toContain('class="admin-panel-grid"');
     expect(render(createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects() }))).toContain(
       'class="admin-panel-grid"',
     );
+    expect(render(createElement(PropertiesView, { data: fixturePropertyPerformance() }))).toContain('class="admin-panel-grid"');
   });
 });
 

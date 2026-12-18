@@ -71,3 +71,59 @@ test("a header that drops the one quotable figure is caught", () => {
   broken.files.set(key, broken.files.get(key).replace("<HeadlineFigure market={market} />", ""));
   assert.match(evaluate(broken).join("\n"), /header does not render HeadlineFigure/);
 });
+
+test("a landing page that loses the /scan doorway is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  const source = broken.files.get(key);
+  assert.ok(source.includes('href="/scan"'), "the real landing page must carry the doorway");
+  broken.files.set(key, source.replace('href="/scan"', 'href="/sellers"'));
+  assert.match(evaluate(broken).join("\n"), /does not link to \/scan/);
+});
+
+test("a seller row without the discovery block is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/sellers/page.tsx";
+  broken.files.set(key, broken.files.get(key).replace("<SellerDiscovery", "<MissingDiscovery"));
+  assert.match(evaluate(broken).join("\n"), /does not render SellerDiscovery/);
+});
+
+test("a discovery cell that drops the explicit not-published label is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/components/board-site/SellerDiscovery.tsx";
+  broken.files.set(key, broken.files.get(key).replaceAll("NOT_PUBLISHED_LABEL", '""'));
+  assert.match(evaluate(broken).join("\n"), /not published/);
+});
+
+test("a board header that renders the season block again is caught (#1158)", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  broken.files.set(key, `${broken.files.get(key)}\n<SeasonCard board={board} />\n`);
+  assert.match(evaluate(broken).join("\n"), /season\/arena block/);
+});
+
+test("a board inventory that advertises /lists is caught", () => {
+  const broken = fresh();
+  broken.inventory.pages.push({
+    path: "/lists",
+    file: "../lists/page.tsx",
+    title: "Deny lists",
+    description: "Sanctions and drainer lists",
+    priority: "0.4",
+    changeFrequency: "daily",
+    navLabel: "Lists",
+  });
+  assert.match(evaluate(broken).join("\n"), /board-site\.json still lists \/lists/);
+});
+
+test("a missing board /lists redirect is caught", () => {
+  const broken = fresh();
+  broken.config = broken.config.replace(/\{\s*source: "\/lists[^"]*",[\s\S]*?statusCode: 301,\s*\},?/g, "");
+  assert.match(evaluate(broken).join("\n"), /no 402board\.com \/lists redirect/);
+});
+
+test("a destination page that loses its link back to the board is caught", () => {
+  const broken = fresh();
+  broken.listsPage = broken.listsPage.replace("https://402board.com", "https://example.com");
+  assert.match(evaluate(broken).join("\n"), /does not link back to 402board\.com/);
+});
