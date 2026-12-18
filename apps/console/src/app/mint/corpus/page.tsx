@@ -78,6 +78,27 @@ function DatasetCard({ block }: { block: LicenceBlock }) {
           )}
         </dd>
 
+        {block.licenceVersion ? (
+          <>
+            <dt>Version</dt>
+            <dd>{block.licenceVersionSentence ?? block.licenceVersion}</dd>
+          </>
+        ) : null}
+
+        {block.governingLaw ? (
+          <>
+            <dt>Governing law</dt>
+            <dd>{block.governingLaw}</dd>
+          </>
+        ) : null}
+
+        {block.governingLaw ? (
+          <>
+            <dt>Courts</dt>
+            <dd>{block.courts ?? "No courts clause is stated in this licence."}</dd>
+          </>
+        ) : null}
+
         <dt>Attribution</dt>
         <AttributionRow block={block} />
 
@@ -176,6 +197,10 @@ export default function CorpusLicencePage() {
               <strong>Share-alike</strong> is printed when the licence carries that condition (
               {data.shareAlikeIds.length} admitted id: {data.shareAlikeIds.join(", ")}). Any derivative database built
               from those rows must be offered under that licence.
+            </li>
+            <li>
+              <strong>Open Government Licences</strong> are eight separate instruments: each block prints that
+              jurisdiction&rsquo;s own attribution statement, version, governing law and courts.
             </li>
           </ul>
         </section>
