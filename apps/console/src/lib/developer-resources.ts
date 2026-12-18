@@ -101,9 +101,9 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     path: "/v1/intel402/seller",
     title: "Seller certificate",
     description:
-      "One x402 seller from the checked-sellers snapshot: liveness, verified date, price, category median and attributed settlements. Query: ?host=<seller host>.",
+      "One x402 seller from the checked-sellers snapshot: liveness, verified date, price, category median and attributed settlements. Query: ?host=<seller host>. Send `Authorization: Bearer psk_…` to count the 20/day preview per key account; the key is identity, not payment — x402 stays the payment above the allowance.",
     price: "$0.02 USDC per call",
-    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; otherwise x402",
+    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; over the allowance answers by key with x402 (the key is identity, not payment)",
     category: "intel402",
     curl: `curl -s -X POST '${API}/v1/intel402/seller?host=example.com'`,
   }),
@@ -113,9 +113,9 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     path: "/v1/intel402/category",
     title: "Category price distribution",
     description:
-      "Seller count and price distribution (p50 and p90) for one category, plus the three sellers x402scan attributes the most payments to. Query: ?c=<category slug>.",
+      "Seller count and price distribution (p50 and p90) for one category, plus the three sellers x402scan attributes the most payments to. Query: ?c=<category slug>. Send `Authorization: Bearer psk_…` to count the 20/day preview per key account; the key is identity, not payment — x402 stays the payment above the allowance.",
     price: "$0.03 USDC per call",
-    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; otherwise x402",
+    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; over the allowance answers by key with x402 (the key is identity, not payment)",
     category: "intel402",
     curl: `curl -s -X POST '${API}/v1/intel402/category?c=data'`,
   }),
@@ -125,9 +125,9 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     path: "/v1/intel402/cost",
     title: "Cost of N calls",
     description:
-      "Arithmetic from one seller's advertised price: total for N calls, per-call price, the category median and the percentage difference. Query: ?host=<seller host>&calls=100.",
+      "Arithmetic from one seller's advertised price: total for N calls, per-call price, the category median and the percentage difference. Query: ?host=<seller host>&calls=100. Send `Authorization: Bearer psk_…` to count the 20/day preview per key account; the key is identity, not payment — x402 stays the payment above the allowance.",
     price: "$0.01 USDC per call",
-    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; otherwise x402",
+    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; over the allowance answers by key with x402 (the key is identity, not payment)",
     category: "intel402",
     curl: `curl -s -X POST '${API}/v1/intel402/cost?host=example.com&calls=100'`,
   }),
@@ -397,6 +397,21 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
   -H 'authorization: Bearer <service_token>' \\
   -H 'content-type: application/json' \\
   -d '{"v":1,"serial":"<serial>","revoked_at":"2026-12-14T00:00:00Z","kid":"<kid>","signature":"<signature>"}'`,
+  }),
+  api({
+    id: "pass-create",
+    method: "POST",
+    path: "/v1/passes",
+    title: "Mint a Vouch pass from a signed mandate",
+    description:
+      "An issuer business sends a signed mandate and a holder delivery object with `Authorization: Bearer vg_issuer_…` to mint a signed .pkpass and deliver it to the holder. The issuer key is identity, not payment: it names the business allowed to mint and holds no balance. A bad envelope is 400 and stores nothing; a revoked key is 401 on the next mint with no deploy.",
+    price: "Free (issuer key required)",
+    freeAllowance: "Not a public self-serve route — issuer key required; the key is identity, not payment",
+    category: "mandate",
+    curl: `curl -s -X POST ${API}/v1/passes \\
+  -H 'authorization: Bearer <issuer_key>' \\
+  -H 'content-type: application/json' \\
+  -d '{"envelope":{},"holder":{"delivery":"<holder_address>"}}'`,
   }),
   api({
     id: "pass-register-post",

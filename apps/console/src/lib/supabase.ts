@@ -185,6 +185,35 @@ export async function updateRows<T>(
 }
 
 /**
+ * Delete rows matching a PostgREST filter (`slug=eq.<slug>&account_id=eq.<id>`), returning the
+ * deleted rows. A filter that matched nothing is a 404, not a successful no-op.
+ */
+export async function deleteRows<T>(
+  table: string,
+  filter: string,
+): Promise<WriteResult<T[]>> {
+  if (!SUPABASE_URL) return { ok: false, reason: "not_configured" };
+  if (!SERVICE_KEY) return { ok: false, reason: "no_service_key" };
+  try {
+    const res = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${table}?${filter}`, {
+      method: "DELETE",
+      headers: {
+        apikey: SERVICE_KEY,
+        Authorization: `Bearer ${SERVICE_KEY}`,
+        Prefer: "return=representation",
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return failure(res);
+    const rows = (await res.json()) as T[];
+    if (!Array.isArray(rows) || rows.length === 0) return { ok: false, reason: "not_found", status: 404 };
+    return { ok: true, row: rows };
+  } catch {
+    return { ok: false, reason: "unreachable" };
+  }
+}
+
+/**
  * Upsert one row, keyed by `conflictColumn`.
  * Used by preferences (#173), the only table this site writes
  * on a human's behalf — and only after they signed in for it.

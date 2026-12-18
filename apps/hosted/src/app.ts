@@ -101,6 +101,11 @@ import {
 } from "./routes/gleif.js";
 import { createPassWebServiceRoutes, type PassArtifactSource } from "./routes/pass-web-service.js";
 import { supabasePassRegistrationStore, type PassRegistrationStore } from "./pass-registration-store.js";
+import { createPassCreateRoutes } from "./routes/pass-create.js";
+import { supabaseIssuerKeyStore, type IssuerKeyStore } from "./pass-issuers.js";
+import { supabasePassArtifactStore, type PassArtifactStore } from "./pass-artifact-store.js";
+import { base64ToPassBytes, createDefaultPassSigner, type PassSigner } from "./pass-signer.js";
+import { createHttpPassMailer, type PassMailer } from "./pass-mailer.js";
 
 export interface AppEnv {
   PAYSTAGE_PAYTO: string;
@@ -149,6 +154,14 @@ export interface AppEnv {
   MANDATE_TENANT_ID?: string;
   /** #719: HMAC key for the per-pass Wallet web-service token. Unset = the pass web service answers 503. */
   PASS_AUTH_SECRET?: string;
+  /** #1069: the Pass Type ID certificate and password, base64 and plain text. */
+  APPLE_PASS_CERT_B64?: string;
+  APPLE_PASS_CERT_PASSWORD?: string;
+  /** #1069: the URL Wallet calls and the mail relay that delivers a minted pass. */
+  PASS_WEB_SERVICE_URL?: string;
+  PASS_MAIL_URL?: string;
+  PASS_MAIL_TOKEN?: string;
+  PASS_HOLDER_SALT?: string;
   /** Free tier for callers with no payment and no account. Default on. */
   FREE_TIER_ENABLED?: string;
   /** `1`/`true` makes the intel402 routes free and metered (#intel402-free); default off. */
@@ -246,6 +259,15 @@ export interface CreateAppOptions {
   passRegistrationStore?: PassRegistrationStore;
   passAuthSecret?: string;
   passArtifacts?: PassArtifactSource;
+  /**
+   * #1069 test/deployment seams for pass creation. The stores default to Supabase; the signer to the
+   * `APPLE_PASS_CERT_*` secrets; the mailer to the ops relay named by `PASS_MAIL_URL`. `null` forces
+   * the "not configured" 503 a deployment with no certificate or relay must answer.
+   */
+  passIssuerStore?: IssuerKeyStore;
+  passArtifactStore?: PassArtifactStore;
+  passSigner?: PassSigner | null;
+  passMailer?: PassMailer | null;
   /**
    * Test seam for the GLEIF name resolver. Tests pass a fixture fetch (and clock) so the suite
    * never calls api.gleif.org; production uses the platform fetch.
@@ -864,12 +886,45 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
    * `pass.json`. Mounted before the payment middleware like the mandate reads.
    */
   const passRegistrationStore = opts.passRegistrationStore ?? supabasePassRegistrationStore(env);
+  /**
+   * #1069: the artifact store is the write half the web service was waiting for. A minted pass is
+   * stored once and served by the same `GET /v1/passes/:passTypeId/:serial` Apple Wallet calls, so
+   * "minted" and "retrievable" cannot drift apart. An injected `passArtifacts` still wins, which is
+   * how the #719 tests keep their fake source.
+   */
+  const passArtifactStore = opts.passArtifactStore ?? supabasePassArtifactStore(env);
+  const passArtifactSource: PassArtifactSource | undefined =
+    opts.passArtifacts ??
+    (passArtifactStore === undefined
+      ? undefined
+      : {
+          async get(passTypeIdentifier: string, serialNumber: string) {
+            const row = await passArtifactStore.get(passTypeIdentifier, serialNumber);
+            if (row === null) return null;
+            return {
+              bytes: base64ToPassBytes(row.bytesBase64),
+              lastModified: row.lastModified,
+              contentType: row.contentType,
+            };
+          },
+        });
   app.route(
     "/",
     createPassWebServiceRoutes({
       store: passRegistrationStore,
       secret: opts.passAuthSecret ?? env.PASS_AUTH_SECRET,
-      ...(opts.passArtifacts === undefined ? {} : { artifacts: opts.passArtifacts }),
+      ...(passArtifactSource === undefined ? {} : { artifacts: passArtifactSource }),
+    }),
+  );
+  app.route(
+    "/",
+    createPassCreateRoutes({
+      issuerStore: opts.passIssuerStore ?? supabaseIssuerKeyStore(env),
+      artifactStore: passArtifactStore,
+      signer: opts.passSigner === null ? undefined : (opts.passSigner ?? createDefaultPassSigner(env)),
+      mailer: opts.passMailer === null ? undefined : (opts.passMailer ?? createHttpPassMailer(env)),
+      verificationKeys: mandateVerificationKeys,
+      ...(env.PASS_HOLDER_SALT === undefined ? {} : { holderSalt: env.PASS_HOLDER_SALT }),
     }),
   );
 

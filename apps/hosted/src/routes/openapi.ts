@@ -1705,6 +1705,75 @@ export const OPENAPI_DOCUMENT = {
       },
     },
     "/v1/passes": {
+      post: {
+        summary: "Mint a pass from a signed mandate and email it to the holder",
+        description:
+          "An issuer business authenticates with `Authorization: Bearer <issuer key>`, sends a signed mandate envelope " +
+          "and `holder.email`, and receives the signed `.pkpass` (base64) with the serial. The mandate's ES256 signature, " +
+          "expiry and any revocation statements are verified before anything is stored; a bad envelope is a 400 and " +
+          "stores nothing. Delivery is by email through the deployment's mail relay; a delivery failure deletes the " +
+          "artifact and answers 502. A revoked issuer key answers 401 on the next mint, with no deploy. The issuer key " +
+          "is identity, not payment: it names the business allowed to mint, and it holds no balance and moves no money.",
+        operationId: "post_pass_create",
+        security: [{ issuerKey: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["envelope", "holder"],
+                properties: {
+                  envelope: { type: "object", description: "The signed mandate (the same envelope POST /v1/mandate verifies)." },
+                  holder: {
+                    type: "object",
+                    required: ["email"],
+                    properties: {
+                      email: { type: "string", format: "email" },
+                      name: { type: "string", description: "Optional greeting only; the pass face reads the mandate." },
+                    },
+                  },
+                  revocations: { type: "array", items: { type: "object" }, description: "Signed revocation statements the caller has seen." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": json("The serial, the signed `.pkpass` as base64, and the delivery status.", {
+            type: "object",
+            required: ["serial", "pass_type_identifier", "pass", "delivery"],
+            properties: {
+              serial: { type: "string" },
+              pass_type_identifier: { type: "string" },
+              pass: {
+                type: "object",
+                properties: {
+                  filename: { type: "string" },
+                  content_type: { type: "string" },
+                  bytes_base64: { type: "string" },
+                },
+              },
+              delivery: { type: "object", properties: { channel: { type: "string" }, status: { type: "string" } } },
+              key: {
+                type: "object",
+                properties: {
+                  issuer_key_id: { type: "string" },
+                  identity: { type: "boolean" },
+                  payment: { type: "boolean" },
+                  identity_not_payment: { type: "string" },
+                },
+              },
+            },
+          }),
+          "400": problem("The JSON, holder address or signed envelope was refused. Nothing was stored and no mail was sent."),
+          "401": problem("The issuer key is missing, unknown or revoked. Checked before the body."),
+          "403": problem("The issuer key is bound to a different principal than the mandate names."),
+          "409": problem("A pass already exists for this serial. A serial is minted once."),
+          "502": problem("The pass was signed but could not be emailed, so it was deleted and is not served."),
+          "503": problem("This deployment cannot mint (no issuer/artifact store, certificate, mail relay or verification keys)."),
+        },
+      },
       get: {
         summary: "List the pass serials that changed for a device",
         description:
@@ -1905,6 +1974,11 @@ export const OPENAPI_DOCUMENT = {
         type: "http",
         scheme: "bearer",
         description: "The deployment's mandate service token. Not an x402 payment and not a user account.",
+      },
+      issuerKey: {
+        type: "http",
+        scheme: "bearer",
+        description: "A business issuer key (`vg_issuer_…`) for POST /v1/passes. Only its SHA-256 is stored; bin/pass-issuer-key.mjs issues and revokes it. Identity, not payment.",
       },
     },
   },
