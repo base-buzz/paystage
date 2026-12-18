@@ -285,12 +285,13 @@ export function summariseAttribution(transfers: DecodedTransfer[], map: Facilita
   }
 
   const split: FacilitatorSplit[] = [...operators.entries()]
-    .map(([operator, row]) => ({
+    .map(([operator, entry]) => ({
       operator,
-      addresses: row.addresses.size,
-      transfers7d: row.transfers7d,
-      usdc: Number(row.atomic) / 10 ** USDC_DECIMALS,
-      atomic: row.atomic.toString(),
+      addresses: entry.addresses.size,
+      transfers7d: entry.transfers7d,
+      /* `entry.atomic` is a bigint this module summed itself, not a database row; no decode boundary applies. */
+      usdc: Number(entry.atomic) / 10 ** USDC_DECIMALS,
+      atomic: entry.atomic.toString(),
     }))
     .sort((a, b) => {
       if (b.atomic.length !== a.atomic.length) return b.atomic.length - a.atomic.length;

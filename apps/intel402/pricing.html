@@ -8,10 +8,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pricing — intel402</title>
-<meta name="description" content="intel402 prices: seller $0.02, category $0.03, cost $0.01 per call. Flat per call, no account, no API key, paid in USDC on Base only (eip155:8453).">
+<meta name="description" content="intel402 prices and tiers: a free preview of 20 calls per day with no key, a planned free key of 300 calls per month, and paid x402 calls at $0.02 seller, $0.03 category, $0.01 cost on Base only (eip155:8453).">
 <link rel="canonical" href="https://intel402.xyz/pricing">
 <meta property="og:title" content="Pricing — intel402">
-<meta property="og:description" content="intel402 prices: seller $0.02, category $0.03, cost $0.01 per call. Flat per call, no account, no API key, paid in USDC on Base only (eip155:8453).">
+<meta property="og:description" content="intel402 prices and tiers: free preview 20 calls per day (no key), planned free key 300 calls per month, paid x402 $0.02 / $0.03 / $0.01 per call on Base only (eip155:8453).">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://intel402.xyz/pricing">
 <link rel="stylesheet" href="/tokens.css">
@@ -39,12 +39,12 @@
 <main id="main" class="wrap">
 <section class="page-head">
   <p class="eyebrow">Pricing</p>
-  <h1>Three prices, paid per call.</h1>
-  <p class="lead">No account, no API key, no invoice. When live, each paid call is a separate x402 payment in USDC on Base; the launch pack specifies the first 100 calls free.</p>
+  <h1>Three tiers, three prices.</h1>
+  <p class="lead">No account and no invoice. Three tiers share the same three routes and the same record: a free preview with no key (20 calls per window), a planned free key (300 calls per month, no payment method), and paid x402 calls in USDC on Base.</p>
 </section>
 
 <div class="warn-note">
-  <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code> and each answers an x402 challenge when unpaid. The prices below are the prices the challenge carries.</p>
+  <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. A call with no key gets up to 20 free preview answers per day per IP; after that, an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge. The prices below are the prices the challenge carries.</p>
 </div>
 
 <div class="table-wrap" data-stack>
@@ -71,25 +71,59 @@
 </table>
 </div>
 
-<h2>There is no free tier on these routes</h2>
-<p>Every call is paid: an unpaid request gets the <code>402</code> challenge, never a free answer. Call the route yourself before paying anything — the challenge is free to read.</p>
-<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"   # $0.02
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>category?c=search"           # $0.03
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.com&amp;calls=100"   # $0.01</code></div>
+<h2>Three tiers, with their limits</h2>
+<p>All three tiers return the same record for the same three routes. The tier decides the limit and how a call is paid.</p>
+<div class="table-wrap">
+<table class="tier-table">
+  <thead><tr><th>Tier</th><th>Key</th><th>Limit</th><th>Price</th><th>Status today</th></tr></thead>
+  <tbody>
+    <tr>
+      <td data-label="Tier"><strong>Free preview</strong></td>
+      <td data-label="Key">No key</td>
+      <td data-label="Limit"><strong>20 calls per window</strong> (one UTC day) per IP; counted per Worker instance</td>
+      <td data-label="Price">$0</td>
+      <td data-label="Status today"><strong>Live.</strong> The answer is the real record with a <code>free_preview</code> block and <code>x-intel402-mode: free</code>. After the cap, a call answers <code>402</code> with the paid challenge.</td>
+    </tr>
+    <tr>
+      <td data-label="Tier"><strong>Free key</strong><span class="tier-note">planned</span></td>
+      <td data-label="Key">One free API key</td>
+      <td data-label="Limit"><strong>300 calls per month</strong>, no payment method</td>
+      <td data-label="Price">$0</td>
+      <td data-label="Status today"><strong>Not yet open</strong> — no key can be issued yet. The free preview is the only free tier live today.</td>
+    </tr>
+    <tr>
+      <td data-label="Tier"><strong>Paid</strong></td>
+      <td data-label="Key">No key — x402&nbsp;per&nbsp;call</td>
+      <td data-label="Limit">No daily or monthly cap; flat per call: seller $0.02, category $0.03, cost $0.01</td>
+      <td data-label="Price">USDC on Base only<br>(eip155:8453)</td>
+      <td data-label="Status today"><strong>Live.</strong> A paid call returns the same record with <code>price_paid</code> and a settlement receipt.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="muted">The free preview is a real answer, not a rate limit on a teaser: it returns the same record a paid call returns, plus the <code>free_preview</code> block and without a settlement receipt. Call a live tier yourself before paying anything.</p>
+<div class="code"><code># free preview — no key, 20 calls per window
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"
 
+# paid x402 per call — seller $0.02
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"
+# category $0.03
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>category?c=search"
+# cost $0.01
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.com&amp;calls=100"</code></div>
 <h2>How you pay</h2>
 <ol>
   <li>Call the route. It returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header.</li>
-  <li>Sign an EIP-3009 <code>TransferWithAuthorization</code> with a wallet holding USDC on Base only (eip155:8453).</li>
-  <li>Retry with <code>PAYMENT-SIGNATURE</code>.</li>
+  <li>Sign the EIP-3009 authorization <code>TransferWithAuthorization</code> with a wallet holding USDC on Base only (eip155:8453).</li>
+  <li>Retry with the <code>PAYMENT-SIGNATURE</code> header.</li>
   <li>The answer arrives with a <code>PAYMENT-RESPONSE</code> carrying the settlement.</li>
 </ol>
-<p>A paid call is an on-chain transfer, so it is public and irreversible. We do not take custody and cannot refund one. <a href="/terms">Terms</a>.</p>
+<p>The <a href="/terms">terms</a> cover this: a paid call is a public, irreversible on-chain transfer, we take no custody and cannot refund it.</p>
 
 <h2>What is not included</h2>
 <ul>
-  <li>No subscription, minimum spend or monthly plan.</li>
-  <li>No volume discount — the per-call price is the same at 1 call and at 10,000.</li>
+  <li>No paid subscription, minimum spend or monthly plan; the free key tier (300 calls/month, no payment method) is planned and not yet open.</li>
+  <li>No volume discount on paid calls — the per-call price is the same at 1 call and at 10,000.</li>
   <li>No advice and no safety verdict. A price band is a measurement, not a recommendation.</li>
 </ul>
 

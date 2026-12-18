@@ -17,6 +17,9 @@
  *  6. (#975) the figure renders as a labelled fraction, not a bare percentage: both sides come from
  *     `shareFraction()`, the percentage only ever comes from that same object, and the rendered guard
  *     carries a fixture for each way that can break.
+ *  7. (#1261) the share names its concentration in the same sentence: the JSON carries the top-seller
+ *     share (by count and by value) and the excluding-top-seller share, `shareStatement()` renders
+ *     `count X% · top-seller Y% · value Z%`, and the component renders it from the same artefact.
  *
  * Runs in `scripts/ci-local.mjs`'s fast pass.
  */
@@ -33,6 +36,7 @@ const FILES = {
   test: join(ROOT, "apps/console/tests/x402-share.test.ts"),
   generator: join(ROOT, "bin/x402-share.mjs"),
   watchlist: join(ROOT, "apps/console/src/lib/payto-watchlist.generated.json"),
+  directory: join(ROOT, "apps/console/src/lib/directory.generated.json"),
 };
 const failures = [];
 const fail = (message) => failures.push(message);
@@ -61,6 +65,7 @@ const market = read(FILES.market, "the market tab");
 const test = read(FILES.test, "the offline classification test");
 const generator = read(FILES.generator, "the measurement generator");
 const watchlist = readJson(FILES.watchlist, "the watched-payTo fixture");
+const directory = readJson(FILES.directory, "the verified seller directory");
 
 const tolerance = 1e-9;
 const close = (a, b, scale = 1) => Math.abs(a - b) <= Math.max(0.01, Math.abs(scale) * tolerance);
@@ -69,8 +74,22 @@ if (json && watchlist) {
   if (json.schema !== "paystage-x402-share/v1") fail(`schema is "${json.schema}", not paystage-x402-share/v1`);
   if (!Array.isArray(json.windows) || json.windows.length < 2) fail("fewer than two windows — the second measurement is part of the done-when");
   if (!json.coverage || json.coverage.floor !== true) fail("coverage does not state that the share is a floor");
-  if (!json.coverage || json.coverage.knownPayees !== watchlist.addresses?.length) {
-    fail(`coverage names ${json.coverage?.knownPayees} payees but the watchlist holds ${watchlist.addresses?.length}`);
+  const knownJoin = new Set((watchlist.addresses ?? []).map((entry) => String(entry?.payTo ?? "").toLowerCase()).filter(Boolean));
+  const directoryPayees = new Set();
+  for (const row of directory?.rows ?? []) {
+    const payTo = typeof row?.payTo === "string" ? row.payTo.trim().toLowerCase() : "";
+    if (!payTo) continue;
+    directoryPayees.add(payTo);
+    knownJoin.add(payTo);
+  }
+  if (!json.coverage || json.coverage.knownPayees !== knownJoin.size) {
+    fail(`coverage names ${json.coverage?.knownPayees} payees but the watchlist + directory join covers ${knownJoin.size}`);
+  }
+  if (json.coverage?.watchlistPayees !== watchlist.addresses?.length) {
+    fail(`coverage names ${json.coverage?.watchlistPayees} watchlist payees but the watchlist holds ${watchlist.addresses?.length}`);
+  }
+  if (json.coverage?.directoryPayees !== directoryPayees.size) {
+    fail("coverage does not name the verified directory payee count");
   }
   if (typeof json.coverage?.statement !== "string" || !/floor/i.test(json.coverage.statement)) fail("the coverage statement does not say the share is a floor");
   if (!json.asset || json.asset.address?.toLowerCase() !== "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913") fail("the asset is not USDC on Base");
@@ -101,6 +120,32 @@ if (json && watchlist) {
       fail(`${at}: ${Math.round(spanSeconds)} s of blocks for a ${Math.round(clockSeconds)} s window — the range and the clock disagree`);
     }
     if (!(Date.parse(window.to) > Date.parse(window.from))) fail(`${at}: the wall-clock window is not ordered`);
+    /** #1261: every window carries the top-seller concentration and the excluding-top-seller share. */
+    const concentration = window.concentration;
+    if (!concentration || typeof concentration !== "object") {
+      fail(`${at}: no top-seller concentration`);
+    } else {
+      const top = concentration.topSeller;
+      if (window.known.count > 0 && !top) fail(`${at}: known transfers but no top seller named`);
+      if (top) {
+        if (!(top.count > 0) || top.count > window.known.count) fail(`${at}: top-seller count is not on the x402 side`);
+        if (typeof top.payTo !== "string" || !/^0x[0-9a-f]{40}$/.test(top.payTo)) fail(`${at}: top-seller address is not lower-case EVM hex`);
+        if (Math.abs(top.count / window.known.count - concentration.topSellerShareByCount) > tolerance) {
+          fail(`${at}: top-seller count share does not re-derive`);
+        }
+        if (window.known.usd > 0 && Math.abs(top.usd / window.known.usd - concentration.topSellerShareByValue) > tolerance) {
+          fail(`${at}: top-seller value share does not re-derive`);
+        }
+        if (top.count + concentration.excludingTopSellerCount !== window.known.count) {
+          fail(`${at}: top seller + rest does not equal the known count`);
+        }
+        if (Math.abs(concentration.excludingTopSellerShareByCount - concentration.excludingTopSellerCount / window.transfers1h) > tolerance) {
+          fail(`${at}: excluding-top-seller count share does not re-derive`);
+        }
+      } else if (concentration.topSellerShareByCount !== 0) {
+        fail(`${at}: no top seller but non-zero concentration`);
+      }
+    }
   }
   const [a, b] = windows;
   if (a && b) {
@@ -134,6 +179,16 @@ if (lib) {
   if (!/FRACTION_LABELS/.test(lib) || !/all USDC transfers on Base/.test(lib)) fail("the pure module does not name the denominator (all USDC transfers on Base)");
   if (!/x402-known payTo transfers/.test(lib)) fail("the pure module does not name the numerator (x402-known payTo transfers)");
   if (!/does not add up/.test(lib)) fail("shareFraction does not refuse a fraction whose sides disagree with the window");
+  /* #1261: the concentration statement and clause are helpers, so the page cannot retype them. */
+  if (!/export function shareStatement/.test(lib)) fail("the pure module has no shareStatement() — the page would format its own count/top-seller/value line");
+  if (!/top-seller \$\{formatSharePercent/.test(lib) || !/· value \$\{/.test(lib)) {
+    fail("shareStatement does not format `count X% · top-seller Y% · value Z%`");
+  }
+  if (!/export function concentrationClause/.test(lib)) fail("the pure module has no concentrationClause()");
+  if (!/export function excludingStatement/.test(lib)) fail("the pure module has no excludingStatement() even though the coverage text says the excluding figure is published beside it");
+  if (!/publishes no top-seller concentration/.test(lib) || !/carries no top-seller concentration/.test(lib)) {
+    fail("the pure module does not refuse a share with no concentration");
+  }
 }
 if (component) {
   if (!/data-x402-share/.test(component)) fail("the component does not carry a data-x402-share marker");
@@ -159,6 +214,14 @@ if (component) {
   }
   if (!/data-x402-share-floor/.test(component)) fail("the component has no floor-label marker");
   if (!/\{provenance\.floor\}/.test(component)) fail("the floor label is not rendered from shareProvenance");
+  /* #1261: the concentration figure is rendered from the same artefact in the same sentence. */
+  if (!/shareStatement\(windowA\)/.test(component)) fail("the component does not render shareStatement(windowA)");
+  if (!/excludingStatement\(windowA\)/.test(component)) fail("the component does not publish the excluding-top-seller figure its coverage sentence promises");
+  if (!/data-x402-share-statement/.test(component)) fail("the component does not mark the count/top-seller/value statement");
+  if (!/concentrationClause\(windowA, "count"\)/.test(component) || !/concentrationClause\(windowA, "value"\)/.test(component)) {
+    fail("the component does not render the concentration clause beside the count and value fractions");
+  }
+  if (!/shareStatement\(windowB\)/.test(component)) fail("the second window does not state its own top-seller concentration");
 }
 if (market && !/X402ShareFigure/.test(market)) fail("the market tab does not render the x402 share figure");
 if (market && !/<ReportedOrganicFigures[\s\S]{0,400}<X402ShareFigure/.test(market)) {
@@ -182,6 +245,10 @@ if (test) {
   if (!/prints no "N of M" fraction/.test(test)) fail("the test has no bare-percentage fixture turning the guard red");
   if (!/does not name its numerator/.test(test)) fail("the test has no missing-label fixture turning the guard red");
   if (!/does not equal the artefact/.test(test)) fail("the test has no wrong-fraction fixture turning the guard red");
+  /* #1261: the rendered guard requires the concentration to sit beside every published share. */
+  if (!/shareStatement/.test(test)) fail("the test does not assert the `count · top-seller · value` statement");
+  if (!/top-seller/.test(test)) fail("the test does not assert the top-seller concentration is rendered");
+  if (!/assertConcentrationEverywhere/.test(test)) fail("the test has no guard that every published share sentence carries its concentration");
 }
 if (generator) {
   const getLogs = (generator.match(/"eth_getLogs"/g) ?? []).length;

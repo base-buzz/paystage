@@ -33,6 +33,10 @@ head_sampling_rate = 1
 PAYSTAGE_PRICE = "$0.002"
 PAYSTAGE_NETWORK = "eip155:8453"
 PAYSTAGE_SERVICE_VERSION = "2026.11.12"
+# #1173: the intel402 free preview is live on production — 20 calls/day per IP, no key, labelled
+# `x-intel402-mode: free`. Kept in the deployed config rather than only in the dashboard so the next
+# deploy cannot silently turn the free allowance back into a 402.
+INTEL402_FREE_MODE = "1"
 
 [[routes]]
 pattern = "api.paystage.xyz"

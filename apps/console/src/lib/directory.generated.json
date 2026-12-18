@@ -28,6 +28,11 @@
       "capturedOn": "2026-11-27",
       "level": "recipient",
       "note": "Payments and USD value x402scan attributes to the payTo address across every resource that pays it, not sales of this resource. A recipient with no x402scan match is 'not known', never 0."
+    },
+    "upstream": {
+      "capturedOn": "2026-12-15",
+      "method": "Fetched each host's own route-level catalogue (OpenAPI, .well-known/x402, llms.txt, root JSON, or the host's own bundle) and recorded the upstream name only where the catalogue explicitly names a vendor or dataset for that route; no upstream was inferred from a hostname or path.",
+      "evidence": "apps/console/src/lib/directory.upstream.json"
     }
   },
   "ordering": {
@@ -88,7 +93,9 @@
       "other": 2
     },
     "withDemand": 77,
-    "withoutDemand": 19
+    "withoutDemand": 19,
+    "withUpstream": 54,
+    "unstated": 42
   },
   "rows": [
     {
@@ -108,6 +115,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xc2afB91833f4dE19542A025872C6085cC29185eB",
+      "upstream": "unstated",
       "x402scan": null
     },
     {
@@ -130,6 +138,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x6d6E695b09861467c7d462f5AAF31cF3540B9192",
+      "upstream": "Exa",
       "x402scan": null
     },
     {
@@ -149,6 +158,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x44adc7d3199486730d6346f2dc2424de97124700",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x44adc7d3199486730d6346f2dc2424de97124700",
         "url": "https://www.x402scan.com/recipient/0x44adc7d3199486730d6346f2dc2424de97124700",
@@ -175,6 +185,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -201,6 +212,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -227,6 +239,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -253,6 +266,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -279,6 +293,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -318,6 +333,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "upstream": "Hyperliquid",
       "x402scan": {
         "recipient": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
         "url": "https://www.x402scan.com/recipient/0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
@@ -357,6 +373,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "upstream": "Hyperliquid",
       "x402scan": {
         "recipient": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
         "url": "https://www.x402scan.com/recipient/0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
@@ -392,6 +409,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA",
+      "upstream": "GitHub",
       "x402scan": {
         "recipient": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
         "url": "https://www.x402scan.com/recipient/0xb8491f953e6860d3b5840b73c60883ff099ceafa",
@@ -418,6 +436,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+      "upstream": "OpenAI, Anthropic, Google, DeepSeek, Moonshot, Z.ai, xAI, MiniMax, Qwen, Tencent, NVIDIA, Poolside, Mistral",
       "x402scan": null
     },
     {
@@ -438,6 +457,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x325bdF6F7efAB24a2210c48c1b64cAb2eAe1d430",
+      "upstream": "Exa",
       "x402scan": {
         "recipient": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
         "url": "https://www.x402scan.com/recipient/0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
@@ -464,6 +484,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -490,6 +511,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xd6fCE15298Fc9D60f867d9455D497177Da9BFB0a",
+      "upstream": "Open-Meteo",
       "x402scan": {
         "recipient": "0xd6fce15298fc9d60f867d9455d497177da9bfb0a",
         "url": "https://www.x402scan.com/recipient/0xd6fce15298fc9d60f867d9455d497177da9bfb0a",
@@ -516,6 +538,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9dBA414637c611a16BEa6f0796BFcbcBdc410df8",
+      "upstream": "X/Twitter",
       "x402scan": {
         "recipient": "0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
         "url": "https://www.x402scan.com/recipient/0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
@@ -543,6 +566,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "66Qvhr1xnwqbCT36KfHfZF1JpoWdmCQ3uFYTN335CGXe",
+      "upstream": "unstated",
       "x402scan": null
     },
     {
@@ -562,6 +586,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -588,6 +613,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "Tavily, Brave",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -614,6 +640,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "ClinicalTrials.gov",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -640,6 +667,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "SAM.gov",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -666,6 +694,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "DNS, RDAP",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -692,6 +721,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "SEC, CFTC, DOJ",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -718,6 +748,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "BIS Entity List",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -744,6 +775,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "Federal Register",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -770,6 +802,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "SEC EDGAR",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -796,6 +829,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "infiniFi",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -822,6 +856,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "MOLIT",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -848,6 +883,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "OpenAlex",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -874,6 +910,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "Meadow Protocol",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -900,6 +937,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "OpenFDA",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -926,6 +964,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "DexPaprika",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -952,6 +991,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -978,6 +1018,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "deps.dev, OSV",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1004,6 +1045,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1030,6 +1072,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1056,6 +1099,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1082,6 +1126,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1108,6 +1153,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "OFAC SDN, EU, UN, UK lists",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1134,6 +1180,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "SEC EDGAR",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1160,6 +1207,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "SEC EDGAR",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1186,6 +1234,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "SEC EDGAR",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1212,6 +1261,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1238,6 +1288,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "AFINN",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1264,6 +1315,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1290,6 +1342,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "upstream": "OSV.dev, OpenSSF Malicious Packages",
       "x402scan": {
         "recipient": "0xf732ea490c5766071785a2310523f7fa2cebb829",
         "url": "https://www.x402scan.com/recipient/0xf732ea490c5766071785a2310523f7fa2cebb829",
@@ -1317,6 +1370,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x679af3a893eDd0AeF4ac4c7776Ba581b238C0717",
+      "upstream": "MetaMask eth-phishing-detect, Phishing.Database, RDAP",
       "x402scan": null
     },
     {
@@ -1337,6 +1391,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "9MkM5Ra48KFcSv9HDQ8sb3C3r5HjouEwGQ6sp1cx1vde",
+      "upstream": "X/Twitter",
       "x402scan": null
     },
     {
@@ -1356,6 +1411,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -1382,6 +1438,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -1408,6 +1465,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
         "url": "https://www.x402scan.com/recipient/0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
@@ -1434,6 +1492,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
         "url": "https://www.x402scan.com/recipient/0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
@@ -1460,6 +1519,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
         "url": "https://www.x402scan.com/recipient/0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
@@ -1486,6 +1546,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
         "url": "https://www.x402scan.com/recipient/0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
@@ -1512,6 +1573,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
         "url": "https://www.x402scan.com/recipient/0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
@@ -1538,6 +1600,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
         "url": "https://www.x402scan.com/recipient/0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
@@ -1564,6 +1627,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
         "url": "https://www.x402scan.com/recipient/0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
@@ -1590,6 +1654,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
         "url": "https://www.x402scan.com/recipient/0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
@@ -1616,6 +1681,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
         "url": "https://www.x402scan.com/recipient/0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
@@ -1643,6 +1709,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808",
+      "upstream": "X/Twitter",
       "x402scan": {
         "recipient": "0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
         "url": "https://www.x402scan.com/recipient/0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
@@ -1669,6 +1736,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9dBA414637c611a16BEa6f0796BFcbcBdc410df8",
+      "upstream": "X/Twitter",
       "x402scan": {
         "recipient": "0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
         "url": "https://www.x402scan.com/recipient/0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
@@ -1695,6 +1763,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9dBA414637c611a16BEa6f0796BFcbcBdc410df8",
+      "upstream": "X/Twitter",
       "x402scan": {
         "recipient": "0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
         "url": "https://www.x402scan.com/recipient/0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
@@ -1724,6 +1793,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x6d6E695b09861467c7d462f5AAF31cF3540B9192",
+      "upstream": "Exa",
       "x402scan": null
     },
     {
@@ -1743,6 +1813,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x6E007731870EDe419CfB31889Cd5C4493CEcb04c",
+      "upstream": "Predexon",
       "x402scan": null
     },
     {
@@ -1762,6 +1833,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x834b189A1c087d0af169A905454979952F59e8AC",
+      "upstream": "RDAP (rdap.org)",
       "x402scan": null
     },
     {
@@ -1783,6 +1855,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x96368628b679a459FE69815bacCa5CB0232AC397",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x96368628b679a459fe69815bacca5cb0232ac397",
         "url": "https://www.x402scan.com/recipient/0x96368628b679a459fe69815bacca5cb0232ac397",
@@ -1809,6 +1882,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x4df66B6c140778fe0717880A7c6dDE5Ea53AcDeA",
+      "upstream": "Open-Meteo",
       "x402scan": {
         "recipient": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
         "url": "https://www.x402scan.com/recipient/0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
@@ -1836,6 +1910,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xD07C06a650a88bBCF4f0c4fbf2c6c08c9a60AcC6",
+      "upstream": "Zerion",
       "x402scan": null
     },
     {
@@ -1855,6 +1930,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x88a4CDea106f18e919613a4EAeD8efdb2183E9ea",
+      "upstream": "unstated",
       "x402scan": null
     },
     {
@@ -1875,6 +1951,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x325bdF6F7efAB24a2210c48c1b64cAb2eAe1d430",
+      "upstream": "Exa",
       "x402scan": {
         "recipient": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
         "url": "https://www.x402scan.com/recipient/0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
@@ -1901,6 +1978,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x44adc7d3199486730d6346f2dc2424de97124700",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x44adc7d3199486730d6346f2dc2424de97124700",
         "url": "https://www.x402scan.com/recipient/0x44adc7d3199486730d6346f2dc2424de97124700",
@@ -1927,6 +2005,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -1953,6 +2032,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "LinkedIn",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -1979,6 +2059,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -2005,6 +2086,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9dBA414637c611a16BEa6f0796BFcbcBdc410df8",
+      "upstream": "X/Twitter",
       "x402scan": {
         "recipient": "0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
         "url": "https://www.x402scan.com/recipient/0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
@@ -2031,6 +2113,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+      "upstream": "Exa",
       "x402scan": null
     },
     {
@@ -2050,6 +2133,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+      "upstream": "Exa",
       "x402scan": null
     },
     {
@@ -2069,6 +2153,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+      "upstream": "Anthropic",
       "x402scan": null
     },
     {
@@ -2088,6 +2173,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x4df66B6c140778fe0717880A7c6dDE5Ea53AcDeA",
+      "upstream": "CoinPaprika",
       "x402scan": {
         "recipient": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
         "url": "https://www.x402scan.com/recipient/0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
@@ -2114,6 +2200,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x4df66B6c140778fe0717880A7c6dDE5Ea53AcDeA",
+      "upstream": "CoinGecko",
       "x402scan": {
         "recipient": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
         "url": "https://www.x402scan.com/recipient/0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
@@ -2140,6 +2227,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
         "url": "https://www.x402scan.com/recipient/0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
@@ -2166,6 +2254,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
         "url": "https://www.x402scan.com/recipient/0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
@@ -2202,6 +2291,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x50ab2018c06c6E4eAA9BA52057Eb55eD284912fc",
+      "upstream": "RDAP, Cloudflare Security DNS",
       "x402scan": null
     },
     {
@@ -2221,6 +2311,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+      "upstream": "Clash of Coins",
       "x402scan": {
         "recipient": "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
         "url": "https://www.x402scan.com/recipient/0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
@@ -2247,6 +2338,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "Bd2xS189uhhnxUeBeVF3JFXrg8zQgrvqZtpqh8hgkCEQ",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "bd2xs189uhhnxuebevf3jfxrg8zqgrvqztpqh8hgkceq",
         "url": "https://www.x402scan.com/recipient/bd2xs189uhhnxuebevf3jfxrg8zqgrvqztpqh8hgkceq",
@@ -2273,6 +2365,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "Bd2xS189uhhnxUeBeVF3JFXrg8zQgrvqZtpqh8hgkCEQ",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "bd2xs189uhhnxuebevf3jfxrg8zqgrvqztpqh8hgkceq",
         "url": "https://www.x402scan.com/recipient/bd2xs189uhhnxuebevf3jfxrg8zqgrvqztpqh8hgkceq",
@@ -2299,6 +2392,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "Bd2xS189uhhnxUeBeVF3JFXrg8zQgrvqZtpqh8hgkCEQ",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "bd2xs189uhhnxuebevf3jfxrg8zqgrvqztpqh8hgkceq",
         "url": "https://www.x402scan.com/recipient/bd2xs189uhhnxuebevf3jfxrg8zqgrvqztpqh8hgkceq",
@@ -2326,6 +2420,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x325bdF6F7efAB24a2210c48c1b64cAb2eAe1d430",
+      "upstream": "Firecrawl",
       "x402scan": {
         "recipient": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
         "url": "https://www.x402scan.com/recipient/0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
@@ -2365,6 +2460,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
         "url": "https://www.x402scan.com/recipient/0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
@@ -2391,6 +2487,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xCD673f7e1daD254347AEab6be0DEFe8b9C6b3A39",
+      "upstream": "Google Ads",
       "x402scan": null
     },
     {
@@ -2410,6 +2507,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+      "upstream": "OpenAI, Google, xAI",
       "x402scan": null
     },
     {
@@ -2429,6 +2527,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe740D5701749D262dA5E4Fcb9f814c5B6D91Cf46",
+      "upstream": "LinkedIn",
       "x402scan": null
     },
     {
@@ -2448,6 +2547,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x17cd53C04D707eF0Dd615EF56c633f02915a7905",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x17cd53c04d707ef0dd615ef56c633f02915a7905",
         "url": "https://www.x402scan.com/recipient/0x17cd53c04d707ef0dd615ef56c633f02915a7905",
@@ -2474,6 +2574,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x17cd53C04D707eF0Dd615EF56c633f02915a7905",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x17cd53c04d707ef0dd615ef56c633f02915a7905",
         "url": "https://www.x402scan.com/recipient/0x17cd53c04d707ef0dd615ef56c633f02915a7905",
@@ -2500,6 +2601,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+      "upstream": "unstated",
       "x402scan": {
         "recipient": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
         "url": "https://www.x402scan.com/recipient/0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -2527,6 +2629,7 @@
       "lastVerifiedOn": "2026-11-27",
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x942bD3E3073543c674Efc0C378D5bcE20f9120C1",
+      "upstream": "Arkham Intelligence",
       "x402scan": null
     }
   ]

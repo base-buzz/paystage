@@ -153,3 +153,53 @@ describe("guardScheme", () => {
     expect(s.created).toBe(0);
   });
 });
+
+describe("guardScheme — batch-settlement policy is evaluated on the deposit (#1283)", () => {
+  const tightPolicy = {
+    ...(policy as Record<string, unknown>),
+    max_amount: { value: "0.005", asset: "USDC", decimals: 6 },
+  } as never;
+  const batchAccept = {
+    ...ok,
+    scheme: "batch-settlement",
+    amount: "2000",
+    extra: { watch: true, channel: "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003", minDeposit: "20000" },
+  };
+
+  it("refuses a batch call whose per-call price fits the cap but whose deposit does not", async () => {
+    const scheme = fakeScheme() as ReturnType<typeof fakeScheme> & { scheme?: string };
+    scheme.scheme = "batch-settlement";
+    const seen: Array<{ amount?: string; settlement?: string }> = [];
+    guardScheme(scheme, { policy: tightPolicy, onVerdict: (v) => seen.push({ amount: v.amount, settlement: v.settlement }) });
+    await expect(scheme.createPaymentPayload(2, batchAccept)).rejects.toBeInstanceOf(PaymentRefusedError);
+    expect(scheme.calls.created).toBe(0);
+    // The policy saw the deposit (20000 atomic = $0.02), not the $0.002 per-call price.
+    expect(seen).toEqual([{ amount: "20000", settlement: "voucher" }]);
+  });
+
+  it("lets a batch deposit through when the cap covers the deposit, and signs once", async () => {
+    const scheme = fakeScheme() as ReturnType<typeof fakeScheme> & { scheme?: string };
+    scheme.scheme = "batch-settlement";
+    const seen: Array<{ amount?: string; settlement?: string }> = [];
+    guardScheme(scheme, { policy: tightPolicy, onVerdict: (v) => seen.push({ amount: v.amount, settlement: v.settlement }) });
+    const depositFits = { ...batchAccept, extra: { ...batchAccept.extra, minDeposit: "4000" } };
+    await expect(scheme.createPaymentPayload(2, depositFits)).resolves.toEqual({ payload: "signed" });
+    expect(scheme.calls.created).toBe(1);
+    expect(seen).toEqual([{ amount: "4000", settlement: "voucher" }]);
+  });
+
+  it("falls back to the scheme's deposit multiplier when the challenge announces no minDeposit", async () => {
+    const scheme = {
+      ...fakeScheme(),
+      scheme: "batch-settlement",
+      depositPolicy: { depositMultiplier: 5 },
+    };
+    const seen: Array<{ amount?: string }> = [];
+    guardScheme(scheme, { policy: tightPolicy, onVerdict: (v) => seen.push({ amount: v.amount }) });
+    await expect(
+      scheme.createPaymentPayload(2, { ...batchAccept, extra: { channel: "0x4020" } }),
+    ).rejects.toBeInstanceOf(PaymentRefusedError);
+    expect(seen[0]?.amount).toBe("10000");
+    expect(scheme.calls.created).toBe(0);
+  });
+});
