@@ -114,7 +114,7 @@ export function marginsFor(row: ServiceRow): MarginLine[] {
   );
 }
 
-/** `$0.05`, `$0.00124`, or a fraction of a cent — exact, no rounding to cents where the fee is smaller than one. */
+/** `$0.05`, a sub-cent facilitator fee, or a fraction of a cent — exact, no rounding to cents below one. */
 export function money(value: number): string {
   const cents = Math.round(value * 100);
   if (Math.abs(value * 100 - cents) < 1e-9) return `$${value.toFixed(2)}`;

@@ -14,13 +14,19 @@ const baseEnv = {
   PAYSTAGE_NETWORK: "eip155:84532",
 };
 
-function storeOf(rows: PayeeObservationRow[]): PayeeObservationStore & { calls: string[] } {
+function storeOf(
+  rows: PayeeObservationRow[],
+  lastCollectedAt: string | null = rows[0]?.observed_at ?? null,
+): PayeeObservationStore & { calls: string[] } {
   const calls: string[] = [];
   return {
     calls,
     async list(address: string): Promise<PayeeObservationRow[]> {
       calls.push(address);
       return rows;
+    },
+    async lastCollectedAt(): Promise<string | null> {
+      return lastCollectedAt;
     },
   };
 }
@@ -38,6 +44,8 @@ describe("GET /wallets/:address", () => {
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.schema).toBe("paystage.payee-categories.v1");
     expect(body.address).toBe(LOWER);
+    expect(body.last_collected_at).toBeNull();
+    expect(body.observation_count).toBe(0);
     expect(body.labels).toEqual([]);
     expect(body.observations).toEqual([]);
     expect(body.disagreements).toEqual([]);
@@ -45,6 +53,8 @@ describe("GET /wallets/:address", () => {
       "address",
       "disagreements",
       "labels",
+      "last_collected_at",
+      "observation_count",
       "observations",
       "schema",
     ]);
@@ -66,6 +76,8 @@ describe("GET /wallets/:address", () => {
     const res = await app.request(`/wallets/${LOWER}`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
+      last_collected_at: string | null;
+      observation_count: number;
       labels: Array<{
         field: string;
         value: unknown;
@@ -90,11 +102,25 @@ describe("GET /wallets/:address", () => {
       }),
     ]);
     expect(body.observations).toHaveLength(2);
+    expect(body.observation_count).toBe(2);
+    expect(body.last_collected_at).toBe(READ_AT);
     for (const observation of body.observations) {
       expect(observation.source).not.toBe("");
       expect(observation.observed_at).not.toBe("");
     }
     expect(body.disagreements).toEqual([]);
+  });
+
+  it("returns the store-level last_collected_at even when this address has no rows", async () => {
+    const store = storeOf([], "2026-12-15T06:00:00.000Z");
+    const app = createApp(baseEnv, { protect: false, payeeObservationStore: store });
+
+    const res = await app.request(`/wallets/${LOWER}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.last_collected_at).toBe("2026-12-15T06:00:00.000Z");
+    expect(body.observation_count).toBe(0);
+    expect(body.observations).toEqual([]);
   });
 
   it("keeps both sides of a disagreement instead of collapsing them", async () => {
@@ -152,6 +178,29 @@ describe("GET /wallets/:address", () => {
       protect: false,
       payeeObservationStore: {
         async list(): Promise<PayeeObservationRow[]> {
+          throw new Error("postgrest down");
+        },
+        async lastCollectedAt(): Promise<string | null> {
+          return READ_AT;
+        },
+      },
+    });
+
+    const res = await app.request(`/wallets/${LOWER}`);
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as { error: string; is_retriable?: boolean };
+    expect(body.error).toBe("payee_storage_unavailable");
+    expect(body.is_retriable).toBe(true);
+  });
+
+  it("turns a failed store-level collection-time read into 503, never a guessed timestamp", async () => {
+    const app = createApp(baseEnv, {
+      protect: false,
+      payeeObservationStore: {
+        async list(): Promise<PayeeObservationRow[]> {
+          return [];
+        },
+        async lastCollectedAt(): Promise<string | null> {
           throw new Error("postgrest down");
         },
       },

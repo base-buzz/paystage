@@ -25,11 +25,22 @@
 
 ## Tests (vitest + miniflare or `app.request`)
 
-1. Unpaid POST → 402 with PaymentRequired-shaped body/headers
+1. Unpaid POST → 402 with the x402 v2 challenge in the `payment-required` header and an
+   error-only body (`{"error":"Payment required"}`); a body-reading client sees no challenge
+   (#1579)
 2. Request with invalid/missing payment proof → reject (not 200)
 3. Mock facilitator verify+settle success path → 200 + tool JSON
 
 Do **not** require a real private key. Mock the facilitator HTTP client in unit tests.
+
+## The 402 response (#1579)
+
+The x402 v2 challenge travels in the `payment-required` header as base64 JSON: `x402Version: 2`,
+`resource`, `accepts[]` and `extensions`. The response body is exactly
+`{"error":"Payment required"}` — error only, with no `accepts`, price or `payTo`. The header is a
+superset of the body. A body-reading client therefore receives **no challenge** and cannot pay;
+read the `payment-required` header. Because the body carries no challenge terms, a header-only
+capture loses nothing from the body.
 
 ## Out of scope v0
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
 import snapshot from "@/lib/market-observatory.generated.json";
+import { MARKET_CONCENTRATION } from "@/lib/market-concentration";
 
 const html = renderToStaticMarkup(createElement(MarketObservatoryPanel));
 
@@ -31,8 +32,10 @@ describe("market observatory block", () => {
     expect(html).toContain(`${share.toFixed(1)}%`);
   });
 
-  it("renders the top-10 share the row carries", () => {
-    expect(html).toContain(`${(snapshot.top10Share * 100).toFixed(1)}%`);
+  it("renders the latest top-10 share with its own window and population", () => {
+    expect(html).toContain(`${(MARKET_CONCENTRATION.top10Share * 100).toFixed(1)}%`);
+    expect(html).toContain("5,801 providers");
+    expect(html).toContain(MARKET_CONCENTRATION.at);
   });
 
   it("names the excluded host and both totals", () => {
@@ -71,6 +74,14 @@ describe("market observatory block", () => {
     ).toBe(snapshot.income7dUsd.naiveUsd);
     expect(Math.abs(snapshot.income7dUsd.roundingUsd)).toBeLessThanOrEqual(1);
     expect(snapshot.income7dUsd.unattributedUsd).toBeGreaterThanOrEqual(0);
+  });
+
+
+  it("labels the 7-day field source-reported, chain undocumented and states the Base sentence and unread chains", () => {
+    expect(html).toContain("source-reported, chain undocumented");
+    expect(html).toContain("income is all USDC received by its payout address on Base, whatever the source");
+    for (const chain of ["Ethereum", "eip155:5042", "eip155:4663", "Solana"]) expect(html).toContain(chain);
+    expect(html).not.toMatch(/all[- ]networks/i);
   });
 
   it("carries its source and read date", () => {

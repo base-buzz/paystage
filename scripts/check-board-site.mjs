@@ -34,7 +34,7 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/sellers", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
+const REQUIRED = ["/", "/scan", "/sellers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
 const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
@@ -71,7 +71,27 @@ export function loadSite(root = ROOT) {
   }
   const config = readFileSync(join(root, "apps/console/next.config.ts"), "utf8");
   const middleware = readFileSync(join(root, "apps/console/src/middleware.ts"), "utf8");
-  return { root, files, inventory, brand, config, middleware };
+  const observatory = JSON.parse(readFileSync(join(lib, "market-observatory.generated.json"), "utf8"));
+  const listingsSource = readFileSync(join(lib, "listings.ts"), "utf8");
+  const listsPage = readFileSync(join(root, "apps/console/src/app/lists/page.tsx"), "utf8");
+  return { root, files, inventory, brand, config, middleware, observatory, listingsSource, listsPage };
+}
+
+/**
+ * The window phrases a description states, in days. A description that says "24 hours" is a
+ * one-day window — not a phrase to ignore — and a bare "7d" or "7-day" is the seven-day window.
+ * Exported so the negative test pins the comparison rather than trusting a regex in place.
+ */
+export function descriptionWindowDays(text) {
+  const windows = new Set();
+  const title = typeof text === "string" ? text : "";
+  for (const match of title.matchAll(/(\d+)\s*[- ]?\s*(?:day|days|d)\b/gi)) windows.add(Number(match[1]));
+  for (const match of title.matchAll(/(\d+)\s*[- ]?\s*(?:hour|hours|hr|hrs|h)\b/gi)) {
+    const hours = Number(match[1]);
+    if (hours % 24 === 0) windows.add(hours / 24);
+    else windows.add(`${hours}-hour`);
+  }
+  return [...windows];
 }
 
 /** Failures, as sentences a reader can act on. Pure over the loaded site. */
@@ -91,6 +111,7 @@ export function evaluate(site) {
     if (!declared.has(path)) fail(`required page ${path} is not in board-site.json`);
   }
   if (!inventory.sellerPattern || !inventory.sellerFile) fail("sellerPattern/sellerFile is missing from the inventory");
+  if (!inventory.payeePattern || !inventory.payeeFile) fail("payeePattern/payeeFile is missing from the inventory");
 
   // 1. Every page and machine file exists, and every page is advertised with metadata and a canonical URL.
   for (const entry of inventory.pages) {
@@ -108,6 +129,53 @@ export function evaluate(site) {
   if (inventory.sellerPattern && inventory.sellerFile) {
     const full = join(APP, inventory.sellerFile);
     if (!existsSync(full)) fail(`seller page ${inventory.sellerPattern} has no route file at ${inventory.sellerFile}`);
+  }
+  if (inventory.payeePattern && inventory.payeeFile) {
+    const full = join(APP, inventory.payeeFile);
+    if (!existsSync(full)) fail(`payee page ${inventory.payeePattern} has no route file at ${inventory.payeeFile}`);
+  }
+
+  // 1b. The home meta description states the same window the market tab ranks (#1156).
+  // The page's window is one constant (MARKET_WINDOW_DAYS) and the capture's own window must agree;
+  // the description is read from the inventory the page's metadata actually renders.
+  const homeEntry = inventory.pages.find((entry) => entry.path === "/");
+  const homeSource = page("page.tsx") ?? "";
+  if (!/description:\s*page\.description/.test(homeSource)) {
+    fail("the home page metadata does not render the inventory description (page.description)");
+  }
+  const pageWindowMatch = String(site.listingsSource ?? "").match(/export const MARKET_WINDOW_DAYS\s*=\s*(\d+)/);
+  const pageWindowDays = pageWindowMatch ? Number(pageWindowMatch[1]) : NaN;
+  const observatoryWindow = String(site.observatory?.window ?? "");
+  const observatoryWindowDays = Number(observatoryWindow.match(/\d+/)?.[0]);
+  if (!Number.isFinite(pageWindowDays)) {
+    fail("cannot read the page's ranking window from MARKET_WINDOW_DAYS in listings.ts");
+  }
+  if (!Number.isFinite(observatoryWindowDays)) {
+    fail(`the observatory capture does not state a readable window: "${observatoryWindow}"`);
+  }
+  if (
+    Number.isFinite(pageWindowDays) &&
+    Number.isFinite(observatoryWindowDays) &&
+    pageWindowDays !== observatoryWindowDays
+  ) {
+    fail(
+      `the page ranks a ${pageWindowDays}-day window but the observatory capture states "${observatoryWindow}"`,
+    );
+  }
+  const description = String(homeEntry?.description ?? "");
+  const descriptionWindows = descriptionWindowDays(description);
+  if (!description) {
+    fail("the home page has no meta description in board-site.json");
+  } else if (descriptionWindows.length === 0) {
+    fail(`the home meta description states no window; the page ranks a ${pageWindowDays}-day window`);
+  } else if (descriptionWindows.length > 1) {
+    fail(
+      `the home meta description states more than one window (${descriptionWindows.join(", ")}); it must match the page's ${pageWindowDays}-day window`,
+    );
+  } else if (Number.isFinite(pageWindowDays) && descriptionWindows[0] !== pageWindowDays) {
+    fail(
+      `the home meta description states a ${descriptionWindows[0]}-day window but the page ranks a ${pageWindowDays}-day window`,
+    );
   }
 
   // #606: every seller's page advertises a share card, and the card route really serves a PNG.
@@ -167,6 +235,18 @@ export function evaluate(site) {
         fail(`${rel}: seller link does not resolve -> ${target}`);
         continue;
       }
+      if (target.startsWith("/p/")) {
+        const rest = target.slice("/p/".length);
+        if (
+          rest === "[payee]" ||
+          /^0x[0-9a-fA-F]{40}$/.test(rest) ||
+          /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rest)
+        ) {
+          continue;
+        }
+        fail(`${rel}: payee link does not resolve -> ${target}`);
+        continue;
+      }
       if (!knownPages.has(target)) fail(`${rel}: dead internal link -> ${target}`);
     }
   }
@@ -196,6 +276,35 @@ export function evaluate(site) {
   if (/\baction\s*=/.test(`${listPage}\n${listForm}`)) fail("/list has a form action — it must not post to a backend");
   if (/\bfetch\s*\(/.test(`${listPage}\n${listForm}`)) fail("/list calls fetch() — there is no backend");
   if (!/issueTemplate/.test(listForm)) fail("the list form does not prefill from the issue template constant");
+
+  // 5b. #1157: the deny-list page is PayStage's, not the board's. The board must not advertise or link it, the old
+  // board URL must permanently redirect to the page on paystage.xyz, and that destination must link back to the board.
+  if (declared.has("/lists")) fail("board-site.json still lists /lists — the deny-list page belongs on paystage.xyz");
+  for (const entry of inventory.pages) {
+    if (entry.path === "/lists" || (entry.navLabel && /\blists\b/i.test(entry.navLabel))) {
+      fail(`the board inventory still advertises /lists as ${entry.path} (${entry.navLabel ?? "unlabelled"})`);
+    }
+  }
+  for (const [rel, source] of site.files) {
+    if (/\.(?:tsx?|json)$/.test(rel) && /href=["']\/lists(?:[/"'])/.test(source)) {
+      fail(`${rel}: links to /lists, which now belongs on paystage.xyz`);
+    }
+  }
+  const listsRedirect = site.config.match(/source:\s*"\/lists"[\s\S]{0,400}?statusCode:\s*301/)?.[0] ?? "";
+  if (!listsRedirect) {
+    fail("next.config.ts has no 402board.com /lists redirect — the board host still renders the PayStage page");
+  } else {
+    if (!/has:\s*\[\s*\{\s*type:\s*"host",\s*value:\s*BOARD_HOST\s*\}\s*\]/.test(listsRedirect)) {
+      fail("the /lists redirect is not scoped to the 402board.com host");
+    }
+    if (!/destination:\s*"https:\/\/paystage\.xyz\/lists"/.test(listsRedirect)) {
+      fail("the /lists redirect does not point at https://paystage.xyz/lists");
+    }
+    if (!/statusCode:\s*301/.test(listsRedirect)) fail("the /lists redirect is not a 301");
+  }
+  if (!/href=["']https:\/\/402board\.com\/?"/.test(site.listsPage ?? "")) {
+    fail("paystage.xyz/lists does not link back to 402board.com");
+  }
 
   // 6. Machine files agree on one host and one page inventory.
   const robot = page("robots.txt/route.ts") ?? "";
@@ -227,6 +336,9 @@ export function evaluate(site) {
   if (!site.config.includes("boardRewrite(\"/seller/:address\"")) {
     fail("next.config.ts has no 402board.com rewrite for seller cards");
   }
+  if (!site.config.includes("boardRewrite(\"/p/:payee\"")) {
+    fail("next.config.ts has no 402board.com rewrite for payee pages");
+  }
   for (const machine of MACHINE) {
     if (!site.config.includes(`boardRewrite("${machine}"`)) {
       fail(`next.config.ts has no 402board.com rewrite for ${machine}`);
@@ -256,12 +368,57 @@ export function evaluate(site) {
   for (const token of ["KingCard", "SprintCard", "BoardTable", "Ticker", "BoardMethodNote", "Coverage"]) {
     if (!home.includes(token)) fail(`the board page does not render ${token}`);
   }
+  // #1158: the Season 1 header block closed with no ranked seller and was removed from the board; the game keeps its
+  // own host (the402pump.fun), so an empty season must not hold the board's most valuable space again.
+  if (/<SeasonCard\b/.test(home) || /\bboard-season\b/.test(home)) {
+    fail("the board page renders the season/arena block — the game lives on its own host");
+  }
   if (!/since 00:00 UTC/.test(sections)) fail("the Daily Sprint does not state its 00:00 UTC window");
   if (!/HEATING UP/.test(sections) || !/PARABOLIC/.test(sections)) fail("the heat badges are missing");
   if (!/BASESCAN_TX\(row\.lastTx\)/.test(sections)) fail("a ranked row is not linked to its own settlement on Basescan");
+  // #1074: the doorway must be one click from the landing page, and it must not replace the ranking.
+  if (!home.includes('href="/scan"')) fail("the board landing page does not link to /scan");
   if (!/@media \(max-width: 860px\)/.test(stylesheet) || !/@media \(max-width: 560px\)/.test(stylesheet)) {
     fail("board-site.css has no narrow-screen blocks for the 375/768 widths");
   }
+
+  // 9. The header carries one quotable figure with its as-of, window, n and coverage (#1156).
+  const headers = [...homeSource.matchAll(/<header[\s\S]*?<\/header>/g)].map((match) => match[0]);
+  if (!headers.some((header) => /<HeadlineFigure\b/.test(header))) {
+    fail("the home page header does not render HeadlineFigure — the one figure is not at the top");
+  }
+  const headline = page("HeadlineFigure.tsx") ?? "";
+  if (!headline) fail("the board-site HeadlineFigure component is missing");
+  for (const token of [
+    "data-headline-figure",
+    "income7dUsd.countedUsd",
+    "snapshot.at",
+    "snapshot.window",
+    "snapshot.withTransfer",
+    "snapshot.providers",
+    "market.summary.withKnownPayee",
+    "market.summary.ranked",
+  ]) {
+    if (!headline.includes(token)) fail(`HeadlineFigure.tsx is missing ${token}`);
+  }
+  // 10. Every seller row shows the three discovery files, their separate price/payee facts, an explicit
+  //    "not published" state, and a payee source (#1165).
+  const sellersPage = page("sellers/page.tsx") ?? "";
+  const sellerCardPage = page(inventory.sellerFile ?? "") ?? "";
+  const discovery = page("SellerDiscovery.tsx") ?? "";
+  if (!/<\s*SellerDiscovery\b/.test(sellersPage) || !/sellerDiscovery\(/.test(sellersPage)) {
+    fail("the seller list does not render SellerDiscovery for each row");
+  }
+  if (!/not published/.test(sellersPage) || !/NOT_PUBLISHED_LABEL/.test(discovery)) {
+    fail("a missing discovery file is not shown as `not published`");
+  }
+  for (const token of ["numeric price:", "payee:", "Payee (source)"]) {
+    if (!discovery.includes(token)) fail(`SellerDiscovery.tsx is missing ${token}`);
+  }
+  if (!/SellerDiscovery/.test(sellerCardPage) || !/discovery-heading/.test(sellerCardPage)) {
+    fail("the seller card does not show the discovery files section");
+  }
+  if (!/\.bs-discovery/.test(stylesheet)) fail("board-site.css has no discovery-row styles");
 
   return problems;
 }

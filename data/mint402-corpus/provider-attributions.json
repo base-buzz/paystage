@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "row": "#1303",
+  "measured": "2026-12-15",
+  "rule": "Provider attribution is the portal's per-dataset `attribution` field where the portal publishes one (Socrata `/api/views/{id}.json`, with `attributionLink` where present). The four CKAN portals carry no attribution key at top level or in extras (R409, 2026-12-15). `rights` is never used as attribution. Where no provider statement exists, the page uses the licence's standard attribution from the allowlist.",
+  "sources": {
+    "wave1-01": {
+      "portal": "data.gov.uk",
+      "engine": "CKAN",
+      "fieldUrl": "https://data.gov.uk/api/3/action/package_show?id=financial-transactions-data-bcpft",
+      "attribution": null,
+      "attributionLink": null,
+      "readAt": "2026-12-15",
+      "note": "CKAN portals carry no attribution key at top level or in extras (R409, 200 datasets per portal)."
+    },
+    "wave1-02": {
+      "portal": "open.canada.ca",
+      "engine": "CKAN",
+      "fieldUrl": "https://open.canada.ca/data/api/3/action/package_show?id=009f9a49-c2d9-4d29-a6d4-1a228da335ce",
+      "attribution": null,
+      "attributionLink": null,
+      "readAt": "2026-12-15",
+      "note": "CKAN portals carry no attribution key at top level or in extras (R409, 200 datasets per portal)."
+    },
+    "wave1-03": {
+      "portal": "data.gov.uk",
+      "engine": "CKAN",
+      "fieldUrl": "https://data.gov.uk/api/3/action/package_show?id=lps-call-handling-stats",
+      "attribution": null,
+      "attributionLink": null,
+      "readAt": "2026-12-15",
+      "note": "CKAN portals carry no attribution key at top level or in extras (R409, 200 datasets per portal)."
+    },
+    "wave1-04": {
+      "portal": "open.canada.ca",
+      "engine": "CKAN",
+      "fieldUrl": "https://open.canada.ca/data/api/3/action/package_show?id=4eee1558-45b7-4484-9336-e692897d393f",
+      "attribution": null,
+      "attributionLink": null,
+      "readAt": "2026-12-15",
+      "note": "CKAN portals carry no attribution key at top level or in extras (R409, 200 datasets per portal)."
+    },
+    "wave1-05": {
+      "portal": "data.gov.ie",
+      "engine": "CKAN",
+      "fieldUrl": "https://data.gov.ie/api/3/action/package_show?id=eca09-ecosystem-extent-coastal-areas",
+      "attribution": null,
+      "attributionLink": null,
+      "readAt": "2026-12-15",
+      "note": "CKAN portals carry no attribution key at top level or in extras (R409, 200 datasets per portal)."
+    },
+    "wave1-06": {
+      "portal": "data.ca.gov",
+      "engine": "CKAN",
+      "fieldUrl": "https://data.ca.gov/api/3/action/package_show?id=regional-designations-among-california-governments",
+      "attribution": null,
+      "attributionLink": null,
+      "readAt": "2026-12-15",
+      "note": "CKAN portals carry no attribution key at top level or in extras; data.ca.gov's `rights` field is not an attribution (R409)."
+    },
+    "wave1-07": {
+      "portal": "data.ca.gov",
+      "engine": "CKAN",
+      "fieldUrl": "https://data.ca.gov/api/3/action/package_show?id=calhhs-dataset-catalog",
+      "attribution": null,
+      "attributionLink": null,
+      "readAt": "2026-12-15",
+      "note": "CKAN portals carry no attribution key at top level or in extras; data.ca.gov's `rights` field is not an attribution (R409)."
+    },
+    "wave1-08": {
+      "portal": "data.texas.gov",
+      "engine": "Socrata",
+      "fieldUrl": "https://data.texas.gov/api/views/kknq-42cj.json",
+      "attribution": "Texas School for the Blind and Visually Impaired",
+      "attributionLink": "https://www.tsbvi.edu/about/facts-visual-impairment-texas/student-data-program",
+      "readAt": "2026-12-15"
+    },
+    "wave1-09": {
+      "portal": "data.ny.gov",
+      "engine": "Socrata",
+      "fieldUrl": "https://data.ny.gov/api/views/dg92-zbpx.json",
+      "attribution": "Department of Citywide Administrative Services (DCAS)",
+      "attributionLink": "https://a856-cityrecord.nyc.gov/Section",
+      "readAt": "2026-12-15"
+    },
+    "wave1-10": {
+      "portal": "data.sf.gov",
+      "engine": "Socrata",
+      "fieldUrl": "https://data.sf.gov/api/views/m3zg-hy69.json",
+      "attribution": "Citywide Nonprofit Monitoring and Capacity Building Program",
+      "attributionLink": null,
+      "readAt": "2026-12-15"
+    }
+  }
+}

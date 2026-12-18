@@ -60,6 +60,11 @@ const INTERNAL = new Set([
    */
   "HOSTED_ENDPOINTS_FILE",
   /**
+   * #1296 external-endpoint registry test/ops override: renders `/operators` with example registered (BYO) rows
+   * without a database. Read-only and never set by the deployed app; a reader cannot supply it to production.
+   */
+  "EXTERNAL_ENDPOINTS_FILE",
+  /**
    * #959 MCP-parity test overrides: the parity check shells out to npm, and its test fakes npm by
    * pointing `PAYSTAGE_NPM_BIN` at a script and feeding that script a version, a mode and a tarball.
    * They are read only inside `check-mcp-manifest-parity.test.mjs` and the script's own env hook; the
@@ -69,6 +74,11 @@ const INTERNAL = new Set([
   "FAKE_NPM_MODE",
   "FAKE_NPM_VERSION",
   "FAKE_TARBALL",
+  /**
+   * Developer-program screenshot/test fixture: renders the apps screen with example member and app rows so a
+   * local build can be looked at without a sign-in. The deployed app never sets it; a reader cannot supply it.
+   */
+  "DEVELOPER_FIXTURES",
 ]);
 
 function walk(dir, out = []) {
