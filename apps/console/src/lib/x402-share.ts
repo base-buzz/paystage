@@ -21,6 +21,7 @@
  * decoded transfers into the accumulator; the page and the tests read the committed JSON.
  */
 import type { DecodedTransfer, Watchlist } from "./settlements-feed";
+import { asAmount } from "./numeric";
 
 export const X402_SHARE_SCHEMA = "paystage-x402-share/v1";
 
@@ -191,21 +192,22 @@ export function createShareAccumulator(known: ReadonlySet<string>): {
         distinctRecipients: recipients.size,
       };
       let topSeller: TopSellerConcentration | null = null;
-      for (const [payTo, row] of knownByAddress) {
+      for (const [payTo, seller] of knownByAddress) {
         if (
           topSeller === null ||
-          row.count > topSeller.count ||
-          (row.count === topSeller.count && row.atomic > BigInt(topSeller.atomic)) ||
-          (row.count === topSeller.count && row.atomic === BigInt(topSeller.atomic) && payTo < topSeller.payTo)
+          seller.count > topSeller.count ||
+          (seller.count === topSeller.count && seller.atomic > BigInt(topSeller.atomic)) ||
+          (seller.count === topSeller.count && seller.atomic === BigInt(topSeller.atomic) && payTo < topSeller.payTo)
         ) {
           topSeller = {
             payTo,
             hosts: [],
-            count: row.count,
-            usd: Number(row.atomic) / 10 ** 6,
-            atomic: row.atomic.toString(),
-            shareOfKnownByCount: knownCount > 0 ? row.count / knownCount : 0,
-            shareOfKnownByValue: knownAtomic > 0n ? Number(row.atomic) / Number(knownAtomic) : 0,
+            count: seller.count,
+            /* seller.atomic is a BigInt aggregate from this pass; decode through the one numeric boundary. */
+            usd: (asAmount(seller.atomic.toString()) ?? 0) / 10 ** 6,
+            atomic: seller.atomic.toString(),
+            shareOfKnownByCount: knownCount > 0 ? seller.count / knownCount : 0,
+            shareOfKnownByValue: knownAtomic > 0n ? (asAmount(seller.atomic.toString()) ?? 0) / Number(knownAtomic) : 0,
           };
         }
       }
