@@ -981,6 +981,10 @@ html {
   line-height: 1.65;
 }
 
+.board-host-census .board-summary {
+  text-wrap: pretty;
+}
+
 .board-host-census .board-table-wrap {
   margin-top: 12px;
 }
@@ -1057,7 +1061,6 @@ html {
 }
 
 .board-payee-more {
-  margin-top: 4px;
   font-size: 11.5px;
   color: #b8bfcc;
 }
