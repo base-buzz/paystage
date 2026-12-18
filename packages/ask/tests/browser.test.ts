@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseAsk, issueMandateForAsk, type AskInput, type JwkLike } from "../src/index.js";
 import {
   ASK_CARD_TAG,
@@ -108,6 +108,9 @@ describe("@paystage/ask/browser — the standalone web component", () => {
       return true;
     };
     const originalFetch = globalThis.fetch;
+    // The card checks the grant expiry against the wall clock; pin it to the fixture date so
+    // this test does not start failing the day after the fixture grant expires.
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(NOW.getTime());
     try {
       const el = new PaystageAskElement();
       el.ask = { ...ASK, trust: { verifiedPayee: true, denyList: "clear" }, issuer: { kind: "stablecoin", mandateEndpoint: "/api/mandate" } };
@@ -140,6 +143,7 @@ describe("@paystage/ask/browser — the standalone web component", () => {
       proto.getAttribute = originalGetAttr;
       proto.dispatchEvent = originalDispatch;
       globalThis.fetch = originalFetch;
+      nowSpy.mockRestore();
     }
   });
 });
