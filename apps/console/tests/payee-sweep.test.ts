@@ -9,6 +9,7 @@ import {
   PAYEE_SWEEP,
   largestPayeeSentence,
   noAddressSentence,
+  noAnswerReprobeSentence,
   payeeCountDiscrepancySentence,
   payeeCoverageSentence,
   type PayeeSweepRecord,
@@ -106,6 +107,13 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
     expect(sentence.toLowerCase()).toContain("no address");
     expect(sentence).toContain(format.format(PAYEE_SWEEP.summary.noAddress));
     expect(sentence).not.toContain(`${PAYEE_SWEEP.summary.hostsSwept} distinct`);
+    // #1357: the no-answer count is dated and the re-probe answer rate is printed beside it.
+    expect(sentence.replace(/\u2011/g, "-")).toContain(`no answer on ${PAYEE_SWEEP.summary.noAnswerOn}`);
+    expect(sentence).not.toMatch(/\bunreachable\b/i);
+    const reprobe = noAnswerReprobeSentence();
+    expect(reprobe.replace(/\u2011/g, "-")).toContain(PAYEE_SWEEP.summary.noAnswerOn ?? PAYEE_SWEEP.sweepDate);
+    expect(reprobe).toContain(`${PAYEE_SWEEP.reprobe?.answered}`);
+    expect(reprobe).toContain(`${(PAYEE_SWEEP.reprobe!.answerRate * 100).toFixed(1)}%`);
     const largest = largestPayeeSentence();
     expect(largest).toContain(String(PAYEE_SWEEP.summary.largestPayee?.hosts ?? 0));
   });
@@ -121,7 +129,7 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
         distinctPayees: 1,
         noAddress: 1,
         closes: true,
-        noAddressCause: { unreachable: 1 },
+        noAddressCause: { no_answer: 1 },
         largestPayee: { address: "0xabc0000000000000000000000000000000000001", hosts: 1 },
         hostsPerPayee: 1,
         payees: [{ address: "0xabc0000000000000000000000000000000000001", hosts: 1 }],
@@ -144,7 +152,7 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
           payeeCount: 0,
           payTo: null,
           payToAll: [],
-          noAddressCause: "unreachable",
+          noAddressCause: "no_answer",
         },
       ],
     };

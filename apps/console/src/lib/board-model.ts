@@ -24,6 +24,7 @@ import {
   type DirectorySnapshot,
 } from "@/lib/directory";
 import { withSettlementCost } from "@/lib/settlement-cost";
+import { asAmount } from "@/lib/numeric";
 import { summariseOperators } from "./market-operators";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
@@ -72,13 +73,14 @@ const TX_HASH = /^0x[0-9a-fA-F]{64}$/;
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 
-/** A row as `events` stores it. Only the columns the board reads; the query in `board.ts` selects exactly these. */
+/** A row as `events` stores it. Only the columns the board reads; the query casts `amount_usdc` to text. */
 export interface SettlementRow {
   tx_hash: string | null;
   ts: string | null;
   pay_to: string | null;
   payer: string | null;
-  amount_usdc: string | number | null;
+  /** Exact decimal text from `amount_usdc::text`; decoded by `asAmount`, never by `Number`. */
+  amount_usdc: string | null;
   source: string | null;
 }
 
@@ -362,8 +364,8 @@ export function normalizeSettlements(rows: SettlementRow[]): { settlements: Sett
     const tx = (row.tx_hash ?? "").trim();
     const payee = (row.pay_to ?? "").trim().toLowerCase();
     const at = Date.parse(row.ts ?? "");
-    const amount = Number(row.amount_usdc);
-    if (!TX_HASH.test(tx) || !EVM_ADDRESS.test(payee) || !Number.isFinite(at) || !Number.isFinite(amount) || amount <= 0) {
+    const amount = asAmount(row.amount_usdc);
+    if (!TX_HASH.test(tx) || !EVM_ADDRESS.test(payee) || !Number.isFinite(at) || amount === null || amount <= 0) {
       dropped += 1;
       continue;
     }

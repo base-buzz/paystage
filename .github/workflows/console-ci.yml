@@ -8,11 +8,12 @@
 # This workflow is the patch for Dave to review and merge: the agent's git
 # credential deliberately has no `workflow` scope, so it cannot land this itself.
 #
-# #987: it runs on pull requests only, not on pushes to main. `deploy-console.yml` already runs this exact
+# #987: it does not run on pushes to main. `deploy-console.yml` already runs this exact
 # suite (typecheck, test, build, machine-readable surfaces) on every main push that touches apps/console or
 # packages/, so a main push used to build and test the console twice — measured on the 2026-12-10 push: both
 # workflows started at 17:55:28Z, console-ci took 2m26s on its own runner. The main-branch console gate is the
-# deploy workflow, which runs the same steps immediately before deploying; this file stays the PR gate.
+# deploy workflow, which runs the same steps immediately before deploying; this file stays the gate for pull
+# requests and non-main branch pushes, so a lane branch is exercised before it reaches main.
 #
 # What it proves:
 #   - apps/console typechecks and builds under Next.js
@@ -25,6 +26,13 @@
 name: console-ci
 
 on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - "apps/console/**"
+      - "packages/**"
+      - ".github/workflows/console-ci.yml"
   pull_request:
     paths:
       - "apps/console/**"
@@ -68,6 +76,14 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      # #1104: one query-boundary decoder. The guard is syntax-only, so it belongs beside the compile it
+      # describes rather than in the root workflow that never sees apps/console.
+      - name: Check the numeric decode boundary
+        working-directory: .
+        run: |
+          node scripts/check-numeric-decode.mjs
+          node --test scripts/check-numeric-decode.test.mjs
+
       # #562: 402board.com is served from this app. The guard is source-only, but it belongs in the workflow that
       # compiles the routes it checks.
       - name: Check the 402board site
@@ -78,6 +94,9 @@ jobs:
           node scripts/gen-refund-terms.mjs --check
           node --test scripts/gen-refund-terms.test.mjs
           node --test scripts/check-refund-convention.test.mjs
+          node --test scripts/check-board-sitemap.test.mjs
+          node scripts/check-fleet-sellers.mjs
+          node --test scripts/check-fleet-sellers.test.mjs
           node scripts/check-wallet-noun.mjs
           node --test scripts/check-wallet-noun.test.mjs
           node scripts/check-market-count-units.mjs

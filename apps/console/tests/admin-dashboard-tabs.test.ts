@@ -17,7 +17,7 @@ import { SignedOutTab, SIGNED_OUT_TABS } from "@/components/admin/tabs/SignedOut
 import { NowTab, NowView } from "@/components/admin/NowTab";
 import { fixtureOverview, fixtureProspects, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
 import { buildMarket } from "@/lib/admin-market";
-import { summariseMoney, type MoneyData } from "@/lib/admin-money";
+import { summariseMoney, type MoneyData, type Settlement } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
 import type { QueueData } from "@/lib/admin-queue";
 import type { MachineData } from "@/lib/admin-machine";
@@ -108,7 +108,11 @@ function seed(overrides: Partial<Seed> = {}): Seed {
 
 const researchData = (seeds: Seed[]): ResearchData => buildResearch({ state: "ok", seeds }, "7d", NOW);
 
-function moneyData(rows = [{ ts: "2026-12-13T12:00:00.000Z", amountUsdc: 0.002, payer: "0xabc", network: "eip155:8453", txHash: "0xdef", source: "real" }]): MoneyData {
+function moneyData(
+  rows: Settlement[] = [
+    { ts: "2026-12-13T12:00:00.000Z", amountUsdc: 0.002, payer: "0xabc", network: "eip155:8453", txHash: "0xdef", source: "real" },
+  ],
+): MoneyData {
   return summariseMoney(
     {
       state: "ok",
@@ -216,6 +220,30 @@ describe("an empty or unread source renders words, not zeros", () => {
     expect(unread.match(/data-absence-banner=/g)).toHaveLength(1);
     expect(unread).not.toContain("data-panel=");
     expect(unread).not.toContain('data-value="0"');
+  });
+
+  it("money: an unreadable amount is named in the volume note and renders unreadable", () => {
+    const data = moneyData([
+      { ts: "2026-12-14T06:12:00.000Z", amountUsdc: 0.5, payer: "0xabc", network: "eip155:8453", txHash: null, source: "our-probe" },
+      { ts: "2026-12-14T05:00:00.000Z", amountUsdc: null, payer: "0xdef", network: "eip155:8453", txHash: null, source: "unknown-agent" },
+    ]);
+    expect(data.unreadableAmounts).toBe(1);
+    expect(data.volumeUsdc).toBe(0.5);
+
+    const markup = renderToStaticMarkup(createElement(MoneyView, { data }));
+    expect(markup).toContain("unreadable");
+    expect(markup).toContain("not in the volume");
+    expect(markup).not.toContain("NaN");
+  });
+
+  it("money: no readable amount is an unreadable volume, not zero", () => {
+    const data = moneyData([
+      { ts: "2026-12-14T06:12:00.000Z", amountUsdc: null, payer: null, network: null, txHash: null, source: null },
+    ]);
+    expect(data.volumeUsdc).toBeNull();
+    const markup = renderToStaticMarkup(createElement(MoneyView, { data }));
+    expect(markup).toContain("unreadable");
+    expect(markup).not.toContain("NaN");
   });
 
   it("traffic: an unread events source is one banner and an unavailable npm read is a second", () => {

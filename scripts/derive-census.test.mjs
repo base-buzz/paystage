@@ -17,6 +17,7 @@ import {
   compareCensus,
   deriveCheckedSellersCensus,
   deriveSupplyCensus,
+  loadNetworkClassifications,
   median,
   upperMiddle,
 } from "./lib/census.mjs";
@@ -59,6 +60,40 @@ test("the supply median follows the same rule when the sample length is even", (
   assert.ok(Math.abs(derived.medianAskUsdc - 3.144) > 1e-3);
   assert.equal(derived.accepts, 2);
   assert.equal(derived.payees, 1);
+});
+
+test("the four networks in the 2026-12-15 supply snapshot classify so the snapshot derives", () => {
+  const expected = {
+    "eip155:57073": "mainnet",
+    "cardano:mainnet": "mainnet",
+    "eip155:99901": "mainnet",
+    "hedera:testnet": "testnet",
+  };
+  const networks = loadNetworkClassifications();
+  for (const [network, verdict] of Object.entries(expected)) {
+    const entry = networks[network];
+    assert.ok(entry, `${network} is missing from apps/console/src/lib/networks.json`);
+    assert.equal(entry.verdict, verdict);
+    assert.match(entry.source, /^https:\/\//);
+    assert.match(entry.readOn, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(entry.evidence.trim().length > 10);
+  }
+  const snapshot = {
+    measured_at: "2026-12-15T23:12:55.685Z",
+    source: "https://example.test/discovery/resources",
+    total_advertised: 4,
+    payees: 1,
+    items: Object.keys(expected).map((network, index) => ({
+      resource: `https://a.example/${index}`,
+      network,
+      amount: "1000000",
+      payee: "0xabc",
+      screened: "clear-of-lists",
+    })),
+  };
+  const derived = deriveSupplyCensus(snapshot);
+  assert.equal(derived.accepts, 4);
+  assert.deepEqual(derived.listingTotals, { all: 4, mainnet: 3, testnet: 1, unclassified: 0 });
 });
 
 test("compareCensus marks a 3,144 published median as disagreeing with rows that say 3,142", () => {

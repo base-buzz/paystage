@@ -25,6 +25,14 @@ const INTERNAL = new Set([
   "CI", // set by the runner
   "GITHUB_ACTIONS", // set by the runner
   /**
+   * #1113 first-external-call alert: `GITHUB_REPOSITORY` and `GITHUB_API_URL` are supplied by the Actions
+   * runner to open and search the one issue per package; the test overrides `GITHUB_API_URL` to point at a
+   * local server. They are not deployment configuration a reader can set. (`GITHUB_TOKEN` and
+   * `ADMIN_FIXTURES` are documented in SECURITY.md, so they stay in the checked set.)
+   */
+  "GITHUB_REPOSITORY",
+  "GITHUB_API_URL",
+  /**
    * #498 test/ops overrides: these point the census checker at a fixture or a different copy of a source file. They are
    * not production configuration — nothing in the deployed app reads them — and the test that spawns the checker is the
    * only caller that needs them, so documenting them as settings would claim a knob no reader can use.
@@ -51,6 +59,11 @@ const INTERNAL = new Set([
    * database. The deployed app never sets it; a reader cannot supply it to a production process.
    */
   "HOSTED_ENDPOINTS_FILE",
+  /**
+   * #1296 external-endpoint registry test/ops override: renders `/operators` with example registered (BYO) rows
+   * without a database. Read-only and never set by the deployed app; a reader cannot supply it to production.
+   */
+  "EXTERNAL_ENDPOINTS_FILE",
   /**
    * #959 MCP-parity test overrides: the parity check shells out to npm, and its test fakes npm by
    * pointing `PAYSTAGE_NPM_BIN` at a script and feeding that script a version, a mode and a tarball.
