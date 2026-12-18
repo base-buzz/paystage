@@ -321,7 +321,7 @@ describe("the middleware refuses before the page or data route renders", () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
 
-    for (const host of ["402board.com", "the402pump.fun", "intel402.xyz", "sift402.com"]) {
+    for (const host of ["402board.com", "the402pump.fun", "mint402.xyz", "intel402.xyz", "sift402.com"]) {
       for (const path of MOVED_PATHS) {
         const res = await middleware(request(path, undefined, host));
         expect(res.status, `${host}${path}`).toBe(404);
