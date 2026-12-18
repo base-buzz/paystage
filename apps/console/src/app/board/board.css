@@ -1330,7 +1330,7 @@
 /* ---------- market shape curve (#1178) ---------- */
 
 .board-shape {
-  padding-inline: 4px;
+  padding-inline: 12px;
 }
 
 .board-shape-grid {
