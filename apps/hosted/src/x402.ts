@@ -495,7 +495,8 @@ export const PAID_ALIAS = "/v1/paid/evaluate_mcp_payment";
 export function buildRoutesConfig(cfg: X402Config) {
   return {
     [`POST ${PAID_ALIAS}`]: {
-      accepts: paymentOptions(cfg, cfg.price, "upfront"),      description: "Paid-only alias",
+      accepts: paymentOptions(cfg, cfg.price, "upfront"),
+      description: "Paid-only alias",
       extensions: bazaarInfo(
         "Sign this payment?",
         { payment_required: {}, policy: {} },
@@ -504,7 +505,8 @@ export function buildRoutesConfig(cfg: X402Config) {
       ),
     },
     "POST /v1/evaluate_mcp_payment": {
-      accepts: paymentOptions(cfg, cfg.price, "upfront"),      description: "Evaluate MCP payment",
+      accepts: paymentOptions(cfg, cfg.price, "upfront"),
+      description: "Evaluate MCP payment",
       extensions: bazaarInfo(
         "Sign this payment?",
         { payment_required: {}, policy: {} },
@@ -526,7 +528,8 @@ export function buildRoutesConfig(cfg: X402Config) {
      * through the gate, which is what lets a settled call index the route while the preview runs.
      */
     "POST /v1/intel402/seller": {
-      accepts: paymentOptions(cfg, "$0.02", "upfront"),      description: "Seller lookup",
+      accepts: paymentOptions(cfg, "$0.02", "upfront"),
+      description: "Seller lookup",
       extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY_EXAMPLE, QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
     },
     "POST /v1/intel402/category": {
