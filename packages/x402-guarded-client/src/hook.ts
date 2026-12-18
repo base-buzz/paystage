@@ -19,7 +19,12 @@
  * no signature**.
  */
 
-import { paystageClientHook, type StepUpInstrument } from "@paystage/x402-guard";
+import {
+  paystageClientHook,
+  type PassLedger,
+  type StepUpInstrument,
+  type VouchPassSpec,
+} from "@paystage/x402-guard";
 
 /** The part of `PaymentCreationContext` this gate reads. Structural on purpose, so it needs no core import. */
 export interface PaymentCreationContextLike {
@@ -61,8 +66,20 @@ export interface StepUpProceed {
 }
 
 export interface GuardDecisionOptions {
-  /** Policy document or pre-parsed policy, same schema as `@paystage/policy`. */
-  policy: unknown;
+  /** Policy document or pre-parsed policy, same schema as `@paystage/policy`. Optional with a pass. */
+  policy?: unknown;
+  /**
+   * The VouchGuard pass read before a signature (#1319): a pass row/object, a resolver
+   * function, or `{ get() }` returning one.
+   */
+  pass?: VouchPassSpec;
+  /** Per-pass spend ledger; a file-backed ledger survives a restart. */
+  ledger?: PassLedger;
+  /** Injectable clock for pass expiry, W-03 and the fixed UTC day window. */
+  now?: Date | (() => Date);
+  /** Decimals of the challenge asset for pass caps. Defaults to 6 (USDC). */
+  decimals?: number;
+  requestId?: string;
   /**
    * Retained for source compatibility; a blanket `"pay"` no longer authorises a `review` (#1032).
    * A step-up review proceeds only through `stepUpInstruments`.
@@ -121,7 +138,12 @@ export function failClosedHook(options: GuardDecisionOptions) {
   const check =
     options.check ??
     paystageClientHook({
-      policy: options.policy,
+      ...(options.policy === undefined ? {} : { policy: options.policy }),
+      ...(options.pass === undefined ? {} : { pass: options.pass }),
+      ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
+      ...(options.now === undefined ? {} : { now: options.now }),
+      ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
+      ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
       onReview,
       stepUpInstruments: options.stepUpInstruments,
       onVerdict: (verdict) => {
