@@ -170,6 +170,10 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         mintRewrite("/", MINT_PREFIX),
+        /** #1258: the policy page, report form and accepted terms get clean URLs on the funnel's own host. */
+        mintRewrite("/policy", "/mint/policy"),
+        mintRewrite("/terms", "/mint/policy"),
+        mintRewrite("/report", "/mint/report"),
         /* #1303: the corpus licence page lives at `/mint/corpus` on any host; mint402.xyz gets the clean `/corpus`. */
         mintRewrite("/corpus", `${MINT_PREFIX}/corpus`),
 
