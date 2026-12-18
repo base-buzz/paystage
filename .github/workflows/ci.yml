@@ -135,6 +135,9 @@ jobs:
       # percentile without a population are red. Static, with fixtures.
       - run: node scripts/check-market-count-units.mjs
       - run: node --test scripts/check-market-count-units.test.mjs
+      # #1321: the daily x402helper discovery log — one dated line per day.
+      - run: node scripts/check-x402helper-discovery.mjs --check
+      - run: node --test scripts/check-x402helper-discovery.test.mjs
       # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
       # numbers are worse than none, so a content change without regeneration fails here.
       - run: node scripts/check-provenance-table.mjs

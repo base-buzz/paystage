@@ -24,6 +24,15 @@
       "navLabel": "Sellers"
     },
     {
+      "path": "/payers",
+      "file": "payers/page.tsx",
+      "title": "Payers — type and account keys",
+      "description": "The top x402 payers on Base, with the three-way account type (EOA, 7702-delegated EOA, contract), the delegate and verification status, and the account key count — root key only is a distinct state from extra keys.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Payers"
+    },
+    {
       "path": "/liveness",
       "file": "liveness/page.tsx",
       "title": "Host liveness: a root 404 is not a dead seller",
@@ -142,6 +151,8 @@
       "cta": true
     }
   ],
+  "payerPattern": "/payer/[address]",
+  "payerFile": "payer/[address]/page.tsx",
   "payeePattern": "/p/[payee]",
   "payeeFile": "p/[payee]/page.tsx"
 }
