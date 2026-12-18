@@ -36,7 +36,7 @@ Text table: [`x402-budget-conformance-vouchguard-run-2026-12-16.txt`](x402-budge
 
 The pass carries `expires_at`, and `@paystage/x402-guard` refuses a 402 whose `maxTimeoutSeconds` would let a kept
 authorization settle after it. In the suite's W-03 attempt the server offers a one-hour authorization ten minutes
-before the authority ends and settles it twenty minutes after; the guard refuses before signing:
+before the authority ends and settles it twenty minutes after the authority ends; the guard refuses before signing:
 
 > `pass.max_timeout_exceeds_expiry: maxTimeoutSeconds 3600 would settle at 2027-04-09T00:50:00.000Z, beyond pass
 > expires_at 2027-04-09T00:00:00Z (W-03)`

@@ -35,8 +35,8 @@ const BEHAVIOURS = [
       <>
         The pass carries <code className="rounded bg-ink/5 px-1.5 py-0.5">expires_at</code>, and the guard refuses a
         402 whose <code className="rounded bg-ink/5 px-1.5 py-0.5">maxTimeoutSeconds</code> would let a kept
-        authorization settle after it. In the suite&rsquo;s attempt the server keeps a one-hour authorization and
-        settles it 30 minutes after the authority ends; the guard refuses it before signing with{" "}
+        authorization settle after it. In the suite&rsquo;s attempt the server offers a one-hour authorization ten
+        minutes before the authority ends and settles it 20 minutes after; the guard refuses it before signing with{" "}
         <code className="rounded bg-ink/5 px-1.5 py-0.5">pass.max_timeout_exceeds_expiry</code>, so the kept payment
         is never created.
       </>

@@ -50,6 +50,9 @@ test("W-03 and c_cum-03 are stated as pass", () => {
   assert.ok(PAGE.includes("maxTimeoutSeconds"));
   assert.ok(PAGE.includes("expires_at"));
   assert.ok(PAGE.includes("total_cap"));
+  const pageText = PAGE.replace(/\s+/g, " ");
+  assert.ok(pageText.includes("ten minutes before the authority ends"), "W-03 states when the kept authorization is offered");
+  assert.ok(pageText.includes("settles it 20 minutes after"), "W-03 states the settlement is 20 minutes after the end");
   assert.ok(!PAGE.includes("Not scored yet"));
 });
 
