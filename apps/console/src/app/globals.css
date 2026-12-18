@@ -925,6 +925,149 @@ html[data-admin] .lp-wide {
   color: var(--muted);
 }
 
+/*
+ * `/admin/packages` has seven measured columns, which cannot fit a phone without a swipe.
+ *
+ * The table is the desktop answer; below 1100px the same rows render as cards and the table is not
+ * shown at all, so the earliest-call column is never the one hidden beyond the scroll edge. The
+ * card's `dl` uses a narrower label column than the generic admin list because "distinct external
+ * payers 7d" is the longest label on the page.
+ */
+.admin-packages-cards {
+  display: none;
+}
+
+/*
+ * Fixed proportions, so the package column is wide enough for a real package name.
+ *
+ * Auto layout gave the package column 126px after a long prose cell requested more, and the names
+ * broke after the scope slash. These percentages reserve 17% for the identifier and keep the counts
+ * right-aligned under their own headers.
+ */
+.admin-packages-grid {
+  table-layout: fixed;
+}
+
+.admin-packages-grid th {
+  white-space: normal;
+}
+
+.admin-packages-grid th:nth-child(1),
+.admin-packages-grid td:nth-child(1) {
+  width: 18%;
+}
+.admin-packages-grid th:nth-child(2),
+.admin-packages-grid td:nth-child(2) {
+  width: 8.5%;
+  text-align: right;
+}
+.admin-packages-grid th:nth-child(3),
+.admin-packages-grid td:nth-child(3) {
+  width: 15%;
+  text-align: right;
+}
+.admin-packages-grid th:nth-child(4),
+.admin-packages-grid td:nth-child(4) {
+  width: 14%;
+}
+.admin-packages-grid th:nth-child(5),
+.admin-packages-grid td:nth-child(5) {
+  width: 15%;
+}
+.admin-packages-grid th:nth-child(6),
+.admin-packages-grid td:nth-child(6) {
+  width: 18%;
+}
+.admin-packages-grid th:nth-child(7),
+.admin-packages-grid td:nth-child(7) {
+  width: 11.5%;
+  text-align: right;
+}
+
+.admin-packages-grid code {
+  display: block;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-packages-grid td {
+  overflow-wrap: anywhere;
+}
+
+.admin-packages-card {
+  min-width: 0;
+}
+
+.admin-packages-card-title {
+  font-size: var(--admin-fs-body);
+  font-weight: 600;
+  margin: 0 0 var(--admin-gap-2);
+  overflow-wrap: anywhere;
+}
+
+.admin-packages-card .admin-dl {
+  grid-template-columns: minmax(7.5rem, 40%) minmax(0, 1fr);
+}
+
+.admin-packages-card .admin-dl dd {
+  overflow-wrap: anywhere;
+}
+
+/* Notes under a card value are secondary, not unreadable: the muted token clears AA on the light card. */
+.admin-packages-card .admin-cell-sub {
+  margin-top: 2px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* A two-line note under a value needs its own breathing room, or the row below looks tight against it. */
+.admin-packages-grid .admin-cell-sub {
+  margin-top: 2px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.admin-packages-grid td:nth-child(7) .admin-cell-sub {
+  text-align: right;
+}
+
+/*
+ * On a phone, the two-column label/value grid forces long labels to wrap and leaves the values in a
+ * different gutter per card. Stack them: label, value, label, value — one readable column.
+ */
+@media (max-width: 480px) {
+  .admin-packages-card .admin-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .admin-packages-card .admin-dl dt {
+    margin-top: var(--admin-gap-2);
+    font-size: var(--admin-fs-label);
+  }
+
+  .admin-packages-card .admin-dl dt:first-child {
+    margin-top: 0;
+  }
+
+  .admin-packages-card .admin-dl dd {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 1499px) {
+  .admin-packages-desktop {
+    display: none;
+  }
+
+  .admin-packages-cards {
+    display: grid;
+    gap: var(--admin-gap-3);
+  }
+}
+
 /* Figures in a reading table: right-aligned and tabular so bytes and revision counts line up down the column. */
 .admin-table .admin-num,
 .admin-table th.admin-num,

@@ -20,6 +20,7 @@ const ITEMS = [
   { href: "/prospects", label: "Prospects", hint: "targets, no API" },
   { href: "/products", label: "Products", hint: "our four data APIs — sources, state, price" },
   { href: "/sellers", label: "Sellers", hint: "the market, measured demand" },
+  { href: "/admin/packages", label: "Packages", hint: "real calls, not downloads" },
   { href: "/costs", label: "Costs", hint: "usage against free tiers" },
   { href: "/ops", label: "Ops", hint: "flight deck, volume, load wallets" },
 ] as const;

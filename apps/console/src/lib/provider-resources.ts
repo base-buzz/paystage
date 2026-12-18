@@ -17,6 +17,7 @@
  *    a price some seller actually asks.
  */
 import generated from "@/lib/provider-resources.generated.json";
+import payeeGroupsGenerated from "@/lib/provider-payee-groups.generated.json";
 import verification from "@/lib/provider-resources.verify.json";
 import priceTierRecord from "@/lib/price-tiers.generated.json";
 
@@ -53,6 +54,7 @@ export interface ProviderResources {
     pricedSellers: number;
     p50Usd: number | null;
     p90Usd: number | null;
+    p95Usd: number | null;
     minUsd: number | null;
     maxUsd: number | null;
     underCent: number;
@@ -61,6 +63,48 @@ export interface ProviderResources {
   };
   providers: ProviderResourceRecord[];
   unresolved: { host: string; reason: string }[];
+}
+
+/** One published price distribution: its label, population and nearest-rank percentiles. */
+export interface PriceDistribution {
+  label: string;
+  population: number;
+  p50Usd: number | null;
+  p90Usd: number | null;
+  p95Usd: number | null;
+  proxy: boolean;
+}
+
+export interface ProviderPayeeGroups {
+  schema: string;
+  source: {
+    providerRecord: string;
+    providerCapturedOn: string | null;
+    providerDetailReadOn: string | null;
+    snapshot: string | null;
+    capturedOn: string | null;
+    snapshotRecords: number | null;
+    matchedHosts: number;
+    unmatchedHosts: number;
+  };
+  grouping: {
+    label: string;
+    proxy: boolean;
+    signatureFields: string[];
+    note: string;
+    unmatched: string;
+    method: string;
+  };
+  hostListings: PriceDistribution;
+  payeeGroups: PriceDistribution & {
+    matchedHosts: number;
+    unmatchedHosts: number;
+    multiHostGroups: number;
+    hostsSharingFigures: number;
+    payoutAddressSharedHosts: number;
+    payoutAddressSharedShare: number | null;
+  };
+  groups: { signature: string | null; hosts: string[]; priceUsd: number }[];
 }
 
 export interface ProviderVerification {
@@ -80,7 +124,30 @@ export interface ProviderVerification {
 }
 
 export const PROVIDER_RESOURCES: ProviderResources = generated as ProviderResources;
+export const PROVIDER_PAYEE_GROUPS: ProviderPayeeGroups = payeeGroupsGenerated as ProviderPayeeGroups;
 export const PROVIDER_VERIFICATION: ProviderVerification = verification as ProviderVerification;
+
+/**
+ * #1116: the two distributions the price index publishes side by side. Every percentile must carry the
+ * population it describes: host listings (4,723) and payee groups (1,310 by the identical-figures proxy).
+ * The proxy label travels with the data so a reader cannot drop it in a re-render.
+ */
+export const HOST_LISTING_DISTRIBUTION: PriceDistribution = {
+  ...PROVIDER_PAYEE_GROUPS.hostListings,
+  proxy: false,
+};
+export const PAYEE_GROUP_DISTRIBUTION: PriceDistribution = {
+  ...PROVIDER_PAYEE_GROUPS.payeeGroups,
+  proxy: true,
+};
+export const PRICE_DISTRIBUTIONS: PriceDistribution[] = [HOST_LISTING_DISTRIBUTION, PAYEE_GROUP_DISTRIBUTION];
+export const PAYEE_PROXY_LABEL = PROVIDER_PAYEE_GROUPS.grouping.label;
+export const PAYEE_PROXY_NOTE = PROVIDER_PAYEE_GROUPS.grouping.note;
+
+/** The population string paired with every percentile figure for that distribution. */
+export function distributionPopulation(distribution: Pick<PriceDistribution, "label" | "population">): string {
+  return `${distribution.label} (${distribution.population.toLocaleString("en-US")})`;
+}
 
 /** A distribution value as money, with `not recorded` for a missing one — never `$null`. */
 export function usdLabel(value: number | null | undefined): string {
