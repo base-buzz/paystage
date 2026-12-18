@@ -78,7 +78,9 @@ html {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  /* Nine links with a 4px gap overflowed the 1120px header by a few pixels and orphaned "Measurements"
+     on a second row at desktop width; a 2px gap keeps all nine on one line. */
+  gap: 2px;
   margin-left: 8px;
 }
 
@@ -1486,10 +1488,10 @@ html {
     order: 3;
     width: 100%;
     margin-left: 0;
-    /* One rail, not a wrapped second row: the image review of /citations saw "Status" stranded below the other links
-       with space left beside it. The five links fit a 390px viewport on one line; anything longer scrolls. */
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    /* Nine links can no longer fit one 390px rail without cutting a label mid-word ("Ci…"), so the rail wraps
+       instead of hiding links behind a horizontal scroll. */
+    flex-wrap: wrap;
+    overflow-x: visible;
     padding-bottom: 2px;
   }
 
@@ -1808,6 +1810,267 @@ html {
 
 .board-replay-tx:hover {
   color: var(--lp-text, #eceef4);
+}
+
+/* ---------- /routes: the price-sorted atlas (#1294) ---------- */
+
+.bs-routes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.bs-routes-toolbar h2 {
+  margin: 0;
+}
+
+.bs-sort-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--lp-line);
+  border-radius: 7px;
+  background: var(--lp-panel);
+  color: var(--lp-mint);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bs-sort-link:hover,
+.bs-sort-link:focus-visible {
+  border-color: var(--lp-mint);
+  color: var(--lp-text);
+}
+
+.bs-routes-page .bs-routes-wrap {
+  margin-top: 12px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+.bs-routes-table {
+  margin: 0;
+}
+
+.bs-routes-table th,
+.bs-routes-table td {
+  padding: 10px 12px 16px;
+  vertical-align: top;
+}
+
+.bs-routes-table th {
+  white-space: normal;
+  vertical-align: bottom;
+  text-align: left;
+}
+
+.bs-routes-table th .bs-sort-link {
+  padding: 2px 6px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bs-routes-table td {
+  overflow-wrap: anywhere;
+}
+
+.bs-routes-table td.board-num {
+  white-space: nowrap;
+}
+
+.bs-route-host {
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bs-route-method,
+.bs-route-path,
+.bs-route-raw {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--lp-text);
+  overflow-wrap: anywhere;
+}
+
+.bs-route-path {
+  display: block;
+  min-width: 140px;
+}
+
+.bs-route-usd {
+  display: block;
+  color: var(--lp-mint);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bs-route-raw {
+  display: block;
+  color: var(--lp-amber);
+  white-space: normal;
+  word-break: break-all;
+}
+
+.bs-route-flag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--lp-red) 75%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lp-red) 18%, transparent);
+  color: #ffd2d2;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.bs-route-median {
+  display: block;
+  margin: 3px 0 1px;
+  color: var(--lp-dim);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.bs-route-flag {
+  margin-bottom: 2px;
+}
+
+.bs-route-desc {
+  max-width: 34ch;
+  color: var(--lp-dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.bs-route-source,
+.bs-route-date {
+  color: var(--lp-faint);
+  font-size: 11px;
+  white-space: normal;
+}
+
+.bs-route-date {
+  white-space: nowrap;
+}
+
+.bs-host-summary {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+.bs-host-summary h3 {
+  margin: 0 0 6px;
+  color: var(--lp-text);
+  font-size: 15px;
+}
+
+.bs-routes-page .bs-eyebrow a {
+  color: var(--lp-dim);
+}
+
+.bs-host-summary code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--lp-panel-2);
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.bs-routes-foot {
+  margin-top: 30px;
+  color: var(--lp-faint);
+  font-size: 12px;
+}
+
+.bs-routes-foot code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+@media (max-width: 760px) {
+  .bs-routes-page .bs-routes-wrap {
+    border: 0;
+    background: transparent;
+    overflow-x: visible;
+  }
+
+  .bs-routes-table,
+  .bs-routes-table tbody,
+  .bs-routes-table tr,
+  .bs-routes-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .bs-routes-table thead {
+    display: none;
+  }
+
+  .bs-routes-table tr {
+    margin: 7px 0;
+    padding: 8px 10px;
+    border: 1px solid var(--lp-line);
+    border-radius: 9px;
+    background: var(--lp-panel);
+  }
+
+  .bs-routes-table td {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 6px;
+    padding: 2px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  .bs-routes-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .bs-routes-table td::before {
+    content: attr(data-label);
+    color: var(--lp-faint);
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.7;
+  }
+
+  .bs-route-desc {
+    max-width: none;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .bs-route-usd {
+    font-size: 12px;
+  }
+
+  .bs-route-date {
+    white-space: normal;
+  }
 }
 
 /* #967 — the demand-gap cards are prose, not routes. `.board-route` is the mono, faint,
@@ -3343,7 +3606,7 @@ a.scan-result-title:hover {
 
 @media (max-width: 560px) {
   .bs-nav {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 2px;
   }
 

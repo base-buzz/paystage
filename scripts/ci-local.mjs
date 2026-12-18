@@ -436,6 +436,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-openapi-parity.mjs",
     /* #586: the discovery shares are derived from the atlas; the snapshot must match the rows it claims to summarise. */
     "gen-discovery-shares.mjs",
+    /* #1294: the route leaderboard snapshot is derived from the atlas; flagged artifacts stay flagged. */
+    "gen-route-leaderboard.mjs --check",
+    "check-route-leaderboard.mjs",
     /* #328/#34: the published reason-code list must match the guards that raise them. */
     "gen-reason-codes.mjs",
     /* #1139: the admin table guide's §4 — allowlisted table classes only, admin-title + admin-lead on every
