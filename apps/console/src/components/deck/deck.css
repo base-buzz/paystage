@@ -773,6 +773,19 @@
   border-radius: 4px;
 }
 
+/* #1123: the capture's two checkedAt window groups, printed beside the seller changes. */
+.deck-window-note {
+  margin: 10px var(--deck-row-edge) 12px;
+  padding: 10px 12px;
+  background: var(--deck-panel-raised);
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  color: var(--deck-text-2);
+  font-size: 12px;
+  line-height: 20px;
+  overflow-wrap: break-word;
+}
+
 /* ---- the 56px row primitive ------------------------------------------------------------------------ */
 
 .deck-row-list {
