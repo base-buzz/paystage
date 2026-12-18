@@ -9,7 +9,10 @@
  *      read the committed snapshot, so a second copy cannot appear in either place;
  *   3. a demand figure is only allowed with `source: "x402scan"` and a `capturedOn` date; a row without one must carry
  *      `null`, which the page renders as `not known`;
- *   4. the counts, categories and stated order agree with the rows.
+ *   4. the counts, categories and stated order agree with the rows;
+ *   5. every row carries `upstream` (a vendor/dataset or the literal `unstated`), the schema requires and describes
+ *      the field, every row key is declared by the schema, the published `unstated` count agrees with the rows, and
+ *      the evidence plan behind the backfill names a catalogue quote for every row that names an upstream.
  *
  * It runs in `scripts/ci-local.mjs` before the build, so a hand-edited snapshot or a page that stopped agreeing with
  * the JSON is red here rather than on the runner.
@@ -22,10 +25,14 @@ import { UnprovenSnapshotError, readProvenSnapshot } from "./lib/snapshot-proof.
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SNAPSHOT = join(ROOT, "apps/console/src/lib/directory.generated.json");
+const EVIDENCE = join(ROOT, "apps/console/src/lib/directory.upstream.json");
+const SCHEMA = join(ROOT, "apps/console/src/lib/directory.schema.json");
 const LIB = join(ROOT, "apps/console/src/lib/directory.ts");
 const PAGE = join(ROOT, "apps/console/src/app/directory/page.tsx");
+const TABLE = join(ROOT, "apps/console/src/components/DirectoryTable.tsx");
 const ROUTE = join(ROOT, "apps/console/src/app/directory.json/route.ts");
 
+const UNSTATED = "unstated";
 const failures = [];
 const fail = (message) => failures.push(message);
 const isDate = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
@@ -66,6 +73,11 @@ if (data) {
     const where = `row ${index + 1} (${row.host ?? "no host"})`;
     if (typeof row.host !== "string" || row.host.trim() === "") fail(`${where}: no host`);
     if (!isHttp(row.resource)) fail(`${where}: resource is not an https URL`);
+    if (typeof row.upstream !== "string" || row.upstream.trim() === "") {
+      fail(`${where}: no upstream — every row must name a vendor/dataset or the literal "unstated"`);
+    } else if (row.upstream !== UNSTATED && row.upstream !== row.upstream.trim()) {
+      fail(`${where}: upstream has surrounding whitespace`);
+    }
     if (typeof row.verifiedSource !== "string" || row.verifiedSource.trim() === "") fail(`${where}: no source`);
     if (!isDate(row.firstVerifiedOn)) fail(`${where}: no usable firstVerifiedOn`);
     if (!isDate(row.lastVerifiedOn)) fail(`${where}: no usable lastVerifiedOn`);
@@ -100,6 +112,80 @@ if (data) {
     }
   }
 
+  /** The schema must carry `upstream` on rows and declare every key a row actually has (#1253). */
+  const schemaText = read(SCHEMA, "directory JSON schema");
+  let schema = null;
+  if (schemaText) {
+    try {
+      schema = JSON.parse(schemaText);
+    } catch (error) {
+      fail(`directory JSON schema is not readable: ${error.message}`);
+    }
+  }
+  if (schema) {
+    const rowSchema = schema.properties?.rows?.items;
+    if (!rowSchema) fail("directory JSON schema has no rows.items object");
+    else {
+      if (!rowSchema.properties || !Object.prototype.hasOwnProperty.call(rowSchema.properties, "upstream")) {
+        fail('directory JSON schema does not define rows[].upstream');
+      } else if (rowSchema.properties.upstream.type !== "string" || !(rowSchema.properties.upstream.minLength >= 1)) {
+        fail("directory JSON schema rows[].upstream must be a non-empty string");
+      }
+      if (!Array.isArray(rowSchema.required) || !rowSchema.required.includes("upstream")) {
+        fail("directory JSON schema does not require rows[].upstream");
+      }
+      for (const row of rows) {
+        for (const key of Object.keys(row)) {
+          if (!rowSchema.properties || !Object.prototype.hasOwnProperty.call(rowSchema.properties, key)) {
+            fail(`row ${row.host}: field "${key}" is absent from the directory schema`);
+          }
+        }
+      }
+    }
+    const countsSchema = schema.properties?.counts;
+    if (countsSchema) {
+      for (const key of ["withUpstream", "unstated"]) {
+        if (!countsSchema.properties || !Object.prototype.hasOwnProperty.call(countsSchema.properties, key)) {
+          fail(`directory JSON schema does not define counts.${key}`);
+        } else if (!countsSchema.required?.includes(key)) {
+          fail(`directory JSON schema does not require counts.${key}`);
+        }
+      }
+    }
+  }
+
+  /** The backfill evidence plan: every row's upstream must come from it, and a named upstream needs a quote. */
+  const evidenceText = read(EVIDENCE, "directory upstream evidence");
+  if (evidenceText) {
+    try {
+      const evidence = JSON.parse(evidenceText);
+      if (!Array.isArray(evidence.rows)) fail("directory upstream evidence has no rows array");
+      else {
+        const byResource = new Map(evidence.rows.map((entry) => [entry.resource, entry]));
+        if (evidence.rows.length !== rows.length) fail(`upstream evidence has ${evidence.rows.length} rows, snapshot has ${rows.length}`);
+        for (const row of rows) {
+          const entry = byResource.get(row.resource);
+          if (!entry) {
+            fail(`upstream evidence is missing ${row.resource}`);
+            continue;
+          }
+          if (entry.host !== row.host) fail(`upstream evidence host disagrees for ${row.resource}`);
+          if (entry.upstream !== row.upstream) {
+            fail(`upstream evidence says "${entry.upstream}" for ${row.resource}, snapshot says "${row.upstream}"`);
+          }
+          if (entry.upstream !== UNSTATED && (typeof entry.catalogUrl !== "string" || !isHttp(entry.catalogUrl) || typeof entry.quote !== "string" || entry.quote.trim() === "")) {
+            fail(`upstream evidence for ${row.resource} names an upstream without a catalogue quote`);
+          }
+        }
+      }
+    } catch (error) {
+      fail(`directory upstream evidence is not readable: ${error.message}`);
+    }
+  }
+  if (!data.source?.upstream || !isDate(data.source.upstream.capturedOn) || typeof data.source.upstream.method !== "string" || typeof data.source.upstream.evidence !== "string") {
+    fail("the snapshot does not record the upstream backfill provenance under source.upstream");
+  }
+
   const categories = new Set((data.taxonomy ?? []).map((entry) => entry.id));
   for (const row of rows) if (!categories.has(row.category)) fail(`row ${row.host}: category "${row.category}" is not in the taxonomy`);
 
@@ -114,6 +200,10 @@ if (data) {
   if (data.counts?.withoutDemand !== rows.length - withDemand) {
     fail(`counts.withoutDemand is ${data.counts?.withoutDemand}, rows are ${rows.length - withDemand}`);
   }
+  const unstated = rows.filter((row) => row.upstream === UNSTATED).length;
+  const withUpstream = rows.length - unstated;
+  if (data.counts?.unstated !== unstated) fail(`counts.unstated is ${data.counts?.unstated}, rows say ${unstated}`);
+  if (data.counts?.withUpstream !== withUpstream) fail(`counts.withUpstream is ${data.counts?.withUpstream}, rows say ${withUpstream}`);
   for (const [id, count] of Object.entries(byCategory)) {
     if (data.counts?.byCategory?.[id] !== count) fail(`counts.byCategory.${id} is ${data.counts?.byCategory?.[id]}, rows are ${count}`);
   }
@@ -138,6 +228,10 @@ if (page && !/directoryView/.test(page)) fail("the page does not render director
 if (page && !/LISTING_MEANING/.test(page)) fail("the page does not carry the 'answered a challenge, not a payment' line");
 if (page && !/not known/.test(page)) fail("the page does not say 'not known' for a missing demand figure");
 if (page && !/ORDER_EXPLANATION/.test(page)) fail("the page does not state the order");
+if (!page || !/upstreamSentence|DirectoryTable/.test(page)) fail("the page does not render the upstream column and its count");
+const table = read(TABLE, "directory table component");
+if (!table || !/row\.upstream|upstreamLabel/.test(table)) fail("the directory table does not render row.upstream");
+if (!table || !/Price<\/th>[\s\S]{0,160}Upstream<\/th>/.test(table)) fail("the upstream column is not rendered beside the price");
 if (route && !/from "@\/lib\/directory"/.test(route)) fail("the JSON endpoint does not import @/lib/directory");
 if (route && !/directoryPayload/.test(route)) fail("the JSON endpoint does not serve directoryPayload()");
 
@@ -149,5 +243,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `check-directory: ok — ${data.rows.length} rows, ${data.counts.withDemand} with x402scan demand (${data.source?.demand?.capturedOn}), ${data.counts.withoutDemand} not known; page and JSON read the same snapshot`,
+  `check-directory: ok — ${data.rows.length} rows, ${data.counts.withDemand} with x402scan demand (${data.source?.demand?.capturedOn}), ${data.counts.withoutDemand} not known; ${data.counts.withUpstream} with a named upstream, ${data.counts.unstated} unstated; upstream required by schema and evidenced; page and JSON read the same snapshot`,
 );

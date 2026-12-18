@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 
 import { createApp } from "../src/app.js";
+import { categorySlugs } from "../src/intel402-catalogue.js";
 import {
   DEFAULT_REPLAY_TTL_MS,
   REPLAY_HEADER,
@@ -22,7 +23,12 @@ import {
 const FAKE_PAYTO = "0x000000000000000000000000000000000000dEaD";
 const PAYER = "0x00000000000000000000000000000000000000A1";
 const NETWORK = "eip155:84532";
-const PATH = "/v1/intel402/seller?host=api.arkm.com";
+/**
+ * A read-only paid route using x402's default authorization flow (verify -> resource -> settle).
+ * The side-effectful routes (evaluate, `/v1/intel402/seller`) settle before the handler (#1525)
+ * and are covered separately; these cases exercise the replay store around the default flow.
+ */
+const PATH = `/v1/intel402/category?c=${encodeURIComponent(categorySlugs()[0] as string)}`;
 
 const baseEnv = {
   PAYSTAGE_PAYTO: FAKE_PAYTO,
@@ -326,7 +332,7 @@ describe("paid-path replay check (#978)", () => {
 
     // Same signature bytes, a different paid resource: replaying the seller body onto a category
     // request would be a wrong answer, and settling it again would be a second charge.
-    const wrong = await app.request("/v1/intel402/category?c=data", {
+    const wrong = await app.request("/v1/intel402/category?c=not-the-category", {
       method: "POST",
       headers: { "payment-signature": header },
     });

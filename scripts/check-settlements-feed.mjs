@@ -147,7 +147,7 @@ if (replay) {
   if (!replay.window || !withinAnHour) {
     fail(`the replay window is not one hour of Base blocks (${replayBlocks} blocks${claimedSeconds !== null ? `, ${Math.round(claimedSeconds)} s` : ""})`);
   }
-  if (!replay.totals || !(replay.totals.transfers > 0)) fail("the replay claims no transfers — it cannot stand in for a live hour");
+  if (!replay.totals || !(replay.totals.transfers1h > 0)) fail("the replay claims no transfers — it cannot stand in for a live hour");
   if (!Array.isArray(replay.cards) || replay.cards.length === 0) fail("the replay has no cards");
   else {
     if (replay.cards.length > FEED_CARD_LIMIT) fail(`the replay carries ${replay.cards.length} cards, over the ${FEED_CARD_LIMIT} render cap`);

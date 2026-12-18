@@ -110,6 +110,10 @@ ${m.tools.length} for callers that want the whole gate.
   none), from GLEIF's CC0 Global LEI Index. A name that resolves to no single entity answers \`404 not_found\`,
   \`409 ambiguous\` with candidates, or \`503 upstream_unavailable\` before payment and costs nothing. Exact normalised
   legal-name match only; it is not a fuzzy score and not proof the entity exists or is solvent.
+- **Sanctions name screen: \`https://api.paystage.xyz/v1/screen\`** — POST \`{ "name": "…" }\` against the committed
+  OFAC SDN, EU Consolidated and UK Sanctions lists. A hit names the list, its list version, the source URL and
+  SHA-256, the index build timestamp and the record id; a clean name names the versions that were checked. It is free
+  for now. A missing index answers \`503 screen_index_unavailable\`, never \`no-match\`: "could not screen" is not "clean".
 - **Curated ChatGPT-facing subset: \`https://api.paystage.xyz/mcp/chatgpt\`** — the read-only payment tools only
   (gate, decode, verify), on the same free tier (1,000 calls/day per Worker instance); past the cap it says so and
   names the paid path. The testnet faucet writer and the trade preflight stay on \`/mcp\`, so "read-only" describes
@@ -141,8 +145,12 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 
 ## Machine-readable
 
+- \`/agents.md\` — a drop-in \`AGENTS.md\` block: before any HTTP 402, call the evaluator; sign only on \`pay\`, stop and ask the human on \`review\`. A routing instruction, not a guarantee.
 - \`/directory\` — a dated catalogue of x402 sellers: what each sells, its price, method, chain and when we last checked. A listing
   means the host answered a payment challenge; it does not mean anybody paid it. \`/directory.json\` is the same data for machines.
+- \`/lists\` — the deny lists the preflight evaluator enforces (OFAC SDN, known drainers, non-receivable sinks, Circle's on-chain
+  Base blacklist), with per-address sources and retrieval dates. Send \`Accept: application/json\` (or \`?format=json\`) to the
+  same URL for the rows as JSON; \`/lists.json\` also serves it directly.
 - \`/.well-known/paystage.json\` — manifest: tools, verdicts, dependencies, env
   vars, endpoints, \`holds_keys\`, provenance and audit links.
 - \`/llms-full.txt\` — tool schemas, verdict semantics, policy schema, access surface.
@@ -155,6 +163,9 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
   host is not settling; the \`x-paystage-facilitator\` header says \`self\`, \`self-unconfigured\` or \`cdp\`, and \`/verify\` and
   \`/settle\` return 503 unless a local facilitator is loaded.
 - \`/v1/public/chain.json\` — the on-chain settlement summary.
+- \`GET /v1/deny-list\` — the public deny list as JSON, free and with no key: one entry per address per list
+  with \`list\`, \`source\`, \`retrievedAt\` and \`lastChangedAt\`, plus \`generatedAt\`; the same rows and provenance
+  as https://paystage.xyz/lists. Stated limit: 120 requests per 60 seconds per IP per Worker instance (headers and body).
 - \`GET /v1/public/rollup?unit=…\` — a unit's totals including every descendant. Mandate counts and the
   descendant list are real; spend and refusals carry an explicit \`*_unavailable_reason\` when the event rows
   cannot be attributed, so a zero is never read as a measured total.
@@ -218,12 +229,15 @@ An agent that reads only the API misses the pages a person reads. These are cano
 - https://paystage.xyz/glossary — the AP2 vocabulary (mandate, trusted surface, verifier), with attribution
 - https://paystage.xyz/lab — the seller categories, and our caveat that these are endpoints, not categories
 - https://paystage.xyz/state-of-x402 — the measured state of the ecosystem, with a source per cell
-- https://paystage.xyz/lists — where we appear, and where we are not listed
+- https://paystage.xyz/lists — the deny lists we enforce, with sources and retrieval dates; \`Accept: application/json\` returns the same rows as JSON
 - https://paystage.xyz/try — the five-minute first call
 - https://paystage.xyz/writing — the four-article series on checking a payment before it is signed
+- https://paystage.xyz/notes — measurements and buyer checklists, newest first, with every claim bound to a file or a check; follow it at https://paystage.xyz/notes/feed.xml
 - https://paystage.xyz/llms-full.txt — this file with the full text instead of the map
 - https://paystage.xyz/docs — quickstart: evaluate, the hosted endpoint, verify a receipt
 - https://paystage.xyz/pricing — 0.002 USDC per hosted evaluation, and the free self-hosted path
+- https://paystage.xyz/developers — join the developer program with one wallet signature (no form); membership is stored server-side against the address
+- https://paystage.xyz/developers/resources — every endpoint in one list: price, free allowance and a copy-paste curl
 - https://paystage.xyz/unclaimed — unclaimed-property name screening at 10–25 cents per query, never per hit: the statutory fee cap, the assumed hit rate and the arithmetic, published before the product is live
 - https://vouchguard.app — the reference instance: a wallet pass carrying an SME's agent limits, plus the MIT brand pack to fork it
 - https://402board.com — 402board: x402 sellers ranked by attributed settlements on Base mainnet, with the method stated on the page

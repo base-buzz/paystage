@@ -32,7 +32,96 @@
  * in a header can still be read.
  *
  * Offline tests inject `fetchImpl`; no test opens a socket.
+ *
+ * #1357 / R430 + R436: Node 24's `fetch` uses happy-eyeballs and aborts each address attempt at
+ * `net.getDefaultAutoSelectFamilyAttemptTimeout()`, which defaults to **250 ms**. On a host whose
+ * IPv4 connect takes ~270–280 ms while the AAAA attempt fails at once, that budget turns a working
+ * server into `TypeError: fetch failed` / `cause: AggregateError [ETIMEDOUT]`. Importing this module
+ * therefore sets the shared 2 second per-address budget (the same value as the ops probe helper in
+ * #1338), and every attempt records the per-address cause (`err.cause.address` and the full
+ * `AggregateError.errors` list) instead of collapsing every failure into one prose string.
  */
+import net from "node:net";
+
+/** The shared per-address connect budget: 2 s, matching ops `bin/lib/probe-fetch.mjs` (#1338). */
+export const PROBE_ATTEMPT_TIMEOUT_MS = 2000;
+
+/** Codes that mean the probe ran out of its per-address or request budget, not that the host is dead. */
+export const TIMEOUT_CODES = Object.freeze([
+  "ETIMEDOUT",
+  "ETIMEOUT",
+  "TimeoutError",
+  "AbortError",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+]);
+
+const TIMEOUT_SET = new Set(TIMEOUT_CODES.map((code) => code.toLowerCase()));
+
+export function isTimeoutCode(code) {
+  return typeof code === "string" && TIMEOUT_SET.has(code.toLowerCase());
+}
+
+/** Set the per-address connect budget for this process and return the effective value. */
+export function setProbeAttemptTimeout(ms = PROBE_ATTEMPT_TIMEOUT_MS) {
+  const budget = Number.isInteger(Number(ms)) && Number(ms) > 0 ? Number(ms) : PROBE_ATTEMPT_TIMEOUT_MS;
+  net.setDefaultAutoSelectFamilyAttemptTimeout(budget);
+  return typeof net.getDefaultAutoSelectFamilyAttemptTimeout === "function"
+    ? net.getDefaultAutoSelectFamilyAttemptTimeout()
+    : budget;
+}
+
+/** The per-address budget Node's happy-eyeballs will use for the next connect. */
+export function currentProbeAttemptTimeout() {
+  return typeof net.getDefaultAutoSelectFamilyAttemptTimeout === "function"
+    ? net.getDefaultAutoSelectFamilyAttemptTimeout()
+    : null;
+}
+
+// The shared budget takes effect as soon as the recorder is imported by a probe script.
+setProbeAttemptTimeout(PROBE_ATTEMPT_TIMEOUT_MS);
+
+/**
+ * Extract the per-address cause from a thrown fetch error, pure and testable.
+ *
+ * Node 24 wraps happy-eyeballs failures in an `AggregateError` on `error.cause.errors`, with one
+ * entry per address attempt (`{ code, address, port }`). A single-address failure can instead put
+ * `{ code, address }` directly on `error.cause`. `cause` is the primary failing address, `causes`
+ * keeps every address attempt so an IPv4 timeout is distinguishable from an AAAA `ENETUNREACH`.
+ */
+export function extractErrorCause(error) {
+  const raw = error?.cause ?? error;
+  const list = Array.isArray(raw?.errors)
+    ? raw.errors
+    : Array.isArray(error?.errors)
+      ? error.errors
+      : [];
+  const causes = list.map((item) => ({
+    code: item?.code ?? item?.name ?? null,
+    address: item?.address ?? null,
+    port: item?.port ?? null,
+  }));
+  if (causes.length > 0) {
+    const preferred =
+      causes.find((item) => item.code && item.code === raw?.code) ??
+      causes.find((item) => isTimeoutCode(item.code)) ??
+      causes[0];
+    return {
+      cause: { code: preferred.code ?? null, address: preferred.address ?? null },
+      causes,
+    };
+  }
+  if (raw && (raw.code || raw.address || raw.name)) {
+    const single = { code: raw.code ?? raw.name ?? null, address: raw.address ?? null, port: raw.port ?? null };
+    return { cause: { code: single.code, address: single.address }, causes: [single] };
+  }
+  const fallback = { code: error?.code ?? error?.name ?? null, address: error?.address ?? null, port: error?.port ?? null };
+  return {
+    cause: { code: fallback.code, address: fallback.address },
+    causes: fallback.code || fallback.address ? [fallback] : [],
+  };
+}
 
 /** The exact outcome vocabulary. `ok` is the only success. */
 export const FETCH_OUTCOMES = Object.freeze({
@@ -155,9 +244,9 @@ export async function fetchRecorded(url, options = {}) {
 
   const startedAt = Date.now();
   let last = null;
+  const attemptCauses = [];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const attemptStarted = Date.now();
     let timedOut = false;
     const controller = new AbortController();
     const timer = setTimeout(() => {
@@ -170,6 +259,8 @@ export async function fetchRecorded(url, options = {}) {
     let headersOut = null;
     let transportError = null;
     let transportCode = null;
+    let transportAddress = null;
+    let transportCauses = [];
     let response = null;
 
     try {
@@ -186,17 +277,33 @@ export async function fetchRecorded(url, options = {}) {
         text = await response.text();
       } catch (error) {
         transportError = error instanceof Error ? error.message : String(error);
-        transportCode = error?.cause?.code ?? error?.code ?? null;
+        const extracted = extractErrorCause(error);
+        transportCode = extracted.cause.code ?? error?.code ?? null;
+        transportAddress = extracted.cause.address ?? null;
+        transportCauses = extracted.causes;
       }
     } catch (error) {
       transportError = error instanceof Error ? error.message : String(error);
-      /** The cause's code is the difference between DNS, TLS and a refused connection (#795). */
-      transportCode = error?.cause?.code ?? error?.code ?? null;
+      /** The cause's code and address are the difference between DNS, TLS, a refused connection and a per-address timeout (#795, #1357). */
+      const extracted = extractErrorCause(error);
+      transportCode = extracted.cause.code ?? error?.code ?? null;
+      transportAddress = extracted.cause.address ?? null;
+      transportCauses = extracted.causes;
     } finally {
       clearTimeout(timer);
     }
 
-    const isTimeout = timedOut || (transportError !== null && /timeout/i.test(transportError));
+    const attemptCause = {
+      attempt,
+      code: transportCode,
+      address: transportAddress,
+      causes: transportCauses,
+    };
+    attemptCauses.push(attemptCause);
+    /** Only a request with no HTTP status is a connect/transport timeout; a 402 whose body timed out is not. */
+    const isTimeout =
+      timedOut ||
+      (status === null && (isTimeoutCode(transportCode) || (transportError !== null && /timeout/i.test(transportError))));
     const bytes = Buffer.byteLength(text ?? "", "utf8");
     const base = {
       url,
@@ -214,6 +321,14 @@ export async function fetchRecorded(url, options = {}) {
       error: null,
       /** `ENOTFOUND`, `ERR_TLS_CERT_ALTNAME_INVALID`, `ECONNREFUSED` … when a transport call failed. */
       errorCode: transportCode,
+      /** The failing address (`err.cause.address`), kept beside the code so a per-address timeout is visible. */
+      errorAddress: transportAddress,
+      /** Primary `{ code, address }` pair from the final attempt, or null when one answered. */
+      cause: transportCode || transportAddress ? { code: transportCode, address: transportAddress } : null,
+      /** Every address attempt from the final `AggregateError.errors` (code, address, port). */
+      causes: transportCauses,
+      /** One entry per attempt, including every address cause — `err.cause.address` is not lost on retry. */
+      attemptCauses: attemptCauses.map((entry) => ({ ...entry, causes: entry.causes.map((cause) => ({ ...cause })) })),
       retried: attempt > 1,
     };
 
