@@ -87,7 +87,7 @@ export default async function X402helperAppsPage({ searchParams }: PageProps) {
           <strong>{count(totals.prefixedRoutes)}</strong> app-prefixed routes sit under{" "}
           <strong>{count(totals.appPrefixes)}</strong> app prefixes (<code>/&lt;prefix&gt;/…</code>) plus{" "}
           {count(totals.plainRoutes)} plain routes — manifest <code>generatedAt</code>{" "}
-          <strong>{source.generatedAt}</strong>.
+          <strong className="bs-nowrap">{source.generatedAt}</strong>.
         </p>
       </header>
 
@@ -96,14 +96,15 @@ export default async function X402helperAppsPage({ searchParams }: PageProps) {
         {source.servers.join(", ")}) and carries <strong>no per-app host</strong> or baseUrl. A prefix is an app, not a
         domain: every app-prefixed route&apos;s origin reads <strong>{ORIGIN_UNVERIFIED}</strong>. No x402helper prefix
         is counted as a host in the census or the listing, and two prefixes with the same route set are flagged as
-        duplicates, not counted as distinct sellers.
+        duplicates, not counted as distinct sellers. A published route is a manifest entry, not a live check or a
+        settled transfer.
       </p>
 
       <section className="bs-section" aria-labelledby="x402helper-counts">
         <h2 id="x402helper-counts">What the manifest carries</h2>
         <dl className="bs-kv bs-x402helper-kv">
           <div>
-            <dt>Manifest generatedAt</dt>
+            <dt>Manifest generated at</dt>
             <dd data-x402helper-generated-at>{source.generatedAt}</dd>
           </div>
           <div>
@@ -225,7 +226,7 @@ export default async function X402helperAppsPage({ searchParams }: PageProps) {
         <div className="bs-x402helper-section-head">
           <h2 id="x402helper-routes">App-scoped routes</h2>
           <span className="bs-x402helper-section-sub">
-            manifest generatedAt {source.generatedAt} · every row is {ORIGIN_UNVERIFIED}
+            manifest generatedAt <span className="bs-nowrap">{source.generatedAt}</span> · every row is {ORIGIN_UNVERIFIED}
           </span>
         </div>
         <form className="bs-x402helper-form" method="get" action="/x402helper">
@@ -260,7 +261,7 @@ export default async function X402helperAppsPage({ searchParams }: PageProps) {
         <p className="bs-x402helper-status" role="status" data-x402helper-route-total={result.total}>
           Showing {count(firstRow)}–{count(lastRow)} of <strong>{count(result.total)}</strong> matching route
           {result.total === 1 ? "" : "s"} of {count(totals.prefixedRoutes)} app-prefixed routes — manifest{" "}
-          <code>generatedAt</code> {source.generatedAt}
+          <code>generatedAt</code> <span className="bs-nowrap">{source.generatedAt}</span>
         </p>
 
         {result.total === 0 ? (
