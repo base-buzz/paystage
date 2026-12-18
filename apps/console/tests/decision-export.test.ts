@@ -29,7 +29,7 @@ const ROWS: DecisionExportRow[] = [
     decision: "do_not_pay",
     reason_codes: ["accept.mandate.revoked"],
     payer: "0xc64a71e150cd21ebc4b12695850bed6b067743bc",
-    amount_usdc: 0.002,
+    amount_usdc: "0.002",
     pay_to: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
     tx_hash: null,
     source: "operator-agent",
@@ -213,7 +213,7 @@ describe("GET /lab/refusals/export", () => {
 
     const query = String(selectRowsStrict.mock.calls[0]?.[1]);
     expect(query).toContain(
-      "select=id,ts,decision,reason_codes,payer,amount_usdc,pay_to,tx_hash,source,tool",
+      "select=id,ts,decision,reason_codes,payer,amount_usdc::text,pay_to,tx_hash,source,tool",
     );
     expect(query).toContain("order=ts.asc,id.asc");
     expect(query).not.toContain("decision=eq");

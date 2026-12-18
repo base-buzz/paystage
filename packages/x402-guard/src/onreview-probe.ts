@@ -1,9 +1,9 @@
 /**
- * The `onReview` default, in one place, so a test can pin it.
+ * The legacy `onReview` default, in one place, so a test can pin the option's value.
  *
- * `src/index.ts` reads `options.onReview ?? "pay"`. That literal is the behaviour a caller gets when they do not decide, and it contradicts the instruction our
- * own skill gives agents ("review means stop and ask"). Exposing it here means the default is asserted rather than implied — and changing it in the next major
- * touches one function instead of hunting a literal.
+ * Before #1032 `src/index.ts` read `options.onReview ?? "pay"` and let a review through. Since #1032 a review is
+ * never authorised by this option — a step-up instrument is — so the value here is a compatibility fact, not a
+ * permission. Keeping it asserted stops the old default from quietly reappearing as behaviour.
  */
 export function severityOfDefault(options: { explicit?: "pay" | "refuse" } = {}): "pay" | "refuse" {
   return options.explicit ?? "pay";

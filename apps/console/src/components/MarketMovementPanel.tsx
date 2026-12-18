@@ -155,7 +155,7 @@ export function MarketMovementPanel({ series, reason }: { series: MarketSeries |
 
   const coverage = series.metrics.coverage;
   return (
-    <div>
+    <div data-figure="lab.movement.concentration">
       <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "baseline" }}>
         <div style={{ fontSize: 13, textTransform: "uppercase", letterSpacing: "0.1em", opacity: 0.6 }}>
           Movement · day over day

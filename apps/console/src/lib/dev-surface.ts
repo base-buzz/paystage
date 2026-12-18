@@ -72,6 +72,12 @@ export const CONSOLE_INTERNAL_ROUTES = [
    * with the service key and the loop bearer token, so it is operator-only like the pages it feeds.
    */
   "/api/admin",
+  /**
+   * The conversion writer and windowed read (#1008). An operator write, gated here by the same session and allowlist
+   * the route itself calls — listed rather than left to the route's own check, so the prefix rule and the guard test
+   * see it too.
+   */
+  "/api/property",
 ] as const;
 
 function normalise(pathname: string): string {

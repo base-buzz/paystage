@@ -67,12 +67,14 @@ const ARENA_PREFIX = "/arena";
 const SIFT_HOSTS = new Set(["sift402.com", "www.sift402.com"]);
 
 /**
- * The admin host is the operator dashboard, its sign-in door, and the dev roots that belong beside them (#1068).
+ * The admin host is the operator dashboard (the Sift pages, the sign-in surface and the ops flight deck) and the dev roots
+ * that belong beside them (#1068).
  *
  * `admin.paystage.xyz` is a custom domain on the same Worker, so without a rule it would mirror the whole public site on a second
  * name. `/` is the dashboard (an operator opening the admin name wants the dashboard, not the market); `/backlog`, `/manifest` and
  * `/mocks` are allowed here and then gated by the dev-surface branch below with the same SIWE session and allowlist as the dashboard;
- * every other path answers an empty 404, so the admin name cannot be used as a mirror.
+ * every other path answers an empty 404, so the admin name cannot be used as a mirror. `/console` itself stays on `paystage.xyz`:
+ * sign-in here is `/signin`, so the two hosts share a session cookie and not a navigation.
  */
 const ADMIN_HOST = "admin.paystage.xyz";
 /**
@@ -81,12 +83,15 @@ const ADMIN_HOST = "admin.paystage.xyz";
  */
 const ADMIN_ALLOWED_PREFIXES = [
   "/dashboard",
+  "/charts",
   "/properties",
   "/documents",
   "/plan",
   "/prospects",
+  "/products",
   "/sellers",
   "/costs",
+  "/ops",
   "/api/siwe",
   "/api/prospects",
   "/api/sellers",
@@ -147,9 +152,20 @@ export async function middleware(request: NextRequest) {
    * the build can be checked on localhost, but they do not get past the gate either.
    */
   /**
-   * The admin host, first — before the dev-surface gate and before any rewrite. It is first because it is a *host* rule: on this name
-   * the only things that exist are the dashboard, its door and the moved dev roots, and everything else answers 404 rather than reaching
-   * a page this host does not serve. `/` is the dashboard.
+   * The ops flight deck is an admin-host page and nothing else (#1088).
+   *
+   * It lives at `/ops` so the admin host can address it beside `/prospects` and `/costs`, but the route group alone would also answer on
+   * paystage.xyz. This guard is the "nowhere else": the public site 404s the path before the session gate can turn it into a 401 that
+   * advertises a private page. On the admin host the ordinary dashboard gate below still applies.
+   */
+  if (request.nextUrl.pathname === "/ops" && host !== ADMIN_HOST) {
+    return new NextResponse(null, { status: 404 });
+  }
+
+  /**
+   * The admin host, first — before the dev-surface gate and before any rewrite. It is first because it is a *host* rule: on this name the
+   * only things that exist are the dashboard, its door and the moved dev roots, and everything else answers 404 rather than reaching a page
+   * this host does not serve. `/` is the dashboard.
    */
   if (host === ADMIN_HOST) {
     const path = request.nextUrl.pathname;
@@ -178,6 +194,15 @@ export async function middleware(request: NextRequest) {
       status: 404,
       headers: { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" },
     });
+  }
+
+  /**
+   * 402board's own `/sellers` list is public, while the Sift dashboard's `/sellers` is private (#1165).
+   * The host-scoped rewrite in `next.config.ts` serves the board page on 402board.com; the Sift gate below
+   * must not catch it first. Other hosts keep the private gate for the dashboard path.
+   */
+  if (BOARD_HOSTS.has(host) && request.nextUrl.pathname.replace(/\/+$/, "") === "/sellers") {
+    return NextResponse.next();
   }
 
   /**

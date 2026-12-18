@@ -1,140 +1,59 @@
 import type { Metadata } from "next";
-import { getMetrics } from "@/lib/metrics";
-import {
-  isOwnProvenance,
-  PROVENANCE_COLORS,
-  PROVENANCE_LABELS,
-  PROVENANCE_TITLES,
-} from "@/lib/provenance";
-import { StatusStrip } from "@/components/StatusStrip";
-import { IssueFlags } from "@/components/IssueFlags";
-import { VolumeChart } from "@/components/VolumeChart";
-import { EventFeed } from "@/components/EventFeed";
-import { IncidentFeed } from "@/components/IncidentFeed";
-import { ScenarioRunner } from "@/components/ScenarioRunner";
-import { ProgressStrip } from "@/components/ProgressStrip";
-import { SiweStub } from "@/components/SiweStub";
-import { SyncPrefs } from "@/components/SyncPrefs";
-import { SyntheticWallets } from "@/components/SyntheticWallets";
-import { ConfidenceChecklist } from "@/components/ConfidenceChecklist";
 
-export const dynamic = "force-dynamic";
+import "../landing.css";
+import { McpConfigCopy } from "@/components/McpConfigCopy";
+import { TryItConsole } from "@/components/TryItConsole";
+
+/**
+ * `/console` — the try-it surface, and only that.
+ *
+ * It used to stack eleven components from four jobs: a demo, the public trust panels, our own flight deck and the
+ * wallet/device state. The page had its own `<header>` under the site header, which is why it read as a separate
+ * application. The trust content moved to `/status`, the flight deck to the admin host, and the wallet panels to
+ * `/wallet`; what remains is one scenario, one verdict, one copy-paste MCP config, and one call to action.
+ */
 
 export const metadata: Metadata = {
   title: "Console",
   description:
-    "Public seatbelt console: run payment safety scenarios, see the live payment feed with the source of every call recorded, and read issue flags.",
+    "Run one payment check: an unknown payee against a policy, with the verdict and the rule that fired. No wallet, no key, nothing signed.",
 };
 
-export default async function Page() {
-  const m = await getMetrics();
-
-  const status = {
-    ok: m.issuesOpen === 0,
-    uptime_pct: m.uptimePct,
-    flags: m.flags,
-    updated_at: m.generatedAt,
-  };
-
-  // Not-ours first, then our own load; every row keeps its badge either way.
-  const feed = [...m.events].sort((a, b) => {
-    const rank = (source: string) => {
-      const index = PROVENANCE_LABELS.indexOf(source as (typeof PROVENANCE_LABELS)[number]);
-      const position = index === -1 ? PROVENANCE_LABELS.length : index;
-      return (isOwnProvenance(source as (typeof PROVENANCE_LABELS)[number]) ? 10 : 0) + position;
-    };
-    return rank(a.source) - rank(b.source);
-  });
-
-  // Resolved on the server and handed to the client component as a prop. Reading
-  // it inside the client module instead makes the two renders disagree: the Worker
-  // has process.env at request time, the browser bundle does not, so the server
-  // rendered one branch and hydration rendered the other (React #418).
-  const siweEnabled = process.env.NEXT_PUBLIC_SIWE_ENABLED === "1";
-
+export default function Page() {
   return (
-    <>
-      <a href="#main" className="skip-link">
-        Skip to content
-      </a>
-      <header className="site-header">
-        <div className="brand">PayStage</div>
-        <nav aria-label="External links" className="site-nav">
-          <a href="/" className="link">
-            paystage.xyz
-          </a>
-          <a
-            href="https://github.com/base-buzz/paystage"
-            className="link"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            GitHub
-          </a>
-          <a
-            href="https://www.npmjs.com/package/@paystage/mcp"
-            className="link"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            npm
-          </a>
-        </nav>
-      </header>
-      <main id="main" className="site-main">
-        <h1 className="visually-hidden">PayStage console — live payment checks</h1>
-        <section id="try-it" aria-label="Try it">
-          <ScenarioRunner />
-        </section>
-
-        <StatusStrip status={status} />
-        <IssueFlags flags={m.flags} />
-
-        <div>
-          <div
-            style={{
-              display: "flex",
-              gap: 16,
-              flexWrap: "wrap",
-              alignItems: "baseline",
-              fontSize: 13,
-              marginBottom: 8,
-              padding: "0 4px",
-            }}
-          >
-            <span className="muted">calls / 24h by source —</span>
-            {PROVENANCE_LABELS.map((label) => (
-              <span key={label}>
-                <strong style={{ color: PROVENANCE_COLORS[label] }}>
-                  {m.provenanceCounts24h[label]}
-                </strong>{" "}
-                <code title={PROVENANCE_TITLES[label]}>{label}</code>
-              </span>
-            ))}
-          </div>
-          <EventFeed events={feed} />
-        </div>
-
-        {/*
-          * The backlog moved to `admin.paystage.xyz` in #1068: it is not in the sitemap, `llms.txt` or any public nav, and
-          * `paystage.xyz/backlog` answers 404. The operator still should not have to remember a URL to read their own queue
-          * (#659), so this line points at the admin host, where the shared SIWE session opens it.
-          */}
-        <p className="mt-6 text-sm text-ink/60">
-          The queue this work comes from:{" "}
-          <a className="text-deep hover:underline" href="https://admin.paystage.xyz/backlog">the backlog</a>
-          {" "}— searchable, with gates, priority and what closed this week.
+    <main id="main" className="lp console-page">
+      <div className="lp-wrap console-wrap">
+        <p className="lp-eyebrow">Public console · one check</p>
+        <h1 className="lp-h1 console-h1">Run one payment check. See the verdict.</h1>
+        <p className="lp-lede console-lede">
+          One payment an agent could plausibly be asked to sign, evaluated against a policy before anything is signed.
+          The answer is <strong>pay</strong>, <strong>review</strong> or <strong>do_not_pay</strong>, with the rule
+          that fired.
         </p>
 
-        <ProgressStrip />
-        <VolumeChart data={m.volume} />
-        <IncidentFeed incidents={m.incidents} />
-        <ConfidenceChecklist />
-        <SyntheticWallets />
-        <SiweStub enabled={siweEnabled} />
+        <TryItConsole />
 
-        <SyncPrefs />
-      </main>
-    </>
+        <section id="mcp-config" data-fold="below" aria-labelledby="mcp-heading" className="console-mcp">
+          <h2 id="mcp-heading" className="console-mcp-title">
+            Use it from your agent
+          </h2>
+          <p className="console-mcp-lede">
+            Add the PayStage MCP server to any MCP client. It is read-only, holds no keys and cannot sign. The
+            config below is the whole install.
+          </p>
+          <McpConfigCopy />
+          <p className="console-try-note">
+            Prefer a package? <code>npx -y -p @paystage/mcp paystage-mcp</code> runs the same server over stdio.
+          </p>
+        </section>
+
+        <nav className="console-links" aria-label="More from PayStage">
+          <a href="/status">Status and incidents</a>
+          <a href="/try">Full try-it page</a>
+          <a href="/verify">Verify a pass</a>
+          <a href="/wallet">Wallet settings</a>
+        </nav>
+      </div>
+    </main>
   );
 }
