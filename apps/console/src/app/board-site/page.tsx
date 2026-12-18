@@ -10,6 +10,7 @@ import {
   Ticker,
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
+import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
 import { readBoard, unavailableReason } from "@/lib/board";
@@ -182,6 +183,7 @@ export default async function BoardSiteHome({
           <RaceStrip market={market} />
           <MarketTable market={market} order={order} />
           <FacilitatorSettlingPanel methodHref="/method" />
+          <DemandGapsSection />
           <MarketCoverage market={market} />
         </>
       ) : tab === "arena" ? (
