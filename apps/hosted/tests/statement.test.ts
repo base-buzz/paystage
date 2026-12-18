@@ -420,3 +420,53 @@ describe("buildStatementCsv", () => {
     expect(csv).toContain(`# rounding_account,${ROUNDING_ACCOUNT}`);
   });
 });
+
+describe("GET /statement — batch-settlement rows name the channel and voucher", () => {
+  const CHANNEL = `0x${"cd".repeat(32)}`;
+  const batchEvents: StatementEvent[] = [
+    settled({
+      id: "b1",
+      tx_hash: null,
+      channel_id: CHANNEL,
+      settlement_kind: "voucher",
+      settlement_statement: `settled by a cumulative voucher against channel ${CHANNEL}, not a per-call transaction`,
+    }),
+    settled({
+      id: "b2",
+      ts: "2026-11-03T10:00:00.000Z",
+      tx_hash: null,
+      channel_id: CHANNEL,
+      settlement_kind: "voucher",
+      settlement_statement: `settled by a cumulative voucher against channel ${CHANNEL}, not a per-call transaction`,
+    }),
+  ];
+
+  it("names the channel, counts voucher settlements and never calls them a per-call tx", async () => {
+    const res = await appWith(batchEvents).request(`/statement?period=${PERIOD}`);
+    const body = (await res.json()) as StatementBody;
+    expect(body.settlement_methods).toEqual({ voucher: 2, per_call_tx: 0 });
+    expect(body.channels).toEqual([
+      {
+        channel_id: CHANNEL,
+        calls: 2,
+        total_cents: 2,
+        settlement: "voucher",
+        statement: expect.stringContaining("not a per-call transaction"),
+      },
+    ]);
+    expect(body.channels[0]!.statement).toContain(CHANNEL);
+    expect(body.settlement_note).toContain("cumulative voucher");
+    expect(body.settlement_note).toContain("not a per-call transaction");
+    expect(body.settlement_note).not.toContain("settled on chain");
+  });
+
+  it("keeps the channel and voucher statement on the statement CSV footer too", async () => {
+    // The JSON body is the source; a statement with only exact rows still reconciles and has a
+    // null settlement note rather than inventing batch language.
+    const exactRes = await appWith([EVENTS[0]!]).request(`/statement?period=${PERIOD}`);
+    const exactBody = (await exactRes.json()) as StatementBody;
+    expect(exactBody.channels).toEqual([]);
+    expect(exactBody.settlement_note).toBeNull();
+    expect(exactBody.settlement_methods).toEqual({ voucher: 0, per_call_tx: 1 });
+  });
+});

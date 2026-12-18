@@ -392,8 +392,31 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
     // Bind the receipt to the payment it is about, so a verifier holding both can tell whether the decision
     // refers to *this* payment rather than merely to a request that hashed the same.
     const chosen = normalized.accepts?.[0] as
-      | { scheme?: string; network?: string; asset?: string; amount?: string; maxAmountRequired?: string; payTo?: string }
+      | {
+          scheme?: string;
+          network?: string;
+          asset?: string;
+          amount?: string;
+          maxAmountRequired?: string;
+          payTo?: string;
+          extra?: Record<string, unknown>;
+        }
       | undefined;
+    const chosenExtra = chosen?.extra ?? {};
+    const chosenChannel =
+      typeof chosenExtra.channel === "string"
+        ? chosenExtra.channel
+        : typeof chosenExtra.channelContract === "string"
+          ? chosenExtra.channelContract
+          : typeof chosenExtra.channelId === "string"
+            ? chosenExtra.channelId
+            : undefined;
+    const chosenDeposit =
+      typeof chosenExtra.minDeposit === "string"
+        ? chosenExtra.minDeposit
+        : typeof chosenExtra.depositAmount === "string"
+          ? chosenExtra.depositAmount
+          : undefined;
     const receipt = await buildReceipt({
       decision,
       request: normalized,
@@ -406,6 +429,13 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
               asset: chosen.asset ?? "",
               amount: chosen.amount ?? chosen.maxAmountRequired ?? "",
               payee: chosen.payTo ?? "",
+              ...(chosen.scheme === "batch-settlement"
+                ? {
+                    settlement: "voucher" as const,
+                    ...(chosenChannel === undefined ? {} : { channel: chosenChannel }),
+                    ...(chosenDeposit === undefined ? {} : { minimum_deposit: chosenDeposit }),
+                  }
+                : {}),
             },
           }
         : {}),

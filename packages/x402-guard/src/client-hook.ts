@@ -40,6 +40,7 @@ import {
   type TrustGuardContext,
   type TrustGuardRefusal,
 } from "./trust-guard.js";
+import { batchSettlementDepositAmount } from "./batch-settlement.js";
 
 /** The verdict a hook reports, with the step-up fields when the evaluator produced a review. */
 export interface ClientHookVerdict {
@@ -417,7 +418,9 @@ export async function evaluateBeforeCreation(
   }
 
   const amount = requirements.amount ?? requirements.maxAmountRequired;
-  const value = amount && /^\d+$/.test(amount) ? (Number(amount) / 1e6).toFixed(6) : null;
+  // For batch-settlement, the policy base is the deposit that leaves the wallet, not the per-call price.
+  const policyAmount = batchSettlementDepositAmount(requirements) ?? amount;
+  const value = policyAmount && /^\d+$/.test(policyAmount) ? (Number(policyAmount) / 1e6).toFixed(6) : null;
   if (value === null) {
     // Unpriceable is not permission. A payment we cannot read is a payment we cannot judge.
     options.onVerdict?.({ verdict: "do_not_pay", reasonCodes: ["unreadable_amount"], at: new Date().toISOString() });
@@ -442,10 +445,11 @@ export async function evaluateBeforeCreation(
           {
             scheme: requirements.scheme ?? "exact",
             network: requirements.network ?? "",
-            amount,
+            amount: policyAmount,
             asset: requirements.asset ?? "",
             payTo: requirements.payTo ?? "",
             maxTimeoutSeconds: requirements.maxTimeoutSeconds ?? 300,
+            ...(requirements.extra === undefined ? {} : { extra: requirements.extra }),
           },
         ],
         ...(resourceUrl === undefined ? {} : { resource: { url: resourceUrl } }),

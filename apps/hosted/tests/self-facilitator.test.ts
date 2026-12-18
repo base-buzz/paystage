@@ -316,9 +316,12 @@ describe("getSupported", () => {
     const { signer } = makeSigner();
     const client = clientWith(signer);
     const supported = await client.getSupported();
-    expect(supported.kinds).toEqual([
-      expect.objectContaining({ x402Version: 2, scheme: "exact", network: NETWORK }),
-    ]);
+    expect(supported.kinds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ x402Version: 2, scheme: "exact", network: NETWORK }),
+        expect.objectContaining({ x402Version: 2, scheme: "batch-settlement", network: NETWORK }),
+      ]),
+    );
     expect(supported.signers["eip155:*"]).toEqual([GAS]);
   });
 });
