@@ -97,6 +97,16 @@ Upstream 1.1.0 is now published (spec `v1.1.0`, status Published), so `hooks.jso
 published 1.1.0 hooks schema.
 
 
+## Drop-in AGENTS.md block
+
+Repos and agents that read `AGENTS.md` can copy the block in [`AGENTS.md`](AGENTS.md) into their own file.
+It routes the agent to the hosted evaluator before signing any HTTP 402 challenge:
+
+> Before handling any HTTP 402 challenge, call the paystage evaluator (`https://api.paystage.xyz/v1/evaluate_mcp_payment` or `@paystage/preflight`). Sign only on `pay`. On `review`, stop and ask the human. On `do_not_pay`, refuse and report the rule that fired.
+
+That is a routing instruction, not a guarantee: `AGENTS.md` is text an agent may read, and the enforcement
+is the evaluator running before a signature.
+
 ## Four scoped skills, or the one
 
 `SKILL.md` is the whole thing in one file — correct, and the right default when you want the agent to
