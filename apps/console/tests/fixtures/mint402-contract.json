@@ -46,5 +46,6 @@
       "contentType": "text/csv; charset=utf-8",
       "body": "country,year,gdp_usd\nNZ,2023,251000000000\nNZ,2022,247000000000\n"
     }
-  }
+  },
+  "takedowns": []
 }

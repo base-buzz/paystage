@@ -54,15 +54,15 @@ function settlement(over: Partial<LiveSettlement> = {}): LiveSettlement {
 describe("the degrade path prints the committed capture and its date", () => {
   it("says it is a capture, not a live reading, and carries the capture date", () => {
     const line = degradeLine(SUMMARY);
-    expect(line).toContain("committed capture of 2026-12-06");
+    expect(line).toContain("committed capture of 2026-12-14");
     expect(line).toContain("not a live reading");
-    expect(line).toContain("3,535 hosts");
+    expect(line).toContain("3,434 hosts");
   });
 
   it("renders that line and the capture's own numbers in the strip", () => {
     const html = render({ mode: "snapshot", block: null });
     expect(html).toContain("data-arena-degraded");
-    expect(html).toContain("committed capture of 2026-12-06");
+    expect(html).toContain("committed capture of 2026-12-14");
     expect(html).toContain("not a live reading");
     // The numbers are the capture's, printed with their unit — never a live-looking block height.
     expect(html).toContain(SUMMARY.reportedTransfers7d.toLocaleString("en-US"));
@@ -72,8 +72,8 @@ describe("the degrade path prints the committed capture and its date", () => {
 
 describe("the capture summary is derived from the committed file", () => {
   it("counts the hosts and sums the observatory's per-host 7-day transfers", () => {
-    expect(SUMMARY.hosts).toBe(3535);
-    expect(SUMMARY.capturedOn).toBe("2026-12-06");
+    expect(SUMMARY.hosts).toBe(3434);
+    expect(SUMMARY.capturedOn).toBe("2026-12-14");
     expect(SUMMARY.reportedTransfers7d).toBeGreaterThan(0);
   });
 });

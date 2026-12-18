@@ -51,6 +51,7 @@ let wellKnownGET: DiscoveryHandler;
 
 beforeAll(async () => {
   process.env.HOSTED_ENDPOINTS_FILE = FIXTURE_PATH;
+  process.env.MINT_TAKEDOWNS_FILE = FIXTURE_PATH;
   ({ GET: hostedGET } = (await import("@/app/api/hosted/[slug]/route")) as { GET: Handler });
   ({ GET: endpointContractGET } = (await import("@/app/api/hosted/[slug]/contract/route")) as { GET: Handler });
   ({ GET: contractGET } = (await import("@/app/api/mint/contract/route")) as { GET: DiscoveryHandler });
@@ -72,6 +73,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   delete process.env.HOSTED_ENDPOINTS_FILE;
+  delete process.env.MINT_TAKEDOWNS_FILE;
   vi.unstubAllGlobals();
 });
 

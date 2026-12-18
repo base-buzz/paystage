@@ -1,7 +1,9 @@
 import Link from "next/link";
 
+import { WrappedValue } from "@/components/WrappedValue";
 import { formatPriceMicros, networkLabel } from "@/lib/hosted-endpoints";
 import { atomicUsdc } from "@/lib/mint/challenge";
+import { DEFAULT_MINT_PAY_TO } from "@/lib/mint/config";
 import type { MintRequestRow, ReceiptOutcome } from "@/lib/mint/receipt";
 
 /**
@@ -35,7 +37,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <>
       <dt className="text-[11px] uppercase tracking-[0.08em] text-black/60">{label}</dt>
-      <dd className="break-all font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
+      <dd className="min-w-0 break-words pr-2 font-mono text-[13px] leading-relaxed text-black/85 [overflow-wrap:anywhere]">{children}</dd>
     </>
   );
 }
@@ -48,7 +50,10 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
         <h1 className="mt-2 font-serif text-2xl font-semibold" id="no-receipt">
           No receipt was issued.
         </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-black/70">{outcome.detail}.</p>
+        <p className="mt-3 max-w-xl break-words text-sm leading-relaxed text-black/70">
+          {outcome.detail}
+          {/[.!?]$/.test(outcome.detail) ? "" : "."}
+        </p>
         <dl className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
           <Row label="Endpoint">{row.endpoint_url}</Row>
           <Row label="Checked at">{outcome.checkedAt}</Row>
@@ -72,6 +77,8 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
   const amountUsd = atomicUsdc(challenge.amountAtomic);
   const price = amountUsd === null ? "not stated by the challenge" : formatPriceMicros(Math.round(amountUsd * 1_000_000));
   const payload = challenge.payload ? JSON.stringify(challenge.payload, null, 2) : null;
+  const payeeSource: "seller" | "default" =
+    row.pay_to_source ?? (row.pay_to.toLowerCase() === DEFAULT_MINT_PAY_TO.toLowerCase() ? "default" : "seller");
 
   return (
     <article className={PAPER} aria-labelledby="receipt-title">
@@ -90,20 +97,58 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
       </p>
 
       <dl className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
-        <Row label="Source">{row.final_url}</Row>
-        <Row label="Endpoint URL">{row.endpoint_url}</Row>
-        <Row label="payTo">{challenge.payTo ?? "not stated by the challenge"}</Row>
+        <Row label="Source (seller-declared)">
+          <WrappedValue value={row.source_url} />
+        </Row>
+        <Row label="Fetched URL">
+          <WrappedValue value={row.final_url} />
+        </Row>
+        <Row label="Endpoint URL">
+          <WrappedValue value={row.endpoint_url} />
+        </Row>
+        <Row label="Payee">
+          {challenge.payTo ?? "not stated by the challenge"}
+          {challenge.payTo ? (
+            <span className="mt-1 block font-sans text-[12px] leading-relaxed text-black/60">
+              {payeeSource === "seller"
+                ? "Seller-supplied payout address. The challenge names it; mint402 does not collect through its own address or take custody."
+                : "Deployment default (no seller address was supplied). The challenge names the mint402 treasury."}
+            </span>
+          ) : null}
+        </Row>
         <Row label="Listing">
           <Link className="underline" href={row.listing_url}>
-            {row.listing_url}
+            <WrappedValue value={row.listing_url} />
           </Link>
         </Row>
         <Row label="Price">{price}</Row>
+        {row.data_kind ? (
+          <Row label="Dataset">{row.data_kind === "history" ? "history series" : "current value"}</Row>
+        ) : null}
+        {row.price_basis ? <Row label="Price basis">{row.price_basis}</Row> : null}
         <Row label="Network">{challenge.network ? networkLabel(challenge.network) : "not stated by the challenge"}</Row>
         <Row label="Challenge status">{challenge.status}</Row>
         <Row label="Captured at">{challenge.capturedAt}</Row>
         <Row label="WWW-Authenticate">
           {challenge.wwwAuthenticate ?? "not sent (x402 v2 carries the terms in PAYMENT-REQUIRED)"}
+        </Row>
+        <Row label="Accepted by wallet">
+          {row.wallet_address ? <WrappedValue value={row.wallet_address} /> : "not recorded at mint (row predates terms acceptance)"}
+        </Row>
+        <Row label="Terms">
+          {row.terms_hash ? (
+            <>
+              {row.terms_version ?? "version not recorded"} · sha256{" "}
+              <WrappedValue value={row.terms_hash} breakEvery={16} />
+              {row.terms_accepted_at ? (
+                <>
+                  {" "}· accepted <WrappedValue value={row.terms_accepted_at} />
+                </>
+              ) : null}
+            </>
+          ) : (
+            "not recorded at mint (row predates terms acceptance)"
+          )}
         </Row>
         <Row label="Request">{row.id}</Row>
       </dl>
@@ -127,17 +172,17 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
         )}
 
         <p className="mt-4 text-[11px] uppercase tracking-[0.06em] text-black/60">PAYMENT-REQUIRED</p>
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
+        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {challenge.header ? wrapBase64(challenge.header) : "absent"}
         </pre>
 
         <p className="mt-4 text-[11px] uppercase tracking-[0.06em] text-black/60">Decoded payload</p>
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
+        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {payload ?? "the challenge body was not JSON"}
         </pre>
 
         <p className="mt-6 text-[11px] uppercase tracking-[0.12em] text-black/60">Verify it yourself</p>
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
+        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {`curl -sS -D - -o /dev/null ${row.endpoint_url}`}
         </pre>
         <p className="mt-2 text-xs leading-relaxed text-black/60">

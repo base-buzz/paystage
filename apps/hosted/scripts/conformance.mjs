@@ -299,6 +299,49 @@ async function checkUnpaidChallenge() {
 }
 
 /**
+ * The intel402 free allowance (#1173): 20 calls per window with no key, labelled and metered.
+ *
+ * This probes the live route without a payment header, so it measures the allowance itself: the response must carry
+ * `x-intel402-mode: free` and `x-intel402-cap: 20`. A 200 must carry the real record (the snapshot's host and answer
+ * shape), not a teaser; a 429 is the cap doing its job and is still labelled free. A 402 means the free allowance is
+ * off on production, which is the drift this check exists to catch.
+ */
+async function checkIntel402Free() {
+  const { res, text } = await attempt(`${API}/v1/intel402/seller?host=api.exa.ai`, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "x-paystage-source": "our-probe",
+      ...PROVENANCE,
+    },
+    body: "{}",
+  }, Date.now());
+  const mode = res.headers?.get?.("x-intel402-mode") ?? null;
+  const cap = res.headers?.get?.("x-intel402-cap") ?? null;
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch {}
+  const labelled = mode === "free" && cap === "20";
+  const capped = res.status === 429;
+  const realRecord =
+    res.status === 200 &&
+    body?.host === "api.exa.ai" &&
+    body?.answer?.live === true &&
+    typeof body?.answer?.price_usd?.min === "number" &&
+    body?.free_preview?.mode === "free" &&
+    body?.free_preview?.limit_per_day === 20;
+  record(
+    "intel402: free preview answers with a real record and a 20-call cap, no key",
+    labelled && (capped || realRecord),
+    `HTTP ${res.status} mode=${mode ?? "absent"} cap=${cap ?? "absent"}${
+      res.status === 200 ? ` host=${body?.host ?? "?"} free_preview=${body?.free_preview ? "present" : "missing"}` : ""
+    }`,
+  );
+}
+
+/**
  * The probe fixtures are code, and they rot when the schema moves.
  *
  * On 2026-11-12 this kit failed with `HTTP 400 evaluation_failed` — the check looked broken, but the
@@ -376,6 +419,7 @@ const groups = [
   ["api", () => checkApi(API, "api")],
   ["sepolia", () => checkApi(API_SEPOLIA, "sepolia")],
   ["unpaid challenge", checkUnpaidChallenge],
+  ["intel402 free preview", checkIntel402Free],
   ["fail-closed", checkDocsNotLying],
   ["tool parity", checkToolParity],
   ["fixtures", checkFixtures],
