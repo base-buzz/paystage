@@ -3,7 +3,18 @@ import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
 import pricing from "@/lib/pricing.generated.json";
-import { PROVIDER_RESOURCES, PROVIDER_VERIFICATION, linkedProviders, underCentPercent } from "@/lib/provider-resources";
+import {
+  HOST_LISTINGS_LABEL,
+  PAYEE_GROUPS_LABEL,
+  PRICE_TIERS,
+  PRICE_TIER_ACTIVE_DEFINITION,
+  PROVIDER_RESOURCES,
+  PROVIDER_VERIFICATION,
+  countText as tierCountText,
+  linkedProviders,
+  sharePercent,
+  underCentPercent,
+} from "@/lib/provider-resources";
 import { priceLabelWithSettlement, usdLabelWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices } from "@/lib/page-path-liveness";
@@ -278,6 +289,89 @@ export default function PriceIndexPage() {
           from CI because the endpoints belong to other people.
         </p>
         <SettlementCostSource className="mt-2 text-xs leading-relaxed text-ink/50" />
+      </section>
+
+      <section className="mt-12" data-price-tier-histogram>
+        <h2 className="text-xl font-bold tracking-tight text-ink">The price-tier histogram, with activity</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+          The same {tierCountText(PRICE_TIERS.population.pricedHostListings)} priced host listings, split into {PRICE_TIERS.tiers.length} price tiers.
+          Every tier counts two populations <strong>separately</strong>: <strong>{HOST_LISTINGS_LABEL}</strong> — one row per priced host
+          listing in the provider record, never de-duplicated — and <strong>{PAYEE_GROUPS_LABEL}</strong> — matched host listings
+          de-duplicated by identical 7-day figures (an identical-figure proxy for a shared payee, a lower bound on sharing and
+          not a seller count). Across the five tiers the populations close to {tierCountText(PRICE_TIERS.population.pricedHostListings)}{" "}
+          {HOST_LISTINGS_LABEL} and {tierCountText(PRICE_TIERS.population.payeeGroups)} {PAYEE_GROUPS_LABEL}.
+        </p>
+        <p className="mt-2 rounded border border-sky-500/40 bg-sky-500/5 p-3 text-sm leading-relaxed text-ink/80">
+          <strong data-active-definition>{PRICE_TIER_ACTIVE_DEFINITION}</strong> — the active share below is the share of payee groups
+          with at least one transfer in the 7-day window. It measures breadth, not depth: one transfer and a thousand both count
+          as active.
+        </p>
+        <ul className="mt-4 space-y-3" data-price-tier-rows>
+          {PRICE_TIERS.tiers.map((tier) => {
+            const maxHost = Math.max(...PRICE_TIERS.tiers.map((row) => row.hostListings));
+            const maxGroups = Math.max(...PRICE_TIERS.tiers.map((row) => row.payeeGroups));
+            const hostWidth = maxHost > 0 ? (tier.hostListings / maxHost) * 100 : 0;
+            const groupWidth = maxGroups > 0 ? (tier.payeeGroups / maxGroups) * 100 : 0;
+            return (
+              <li
+                key={tier.id}
+                data-price-tier-row
+                data-price-tier={tier.id}
+                className="rounded border border-ink/10 bg-ink/[0.02] p-4"
+              >
+                <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)] sm:items-start">
+                  <div className="col-span-2 sm:col-span-1">
+                    <div className="text-sm font-semibold text-ink">{tier.label}</div>
+                    <div className="mt-0.5 text-xs text-ink/50">{tier.range}</div>
+                  </div>
+                  <div data-host-listings={tier.hostListings} className="min-w-0">
+                    <div className="text-xs uppercase tracking-wide text-ink/50">{HOST_LISTINGS_LABEL}</div>
+                    <div className="mt-1 text-2xl font-bold leading-none tabular-nums text-ink">{tierCountText(tier.hostListings)}</div>
+                    <div className="mt-1 text-xs text-ink/50">{sharePercent(tier.hostListingShare)} of listings</div>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-500/20" aria-hidden="true">
+                      <div
+                        className="h-full rounded-full bg-sky-500/70"
+                        style={{ width: `${hostWidth.toFixed(1)}%`, minWidth: tier.hostListings > 0 ? "6px" : 0 }}
+                      />
+                    </div>
+                  </div>
+                  <div data-payee-groups={tier.payeeGroups} className="min-w-0">
+                    <div className="text-xs uppercase tracking-wide text-ink/50">{PAYEE_GROUPS_LABEL}</div>
+                    <div className="mt-1 text-2xl font-bold leading-none tabular-nums text-ink">{tierCountText(tier.payeeGroups)}</div>
+                    <div className="mt-1 text-xs text-ink/50">{sharePercent(tier.payeeGroupShare)} of groups</div>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-500/20" aria-hidden="true">
+                      <div
+                        className="h-full rounded-full bg-amber-500/70"
+                        style={{ width: `${groupWidth.toFixed(1)}%`, minWidth: tier.payeeGroups > 0 ? "6px" : 0 }}
+                      />
+                    </div>
+                  </div>
+                  <div
+                    data-active-payee-groups={tier.activePayeeGroups}
+                    data-active-share={tier.activeShare === null ? "n/a" : String(tier.activeShare)}
+                    className="col-span-2 min-w-0 sm:col-span-1"
+                  >
+                    <div className="text-xs uppercase tracking-wide text-ink/50">active share</div>
+                    <div className="mt-1 text-2xl font-bold leading-none tabular-nums text-ink">{sharePercent(tier.activeShare)}</div>
+                    <div className="mt-1 text-xs leading-relaxed text-ink/60">
+                      {tierCountText(tier.activePayeeGroups)} of {tierCountText(tier.payeeGroups)} {PAYEE_GROUPS_LABEL} active
+                    </div>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50" data-price-tier-method>
+          <strong>Method and dates.</strong> {PRICE_TIERS.method.join} {PRICE_TIERS.method.grouping} {PRICE_TIERS.method.unmatched}{" "}
+          In this join {tierCountText(PRICE_TIERS.population.matchedHostListings)} of {tierCountText(PRICE_TIERS.population.pricedHostListings)}{" "}
+          host listings matched the {PRICE_TIERS.source.snapshotDate} capture ({tierCountText(PRICE_TIERS.population.unmatchedHostListings)} unmatched,
+          kept as {tierCountText(PRICE_TIERS.population.unmatchedPayeeGroups)} inactive singleton groups; {tierCountText(PRICE_TIERS.population.matchedHostListings)}{" "}
+          matched listings collapse into {tierCountText(PRICE_TIERS.population.matchedPayeeGroups)} identical-figure groups). Prices are the cheapest
+          priced endpoint per host listing from the provider record captured {PRICE_TIERS.source.providerCaptureDate} and read{" "}
+          {PRICE_TIERS.source.priceDetailReadOn}; activity is from the {PRICE_TIERS.source.snapshotDate} capture. The two dates are shown
+          separately rather than calling price and activity one snapshot.
+        </p>
       </section>
 
       {/*

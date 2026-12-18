@@ -334,3 +334,26 @@ jobs:
         run: node scripts/smoke-paid.mjs
       - name: Paid smoke guard
         run: node --test scripts/smoke-paid.test.mjs
+
+  # #1104 (2026-12-18): the hosted scoped typecheck ran only post-merge in deploy-console, so a console import that
+  # apps/hosted cannot resolve (`@/lib/numeric`, no @/* mapping in apps/hosted/tsconfig.json) merged green and broke the
+  # deploy. Run it in CI, on the same install/build sequence the deploy uses.
+  hosted-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/hosted/package-lock.json
+      - name: Install workspace dependencies
+        run: npm ci --ignore-scripts
+      - name: Build workspace packages
+        run: npm run build
+      - name: Install hosted dependencies
+        working-directory: apps/hosted
+        run: npm ci --ignore-scripts --legacy-peer-deps
+      - name: Typecheck hosted app (scoped)
+        working-directory: apps/hosted
+        run: npm run typecheck

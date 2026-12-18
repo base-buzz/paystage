@@ -43,7 +43,7 @@ import MARKET_CONCENTRATION_JSON from "@/lib/market-concentration.generated.json
 import X402STATS_CONCENTRATION_JSON from "@/lib/x402stats-concentration.generated.json";
 import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
-import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
+import { PRICE_TIERS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
@@ -638,6 +638,30 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/unvisited-probe.generated.json",
     derivation: "UNVISITED_PROBE.rows.length",
     derive: () => UNVISITED_PROBE.rows.length,
+  },
+  {
+    id: "price-tiers.host-listings",
+    surface: "price index — price-tier histogram host-listing population",
+    module: "provider-resources.ts",
+    value: 4723,
+    population: "priced host listings in the committed provider-resource record, each in exactly one price tier",
+    captureDate: "2026-12-01",
+    exclusions: "none — every priced host listing is counted once, in the tier its cheapest quoted price falls in",
+    artefact: "apps/console/src/lib/price-tiers.generated.json",
+    derivation: "sum of PRICE_TIERS.tiers[].hostListings",
+    derive: () => PRICE_TIERS.tiers.reduce((sum, tier) => sum + tier.hostListings, 0),
+  },
+  {
+    id: "price-tiers.payee-groups",
+    surface: "price index — price-tier histogram payee-group population",
+    module: "provider-resources.ts",
+    value: 1310,
+    population: "identical-figure payee groups behind the priced host listings on the 2026-12-13 observatory capture",
+    captureDate: "2026-12-13",
+    exclusions: "194 host listings unmatched in the capture stay as inactive singleton groups instead of being dropped; the identical-figure grouping is a price de-duplication, not a seller count",
+    artefact: "apps/console/src/lib/price-tiers.generated.json",
+    derivation: "sum of PRICE_TIERS.tiers[].payeeGroups",
+    derive: () => PRICE_TIERS.tiers.reduce((sum, tier) => sum + tier.payeeGroups, 0),
   },
   {
     id: "payer-concentration.distinct-payers",
