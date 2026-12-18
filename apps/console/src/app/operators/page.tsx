@@ -62,6 +62,19 @@ export default async function OperatorsPage() {
         endpoint settles, 402board is the merchant of record for that settlement, and a listing that did not say so
         would hide the counterparty.
       </p>
+      <p className="mt-3 text-sm leading-relaxed text-ink/70">
+        Each listing names its source as <strong>source: seller-declared</strong> with the URL the seller supplied. We
+        do not verify that URL, the data behind it, or the seller&rsquo;s right to resell it — that is the
+        seller&rsquo;s claim. Read{" "}
+        <Link className="underline" href="/mint/policy">
+          what mint402 does and does not verify
+        </Link>{" "}
+        or{" "}
+        <Link className="underline" href="/mint/report">
+          report an endpoint
+        </Link>
+        .
+      </p>
 
       <section aria-labelledby="hosted-heading">
         <h2 className="mt-10 text-xl font-semibold tracking-tight" id="hosted-heading">
@@ -112,12 +125,14 @@ export default async function OperatorsPage() {
             {EXTERNAL_UNAVAILABLE[external.reason]}
           </p>
         )}
-        <p className="mt-4 text-sm">
-          <Link className="underline" href="/mint/register">
-            Register your own external endpoint
-          </Link>
-          .
-        </p>
+        {!external.ok || external.rows.length > 0 ? (
+          <p className="mt-4 text-sm">
+            <Link className="underline" href="/mint/register">
+              Register your own external endpoint
+            </Link>
+            .
+          </p>
+        ) : null}
       </section>
 
       <section className="mt-12 rounded-lg border border-white/10 p-4 text-sm leading-relaxed text-ink/70">

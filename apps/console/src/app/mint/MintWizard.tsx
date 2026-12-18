@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { WrappedValue } from "@/components/WrappedValue";
 import { historyBasis, type MintKind } from "@/lib/mint/kind";
+import { MINT_TEMPLATES } from "@/lib/mint/templates";
+import { MINT_TERMS_HASH, MINT_TERMS_POLICY_PATH, MINT_TERMS_VERSION } from "@/lib/mint/terms";
 
 /**
  * The wizard, in two steps and no more: paste a source, then mint what we saw.
@@ -69,12 +73,22 @@ function formatMicroUsd(micros: number): string {
 
 export function MintWizard() {
   const router = useRouter();
+  const sourceInput = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [payTo, setPayTo] = useState("");
   const [kind, setKind] = useState<MintKind>("current");
+  const [wallet, setWallet] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [busy, setBusy] = useState<"inspect" | "mint" | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  function fillTemplate(templateUrl: string) {
+    setUrl(templateUrl);
+    setQuote(null);
+    setError(null);
+    sourceInput.current?.focus();
+  }
 
   async function inspect(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,7 +123,14 @@ export function MintWizard() {
       const response = await fetch("/api/mint", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(payTo.trim() ? { url, kind, pay_to: payTo.trim() } : { url, kind }),
+        body: JSON.stringify({
+          url,
+          kind,
+          ...(payTo.trim() ? { pay_to: payTo.trim() } : {}),
+          wallet,
+          termsAccepted,
+          termsHash: MINT_TERMS_HASH,
+        }),
       });
       const payload = (await response.json()) as
         | { ok: true; id: string; receiptUrl: string }
@@ -128,13 +149,44 @@ export function MintWizard() {
 
   return (
     <div className="mt-10">
-      <form className="max-w-2xl" onSubmit={inspect}>
+      <section className="max-w-2xl" aria-labelledby="templates-heading">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-sm font-semibold text-ink" id="templates-heading">
+            Template URLs
+          </h2>
+          <p className="text-xs text-ink/55">Working public APIs, no key — click one to fill the source field.</p>
+        </div>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {MINT_TEMPLATES.map((template) => (
+            <li key={template.id}>
+              <button
+                className="h-full w-full rounded-xl border border-[color:var(--lp-line)] bg-[color:var(--lp-surface)] p-3 text-left transition hover:border-[color:var(--lp-mint)] focus-visible:border-[color:var(--lp-mint)]"
+                data-template-url={template.url}
+                onClick={() => fillTemplate(template.url)}
+                type="button"
+              >
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-sm font-semibold text-ink">{template.label}</span>
+                  <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink/45">{template.source}</span>
+                </span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">{template.what}</span>
+                <code className="mt-2 block min-w-0 rounded-md border border-[color:var(--lp-line)] bg-black/15 px-2 py-1.5 font-mono text-[11px] leading-relaxed text-ink/55 [overflow-wrap:anywhere]">
+                  <WrappedValue value={template.url} />
+                </code>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <form className="mt-8 max-w-2xl" onSubmit={inspect}>
         <label className="block text-sm font-medium text-ink/80" htmlFor="source-url">
           Source URL
         </label>
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
             className={FIELD}
+            ref={sourceInput}
             id="source-url"
             name="url"
             type="url"
@@ -171,8 +223,8 @@ export function MintWizard() {
           onChange={(event) => setPayTo(event.target.value)}
         />
         <p className="mt-2 max-w-2xl text-xs leading-relaxed text-ink/55">
-          A 0x-prefixed 20-byte address on Base where you receive the USDC. Leave blank to name this deployment&rsquo;s
-          default treasury. We never hold the payment; the 402 challenge names the payee.
+          A 0x-prefixed 20-byte address on Base where you receive the USDC. Leave blank to use this deployment&rsquo;s
+          default payTo; the 402 challenge and the receipt name whichever address is used.
         </p>
         <fieldset className="mt-6 max-w-2xl">
           <legend className="text-sm font-medium text-ink/80">This dataset is</legend>
@@ -341,17 +393,64 @@ export function MintWizard() {
               <dt className="text-ink/55">Listing</dt>
               <dd className="text-ink/85">The hosted-endpoint list, linked from the receipt.</dd>
             </dl>
+
+            <div className="mt-5 border-t border-[color:var(--lp-line)] pt-5">
+              <label className="block text-sm font-medium text-ink/80" htmlFor="mint-wallet">
+                Wallet that accepts these terms
+              </label>
+              <input
+                className={FIELD}
+                id="mint-wallet"
+                name="wallet"
+                type="text"
+                required
+                minLength={42}
+                maxLength={42}
+                spellCheck={false}
+                autoComplete="off"
+                placeholder="0x… (42 characters)"
+                value={wallet}
+                onChange={(event) => setWallet(event.target.value)}
+              />
+              <p className="mt-1 text-xs leading-relaxed text-ink/50">
+                Recorded on the mint row with the accepted terms hash and source URL. It is not a sign-in and is not
+                verified on chain here. Payment still goes to the address shown above.
+              </p>
+
+              <label className="mt-4 flex items-start gap-3 text-sm leading-relaxed text-ink/75" htmlFor="mint-terms">
+                <input
+                  id="mint-terms"
+                  name="termsAccepted"
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 shrink-0"
+                  checked={termsAccepted}
+                  onChange={(event) => setTermsAccepted(event.target.checked)}
+                />
+                <span>
+                  I accept the{" "}
+                  <Link className="underline" href={MINT_TERMS_POLICY_PATH} target="_blank" rel="noopener">
+                    mint402 terms ({MINT_TERMS_VERSION})
+                  </Link>
+                  : I am responsible for the source and my rights to resell it; mint402 does not verify accuracy,
+                  legality or ownership, and may suspend an endpoint on a complaint or an illegal-content report.
+                  <span className="mt-1 block break-all font-mono text-[11px] text-ink/45">
+                    terms sha256 {MINT_TERMS_HASH}
+                  </span>
+                </span>
+              </label>
+            </div>
+
             <button
               className="lp-btn lp-btn-primary mt-5 h-12 px-6"
               type="button"
               onClick={mint}
-              disabled={busy !== null}
+              disabled={busy !== null || !termsAccepted}
             >
               {busy === "mint" ? "Minting…" : "Mint this endpoint"}
             </button>
             <p className="mt-2 text-xs leading-relaxed text-ink/50">
-              Minting writes the request row and registers the 402. It does not deploy a Worker, move money, or list the
-              endpoint anywhere outside this project.
+              Minting writes the request row with the accepted terms hash, wallet and source URL, and registers the 402.
+              It does not deploy a Worker, move money, or list the endpoint anywhere outside this project.
             </p>
           </section>
         </div>

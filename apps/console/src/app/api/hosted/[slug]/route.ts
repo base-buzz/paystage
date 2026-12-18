@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 
-import { HOSTED_BY_LABEL, HOSTED_NETWORK, paidDataHandoffLinks } from "@/lib/hosted-endpoints";
+import { HOSTED_BY_LABEL, HOSTED_NETWORK, declaredSource, paidDataHandoffLinks } from "@/lib/hosted-endpoints";
 import { buildHostedChallenge, hostedFacilitatorUrl, verifyAndSettleHostedPayment } from "@/lib/hosted-challenge";
 import { runHostedHandler, readBodyLimited } from "@/lib/hosted-handlers";
+import { recordHostedPaidCall } from "@/lib/hosted-paid-events";
 import { readHostedEndpoint } from "@/lib/hosted-registry";
 import { HOSTED_STATIC_PAYLOAD_PATH, staticPayloadFor } from "@/lib/hosted-static";
+import { channelLabel, isActiveTakedown, publicSuspension } from "@/lib/mint/takedown";
+import { activeTakedownFor } from "@/lib/mint/takedown-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,6 +28,7 @@ const HANDOFF_HEADERS = paidDataHandoffLinks();
  * URL directly, without the page, still learns who the counterparty is.
  */
 async function handle(request: Request, context: { params: Promise<{ slug: string }> }): Promise<Response> {
+  const startedAt = Date.now();
   const { slug } = await context.params;
   const lookup = await readHostedEndpoint(slug);
   if (!lookup.ok) {
@@ -45,6 +49,55 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
   }
 
   const endpoint = lookup.endpoint;
+
+  /**
+   * #1243: a live takedown row suspends *this* endpoint only. It is checked before the network, body and payment
+   * branches so a PAYMENT-SIGNATURE header cannot buy an answer from a suspended endpoint. Another slug reads its own
+   * row (or none) and is unaffected.
+   */
+  const takedown = await activeTakedownFor(endpoint.slug);
+  if (!takedown.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "takedown_state_unavailable",
+        detail: "the takedown register could not be read, so this endpoint cannot answer until its status is known",
+      },
+      { status: 503, headers: NO_STORE },
+    );
+  }
+  if (takedown.takedown && isActiveTakedown(takedown.takedown)) {
+    const notice = publicSuspension(takedown.takedown);
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "endpoint_suspended",
+        slug: endpoint.slug,
+        notice_id: notice.recordId,
+        suspended_at: notice.actedAt,
+        requested_by: notice.requestedBy,
+        request_channel: notice.requestChannel,
+        request_channel_label: channelLabel(notice.requestChannel),
+        received_at: notice.receivedAt,
+        deadline_at: notice.deadlineAt,
+        reason: notice.reason,
+        removed: notice.removed,
+        seller_notice: notice.sellerNotice,
+        seller_notified_at: notice.sellerNotifiedAt,
+        seller_notified_via: notice.sellerNotifiedVia,
+        detail: `this endpoint is suspended (record ${notice.recordId}); the rest of the service is unaffected`,
+      },
+      {
+        status: 451,
+        headers: {
+          ...NO_STORE,
+          "x-robots-tag": "noindex, nofollow",
+          "x-takedown-id": notice.recordId,
+        },
+      },
+    );
+  }
+
   if (endpoint.network !== HOSTED_NETWORK) {
     // This lane registers one network. A row that says otherwise was not written by this app, and pretending to
     // build a valid challenge for it would be inventing payment terms.
@@ -53,6 +106,12 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
       { status: 503, headers: NO_STORE },
     );
   }
+
+  const source = declaredSource(endpoint);
+  const provenance =
+    source.kind === "declared"
+      ? { source: source.label, source_url: source.url }
+      : { source: source.label, source_url: null };
 
   const body = await readBodyLimited(request);
   if (!body.ok) {
@@ -77,6 +136,7 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
       {
         ...challenge.paymentRequired,
         hosted_by: HOSTED_BY_LABEL,
+        ...provenance,
         handler: endpoint.handler,
         price_micro_usd: endpoint.price_micro_usd,
       },
@@ -113,6 +173,20 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
   }
 
   /**
+   * The payment has settled, so this is a paid call. Record it under `hosted:<slug>` before answering; the
+   * conversion count joins on that namespace and filters on the payer address. A logging failure must never
+   * fail an answer we already took money for, so the result is ignored here.
+   */
+  await recordHostedPaidCall({
+    endpoint,
+    transaction: payment.transaction,
+    payer: payment.payer,
+    sourceHeader: request.headers.get("x-paystage-source"),
+    requestId: request.headers.get("x-paystage-request-id"),
+    latencyMs: Date.now() - startedAt,
+  });
+
+  /**
    * A `json` handler's answer is a committed static asset (`lib/hosted-static.ts`), so it is served from those exact
    * bytes after settlement rather than re-assembled. The 402 challenge still travels in the `PAYMENT-REQUIRED` header
    * on the unpaid response above; the asset is only handed out here, after the facilitator has settled.
@@ -140,8 +214,8 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
   const answer = await runHostedHandler(endpoint.handler, request, body.body);
   const payload =
     answer.body !== null && typeof answer.body === "object" && !Array.isArray(answer.body)
-      ? { hosted_by: HOSTED_BY_LABEL, ...(answer.body as Record<string, unknown>) }
-      : { hosted_by: HOSTED_BY_LABEL, result: answer.body };
+      ? { hosted_by: HOSTED_BY_LABEL, ...provenance, ...(answer.body as Record<string, unknown>) }
+      : { hosted_by: HOSTED_BY_LABEL, ...provenance, result: answer.body };
 
   return NextResponse.json(
     payload,

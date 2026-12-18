@@ -41,7 +41,23 @@ export interface UnvisitedProbeRow {
     acceptCount: number;
     unreachable: boolean;
     failure: string | null;
+    errorCode?: string | null;
+    errorAddress?: string | null;
+    /** #1357: the NZ date this no-status row was re-probed, when it was. */
+    reprobedOn?: string;
   };
+}
+
+/** #1357 / R436: the dated re-probe of the rows that had given no HTTP status. */
+export interface NoAnswerReprobe {
+  on: string;
+  at: string;
+  source: string;
+  rowsProbed: number;
+  answered: number;
+  noAnswer: number;
+  answerRate: number;
+  note: string;
 }
 
 export interface UnvisitedProbe {
@@ -76,15 +92,23 @@ export interface UnvisitedProbe {
     v1: number;
     stalePath: number;
     parseFailure: number;
-    unreachable: number;
+    /** #1357: "no answer on <noAnswerOn>" replaces a bare `unreachable` count. */
+    noAnswer: number;
+    noAnswerOn: string;
+    noAnswerLabel?: string;
     wrongState: number;
     statusCounts: Record<string, number>;
   };
   probeWindow: { startedAt: string; finishedAt: string } | null;
+  /** #1357: dated re-probe record for the rows that had status null. */
+  reprobe?: NoAnswerReprobe;
   rows: UnvisitedProbeRow[];
 }
 
 export const UNVISITED_PROBE = generated as unknown as UnvisitedProbe;
+
+/** Dates stay one unit on narrow cards: non-breaking hyphens replace the breakable ones. */
+export const displayDate = (value: string): string => String(value).replace(/-/g, "\u2011");
 export const UNVISITED_COVERAGE = UNVISITED_PROBE.coverage;
 export const UNVISITED_POPULATION = UNVISITED_PROBE.population;
 
@@ -108,22 +132,29 @@ export function coverageNumbers(): CoverageNumber[] {
       bucket: "sampled-reachable",
       label: "sampled-reachable",
       value: UNVISITED_COVERAGE.sampledReachable,
-      method: `answered a 402 at the listed path on the ${UNVISITED_PROBE.probeDate} probe`,
+      method: `answered a 402 at the listed path on the ${displayDate(UNVISITED_PROBE.probeDate)} probe`,
     },
     {
       bucket: "checked-not-reachable",
       label: "checked-not-reachable",
       value: UNVISITED_COVERAGE.checkedNotReachable,
-      method: "a recorded not-answered answer, or a probe that answered no 402 — its status is in the artefact",
+      method: `a recorded not-answered answer, or a probe that answered no 402 — a probe that gave no answer is labelled "no answer on ${displayDate(UNVISITED_PROBE.reprobe?.on ?? UNVISITED_PROBE.probeDate)}" and its status stays in the artefact`,
     },
   ];
 }
 
 export function unvisitedCoverageSentence(): string {
   const c = UNVISITED_COVERAGE;
+  const reprobe = UNVISITED_PROBE.reprobe;
+  const rate = reprobe ? `${(reprobe.answerRate * 100).toFixed(1)}%` : null;
+  const reprobeSentence = reprobe
+    ? ` The ${reprobe.rowsProbed} probes that gave no answer on ${displayDate(UNVISITED_PROBE.probeDate)} were re-probed on ${displayDate(reprobe.on)} with a 2\u2011second per-address budget: ` +
+      `${reprobe.answered} answered (${rate}) and ${reprobe.noAnswer} gave no answer on ${displayDate(reprobe.on)}.`
+    : "";
   return (
     `${c.priced} priced · ${c.sampledReachable} sampled-reachable · ${c.checkedNotReachable} checked-not-reachable, ` +
-    `over ${c.total.toLocaleString("en-US")} priced hosts with a listed path, probed ${UNVISITED_PROBE.probeDate}.`
+    `over ${c.total.toLocaleString("en-US")} priced hosts with a listed path, probed ${displayDate(UNVISITED_PROBE.probeDate)}.` +
+    reprobeSentence
   );
 }
 

@@ -17,10 +17,14 @@ import {
   formatUsd,
   formatUtcWindow,
   knownAddressSet,
+  concentrationClause,
+  excludingStatement,
   readX402Share,
   reproductionCheck,
   shareFraction,
   shareProvenance,
+  shareStatement,
+  topSellerLabel,
   wilsonInterval,
   type ShareFractionKind,
   type ShareMeasurement,
@@ -107,6 +111,29 @@ describe("classification", () => {
     expect(measurement.total.atomic).toBe("5150000");
     expect(measurement.shareByCount).toBeCloseTo(2 / 3, 12);
     expect(measurement.shareByValue).toBeCloseTo(0.15 / 5.15, 12);
+    /** #1261: the same pass names the largest known payee and the share left without it. */
+    expect(measurement.concentration.topSeller?.payTo).toBe(KNOWN_B.toLowerCase());
+    expect(measurement.concentration.topSeller?.count).toBe(1);
+    expect(measurement.concentration.topSellerShareByCount).toBeCloseTo(0.5, 12);
+    expect(measurement.concentration.topSellerShareByValue).toBeCloseTo(0.1 / 0.15, 12);
+    expect(measurement.concentration.excludingTopSellerCount).toBe(1);
+    expect(measurement.concentration.excludingTopSellerShareByCount).toBeCloseTo(1 / 3, 12);
+  });
+
+  it("measures the top seller by count and the x402 share excluding it", () => {
+    const measurement = measure([
+      log(1, { to: KNOWN_A, amountAtomic: 1_000n }),
+      log(2, { to: KNOWN_A, amountAtomic: 2_000n }),
+      log(3, { to: KNOWN_A, amountAtomic: 3_000n }),
+      log(4, { to: KNOWN_B, amountAtomic: 10_000n }),
+      log(5, { to: OUTSIDE, amountAtomic: 9_000_000n }),
+    ]);
+    expect(measurement.concentration.topSeller).toMatchObject({ payTo: KNOWN_A.toLowerCase(), count: 3, atomic: "6000" });
+    expect(measurement.concentration.topSellerShareByCount).toBeCloseTo(3 / 4, 12);
+    expect(measurement.concentration.topSellerShareByValue).toBeCloseTo(6_000 / 16_000, 12);
+    expect(measurement.concentration.excludingTopSellerCount).toBe(1);
+    expect(measurement.concentration.excludingTopSellerShareByCount).toBeCloseTo(1 / 5, 12);
+    expect(measurement.concentration.excludingTopSellerShareByValue).toBeCloseTo(10_000 / 9_016_000, 12);
   });
 
   it("keeps a large transfer to an unknown address on the other side of the value share", () => {
@@ -126,6 +153,8 @@ describe("classification", () => {
     expect(measurement.known.count).toBe(0);
     expect(measurement.shareByCount).toBe(0);
     expect(measurement.shareByValue).toBe(0);
+    expect(measurement.concentration.topSeller).toBeNull();
+    expect(measurement.concentration.topSellerShareByCount).toBe(0);
     const [, upper] = wilsonInterval(0, 2);
     expect(upper).toBeGreaterThan(0);
     expect(upper).toBeCloseTo((1.96 * 1.96) / (2 + 1.96 * 1.96), 12);
@@ -222,6 +251,24 @@ describe("committed JSON reader", () => {
         total: { count: 3, usd: 5.15, atomic: "5150000", distinctRecipients: 3 },
         shareByCount: 2 / 3,
         shareByValue: 0.15 / 5.15,
+        concentration: {
+          distinctKnownPayees: 2,
+          topSeller: {
+            payTo: KNOWN_A.toLowerCase(),
+            hosts: ["alpha.test"],
+            count: 1,
+            usd: 0.05,
+            atomic: "50000",
+            shareOfKnownByCount: 0.5,
+            shareOfKnownByValue: 1 / 3,
+          },
+          topSellerShareByCount: 0.5,
+          topSellerShareByValue: 1 / 3,
+          excludingTopSellerCount: 1,
+          excludingTopSellerUsd: 0.1,
+          excludingTopSellerShareByCount: 1 / 3,
+          excludingTopSellerShareByValue: 0.1 / 5.15,
+        },
         countInterval: [0.2, 0.9],
         valueInterval: [0.02, 0.04],
         partial: false,
@@ -245,6 +292,24 @@ describe("committed JSON reader", () => {
         total: { count: 3, usd: 5.15, atomic: "5150000", distinctRecipients: 3 },
         shareByCount: 2 / 3,
         shareByValue: 0.15 / 5.15,
+        concentration: {
+          distinctKnownPayees: 2,
+          topSeller: {
+            payTo: KNOWN_A.toLowerCase(),
+            hosts: ["alpha.test"],
+            count: 1,
+            usd: 0.05,
+            atomic: "50000",
+            shareOfKnownByCount: 0.5,
+            shareOfKnownByValue: 1 / 3,
+          },
+          topSellerShareByCount: 0.5,
+          topSellerShareByValue: 1 / 3,
+          excludingTopSellerCount: 1,
+          excludingTopSellerUsd: 0.1,
+          excludingTopSellerShareByCount: 1 / 3,
+          excludingTopSellerShareByValue: 0.1 / 5.15,
+        },
         countInterval: [0.2, 0.9],
         valueInterval: [0.02, 0.04],
         partial: false,
@@ -269,6 +334,18 @@ describe("committed JSON reader", () => {
     const broken = structuredClone(valid);
     broken.windows[0].known.count = 1;
     expect(() => readX402Share(broken)).toThrow(/counts do not add up/);
+  });
+
+  it("rejects a window that publishes an x402 share without its top-seller concentration", () => {
+    const broken = structuredClone(valid);
+    delete (broken.windows[0] as Partial<typeof broken.windows[0]>).concentration;
+    expect(() => readX402Share(broken)).toThrow(/no top-seller concentration/);
+  });
+
+  it("rejects a top-seller share that does not re-derive from the counts", () => {
+    const broken = structuredClone(valid);
+    broken.windows[0].concentration.topSellerShareByCount = 0.9;
+    expect(() => readX402Share(broken)).toThrow(/does not re-derive/);
   });
 });
 
@@ -296,6 +373,8 @@ describe("published block (#974)", () => {
     expect(markup).toContain(`${formatCount(share.coverage.knownPayees)} known payees`);
     expect(markup).toContain(formatReadDate(share.generatedAt));
     expect(markup).toContain(formatSharePercent(windowA.shareByCount));
+    expect(markup).toContain(shareStatement(windowA));
+    expect(plainText(markup)).toContain(topSellerLabel(windowA.concentration).replace(/\u00a0/g, " "));
     expect(markup).toMatch(/floor/i);
   });
 
@@ -451,13 +530,15 @@ function assertFractionFirst(markup: string, share: X402ShareMeasurement): void 
 describe("published block as a fraction (#975)", () => {
   const committed = () => readX402Share(structuredClone(SHARE_JSON));
 
-  it("renders `515 of 294,168` and `$130.63 of $3,645,345,307.28`, both sides named", () => {
+  it("renders the committed count and value fractions, both sides named", () => {
     const share = committed();
     const html = renderToStaticMarkup(createElement(X402ShareFigure));
     expect(() => assertFractionFirst(html, share)).not.toThrow();
-    expect(plainText(elementMarkup(html, 'data-x402-share-fraction="count"'))).toContain("515 of 294,168");
+    expect(plainText(elementMarkup(html, 'data-x402-share-fraction="count"'))).toContain(
+      shareFraction(share.windows[0], "count").text,
+    );
     expect(plainText(elementMarkup(html, 'data-x402-share-fraction="value"'))).toContain(
-      "$130.63 of $3,645,345,307.28",
+      shareFraction(share.windows[0], "value").text,
     );
   });
 
@@ -467,11 +548,11 @@ describe("published block as a fraction (#975)", () => {
     const count = shareFraction(window, "count");
     expect(count.numeratorText).toBe(formatCount(window.known.count));
     expect(count.denominatorText).toBe(formatCount(window.known.count + window.other.count));
-    expect(count.text).toBe("515 of 294,168");
+    expect(count.text).toBe(`${formatCount(window.known.count)} of ${formatCount(window.known.count + window.other.count)}`);
     const value = shareFraction(window, "value");
     expect(value.numeratorText).toBe(formatUsd(window.known.usd));
     expect(value.denominatorText).toBe(formatUsd(window.known.usd + window.other.usd));
-    expect(value.text).toBe("$130.63 of $3,645,345,307.28");
+    expect(value.text).toBe(`${formatUsd(window.known.usd)} of ${formatUsd(window.known.usd + window.other.usd)}`);
     /** The figure is not reduced to a smaller pair: `1 in 570` would hide the denominator. */
     expect(count.text).not.toMatch(/\bin\b/);
   });
@@ -479,7 +560,7 @@ describe("published block as a fraction (#975)", () => {
   it("keeps the provenance line and the floor label above the fraction", () => {
     const html = renderToStaticMarkup(createElement(X402ShareFigure));
     const text = plainText(html);
-    const fractionAt = text.indexOf("515 of 294,168");
+    const fractionAt = text.indexOf(shareFraction(committed().windows[0], "count").text);
     expect(fractionAt).toBeGreaterThan(0);
     expect(text.indexOf(`Window ${formatUtcWindow(committed().windows[0].from, committed().windows[0].to)}`)).toBeLessThan(fractionAt);
     expect(text.toLowerCase().indexOf("floor")).toBeLessThan(fractionAt);
@@ -488,7 +569,7 @@ describe("published block as a fraction (#975)", () => {
 
   it("refuses a fraction that cannot be expressed exactly from the artefact", () => {
     const share = committed();
-    share.windows[0].known.count = 514; // 514 + 293,653 other ≠ 294,168 transfers
+    share.windows[0].known.count -= 1; // known + other no longer equals the window's transfers
     expect(() => shareFraction(share.windows[0], "count")).toThrow(/does not add up/);
   });
 
@@ -507,19 +588,19 @@ describe("published block as a fraction (#975)", () => {
 
   /** Negative proof 2: a fraction with no names for its two sides. */
   it("fails when the numerator and denominator labels are missing", () => {
+    const share = committed();
+    const window = share.windows[0];
+    const count = shareFraction(window, "count");
+    const value = shareFraction(window, "value");
     const html = renderToStaticMarkup(
       createElement(
         "div",
         { "data-x402-share": "true" },
-        createElement("div", { "data-x402-share-fraction": "count" }, "515 of 294,168 (0.175%)"),
-        createElement(
-          "div",
-          { "data-x402-share-fraction": "value" },
-          "$130.63 of $3,645,345,307.28 (0.00000358%)",
-        ),
+        createElement("div", { "data-x402-share-fraction": "count" }, `${count.text} (${count.percent}%)`),
+        createElement("div", { "data-x402-share-fraction": "value" }, `${value.text} (${value.percent})`),
       ),
     );
-    expect(() => assertFractionFirst(html, committed())).toThrow(/does not name its numerator/);
+    expect(() => assertFractionFirst(html, share)).toThrow(/does not name its numerator/);
   });
 
   /** Negative proof 3: a rendered fraction that disagrees with the committed JSON. */
@@ -545,6 +626,10 @@ describe("published block as a fraction (#975)", () => {
 
   /** Negative proof 4: the percentage escapes the fraction, even though the fraction is present elsewhere. */
   it("fails when a percentage renders outside the fraction blocks", () => {
+    const share = committed();
+    const window = share.windows[0];
+    const count = shareFraction(window, "count");
+    const value = shareFraction(window, "value");
     const html = renderToStaticMarkup(
       createElement(
         "div",
@@ -553,15 +638,127 @@ describe("published block as a fraction (#975)", () => {
         createElement(
           "div",
           { "data-x402-share-fraction": "count" },
-          `515 of 294,168 (0.175%) ${FRACTION_LABELS.count.numerator} out of ${FRACTION_LABELS.count.denominator}`,
+          `${count.text} (${count.percent}) ${FRACTION_LABELS.count.numerator} out of ${FRACTION_LABELS.count.denominator}`,
         ),
         createElement(
           "div",
           { "data-x402-share-fraction": "value" },
-          `$130.63 of $3,645,345,307.28 (0.00000358%) ${FRACTION_LABELS.value.numerator} out of ${FRACTION_LABELS.value.denominator}`,
+          `${value.text} (${value.percent}) ${FRACTION_LABELS.value.numerator} out of ${FRACTION_LABELS.value.denominator}`,
         ),
       ),
     );
-    expect(() => assertFractionFirst(html, committed())).toThrow(/no adjacent "N of M" fraction/);
+    expect(() => assertFractionFirst(html, share)).toThrow(/no adjacent "N of M" fraction/);
+  });
+});
+
+/**
+ * #1261 — **every published x402 share names its concentration in the same sentence.**
+ *
+ * A bare `10.4%` reads as a category when 83.5% of it is one seller. The figure now prints
+ * `count X% · top-seller Y% · value Z%` from the same committed artefact, and this guard walks
+ * every rendered sentence: any percentage that is a share (not a confidence level) must sit in a
+ * sentence that names the top seller.
+ */
+function sentences(text: string): string[] {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+}
+
+function assertConcentrationEverywhere(markup: string, share: X402ShareMeasurement): void {
+  const outer = elementMarkup(markup, 'data-x402-share="true"');
+  const text = plainText(outer);
+  for (const sentence of sentences(text)) {
+    for (const percent of sentence.matchAll(/\d+(?:\.\d+)?%/g)) {
+      const at = percent.index ?? 0;
+      if (isConfidenceLevel(sentence, at)) continue;
+      if (!/top[- ]seller/i.test(sentence)) {
+        throw new Error(`a published x402 share sentence omits its concentration: "${sentence}"`);
+      }
+    }
+  }
+  const statement = plainText(elementMarkup(outer, 'data-x402-share-statement="true"'));
+  const expected = shareStatement(share.windows[0]);
+  if (!statement.includes(expected)) {
+    throw new Error(`the statement "${statement}" does not carry "${expected}"`);
+  }
+  if (!/count \d+(?:\.\d+)?% · top-seller \d+(?:\.\d+)?% · value \d+(?:\.\d+)?%/.test(statement)) {
+    throw new Error(`the statement "${statement}" is not \`count X% · top-seller Y% · value Z%\``);
+  }
+}
+
+describe("published concentration (#1261)", () => {
+  const committed = () => readX402Share(structuredClone(SHARE_JSON));
+
+  it("states the x402 share as `count X% · top-seller Y% · value Z%` from the artefact", () => {
+    const share = committed();
+    const window = share.windows[0];
+    const statement = shareStatement(window);
+    expect(statement).toBe(
+      `count ${formatSharePercent(window.shareByCount)} · top-seller ${formatSharePercent(
+        window.concentration.topSellerShareByCount,
+      )} · value ${formatSharePercent(window.shareByValue)}`,
+    );
+    const html = renderToStaticMarkup(createElement(X402ShareFigure));
+    expect(plainText(elementMarkup(html, 'data-x402-share-statement="true"'))).toContain(statement);
+    expect(plainText(html)).toContain(topSellerLabel(window.concentration).replace(/\u00a0/g, " "));
+  });
+
+  it("names the top seller's count and value share and the share left without it", () => {
+    const share = committed();
+    const window = share.windows[0];
+    const top = window.concentration.topSeller;
+    expect(top).not.toBeNull();
+    expect(top?.payTo).toMatch(/^0x[0-9a-f]{40}$/);
+    expect((top?.hosts ?? []).length).toBeGreaterThan(0);
+    expect(window.concentration.topSellerShareByCount).toBeCloseTo((top?.count ?? 0) / window.known.count, 12);
+    expect(window.concentration.topSellerShareByValue).toBeCloseTo((top?.usd ?? 0) / window.known.usd, 12);
+    expect(window.concentration.excludingTopSellerCount).toBe(window.known.count - (top?.count ?? 0));
+    expect(window.concentration.excludingTopSellerShareByCount).toBeLessThan(window.shareByCount);
+    const countClause = concentrationClause(window, "count");
+    expect(countClause).toContain(formatSharePercent(window.concentration.topSellerShareByCount));
+    expect(countClause).not.toContain(topSellerLabel(window.concentration));
+    const html = renderToStaticMarkup(createElement(X402ShareFigure));
+    expect(plainText(html)).toContain(topSellerLabel(window.concentration).replace(/\u00a0/g, " "));
+    const excluding = excludingStatement(window);
+    expect(excluding).toContain(formatCount(window.concentration.excludingTopSellerCount));
+    expect(excluding).toContain(formatSharePercent(window.concentration.excludingTopSellerShareByCount));
+    expect(excluding).toContain(formatSharePercent(window.concentration.excludingTopSellerShareByValue));
+    expect(plainText(html)).toContain(excluding);
+  });
+
+  it("puts the concentration in the same sentence as every share in the rendered block", () => {
+    const share = committed();
+    const html = renderToStaticMarkup(createElement(X402ShareFigure));
+    expect(() => assertConcentrationEverywhere(html, share)).not.toThrow();
+    /** The second window carries its own concentration rather than reusing the first's. */
+    expect(plainText(html)).toContain(shareStatement(share.windows[1]));
+  });
+
+  it("fails when a fixture publishes a share sentence with no concentration", () => {
+    const html = renderToStaticMarkup(
+      createElement("div", { "data-x402-share": "true" }, createElement("p", null, "The x402 share is 10.4% of Base USDC.")),
+    );
+    expect(() => assertConcentrationEverywhere(html, committed())).toThrow(/omits its concentration/);
+  });
+
+  it("fails when the top-seller concentration is dropped from the fixture", () => {
+    const share = committed();
+    delete (share.windows[0] as Partial<typeof share.windows[0]>).concentration;
+    expect(() => shareStatement(share.windows[0])).toThrow(/concentration/i);
+    expect(() => renderToStaticMarkup(createElement(X402ShareFigure, { share }))).toThrow(/concentration/i);
+  });
+
+  it("fails when the statement loses its top-seller figure", () => {
+    const share = committed();
+    const html = renderToStaticMarkup(
+      createElement(
+        "div",
+        { "data-x402-share": "true" },
+        createElement("p", { "data-x402-share-statement": "true" }, `count ${formatSharePercent(share.windows[0].shareByCount)} · value ${formatSharePercent(share.windows[0].shareByValue)}`),
+      ),
+    );
+    expect(() => assertConcentrationEverywhere(html, share)).toThrow(/omits its concentration|top-seller/);
   });
 });

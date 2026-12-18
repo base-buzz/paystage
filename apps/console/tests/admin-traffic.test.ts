@@ -8,11 +8,13 @@ import { TrafficView, describeCount } from "@/components/admin/tabs/TrafficTab";
 import { fixtureTraffic } from "@/lib/admin-fixtures";
 import {
   NPM_CI_FLOOR_PER_WEEK,
+  classifyVersion,
   countExternalCalls,
   countExternalPayers,
   readDownloads,
   summariseChannels,
   summariseDownloads,
+  summariseVersions,
   subtractCiFloor,
   type TrafficEventRow,
 } from "@/lib/admin-traffic";
@@ -112,13 +114,38 @@ describe("npm downloads subtract the CI floor and say includes our CI", () => {
     expect(summary.packages.find((pkg) => pkg.name === "@paystage/n8n")).toMatchObject({ state: "never", aboveFloor: null });
   });
 
-  it("reads npm's last-week endpoint, maps 404 to never and a failure to unreachable", async () => {
+  it("reads npm's versions and range last-week endpoints, maps 404 to never and a failure to unreachable", async () => {
     const calls: string[] = [];
     const fetchImpl = (async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
       calls.push(url);
       if (url.includes("mcp")) {
-        return new Response(JSON.stringify({ downloads: 1650 }), { status: 200 });
+        if (url.includes("/versions/")) {
+          return new Response(
+            JSON.stringify({
+              package: "@paystage/mcp",
+              downloads: {
+                "1.0.0": 800,
+                "1.1.0-canary.4": 700,
+                "0.0.0-stage": 120,
+                "0.9.0-rc.1": 30,
+              },
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            package: "@paystage/mcp",
+            start: "2026-12-08",
+            end: "2026-12-14",
+            downloads: [
+              { day: "2026-12-08", downloads: 700 },
+              { day: "2026-12-09", downloads: 950 },
+            ],
+          }),
+          { status: 200 },
+        );
       }
       if (url.includes("n8n")) {
         return new Response(JSON.stringify({ error: "not found" }), { status: 404 });
@@ -127,19 +154,83 @@ describe("npm downloads subtract the CI floor and say includes our CI", () => {
     }) as typeof fetch;
 
     const summary = await readDownloads(fetchImpl, NOW, ["@paystage/mcp", "@paystage/n8n", "@paystage/pass"]);
-    expect(calls).toHaveLength(3);
-    expect(summary.packages[0]).toMatchObject({ name: "@paystage/mcp", state: "ok", rawWeek: 1650, aboveFloor: 460 });
-    expect(summary.packages[1]).toMatchObject({ name: "@paystage/n8n", state: "never", rawWeek: null });
-    expect(summary.packages[2]).toMatchObject({ name: "@paystage/pass", state: "unreachable", rawWeek: null });
+    expect(calls).toHaveLength(6); // two endpoints per package
+    expect(calls.some((url) => url.includes("/versions/%40paystage%2Fmcp/last-week"))).toBe(true);
+    expect(calls.some((url) => url.includes("/downloads/range/last-week/%40paystage%2Fmcp"))).toBe(true);
+    expect(summary.packages[0]).toMatchObject({
+      name: "@paystage/mcp",
+      state: "ok",
+      rawWeek: 1650,
+      aboveFloor: 460,
+      versions: { stable: 800, canary: 700, stage: 120, other: 30 },
+      daily: [
+        { day: "2026-12-08", downloads: 700 },
+        { day: "2026-12-09", downloads: 950 },
+      ],
+    });
+    expect(summary.packages[1]).toMatchObject({ name: "@paystage/n8n", state: "never", rawWeek: null, versions: null, daily: null });
+    expect(summary.packages[2]).toMatchObject({ name: "@paystage/pass", state: "unreachable", rawWeek: null, versions: null, daily: null });
+    expect(summary.versionTotals).toEqual({ stable: 800, canary: 700, stage: 120, other: 30 });
+    expect(summary.dailyTotals).toEqual([
+      { day: "2026-12-08", downloads: 700 },
+      { day: "2026-12-09", downloads: 950 },
+    ]);
   });
 
-  it("renders includes our CI on the download figure and every download row, with the floor subtracted", () => {
+  it("treats a malformed npm body as unreachable, never zero", async () => {
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/versions/")) {
+        return new Response(JSON.stringify({ downloads: { "1.0.0": "not-a-number" } }), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({ downloads: [{ day: "2026-12-08", downloads: 5 }] }),
+        { status: 200 },
+      );
+    }) as typeof fetch;
+    const summary = await readDownloads(fetchImpl, NOW, ["@paystage/mcp"]);
+    expect(summary.packages[0]).toMatchObject({ state: "unreachable", rawWeek: null, versions: null, daily: null });
+    expect(summary.measured).toBe(0);
+    expect(summary.totalRaw).toBeNull();
+  });
+
+  it("classifies stable, canary, stage and any other prerelease without folding it into stable", () => {
+    expect(classifyVersion("1.2.3")).toBe("stable");
+    expect(classifyVersion("0.8.19-canary.109")).toBe("canary");
+    expect(classifyVersion("0.0.0-stage")).toBe("stage");
+    expect(classifyVersion("1.0.0-stage.1")).toBe("stage");
+    expect(classifyVersion("1.0.0-rc.1")).toBe("other");
+    expect(summariseVersions({ "1.0.0": 10, "1.1.0-canary.2": 20, "2.0.0-stage": 5, "2.0.0-beta.1": 3 })).toEqual({
+      stable: 10,
+      canary: 20,
+      stage: 5,
+      other: 3,
+    });
+  });
+
+  it("splits the fixture downloads by version class and by day, summing to the raw week", () => {
+    const downloads = fixtureTraffic().downloads;
+    const totals = downloads.versionTotals;
+    expect(totals).not.toBeNull();
+    const classSum = (totals?.stable ?? 0) + (totals?.canary ?? 0) + (totals?.stage ?? 0) + (totals?.other ?? 0);
+    expect(classSum).toBe(downloads.totalRaw);
+    expect(downloads.dailyTotals).toHaveLength(7);
+    expect(downloads.dailyTotals.reduce((sum, point) => sum + point.downloads, 0)).toBe(downloads.totalRaw);
+    expect(downloads).toMatchObject({ versionsMeasured: downloads.measured, dailyMeasured: downloads.measured });
+
     const markup = renderToStaticMarkup(createElement(TrafficView, { data: fixtureTraffic() }));
+    expect(markup).toContain("data-panel=\"traffic-downloads-daily\"");
+    expect(markup).toContain("raw downloads last week (includes our CI; sum of the classes)");
+    expect(markup).toContain("Stable");
+    expect(markup).toContain("Canary");
+    expect(markup).toContain("Stage");
+    expect(markup).toContain("2026-12-08");
+    expect(markup).toContain("2026-12-14");
     expect(markup).toContain("includes our CI");
     expect(markup).toContain("above the CI floor");
     // 1650 - 1190 = 460 for @paystage/mcp; the raw 1650 is labelled includes our CI too.
     expect(markup).toContain(">460<");
-    expect(markup).toContain("Above CI floor (includes our CI)");
+    expect(markup).toContain("Above CI floor");
     expect(markup).toContain("1,190/wk");
     // The phrase is printed on the figure label, the panel note and the column header.
     expect(markup.match(/includes our CI/gi)?.length).toBeGreaterThanOrEqual(3);

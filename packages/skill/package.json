@@ -12,7 +12,9 @@
     "AGENTS.md",
     "SKILL.md",
     "README.md",
-    "skills"
+    "skills",
+    "hooks.json",
+    "hooks"
   ],
   "keywords": [
     "x402",
@@ -24,6 +26,6 @@
   ],
   "scripts": {
     "build": "node -e \"process.exit(0)\"",
-    "test": "node -e \"process.exit(0)\""
+    "test": "node --test tests/pre-tool-use-hook.test.mjs"
   }
 }
