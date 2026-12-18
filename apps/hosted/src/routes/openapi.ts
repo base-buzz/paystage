@@ -480,6 +480,31 @@ const STATEMENT_SCHEMA = {
     buyers: { type: "array", items: STATEMENT_PARTY_SCHEMA },
     sellers: { type: "array", items: STATEMENT_PARTY_SCHEMA },
     unpriced_settlements: { type: "integer", description: "Settled rows with no usable amount: counted as calls, never priced as zero." },
+    settlement_methods: {
+      type: "object",
+      required: ["voucher", "per_call_tx"],
+      description: "Calls settled by batch-settlement cumulative voucher vs exact per-call transaction.",
+      properties: {
+        voucher: { type: "integer" },
+        per_call_tx: { type: "integer" },
+      },
+    },
+    channels: {
+      type: "array",
+      description: "Batch-settlement channels named in the period: each channel is settled by a cumulative voucher, not a per-call transaction.",
+      items: {
+        type: "object",
+        required: ["channel_id", "calls", "total_cents", "settlement", "statement"],
+        properties: {
+          channel_id: { type: "string" },
+          calls: { type: "integer" },
+          total_cents: { type: "integer" },
+          settlement: { type: "string", enum: ["voucher"] },
+          statement: { type: "string" },
+        },
+      },
+    },
+    settlement_note: { type: ["string", "null"], description: "Set when the period has batch-settlement rows; says voucher, not per-call tx." },
     as_of: { type: "string", format: "date-time" },
   },
 } as const;

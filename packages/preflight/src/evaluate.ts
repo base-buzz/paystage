@@ -482,6 +482,49 @@ function findAsset(
 
 type RecordStep = (step: Omit<EvaluationStep, "seq">) => void;
 
+/**
+ * The channel a `batch-settlement` accept names, if any, and the deposit hint it carries.
+ * The x402 batch-settlement scheme settles per call with a cumulative EIP-712 voucher against
+ * one deposit channel rather than a per-call transaction; the verdict has to say so and name
+ * the channel instead of treating it as an exact transfer.
+ */
+function batchSettlementTerms(accept: AcceptOption): { channel: string | null; deposit: string | null } {
+  const extra = accept.extra ?? {};
+  const pick = (value: unknown): string | null =>
+    typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+  return {
+    channel:
+      pick(extra.channel) ??
+      pick(extra.channelContract) ??
+      pick(extra.channelId) ??
+      pick(extra.contract) ??
+      null,
+    deposit: pick(extra.minDeposit) ?? pick(extra.depositAmount) ?? null,
+  };
+}
+
+/**
+ * The deposit a `batch-settlement` call moves out of the wallet, in atomic units.
+ *
+ * The challenge's `amount` is the per-call price, but the payer signs one ERC-3009 deposit for the
+ * channel before any call is served. A policy ceiling applied to the per-call price would let a
+ * $0.002 call debit a $0.02 deposit under a $0.005 cap. Return the announced deposit when it is
+ * valid and at least the per-call amount; otherwise null (the per-call amount stays the policy base).
+ */
+function batchDepositAtomic(accept: AcceptOption): bigint | null {
+  if (accept.scheme !== "batch-settlement") return null;
+  const { deposit } = batchSettlementTerms(accept);
+  if (deposit === null || !/^[0-9]+$/.test(deposit)) return null;
+  const value = BigInt(deposit);
+  if (value <= 0n) return null;
+  try {
+    if (value < BigInt(accept.amount)) return null;
+  } catch {
+    return null;
+  }
+  return value;
+}
+
 function evaluateAccept(
   accept: AcceptOption,
   policy: Policy,
@@ -580,6 +623,20 @@ function evaluateAccept(
   }
   pass("accept.amount", `atomic amount ${accept.amount} parsed`);
 
+  if (accept.scheme === "batch-settlement") {
+    const { channel, deposit } = batchSettlementTerms(accept);
+    pass(
+      "accept.scheme.batch_settlement",
+      `batch-settlement names channel ${channel ?? "unstated"}` +
+        `${deposit === null ? "" : ` with minimum deposit ${deposit} atomic`}; ` +
+        "settlement is a cumulative voucher against the channel, not a per-call transaction",
+    );
+  }
+
+  // The policy ceiling applies to what leaves the wallet: the channel deposit for batch-settlement,
+  // otherwise the per-call amount. Every rule below compares `policyAmount`.
+  const policyAmount = batchDepositAtomic(accept) ?? amount;
+
   /**
    * Rule 4.5: the mandate (#412). A scoped authority is checked before the policy's own ceiling so a
    * refusal names the mandate rule that failed rather than the looser policy cap behind it. The
@@ -593,7 +650,7 @@ function evaluateAccept(
         ...(mandate.revocations === undefined ? {} : { revocations: mandate.revocations }),
       },
       {
-        amount: accept.amount,
+        amount: policyAmount.toString(),
         payee: accept.payTo,
         decimals: asset.decimals,
         ...(asset.symbol === undefined ? {} : { symbol: asset.symbol }),
@@ -615,15 +672,15 @@ function evaluateAccept(
     // an amount in another fails open: 400 tokens read as 0.04 against a 0.05 cap.
     // `max_amount.decimals` remains a parse-time cross-check; it must not define the unit.
     const maxAtomic = humanToAtomic(policy.max_amount.value, asset.decimals);
-    if (amount > maxAtomic) {
+    if (policyAmount > maxAtomic) {
       return deny(
         "accept.max_amount",
-        `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} exceeds max_amount ${policy.max_amount.value} ${policy.max_amount.asset}`,
+        `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds max_amount ${policy.max_amount.value} ${policy.max_amount.asset}`,
       );
     }
     pass(
       "accept.max_amount",
-      `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} is at or under max_amount ${policy.max_amount.value} ${policy.max_amount.asset}`,
+      `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} is at or under max_amount ${policy.max_amount.value} ${policy.max_amount.asset}`,
     );
   } else {
     skip(
@@ -857,16 +914,16 @@ function evaluateAccept(
         );
       } else {
         const threshold = humanToAtomic(spec.value, spec.decimals);
-        if (amount > threshold) {
+        if (policyAmount > threshold) {
           return holdStepUp(
             "accept.step_up.amount",
-            `step_up.amount: amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} exceeds step_up.amount_above ${spec.value} ${spec.asset}`,
+            `step_up.amount: amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds step_up.amount_above ${spec.value} ${spec.asset}`,
             requirement("step_up.amount", `${spec.value} ${spec.asset}`),
           );
         }
         pass(
           "accept.step_up.amount",
-          `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} is at or under step_up.amount_above ${spec.value} ${spec.asset}`,
+          `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} is at or under step_up.amount_above ${spec.value} ${spec.asset}`,
         );
       }
     } else {
@@ -938,20 +995,20 @@ function evaluateAccept(
       // different decimals, and a threshold computed in the wrong unit fails open (a 0.50 cap read
       // at 18 decimals never fires). `amount_above.decimals` remains a parse-time precision check.
       const threshold = humanToAtomic(spec.amount_above.value, asset.decimals);
-      if (amount <= threshold) {
+      if (policyAmount <= threshold) {
         pass(
           "accept.payer_age",
-          `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} is at or under payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset}, so the payer's age does not change the verdict`,
+          `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} is at or under payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset}, so the payer's age does not change the verdict`,
         );
       } else if (payerAge.ageDays < spec.younger_than_days) {
         return hold(
           "accept.payer_age",
-          `payer_age: payer first seen fewer than ${spec.younger_than_days} days ago and amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} exceeds payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset} — a new payer over the threshold needs review`,
+          `payer_age: payer first seen fewer than ${spec.younger_than_days} days ago and amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset} — a new payer over the threshold needs review`,
         );
       } else {
         pass(
           "accept.payer_age",
-          `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} exceeds payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset} but the payer is not younger than ${spec.younger_than_days} days, so it is not downgraded`,
+          `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset} but the payer is not younger than ${spec.younger_than_days} days, so it is not downgraded`,
         );
       }
     }
@@ -963,15 +1020,15 @@ function evaluateAccept(
       policy.require_human_above.value,
       policy.require_human_above.decimals,
     );
-    if (amount > threshold) {
+    if (policyAmount > threshold) {
       return hold(
         "accept.require_human_above",
-        `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} exceeds require_human_above ${policy.require_human_above.value} ${policy.require_human_above.asset}`,
+        `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds require_human_above ${policy.require_human_above.value} ${policy.require_human_above.asset}`,
       );
     }
     pass(
       "accept.require_human_above",
-      `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} is at or under require_human_above ${policy.require_human_above.value} ${policy.require_human_above.asset}`,
+      `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} is at or under require_human_above ${policy.require_human_above.value} ${policy.require_human_above.asset}`,
     );
   } else {
     skip("accept.require_human_above", "no require_human_above configured, so no human threshold applied");
@@ -1975,7 +2032,16 @@ export function evaluatePayment(
     const decimals = asset?.decimals ?? policy.max_amount.decimals;
     const human = atomicToHuman(BigInt(selectedAccept.amount), decimals);
     const symbol = asset?.symbol ?? policy.max_amount.asset;
-    summary = `Decision: ${decision}. Selected ${human} ${symbol} on ${selectedAccept.network} to ${selectedAccept.payTo}.`;
+    if (selectedAccept.scheme === "batch-settlement") {
+      const { channel, deposit } = batchSettlementTerms(selectedAccept);
+      summary =
+        `Decision: ${decision}. Selected ${human} ${symbol} on ${selectedAccept.network} to ${selectedAccept.payTo} ` +
+        `via batch-settlement channel ${channel ?? "unstated"}` +
+        `${deposit === null ? "" : ` (minimum deposit ${deposit} atomic)`}; ` +
+        "settlement is a cumulative voucher, not a per-call transaction.";
+    } else {
+      summary = `Decision: ${decision}. Selected ${human} ${symbol} on ${selectedAccept.network} to ${selectedAccept.payTo}.`;
+    }
   } else {
     summary = `Decision: ${decision}. No acceptable payment option.`;
   }
