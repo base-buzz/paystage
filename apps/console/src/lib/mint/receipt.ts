@@ -7,6 +7,7 @@
  * `no_challenge` is a complete answer, not a partial receipt with blanks.
  */
 import { parseChallenge, type ChallengeFacts } from "./challenge";
+import type { MintKind } from "./kind";
 import {
   composeSuspensionNotice,
   isActiveTakedown,
@@ -31,7 +32,11 @@ export interface MintRequestRow {
   listing_url: string;
   price_micro_usd: number;
   price_basis: string;
+  /** `current` or `history` when the seller marked the dataset; null for rows minted before the mark existed. */
+  data_kind?: MintKind | null;
   pay_to: string;
+  /** Whether `pay_to` was supplied by the seller or came from the deployment default (#1295). */
+  pay_to_source?: "seller" | "default" | null;
   network: string;
   first_challenge_status: number | null;
   first_challenge_header: string | null;

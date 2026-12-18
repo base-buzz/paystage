@@ -6,8 +6,8 @@ This is a reference implementation of the `payment-policy` extension draft
 (x402-foundation/x402#4279), written so the document can be tried before the draft merges.
 It is the **document** half only: it emits the policy an x402 server would publish, parses one
 a client received, and classifies the client's advisory verdict. It does not choose payments,
-does not sign, and does not move money. `private: true` — nothing is published until the spec
-merges.
+does not sign, and does not move money. Published on npm as `@paystage/payment-policy` so the
+draft can be tried while the spec is still open.
 
 ## The document
 

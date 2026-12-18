@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { formatPriceMicros, networkLabel } from "@/lib/hosted-endpoints";
 import { atomicUsdc } from "@/lib/mint/challenge";
+import { DEFAULT_MINT_PAY_TO } from "@/lib/mint/config";
 import type { MintRequestRow, ReceiptOutcome } from "@/lib/mint/receipt";
 
 /**
@@ -35,7 +36,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <>
       <dt className="text-[11px] uppercase tracking-[0.08em] text-black/60">{label}</dt>
-      <dd className="break-words font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
+      <dd className="min-w-0 break-words font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
     </>
   );
 }
@@ -75,6 +76,8 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
   const amountUsd = atomicUsdc(challenge.amountAtomic);
   const price = amountUsd === null ? "not stated by the challenge" : formatPriceMicros(Math.round(amountUsd * 1_000_000));
   const payload = challenge.payload ? JSON.stringify(challenge.payload, null, 2) : null;
+  const payeeSource: "seller" | "default" =
+    row.pay_to_source ?? (row.pay_to.toLowerCase() === DEFAULT_MINT_PAY_TO.toLowerCase() ? "default" : "seller");
 
   return (
     <article className={PAPER} aria-labelledby="receipt-title">
@@ -95,13 +98,26 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
       <dl className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
         <Row label="Source">{row.final_url}</Row>
         <Row label="Endpoint URL">{row.endpoint_url}</Row>
-        <Row label="payTo">{challenge.payTo ?? "not stated by the challenge"}</Row>
+        <Row label="Payee">
+          {challenge.payTo ?? "not stated by the challenge"}
+          {challenge.payTo ? (
+            <span className="mt-1 block font-sans text-[12px] leading-relaxed text-black/60">
+              {payeeSource === "seller"
+                ? "Seller-supplied payout address. The challenge names it; mint402 does not collect through its own address or take custody."
+                : "Deployment default (no seller address was supplied). The challenge names the mint402 treasury."}
+            </span>
+          ) : null}
+        </Row>
         <Row label="Listing">
           <Link className="underline" href={row.listing_url}>
             {row.listing_url}
           </Link>
         </Row>
         <Row label="Price">{price}</Row>
+        {row.data_kind ? (
+          <Row label="Dataset">{row.data_kind === "history" ? "history series" : "current value"}</Row>
+        ) : null}
+        {row.price_basis ? <Row label="Price basis">{row.price_basis}</Row> : null}
         <Row label="Network">{challenge.network ? networkLabel(challenge.network) : "not stated by the challenge"}</Row>
         <Row label="Challenge status">{challenge.status}</Row>
         <Row label="Captured at">{challenge.capturedAt}</Row>
@@ -130,17 +146,17 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
         )}
 
         <p className="mt-4 text-[11px] uppercase tracking-[0.06em] text-black/60">PAYMENT-REQUIRED</p>
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
+        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {challenge.header ? wrapBase64(challenge.header) : "absent"}
         </pre>
 
         <p className="mt-4 text-[11px] uppercase tracking-[0.06em] text-black/60">Decoded payload</p>
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
+        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {payload ?? "the challenge body was not JSON"}
         </pre>
 
         <p className="mt-6 text-[11px] uppercase tracking-[0.12em] text-black/60">Verify it yourself</p>
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
+        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {`curl -sS -D - -o /dev/null ${row.endpoint_url}`}
         </pre>
         <p className="mt-2 text-xs leading-relaxed text-black/60">
