@@ -1,0 +1,96 @@
+{
+  "generatedFrom": {
+    "prices": "apps/hosted/src/routes/openapi.ts",
+    "passCap": "apps/vouchguard/public/demo/vouch-demo.pkpass",
+    "passCapProvenance": "apps/vouchguard/public/demo/vouch-demo.provenance.json"
+  },
+  "pricedEndpointCount": 7,
+  "pricedEndpoints": [
+    {
+      "path": "/v1/evaluate_mcp_payment",
+      "method": "post",
+      "summary": "Evaluate one x402 payment against a spend policy",
+      "priceUsd": 0.002,
+      "priceText": "$0.002"
+    },
+    {
+      "path": "/v1/evaluate_outstanding_auths",
+      "method": "post",
+      "summary": "Judge outstanding ERC-20 / Permit2 / EIP-3009 authorisations",
+      "priceUsd": 0.002,
+      "priceText": "$0.002"
+    },
+    {
+      "path": "/v1/paid/evaluate_mcp_payment",
+      "method": "post",
+      "summary": "Paid-only alias of evaluate_mcp_payment",
+      "priceUsd": 0.002,
+      "priceText": "$0.002"
+    },
+    {
+      "path": "/v1/intel402/cost",
+      "method": "post",
+      "summary": "What will N calls cost",
+      "priceUsd": 0.01,
+      "priceText": "$0.01"
+    },
+    {
+      "path": "/v1/intel402/seller",
+      "method": "post",
+      "summary": "What is this seller",
+      "priceUsd": 0.02,
+      "priceText": "$0.02"
+    },
+    {
+      "path": "/v1/intel402/category",
+      "method": "post",
+      "summary": "What does this category cost",
+      "priceUsd": 0.03,
+      "priceText": "$0.03"
+    },
+    {
+      "path": "/v1/gleif/entity",
+      "method": "get",
+      "summary": "Resolve a company name to its legal entity record",
+      "priceUsd": 0.05,
+      "priceText": "$0.05"
+    }
+  ],
+  "cheapestTarget": 3,
+  "cheapest": [
+    {
+      "path": "/v1/evaluate_mcp_payment",
+      "method": "post",
+      "summary": "Evaluate one x402 payment against a spend policy",
+      "priceUsd": 0.002,
+      "priceText": "$0.002"
+    },
+    {
+      "path": "/v1/evaluate_outstanding_auths",
+      "method": "post",
+      "summary": "Judge outstanding ERC-20 / Permit2 / EIP-3009 authorisations",
+      "priceUsd": 0.002,
+      "priceText": "$0.002"
+    },
+    {
+      "path": "/v1/paid/evaluate_mcp_payment",
+      "method": "post",
+      "summary": "Paid-only alias of evaluate_mcp_payment",
+      "priceUsd": 0.002,
+      "priceText": "$0.002"
+    }
+  ],
+  "passCap": {
+    "perPaymentUsd": 2,
+    "perPaymentText": "$2.00",
+    "windowAmountUsd": 20,
+    "windowAmountText": "$20.00",
+    "windowLabel": "24h",
+    "windowSeconds": 86400,
+    "sourcePath": "apps/vouchguard/public/demo/vouch-demo.pkpass",
+    "provenancePath": "apps/vouchguard/public/demo/vouch-demo.provenance.json",
+    "lastChanged": "2026-12-03",
+    "demoNote": "Demo value, not a live store record.",
+    "provenanceLine": "Not live: Demo value, not a live store record. Read from the committed demo Vouch pass (apps/vouchguard/public/demo/vouch-demo.pkpass), last changed 2026-12-03."
+  }
+}

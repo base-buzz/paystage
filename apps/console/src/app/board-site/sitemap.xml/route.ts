@@ -1,5 +1,6 @@
 import { readBoard } from "@/lib/board";
 import { BOARD_PAGES, BOARD_SITE, boardUrl, sellerPath } from "@/lib/board-site";
+import { FLEET_SELLERS } from "@/lib/fleet-sellers";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -12,7 +13,14 @@ export const revalidate = 0;
  */
 export async function GET() {
   const read = await readBoard();
-  const entries: Array<{ loc: string; lastmod?: string; changefreq: string; priority: string }> = BOARD_PAGES.map(
+  /**
+   * **A page behind auth is not a page a crawler should be invited to.** `indexable: false` in `board-site.json` is the switch,
+   * and the same flag drives the per-page `Disallow` in `robots.txt`.
+   *
+   * `/sellers` is public now (#1159): `middleware.ts` exempts `/sellers` on the board hosts and `next.config.ts` rewrites it
+   * to the public seller table, so it is advertised again. A `check-board-sitemap` run fails if any sitemap URL answers 401/404.
+   */
+  const entries: Array<{ loc: string; lastmod?: string; changefreq: string; priority: string }> = BOARD_PAGES.filter((page) => page.indexable !== false).map(
     (page) => ({
       loc: boardUrl(page.path),
       changefreq: page.changeFrequency,
@@ -30,6 +38,19 @@ export async function GET() {
         priority: "0.7",
       });
     }
+  }
+
+  /* A fleet seller card carries a dated snapshot, so the sitemap can list it even when no board row ranks it. */
+  const listed = new Set(entries.map((entry) => entry.loc));
+  for (const fleet of FLEET_SELLERS.fleets) {
+    const loc = boardUrl(sellerPath(fleet.payee));
+    if (listed.has(loc)) continue;
+    entries.push({
+      loc,
+      lastmod: fleet.census.measuredOn,
+      changefreq: "daily",
+      priority: "0.7",
+    });
   }
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>

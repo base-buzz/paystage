@@ -4,15 +4,12 @@ import {
   DIRECTORY,
   LISTING_MEANING,
   ORDER_EXPLANATION,
-  categoryLabel,
   coverageSentence,
-  demandLabel,
   directoryView,
-  formatBytes,
-  resourcePath,
+  upstreamSentence,
 } from "@/lib/directory";
-import { formatPriceWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
+import { DirectoryTable } from "@/components/DirectoryTable";
 
 /**
  * `/directory` — the public census of x402 merchants (#497).
@@ -24,7 +21,7 @@ import { SettlementCostSource } from "@/components/SettlementCostSource";
 export const metadata: Metadata = {
   title: "x402 merchant directory",
   description:
-    "A dated census of x402 resources that answered a correct payment challenge: host, what it sells, quoted price, method, chain, challenge size, first and last verified date, and x402scan demand where the explorer publishes it.",
+    "A dated census of x402 resources that answered a correct payment challenge: host, what it sells, upstream vendor or dataset (or unstated), quoted price, method, chain, challenge size, first and last verified date, and x402scan demand where the explorer publishes it.",
   robots: { index: true, follow: true },
 };
 
@@ -49,6 +46,11 @@ export default function DirectoryPage() {
         Every resource below answered a correct x402 payment challenge when PayStage asked — {counts.resources} of the{" "}
         {counts.censusRows} endpoints probed — first on {DIRECTORY.firstVerifiedOn ?? "an unrecorded date"} and last on{" "}
         {DIRECTORY.verifiedOn ?? "an unrecorded date"}, when all {counts.resources} answered a v2 challenge.
+      </p>
+
+      <p>
+        <strong>Upstream is shown beside every price.</strong> {upstreamSentence(DIRECTORY)} We do not guess an upstream
+        from a hostname: <code>unstated</code> is the honest answer where the catalogue does not name one.
       </p>
 
       <p>
@@ -93,62 +95,7 @@ export default function DirectoryPage() {
         ))}
       </ul>
 
-      <table>
-        <caption className="lp-note">
-          {counts.resources} resources across {counts.hosts} hosts · {counts.withDemand} with an x402scan demand figure,{" "}
-          {counts.withoutDemand} <code>not known</code>.
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Host</th>
-            <th scope="col">What it sells</th>
-            <th scope="col">Price</th>
-            <th scope="col">Method</th>
-            <th scope="col">Chain</th>
-            <th scope="col">Challenge</th>
-            <th scope="col">First verified</th>
-            <th scope="col">Last verified</th>
-            <th scope="col">Demand (x402scan)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.rows.map((row) => (
-            <tr key={row.resource}>
-              <td>
-                <a href={row.resource} rel="noopener">
-                  {row.host}
-                </a>
-                <br />
-                <span className="lp-note">{resourcePath(row.resource)}</span>
-              </td>
-              <td>{categoryLabel(DIRECTORY, row.category)}</td>
-              <td>
-                {formatPriceWithSettlement(row.priceUsd)} <span className="lp-note">/ {row.priceUnit}</span>
-              </td>
-              <td>{row.method}</td>
-              <td>{row.chain}</td>
-              <td>{formatBytes(row.challengeBytes)}</td>
-              <td>{row.firstVerifiedOn}</td>
-              <td>{row.lastVerifiedOn}</td>
-              <td>
-                {row.x402scan ? (
-                  <>
-                    <a href={row.x402scan.url} rel="noopener">
-                      {demandLabel(row.x402scan)}
-                    </a>
-                    <br />
-                    <span className="lp-note">
-                      {row.x402scan.source}, {row.x402scan.capturedOn}
-                    </span>
-                  </>
-                ) : (
-                  <span className="lp-note">not known</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DirectoryTable snapshot={DIRECTORY} />
 
       <SettlementCostSource className="lp-note" />
 

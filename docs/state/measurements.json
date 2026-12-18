@@ -46,6 +46,16 @@
         "sensitivities"
       ],
       "page": "apps/console/src/lib/unclaimed-hit-rate.ts"
+    },
+    {
+      "file": "apps/console/src/lib/mint/first-walk.json",
+      "roots": [
+        "inspect",
+        "price",
+        "mint",
+        "challenge"
+      ],
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
     }
   ],
   "entries": [
@@ -730,41 +740,51 @@
     },
     {
       "name": "pricing.calls30d",
-      "value": 3534,
-      "population": "hosted calls in the 30 days to 2026-11-16, including the project's own canary traffic; telemetry count, not settled payments",
-      "n": 3534,
-      "measured_at": "2026-11-16",
-      "command": "manual telemetry query recorded in docs/pricing.md on 2026-11-16; no repo script exists for this export",
+      "value": 27713,
+      "population": "hosted calls (telemetry events) in the 30 days to 2026-12-16, including the project's own probe, test and load traffic; telemetry count, not settled payments",
+      "n": 27713,
+      "measured_at": "2026-12-16",
+      "command": "telemetry SQL on public.events at 2026-12-16T00:58Z (no repo script): select count(*), count(distinct (ts at time zone 'UTC')::date) from public.events where ts >= now() - interval '30 days'; and count(*), percentile_cont(0.5/0.9) within group (order by latency_ms) from public.events where ts >= now() - interval '7 days' and latency_ms is not null and latency_ms > 0",
       "refresh_days": 30,
       "page": "docs/pricing.md"
     },
     {
       "name": "pricing.averageCallsPerActiveDay",
-      "value": 208,
-      "population": "hosted calls in the 30 days to 2026-11-16 divided by the 17 days with at least one call; includes the project's own canary traffic",
-      "n": 17,
-      "measured_at": "2026-11-16",
-      "command": "manual telemetry query recorded in docs/pricing.md on 2026-11-16; no repo script exists for this export",
+      "value": 894,
+      "population": "hosted calls in the 30 days to 2026-12-16 divided by the 31 days with at least one call; includes the project's own probe, test and load traffic",
+      "n": 31,
+      "measured_at": "2026-12-16",
+      "command": "telemetry SQL on public.events at 2026-12-16T00:58Z (no repo script): select count(*), count(distinct (ts at time zone 'UTC')::date) from public.events where ts >= now() - interval '30 days'; and count(*), percentile_cont(0.5/0.9) within group (order by latency_ms) from public.events where ts >= now() - interval '7 days' and latency_ms is not null and latency_ms > 0",
       "refresh_days": 30,
       "page": "docs/pricing.md"
     },
     {
       "name": "pricing.medianLatencyMs7d",
-      "value": 120,
-      "population": "median hosted-call latency in milliseconds over the 7 days to 2026-11-16",
-      "n": 342,
-      "measured_at": "2026-11-16",
-      "command": "manual telemetry query recorded in docs/pricing.md on 2026-11-16; no repo script exists for this export",
+      "value": 305,
+      "population": "median hosted-call latency in milliseconds over the 7 days to 2026-12-16, latency_ms > 0",
+      "n": 613,
+      "measured_at": "2026-12-16",
+      "command": "telemetry SQL on public.events at 2026-12-16T00:58Z (no repo script): select count(*), count(distinct (ts at time zone 'UTC')::date) from public.events where ts >= now() - interval '30 days'; and count(*), percentile_cont(0.5/0.9) within group (order by latency_ms) from public.events where ts >= now() - interval '7 days' and latency_ms is not null and latency_ms > 0",
       "refresh_days": 30,
       "page": "docs/pricing.md"
     },
     {
       "name": "pricing.latencySampleSize",
-      "value": 342,
-      "population": "hosted calls in the 7-day window to 2026-11-16 used for the 120 ms median latency",
-      "n": 342,
-      "measured_at": "2026-11-16",
-      "command": "manual telemetry query recorded in docs/pricing.md on 2026-11-16; no repo script exists for this export",
+      "value": 613,
+      "population": "hosted calls in the 7-day window to 2026-12-16 used for the 305 ms median latency, latency_ms > 0",
+      "n": 613,
+      "measured_at": "2026-12-16",
+      "command": "telemetry SQL on public.events at 2026-12-16T00:58Z (no repo script): select count(*), count(distinct (ts at time zone 'UTC')::date) from public.events where ts >= now() - interval '30 days'; and count(*), percentile_cont(0.5/0.9) within group (order by latency_ms) from public.events where ts >= now() - interval '7 days' and latency_ms is not null and latency_ms > 0",
+      "refresh_days": 30,
+      "page": "docs/pricing.md"
+    },
+    {
+      "name": "pricing.p90LatencyMs7d",
+      "value": 709,
+      "population": "90th-percentile hosted-call latency in milliseconds over the 7 days to 2026-12-16, latency_ms > 0",
+      "n": 613,
+      "measured_at": "2026-12-16",
+      "command": "telemetry SQL on public.events at 2026-12-16T00:58Z (no repo script): percentile_cont(0.9) within group (order by latency_ms) from public.events where ts >= now() - interval '7 days' and latency_ms is not null and latency_ms > 0",
       "refresh_days": 30,
       "page": "docs/pricing.md"
     },
@@ -949,7 +969,7 @@
       "value": 0.006,
       "population": "eth_gasPrice on Base mainnet at the moment of measurement",
       "n": 1,
-      "measured_at": "2026-12-10",
+      "measured_at": "2026-12-17",
       "command": "curl -s -X POST https://mainnet.base.org with eth_gasPrice",
       "refresh_days": 7,
       "source": "docs/economics.md",
@@ -957,10 +977,10 @@
     },
     {
       "name": "economics.eth.usd",
-      "value": 1448.32,
+      "value": 1368.76,
       "population": "ETH/USD spot at the same moment as the gas reading",
       "n": 1,
-      "measured_at": "2026-12-10",
+      "measured_at": "2026-12-17",
       "command": "curl -s https://api.coinbase.com/v2/prices/ETH-USD/spot",
       "refresh_days": 7,
       "source": "docs/economics.md",
@@ -1361,6 +1381,150 @@
       "source": "apps/console/src/lib/unclaimed-hit-rate.generated.json",
       "json_path": "sensitivities.exactGiven.wilson95.1",
       "page": "apps/console/src/lib/unclaimed-hit-rate.ts"
+    },
+    {
+      "name": "mint402.first-walk.inspect.status",
+      "value": 200,
+      "population": "One live inspect request for the World Bank NZ GDP JSON source",
+      "n": 1,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -X POST https://mint402.xyz/api/mint/inspect -H 'content-type: application/json' --data '{\"url\":\"https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json&per_page=5\"}'",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "inspect.status",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.inspect.bytes",
+      "value": 1146,
+      "population": "Bytes in the one live inspect response for the World Bank NZ GDP JSON source",
+      "n": 1,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -X POST https://mint402.xyz/api/mint/inspect -H 'content-type: application/json' --data '{\"url\":\"https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json&per_page=5\"}'",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "inspect.bytes",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.price.lowUsd",
+      "value": 0.005,
+      "population": "Base USDC advertised prices (one per endpoint) behind the price band",
+      "n": 19,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -X POST https://mint402.xyz/api/mint/inspect -H 'content-type: application/json' --data '{\"url\":\"https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json&per_page=5\"}'",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "price.lowUsd",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.price.highUsd",
+      "value": 0.05,
+      "population": "Base USDC advertised prices (one per endpoint) behind the price band",
+      "n": 19,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -X POST https://mint402.xyz/api/mint/inspect -H 'content-type: application/json' --data '{\"url\":\"https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json&per_page=5\"}'",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "price.highUsd",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.price.priceMicroUsd",
+      "value": 5000,
+      "population": "Base USDC advertised prices (one per endpoint) behind the recommended median",
+      "n": 19,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -X POST https://mint402.xyz/api/mint/inspect -H 'content-type: application/json' --data '{\"url\":\"https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json&per_page=5\"}'",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "price.priceMicroUsd",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.price.sample",
+      "value": 19,
+      "population": "Base USDC advertised prices (one per endpoint) behind the price band",
+      "n": 19,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -X POST https://mint402.xyz/api/mint/inspect -H 'content-type: application/json' --data '{\"url\":\"https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json&per_page=5\"}'",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "price.sample",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.mint.status",
+      "value": 201,
+      "population": "One live mint request for the World Bank source",
+      "n": 1,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -X POST https://mint402.xyz/api/mint -H 'content-type: application/json' --data '{\"url\":\"https://api.worldbank.org/v2/country/NZ/indicator/NY.GDP.MKTP.CD?format=json&per_page=5\"}'",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "mint.status",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.challenge.status",
+      "value": 402,
+      "population": "One live GET of the minted endpoint",
+      "n": 1,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -D - -o /dev/null https://mint402.xyz/api/hosted/mint-16d26ba8",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "challenge.status",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.challenge.x402Version",
+      "value": 2,
+      "population": "One live GET of the minted endpoint",
+      "n": 1,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -D - -o /dev/null https://mint402.xyz/api/hosted/mint-16d26ba8",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "challenge.x402Version",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.challenge.amountAtomic",
+      "value": 5000,
+      "population": "One live GET of the minted endpoint",
+      "n": 1,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -D - -o /dev/null https://mint402.xyz/api/hosted/mint-16d26ba8",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "challenge.amountAtomic",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.challenge.payload.x402Version",
+      "value": 2,
+      "population": "One live GET of the minted endpoint",
+      "n": 1,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -D - -o /dev/null https://mint402.xyz/api/hosted/mint-16d26ba8",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "challenge.payload.x402Version",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
+    },
+    {
+      "name": "mint402.first-walk.challenge.payload.accepts.maxTimeoutSeconds",
+      "value": 300,
+      "population": "One live GET of the minted endpoint",
+      "n": 1,
+      "measured_at": "2026-12-14",
+      "command": "curl -sS -D - -o /dev/null https://mint402.xyz/api/hosted/mint-16d26ba8",
+      "refresh_days": 90,
+      "source": "apps/console/src/lib/mint/first-walk.json",
+      "json_path": "challenge.payload.accepts.0.maxTimeoutSeconds",
+      "page": "apps/console/src/app/mint/FirstMint.tsx"
     }
   ]
 }

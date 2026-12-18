@@ -9,7 +9,13 @@ import { useState } from "react";
  * select it by hand, and on a phone that is fiddly enough that most do not. Copy is the whole
  * interaction — the command is not something anyone reads carefully.
  */
-export function CopyCommand({ command }: { command: string }) {
+export function CopyCommand({
+  command,
+  label = "Copy install command",
+}: {
+  command: string;
+  label?: string;
+}) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
   async function copy() {
@@ -32,7 +38,7 @@ export function CopyCommand({ command }: { command: string }) {
         type="button"
         className="lp-copy-btn"
         onClick={copy}
-        aria-label={state === "copied" ? "Copied" : "Copy install command"}
+        aria-label={state === "copied" ? "Copied" : label}
       >
         {state === "copied" ? "copied" : state === "failed" ? "select it" : "copy"}
       </button>

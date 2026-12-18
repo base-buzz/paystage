@@ -24,6 +24,7 @@
  */
 
 import type { MarketDemandRow, MarketSupplyRow } from "@/lib/market-demand";
+import { asCount } from "@/lib/numeric";
 
 /** The number of consecutive days a line needs before it is drawn. */
 export const SERIES_WINDOW_DAYS = 7;
@@ -166,15 +167,6 @@ function calendarBetween(first: string, last: string): string[] {
   const out: string[] = [];
   for (let date = first; date <= last; date = addDays(date, 1)) out.push(date);
   return out;
-}
-
-function numeric(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() !== "") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
 }
 
 /**
@@ -340,13 +332,13 @@ export function topPayees(row: MarketSupplyRow | null | undefined): TopPayee[] {
     if (entry === null || typeof entry !== "object") continue;
     const record = entry as Record<string, unknown>;
     const payee = typeof record.payee === "string" ? record.payee.trim() : "";
-    const accepts = numeric(record.accepts);
+    const accepts = asCount(record.accepts);
     if (payee === "" || accepts === null || accepts < 0) continue;
     parsed.push({
       payee,
       accepts,
-      resources: numeric(record.resources) ?? 0,
-      hosts: numeric(record.hosts) ?? 0,
+      resources: asCount(record.resources) ?? 0,
+      hosts: asCount(record.hosts) ?? 0,
     });
   }
   return parsed.sort((a, b) => b.accepts - a.accepts || a.payee.localeCompare(b.payee)).slice(0, 10);
@@ -360,7 +352,7 @@ export function topPayees(row: MarketSupplyRow | null | undefined): TopPayee[] {
  */
 export function concentrationOf(row: MarketSupplyRow | null | undefined): number | null {
   if (row === null || row === undefined) return null;
-  const total = numeric(row.accepts);
+  const total = asCount(row.accepts);
   if (total === null || total <= 0) return null;
   const top = topPayees(row);
   // A row that counted accepts but stored no readable top_payees has an unknown share, not a zero share.
@@ -372,7 +364,7 @@ export function concentrationOf(row: MarketSupplyRow | null | undefined): number
 /** The numerator behind `concentrationOf`, so the sentence beside the share can cite it. */
 export function topTenAccepts(row: MarketSupplyRow | null | undefined): number | null {
   if (row === null || row === undefined) return null;
-  if (numeric(row.accepts) === null) return null;
+  if (asCount(row.accepts) === null) return null;
   const top = topPayees(row);
   if (top.length === 0) return null;
   return top.reduce((sum, payee) => sum + payee.accepts, 0);
@@ -426,7 +418,7 @@ export function payeeSetOf(row: MarketSupplyRow | null | undefined): string[] | 
 function readablePayeeSet(row: MarketSupplyRow | null | undefined): string[] | null {
   const set = payeeSetOf(row);
   if (set === null) return null;
-  const counted = numeric(row?.payees);
+  const counted = asCount(row?.payees);
   // An empty array beside a positive count is the pre-migration default, not a market that emptied.
   if (set.length === 0 && (counted === null || counted > 0)) return null;
   // If the row says how many payees it counted, the stored set must agree. A shorter set would silently make the
@@ -545,8 +537,8 @@ export function coverageOf(
   const demandDate = normalizeRunDate(demand.run_date);
   const supplyDate = normalizeRunDate(supply.run_date);
   if (demandDate === null || supplyDate === null || demandDate !== supplyDate) return null;
-  const paid = numeric(demand.distinct_payees_paid);
-  const listed = numeric(supply.payees);
+  const paid = asCount(demand.distinct_payees_paid);
+  const listed = asCount(supply.payees);
   if (paid === null || listed === null || listed <= 0) return null;
   return paid / listed;
 }
@@ -576,8 +568,8 @@ export function buildMarketSeries(input: MarketSeriesInput): MarketSeries {
             demandMissing: demand === null,
             supply,
             demand,
-            accepts: supply === null ? null : numeric(supply.accepts),
-            payeeTransfers: demand === null ? null : numeric(demand.payee_transfers),
+            accepts: supply === null ? null : asCount(supply.accepts),
+            payeeTransfers: demand === null ? null : asCount(demand.payee_transfers),
             coverage: coverageOf(demand, supply),
             concentration: concentrationOf(supply),
           };
@@ -585,8 +577,8 @@ export function buildMarketSeries(input: MarketSeriesInput): MarketSeries {
 
   const range = dates.length === 0 ? undefined : { first: dates[0]!, last: dates[dates.length - 1]! };
   const metrics: MarketMetrics = {
-    accepts: buildSeries(input.supply, (row) => numeric(row.accepts), range),
-    payeeTransfers: buildSeries(input.demand, (row) => numeric(row.payee_transfers), range),
+    accepts: buildSeries(input.supply, (row) => asCount(row.accepts), range),
+    payeeTransfers: buildSeries(input.demand, (row) => asCount(row.payee_transfers), range),
     coverage: buildSeries(
       input.demand,
       (row) => {
@@ -603,12 +595,12 @@ export function buildMarketSeries(input: MarketSeriesInput): MarketSeries {
           if (supplyRow === null) {
             return `no market_supply row for ${point.runDate}, so coverage has no payee denominator`;
           }
-          const listed = numeric(supplyRow.payees);
+          const listed = asCount(supplyRow.payees);
           if (listed === null) return `${point.runDate} has no readable market_supply.payees`;
           if (listed <= 0) {
             return `${point.runDate} has a zero payee count in market_supply, so coverage has no denominator`;
           }
-          const paid = numeric(point.row.distinct_payees_paid);
+          const paid = asCount(point.row.distinct_payees_paid);
           if (paid === null) return `${point.runDate} has no readable distinct_payees_paid`;
           return `${point.runDate} has no readable coverage value`;
         },
@@ -682,7 +674,7 @@ export function formatMetricDelta(metric: MarketMetric, value: number | null): s
  */
 export function concentrationNotice(row: MarketSupplyRow | null): string {
   const share = concentrationOf(row);
-  const accepts = numeric(row?.accepts);
+  const accepts = asCount(row?.accepts);
   const top = topTenAccepts(row);
   if (share === null || accepts === null || top === null) {
     return "Top-10 concentration unavailable — this catalogue row has no readable accepts total.";
