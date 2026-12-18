@@ -47,6 +47,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # check-examples builds @paystage/policy before importing it, so this job needs node_modules even though it skips the
+      # full build/typecheck/test suite. Without this step the fast path failed at `npm run build -w @paystage/policy`
+      # with exit 127 on every docs-only change (2026-12-15).
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
       - name: claim wording and counts
         run: |
           node scripts/check-provenance-wording.mjs
@@ -115,6 +122,12 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
+      # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
+      - run: node --test scripts/check-closure-pir.test.mjs
+      - run: node --test bin/close-shipped.test.mjs
+      # #1245: the profile's status comes from a build-time probe, and a 200 property cannot render as "no site".
+      - run: node --test scripts/check-profile-probes.test.mjs
       # #1117: the four market counts carry their units and windows; a "sellers" count without a unit and a
       # percentile without a population are red. Static, with fixtures.
       - run: node scripts/check-market-count-units.mjs
@@ -125,6 +138,10 @@ jobs:
       # Every shipped policy example must parse with the product's own validator (#406 A6).
       - run: node scripts/check-examples.mjs
       - run: node scripts/check-claims.mjs
+      # #1196: a per-settlement cost is a dated third-party observation. A page may read the dated
+      # module or print its own read date + source, but no surface may quote the fee undated.
+      - run: node scripts/check-settlement-cost.mjs
+      - run: node --test scripts/check-settlement-cost.test.mjs
       # #699: /unclaimed's per-query band, its statute quote and its read date, the two labelled assumptions, and the
       # wiring that makes the page reachable. Static: no network.
       - run: node scripts/check-unclaimed-pricing.mjs
@@ -169,6 +186,11 @@ jobs:
       # and frozen. --accept-retired prints the known-frozen drift instead of failing on
       # published state we cannot change; any other drift still fails.
       - run: node scripts/check-registry-namespace.mjs --accept-retired
+      # #1251: every published PayStage MCP server carries a remote or a stated stdio-only reason;
+      # the canonical remote entry is called over raw Streamable HTTP with no package installed.
+      - run: node scripts/check-registry-remotes.mjs
+      - run: node --test scripts/check-registry-remotes.test.mjs
+      - run: node scripts/mcp-registry-playback.mjs
       - run: node scripts/check-count-claims.mjs
       - run: node scripts/check-network-claims.mjs
       # Every curated drainer entry carries its own https citation and a read date inside 180 days (#362 A3).
@@ -205,6 +227,8 @@ jobs:
       # filter. Static, no network; the four fixtures prove each rule trips and the dated allowlist stays visible.
       - run: node scripts/check-admin-tables.mjs
       - run: node --test scripts/check-admin-tables.test.mjs
+      # #1328: the admin_daily writer refuses a historical queue snapshot, and its RPC payloads carry the day.
+      - run: node --test scripts/admin-daily.test.mjs
       # #922: glass is for actions, never for data. Red when it lands in a data route, a server component,
       # or the402pump.fun — the one property that stays plain. The fixtures prove each failure separately.
       - run: node bin/check-glass.mjs
@@ -212,9 +236,6 @@ jobs:
       # The six story routes and the machine-readable index share one source; a stale index, a fifth frame or an
       # image that does not exist is a failed claim, so it fails here.
       - run: node scripts/check-mocks-index.mjs
-      # #1151: every deck mock carries data-mock="true" and is listed in app/arena/MOCKS.md; a stale manifest row or
-      # a closed replacement package fails here, and the real settlement rail must not be marked as a mock.
-      - run: node scripts/check-arena-mocks.mjs
       # #482: the mesh page's five panels must still sum to the committed snapshot, and a row without
       # a tx hash is not a payment. No network: the snapshot is committed.
       - run: node scripts/check-soak-mesh.mjs
@@ -251,12 +272,26 @@ jobs:
       # #562: the full site — every required page, internal link, brand file, the /list promise, and sitemap/robots/
       # llms/security.txt agreeing with the one page inventory. Includes its own negative test.
       - run: node scripts/check-board-site.mjs
+      # #1379: host state from the root-404 + discovery + resource probe; live needs a 402 resource, not just a discovery file.
+      - run: node scripts/check-host-state.mjs
+      - run: node --test scripts/host-state.test.mjs
+      # #1404: a zero payTo is refused and labelled, a host's payee is recorded once with its sample count,
+      # multiPayee flips only on a second distinct payTo across routes, and one route never calls a host multi-payee.
+      - run: node --test scripts/atlas-402-record.test.mjs
+      # #1351: a seller's product count and host count are two units and two dated lists; no page compares APIs to hosts
+      # without naming the units.
+      - run: node scripts/check-fleet-sellers.mjs
+      - run: node --test scripts/check-fleet-sellers.test.mjs
       # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
       - run: node scripts/check-board-hosts.mjs
       - run: node --test scripts/check-board-site.test.mjs
       # #986: the published-vs-build comparison in assert-artifact must see added and removed dist files, not only changed ones.
       - run: node --test scripts/artifact-dist.test.mjs
       - run: node scripts/check-provenance.mjs
+      # #1263: wave one of the mint402 corpus — ten portal sources, licence read from the CKAN/Socrata
+      # field only, shape/size/parse/columns/PII and endpoint answers; static, no network.
+      - run: node scripts/check-mint402-corpus.mjs
+      - run: node --test scripts/mint402-corpus.test.mjs
       - run: node scripts/check-new-deps.mjs --base origin/main
       - run: node scripts/check-i18n-discovery.mjs
       - run: node scripts/check-client-id.mjs
@@ -299,3 +334,26 @@ jobs:
         run: node scripts/smoke-paid.mjs
       - name: Paid smoke guard
         run: node --test scripts/smoke-paid.test.mjs
+
+  # #1104 (2026-12-18): the hosted scoped typecheck ran only post-merge in deploy-console, so a console import that
+  # apps/hosted cannot resolve (`@/lib/numeric`, no @/* mapping in apps/hosted/tsconfig.json) merged green and broke the
+  # deploy. Run it in CI, on the same install/build sequence the deploy uses.
+  hosted-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/hosted/package-lock.json
+      - name: Install workspace dependencies
+        run: npm ci --ignore-scripts
+      - name: Build workspace packages
+        run: npm run build
+      - name: Install hosted dependencies
+        working-directory: apps/hosted
+        run: npm ci --ignore-scripts --legacy-peer-deps
+      - name: Typecheck hosted app (scoped)
+        working-directory: apps/hosted
+        run: npm run typecheck

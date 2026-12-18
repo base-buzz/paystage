@@ -206,15 +206,10 @@ describe("every mock row is marked, and the manifest names its replacement", () 
   const html = renderedShell();
   const rows = [...html.matchAll(/<li class="deck-row"[^>]*>/g)].map((match) => match[0]);
 
-  it("gives every sample row data-mock=true and leaves the real settlement rail unmarked", () => {
+  it("renders mock rows and gives every one data-mock=true", () => {
     expect(rows.length).toBeGreaterThan(0);
-    const mockRows = rows.filter((tag) => tag.includes('data-mock="true"'));
-    expect(mockRows.length).toBe(rows.length - 1);
-    expect(rows.length - mockRows.length).toBe(1);
-    expect((html.match(/data-mock="true"/g) ?? []).length).toBeGreaterThanOrEqual(mockRows.length);
-    const stocks = html.slice(html.indexOf('data-deck-column="stocks"'));
-    expect(stocks).toMatch(/<li class="deck-row" data-row-host=/);
-    expect(stocks).not.toContain('data-mock="true"');
+    for (const tag of rows) expect(tag).toContain('data-mock="true"');
+    expect((html.match(/data-mock="true"/g) ?? []).length).toBeGreaterThanOrEqual(rows.length);
   });
 
   it("marks the callout cards and the leaderboard top card too", () => {

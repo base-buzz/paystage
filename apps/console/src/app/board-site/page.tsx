@@ -10,7 +10,9 @@ import {
   Ticker,
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
+import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { CHUNK_BLOCKS } from "@/lib/settlements-rpc-core";
 import { WATCHLIST } from "@/lib/settlements-rpc";
@@ -146,6 +148,15 @@ export default async function BoardSiteHome({
       </nav>
 
       {/*
+        #1074: the doorway, not a second ranking. The scan view searches the same captures and labels every hit by
+        kind; the board below still ranks exactly as it did, and nothing on it is re-sorted by the search.
+      */}
+      <p className="board-scan-doorway">
+        <Link href="/scan">Search a host, payee, provider or price →</Link>{" "}
+        <span>one input, four labelled kinds. The ranking below is unchanged.</span>
+      </p>
+
+      {/*
         #632: the live pipeline is above both board tabs, because the board should move when reality moves on the default view
         too — not only for a visitor who clicks the probed-sample tab. It polls the `since` cursor every 5 s and renders
         nothing when the cursor returns nothing.
@@ -166,11 +177,13 @@ export default async function BoardSiteHome({
       {tab === "market" ? (
         <>
           <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
+          <DiscoveryIndexPanel />
           <MarketRankings />
           <LastHourStrip market={market} />
           <RaceStrip market={market} />
           <MarketTable market={market} order={order} />
           <FacilitatorSettlingPanel methodHref="/method" />
+          <DemandGapsSection />
           <MarketCoverage market={market} />
         </>
       ) : tab === "arena" ? (

@@ -44,7 +44,12 @@ export const NO_ADDRESS_CAUSES = Object.freeze({
   MISSING_PAYEE: "missing_payee",
   PARSE_FAILURE: "parse_failure",
   STALE_PATH: "stale_path",
-  UNREACHABLE: "unreachable",
+  /**
+   * #1357 / R436: a host that gave no HTTP answer on the probe date is a dated fact, not a
+   * property called "unreachable". The cause key is `no_answer`; the date travels in the summary's
+   * `noAnswerOn` and in the row's failure line, so the count can never be read without its day.
+   */
+  NO_ANSWER: "no_answer",
   WRONG_STATE: "wrong_state",
 });
 
@@ -118,7 +123,7 @@ export function noAddressCauseOf(row) {
     case "stale_path":
       return NO_ADDRESS_CAUSES.STALE_PATH;
     case "unreachable":
-      return NO_ADDRESS_CAUSES.UNREACHABLE;
+      return NO_ADDRESS_CAUSES.NO_ANSWER;
     default:
       return NO_ADDRESS_CAUSES.WRONG_STATE;
   }
@@ -156,7 +161,9 @@ export function derivePayeeSummary(rows) {
       lowerPayeeStrings.add(raw.toLowerCase());
     }
     if (payees.length === 0) {
-      increment(noAddressCause, row.noAddressCause ?? noAddressCauseOf(row));
+      const rawCause = row.noAddressCause ?? noAddressCauseOf(row);
+      /** #1357: a legacy row's `unreachable` cause becomes the dated `no_answer` cause. */
+      increment(noAddressCause, rawCause === "unreachable" ? NO_ADDRESS_CAUSES.NO_ANSWER : rawCause);
       continue;
     }
     hostsWithPayTo += 1;
@@ -273,6 +280,49 @@ export function assertPayeeArtefact(record) {
   }
   if (derived.rawCloses !== true) {
     throw new Error("payee-sweep: raw payee strings do not decompose into payees + case-only duplicates + zero address");
+  }
+  /**
+   * #1357: the no-address cause table must re-derive too, and the count of hosts that gave no HTTP
+   * answer is labelled with its date — a bare `unreachable` key is refused.
+   */
+  if (summary.noAddressCause === null || typeof summary.noAddressCause !== "object") {
+    throw new Error("payee-sweep: the summary has no noAddressCause table");
+  }
+  if (Object.hasOwn(summary.noAddressCause, "unreachable")) {
+    throw new Error("payee-sweep: a bare `unreachable` count is refused — label it `no_answer` with `noAnswerOn`");
+  }
+  const derivedCauses = Object.entries(derived.noAddressCause).sort(([a], [b]) => a.localeCompare(b));
+  const publishedCauses = Object.entries(summary.noAddressCause).filter(([, value]) => value > 0).sort(([a], [b]) => a.localeCompare(b));
+  if (JSON.stringify(derivedCauses) !== JSON.stringify(publishedCauses)) {
+    throw new Error(
+      `payee-sweep: noAddressCause published ${JSON.stringify(summary.noAddressCause)}, re-derived ${JSON.stringify(derived.noAddressCause)}`,
+    );
+  }
+  const expectedNoAnswerOn = record.reprobe?.on ?? record.sweepDate;
+  if (expectedNoAnswerOn !== undefined && summary.noAnswerOn !== expectedNoAnswerOn) {
+    throw new Error(`payee-sweep: summary.noAnswerOn is ${String(summary.noAnswerOn)}, expected ${String(expectedNoAnswerOn)}`);
+  }
+  if (summary.noAnswerLabel !== undefined && summary.noAnswerLabel !== `no answer on ${summary.noAnswerOn}`) {
+    throw new Error(`payee-sweep: summary.noAnswerLabel ${JSON.stringify(summary.noAnswerLabel)} does not match noAnswerOn ${JSON.stringify(summary.noAnswerOn)}`);
+  }
+  if (record.reprobe !== undefined) {
+    const reprobe = record.reprobe;
+    if (!reprobe || typeof reprobe !== "object" || !/^\d{4}-\d{2}-\d{2}$/.test(String(reprobe.on))) {
+      throw new Error("payee-sweep: a reprobe record must carry its `on` date");
+    }
+    const reprobed = rows.filter((row) => row?.reprobedOn === reprobe.on);
+    const answered = reprobed.filter((row) => Number.isInteger(row?.status)).length;
+    const noAnswer = reprobed.length - answered;
+    if (reprobe.rowsProbed !== reprobed.length || reprobe.answered !== answered || reprobe.noAnswer !== noAnswer) {
+      throw new Error(
+        `payee-sweep: reprobe says ${reprobe.rowsProbed} probed / ${reprobe.answered} answered / ${reprobe.noAnswer} no answer, ` +
+          `the rows carry ${reprobed.length} / ${answered} / ${noAnswer}`,
+      );
+    }
+    const rate = reprobed.length === 0 ? 0 : answered / reprobed.length;
+    if (typeof reprobe.answerRate !== "number" || Math.abs(reprobe.answerRate - rate) > 1e-12) {
+      throw new Error(`payee-sweep: reprobe answerRate ${String(reprobe.answerRate)} does not re-derive from ${answered}/${reprobed.length}`);
+    }
   }
   for (const [index, row] of rows.entries()) {
     const expected = payeeCountOf(row);

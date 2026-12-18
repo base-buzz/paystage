@@ -9,9 +9,8 @@ import { DeckAvatar, avatarTint, type DeckAvatarShape } from "./DeckAvatar";
  * right-aligned figure stack in `tabular-nums`. 20px edge padding and a 12px gap. The whole row is one hit target via
  * an absolutely positioned cover link, as the reference does — a 56px row with a small link in it is a different row.
  *
- * Sample rows carry `data-mock="true"`; the settlement rail reuses the primitive with `mock={false}` because its
- * rows are a real read, not a mock. Lane B drops the marker row by row as the sample reads land; `MOCKS.md` is the
- * manifest of what is still mocked.
+ * Every row in this lane is sample data, so every row carries `data-mock="true"`. Lane B removes the marker row by row
+ * as the real reads land; `MOCKS.md` is the manifest of what is still mocked.
  */
 export interface DeckFigure {
   value: string;
@@ -25,16 +24,19 @@ export interface DeckRowProps {
   href: string;
   avatar: string;
   primary: string;
+  /** When set, the primary figure is its own link (the settlement amount opens its BaseScan transaction). */
+  primaryHref?: string;
   secondary: ReactNode;
-  /** Full text for a secondary line that may truncate; omitted when the line already fits. */
   secondaryTitle?: string;
   figures: DeckFigure[];
   badge?: ReactNode;
   rank?: string;
   label?: string;
+  /** External links open in a new tab; internal in-page anchors stay in the tab. */
+  external?: boolean;
   /** Panel-specific avatar shape: Sellers and Stocks are square, Standings are circles. */
   shape?: DeckAvatarShape;
-  /** True for sample rows (the default); false when the row renders a real read such as the settlement tape. */
+  /** True for Lane A sample rows; a real settlement row removes the mock marker. */
   mock?: boolean;
 }
 
@@ -44,18 +46,22 @@ export function DeckRow({
   href,
   avatar,
   primary,
+  primaryHref,
   secondary,
   secondaryTitle,
   figures,
   badge,
   rank,
   label,
+  external = false,
   shape = "circle",
   mock = true,
 }: DeckRowProps) {
+  const target = external ? "_blank" : undefined;
+  const rel = external ? "noopener noreferrer" : undefined;
   return (
     <li className="deck-row" data-mock={mock ? "true" : undefined} data-row-host={avatar}>
-      <a className="deck-row-cover" href={href} aria-label={label ?? `${primary}${mock ? " (sample row)" : ""}`}>
+      <a className="deck-row-cover" href={href} aria-label={label ?? (mock ? `${primary} (sample row)` : primary)} target={target} rel={rel}>
         <span className="deck-sr-only">{primary}</span>
       </a>
       {rank ? <span className={`deck-rank${rank === "1" || rank === "2" || rank === "3" ? " deck-rank-top" : ""}`}>{rank}</span> : null}
@@ -66,10 +72,24 @@ export function DeckRow({
           rest. The `title` is the honest half of that form: the full name is still one hover away, and the accessible
           name on the cover link already carries it in full.
         */}
-        <span className="deck-row-primary" title={primary}>
-          {primary}
+        {primaryHref ? (
+          <a
+            className="deck-row-primary deck-row-primary-link"
+            href={primaryHref}
+            target={target}
+            rel={rel}
+            title={primary}
+          >
+            {primary}
+          </a>
+        ) : (
+          <span className="deck-row-primary" title={primary}>
+            {primary}
+          </span>
+        )}
+        <span className="deck-row-secondary" title={secondaryTitle}>
+          {secondary}
         </span>
-        <span className="deck-row-secondary" title={secondaryTitle}>{secondary}</span>
       </span>
       <span className="deck-row-figures">
         {figures.map((figure, index) => (

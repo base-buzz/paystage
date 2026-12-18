@@ -5,7 +5,7 @@ import type { NetworkCoverage } from "@/lib/network-coverage";
  * **The network label that has to sit beside a published figure (#690).**
  *
  * One component so the three surfaces cannot word the same coverage differently, and so a reader
- * sees "Base only" / "multi-chain: all networks" / "coverage unstated" rather than having to infer
+ * sees "Base only" / "multi-chain: Base, Solana" / "source-reported, chain undocumented" / "coverage unstated" rather than having to infer
  * it. The stable attribute carries the figure id, which is what `scripts/check-network-coverage.mjs`
  * scans for: a registered figure without one is a figure shipping without its scope.
  */

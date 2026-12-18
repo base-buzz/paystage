@@ -24,6 +24,7 @@ authority: it is not a payment card, it holds no money, and it cannot tap to pay
 
 - ${site}/ — what a pass is, in one screen
 - ${site}/brand — the mark and the kit, MIT, with the six steps to fork it for your own business
+- ${site}/verify — check a pass: active, revoked, expired or unknown, with its limits and expiry, no account
 - ${site}/dashboard — the passes this instance knows about, read live from the API
 - ${site}/pricing — free while in build, and what free does not include
 - ${site}/stories — six stories about authority, each labelled live or not built
@@ -45,9 +46,14 @@ authority: it is not a payment card, it holds no money, and it cannot tap to pay
 
 ## Verify a pass
 
-A pass is checked at the engine, not here: \`https://paystage.xyz/verify?serial=<serial>\` answers **active**, **revoked**,
-**expired** or **unknown**. Unknown means do not trust it. The JSON behind it is
-\`https://api.paystage.xyz/v1/mandate/<serial>\`.
+${site}/verify?serial=<serial> answers **active**, **revoked**, **expired** or **unknown** — no account needed, works
+in any phone browser, and accepts a bare serial or the link from the pass's QR. Unknown means do not trust it. The page
+reads the same source as ${site}/.well-known/vouchguard.json: \`https://api.paystage.xyz/v1/mandate/<serial>\`.
+
+## Wallets
+
+Apple Wallet only: the pass is a signed \`.pkpass\`. Google Wallet, Samsung Wallet and other wallet apps cannot hold this
+pass yet. ${site}/verify works in any phone browser.
 
 ## Source
 

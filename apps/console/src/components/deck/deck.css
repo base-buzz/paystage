@@ -205,6 +205,10 @@
   line-height: 1;
 }
 
+.deck-more:not([open]) .deck-more-menu {
+  display: none;
+}
+
 .deck-more-menu {
   position: absolute;
   top: 32px;
@@ -423,6 +427,9 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  /* The marquee scrolls under a soft right-edge fade so the cut is read as motion, not as clipping. */
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
 }
 
 .deck-ticker .arena-live-rows {
@@ -508,8 +515,6 @@
 }
 
 .deck-column {
-  /* Container query target: the header's control gap follows the column's width, not the viewport's. */
-  container-type: inline-size;
   display: flex;
   flex-direction: column;
   flex-grow: 1;
@@ -537,15 +542,21 @@
   flex-basis: 360px;
 }
 
+/* The seller row carries a token badge and two figures; a 6px gap keeps the host and the `no pts` label inside
+   371px at 1624 wide without truncating the label (#1309 vision review). */
+.deck-column--sellers .deck-row {
+  gap: 6px;
+}
+
 /* ---- column chrome: 44px + 1px header, 45px tabs ---------------------------------------------------- */
 
 .deck-column-header {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex: none;
   height: calc(var(--deck-column-header-height) + 1px);
-  padding: 12px 20px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--deck-border);
 }
 
@@ -572,7 +583,7 @@
   padding: 1px 6px;
   border: 1px solid var(--deck-border);
   border-radius: 999px;
-  color: var(--deck-text-3);
+  color: var(--deck-text-2);
   font-size: 10px;
   line-height: 14px;
   font-weight: 600;
@@ -582,23 +593,25 @@
 
 /**
  * Seven controls plus a sample chip do not fit a 372px header when four columns share the row: measured 2026-12-14, the
- * header held 413px of content in 371px and clipped the kebab. **The controls shrink before the title does** — 24px
- * targets keep a 44px hit area with padding, and the reference's 4px/8px gap follows the *column* width (`@container
- * (min-width: 400px)`), not the viewport. A viewport media query at 1500px re-introduced the clipped kebab at 1624px
- * because Sellers carries seven controls in a 372px column while Callouts carries six in 462px.
+ * header held 413px of content in 371px and clipped the kebab; restoring the reference's 8px gaps at 1500px brought the
+ * overflow back (385px in 371px). **The controls shrink before the title does** — 24px targets with a 2px gap, a 6px
+ * header gap and 14px side padding hold 325px of content in the 328px inner width at 1624px, and the 8px/20px reference
+ * geometry returns only once four columns are wide enough for it at 1800px.
  */
 .deck-column-controls {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   margin-left: auto;
 }
 
-@container (min-width: 400px) {
-  .deck-column-header,
-  .deck-column-controls {
+@media (min-width: 1800px) {
+  /* Where four columns have room for the reference's geometry again, restore it rather than living with the compressed version. */
+  .deck-column-header {
     gap: 8px;
+    padding: 12px 20px;
   }
+  .deck-column-controls { gap: 8px; }
 }
 
 .deck-control {
@@ -849,6 +862,24 @@
   white-space: nowrap;
 }
 
+/* When the primary figure is itself a link (a settlement amount → BaseScan), it sits above the row's cover link
+   so the amount is a real hit target while the rest of the row keeps its own cover. */
+.deck-row-primary-link {
+  position: relative;
+  z-index: 3;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  text-decoration: none;
+}
+
+.deck-row-primary-link:hover,
+.deck-row-primary-link:focus-visible {
+  color: var(--deck-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .deck-row-secondary {
   overflow: hidden;
   color: var(--deck-text-2);
@@ -908,6 +939,57 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* ---- top settlement + seller points rule (#1309) --------------------------------------------------- */
+
+/* The seller column leads with the Season 1 points rule; it is copy, so it wraps rather than clips at 390px. */
+.deck-sellers-rule {
+  padding: 8px var(--deck-row-edge);
+  border-bottom: 1px solid var(--deck-border);
+  color: var(--deck-text-2);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 500;
+}
+
+/* The largest real settlement in the window, with its amount as the BaseScan link. Same row rhythm as a deck row. */
+.deck-top-settlement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 8px var(--deck-row-edge);
+  border-bottom: 1px solid var(--deck-border);
+  background: var(--deck-panel);
+}
+
+.deck-top-settlement-label {
+  color: var(--deck-text-3);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.deck-top-settlement-amount {
+  width: fit-content;
+  max-width: 100%;
+  color: var(--deck-accent);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.deck-top-settlement-amount:hover,
+.deck-top-settlement-amount:focus-visible {
+  color: var(--deck-text);
+}
+
 
 /* ---- callout cards ---------------------------------------------------------------------------------- */
 
@@ -1053,6 +1135,28 @@
   text-align: center;
 }
 
+/* The Stocks rail's empty state is an ending, not a dead hole: a bounded plate in the middle of the panel, matching
+   the tape-end plate a short tape gets. */
+.deck-stocks-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  gap: 8px;
+  padding: 24px var(--deck-row-edge);
+  text-align: center;
+}
+
+.deck-stocks-empty .deck-empty {
+  width: 100%;
+  max-width: 300px;
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--deck-border);
+  border-radius: var(--deck-radius);
+}
+
 /* The Stocks rail is a tape, and this is where it ends. A short tape (three settlements is a real week) used to leave
    ~600px of blank panel next to three dense columns, which reads as broken. The tail takes every pixel the rows leave
    and centres a plate on it: dashed, because it is an ending and not a card, and numbered from the ledger, because an
@@ -1105,7 +1209,7 @@
 
 .deck-tape-end-note {
   margin-top: 10px;
-  color: var(--deck-text-4);
+  color: var(--deck-text-3);
   font-size: 10px;
   line-height: 14px;
   letter-spacing: 0.04em;
@@ -1335,7 +1439,7 @@
   overflow: hidden;
   background: var(--deck-page);
   border-top: 1px solid var(--deck-border);
-  color: var(--deck-text-3);
+  color: var(--deck-text-2);
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
@@ -1354,6 +1458,136 @@
   flex: none;
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- narrow viewports: stack the deck instead of clipping three columns off-screen -------------------- */
+
+@media (max-width: 900px) {
+  /* The desktop shell owns the viewport and scrolls each column inside it. At phone width the four columns
+     cannot fit side by side (4 x 360px + gaps), so the shell becomes a normal scrolling page and each panel
+     takes the full width in DOM order; nothing is clipped horizontally and the footer wraps instead of overlapping. */
+  .deck-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .deck-topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--deck-topbar-height);
+    gap: 8px 12px;
+    padding: 8px 12px;
+    white-space: normal;
+  }
+
+  .deck-nav {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px 14px;
+  }
+
+  .deck-nav > a,
+  .deck-more > summary {
+    font-size: 13px;
+  }
+
+  .deck-search {
+    flex: 1 1 100%;
+    width: 100%;
+    height: 36px;
+    margin-left: 0;
+  }
+
+  .deck-mint {
+    margin-left: auto;
+  }
+
+  .deck-signin {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .deck-ticker {
+    height: auto;
+    min-height: var(--deck-ticker-height);
+    overflow: visible;
+  }
+
+  .deck-ticker .arena-livestrip {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--deck-ticker-height);
+    padding: 6px 12px;
+    gap: 4px 10px;
+  }
+
+  .deck-ticker .arena-livebar-head {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    max-width: 100%;
+    white-space: normal;
+    gap: 4px 8px;
+  }
+
+  .deck-ticker .arena-live-source {
+    flex: 1 1 100%;
+  }
+
+  .deck-ticker .arena-live-connecting,
+  .deck-ticker .arena-live-empty,
+  .deck-ticker .arena-live-degraded {
+    flex: 1 1 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* The marquee is ambient desktop chrome; on a 390px screen its 8 wrapped rows take 40% of the first fold, so the
+     mobile band keeps the block-height head and lets the Stocks panel carry the tape. */
+  .deck-ticker .arena-livestrip-track {
+    display: none;
+  }
+
+  .deck-container {
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 8px 12px;
+    overflow: visible;
+  }
+
+  .deck-column {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .deck-column-body {
+    overflow: visible;
+  }
+
+  .deck-footer {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--deck-footer-height);
+    gap: 4px 12px;
+    padding: 8px 12px;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .deck-footer-left,
+  .deck-footer-right {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    white-space: normal;
+  }
+
+  .deck-footer-right {
+    margin-left: 0;
+  }
 }
 
 /* ---- /mobile: the promo bar's landing page, in the deck's own colours and type ----------------------- */
@@ -1570,6 +1804,276 @@
   100% {
     transform: scaleX(0);
   }
+}
+
+/* ---- social layer in the Leaderboard column's Rewards tab (#636/#645/#677/#718) ----------------------- */
+
+.deck-shell [hidden] {
+  display: none !important;
+}
+
+.deck-social {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 20px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.deck-social-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.deck-social-title {
+  color: var(--deck-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.deck-social-kicker,
+.deck-social-note,
+.deck-social-classnote,
+.deck-social-empty,
+.deck-social-rule,
+.deck-social-foot,
+.deck-social-composition {
+  color: var(--deck-text-2);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.deck-social-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--deck-border);
+}
+
+.deck-social-subtitle {
+  color: var(--deck-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.deck-social-crown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  background: var(--deck-panel-raised);
+}
+
+.deck-social-crown-line {
+  color: var(--deck-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.deck-social-classes,
+.deck-social-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deck-social-class {
+  padding: 8px 10px;
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  background: var(--deck-panel-raised);
+}
+
+.deck-social-classhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deck-social-classname {
+  color: var(--deck-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.deck-social-chip {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--deck-border);
+  border-radius: 6px;
+  color: var(--deck-text-2);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.deck-social-classnote {
+  margin-top: 2px;
+}
+
+.deck-social-rows {
+  margin-top: 8px;
+}
+
+.deck-social-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--deck-border);
+}
+
+.deck-social-rank {
+  color: var(--deck-text-3);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.deck-social-handle {
+  color: var(--deck-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck-social-points {
+  color: var(--deck-text);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.deck-social-composition {
+  grid-column: 2 / -1;
+  overflow-wrap: anywhere;
+}
+
+.deck-social-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  background: var(--deck-panel-raised);
+}
+
+.deck-social-badge-name {
+  color: var(--deck-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.deck-shell .arena-join {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 12px 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  background: var(--deck-panel-raised);
+}
+
+.deck-shell .arena-join p {
+  margin: 0;
+  color: var(--deck-text-2);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.deck-shell .arena-join .arena-social-join {
+  color: var(--deck-text-2);
+}
+
+.deck-shell .arena-join-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.deck-shell .arena-join-label {
+  color: var(--deck-text-3);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.deck-shell .arena-join-input {
+  flex: 1 1 140px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--deck-border);
+  border-radius: 6px;
+  background: var(--deck-panel);
+  color: var(--deck-text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.deck-shell .arena-join-input:focus-visible {
+  outline: 2px solid var(--deck-accent);
+  outline-offset: -2px;
+}
+
+.deck-shell .arena-join-button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--deck-accent);
+  color: #0a0b0d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deck-shell .arena-join-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.deck-shell .arena-join-status {
+  overflow-wrap: anywhere;
+}
+
+.deck-shell .arena-join code {
+  color: var(--deck-text-2);
+}
+
+.deck-social-rule {
+  padding-top: 10px;
+  border-top: 1px solid var(--deck-border);
+}
+
+.deck-social-foot {
+  font-variant-numeric: tabular-nums;
 }
 
 /* One block, and it kills every animation and transition in the deck. */
