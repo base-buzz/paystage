@@ -94,6 +94,47 @@ export function parseSweepArgs(argv = process.argv.slice(2)) {
 }
 
 /**
+ * Read the buyer-class labels (#1629) from `docs/state/monitor-wallets.json`.
+ *
+ * The payee/payer store has no `buyer_class` field, so row #1629's drop-if records the class in
+ * the separate monitor-wallets file. The collector attaches the label to any selected address
+ * that carries one and counts the rest as unlabelled; labelled spend is shown beside demand and
+ * never summed into it.
+ */
+export function readBuyerClassLabels(text, source = "docs/state/monitor-wallets.json") {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${source} is not valid JSON: ${error instanceof Error ? error.message : error}`);
+  }
+  if (!data || !Array.isArray(data.wallets)) throw new Error(`${source} must carry a wallets[] array`);
+  const classes = new Set(["monitor", "test", "integration-test"]);
+  const addresses = new Map();
+  for (const wallet of data.wallets) {
+    const address = canonicalPayee(wallet?.address);
+    if (!address) throw new Error(`${source} has a wallet with no address`);
+    if (!classes.has(wallet?.buyer_class)) {
+      throw new Error(`${source} wallet ${address} has invalid buyer_class ${JSON.stringify(wallet?.buyer_class)}`);
+    }
+    if (!wallet?.source || !wallet?.date) throw new Error(`${source} wallet ${address} lacks a source or date`);
+    addresses.set(address, {
+      address,
+      buyer_class: wallet.buyer_class,
+      chain: wallet.chain ?? null,
+      label: wallet.label ?? null,
+      source: wallet.source,
+      date: wallet.date,
+    });
+  }
+  return {
+    schema: data.schema ?? null,
+    measured_at: data.measured_at ?? null,
+    addresses,
+  };
+}
+
+/**
  * Read and validate an address set. Accepts the state file shape `{payees:[…]}` (or
  * `{addresses:[…]}` / a bare array). EVM addresses are lowercased; non-EVM (Solana/other) casing is
  * preserved. The zero address is refused — it is not a payee.
@@ -447,6 +488,26 @@ export async function runSweep(options, deps = {}) {
   if (payees.length === 0) throw new Error(`address set is empty: ${addressesPath}`);
   const all = payees.slice(options.offset, options.limit == null ? undefined : options.offset + options.limit);
   if (all.length === 0) throw new Error(`offset/limit selects no addresses (${payees.length} in set)`);
+  const buyerClassFile = resolve(repoRoot, "docs/state/monitor-wallets.json");
+  const buyerClasses = existsSync(buyerClassFile)
+    ? readBuyerClassLabels(readFileSync(buyerClassFile, "utf8"))
+    : null;
+  const labelledBuyerWallets = buyerClasses
+    ? all
+        .map((address) => buyerClasses.addresses.get(canonicalPayee(address)))
+        .filter(Boolean)
+    : [];
+  const buyerClassLabels = {
+    file: "docs/state/monitor-wallets.json",
+    present: Boolean(buyerClasses),
+    schema: buyerClasses?.schema ?? null,
+    measured_at: buyerClasses?.measured_at ?? null,
+    selected: all.length,
+    labelled: labelledBuyerWallets,
+    unlabelled_count: all.length - labelledBuyerWallets.length,
+    note:
+      "buyer_class is provenance from a public source and date, not demand; monitor/test spend is shown beside demand and never summed into it",
+  };
   const evmAddresses = all.filter(isEvmPayee);
   const nonEvmAddresses = all.filter((address) => !isEvmPayee(address));
   if (evmAddresses.length === 0) throw new Error(`no EVM addresses selected (${all.length} in scope, ${nonEvmAddresses.length} non-EVM)`);
@@ -464,7 +525,8 @@ export async function runSweep(options, deps = {}) {
   log(
     `payee-collect-sweep: ${evmAddresses.length} EVM collected / ${nonEvmAddresses.length} non-EVM skipped ` +
       `(universe ${payees.length}${input ? ` · input ${input.kind} ${input.file} date=${input.date} sha256=${input.sha256}` : ` · state file only ${options.addresses}`} · ` +
-      `ingest=${options.ingest} · concurrency=${options.concurrency})`,
+      `ingest=${options.ingest} · concurrency=${options.concurrency} · ` +
+      `buyer-class labels ${buyerClassLabels.labelled.length}/${all.length} selected)`,
   );
   const results = await mapLimit(
     evmAddresses,
@@ -504,6 +566,7 @@ export async function runSweep(options, deps = {}) {
     schema: "paystage-payee-collection-run/v1",
     started_at: startedAt,
     finished_at: new Date().toISOString(),
+    buyer_class_labels: buyerClassLabels,
     input: input
       ? {
           kind: input.kind,

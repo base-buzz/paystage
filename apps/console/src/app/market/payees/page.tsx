@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 
 import {
@@ -423,6 +424,14 @@ export default function PayeeMarketPage() {
           </table>
         </div>
       </section>
+
+      {/*
+        #1501: the 7-day Base payer cohort for the 260 organic sellers' 59 payees, beside the
+        6-hour sample and the reported multi-chain payers7d. Every figure carries its window and
+        chain scope; wallets are addresses, not buyers, and a repeat wallet is never attributed
+        to the seller.
+      */}
+      <PayeeCohortPanel />
 
       {/*
         #970: repeat vs one-off per seller, from the only committed rows that carry payer identity.

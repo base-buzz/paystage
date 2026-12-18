@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
-import { PayeeHeldPanel, PayeeLivePanel, payeePageTitle } from "@/components/board-site/PayeePanels";
+import { PayeeBuyerClassPanel, PayeeHeldPanel, PayeeLivePanel, payeePageTitle } from "@/components/board-site/PayeePanels";
 import { boardUrl } from "@/lib/board-site";
 import { readPayeeLiveLookup } from "@/lib/payee-live";
 import { heldPayee, shortPayee } from "@/lib/scan";
@@ -73,7 +73,13 @@ export default async function PayeePage({ params }: PageProps) {
         <strong>The two panels are never added together.</strong> The held figure is the observatory&apos;s 7-day
         window joined to the payee sweep; the live block is a direct USDC transfer read over a much shorter block
         range. They answer different questions, so a transfer can appear live and still not change the held number.
+        <br />
+        <strong>Monitor/test spend is shown beside demand and never summed into it.</strong> The live lookup labels
+        each Base payer with a buyer_class from the public monitor/test wallet list; unlabelled payers are the demand
+        side. The two buckets are printed separately and never combined.
       </p>
+
+      <PayeeBuyerClassPanel />
     </main>
   );
 }

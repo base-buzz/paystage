@@ -24,6 +24,7 @@ max_amount {value} USDC` arrives as `amount 1.00 USDC exceeds max_amount 0.05 US
 | `accept.require_human_above` | `amount {value} {value} exceeds require_human_above {value} {value}` | packages/preflight/src/evaluate.ts |
 | `accept.result` | `all accept rules allowed this option` | packages/preflight/src/evaluate.ts |
 | `accept.sanctions` | `sanctioned address (OFAC SDN)` | packages/preflight/src/evaluate.ts |
+| `accept.scheme.batch_settlement` | `<dynamic — assembled from values, see the source>` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.amount` | `step_up.amount_above not applied: the threshold is denominated in {value}, the challenge asset is {value}` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.first_payment` | `the payer has {value} recorded settled payments, so this is not its first` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.unknown_payee` | `payTo {value} is in the payer's recorded payment history` | packages/preflight/src/evaluate.ts |
@@ -41,6 +42,7 @@ fail-closed ones a client is most likely to meet.
 | `could not evaluate: {value}` | packages/mcp/src/tools.ts |
 | `no accepts in payment request` | packages/preflight/src/evaluate.ts |
 | `outside allowed hours: policy permits {value}:00–{value}:00 UTC, now {value}:00 UTC` | packages/preflight/src/evaluate.ts |
+| `pass evaluation failed: {value}` | packages/x402-guard/src/client-hook.ts, packages/x402-guard/src/index.ts |
 | `payout proof check failed: {value}` | packages/x402-guard/src/client-hook.ts, packages/x402-guard/src/index.ts |
 | `payout proof check needs an http(s) URL, got {value}` | packages/x402-guard/src/trust-guard.ts |
 | `payout proof mismatch: _x402-payto DNS proof for {value} does not cover payTo {value} (dns_outcome=mismatch, dns_signature={value}, dns_issued={value})` | packages/x402-guard/src/trust-guard.ts |

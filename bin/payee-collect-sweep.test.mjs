@@ -11,6 +11,7 @@ import {
   findNewestCleanPass,
   findNewestDailySweep,
   readAddressSet,
+  readBuyerClassLabels,
   resolveAddressSet,
   runSweep,
   sha256Hex,
@@ -341,4 +342,59 @@ test('--check-input exits 1 when the newest daily sweep is newer than the clean 
   assert.ok(result.problems.some((x) => x.includes('not newer than the newest daily sweep')));
   assert.equal(result.clean_pass.date, '2026-12-16');
   assert.equal(result.newest_daily_sweep.date, '2026-12-17');
+});
+
+test('#1629 labels a monitor wallet and an unlabelled wallet as two buyer classes in the sweep report', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'payee-sweep-buyer-class-'));
+  mkdirSync(join(dir, 'docs/state'), { recursive: true });
+  const MONITOR = '0xc9c7b38c0942914fc8ea12063bc92dcd3b581670';
+  const UNLABELLED = A.toLowerCase();
+  writeFileSync(
+    join(dir, 'docs/state/monitor-wallets.json'),
+    JSON.stringify({
+      schema: 'paystage-monitor-wallets/v1',
+      measured_at: '2026-12-18',
+      wallets: [
+        {
+          address: MONITOR,
+          chain: 'base',
+          buyer_class: 'monitor',
+          label: 'vet402 observatory (Base)',
+          source: 'AgentPay tools/agentpay_usage.py MONITOR_ADDRESSES',
+          date: '2026-12-18',
+        },
+      ],
+    }),
+  );
+  const addresses = join(dir, 'set.json');
+  writeFileSync(addresses, JSON.stringify({ payees: [MONITOR, UNLABELLED] }));
+  const fake = join(dir, 'collector.mjs');
+  writeFileSync(fake, "console.log('ok');\n");
+  const report = await runSweep(
+    {
+      addresses,
+      useCleanPass: false,
+      collector: fake,
+      concurrency: 1,
+      offset: 0,
+      limit: null,
+      timeoutMs: 5_000,
+      ingest: false,
+    },
+    { repoRoot: dir, log: () => {} },
+  );
+  assert.equal(report.buyer_class_labels.present, true);
+  assert.equal(report.buyer_class_labels.measured_at, '2026-12-18');
+  assert.equal(report.buyer_class_labels.selected, 2);
+  assert.equal(report.buyer_class_labels.labelled.length, 1);
+  assert.equal(report.buyer_class_labels.labelled[0].address, MONITOR);
+  assert.equal(report.buyer_class_labels.labelled[0].buyer_class, 'monitor');
+  assert.equal(report.buyer_class_labels.labelled[0].date, '2026-12-18');
+  assert.equal(report.buyer_class_labels.unlabelled_count, 1);
+  assert.match(report.buyer_class_labels.note, /never summed/);
+  // The label reader refuses a class outside monitor|test|integration-test.
+  assert.throws(
+    () => readBuyerClassLabels(JSON.stringify({ wallets: [{ address: MONITOR, buyer_class: 'demand', source: 'x', date: '2026-12-18' }] })),
+    /invalid buyer_class/,
+  );
 });
