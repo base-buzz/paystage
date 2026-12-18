@@ -127,3 +127,18 @@ test("a destination page that loses its link back to the board is caught", () =>
   broken.listsPage = broken.listsPage.replace("https://402board.com", "https://example.com");
   assert.match(evaluate(broken).join("\n"), /does not link back to 402board\.com/);
 });
+test("a nav page hidden from the sitemap is caught (#1159)", () => {
+  const broken = fresh();
+  const sellers = broken.inventory.pages.find((page) => page.path === "/sellers");
+  assert.ok(sellers, "the inventory must keep /sellers");
+  sellers.indexable = false;
+  assert.match(evaluate(broken).join("\n"), /public seller list \/sellers is hidden from the sitemap\/robots/);
+});
+
+test("a header nav entry hidden from the sitemap is caught (#1159)", () => {
+  const broken = fresh();
+  const method = broken.inventory.pages.find((page) => page.path === "/method");
+  assert.ok(method, "the inventory must keep /method");
+  method.indexable = false;
+  assert.match(evaluate(broken).join("\n"), /in the header nav but hidden from the sitemap\/robots/);
+});

@@ -206,6 +206,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #1116/R323: the payee-de-duplicated price distribution re-derives beside the host-listing one, labels
+       the identical-figures grouping as a proxy, and no percentile renders without its population. */
+    "gen-provider-payee-groups.mjs --check",
     /* #1120/R327: the price-tier histogram carries both populations per tier and the active definition, and
        a rendered tier row that drops host listings or payee groups is red here. Static, no network. */
     "gen-price-tiers.mjs --check",
@@ -480,6 +483,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1159: the sitemap-URL guard's negative tests — a 401 and a 404 must each make it fail. Offline. */
+  runFast("test scripts/check-board-sitemap", "node", ["--test", "scripts/check-board-sitemap.test.mjs"], ROOT);
   /* #1351: the fleet seller guard's negative cases — folded host count, gateway product as host, undated list,
      missing different-units statement. */
   runFast("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], ROOT);
@@ -768,6 +773,8 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  // #1159: the sitemap-URL guard's 401/404 negative tests, in the clean checkout as in the fast pass.
+  run("test scripts/check-board-sitemap", "node", ["--test", "scripts/check-board-sitemap.test.mjs"], worktree);
   // #1351: the fleet seller guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
@@ -899,6 +906,9 @@ try {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #1116/R323: the payee-de-duplicated price distribution re-derives beside the host-listing one, labels
+       the identical-figures grouping as a proxy, and no percentile renders without its population. */
+    "gen-provider-payee-groups.mjs --check",
     /* #1120/R327: the price-tier histogram carries both populations per tier and the active definition, and
        a rendered tier row that drops host listings or payee groups is red here. Static, no network. */
     "gen-price-tiers.mjs --check",
