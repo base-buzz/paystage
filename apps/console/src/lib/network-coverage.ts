@@ -1,16 +1,19 @@
 /**
  * **What networks each published market figure covers (#690).**
  *
- * The observatory's dollar figure is not a Base figure. Its committed row defines the measure as
- * "USDC transfers to payout addresses, all networks", so a total labelled "Base" may be counting
- * Base, Solana, Arbitrum and Polygon at once (R60: bitrefill's 1,551 weekly transfers match a
- * three-chain count, not the Base-only projection).
+ * The observatory's 7-day figure is **source-reported, chain undocumented**: the source's own sentence for
+ * its income number is "income is all USDC received by its payout address on Base, whatever the source"
+ * (`https://logicnodes.io/observatory`, read 2026-12-12), but `transfers7d`'s event and chain are not
+ * documented (R256). R452 found four of the 681 tail payees at `transfers7d` 0 with a USDC receipt on
+ * Arbitrum or Optimism, so the old cross-chain label was contradicted; R272/R282 also found the field
+ * ≈8.5× the Base count, so it is not a Base-only or chain-complete market total either.
  *
- * The rule this module encodes: **derive the coverage from the committed bytes; never assume Base.**
+ * The rule this module encodes: **derive the coverage from the committed bytes; never assume Base or a complete
+ * chain set.**
  *
- *  - The observatory total derives `multi-chain` from `income7dUsd.definitions.transfers7d` in the committed
- *    snapshot. The set of chains is *not enumerated by the capture*, so `networks` is `null` — the
- *    model refuses to invent `["Base"]` or even `["Base","Solana"]` from a phrase that names none.
+ *  - The observatory total derives `source-reported` from `income7dUsd.definitions.transfers7d` in the
+ *    committed snapshot. No chain split is published, so `networks` is `null` — the model refuses to
+ *    invent `["Base"]` or any other set from a field the source does not scope.
  *  - The x402 share derives `base-only` from `asset.network` in the committed measurement (#683 was
  *    measured on Base, and its copy must say so).
  *  - A seller row derives its coverage from the `networks` array the listings capture carries. That is
@@ -28,13 +31,35 @@ import OBSERVATORY from "@/lib/market-observatory.generated.json";
 import SHARE from "@/lib/x402-share.generated.json";
 import { PAYTO_REVENUE_THIRD_ADDRESS } from "@/lib/sponsor-concentration";
 
-export type CoverageKind = "base-only" | "multi-chain" | "unstated";
+/** The source's own sentence for its 7-day income figure (read 2026-12-12, R256 / R452). */
+export const OBSERVATORY_INCOME_SOURCE_SENTENCE =
+  "income is all USDC received by its payout address on Base, whatever the source";
+export const OBSERVATORY_DEFINITION_URL = "https://logicnodes.io/observatory";
+export const OBSERVATORY_DEFINITION_READ_ON = "2026-12-12";
+
+/** Chains the 2026-12-17 R452 read of Arbitrum, Polygon and Optimism did not cover. */
+export const OBSERVATORY_UNREAD_CHAINS = ["Ethereum", "eip155:5042", "eip155:4663", "Solana"] as const;
+export const OBSERVATORY_UNREAD_CHAINS_LABEL = "Ethereum, eip155:5042, eip155:4663 and Solana";
+
+/**
+ * The one sentence the market and chain-split panels print beside the observatory's 7-day field: what
+ * the source says, what it does not say about `transfers7d`, the four zero cases that contradicted the
+ * old label, and the chains R452 did not read. Never the retired cross-chain phrase, and never a Base-only market claim.
+ */
+export const OBSERVATORY_TRANSFERS7D_NOTE =
+  `The source's own sentence for its 7-day income figure is "${OBSERVATORY_INCOME_SOURCE_SENTENCE}" ` +
+  `(${OBSERVATORY_DEFINITION_URL}, read ${OBSERVATORY_DEFINITION_READ_ON}). The source does not document the event or chain of ` +
+  `transfers7d: the field is source-reported, chain undocumented, and neither a Base-only nor a chain-complete market total. ` +
+  `A 2026-12-17 read of Arbitrum, Polygon and Optimism found 4 of the 681 tail payees the field reports at 0 with a USDC receipt ` +
+  `on Arbitrum or Optimism; the unread chains are ${OBSERVATORY_UNREAD_CHAINS_LABEL}.`;
+
+export type CoverageKind = "base-only" | "multi-chain" | "source-reported" | "unstated";
 
 export interface NetworkCoverage {
   kind: CoverageKind;
-  /** The label a reader sees: "Base only", "multi-chain: Base, Solana", "coverage unstated". */
+  /** The label a reader sees: "Base only", "multi-chain: Base, Solana", "source-reported, chain undocumented", "coverage unstated". */
   label: string;
-  /** Named chains when the capture enumerates them; `null` when it only says "all networks". */
+  /** Named chains when the capture enumerates them; `null` when the field's chain scope is undocumented. */
   networks: string[] | null;
   /** One sentence saying what the label means, printed beside it. */
   statement: string;
@@ -95,7 +120,8 @@ export function sellerCoverage(networks: unknown): NetworkCoverage {
     kind: "multi-chain",
     label: `multi-chain: ${names.join(", ")}`,
     networks: names,
-    statement: "the networks this seller advertises; the income figure itself is the observatory's all-networks count",
+    statement:
+      "the networks this seller advertises; the 7-day income figure itself is source-reported, chain undocumented",
   };
 }
 
@@ -111,22 +137,22 @@ function unstated(reason: string): NetworkCoverage {
 /**
  * The observatory's aggregate coverage, derived from the committed row's own definition.
  *
- * The row says "USDC transfers to payout addresses, all networks". That is a multi-chain measure with
- * **no enumerated set**, so `networks` stays `null`. If the definition ever stops saying "all
- * networks" (or disappears), the figure becomes `unstated` rather than silently reverting to Base.
+ * The definition of record quotes the source's Base income sentence and marks `transfers7d` as
+ * source-reported, chain undocumented. `networks` stays `null` because the source publishes no
+ * per-chain set. A definition that names no undocumented chain scope (including a bare "Base")
+ * falls back to `unstated` rather than silently becoming a Base-only market claim.
  */
 export function observatoryCoverage(definition: string | null | undefined): NetworkCoverage {
   const text = typeof definition === "string" ? definition : "";
-  if (/all networks/i.test(text)) {
+  if (/source-reported, chain undocumented/i.test(text) && /Base/i.test(text) && /not documented|undocumented/i.test(text)) {
     return {
-      kind: "multi-chain",
-      label: "multi-chain: all networks",
+      kind: "source-reported",
+      label: "source-reported, chain undocumented",
       networks: null,
-      statement:
-        "the capture counts a USDC transfer to a payout address on whichever network it arrives, and enumerates no set",
+      statement: OBSERVATORY_TRANSFERS7D_NOTE,
     };
   }
-  return unstated("the committed observatory row does not state a network scope");
+  return unstated("the committed observatory row does not state a documented network scope");
 }
 
 /** The coverage the committed x402 share actually has: `asset.network = eip155:8453` is Base only (#683). */
@@ -181,7 +207,7 @@ export function observatorySplit(): SplitAvailability {
   return {
     derivable: false,
     reason:
-      "the observatory publishes one all-networks total and no per-chain split, so this capture cannot decompose it",
+      "the observatory publishes one source-reported, chain-undocumented total and no per-chain split, so this capture cannot decompose it",
   };
 }
 
@@ -229,14 +255,14 @@ export function splitSentence(): string {
  */
 export const PUBLISHED_FIGURES = [
   { id: "observatory.providers", surface: "lab", coverage: "unstated" },
-  { id: "observatory.withTransfer", surface: "lab", coverage: "multi-chain" },
-  { id: "observatory.top10Share", surface: "lab", coverage: "multi-chain" },
-  { id: "observatory.income", surface: "lab", coverage: "multi-chain" },
-  { id: "observatory.reported", surface: "lab", coverage: "multi-chain" },
-  { id: "observatory.organic", surface: "lab", coverage: "multi-chain" },
+  { id: "observatory.withTransfer", surface: "lab", coverage: "source-reported" },
+  { id: "observatory.top10Share", surface: "lab", coverage: "source-reported" },
+  { id: "observatory.income", surface: "lab", coverage: "source-reported" },
+  { id: "observatory.reported", surface: "lab", coverage: "source-reported" },
+  { id: "observatory.organic", surface: "lab", coverage: "source-reported" },
   { id: "x402share", surface: "lab", coverage: "base-only" },
-  { id: "board.settlements", surface: "board", coverage: "multi-chain" },
-  { id: "board.income", surface: "board", coverage: "multi-chain" },
+  { id: "board.settlements", surface: "board", coverage: "source-reported" },
+  { id: "board.income", surface: "board", coverage: "source-reported" },
   { id: "board.index", surface: "board", coverage: "base-only" },
   { id: "intel402.prices", surface: "intel402", coverage: "base-only" },
   { id: "intel402.origins", surface: "intel402", coverage: "unstated" },

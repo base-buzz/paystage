@@ -63,14 +63,15 @@ describe("@paystage/ai-sdk tools", () => {
     expect(out.allowed).toBe(false);
   });
 
-  it("honours onReview: refuse for a review verdict", async () => {
-    // No allowed_pay_to and unknown_payee: "review" — the default lets it through, refuse does not.
+  it("never reports a review as allowed, whatever onReview says (#1032)", async () => {
+    // No allowed_pay_to and unknown_payee: "review". A review is a question, and this surface holds no
+    // pre-authorised instrument, so both the legacy default and an explicit "pay" are refusals.
     const reviewPolicy = { ...policy, allowed_pay_to: [], unknown_payee: "review" };
     const lenient = paystageTools({ policy: reviewPolicy });
     const strict = paystageTools({ policy: reviewPolicy, onReview: "refuse" });
     const a = (await run(lenient.paystage_should_pay, { payment_required: challenge("2000") })) as { allowed: boolean };
     const b = (await run(strict.paystage_should_pay, { payment_required: challenge("2000") })) as { allowed: boolean };
-    expect(a.allowed).toBe(true);
+    expect(a.allowed).toBe(false);
     expect(b.allowed).toBe(false);
   });
 });

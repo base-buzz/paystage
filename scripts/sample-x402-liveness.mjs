@@ -35,7 +35,7 @@ async function fetchRegistry() {
   const out = [];
   let cursor = null;
   for (let page = 0; page < 12; page += 1) {
-    const url = `https://registry.modelcontextprotocol.io/v0/servers?limit=100&search=x402${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+    const url = `https://registry.modelcontextprotocol.io/v0/servers?limit=100&search=x402&include_deleted=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(25_000) });
     if (!res.ok) break;
     const body = await res.json();
@@ -146,7 +146,7 @@ Published measurement, not a slogan. If this month contradicts our positioning, 
 
 ## Method (enough to reproduce)
 
-1. Read \`/v0/servers?search=x402\` from the official MCP registry, following cursors, and keep entries
+1. Read \`/v0/servers?search=x402&include_deleted=true\` from the official MCP registry, following cursors, and keep entries
    that declare a \`remotes[].url\`. No filter on version or publisher.
 2. Order by \`sha256(name)\` ascending and take the first ${N}. The selection is deterministic, so the
    same month sampled twice gives the same servers, and next month measures the same population.
