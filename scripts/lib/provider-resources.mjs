@@ -138,12 +138,13 @@ export function deriveProviderResources(source, listings = []) {
     pricedSellers: providers.length,
     p50Usd: percentile(prices, 0.5),
     p90Usd: percentile(prices, 0.9),
+    p95Usd: percentile(prices, 0.95),
     minUsd: prices.length ? Math.min(...prices) : null,
     maxUsd: prices.length ? Math.max(...prices) : null,
     underCent,
     underCentShare: prices.length ? underCent / prices.length : null,
     method:
-      "cheapest priced endpoint per provider from the observatory's own per-provider detail; percentile = nearest-rank over the quoted prices (never interpolated); 'under a cent' is a strict < $0.01",
+      "cheapest priced endpoint per provider from the observatory's own per-provider detail; percentile = nearest-rank over the quoted prices (never interpolated); p50/p90/p95 are published; 'under a cent' is a strict < $0.01",
   };
 
   return {
@@ -168,4 +169,135 @@ export function deriveProviderResources(source, listings = []) {
     providers,
     unresolved,
   };
+}
+
+/**
+ * #1116: no percentile renders without the population it describes.
+ *
+ * The guard works on two inputs: the rendered HTML (the test renders the page and checks the markup) and
+ * the page source (the CI check is plain Node and does not compile TSX). Both fail when a percentile
+ * figure appears without a population, which is the state R323 showed can move a number by 40% while
+ * looking identical.
+ */
+const PERCENTILE_WORDS = /\b(p50|p90|p95|median)\b/i;
+/** A text node may state its population in words (e.g. "4,723 host listings") instead of an ancestor attribute. */
+const PERCENTILE_TEXT_POPULATION = /\b(?:host listings?|hosts?|identical[- ]figure groups?|payee groups?|payees?|priced (?:host )?(?:listings?|sellers?|hosts?)|population|sample|denominator)\b/i;
+const VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+
+/** Every percentile element and percentile text node in rendered HTML must name its population. */
+export function percentileMarkupProblems(html) {
+  const problems = [];
+  if (typeof html !== "string" || html.trim() === "") return ["the rendered markup is empty"];
+  const tokens = html.match(/<[^>]+>|[^<]+/g) ?? [];
+  const stack = [];
+  const hasPopulationAncestor = () => stack.some((entry) => entry.population);
+  const tagNameOf = (token) => /^<\/?\s*([a-zA-Z][\w:-]*)/.exec(token)?.[1]?.toLowerCase() ?? null;
+
+  for (const token of tokens) {
+    if (token.startsWith("<!--") || token.startsWith("<!")) continue;
+    if (token.startsWith("</")) {
+      const name = tagNameOf(token);
+      for (let index = stack.length - 1; index >= 0; index -= 1) {
+        if (stack[index].tag === name) {
+          stack.length = index;
+          break;
+        }
+      }
+      continue;
+    }
+    if (token.startsWith("<")) {
+      const name = tagNameOf(token) ?? "element";
+      const hasPercentile = /\sdata-percentile(?:\s*=|\s|>|\/)/i.test(token);
+      const populationMatch = /\sdata-population\s*=\s*"([^"]*)"/i.exec(token);
+      const hasPopulationAttribute = /\sdata-population(?:\s*=|\s|>|\/)/i.test(token);
+      const population = Boolean(populationMatch && populationMatch[1].trim() !== "");
+      if (hasPopulationAttribute && !population) {
+        problems.push(`element <${name}> has an empty data-population`);
+      }
+      if (hasPercentile) {
+        const percentileMatch = /\sdata-percentile\s*=\s*"([^"]*)"/i.exec(token);
+        const label = percentileMatch?.[1]?.trim() || "(unlabelled)";
+        if (!percentileMatch || !percentileMatch[1].trim()) problems.push(`element <${name}> has an empty data-percentile`);
+        if (!hasPopulationAttribute || !population) {
+          problems.push(`percentile ${label} renders without a population (missing data-population on its element)`);
+        }
+      }
+      const selfClosing = /\/>$/.test(token) || VOID_ELEMENTS.has(name);
+      if (!selfClosing) stack.push({ tag: name, population });
+      continue;
+    }
+    const text = token.trim();
+    if (text && PERCENTILE_WORDS.test(text) && !hasPopulationAncestor() && !PERCENTILE_TEXT_POPULATION.test(text)) {
+      problems.push(`percentile text "${text.slice(0, 90)}" renders without a population (no data-population ancestor)`);
+    }
+  }
+  return problems;
+}
+
+/** Every opening JSX/HTML tag in a source file, with the line it starts on. */
+function openingTags(source) {
+  const tags = [];
+  let index = 0;
+  while (index < source.length) {
+    if (source[index] !== "<" || !/[A-Za-z]/.test(source[index + 1] ?? "")) {
+      index += 1;
+      continue;
+    }
+    let cursor = index + 1;
+    let braces = 0;
+    let quote = null;
+    for (; cursor < source.length; cursor += 1) {
+      const ch = source[cursor];
+      if (quote) {
+        if (ch === "\\") cursor += 1;
+        else if (ch === quote) quote = null;
+        continue;
+      }
+      if (braces > 0) {
+        if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+        else if (ch === "{") braces += 1;
+        else if (ch === "}") braces -= 1;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+      else if (ch === "{") braces += 1;
+      else if (ch === ">") {
+        cursor += 1;
+        break;
+      }
+    }
+    tags.push({ text: source.slice(index, cursor), line: source.slice(0, index).split("\n").length });
+    index = cursor;
+  }
+  return tags;
+}
+
+/**
+ * Static counterpart for `scripts/check-provider-resources.mjs`: every tag that marks a percentile with
+ * `data-percentile` must carry its own non-empty `data-population`, and a line that renders a percentile
+ * word or reads a percentile field must sit beside a population marker or a population noun. Comments
+ * explain the rule and are skipped.
+ */
+export function percentileSourceProblems(source, { window = 4 } = {}) {
+  const problems = [];
+  if (typeof source !== "string" || source.trim() === "") return ["the page source is empty"];
+  for (const tag of openingTags(source)) {
+    if (!/\sdata-percentile(?:\s*=|\s|\/|>)/i.test(tag.text)) continue;
+    const population = /\sdata-population\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/i.exec(tag.text);
+    const value = population ? (population[1] ?? population[2] ?? population[3] ?? "").trim() : "";
+    if (!population || value === "") {
+      problems.push(`line ${tag.line}: a percentile tag carries no data-population`);
+    }
+  }
+  const lines = source.split("\n");
+  const POPULATION = /\b(hosts?|host listings|payees?|payee groups|priced sellers?|population|sample|denominator)\b/i;
+  lines.forEach((line, index) => {
+    if (/^\s*(\*|\/\/|\/\*)/.test(line)) return;
+    if (!PERCENTILE_WORDS.test(line) && !/\.(p50|p90|p95)Usd\b/.test(line)) return;
+    const near = lines.slice(Math.max(0, index - window), index + window + 1).join(" ");
+    if (!/data-population|data-percentile/.test(near) && !POPULATION.test(near)) {
+      problems.push(`line ${index + 1}: ${line.trim().slice(0, 100)}`);
+    }
+  });
+  return problems;
 }

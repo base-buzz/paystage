@@ -180,7 +180,7 @@ export const DEMO_ACTIVITY: DemoActivity[] = [
 
 export const DEMO_SETTINGS = {
   principal: "Northwind Ltd",
-  verificationBase: `https://${brand.domain}`,
+  verificationBase: `https://${brand.domain}/verify?serial=`,
   defaultPerPurchase: "2.00",
   defaultPerWindow: "20.00",
   defaultExpiry: "2027-01-31",

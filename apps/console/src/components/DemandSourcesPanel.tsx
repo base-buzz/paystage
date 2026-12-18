@@ -57,7 +57,7 @@ export function DemandSourcesPanel({ view, bazaar }: { view: DemandView; bazaar:
   const walkedBlocks = view.kind === "ready" ? view.snapshot.windowBlocks : null;
 
   return (
-    <section style={{ marginTop: 18 }} aria-label="Two demand measurements, side by side">
+    <section style={{ marginTop: 18 }} aria-label="Two demand measurements, side by side" data-figure="lab.demand.sources">
       <div
         style={{
           display: "grid",

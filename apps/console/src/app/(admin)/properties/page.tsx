@@ -8,6 +8,8 @@ import {
   LOOP_NO_ITEM_ROWS,
   LOOP_NOT_CONFIGURED,
   PROPERTIES,
+  PROPERTY_NOT_REPORTED,
+  countBasisNote,
   readLoopClosedRows,
   type LoopClosedRows,
   type PropertyFact,
@@ -32,19 +34,21 @@ export const dynamic = "force-dynamic";
 
 function ClosedRowsCell({ loop, property }: { loop: LoopClosedRows; property: PropertyFact }) {
   if (loop.state === "measured") {
-    const count = loop.closed[property.domain];
+    const measured = loop.closed[property.domain];
     return (
-      <div data-property-closed={property.domain}>
-        {typeof count === "number" ? (
-          count
+      <div data-property-closed={property.domain} data-property-basis={measured?.basis ?? "absent"}>
+        {measured ? (
+          measured.count
         ) : (
           <>
             <span aria-hidden="true">—</span>
             <span className="visually-hidden">not measured</span>
           </>
         )}
-        {/* The API's basis sentence, verbatim: "a proxy until …" is the column's honesty, not a footnote. */}
-        <div className="admin-cell-sub">{loop.caption}</div>
+        {/* The sentence follows the basis the loop reported: an exact count is never captioned as a proxy. */}
+        <div className="admin-cell-sub">
+          {measured ? countBasisNote(measured.basis) : PROPERTY_NOT_REPORTED}
+        </div>
       </div>
     );
   }
@@ -106,7 +110,7 @@ export default async function PropertiesPage() {
                 <td data-label="State">{property.state}</td>
                 <td data-label="Success sentence" style={{ maxWidth: "42ch" }}>{property.successSentence}</td>
                 {/* A blank cell is the honest value: no date is invented for a sentence that has never come true. */}
-                <td data-label="First date">{property.firstDate ?? ""}</td>
+                <td data-label="First date" data-property-first-date={property.domain}>{property.firstDate ?? ""}</td>
                 <td data-label="Revenue">{property.revenue ? "yes" : "no"}</td>
                 <td data-label="Rows closed (30d)">
                   <ClosedRowsCell loop={loop} property={property} />

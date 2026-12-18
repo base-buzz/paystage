@@ -205,6 +205,51 @@ jobs:
             gh issue create --title "$title" --label listings --body "$body"
           fi
 
+  external_calls:
+    name: first external call
+    # #1113: the page shows the event; this makes it visible without opening the page. One issue per
+    # package, searched by title and marker, so a second call is not a second alert. It needs the same
+    # telemetry credentials the Worker has; when they are absent this says so rather than failing green.
+    # Serialize runs: two overlapping runs could both list before either opens the issue and alert twice.
+    concurrency:
+      group: first-external-call
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Alert on a package's first external call
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set +e
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "::notice::SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set on this repository; the first-external-call alert cannot read telemetry here."
+            exit 0
+          fi
+          node scripts/package-first-call-alert.mjs | tee /tmp/first-external-call.log
+          rc=${PIPESTATUS[0]}
+          {
+            echo "### First external call per package"
+            echo '```'
+            cat /tmp/first-external-call.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # 10 means an alert was created and recorded; that is the job working, not the job failing.
+          if [ "$rc" = "2" ]; then
+            echo "::error::the first-external-call alert could not read or record"
+            exit 1
+          fi
+          exit 0
+
   deps:
     name: dependencies
     runs-on: ubuntu-latest

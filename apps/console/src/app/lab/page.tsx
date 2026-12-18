@@ -26,6 +26,7 @@ import { FacilitatorDisclosurePanel } from "@/components/FacilitatorDisclosurePa
 import { DiscoverySharesPanel } from "@/components/DiscoverySharesPanel";
 import { HeaderClientsPanel } from "@/components/HeaderClientsPanel";
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
+import { EquitySurfacePanel } from "@/components/EquitySurfacePanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
 import { groupByChannel } from "@/lib/channel-counts";
@@ -259,9 +260,10 @@ function Panel({ children, tone = "neutral" }: { children: React.ReactNode; tone
  * say which half is missing rather than drawing a zero.
  */
 type SupplyRow = MarketSupplyRow & {
-  resources?: number | string | null;
-  accepts?: number | string | null;
-  hosts?: number | string | null;
+  /* Numeric columns stay `unknown` until `lib/numeric.ts` decodes them. */
+  resources?: unknown;
+  accepts?: unknown;
+  hosts?: unknown;
   /*
    * `median_price_usdc` / `p90_price_usdc` are deliberately absent: the database row still carries them for the collector's
    * own use, but the page must not read a stored copy of a derived figure (#498). The supply headline takes its median and
@@ -571,7 +573,7 @@ export default async function LabPage() {
 
         {/*
           #691: the weekly per-chain split. Linked from the market section because the observatory's income figure is
-          multi-chain, and the split page is where the part the capture cannot split is labelled rather than guessed.
+          source-reported, chain undocumented, and the split page is where the part the capture cannot split is labelled rather than guessed.
         */}
         <p style={{ fontSize: 13, lineHeight: 1.7, marginTop: 12 }}>
           <a href="/market/chain-split">Per-chain split of the top 50 sellers →</a>{" "}
@@ -622,6 +624,10 @@ export default async function LabPage() {
             explainer&apos;s framing, not from our own figures.
           </p>
         </div>
+
+        {/* #1513 / R388: the equity surface on x402 is data, not the asset — 342 manifests scanned, zero
+            fractional-share endpoints, six matches. Dated and caveated in the panel itself. */}
+        <EquitySurfacePanel />
       </section>
 
       {/* ---- demand: what listed sellers are actually paid ---- */}

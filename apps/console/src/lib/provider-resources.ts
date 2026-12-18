@@ -17,7 +17,9 @@
  *    a price some seller actually asks.
  */
 import generated from "@/lib/provider-resources.generated.json";
+import payeeGroupsGenerated from "@/lib/provider-payee-groups.generated.json";
 import verification from "@/lib/provider-resources.verify.json";
+import priceTierRecord from "@/lib/price-tiers.generated.json";
 
 export interface ProviderResourceRecord {
   host: string;
@@ -52,6 +54,7 @@ export interface ProviderResources {
     pricedSellers: number;
     p50Usd: number | null;
     p90Usd: number | null;
+    p95Usd: number | null;
     minUsd: number | null;
     maxUsd: number | null;
     underCent: number;
@@ -60,6 +63,48 @@ export interface ProviderResources {
   };
   providers: ProviderResourceRecord[];
   unresolved: { host: string; reason: string }[];
+}
+
+/** One published price distribution: its label, population and nearest-rank percentiles. */
+export interface PriceDistribution {
+  label: string;
+  population: number;
+  p50Usd: number | null;
+  p90Usd: number | null;
+  p95Usd: number | null;
+  proxy: boolean;
+}
+
+export interface ProviderPayeeGroups {
+  schema: string;
+  source: {
+    providerRecord: string;
+    providerCapturedOn: string | null;
+    providerDetailReadOn: string | null;
+    snapshot: string | null;
+    capturedOn: string | null;
+    snapshotRecords: number | null;
+    matchedHosts: number;
+    unmatchedHosts: number;
+  };
+  grouping: {
+    label: string;
+    proxy: boolean;
+    signatureFields: string[];
+    note: string;
+    unmatched: string;
+    method: string;
+  };
+  hostListings: PriceDistribution;
+  payeeGroups: PriceDistribution & {
+    matchedHosts: number;
+    unmatchedHosts: number;
+    multiHostGroups: number;
+    hostsSharingFigures: number;
+    payoutAddressSharedHosts: number;
+    payoutAddressSharedShare: number | null;
+  };
+  groups: { signature: string | null; hosts: string[]; priceUsd: number }[];
 }
 
 export interface ProviderVerification {
@@ -79,7 +124,30 @@ export interface ProviderVerification {
 }
 
 export const PROVIDER_RESOURCES: ProviderResources = generated as ProviderResources;
+export const PROVIDER_PAYEE_GROUPS: ProviderPayeeGroups = payeeGroupsGenerated as ProviderPayeeGroups;
 export const PROVIDER_VERIFICATION: ProviderVerification = verification as ProviderVerification;
+
+/**
+ * #1116: the two distributions the price index publishes side by side. Every percentile must carry the
+ * population it describes: host listings (4,723) and payee groups (1,310 by the identical-figures proxy).
+ * The proxy label travels with the data so a reader cannot drop it in a re-render.
+ */
+export const HOST_LISTING_DISTRIBUTION: PriceDistribution = {
+  ...PROVIDER_PAYEE_GROUPS.hostListings,
+  proxy: false,
+};
+export const PAYEE_GROUP_DISTRIBUTION: PriceDistribution = {
+  ...PROVIDER_PAYEE_GROUPS.payeeGroups,
+  proxy: true,
+};
+export const PRICE_DISTRIBUTIONS: PriceDistribution[] = [HOST_LISTING_DISTRIBUTION, PAYEE_GROUP_DISTRIBUTION];
+export const PAYEE_PROXY_LABEL = PROVIDER_PAYEE_GROUPS.grouping.label;
+export const PAYEE_PROXY_NOTE = PROVIDER_PAYEE_GROUPS.grouping.note;
+
+/** The population string paired with every percentile figure for that distribution. */
+export function distributionPopulation(distribution: Pick<PriceDistribution, "label" | "population">): string {
+  return `${distribution.label} (${distribution.population.toLocaleString("en-US")})`;
+}
 
 /** A distribution value as money, with `not recorded` for a missing one — never `$null`. */
 export function usdLabel(value: number | null | undefined): string {
@@ -115,4 +183,98 @@ export function linkedProviders(record: ProviderResources = PROVIDER_RESOURCES, 
 export function underCentPercent(record: ProviderResources = PROVIDER_RESOURCES): string | null {
   const share = record.distribution.underCentShare;
   return share === null || share === undefined ? null : `${(share * 100).toFixed(0)}%`;
+}
+
+/* ---------------------------------------------------------------------------------------------------------- */
+/* #1120 — the price-tier histogram with activity, from the committed R327 record.                             */
+/* ---------------------------------------------------------------------------------------------------------- */
+
+export interface PriceTierRow {
+  id: string;
+  label: string;
+  range: string;
+  /** One row per priced host listing in the provider record — never de-duplicated. */
+  hostListings: number;
+  hostListingShare: number | null;
+  /** One row per identical-figure payee group (a lower bound on distinct payees, not a seller count). */
+  payeeGroups: number;
+  payeeGroupShare: number | null;
+  /** Payee groups with `transfers7d > 0` in the 7-day capture window. */
+  activePayeeGroups: number;
+  activeShare: number | null;
+}
+
+export interface PriceTierRecord {
+  schema: string;
+  source: {
+    providerRecord: string;
+    priceField: string;
+    providerCaptureDate: string | null;
+    priceDetailReadOn: string | null;
+    snapshot: string | null;
+    snapshotDate: string | null;
+    snapshotSha256: string | null;
+    snapshotRows: number;
+  };
+  activity: { definition: string; windowDays: number; field: string; note: string };
+  method: { join: string; grouping: string; unmatched: string; tiers: { id: string; label: string; range: string }[] };
+  population: {
+    pricedHostListings: number;
+    matchedHostListings: number;
+    unmatchedHostListings: number;
+    payeeGroups: number;
+    matchedPayeeGroups: number;
+    unmatchedPayeeGroups: number;
+  };
+  tiers: PriceTierRow[];
+}
+
+export const PRICE_TIERS: PriceTierRecord = priceTierRecord as PriceTierRecord;
+
+/** The exact active definition R327 used and the row requires: ≥1 transfer in 7 days, breadth not depth. */
+export const PRICE_TIER_ACTIVE_DEFINITION = PRICE_TIERS.activity.definition;
+
+export const HOST_LISTINGS_LABEL = "host listings";
+export const PAYEE_GROUPS_LABEL = "payee groups";
+
+export function countText(value: number | null | undefined): string {
+  return value === null || value === undefined ? "—" : value.toLocaleString("en-US");
+}
+
+/** A share as a one-decimal percent, or `—` when there is no denominator — never `0%` for a missing figure. */
+export function sharePercent(value: number | null | undefined): string {
+  return value === null || value === undefined ? "—" : `${(value * 100).toFixed(1)}%`;
+}
+
+/**
+ * The guard for a rendered tier histogram. Every rendered tier row must carry both populations (host listings
+ * and payee groups) plus the active share, and the section must state the activity definition. A row that drops
+ * one population, or a page that drops the definition, returns a problem here — the check the row asks for.
+ */
+export function auditPriceTierMarkup(markup: string): string[] {
+  const problems: string[] = [];
+  if (!/data-active-definition/.test(markup)) {
+    problems.push(`the page does not render the activity definition (missing data-active-definition)`);
+  }
+  const definition = /<strong[^>]*data-active-definition[^>]*>([\s\S]*?)<\/strong>/.exec(markup);
+  const definitionText = definition ? definition[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() : "";
+  if (definitionText !== "active = ≥1 transfer in 7 days") {
+    problems.push(`the activity definition reads "${definitionText}", expected "active = ≥1 transfer in 7 days"`);
+  }
+  const rows = [...markup.matchAll(/<li[^>]*data-price-tier-row[^>]*>([\s\S]*?)<\/li>/g)];
+  if (rows.length === 0) {
+    problems.push("the page renders no tier rows");
+    return problems;
+  }
+  rows.forEach((match, index) => {
+    const row = match[1];
+    const id = /data-price-tier="([^"]*)"/.exec(match[0])?.[1] ?? `row ${index + 1}`;
+    if (!/data-host-listings="\d+"/.test(row)) problems.push(`tier ${id} renders without a host-listing count`);
+    if (!/data-payee-groups="\d+"/.test(row)) problems.push(`tier ${id} renders without a payee-group count`);
+    if (!/data-active-payee-groups="\d+"/.test(row)) problems.push(`tier ${id} renders without an active payee-group count`);
+    if (!/data-active-share="[^"]+"/.test(row)) problems.push(`tier ${id} renders without an active share`);
+    if (!row.includes(HOST_LISTINGS_LABEL)) problems.push(`tier ${id} does not name "${HOST_LISTINGS_LABEL}"`);
+    if (!row.includes(PAYEE_GROUPS_LABEL)) problems.push(`tier ${id} does not name "${PAYEE_GROUPS_LABEL}"`);
+  });
+  return problems;
 }

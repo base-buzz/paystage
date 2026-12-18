@@ -105,6 +105,19 @@ jobs:
             echo "ok   ${path}"
           done
 
+      - name: Build Worker bundle (OpenNext)
+        run: npx opennextjs-cloudflare build
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/console
+          command: deploy
+          # Versions make a bad deploy revertible from the dashboard.
+          wranglerVersion: "4"
+
       # **The manifest key survives every deploy, rather than depending on someone remembering a `wrangler secret put`.**
       #
       # `/api/seeds` POST and PATCH are key-protected; without `MANIFEST_KEY` on the Worker they answer 503 by design (which is the safe direction, but it also means an idea
@@ -119,19 +132,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           KEY: ${{ secrets.MANIFEST_KEY }}
         run: printf '%s' "$KEY" | npx wrangler secret put MANIFEST_KEY
-
-      - name: Build Worker bundle (OpenNext)
-        run: npx opennextjs-cloudflare build
-
-      - name: Deploy Worker
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: apps/console
-          command: deploy
-          # Versions make a bad deploy revertible from the dashboard.
-          wranglerVersion: "4"
 
       - name: Smoke test the live apex
         run: |

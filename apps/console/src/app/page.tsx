@@ -27,6 +27,9 @@ import refusalExample from "@/lib/refusal-example.json";
 // snippet omitted version/decimals/allowed_pay_to/allowed_assets/max_timeout_seconds and its five
 // parse errors were visible to any agent that pasted it into validate_policy.
 import policyExample from "../../../../examples/policies/strict.json";
+// #1162: one source for the faucet's limits and the curl a stranger pastes. The live check runs this
+// exact command against production, so the page and the test cannot drift.
+import faucetExample from "@/lib/faucet-example.json";
 
 // Page-level metadata replaces the layout's `openGraph` object wholesale rather than merging into it,
 // so the image declared in layout.tsx never reached the page that matters. Declared here in full, and
@@ -199,7 +202,7 @@ export default function LandingPage() {
           <div className="lp-wrap lp-hero-grid">
             <div>
               <p className="lp-eyebrow">
-                x402 · MCP · USDC on Base — the third party outside your wallet that decides before your agent signs
+                x402 · MCP · USDC on Base&nbsp;—&nbsp;the&nbsp;third&nbsp;party outside your wallet that decides before your agent signs
               </p>
               <h1 className="lp-h1">
                 Stop the payment <em>before</em> it&apos;s signed.
@@ -216,6 +219,21 @@ export default function LandingPage() {
                 <strong>review</strong> or <strong>do-not-pay</strong> — with the rule
                 that fired.
               </p>
+              <div className="lp-faucet lp-glass" aria-label="Free Base Sepolia testnet faucet">
+                <div className="lp-faucet-head">
+                  <span className="lp-faucet-title">Free testnet USDC</span>
+                  <span className="lp-faucet-limits">
+                    Limits: {faucetExample.network} only · {faucetExample.amountUsdc} USDC per address · one
+                    drip per {faucetExample.perAddressHours} hours
+                  </span>
+                </div>
+                <CopyCommand command={faucetExample.curl} label="Copy faucet curl command" />
+                <p className="lp-faucet-note">
+                  Replace <code>{faucetExample.addressPlaceholder}</code> with your {faucetExample.network}{" "}
+                  address. A second request inside the {faucetExample.perAddressHours}-hour window is refused
+                  with its reset time.
+                </p>
+              </div>
               <div className="lp-actions">
                 <a
                   className="lp-btn lp-btn-primary"

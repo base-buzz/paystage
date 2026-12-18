@@ -86,7 +86,7 @@ export function SiweStub({ enabled }: { enabled: boolean }) {
       </p>
       <button
         type="button"
-        className="scenario-btn"
+        className="scenario-btn wallet-primary"
         onClick={connectAndSign}
         disabled={busy}
         style={{ maxWidth: 320 }}

@@ -17,6 +17,12 @@ import {
 import { circleBlacklistVerdict } from "./circle-blacklist.js";
 import { verifiedPayeeFor } from "./verified-payees.js";
 import {
+  categoryProvenanceText,
+  validateCategoryAttestation,
+  type CategoryAttestation,
+  type CategorySource,
+} from "./category.js";
+import {
   currentSvmPeer,
   isSolanaNetwork,
   SVM_PEER_ABSENT_DETAIL,
@@ -25,6 +31,8 @@ import {
   validateSolanaAccept,
   type SvmValidationPeer,
 } from "./solana.js";
+
+export type { CategoryAttestation, CategorySource } from "./category.js";
 
 /** Base mainnet — the chain Circle's USDC contract, and therefore this corpus, covers. */
 const CIRCLE_BLACKLIST_NETWORK = `eip155:${CIRCLE_BLACKLIST_CHAIN_ID}`;
@@ -234,6 +242,14 @@ export interface EvaluateResult {
    * `do_not_pay` loses nothing.
    */
   stepUp?: StepUpRequirement;
+  /**
+   * The category attestation that matched `policy.allowed_categories` (#1325), with its provenance.
+   *
+   * `source` is `seller-declared` for a seller's manifest/directory field and the category is
+   * never labelled verified. Present only when the policy declares allowed categories and the
+   * attestation passed.
+   */
+  category?: CategoryAttestation;
   /**
    * The canonical digest of the challenge this verdict was issued for (#444).
    *
@@ -1531,6 +1547,15 @@ export interface EvaluateOptions {
    */
   paymentHistory?: PaymentHistory;
   /**
+   * The category attestation for this payment (#1325, K-01).
+   *
+   * The 402 challenge carries no category. A seller-declared category from a manifest or
+   * directory record is the attestation; a wallet's observed facts are never substituted for
+   * it. Required when `policy.allowed_categories` is configured: absent or unattested means the
+   * category is unknown, which the policy's `category_action` sends to `review` or `deny`.
+   */
+  category?: CategoryAttestation;
+  /**
    * What the caller established about when this payer was first seen (#409).
    *
    * Resolve it with `resolvePayerAge()` from `./payer-first-seen.js`; the evaluator never imports a
@@ -1726,6 +1751,62 @@ export function evaluatePayment(
     detail: `${pr.accepts.length} accept option(s) to evaluate`,
   });
 
+  // Rule 1.5: allowed_categories (#1325, K-01). The category must be a seller-declared (or
+  // explicitly third-party) attestation; the evaluator never infers it from the payee's wallet.
+  // `category_action` decides whether an undeclared, unattested or disallowed category is
+  // `deny` (default) or `review`.
+  let attestedCategory: CategoryAttestation | undefined;
+  let categoryReviewReason: string | undefined;
+  if (effective.allowed_categories !== undefined) {
+    const allowed = effective.allowed_categories;
+    const action = effective.category_action ?? "deny";
+    const rejectCategory = (detail: string): EvaluateResult | undefined => {
+      record({
+        rule: "request.category",
+        scope: "request",
+        outcome: action === "deny" ? "fail" : "review",
+        detail,
+      });
+      if (action === "deny") {
+        return {
+          decision: "do_not_pay",
+          acceptResults: [],
+          reasons: [detail],
+          summary: "Payment refused: the category is undeclared or not allowed.",
+          steps,
+        };
+      }
+      categoryReviewReason = detail;
+      return undefined;
+    };
+
+    const checked = validateCategoryAttestation(options.category);
+    if (!checked.ok) {
+      const detail =
+        options.category === undefined
+          ? `category unattested: policy allowed_categories (${allowed.join(", ")}) requires an attested category and none was supplied — a wallet's observed facts are not the category of the purchase`
+          : `category unattested: ${checked.reason} — a wallet's observed facts are not the category of the purchase`;
+      const early = rejectCategory(detail);
+      if (early !== undefined) return early;
+    } else if (!allowed.some((entry) => eq(entry, checked.attestation.category))) {
+      const detail =
+        `category "${checked.attestation.category}" is ${categoryProvenanceText(checked.attestation)} ` +
+        `and is not in allowed_categories (${allowed.join(", ")})`;
+      const early = rejectCategory(detail);
+      if (early !== undefined) return early;
+    } else {
+      attestedCategory = checked.attestation;
+      record({
+        rule: "request.category",
+        scope: "request",
+        outcome: "pass",
+        detail:
+          `category "${checked.attestation.category}" is ${categoryProvenanceText(checked.attestation)} ` +
+          `and matches allowed_categories (${allowed.join(", ")})`,
+      });
+    }
+  }
+
   const svmPeer =
     options.svmPeer === undefined ? currentSvmPeer() : options.svmPeer;
   const acceptResults = pr.accepts.map((a, index) =>
@@ -1765,6 +1846,15 @@ export function evaluatePayment(
   } else {
     decision = "do_not_pay";
   }
+  // A category review is a policy instruction: it turns a would-be `pay` into `review`, while a
+  // hard `do_not_pay` from an accept rule is not weakened.
+  if (categoryReviewReason !== undefined) {
+    if (decision === "pay") {
+      decision = "review";
+      selectedAccept = cheapest(payAccepts);
+    }
+    if (decision !== "do_not_pay") reviewReason = categoryReviewReason;
+  }
   const selectedIndex = selectedAccept
     ? acceptResults.findIndex((r) => r.accept === selectedAccept)
     : -1;
@@ -1785,6 +1875,7 @@ export function evaluatePayment(
   });
 
   const reasons: string[] = [];
+  if (categoryReviewReason !== undefined) reasons.push(categoryReviewReason);
   for (const r of acceptResults) {
     for (const reason of r.reasons) reasons.push(reason);
   }
@@ -1942,6 +2033,7 @@ export function evaluatePayment(
     steps,
     dailyCapNote,
     ...(selectedStepUp ? { stepUp: selectedStepUp } : {}),
+    ...(attestedCategory !== undefined ? { category: attestedCategory } : {}),
     ...(packet ? { packet } : {}),
     ...(options.challengeDigest !== undefined
       ? { challenge_digest: options.challengeDigest }

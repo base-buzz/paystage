@@ -11,7 +11,7 @@ const CLIENTS = RAW as { measuredAt: string; headerBytes: number; clients: Array
  */
 export function HeaderClientsPanel() {
   return (
-    <section style={{ marginTop: 26 }}>
+    <section style={{ marginTop: 26 }} data-figure="lab.header.bytes">
       <h2 style={{ fontSize: 17, margin: "0 0 4px" }}>A {CLIENTS.headerBytes.toLocaleString("en-US")}-byte header through five clients</h2>
       <p style={{ margin: "0 0 12px", fontSize: 13.5, lineHeight: 1.6, opacity: 0.85 }}>
         Every client below read the whole header back, marker included. Measured {CLIENTS.measuredAt} on the versions listed — a matrix is true of the
