@@ -17,11 +17,12 @@
     "pricedSellers": 4723,
     "p50Usd": 0.005,
     "p90Usd": 0.05,
+    "p95Usd": 0.1,
     "minUsd": 0.000008,
     "maxUsd": 659.17925,
     "underCent": 2593,
     "underCentShare": 0.5490154562777896,
-    "method": "cheapest priced endpoint per provider from the observatory's own per-provider detail; percentile = nearest-rank over the quoted prices (never interpolated); 'under a cent' is a strict < $0.01"
+    "method": "cheapest priced endpoint per provider from the observatory's own per-provider detail; percentile = nearest-rank over the quoted prices (never interpolated); p50/p90/p95 are published; 'under a cent' is a strict < $0.01"
   },
   "providers": [
     {

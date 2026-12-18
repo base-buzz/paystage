@@ -28,11 +28,11 @@ const html = renderToStaticMarkup(createElement(PricingPage));
 
 describe("incoming payments snapshot", () => {
   it("pins the measured counts, total and window", () => {
-    expect(INCOMING.counts.transfers).toBe(EXPECTED.transfers);
+    expect(INCOMING.counts.transfers30d).toBe(EXPECTED.transfers);
     expect(INCOMING.counts.ours).toBe(EXPECTED.ours);
     expect(INCOMING.counts.external).toBe(EXPECTED.external);
     expect(INCOMING.counts.unattributed).toBe(EXPECTED.unattributed);
-    expect(INCOMING.counts.transfers).toBe(INCOMING.counts.ours + INCOMING.counts.external);
+    expect(INCOMING.counts.transfers30d).toBe(INCOMING.counts.ours + INCOMING.counts.external);
     expect(INCOMING.totals.amountUsdc).toBe(EXPECTED.amountUsdc);
     expect(INCOMING.window.days).toBe(EXPECTED.days);
     expect(INCOMING.window.fromBlock).toBe(EXPECTED.fromBlock);
@@ -48,7 +48,7 @@ describe("incoming payments snapshot", () => {
   });
 
   it("contains the 0.002000 USDC transfer that prompted the row, from a named wallet of ours", () => {
-    const transfer = INCOMING.transfers.find((row) => row.block === 63_085_963);
+    const transfer = INCOMING.transfers30d.find((row) => row.block === 63_085_963);
     expect(transfer).toBeDefined();
     expect(transfer).toMatchObject({
       tx: "0xa6faea6ccb4362e59b9a8227953988041c699cd2195dbf139276319aa9084cf3",
@@ -62,7 +62,7 @@ describe("incoming payments snapshot", () => {
 
   it("classifies every transfer against the published list", () => {
     expect(() => assertClassified(INCOMING)).not.toThrow();
-    for (const transfer of INCOMING.transfers) {
+    for (const transfer of INCOMING.transfers30d) {
       expect(["ours", "external"]).toContain(transfer.bucket);
       expect(transfer.payer).toMatch(/^0x[0-9a-f]{40}$/);
     }
@@ -70,27 +70,27 @@ describe("incoming payments snapshot", () => {
 
   it("fails when an unclassified payer appears", () => {
     const unclassified = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
-    unclassified.transfers[0].bucket = "guessed" as IncomingSnapshot["transfers"][number]["bucket"];
+    unclassified.transfers30d[0].bucket = "guessed" as IncomingSnapshot["transfers30d"][number]["bucket"];
     expect(() => assertClassified(unclassified)).toThrow(/unclassified bucket/);
 
     const mismatched = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
-    mismatched.transfers[0].payer = "0x000000000000000000000000000000000000dEaD";
-    mismatched.transfers[0].bucket = "ours";
+    mismatched.transfers30d[0].payer = "0x000000000000000000000000000000000000dEaD";
+    mismatched.transfers30d[0].bucket = "ours";
     expect(() => assertClassified(mismatched)).toThrow(/is external/);
   });
 
   it("classifies a transfer with an unknown payer as external, not a third bucket", () => {
     const unreadable = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
-    unreadable.transfers[0].payer = null;
-    unreadable.transfers[0].bucket = "external";
+    unreadable.transfers30d[0].payer = null;
+    unreadable.transfers30d[0].bucket = "external";
     unreadable.counts.ours -= 1;
     unreadable.counts.external += 1;
     unreadable.counts.unattributed = 1;
     expect(() => assertClassified(unreadable)).not.toThrow();
 
     const unreadableButOurs = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
-    unreadableButOurs.transfers[0].payer = null;
-    unreadableButOurs.transfers[0].bucket = "ours";
+    unreadableButOurs.transfers30d[0].payer = null;
+    unreadableButOurs.transfers30d[0].bucket = "ours";
     unreadableButOurs.counts.unattributed = 1;
     expect(() => assertClassified(unreadableButOurs)).toThrow(/no payer but bucket ours/);
   });
@@ -98,13 +98,13 @@ describe("incoming payments snapshot", () => {
   it("classifies a transfer from our own payer as ours", () => {
     const own = INCOMING.knownPayers[0].address;
     const snapshot = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
-    snapshot.transfers[0].payer = own;
-    snapshot.transfers[0].bucket = "ours";
+    snapshot.transfers30d[0].payer = own;
+    snapshot.transfers30d[0].bucket = "ours";
     expect(() => assertClassified(snapshot)).not.toThrow();
 
     const mislabelled = JSON.parse(JSON.stringify(INCOMING)) as IncomingSnapshot;
-    mislabelled.transfers[0].payer = own;
-    mislabelled.transfers[0].bucket = "external";
+    mislabelled.transfers30d[0].payer = own;
+    mislabelled.transfers30d[0].bucket = "external";
     expect(() => assertClassified(mislabelled)).toThrow(/is ours/);
   });
 

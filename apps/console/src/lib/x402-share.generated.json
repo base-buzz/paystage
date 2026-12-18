@@ -1,7 +1,7 @@
 {
   "schema": "paystage-x402-share/v1",
-  "generatedAt": "2026-12-03T15:56:39.418Z",
-  "method": "eth_getLogs over USDC on Base (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913), one filter per 1000-block chunk, decoded locally and joined by lower-cased 'to' against the committed 805-address watched-payTo fixture. Windows located by timestamp (not block count) from the measured 0.200 s block time. Count interval: Wilson 95%. Value interval: deterministic bootstrap over the observed transfers (2000 resamples, seed 683) because value is heavy-tailed. No paid indexer, no key.",
+  "generatedAt": "2026-12-15T08:25:52.003Z",
+  "method": "eth_getLogs over USDC on Base (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913), one filter per 1000-block chunk, decoded locally and joined by lower-cased 'to' against the committed 805-address watched-payTo fixture plus the 30 payees in the verified 402board directory (826 distinct addresses). Top-seller concentration is accumulated per known payTo in the same pass, never retyped. Windows located by timestamp (not block count) from the measured 0.200 s block time. Count interval: Wilson 95%. Value interval: deterministic bootstrap over the observed transfers (2000 resamples, seed 683) because value is heavy-tailed. No paid indexer, no key.",
   "asset": {
     "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
     "symbol": "USDC",
@@ -10,53 +10,78 @@
     "usdPeg": "1 USDC = $1"
   },
   "coverage": {
-    "knownPayees": 805,
+    "knownPayees": 826,
+    "watchlistPayees": 805,
+    "directoryPayees": 30,
+    "directoryGeneratedAt": "2026-11-27T17:58:53.633Z",
     "providersListed": 5073,
     "watchlistGeneratedAt": "2026-12-02T21:52:49.784Z",
     "floor": true,
     "label": "known-address coverage: a floor",
-    "statement": "805 known x402 payees (5073 providers in the observatory, 484,655 of 5,011,498 listed weekly transfers covered) — a partial map. A transfer to a real x402 seller outside this map counts as other, and a known payTo can also receive non-x402 USDC, so this is the share of USDC transfers to known x402 addresses: a floor on the true share, not a count of verified x402 calls.",
-    "distinctRecipients": 22241
+    "statement": "826 known x402 payees (805 watched-payTo addresses plus 30 verified 402board directory payees, 9 shared; 5073 providers in the observatory, 484,655 of 5,011,498 listed weekly transfers covered) \u2014 a partial map. A transfer to a real x402 seller outside this map counts as other, and a known payTo can also receive non-x402 USDC, so this is the share of USDC transfers to known x402 addresses: a floor on the true share, not a count of verified x402 calls. Once one top seller is removed, the measured share falls to the excluding-top-seller figure published beside it.",
+    "distinctRecipients": 22392,
+    "overlapPayees": 9
   },
   "windows": [
     {
       "id": "A",
-      "from": "2026-12-03T14:00:00.000Z",
-      "to": "2026-12-03T15:00:00.000Z",
-      "fromBlock": 65580122,
-      "toBlock": 65598121,
-      "fromBlockTime": "2026-12-03T14:00:00.000Z",
-      "toBlockTime": "2026-12-03T14:59:59.000Z",
+      "from": "2026-12-15T07:00:00.000Z",
+      "to": "2026-12-15T08:00:00.000Z",
+      "fromBlock": 70638122,
+      "toBlock": 70656121,
+      "fromBlockTime": "2026-12-15T07:00:00.000Z",
+      "toBlockTime": "2026-12-15T07:59:59.000Z",
       "blockSeconds": 0.2,
-      "transfers": 294168,
-      "distinctRecipients": 22241,
+      "transfers1h": 153237,
+      "distinctRecipients": 22392,
       "known": {
-        "count": 515,
-        "usd": 130.631908,
-        "atomic": "130631908",
-        "distinctRecipients": 32
+        "count": 15918,
+        "usd": 302.011041,
+        "atomic": "302011041",
+        "distinctRecipients": 48
       },
       "other": {
-        "count": 293653,
-        "usd": 3645345176.648919,
-        "atomic": "3645345176648919",
-        "distinctRecipients": 22209
+        "count": 137319,
+        "usd": 995732620.020444,
+        "atomic": "995732620020444",
+        "distinctRecipients": 22344
       },
       "total": {
-        "count": 294168,
-        "usd": 3645345307.280827,
-        "atomic": "3645345307280827",
-        "distinctRecipients": 22241
+        "count": 153237,
+        "usd": 995732922.031485,
+        "atomic": "995732922031485",
+        "distinctRecipients": 22392
       },
-      "shareByCount": 0.0017507002801120449,
-      "shareByValue": 3.58352630515111e-8,
+      "shareByCount": 0.10387830615321365,
+      "shareByValue": 3.033052682277893e-07,
+      "concentration": {
+        "distinctKnownPayees": 48,
+        "topSeller": {
+          "payTo": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+          "hosts": [
+            "ax1-new.vercel.app",
+            "console.ax1.vc"
+          ],
+          "count": 13298,
+          "usd": 245.477,
+          "atomic": "245477000",
+          "shareOfKnownByCount": 0.8354064580977509,
+          "shareOfKnownByValue": 0.8128080324056762
+        },
+        "topSellerShareByCount": 0.8354064580977509,
+        "topSellerShareByValue": 0.8128080324056762,
+        "excludingTopSellerCount": 2620,
+        "excludingTopSellerUsd": 56.534041,
+        "excludingTopSellerShareByCount": 0.017097698336563622,
+        "excludingTopSellerShareByValue": 5.677630994128403e-08
+      },
       "countInterval": [
-        0.0016059959387393502,
-        0.0019084179303003846
+        0.10236058638748455,
+        0.10541588669604621
       ],
       "valueInterval": [
-        2.1300209206753707e-9,
-        1.0603301611428104e-7
+        1.9702549041349897e-07,
+        4.824588077543977e-07
       ],
       "partial": false,
       "chunks": 18,
@@ -67,42 +92,63 @@
     },
     {
       "id": "B",
-      "from": "2026-12-03T13:00:00.000Z",
-      "to": "2026-12-03T14:00:00.000Z",
-      "fromBlock": 65562122,
-      "toBlock": 65580121,
-      "fromBlockTime": "2026-12-03T13:00:00.000Z",
-      "toBlockTime": "2026-12-03T13:59:59.000Z",
+      "from": "2026-12-15T06:00:00.000Z",
+      "to": "2026-12-15T07:00:00.000Z",
+      "fromBlock": 70620122,
+      "toBlock": 70638121,
+      "fromBlockTime": "2026-12-15T06:00:00.000Z",
+      "toBlockTime": "2026-12-15T06:59:59.000Z",
       "blockSeconds": 0.2,
-      "transfers": 255009,
-      "distinctRecipients": 22569,
+      "transfers1h": 170984,
+      "distinctRecipients": 23353,
       "known": {
-        "count": 111,
-        "usd": 36.238805,
-        "atomic": "36238805",
-        "distinctRecipients": 24
+        "count": 16034,
+        "usd": 297.550236,
+        "atomic": "297550236",
+        "distinctRecipients": 51
       },
       "other": {
-        "count": 254898,
-        "usd": 2519139669.752964,
-        "atomic": "2519139669752964",
-        "distinctRecipients": 22545
+        "count": 154950,
+        "usd": 625606107.307367,
+        "atomic": "625606107307367",
+        "distinctRecipients": 23302
       },
       "total": {
-        "count": 255009,
-        "usd": 2519139705.991769,
-        "atomic": "2519139705991769",
-        "distinctRecipients": 22569
+        "count": 170984,
+        "usd": 625606404.857603,
+        "atomic": "625606404857603",
+        "distinctRecipients": 23353
       },
-      "shareByCount": 0.00043527875486747527,
-      "shareByValue": 1.4385389152418213e-8,
+      "shareByCount": 0.09377485612688907,
+      "shareByValue": 4.7561890941274283e-07,
+      "concentration": {
+        "distinctKnownPayees": 51,
+        "topSeller": {
+          "payTo": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+          "hosts": [
+            "ax1-new.vercel.app",
+            "console.ax1.vc"
+          ],
+          "count": 13577,
+          "usd": 250.6135,
+          "atomic": "250613500",
+          "shareOfKnownByCount": 0.8467631283522514,
+          "shareOfKnownByValue": 0.8422560955387715
+        },
+        "topSellerShareByCount": 0.8467631283522514,
+        "topSellerShareByValue": 0.8422560955387715,
+        "excludingTopSellerCount": 2457,
+        "excludingTopSellerUsd": 46.936736,
+        "excludingTopSellerShareByCount": 0.014369765592102185,
+        "excludingTopSellerShareByValue": 7.502598380635741e-08
+      },
       "countInterval": [
-        0.00036149651080803817,
-        0.0005241122239640071
+        0.09240218601235155,
+        0.09516577963883897
       ],
       "valueInterval": [
-        1.3073521451298742e-9,
-        4.0125796208282383e-8
+        4.2192398740131025e-07,
+        5.436225241095695e-07
       ],
       "partial": false,
       "chunks": 18,
@@ -116,22 +162,22 @@
     "intervalConfidence": 0.95,
     "count": {
       "side": "count",
-      "firstShare": 0.0017507002801120449,
+      "firstShare": 0.10387830615321365,
       "firstInterval": [
-        0.0016059959387393502,
-        0.0019084179303003846
+        0.10236058638748455,
+        0.10541588669604621
       ],
-      "secondShare": 0.00043527875486747527,
+      "secondShare": 0.09377485612688907,
       "reproduced": false
     },
     "value": {
       "side": "value",
-      "firstShare": 3.58352630515111e-8,
+      "firstShare": 3.033052682277893e-07,
       "firstInterval": [
-        2.1300209206753707e-9,
-        1.0603301611428104e-7
+        1.9702549041349897e-07,
+        4.824588077543977e-07
       ],
-      "secondShare": 1.4385389152418213e-8,
+      "secondShare": 4.7561890941274283e-07,
       "reproduced": true
     },
     "summary": "the adjacent hour does not reproduce the count share inside window A's 95% intervals; both windows are published with the discrepancy"

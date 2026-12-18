@@ -88,6 +88,10 @@ function checkedSource(publishedChecked) {
   if (process.env.PAYSTAGE_CHECKED_SELLERS_JSON) return process.env.PAYSTAGE_CHECKED_SELLERS_JSON;
   const date = publishedChecked?.verifiedOn;
   if (typeof date === "string") {
+    /* The probe now writes its dated record into this repo (`docs/state/`), so a clean checkout can re-derive the
+       published census. The ops copy and the gzipped fixture stay as fallbacks for older runs. */
+    const repo = join(ROOT, "docs/state", `checked-sellers-probe-${date}.json`);
+    if (existsSync(repo)) return repo;
     const ops = join(OPS_CHECKED_DIR, `checked-sellers-probe-${date}.json`);
     if (existsSync(ops)) return ops;
     const fixture = join(ROOT, "scripts/fixtures", `checked-sellers-probe-${date}.json.gz`);

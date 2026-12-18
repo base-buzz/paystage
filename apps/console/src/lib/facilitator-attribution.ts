@@ -84,7 +84,7 @@ export interface FacilitatorSplit {
   operator: string;
   /** How many sourced settler addresses this operator has in the map. */
   addresses: number;
-  transfers: number;
+  transfers7d: number;
   usdc: number;
   /** Exact 6-decimal sum, so the total can be re-derived without float rounding. */
   atomic: string;
@@ -93,7 +93,7 @@ export interface FacilitatorSplit {
 /** Counts and values for the transfers no sourced address explains. */
 export interface UnattributedSplit {
   label: string;
-  transfers: number;
+  transfers7d: number;
   usdc: number;
   atomic: string;
   /** Share of scanned transfers, 0..1. `null` when nothing was scanned. */
@@ -102,11 +102,11 @@ export interface UnattributedSplit {
 }
 
 export interface AttributionTotals {
-  transfers: number;
+  transfers7d: number;
   usdc: number;
   atomic: string;
   addresses: number;
-  payers: number;
+  payers7d: number;
 }
 
 export interface AttributionSummary {
@@ -253,10 +253,10 @@ function addAtomic(total: bigint, transfer: DecodedTransfer): bigint {
  */
 export function summariseAttribution(transfers: DecodedTransfer[], map: FacilitatorMap): AttributionSummary {
   const index = facilitatorIndex(map);
-  const operators = new Map<string, { addresses: Set<string>; transfers: number; atomic: bigint }>();
+  const operators = new Map<string, { addresses: Set<string>; transfers7d: number; atomic: bigint }>();
   for (const entry of map.entries) {
     const operator = entry.operator;
-    const row = operators.get(operator) ?? { addresses: new Set<string>(), transfers: 0, atomic: 0n };
+    const row = operators.get(operator) ?? { addresses: new Set<string>(), transfers7d: 0, atomic: 0n };
     row.addresses.add(normalizeAddress(entry.address));
     operators.set(operator, row);
   }
@@ -280,17 +280,18 @@ export function summariseAttribution(transfers: DecodedTransfer[], map: Facilita
     const row = operators.get(operator);
     /* `facilitatorIndex` only holds addresses from `map.entries`, so the row always exists. */
     if (!row) continue;
-    row.transfers += 1;
+    row.transfers7d += 1;
     row.atomic += BigInt(transfer.amountAtomic);
   }
 
   const split: FacilitatorSplit[] = [...operators.entries()]
-    .map(([operator, row]) => ({
+    .map(([operator, entry]) => ({
       operator,
-      addresses: row.addresses.size,
-      transfers: row.transfers,
-      usdc: Number(row.atomic) / 10 ** USDC_DECIMALS,
-      atomic: row.atomic.toString(),
+      addresses: entry.addresses.size,
+      transfers7d: entry.transfers7d,
+      /* `entry.atomic` is a bigint this module summed itself, not a database row; no decode boundary applies. */
+      usdc: Number(entry.atomic) / 10 ** USDC_DECIMALS,
+      atomic: entry.atomic.toString(),
     }))
     .sort((a, b) => {
       if (b.atomic.length !== a.atomic.length) return b.atomic.length - a.atomic.length;
@@ -306,16 +307,16 @@ export function summariseAttribution(transfers: DecodedTransfer[], map: Facilita
 
   return {
     totals: {
-      transfers: transfers.length,
+      transfers7d: transfers.length,
       usdc: totalUsdc,
       atomic: totalAtomic.toString(),
       addresses: payees.size,
-      payers: payers.size,
+      payers7d: payers.size,
     },
     split,
     unattributed: {
       label: ATTRIBUTION_REMAINDER_LABEL,
-      transfers: unattributedTransfers,
+      transfers7d: unattributedTransfers,
       usdc: unattributedUsdc,
       atomic: unattributedAtomic.toString(),
       shareOfTransfers: transfers.length > 0 ? unattributedTransfers / transfers.length : null,
@@ -356,13 +357,13 @@ export function attributionStatement(summary: AttributionSummary, context: {
 }): string[] {
   const window = `${context.fromBlock.toLocaleString("en-US")}–${context.toBlock.toLocaleString("en-US")}`;
   const lines: string[] = [
-    `Volume scanned: ${summary.totals.transfers.toLocaleString("en-US")} USDC transfers (${usd(summary.totals.usdc)}) to ${context.sellerAddresses} known seller payTo addresses in Base blocks ${window}${context.partial ? " (partial — uncovered ranges are listed in the JSON)" : ""}.`,
+    `Volume scanned: ${summary.totals.transfers7d.toLocaleString("en-US")} USDC transfers (${usd(summary.totals.usdc)}) to ${context.sellerAddresses} known seller payTo addresses in Base blocks ${window}${context.partial ? " (partial — uncovered ranges are listed in the JSON)" : ""}.`,
   ];
   for (const row of summary.split) {
-    lines.push(`${row.operator}: ${row.transfers.toLocaleString("en-US")} transfers, ${usd(row.usdc)} (${row.addresses} settler address${row.addresses === 1 ? "" : "es"} on the map).`);
+    lines.push(`${row.operator}: ${row.transfers7d.toLocaleString("en-US")} transfers, ${usd(row.usdc)} (${row.addresses} settler address${row.addresses === 1 ? "" : "es"} on the map).`);
   }
   lines.push(
-    `Remainder — ${summary.unattributed.label}: ${summary.unattributed.transfers.toLocaleString("en-US")} transfers, ${usd(summary.unattributed.usdc)} (${pct(summary.unattributed.shareOfTransfers)} of transfers, ${pct(summary.unattributed.shareOfUsdc)} of value). It is named, not dropped.`,
+    `Remainder — ${summary.unattributed.label}: ${summary.unattributed.transfers7d.toLocaleString("en-US")} transfers, ${usd(summary.unattributed.usdc)} (${pct(summary.unattributed.shareOfTransfers)} of transfers, ${pct(summary.unattributed.shareOfUsdc)} of value). It is named, not dropped.`,
   );
   lines.push(
     `Coverage: the map (${summary.coverage.facilitatorAddresses} settler addresses, ${summary.coverage.facilitatorOperators} operators, read ${context.mapReadOn}) could address ${pct(summary.coverage.attributedShareOfTransfers)} of scanned transfers. That is a floor on facilitator attribution, not a census — the seller set is the committed watchlist, not every seller, and a router, relayer or unpublished settler is counted as unattributed.`,
@@ -414,17 +415,17 @@ export function attributionProblems(file: unknown): string[] {
       if (typeof row.operator !== "string" || row.operator.length === 0) problems.push(`split[${index}].operator is missing`);
       else if (operators.has(row.operator)) problems.push(`split[${index}] repeats operator ${row.operator}`);
       else operators.add(row.operator);
-      if (!Number.isSafeInteger(row.transfers) || (row.transfers as number) < 0) problems.push(`split[${index}].transfers is not a count`);
-      else transfers += row.transfers as number;
+      if (!Number.isSafeInteger(row.transfers7d) || (row.transfers7d as number) < 0) problems.push(`split[${index}].transfers7d is not a count`);
+      else transfers += row.transfers7d as number;
       if (typeof row.atomic !== "string" || !/^\d+$/.test(row.atomic)) problems.push(`split[${index}].atomic is not an integer string`);
       else atomic += BigInt(row.atomic);
     }
-    const remainderTransfers = unattributed.transfers as number;
-    if (!Number.isSafeInteger(remainderTransfers) || remainderTransfers < 0) problems.push("`unattributed.transfers` is not a count");
+    const remainderTransfers = unattributed.transfers7d as number;
+    if (!Number.isSafeInteger(remainderTransfers) || remainderTransfers < 0) problems.push("`unattributed.transfers7d` is not a count");
     else transfers += remainderTransfers;
     if (typeof unattributed.atomic === "string" && /^\d+$/.test(unattributed.atomic)) atomic += BigInt(unattributed.atomic);
     else problems.push("`unattributed.atomic` is not an integer string");
-    if (transfers !== totals.transfers) problems.push(`split + remainder = ${transfers}, but totals.transfers = ${String(totals.transfers)}`);
+    if (transfers !== totals.transfers7d) problems.push(`split + remainder = ${transfers}, but totals.transfers7d = ${String(totals.transfers7d)}`);
     if (atomic.toString() !== totals.atomic) problems.push(`split + remainder atomic = ${atomic.toString()}, but totals.atomic = ${String(totals.atomic)}`);
     if (unattributed.label !== ATTRIBUTION_REMAINDER_LABEL) problems.push("`unattributed.label` does not name the remainder");
   }
@@ -434,10 +435,10 @@ export function attributionProblems(file: unknown): string[] {
 
   const activity = candidate.facilitatorActivity as
     | {
-        totals?: { transfers?: number; atomic?: string };
-        toKnownSellers?: { transfers?: number; atomic?: string };
-        outsideSellerSet?: { transfers?: number; atomic?: string };
-        perOperator?: Array<{ operator?: string; transfers?: number; atomic?: string; toKnownSellerTransfers?: number; toKnownSellerAtomic?: string }>;
+        totals?: { transfers7d?: number; atomic?: string };
+        toKnownSellers?: { transfers7d?: number; atomic?: string };
+        outsideSellerSet?: { transfers7d?: number; atomic?: string };
+        perOperator?: Array<{ operator?: string; transfers7d?: number; atomic?: string; toKnownSellerTransfers?: number; toKnownSellerAtomic?: string }>;
       }
     | undefined;
   if (activity !== undefined) {
@@ -448,8 +449,8 @@ export function attributionProblems(file: unknown): string[] {
       let known = 0;
       let knownAtomic = 0n;
       for (const [index, row] of activity.perOperator.entries()) {
-        if (!Number.isSafeInteger(row.transfers) || (row.transfers as number) < 0) problems.push(`facilitatorActivity.perOperator[${index}].transfers is not a count`);
-        else transfers += row.transfers as number;
+        if (!Number.isSafeInteger(row.transfers7d) || (row.transfers7d as number) < 0) problems.push(`facilitatorActivity.perOperator[${index}].transfers7d is not a count`);
+        else transfers += row.transfers7d as number;
         if (typeof row.atomic !== "string" || !/^\d+$/.test(row.atomic)) problems.push(`facilitatorActivity.perOperator[${index}].atomic is not an integer string`);
         else atomic += BigInt(row.atomic);
         if (!Number.isSafeInteger(row.toKnownSellerTransfers) || (row.toKnownSellerTransfers as number) < 0) {
@@ -458,17 +459,17 @@ export function attributionProblems(file: unknown): string[] {
         if (typeof row.toKnownSellerAtomic === "string" && /^\d+$/.test(row.toKnownSellerAtomic)) knownAtomic += BigInt(row.toKnownSellerAtomic);
         else problems.push(`facilitatorActivity.perOperator[${index}].toKnownSellerAtomic is not an integer string`);
       }
-      if (transfers !== activity.totals?.transfers) problems.push("facilitatorActivity perOperator transfers do not add up to its totals");
+      if (transfers !== activity.totals?.transfers7d) problems.push("facilitatorActivity perOperator transfers do not add up to its totals");
       if (atomic.toString() !== activity.totals?.atomic) problems.push("facilitatorActivity perOperator atomic does not add up to its totals");
-      if (known !== activity.toKnownSellers?.transfers) problems.push("facilitatorActivity toKnownSellerTransfers do not add up to toKnownSellers");
+      if (known !== activity.toKnownSellers?.transfers7d) problems.push("facilitatorActivity toKnownSellerTransfers do not add up to toKnownSellers");
       if (knownAtomic.toString() !== activity.toKnownSellers?.atomic) problems.push("facilitatorActivity toKnownSellerAtomic does not add up to toKnownSellers");
-      if (transfers !== (activity.toKnownSellers?.transfers ?? 0) + (activity.outsideSellerSet?.transfers ?? 0)) {
+      if (transfers !== (activity.toKnownSellers?.transfers7d ?? 0) + (activity.outsideSellerSet?.transfers7d ?? 0)) {
         problems.push("facilitatorActivity toKnownSellers + outsideSellerSet does not equal its totals");
       }
       /* Both passes cover the same window, so the settler pass's known-seller count must equal the
          attributed count whenever neither pass has a gap. A mismatch is a bug, not a rounding note. */
-      if (rpc?.partial === false && totals && unattributed && Number.isSafeInteger(totals.transfers) && Number.isSafeInteger(unattributed.transfers)) {
-        const attributed = (totals.transfers as number) - (unattributed.transfers as number);
+      if (rpc?.partial === false && totals && unattributed && Number.isSafeInteger(totals.transfers7d) && Number.isSafeInteger(unattributed.transfers7d)) {
+        const attributed = (totals.transfers7d as number) - (unattributed.transfers7d as number);
         if (known !== attributed) problems.push(`facilitatorActivity toKnownSellers = ${known}, but the split attributes ${attributed}`);
       }
     }

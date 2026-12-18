@@ -55,6 +55,22 @@ function boardRewrite(source: string, destination: string) {
  * host for local checks; the host rewrite gives the dashboard its clean URLs (`/prospects`, `/costs`). The middleware
  * gate is what makes them private: the rewrite never bypasses it, because `/sift/*` is checked by path on every host.
  */
+/**
+ * mint402.xyz is the seller funnel (#923), served by this Worker because `apps/console` already deploys with custom
+ * domains. The funnel lives at `/mint` so it can be checked on localhost and on the paystage host before the domain
+ * answers; the host rewrite gives the apex the funnel, and leaves `/mint/<id>` alone so the receipt URL is the same
+ * path on both hosts.
+ *
+ * No `www` rewrite: a second name for one funnel means two canonical answers, and the www name has no record yet.
+ */
+const MINT_HOST = "mint402.xyz";
+const MINT_PREFIX = "/mint";
+
+/** A rewrite that applies only when the request's Host is mint402.xyz. */
+function mintRewrite(source: string, destination: string) {
+  return { source, destination, has: [{ type: "host" as const, value: MINT_HOST }] };
+}
+
 const SIFT_HOST = "sift402.com";
 
 /** A rewrite that applies only when the request's Host is sift402.com. */
@@ -110,6 +126,24 @@ const nextConfig: NextConfig = {
       { source: "/board/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
       { source: "/board-site/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
 
+      /**
+       * #1157: the deny-list page is PayStage's guard evidence, not the board's index of sellers. It used to answer 200
+       * on 402board.com because the route also lives on PayStage and board hosts fall through the middleware. One domain
+       * has one job: the old board URL permanently redirects to the destination page instead of rendering a second copy.
+       */
+      {
+        source: "/lists",
+        has: [{ type: "host", value: BOARD_HOST }],
+        destination: "https://paystage.xyz/lists",
+        statusCode: 301,
+      },
+      {
+        source: "/lists/:path*",
+        has: [{ type: "host", value: BOARD_HOST }],
+        destination: "https://paystage.xyz/lists",
+        statusCode: 301,
+      },
+
       // `www` and the `.xyz` alias are the same site; the canonical host is 402board.com.
       {
         source: "/:path*",
@@ -135,6 +169,14 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        mintRewrite("/", MINT_PREFIX),
+        /** #1258: the policy page, report form and accepted terms get clean URLs on the funnel's own host. */
+        mintRewrite("/policy", "/mint/policy"),
+        mintRewrite("/terms", "/mint/policy"),
+        mintRewrite("/report", "/mint/report"),
+        /* #1303: the corpus licence page lives at `/mint/corpus` on any host; mint402.xyz gets the clean `/corpus`. */
+        mintRewrite("/corpus", `${MINT_PREFIX}/corpus`),
+
         siftRewrite("/", "/sift/prospects"),
         siftRewrite("/prospects", "/sift/prospects"),
         siftRewrite("/costs", "/sift/costs"),
@@ -142,9 +184,15 @@ const nextConfig: NextConfig = {
         boardRewrite("/", BOARD_PREFIX),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
         boardRewrite("/seller/:address", `${BOARD_PREFIX}/seller/:address`),
+        boardRewrite("/scan", `${BOARD_PREFIX}/scan`),
+        boardRewrite("/p/:payee", `${BOARD_PREFIX}/p/:payee`),
+        boardRewrite("/x402helper", `${BOARD_PREFIX}/x402helper`),
+        boardRewrite("/liveness", `${BOARD_PREFIX}/liveness`),
         boardRewrite("/method", `${BOARD_PREFIX}/method`),
+        boardRewrite("/citations", `${BOARD_PREFIX}/citations`),
         boardRewrite("/about", `${BOARD_PREFIX}/about`),
         boardRewrite("/status", `${BOARD_PREFIX}/status`),
+        boardRewrite("/measurements", `${BOARD_PREFIX}/measurements`),
         boardRewrite("/terms", `${BOARD_PREFIX}/terms`),
         boardRewrite("/privacy", `${BOARD_PREFIX}/privacy`),
         boardRewrite("/list", `${BOARD_PREFIX}/list`),
@@ -165,6 +213,7 @@ const nextConfig: NextConfig = {
         intelRewrite("/cost", `${INTEL_PREFIX}/cost.html`),
         intelRewrite("/category", `${INTEL_PREFIX}/category.html`),
         intelRewrite("/method", `${INTEL_PREFIX}/method.html`),
+        intelRewrite("/missing-api", `${INTEL_PREFIX}/missing-api.html`),
         intelRewrite("/pricing", `${INTEL_PREFIX}/pricing.html`),
         intelRewrite("/quickstart", `${INTEL_PREFIX}/quickstart.html`),
         intelRewrite("/terms", `${INTEL_PREFIX}/terms.html`),

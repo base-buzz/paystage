@@ -231,7 +231,7 @@ PayStage is a public good. MIT, no account, no custody, and an evaluator you can
 
 **The loop that maintains it is agentic.** A research agent runs on a schedule, reads what changed in the protocol and the market, and
 writes proposals; a human decides which become backlog rows; build and test agents implement them, and merged work ships through CI.
-Counted from this repository on 2026-11-22: **300 merged pull requests**, **14 published packages**, and **10 MCP tools** — each of those three is derived by a script in CI rather than typed here, which is why they are stated at all.
+Counted on 2026-12-12: **305 merged pull requests**, **21 packages** in this repository, and **10 MCP tools**. The tool and package counts are derived by `scripts/check-count-claims.mjs` in CI, which fails when copy disagrees with the manifest; the merged-PR number is dated because nothing derives it yet (#1035).
 
 A seatbelt has to move at the speed of the road. The x402 spec, the facilitator landscape and the sanctioned-address list all change
 without asking us, so the jobs that keep this useful — re-reading a spec, re-checking a list, noticing a facilitator that started
@@ -454,21 +454,29 @@ addresses and amounts, and point `PAYSTAGE_POLICY_PATH` at it. Each is schema-ex
 
 ## Packages
 
-Sixteen packages. Only `@paystage/mcp` exposes **ten MCP tools**; the rest are the evaluator, guards for other
-frameworks, a policy schema and a skill — hence sixteen packages and ten tools, which are different numbers.
+Twenty-one packages. Only `@paystage/mcp` exposes **ten MCP tools**; the rest are the evaluator, guards for other
+frameworks, a policy schema, a skill and the approval card — hence twenty-one packages and ten tools, which are different numbers.
 
 <!-- packages:table:start -->
 | Package | Role | Links |
 | --- | --- | --- |
 | `@paystage/mcp` | umbrella MCP server — start here | [npm](https://www.npmjs.com/package/@paystage/mcp) |
 | `@paystage/x402-guard` | policy gate for x402 clients, before the wallet signs | [npm](https://www.npmjs.com/package/@paystage/x402-guard) |
-| `@paystage/x402-guarded-client` | the gate installed in @x402/fetch and @x402/axios, fail-closed before signing | in this repo — first publish pending |
+| `@paystage/x402-guarded-client` | the gate installed in @x402/fetch and @x402/axios, fail-closed before signing | [npm](https://www.npmjs.com/package/@paystage/x402-guarded-client) |
+| `@paystage/agentkit-provider` | guarded x402 action provider for @coinbase/agentkit | [npm](https://www.npmjs.com/package/@paystage/agentkit-provider) |
 | `@paystage/ai-sdk` | the same gate as Vercel AI SDK tools | [npm](https://www.npmjs.com/package/@paystage/ai-sdk) |
+| `@paystage/ask` | one importable approval card — web component, no framework, no custody | in this repo — first publish pending |
 | `@paystage/auth-watch` | outstanding ERC-20 / Permit2 / EIP-3009 authorisations | [npm](https://www.npmjs.com/package/@paystage/auth-watch) |
 | `@paystage/channel` | read-only x402 deposit-channel state | [npm](https://www.npmjs.com/package/@paystage/channel) |
+| `@paystage/eliza-plugin` | the gate as an elizaOS action | [npm](https://www.npmjs.com/package/@paystage/eliza-plugin) |
+| `@paystage/mandate` | a signed, scoped, revocable authority a seller can verify before serving | [npm](https://www.npmjs.com/package/@paystage/mandate) |
+| `@paystage/n8n` | the gate as an n8n community node | [npm](https://www.npmjs.com/package/@paystage/n8n) |
+| `@paystage/pass` | a Vouch spending pass generated from a signed mandate | [npm](https://www.npmjs.com/package/@paystage/pass) |
+| `@paystage/payment-policy` | reference implementation of the draft x402 payment-policy extension | [npm](https://www.npmjs.com/package/@paystage/payment-policy) |
 | `@paystage/policy` | policy schema and loader | [npm](https://www.npmjs.com/package/@paystage/policy) |
 | `@paystage/preflight` | x402 payment preflight (the evaluator) | [npm](https://www.npmjs.com/package/@paystage/preflight) |
 | `@paystage/receipt-verify` | verify a signed receipt without the server | [npm](https://www.npmjs.com/package/@paystage/receipt-verify) |
+| `@paystage/session-key` | the policy an ERC-4337 session key carries, and its refusal rules | [npm](https://www.npmjs.com/package/@paystage/session-key) |
 | `@paystage/skill` | agent skill manifest | [npm](https://www.npmjs.com/package/@paystage/skill) |
 | `@paystage/trade-preflight` | HIP-3 / trade.xyz order preflight | [npm](https://www.npmjs.com/package/@paystage/trade-preflight) |
 | `@paystage/velocity` | rate and spend-pattern checks | [npm](https://www.npmjs.com/package/@paystage/velocity) |

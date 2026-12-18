@@ -141,6 +141,20 @@ export interface PassFace {
   agentVia: string;
   /** How the mandate is funded, printed on the pass because provenance is the product's argument. */
   fundedFrom: string;
+  /**
+   * The lifetime / 30-day ceiling, formatted, or `null` when the record has none.
+   *
+   * A stored VouchGuard pass carries this as `max_total_usdc`; a signed mandate's single rolling window
+   * is the only ceiling it states, so that surface leaves this `null` rather than mislabelling its
+   * window as a lifetime cap.
+   */
+  totalCap: string | null;
+  /** `$50.00 per 30d`, or `null`. */
+  totalCapLabel: string | null;
+  /** The payees the record names. Empty means the row named none; the face prints no list then. */
+  payees: string[];
+  /** `Base · Base Sepolia`, or `null` when the record names no network. */
+  networkLine: string | null;
   windowSeconds: number;
   windowLabel: string;
   expiresAt: string;
@@ -148,24 +162,112 @@ export interface PassFace {
   verificationUrl: string;
 }
 
+/**
+ * The display record a stored VouchGuard pass row can produce.
+ *
+ * A `vouchguard_passes` row carries the limits, the expiry and the serial it was issued with, and no
+ * signed mandate object: the store is a record of an issued pass, not a mandate authority. This type is
+ * therefore the **display** input, deliberately separate from `Mandate`, so a pass built from a row never
+ * claims a signature the row does not have. Every surface still formats through one function.
+ */
+export interface PassRecord {
+  serial: string;
+  principal: string;
+  agent: string;
+  perPayment: string;
+  windowAmount: string;
+  windowSeconds: number;
+  issuedAt: string;
+  expiresAt: string;
+  fundedFrom?: string;
+  /** Lifetime ceiling; absent on a row that predates the column. */
+  totalCap?: string;
+  /** The window in days the total cap covers. Defaults to 30 when a cap is present. */
+  totalWindowDays?: number;
+  /** Payees the record names, printed as an allow-list. */
+  payees?: readonly string[];
+  /** CAIP-2 networks the record is limited to. Absent prints no network line. */
+  allowedNetworks?: readonly string[];
+}
+
 /** All pass surfaces read this object, so Apple and Google cannot disagree about a number. */
-export function passFace(mandate: Mandate): PassFace {
+export function passFaceFromRecord(record: PassRecord): PassFace {
+  const rawTotalCap = record.totalCap;
+  const totalCap = typeof rawTotalCap === "string" && rawTotalCap.trim() !== "" ? formatUsd(rawTotalCap) : null;
+  const totalWindowDays = record.totalWindowDays ?? 30;
   return {
     brand: PASS_BRAND,
     vouchedBy: VOUCHED_BY,
-    serial: mandate.serial,
-    shortCode: shortCode(mandate.serial),
-    principal: mandate.principal,
-    perPayment: formatUsd(mandate.scope.per_payment),
-    windowAmount: formatUsd(mandate.scope.window_amount),
+    serial: record.serial,
+    shortCode: shortCode(record.serial),
+    principal: record.principal,
+    perPayment: formatUsd(record.perPayment),
+    windowAmount: formatUsd(record.windowAmount),
     remainingToday: null,
-    agent: String(mandate.agent ?? "").toUpperCase() || "AGENT",
-    agentVia: `via ${mandate.agent ?? "an agent"}`,
-    fundedFrom: "test credits",
-    windowSeconds: mandate.scope.window_seconds,
-    windowLabel: `per ${formatWindow(mandate.scope.window_seconds).replace(/^per /, "")}`,
-    expiresAt: mandate.expires_at,
-    expiryLabel: formatExpiry(mandate.expires_at),
-    verificationUrl: verificationUrl(mandate.serial),
+    agent: String(record.agent ?? "").toUpperCase() || "AGENT",
+    agentVia: `via ${record.agent || "an agent"}`,
+    fundedFrom: record.fundedFrom ?? "account credits",
+    totalCap,
+    totalCapLabel: totalCap === null ? null : `${totalCap} per ${totalWindowDays}d`,
+    payees: Array.isArray(record.payees) ? record.payees.filter((payee): payee is string => typeof payee === "string" && payee.trim() !== "") : [],
+    networkLine: formatNetworkLine(record.allowedNetworks),
+    windowSeconds: record.windowSeconds,
+    windowLabel: `per ${formatWindow(record.windowSeconds).replace(/^per /, "")}`,
+    expiresAt: record.expiresAt,
+    expiryLabel: formatExpiry(record.expiresAt),
+    verificationUrl: verificationUrl(record.serial),
   };
+}
+
+/** All pass surfaces read this object, so Apple and Google cannot disagree about a number. */
+export function passFace(mandate: Mandate): PassFace {
+  return passFaceFromRecord({
+    serial: mandate.serial,
+    principal: mandate.principal,
+    agent: mandate.agent,
+    perPayment: mandate.scope.per_payment,
+    windowAmount: mandate.scope.window_amount,
+    windowSeconds: mandate.scope.window_seconds,
+    issuedAt: mandate.issued_at,
+    expiresAt: mandate.expires_at,
+    ...mandateExtras(mandate),
+  });
+}
+
+/** A signed mandate's optional display fields, read structurally so an older object cannot break a face. */
+function mandateExtras(mandate: Mandate): Pick<PassRecord, "allowedNetworks" | "payees"> {
+  const scope = mandate.scope as { allowed_networks?: unknown; allowed_payees?: unknown };
+  const out: Pick<PassRecord, "allowedNetworks" | "payees"> = {};
+  if (Array.isArray(scope.allowed_networks)) {
+    const allowedNetworks = scope.allowed_networks.filter((network): network is string => typeof network === "string");
+    if (allowedNetworks.length > 0) out.allowedNetworks = allowedNetworks;
+  }
+  if (Array.isArray(scope.allowed_payees)) {
+    const payees = scope.allowed_payees.filter((payee): payee is string => typeof payee === "string" && payee.trim() !== "");
+    if (payees.length > 0) out.payees = payees;
+  }
+  return out;
+}
+
+/**
+ * CAIP-2 ids the pass can name. An id without a label prints as itself: guessing a chain name from an
+ * id is the same class of mistake as guessing a payee.
+ */
+const NETWORK_LABELS: Record<string, string> = {
+  "eip155:8453": "Base",
+  "eip155:84532": "Base Sepolia",
+  "eip155:1": "Ethereum",
+  "eip155:42161": "Arbitrum One",
+  "eip155:137": "Polygon PoS",
+  "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": "Solana",
+};
+
+export function networkLabel(network: string): string {
+  return NETWORK_LABELS[network] ?? network;
+}
+
+/** `Base · Base Sepolia`, or `null` when the record names no network. */
+export function formatNetworkLine(networks: readonly string[] | null | undefined): string | null {
+  if (!networks || networks.length === 0) return null;
+  return networks.map(networkLabel).join(" · ");
 }
