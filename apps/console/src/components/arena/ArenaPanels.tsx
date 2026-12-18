@@ -20,11 +20,14 @@ import { COIN_PROVENANCE, coinFor, NO_COIN_REASON, type SellerCoin } from "@/lib
 import {
   ARENA_CAPTURE_DATES,
   ARENA_CAPTURE_DEFINITION,
+  ARENA_CAPTURE_WINDOW_GROUPS_LINE,
+  ARENA_CAPTURE_WINDOW_NOTE,
   ARENA_HOST,
   ARENA_NAME,
   ARENA_PURPOSE,
   ARENA_SEASON,
   ARENA_SOURCE_URL,
+  arenaSellerPath,
   BOARD_QUERY_SOURCE_URL,
   CARD_COUNT_PROVENANCE,
   CARD_COUNT_UNIT,
@@ -35,6 +38,7 @@ import {
   LEDGER_SOURCE,
   SELF_FUNDED_DEFINITION,
   SCORE_RULE,
+  SEASON_POINTS_NOTE,
   SEASON_RULE,
   SETTLEMENT_DEFINITION,
   STANDINGS_SOURCE,
@@ -265,7 +269,8 @@ function coinRows(cards: ArenaCard[], view: CoinView): ArenaCard[] {
  * The left column: one row per seller, 56 px, with a 36 px avatar slot, ticker/name stack, right-aligned mono figure, a
  * change cell and a watchlist slot. Our content replaces the reference's: the "ticker" is a seller host, the number is
  * the observatory's reported 7-day transfer count (not a price), the change is the two-capture delta, and the state is
- * the external / self-funded split. Points print `pts unknown` because no shipped rule derives them.
+ * the external / self-funded split. Seller rows print `pts: not scored` with the Season 1 rule beside them, because
+ * no shipped rule converts a settlement transfer into a point (#1309).
  */
 export function CoinsPanel({
   cards,
@@ -300,11 +305,15 @@ export function CoinsPanel({
     >
       <p className="arena-panel-note">
         Endpoints, not tokens — one row per x402 seller. Counts are <b>{CARD_COUNT_UNIT}</b>; the change is the
-        observatory&apos;s same 7-day count, <b>{ARENA_CAPTURE_DATES.from} → {ARENA_CAPTURE_DATES.to}</b>.{" "}
+        observatory&apos;s same 7-day count, <b>{ARENA_CAPTURE_DATES.from} → {ARENA_CAPTURE_DATES.to}</b>, quoted
+        only where the two captures share the same <code>checkedAt</code> window end date.{" "}
         <a href={BOARD_QUERY_SOURCE_URL} target="_blank" rel="noopener noreferrer">
           Source: board query →
         </a>{" "}
         {CARD_COUNT_PROVENANCE} {CARD_SPLIT_PROVENANCE}
+      </p>
+      <p className="arena-panel-note" data-season-points-rule>
+        {SEASON_POINTS_NOTE}
       </p>
       {unavailable ? (
         <p className="arena-panel-alert">No seller read. Every slot below says unknown rather than zero.</p>
@@ -349,7 +358,7 @@ export function CoinsPanel({
                   <span className="arena-card-state" title="Every settlement is labelled external or self-funded">
                     {card ? splitLabel(card.split) : "external unknown / self-funded unknown"}
                   </span>{" "}
-                  · pts unknown · <SellerCoinField host={card ? card.host : null} />
+                  · no pts · <SellerCoinField host={card ? card.host : null} />
                 </span>
               </div>
               <div className="arena-card-numbers">
@@ -374,7 +383,10 @@ export function CoinsPanel({
                   ) : (
                     <span
                       className="arena-card-delta arena-delta-flat"
-                      title="No count for this host in both observatory captures; a change needs two, so the cell stays empty."
+                      title={
+                        card?.deltaNote ??
+                        "No count for this host in both observatory captures; a change needs two, so the cell stays empty."
+                      }
                     >
                       —
                     </span>
@@ -393,6 +405,9 @@ export function CoinsPanel({
           ))}
         </ol>
       )}
+      <p className="arena-panel-note" data-window-groups>
+        {ARENA_CAPTURE_WINDOW_NOTE}
+      </p>
     </PanelChrome>
   );
 }
@@ -404,26 +419,47 @@ function StandingRow({ row, index }: { row: Standing; index: number }) {
       <span className="arena-avatar arena-avatar-sm" style={{ backgroundColor: TINTS[index % TINTS.length] }} aria-hidden="true">
         {initials(row.host)}
       </span>
-      <span className="arena-standing-host">{row.host}</span>
-      <span
-        className={
-          row.deltaPct === null
-            ? "arena-standing-delta"
-            : `arena-standing-delta ${deltaClass(row.deltaPct)}`
-        }
-        data-figure="standing-delta"
-        data-window={`${ARENA_CAPTURE_DATES.from}→${ARENA_CAPTURE_DATES.to}`}
-        title={
-          row.deltaPct === null
-            ? "No count for this host in both observatory captures; a change needs two, so the slot stays empty."
-            : `${ARENA_CAPTURE_DEFINITION} ${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}: ${formatDelta(row.deltaPct)}`
-        }
-      >
-        {row.deltaPct === null ? "—" : formatDelta(row.deltaPct)}
+      <span className="arena-standing-id">
+        <a
+          className="arena-standing-host"
+          href={arenaSellerPath(row.host)}
+          data-arena-seller={row.host}
+          title={`Open the ${row.host} settlement tape`}
+        >
+          {row.host}
+        </a>
+        <span className="arena-standing-value">
+          {row.settlements7d} settlement{row.settlements7d === 1 ? "" : "s"} · {usd(row.usd7d)} · 7d
+        </span>
       </span>
-      <span className="arena-standing-spark" aria-hidden="true" title="A sparkline needs a series; the series job is not shipped" />
-      <span className="arena-standing-points" data-figure="points" data-window={ARENA_SEASON}>
-        pts unknown
+      <span className="arena-standing-meta">
+        <span className="arena-standing-split">{splitLabel(row.split)}</span>
+        <span
+          className={
+            row.deltaPct === null
+              ? "arena-standing-delta"
+              : `arena-standing-delta ${deltaClass(row.deltaPct)}`
+          }
+          data-figure="standing-delta"
+          data-window={`${ARENA_CAPTURE_DATES.from}→${ARENA_CAPTURE_DATES.to}`}
+          title={
+            row.deltaPct === null
+              ? (row.deltaNote ??
+                "No count for this host in both observatory captures; a change needs two, so the slot stays empty.")
+              : `${ARENA_CAPTURE_DEFINITION} ${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}: ${formatDelta(row.deltaPct)}`
+          }
+        >
+          {row.deltaPct === null ? "—" : formatDelta(row.deltaPct)}
+        </span>
+        <span className="arena-standing-spark" aria-hidden="true" title="A sparkline needs a series; the series job is not shipped" />
+      </span>
+      <span
+        className="arena-standing-points"
+        data-figure="points"
+        data-window={ARENA_SEASON}
+        title={SEASON_POINTS_NOTE}
+      >
+        not scored
       </span>
     </li>
   );
@@ -509,10 +545,13 @@ export function StandingsPanel({
               How a row is derived →
             </a>
           </p>
+          <p className="arena-panel-note" data-window-groups>
+            {ARENA_CAPTURE_WINDOW_GROUPS_LINE}
+          </p>
           {ledger ? (
             <p className="arena-panel-meta" data-window="7d">
               n {standings.length} rows · {ledger.settlements === null ? "unknown" : ledger.settlements} settlements in the
-              7-day window · points are not derived, so the column says unknown.
+              7-day window · points are not derived from transfers, so the column says not scored.
             </p>
           ) : null}
         </>
@@ -521,9 +560,8 @@ export function StandingsPanel({
           <p>{STANDINGS_SOURCE}</p>
           <p>{SEASON_RULE}</p>
           <p>
-            The points total is not shipped: no published rule turns a settlement into a point, so this panel prints
-            <b> pts unknown</b> instead of a number the page cannot defend. The rule that will make it auditable must name
-            the payout proof and the exploit log first.
+            {SEASON_POINTS_NOTE} The standings row therefore prints <b>not scored</b> instead of a number the page
+            cannot defend.
           </p>
           <p>{SCORE_RULE}</p>
         </div>

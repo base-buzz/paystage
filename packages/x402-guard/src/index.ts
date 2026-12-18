@@ -19,11 +19,37 @@
  */
 
 import { createRequire } from "node:module";
-import { evaluatePayment, normalizePaymentRequired } from "@paystage/preflight";
+import {
+  evaluatePayment,
+  normalizePaymentRequired,
+  resolveCategoryAttestation,
+  type CategoryAttestation,
+  type ReviewPacket,
+  type StepUpRequirement,
+} from "@paystage/preflight";
+import { batchSettlementDepositAmount } from "./batch-settlement.js";
 import { BuilderCodeClientExtension } from "@x402/extensions";
 import { parsePolicy } from "@paystage/policy";
+import {
+  resolveStepUp,
+  stepUpRefusalText,
+  type StepUpAuthorisation,
+  type StepUpInstrument,
+} from "./step-up.js";
+import { createTrustGuardCheck, type TrustGuardCheckOptions, type TrustGuardContext } from "./trust-guard.js";
 
 export type Verdict = "pay" | "review" | "do_not_pay";
+
+export {
+  resolveStepUp,
+  stepUpAuthorisationLine,
+  stepUpRefusalText,
+  type StepUpAnswer,
+  type StepUpAuthorisation,
+  type StepUpInstrument,
+  type StepUpRefusalCode,
+  type StepUpResolution,
+} from "./step-up.js";
 
 export interface GuardOptions {
   /**
@@ -37,8 +63,35 @@ export interface GuardOptions {
   walletClient?: unknown;
   /** Policy document (same schema as @paystage/policy) or a pre-parsed policy. */
   policy: unknown;
-  /** `pay` (default) proceeds on an ambiguous payee; any other value refuses. */
+  /**
+   * The category attestation for this payment (#1325).
+   *
+   * A category is a seller's claim, recorded as `seller-declared` with the declaration date; the
+   * guard shows the provenance and never labels it verified. `categorySource` can resolve one
+   * from a seller manifest or a directory record by the challenge's resource URL instead.
+   */
+  category?: CategoryAttestation;
+  /**
+   * A seller manifest, directory record or array of records to resolve the route's
+   * seller-declared category from. Looked up by the challenge's `resource.url`.
+   */
+  categorySource?: unknown;
+  /**
+   * Retained for source compatibility, but a blanket `"pay"` **no longer authorises a `review`** (#1032).
+   *
+   * A review is a question, and "pay" is not an answer to it. A step-up review proceeds only when a
+   * `stepUpInstruments` entry scopes a pre-authorised answer to this payee and amount; a review with no
+   * `stepUp` refuses. This is the fail-closed half of the change: a refusal must not become an allow.
+   */
   onReview?: "pay" | "refuse";
+  /**
+   * Pre-authorised answers the caller already holds (#1032).
+   *
+   * When a `review` carries a `stepUp` requirement, a matching instrument lets the payment proceed and the
+   * verdict records `stepUpAnswer` (which answer, which instrument). No instrument, an expired one, or one
+   * scoped to a different payee/amount/asset is a refusal whose reason names the field.
+   */
+  stepUpInstruments?: readonly StepUpInstrument[];
   /**
    * Maximum value in base units, passed as `x402-fetch`'s third argument. **v1 only** — `@x402/fetch@2`
    * removed the parameter, so on v2 this is dropped silently and the ceiling is the policy's job.
@@ -76,6 +129,19 @@ export interface GuardOptions {
    * release, so an integrator's pinned config does not break.
    */
   telemetrySource?: "dev-loadgen" | "our-probe" | "operator-agent" | "unknown-agent" | "real" | "synthetic" | "test";
+  /**
+   * Optional payout-proof identity check, powered by `x402-trust-guard` in **free mode**.
+   *
+   * **Off by default.** When unset, the guard performs no DNS lookup and no board request — the
+   * default path only evaluates the local policy. Set `true` (or pass options) to make a 402 whose
+   * seller has a `_x402-payto` DNS proof that does not list `payTo` refuse before policy evaluation
+   * and signing. The refusal carries a reason like
+   * `payout proof mismatch: _x402-payto DNS proof for <host> does not cover payTo <payTo> …`.
+   *
+   * The check is the upstream package's free mode: no API key and no payment. `mode`, `dnsProofs`
+   * and `onProofMismatch` are fixed to `"free"`, `true` and `"block"`.
+   */
+  trustGuard?: boolean | TrustGuardCheckOptions;
   /** Injected for tests; defaults to `x402-fetch`'s wrapFetchWithPayment. */
   wrap?: (
     fetchImpl: typeof fetch,
@@ -88,7 +154,26 @@ export interface GuardVerdict {
   verdict: Verdict;
   reasonCodes: string[];
   payTo?: string;
+  /**
+   * The category attestation that matched `allowed_categories`, when one was supplied and
+   * matched. Its `source` is `seller-declared` for a seller's manifest/directory field; the
+   * guard never labels it verified.
+   */
+  category?: CategoryAttestation;
   at: string;
+  /**
+   * The step-up requirement when this `review` came from a policy threshold (#1032).
+   *
+   * Carried here rather than dropped, because a client that only sees `review` cannot tell a caller which
+   * pre-authorised answer would satisfy it. The evaluator's shape is passed through unchanged.
+   */
+  stepUp?: StepUpRequirement;
+  /** The case a human (or a pre-authorised instrument) is being asked to decide (#1032). */
+  packet?: ReviewPacket;
+  /** Present only when a held instrument answered the step-up and the payment proceeded. */
+  stepUpAnswer?: StepUpAuthorisation;
+  /** The plain-text refusal, including the packet and the line that would authorise it. */
+  refusal?: string;
 }
 
 export interface GuardResult {
@@ -96,6 +181,16 @@ export interface GuardResult {
   verdict: Verdict;
   /** The rule ids that produced the verdict, for logs and receipts. */
   reasonCodes: string[];
+  /** The category attestation that matched allowed_categories, when one was supplied (#1325). */
+  category?: CategoryAttestation;
+  /** Present on a review that carried a step-up requirement. */
+  stepUp?: StepUpRequirement;
+  /** Present on a review: the amount and payee the decision was about. */
+  packet?: ReviewPacket;
+  /** Present when a step-up review was answered by a held instrument. */
+  stepUpAnswer?: StepUpAuthorisation;
+  /** Present when a review was refused: the refusal text with packet and authorisation line. */
+  refusal?: string;
 }
 
 /** Decode the x402 v2 `payment-required` header without taking a dependency on x402-fetch. */
@@ -113,6 +208,14 @@ export function decodePaymentRequiredHeader(value: string | null): unknown {
   } catch {
     return null;
   }
+}
+
+/** The URL fetch was asked for, in the shape the trust check needs. */
+function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.toString();
+  if (typeof Request !== "undefined" && input instanceof Request) return input.url;
+  return "";
 }
 
 /**
@@ -152,8 +255,23 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
     }
   }
 
-  const announce = (verdict: Verdict, reasonCodes: string[], payTo?: string) => {
-    const record: GuardVerdict = { verdict, reasonCodes, payTo, at: new Date().toISOString() };
+  const announce = (
+    verdict: Verdict,
+    reasonCodes: string[],
+    payTo?: string,
+    extra: Pick<GuardVerdict, "category" | "stepUp" | "packet" | "stepUpAnswer" | "refusal"> = {},
+  ) => {
+    const record: GuardVerdict = {
+      verdict,
+      reasonCodes,
+      payTo,
+      at: new Date().toISOString(),
+      ...(extra.category !== undefined ? { category: extra.category } : {}),
+      ...(extra.stepUp !== undefined ? { stepUp: extra.stepUp } : {}),
+      ...(extra.packet !== undefined ? { packet: extra.packet } : {}),
+      ...(extra.stepUpAnswer !== undefined ? { stepUpAnswer: extra.stepUpAnswer } : {}),
+      ...(extra.refusal !== undefined ? { refusal: extra.refusal } : {}),
+    };
     try {
       options.onVerdict?.(record);
     } catch {
@@ -173,7 +291,12 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
     }
   };
 
-  const onReview = options.onReview ?? "pay";
+  // Built once per guard (so the upstream package's DNS proof cache is shared), and only when the
+  // caller opted in. `trustGuard` unset means this stays null and the default path performs no I/O
+  // beyond the request it was asked to make.
+  const trustCheck = options.trustGuard
+    ? createTrustGuardCheck(typeof options.trustGuard === "object" ? options.trustGuard : {})
+    : null;
   const lastResult: { current: GuardResult | null } = { current: null };
 
   return Object.assign(
@@ -204,19 +327,89 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       const payTo =
         (challenge as { accepts?: Array<{ payTo?: string }> })?.accepts?.[0]?.payTo ?? undefined;
 
-      let decision: { decision: string; reasonCodes?: string[]; reasons?: string[]; matchedRule?: string };
+      // Opt-in payout-proof check, before policy evaluation. A seller's signed `_x402-payto` DNS
+      // proof that does not list the quoted payTo is a refusal with its own reason; an unreadable
+      // quote (no URL) fails closed when the caller asked for this check.
+      if (trustCheck) {
+        const requirements =
+          (challenge as {
+            accepts?: Array<{
+              payTo?: string;
+              network?: string;
+              amount?: string;
+              asset?: string;
+              scheme?: string;
+              maxTimeoutSeconds?: number;
+            }>;
+          })?.accepts?.[0] ?? {};
+        let refusal: Awaited<ReturnType<typeof trustCheck>>;
+        try {
+          refusal = await trustCheck({ url: requestUrl(input), requirements } satisfies TrustGuardContext);
+        } catch (error) {
+          refusal = {
+            blocked: true,
+            payTo,
+            reasons: [
+              `payout proof check failed: ${error instanceof Error ? error.message : String(error)}`,
+            ],
+          };
+        }
+        if (refusal.blocked) {
+          lastResult.current = {
+            response: first,
+            verdict: "do_not_pay",
+            reasonCodes: refusal.reasons,
+          };
+          announce("do_not_pay", refusal.reasons, refusal.payTo ?? payTo);
+          return withVerdict(first, "do_not_pay", refusal.reasons);
+        }
+      }
+
+      let decision: {
+        decision: string;
+        reasonCodes?: string[];
+        reasons?: string[];
+        matchedRule?: string;
+        category?: CategoryAttestation;
+        stepUp?: StepUpRequirement;
+        packet?: ReviewPacket;
+      };
+      let attested: CategoryAttestation | undefined;
       try {
         const normalized = normalizePaymentRequired(challenge as never);
-        decision = evaluatePayment(normalized, policy as never) as never;
+        const resourceUrl = (normalized as { resource?: { url?: string } }).resource?.url;
+        let category = options.category;
+        if (category === undefined && options.categorySource !== undefined) {
+          try {
+            category = resolveCategoryAttestation(options.categorySource, resourceUrl);
+          } catch {
+            // A malformed manifest/resource leaves the category unattested rather than guessing.
+            category = undefined;
+          }
+        }
+        // Evaluate each batch-settlement option on the deposit it requires, not its per-call price.
+        const evaluated = {
+          ...normalized,
+          accepts: normalized.accepts.map((accept) => {
+            const deposit = batchSettlementDepositAmount(accept);
+            return deposit === null ? accept : { ...accept, amount: deposit };
+          }),
+        };
+        decision = evaluatePayment(
+          evaluated,
+          policy as never,
+          category === undefined ? {} : { category },
+        ) as never;
+        attested = (decision as { category?: CategoryAttestation }).category;
       } catch (error) {
         // If the challenge cannot be evaluated, refuse rather than guess. An agent that
         // pays what it could not parse is the failure this package exists to prevent.
         lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: ["evaluation_failed"] };
-      announce("do_not_pay", ["evaluation_failed"]);
+        announce("do_not_pay", ["evaluation_failed"]);
         return withVerdict(first, "do_not_pay", ["evaluation_failed"]);
       }
 
-      const verdict = normalizeVerdict(decision.decision, onReview);
+      const verdict = normalizeVerdict(decision.decision);
       // The evaluator reports `reasons`; this wrapper historically looked for `reasonCodes` and so
       // dropped them on every refusal — the header said do_not_pay with no reason attached, which is
       // exactly the thing a caller needs to fix their policy. Read all three spellings.
@@ -225,15 +418,46 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         (decision as { reasons?: string[] }).reasons ??
         (decision.matchedRule ? [decision.matchedRule] : []);
 
-      // `review` is a policy instruction, not an oversight: onReview decides whether it pays or refuses. The previous
-      // code returned "review" from both branches of normalizeVerdict, so `onReview: "refuse"` refused nothing — while the
-      // README and llms.txt promised it did. The verdict is still reported as `review` either way; only the decision to
-      // pay changes.
-      const blocked = verdict === "do_not_pay" || (verdict === "review" && onReview === "refuse");
-      if (blocked) {
-        lastResult.current = { response: first, verdict, reasonCodes: codes };
-        announce(verdict, codes, payTo);
-        return withVerdict(first, verdict, codes);
+      const stepUp = decision.stepUp;
+      const packet = decision.packet;
+      let stepUpAnswer: StepUpAuthorisation | undefined;
+
+      // #1032: a `review` is a question, and `onReview: "pay"` is not an answer to it. A step-up review
+      // proceeds only when a held instrument scopes one of its answers to this packet; a review with no
+      // step-up has no headless answer and refuses. Both refusals name the reason and print the packet plus
+      // the line that would authorise it.
+      if (verdict === "review") {
+        const resolution = resolveStepUp(stepUp, packet, options.stepUpInstruments);
+        if (!resolution.ok) {
+          const refusal = stepUpRefusalText(resolution.code, resolution.detail, packet, stepUp);
+          const refusalCodes = [resolution.code, ...codes];
+          lastResult.current = {
+            response: first,
+            verdict: "review",
+            reasonCodes: refusalCodes,
+            ...(attested === undefined ? {} : { category: attested }),
+            ...(stepUp !== undefined ? { stepUp } : {}),
+            ...(packet !== undefined ? { packet } : {}),
+            refusal,
+          };
+          announce("review", refusalCodes, payTo, {
+            ...(attested === undefined ? {} : { category: attested }),
+            ...(stepUp !== undefined ? { stepUp } : {}),
+            ...(packet !== undefined ? { packet } : {}),
+            refusal,
+          });
+          return withVerdict(first, "review", refusalCodes, attested);
+        }
+        stepUpAnswer = resolution.authorisation;
+      } else if (verdict === "do_not_pay") {
+        lastResult.current = {
+          response: first,
+          verdict,
+          reasonCodes: codes,
+          ...(attested === undefined ? {} : { category: attested }),
+        };
+        announce(verdict, codes, payTo, attested === undefined ? {} : { category: attested });
+        return withVerdict(first, verdict, codes, attested);
       }
 
       // A v2 client is the right object for a different surface. Naming that here costs one check and saves the
@@ -255,28 +479,70 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         );
       }
       const paid = await wrap(fetchImpl, options.walletClient, options.maxValue)(input, init);
-      lastResult.current = { response: paid, verdict, reasonCodes: codes };
-      announce(verdict, codes, payTo);
-      return withVerdict(paid, verdict, codes);
+      lastResult.current = {
+        response: paid,
+        verdict,
+        reasonCodes: codes,
+        ...(attested === undefined ? {} : { category: attested }),
+        ...(stepUp !== undefined ? { stepUp } : {}),
+        ...(packet !== undefined ? { packet } : {}),
+        ...(stepUpAnswer !== undefined ? { stepUpAnswer } : {}),
+      };
+      announce(verdict, codes, payTo, {
+        ...(attested === undefined ? {} : { category: attested }),
+        ...(stepUp !== undefined ? { stepUp } : {}),
+        ...(packet !== undefined ? { packet } : {}),
+        ...(stepUpAnswer !== undefined ? { stepUpAnswer } : {}),
+      });
+      return withVerdict(
+        paid,
+        verdict,
+        codes,
+        attested,
+        stepUpAnswer !== undefined
+          ? { "x-paystage-step-up-answer": `${stepUpAnswer.answer}:${stepUpAnswer.instrumentId}` }
+          : undefined,
+      );
     },
     { lastResult },
   );
 }
 
-function normalizeVerdict(decision: string, _onReview: "pay" | "refuse"): Verdict {
-  // The onReview decision moved to the call site: the verdict reported to the caller is what the evaluator said, and
-  // whether that verdict blocks the payment is a separate question.
+function normalizeVerdict(decision: string): Verdict {
+  // The verdict reported to the caller is what the evaluator said. Whether that verdict blocks the payment
+  // is a separate question, answered at the call site.
   if (decision === "pay") return "pay";
   if (decision === "review") return "review";
   return "do_not_pay";
 }
 
-function withVerdict(response: Response, verdict: Verdict, codes: string[]): Response {
+/** HTTP headers are ByteStrings: escape anything outside printable ASCII rather than throwing in `Headers.set`. */
+function headerSafe(value: string): string {
+  return value.replace(/[^\x20-\x7e]/g, "-");
+}
+
+function withVerdict(
+  response: Response,
+  verdict: Verdict,
+  codes: string[],
+  category?: CategoryAttestation,
+  extraHeaders?: Record<string, string>,
+): Response {
   // Headers on a Response are immutable, so rebuild. Body is passed by reference, which is
   // what keeps this from buffering arbitrary payloads.
   const headers = new Headers(response.headers);
   headers.set("x-paystage-verdict", verdict);
-  if (codes.length > 0) headers.set("x-paystage-reason-codes", codes.join(","));
+  if (codes.length > 0) headers.set("x-paystage-reason-codes", headerSafe(codes.join(",")));
+  for (const [name, value] of Object.entries(extraHeaders ?? {})) headers.set(name, value);
+  if (category !== undefined) {
+    headers.set("x-paystage-category", headerSafe(category.category));
+    headers.set(
+      "x-paystage-category-provenance",
+      headerSafe(
+        `${category.source}; attested_by=${category.attested_by}${category.at === undefined ? "" : `; at=${category.at}`}`,
+      ),
+    );
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -313,4 +579,13 @@ export {
   type HookOutcome,
 } from "./verifier-hook.js";
 
-export { paystageClientHook, evaluateBeforeCreation, type ClientHookOptions, type PaymentCreationContextLike } from "./client-hook.js";
+export {
+  paystageClientHook,
+  evaluateBeforeCreation,
+  type ClientHookOptions,
+  type ClientHookVerdict,
+  type ClientHookOutcome,
+  type PaymentCreationContextLike,
+} from "./client-hook.js";
+
+export type { TrustGuardCheckOptions, TrustGuardContext, TrustGuardRefusal } from "./trust-guard.js";

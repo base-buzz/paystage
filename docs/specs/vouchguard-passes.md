@@ -22,8 +22,15 @@ create table if not exists public.vouchguard_passes (
   owner_email_hash  text not null,
   max_per_call_usdc numeric(20, 6),
   max_per_day_usdc  numeric(20, 6),
+  -- #1079: the operator envelope's lifetime / 30-day cap.
+  max_total_usdc    numeric(20, 6),
   expires_at        timestamptz,
   payees            text[],
+  -- #1079: CAIP-2 ids, e.g. {eip155:8453}.
+  allowed_networks  text[],
+  -- #937: the signed mandate this row records. Null for a row the dashboard form issued,
+  -- which is a local record and has no verification page.
+  mandate_serial    text,
   created_at        timestamptz not null default now(),
   revoked_at        timestamptz
 );
@@ -36,8 +43,14 @@ create index if not exists vouchguard_passes_owner_created_idx
 
 The Worker uses the **anon key plus the user's access token** — never a service-role key on a public path (the app
 refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read and insert
-their own rows, and nothing else. There is no update or delete policy yet: revoke is a signed statement that this lane
-does not implement, and a blanket update policy would let a revoked row be un-revoked by its owner.
+their own rows, and nothing else. There is no delete policy. An update policy is owner-scoped: it lets the owner lower the cap and
+revoke, and it cannot change `owner_id`. The #1079 DDL is `apps/vouchguard/sql/pass_limits.sql` and the #937 column is
+`apps/vouchguard/sql/pass_mandate.sql`; apply each once by hand, like the hosted pass-registration DDL. Revoking also
+uses the owner-scoped update policy and terminal trigger in
+[`apps/vouchguard/sql/pass_revocation.sql`](../../apps/vouchguard/sql/pass_revocation.sql); the policy repeats
+`owner_id = auth.uid()` on both `using` and `with check`, and the trigger refuses any change to a non-null `revoked_at`
+so a blanket update cannot un-revoke the row. A wallet session has no Supabase JWT, so `revokePass` writes with the
+server-side service key and sends `holder_address=eq.<signed address>`; it never trusts a posted owner.
 
 ```sql
 alter table public.vouchguard_passes enable row level security;
@@ -52,9 +65,19 @@ create policy "vouchguard_passes_insert_own"
   to authenticated
   with check (owner_id = (select auth.uid()));
 
+-- #1079: the owner may lower a cap or set revoked_at. The policy's USING and WITH CHECK both
+-- name the session, so an update cannot move a row to another owner.
+drop policy if exists "vouchguard_passes_update_own" on public.vouchguard_passes;
+create policy "vouchguard_passes_update_own"
+  on public.vouchguard_passes for update
+  to authenticated
+  using (owner_id = (select auth.uid()))
+  with check (owner_id = (select auth.uid()));
+
 -- No policy for anon: signed-out reads and writes get zero rows, not an error that could be mistaken for an empty list.
 revoke all on public.vouchguard_passes from anon;
 grant select, insert on public.vouchguard_passes to authenticated;
+grant update on public.vouchguard_passes to authenticated;
 ```
 
 ### Why the app filters twice anyway
@@ -79,9 +102,12 @@ The auth code reads, in order:
 | Project URL | `VOUCHGUARD_SUPABASE_URL`, `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SURVEY_SUPABASE_URL` |
 | Anon key | `VOUCHGUARD_SUPABASE_ANON_KEY`, `SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SURVEY_SUPABASE_ANON_KEY` |
 | Email-hash salt | `VOUCHGUARD_EMAIL_SALT`, `SURVEY_IP_SALT` |
+| Revocation-statement signing key | `VOUCHGUARD_REVOCATION_KEY`, `SIWE_SESSION_SECRET`, `VOUCHGUARD_EMAIL_SALT`, `SURVEY_IP_SALT` |
+| Server-side service key (wallet issue and wallet revoke) | `VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
 
 The fallbacks mean the deployment needs **no new secret**: the brand site's existing three are reused. A service-role key
-is refused (`readAuthConfig` returns `null`), because it would make every RLS policy irrelevant.
+is refused on the public read path (`readAuthConfig` returns `null`), because it would make every RLS policy irrelevant;
+the two server-only write paths (wallet issue, wallet revoke) read it directly instead.
 
 ## The magic-link email template
 
@@ -120,17 +146,98 @@ exact `wrangler secret put` / `.dev.vars` names are in `apps/vouchguard/README.m
 embedded in the package (public certificate, pinned fingerprints), not set as a secret. If any secret is absent the route
 answers `503` naming it and the page keeps saying `card=unavailable` with that reason.
 
+## Revoking a stored pass (#1306)
+
+`POST`-less here on purpose: the dashboard's server action `revokePassAction` calls `revokePass(session, id)` from
+`lib/passes.ts`, and `lib/revocation.ts` signs a statement naming `{ serial, owner, revoked_at }` with HMAC-SHA-256 over
+canonical JSON. The owner is taken from the session (Supabase user id for a magic-link session, lower-cased holder
+address for a SIWE session) and never from the form.
+
+- **Write:** the PATCH filters `id=eq.<serial>&revoked_at=is.null` plus the session's owner (`owner_id=eq.<user>` or
+  `holder_address=eq.<wallet>`), sets `revoked_at` and stores the signed statement in `revocation_statement` when the
+  optional column exists (the app retries `revoked_at` alone on a pre-migration table). The echoed row's owner and time
+  are checked again before success.
+- **Terminal:** a revoked row returns its first `revoked_at` on a repeat click with no second PATCH; the
+  `revoked_at=is.null` filter prevents a race from overwriting it; the SQL trigger refuses any un-revoke.
+- **Next scan and download:** `/m/<uuid>` reads `revoked_at` and renders revoked (`apps/console/src/lib/vouchguard-pass.ts`);
+  the next `GET /dashboard/passes/<serial>/pkpass` builds `pass.json` with `voided: true`.
+- **Phone update:** after the write, `lib/pass-updates.ts` moves `updated_tag` in `pass_registrations` for the pass type
+  and serial (#719), so the next Wallet list/fetch sees the change. APNs push remains the separate, unavailable seam;
+  a failed tag move is reported in the result and does not roll back the revoke.
+
+The migration is `apps/vouchguard/sql/pass_revocation.sql`; it is additive and hand-applied like the rest. The app
+works before it is applied, but the trigger (and stored statement) only exist once it is. A dedicated
+`VOUCHGUARD_REVOCATION_KEY` is recommended: rotating a fallback secret only makes older stored statements fail
+verification, not the row's `revoked_at` or the terminal trigger.
+
+## The operator envelope (#1079)
+
+The dashboard's issue form is prefilled from `apps/vouchguard/src/lib/operator-envelope.ts`:
+**50.00 USD lifetime / 30 days, 5.00 USD per call, 10.00 USD per 24h, expires 2027-01-12, revocable, payees limited to
+the treasury and x402 settlement addresses, network `eip155:8453`**. The numbers are the operator's decision; tests pin
+them, and code must not widen them.
+
+`apps/vouchguard/src/lib/pass-limits.ts` is the **single conversion** from a row to the numbers a surface renders.
+`storedPassToRecord()` (which builds the `.pkpass` face) and the dashboard both call `passLimits()`, so the card and the
+dashboard cannot disagree about a cap, a window, the expiry, the payees or the network. The Apple pass prints the lifetime
+cap, the 24h window, the expiry, the network and the payees as native fields.
+
+### Spend and headroom
+
+The dashboard computes, on the server, from `public.events` (`apps/vouchguard/src/lib/settlements.ts`):
+
+- **spend total** — the sum of `amount_usdc` on `decision = settled`, `network = eip155:8453`, `pay_to` in the pass's EVM
+  payees, since the pass was created;
+- **settled calls** — the number of those rows;
+- **remaining headroom** — `min(cap − spent, per-24h − spent in the last 24h)`, floored at zero.
+
+`public.events` has **no `mandate_serial` column in this base** (#1046 is separate), so the source is the pass's EVM
+payees, and the dashboard labels that limitation. A pass with no EVM payee shows "spend not attributable", not `$0.00`; a
+failed read shows no number. There is no caller-supplied spend, cap or headroom in the computation.
+
+Lowering the cap uses `setPassCap()`, an owner-scoped PATCH; the next `listPasses()` read and the next `.pkpass` build use
+the new value (both are `no-store`).
+
+### Revocation
+
+`revokePass()` writes `revoked_at`. The hosted evaluator accepts an optional `vouchguard_pass` body field and reads the
+row through `VOUCHGUARD_SUPABASE_URL` / `VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY` (a small projection: id, revoked_at,
+expires_at). A revoked pass refuses the next payment with `do_not_pay` and the reason
+`vouchguard.pass.revoked: vouchguard pass <id> was revoked at <iso>`; `reason_codes` carries
+`accept.vouchguard_pass.revoked`. An unreadable store is `review`, never `pay`.
+
+## The mandate link (#937)
+
+`mandate_serial` is the `vch_…` serial a pass was issued from. It is set only by the
+issuance pipeline (`scripts/issue-vouchguard-pass.mjs`), which signs a mandate with the
+issuer key, mints it through `POST /v1/mandate`, builds the `.pkpass` with the real Pass
+Type ID certificate, and then inserts this row. The per-call ceiling, 24h window, expiry
+and payees are copied from the signed mandate's scope; the lifetime cap and allowed network
+come from the operator envelope (#1079), which the row stores and the app enforces. **The
+artefact is built from the same record mapping the download route uses**, not from the
+mandate alone, so the installed card and the dashboard show the same numbers. A card built
+straight from the mandate omitted the envelope's $50 lifetime cap and claimed "issued under
+a signed mandate" — a claim the stored row cannot support. `--check <serial>` now compares
+the local `.pkpass` to the row (limits, payees, network, serial/QR, voided state) and fails
+on any disagreement.
+
+A row with a `mandate_serial` prints that serial in the card's QR, its `altText` and its
+back field, and `https://paystage.xyz/m/<serial>` is the live answer. A row without one
+keeps the dashboard id and the detail page says plainly that it has no verification page.
+Revoking the mandate is a signed statement to `POST /v1/mandate/<serial>/revoke`; the
+pipeline then writes `revoked_at` on this row and rebuilds the card with `voided: true` (a
+second `--revoke` on an already-revoked serial is that rebuild, and it does not move the
+recorded revocation time). The installed card is a signed snapshot, so the VERIFY link and
+the hosted evaluator are the live answer; the card itself says so.
+
 ## What this block does not do
 
 - It does not create the Supabase project, enable email auth, or set an SMTP sender; those already exist.
-- It does not implement revoke or refresh of a stored card; `revoked_at` exists and a revoked row downloads as a voided
-  pass, but there is no PassKit web service pushing an update to an already-installed card (#1038 owns that decision).
-
-- It does not issue a `.pkpass`. `apps/vouchguard` does not depend on `@paystage/pass` and has no Apple Pass Type ID
-  certificate, so `buildPkpass` in `lib/passes.ts` returns `null` and the dashboard says the row is real while the card
-  is not. Wiring it in means adding that package to this app and a certificate binding; no schema change is needed
-  (`pass_bytes` is already there).
-- It does not implement revoke or refresh of `pass_bytes`; `revoked_at` exists so a later revoke statement has a home.
+- It does not send an APNs push to an installed phone; it moves the update tag so the next fetch sees the revoke
+  (#1038/#719 own the push key and HTTP/2 provider).
+- It does not apply the #1079/#937 SQL; the operator applies `pass_limits.sql` and `pass_mandate.sql` by hand. The
+  pipeline records a row's `mandate_serial`, but a dashboard revoke still uses the pass's own signed statement rather
+  than `POST /v1/mandate/:serial/revoke`.
 
 ## Wallet holder binding and the SIWE lookup (#1256)
 

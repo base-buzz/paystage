@@ -8,10 +8,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Status — intel402</title>
-<meta name="description" content="Current intel402 availability: the three routes are live at api.paystage.xyz/v1/intel402. Last sweep 2026-11-29 with 1,239 origins covered.">
+<meta name="description" content="Current intel402 availability: the three routes are live at api.paystage.xyz/v1/intel402. Snapshot built from the 2026-12-01 census (5,705 host listings), the 2026-11-29 tools atlas (2,350 origins, 399,638 routes) and the 2026-11-27 probe (30 hosts).">
 <link rel="canonical" href="https://intel402.xyz/status">
 <meta property="og:title" content="Status — intel402">
-<meta property="og:description" content="Current intel402 availability: the three routes are live at api.paystage.xyz/v1/intel402. Last sweep 2026-11-29 with 1,239 origins covered.">
+<meta property="og:description" content="Current intel402 availability: the three routes are live at api.paystage.xyz/v1/intel402. Snapshot built from the 2026-12-01 census (5,705 host listings), the 2026-11-29 tools atlas (2,350 origins, 399,638 routes) and the 2026-11-27 probe (30 hosts).">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://intel402.xyz/status">
 <link rel="stylesheet" href="/tokens.css">
@@ -39,50 +39,51 @@
 <main id="main" class="wrap">
 <section class="page-head">
   <p class="eyebrow">Status</p>
-  <h1>Routes live at api.paystage.xyz/v1/intel402.</h1>
-  <p class="lead">Current availability as of 30 November 2026. This page changes when a route changes, not before.</p>
+  <h1>Routes live at api.paystage.xyz/v1/<wbr>intel402.</h1>
+  <p class="lead">Current availability as of 15 December 2026. This page changes when a route or a snapshot source changes, not before.</p>
 </section>
 
 <div class="warn-note">
-  <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. Every route answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge when unpaid, and the body when paid.</p>
+  <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. A call with no key gets up to 20 free preview answers per day per IP (<code>x-intel402-mode: free</code>); after that, an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and the body arrives when paid.</p>
 </div>
 
 <h2>Surfaces</h2>
-<div class="table-wrap">
+<div class="table-wrap" data-stack>
 <table>
   <thead><tr><th>Surface</th><th>State</th><th>What a caller sees</th></tr></thead>
   <tbody>
-    <tr><td>The static pages</td><td>Static HTML, no build step</td><td>The copy, prices and shapes on this site.</td></tr>
-    <tr><td><code>/llms.txt</code></td><td>Static text</td><td>The three routes and their prices.</td></tr>
-    <tr><td><code>POST /v1/intel402/seller</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the certificate paid.</td></tr>
-    <tr><td><code>POST /v1/intel402/category</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the category body paid.</td></tr>
-    <tr><td><code>POST /v1/intel402/cost</code></td><td><strong>Live</strong></td><td>A 402 challenge unpaid; the cost body paid.</td></tr>
-    <tr><td>Payments</td><td>Open</td><td>USDC on Base only (eip155:8453) via x402; the challenge carries price, payee and network.</td></tr>
-  </tbody>
+    <tr><td data-label="Surface">The static pages</td><td data-label="State">Static HTML, no build step</td><td data-label="What a caller sees">The copy, prices and shapes on this site.</td></tr>
+    <tr><td data-label="Surface"><code>/llms.txt</code></td><td data-label="State">Static text</td><td data-label="What a caller sees">The three routes and their prices.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/seller</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">A free preview answer (20 calls/day per IP) with no key, then a 402 challenge; the certificate paid.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/category</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">A free preview answer (20 calls/day per IP) with no key, then a 402 challenge; the category body paid.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/cost</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">A free preview answer (20 calls/day per IP) with no key, then a 402 challenge; the cost body paid.</td></tr>
+    <tr><td data-label="Surface">Free preview</td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">20 calls per day per IP, no key; labelled <code>x-intel402-mode: free</code> and returns the real record with <code>free_preview</code>.</td></tr>
+    <tr><td data-label="Surface">Free key</td><td data-label="State">Planned, not yet open</td><td data-label="What a caller sees">300 calls/month, no payment method; no key can be issued yet.</td></tr>
+    <tr><td data-label="Surface">Payments</td><td data-label="State">Open</td><td data-label="What a caller sees">USDC on Base only (eip155:8453) via x402; the challenge carries price, payee and network.</td></tr>  </tbody>
 </table>
 </div>
 
 <h2>Data behind the routes</h2>
 <p class="muted" data-network-coverage="intel402.prices" data-coverage-kind="base-only"><strong>Network coverage.</strong> Prices are <strong>Base only (eip155:8453)</strong>. The origin and liveness counts apply no network filter (<strong>coverage unstated</strong>); payments to us are USDC on Base only.</p>
 <div class="stat-strip">
-  <span>Last sweep <strong>2026-11-29</strong></span>
-  <span><strong>1,239</strong> origins covered · <span class="cov" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated</span></span>
-  <span><strong>96 of 100</strong> answered a v2 challenge · <span class="cov" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated</span></span>
+  <span>Snapshot date <strong>2026-12-01</strong></span>
+  <span><strong>5,705</strong> host listings · census <strong>2026-12-01</strong> · <span class="cov" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated</span></span>
+  <span><strong>2,350</strong> origins · <strong>399,638</strong> routes · tools atlas <strong>2026-11-29</strong> · <span class="cov" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated</span></span>
+  <span><strong>30</strong> hosts probed · <strong>96 of 100</strong> resources answered a v2 challenge · <strong>2026-11-27</strong> · <span class="cov" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated</span></span>
   <span><strong>0</strong> external callers as of 2026-11-29 · <span class="cov" data-network-coverage="intel402.callers" data-coverage-kind="base-only">Base only</span></span>
 </div>
-<p>The sweep is dated 2026-11-29 and is not presented as today's data: <a href="/method">method and populations</a>.</p>
+<p>The census is dated 2026-12-01, the tools atlas 2026-11-29 and the checked-sellers probe 2026-11-27; none is presented as today's data. A census host the probe did not call is answered as <em>in the census, not probed</em>. <a href="/method">method and populations</a>.</p>
 
 <h2>What would change this page</h2>
 <ul>
   <li>the first settled external payment, which moves the caller line off zero;</li>
-  <li>a new sweep, which moves the origin count and its date;</li>
+  <li>a new census, atlas or probe snapshot, which moves its count and date;</li>
   <li>a price or body change, which changes the 402 challenge and this page.</li>
 </ul>
 
 <h2>How to check for yourself</h2>
-<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"</code></div>
-<p>That returns a <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge. If it returns something else, this page is stale and must be updated.</p>
-
+<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"</code></div>
+<p>Within the free preview that returns <code>200</code> with <code>x-intel402-mode: free</code> and a real record; after 20 calls per day per IP it returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge. If it returns something else, this page is stale and must be updated.</p>
 <div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. The line changes when the number does, in both directions.</p></div>
 </main>
 <footer class="site-footer">

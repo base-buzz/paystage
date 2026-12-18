@@ -41,6 +41,9 @@ fail-closed ones a client is most likely to meet.
 | `could not evaluate: {value}` | packages/mcp/src/tools.ts |
 | `no accepts in payment request` | packages/preflight/src/evaluate.ts |
 | `outside allowed hours: policy permits {value}:00–{value}:00 UTC, now {value}:00 UTC` | packages/preflight/src/evaluate.ts |
+| `payout proof check failed: {value}` | packages/x402-guard/src/client-hook.ts, packages/x402-guard/src/index.ts |
+| `payout proof check needs an http(s) URL, got {value}` | packages/x402-guard/src/trust-guard.ts |
+| `payout proof mismatch: _x402-payto DNS proof for {value} does not cover payTo {value} (dns_outcome=mismatch, dns_signature={value}, dns_issued={value})` | packages/x402-guard/src/trust-guard.ts |
 | `PayStage could not be reached: {value}` | packages/n8n/src/nodes/PayStage/PayStage.node.ts |
 | `unsupported x402Version {value}` | packages/preflight/src/evaluate.ts |
 | `window {value}s: count {value} exceeds max_count {value}` | packages/velocity/src/check.ts |
