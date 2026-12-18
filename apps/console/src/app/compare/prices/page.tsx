@@ -16,6 +16,7 @@ import {
   usd,
   vendorCells,
 } from "@/lib/price-comparison";
+import { SETTLEMENT_COST, settlementCostUsdLabel } from "@/lib/settlement-cost";
 
 /**
  * `/compare/prices` — backlog #966.
@@ -108,8 +109,9 @@ export default function ComparePricesPage() {
       </p>
       <p>
         Prices here are <strong>gross</strong>, not net: they are what a buyer pays before the third-party settlement
-        fee. We do not subtract the facilitator&apos;s <strong>$0.00124</strong> per payment (PayAI, read 2026-12-07) from
-        any figure on this page. A net column would be a different table with its own source and date.
+        fee. We do not subtract the facilitator&apos;s <strong>{settlementCostUsdLabel()}</strong> per payment (PayAI,
+        read {SETTLEMENT_COST.readOn}) from any figure on this page. A net column would be a different table with its own
+        source and date.
       </p>
 
       <section aria-labelledby="what-heading">
@@ -297,7 +299,7 @@ export default function ComparePricesPage() {
           {NOT_READ.map((row) => (
             <li key={row.name}>
               <strong>{row.name}</strong> — {row.reason} Read at{" "}
-              <a href={row.url} target="_blank" rel="noreferrer noopener">
+              <a className="break-all" href={row.url} target="_blank" rel="noreferrer noopener">
                 {row.url}
               </a>{" "}
               on {row.readOn}: &ldquo;{row.quote}&rdquo;.
@@ -321,11 +323,11 @@ export default function ComparePricesPage() {
             <li key={footnote.id} id={footnote.id}>
               <strong>{footnote.name}</strong>{" "}
               {footnote.isUrl ? (
-                <a href={footnote.source} target="_blank" rel="noreferrer noopener">
+                <a className="break-all" href={footnote.source} target="_blank" rel="noreferrer noopener">
                   {footnote.source}
                 </a>
               ) : (
-                <a href={`https://github.com/base-buzz/paystage/blob/main/${footnote.source}`}>
+                <a className="break-all" href={`https://github.com/base-buzz/paystage/blob/main/${footnote.source}`}>
                   <code>{footnote.source}</code>
                 </a>
               )}{" "}

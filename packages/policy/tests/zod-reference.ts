@@ -147,6 +147,8 @@ const BasePolicySchema = z.object({
    */
   time_window: timeWindowSchema.optional(),
   require_human_above: amountSpecSchema.optional(),
+  allowed_categories: z.array(z.string().min(1)).min(1).optional(),
+  category_action: z.enum(["review", "deny"]).optional(),
   step_up: stepUpSchema.optional(),
   payer_age: payerAgeSchema.optional(),
   unknown_payee: z.enum(["review", "deny"]),

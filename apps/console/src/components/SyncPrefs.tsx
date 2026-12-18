@@ -51,7 +51,7 @@ function applyTheme(theme: Prefs["theme"]): void {
 
 type State = "idle" | "busy" | "connected" | "error";
 
-export function SyncPrefs() {
+export function SyncPrefs({ primary = false }: { primary?: boolean }) {
   const [state, setState] = useState<State>("idle");
   const [address, setAddress] = useState<string | null>(null);
   const [remote, setRemote] = useState<Prefs | null>(null);
@@ -118,7 +118,7 @@ export function SyncPrefs() {
   const short = address ? `${address.slice(0, 6)}…${address.slice(-4)}` : null;
 
   return (
-    <section className="panel" aria-labelledby="sync-heading">
+    <section className="panel" aria-labelledby="sync-heading" style={{ padding: 16 }}>
       <h2 id="sync-heading" className="panel-title">
         Sync theme and language
       </h2>
@@ -127,7 +127,13 @@ export function SyncPrefs() {
         theme and a language to your other devices — never your payments, never an email, never an account.
       </p>
       <div className="row wrap">
-        <button type="button" className="btn" onClick={connect} disabled={state === "busy"}>
+        <button
+          type="button"
+          className={`scenario-btn ${primary ? "wallet-primary" : "wallet-secondary"}`}
+          onClick={connect}
+          disabled={state === "busy"}
+          style={{ maxWidth: 320 }}
+        >
           {state === "busy" ? "Waiting for your wallet…" : state === "connected" ? "Sync this device again" : "Sign in and sync"}
         </button>
         {state === "connected" && short ? <span className="muted mono">connected {short}</span> : null}

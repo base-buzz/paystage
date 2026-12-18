@@ -23,16 +23,19 @@ closed with a named error rather than emitting an unsigned pass.
 The archive is written in this order, and the order is asserted by a test:
 
 1. `pass.json` — Apple PassKit `storeCard`. `serialNumber` is the **mandate serial**, so every pass
-   carries the mandate id and a seller can verify it independently. Fields: `UP TO` per payment,
-   `PRINCIPAL`, `EXPIRES`, `WINDOW`, `SERIAL`; back fields repeat the serial as
-   `MANDATE ID`, carry the verification URL, the short code (`altText`), the combined limits and the
-   revocation caveat.
+   carries the mandate id (or the stored-pass id) and a seller can verify it independently. The face is
+   `UP TO` per payment as the primary — Wallet paints the primary over the strip, so the strip is a plain
+   teal band — with `DAILY CAP`, `EXPIRES`, `ACTING FOR` as secondary fields and `ISSUED BY`, `FUNDED BY`
+   as auxiliary. The header is the logo with no `logoText`. Back fields repeat the serial as `PASS ID`,
+   carry the full verification URL, the combined limits and the revocation caveat. The QR's `altText`
+   is the serial (the full id for a stored pass).
 2. `icon.png` (29×29), `logo.png` (160×50), `strip.png` (375×123) — Apple's sizes. `icon` and
    `strip` are the rendered Vouch assets from
    [`apps/console/public/pass/`](../../apps/console/public/pass/) and a test compares them byte-for-byte
-   with the originals. `logo` is the **Vouch** wordmark (`passLogoSvg({ wordmark: "VOUCH" })`), not the
-   PayStage site logo: the pass is a sibling brand, and PayStage appears only in `logoText` as
-   "vouched by PayStage" and on the back field.
+   with the originals. `logo` is the **Vouch** wordmark (`passLogoSvg({ ink: "deep" })`), not the
+   PayStage site logo: the pass is a sibling brand, and the deep ink is what makes it readable on the
+   white Wallet header. PayStage is named on the back ("ISSUED BY" and the back fields), not in a
+   `logoText` line.
 3. `manifest.json` — a JSON object mapping every file above to its **SHA-1**, exactly as Apple
    requires. `manifest.json` itself and `signature` are not in the manifest.
 4. `signature` — a **detached PKCS#7/CMS SignedData** over the exact `manifest.json` bytes, produced
@@ -41,6 +44,15 @@ The archive is written in this order, and the order is asserted by a test:
 `pass.json` uses the public name `Vouch` and the line `vouched by PayStage`; PayStage is not the face's
 brand. The QR `message` is `https://paystage.xyz/m/<serial>` and `altText` is the short code
 (`vch-<last three>`), matching `scripts/lib/pass-face.mjs`.
+
+### The stored VouchGuard pass (#1079)
+
+A pass built from a `vouchguard_passes` row uses the same `storeCard` but a different source object
+(`PassRecord`, not a signed mandate). Its native fields add the envelope's lifetime cap
+(`LIFETIME CAP`, e.g. `$50.00 per 30d`), the 24-hour window (`DAILY CAP`), the network when the row names
+one (`NETWORKS`, e.g. `Base`), and the named payees on the back (`ALLOWED PAYEES`). The card and the
+dashboard both render the row through `apps/vouchguard/src/lib/pass-limits.ts`, so the same numbers cannot
+be formatted two ways.
 
 ### Why `pkijs`
 

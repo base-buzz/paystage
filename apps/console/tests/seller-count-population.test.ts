@@ -130,7 +130,7 @@ beforeAll(async () => {
     {
       id: "/market/payees (already compliant)",
       text: render(createElement(PayeeMarketPage)),
-      count: /2,375/,
+      count: /2,397/,
       population: "distinct payees with volume",
       date: "2026-12-05",
     },
@@ -199,8 +199,8 @@ describe("#962 every published seller count states its population and capture da
 
   it("keeps the count and date tied to the committed artefacts, not a retyped figure", () => {
     expect(PAYEE_MAP.distinctPayees).toBe(1573);
-    expect(PAYEE_MARKET.totals.payees).toBe(2375);
-    expect(PAYEE_SWEEP.summary.distinctPayees).toBe(2909);
+    expect(PAYEE_MARKET.totals.payees).toBe(2397);
+    expect(PAYEE_SWEEP.summary.distinctPayees).toBe(2936);
     expect(PROBE_SNAPSHOT_DATE).toBe("2026-11-27");
   });
 

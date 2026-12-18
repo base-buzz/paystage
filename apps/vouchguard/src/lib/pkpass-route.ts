@@ -88,7 +88,9 @@ export async function handlePkpassRequest(
   }
 
   const bytes = built.bytes instanceof Uint8Array ? built.bytes : new Uint8Array(built.bytes);
-  return new Response(bytes, {
+  // A TS lib can type `Buffer`'s backing store wider than `BodyInit` accepts; the bytes are the same.
+  const body = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  return new Response(body, {
     status: 200,
     headers: {
       "Content-Type": "application/vnd.apple.pkpass",
