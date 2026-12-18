@@ -1,9 +1,10 @@
 import type { ArenaLedger } from "@/lib/arena";
 import { nzClock, nzStamp } from "@/lib/arena-time";
-import { BASESCAN_TX } from "@/lib/board-model";
+import { basescanTx, topSettlementOf } from "@/lib/arena-ledger";
 
 import { DeckColumn, type DeckControlId, type DeckTab } from "./DeckColumn";
 import { DeckRow } from "./DeckRow";
+import { TopSettlementLink } from "./TopSettlementLink";
 
 /** The rail's header controls: the same measured set the other data panels carry. */
 const CONTROLS: DeckControlId[] = ["filters", "split-down", "split-right", "expand", "close", "kebab"];
@@ -32,21 +33,27 @@ export interface StocksColumnProps {
 }
 
 /**
- * Column 4 — STOCKS (the right-hand rail).
+ * Column 4 — LEDGER (the right-hand rail; the reference calls this slot Stocks).
  *
  * The reference's fourth panel, with the same chrome and our content: the settlement tape, newest first. Each row is a
- * real USDC settlement — amount, network and time — and the rail says `LIVE` only while the newest one is under ten
- * minutes old. An unreadable read is an absence, not a zero: the rows disappear and the rail says so.
+ * real USDC settlement — amount, network and time — and the amount itself opens its BaseScan transaction. The rail
+ * says `LIVE` only while the newest one is under ten minutes old. An unreadable read is an absence, not a zero: the
+ * rows disappear and the rail says so.
+ *
+ * #1309: the column carries `id="ledger"` for the top bar's Ledger tab, leads with the largest settlement's BaseScan
+ * link (the same transaction the seller column surfaces), and every tape row's amount is its own BaseScan anchor.
  */
 export function StocksColumn({ ledger, now, unavailable }: StocksColumnProps) {
   const rows = ledger.tape.slice(0, 12);
   const newest = rows[0]?.at;
   const live = isSettlementLive(newest, now);
+  const topSettlement = topSettlementOf(ledger);
 
   return (
     <DeckColumn
       id="stocks"
-      title="Stocks"
+      anchorId="ledger"
+      title="Ledger"
       controls={CONTROLS}
       tabs={TABS}
       defaultTab="tape"
@@ -71,6 +78,7 @@ export function StocksColumn({ ledger, now, unavailable }: StocksColumnProps) {
         </>
       }
     >
+      {topSettlement ? <TopSettlementLink settlement={topSettlement} /> : null}
       {rows.length === 0 ? (
         <div className="deck-stocks-empty" data-stocks-empty={unavailable ? "unavailable" : "empty"}>
           <p className="deck-tape-end-label">{unavailable ? "Tape unavailable" : "No tape"}</p>
@@ -86,7 +94,9 @@ export function StocksColumn({ ledger, now, unavailable }: StocksColumnProps) {
             {rows.map((line) => (
               <DeckRow
                 key={line.tx}
-                href={BASESCAN_TX(line.tx)}
+                href={basescanTx(line.tx)}
+                primaryHref={basescanTx(line.tx)}
+                external
                 avatar={line.host ?? line.payee}
                 shape="square"
                 primary={`${line.amountUsd.toFixed(2)} USDC`}

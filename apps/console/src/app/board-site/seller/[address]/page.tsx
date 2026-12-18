@@ -19,7 +19,13 @@ import {
 import { DIRECTORY, formatPrice, resourcePath } from "@/lib/directory";
 import { formatPriceWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
+import { RefundTermSection } from "@/components/board-site/RefundTerm";
+import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
+import { payeeSources, sellerDiscovery } from "@/lib/seller-discovery";
 import { boardUrl, sellerPath } from "@/lib/board-site";
+import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refund-terms";
+import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
+import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -40,6 +46,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const seller = EVM_ADDRESS.test(clean)
     ? sellersFromDirectory().sellers.find((entry) => entry.payees.includes(clean)) ?? null
     : null;
+  const fleet = EVM_ADDRESS.test(clean) ? fleetForPayee(clean) : null;
   const card = seller
     ? {
         url: boardUrl(`/s/${seller.host}.png`),
@@ -49,8 +56,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       }
     : { url: boardUrl("/board-brand/mark-square.svg"), alt: "402board" };
   return {
-    title: `Seller ${label}`,
-    description: `The routes, price band, settlements and attribution evidence for ${label} on 402board. A seller with no attributed settlement says no settlement attributed.`,
+    title: fleet ? `${fleet.label} — seller` : `Seller ${label}`,
+    description: fleet
+      ? `The ${fleet.label} on 402board: ${formatFleetCount(fleet.fleetClaim.products)} products (the fleet's own list, dated ${fleet.fleetClaim.measuredOn}) and ${formatFleetCount(fleet.census.hosts)} hosts (our census, dated ${fleet.census.measuredOn}) — two units, two dated counts.`
+      : `The routes, price band, settlements and attribution evidence for ${label} on 402board. A seller with no attributed settlement says no settlement attributed.`,
     alternates: { canonical: boardUrl(sellerPath(clean)) },
     openGraph: {
       type: "website",
@@ -78,6 +87,7 @@ export default async function SellerPage({ params }: PageProps) {
   const read = await readBoard();
   const { sellers } = sellersFromDirectory();
   const seller = sellers.find((entry) => entry.payees.includes(clean)) ?? null;
+  const fleet = fleetForPayee(clean);
   const settlements = read.ok ? read.settlements.filter((settlement) => settlement.payee === clean) : [];
   const now = read.ok ? read.board.now : Date.now();
   const dayAgo = now - 86_400_000;
@@ -90,6 +100,12 @@ export default async function SellerPage({ params }: PageProps) {
   const routes = seller ? DIRECTORY.rows.filter((row) => row.host === seller.host) : [];
   const ranked = read.ok ? read.board.rows.find((row) => row.host === seller?.host) ?? null : null;
   const shown = settlements.slice(0, 100);
+  const refundTerm = seller ? refundTermForHost(seller.host) : refundTermForPayee(clean);
+  const refundHost = seller?.host ?? refundTerm?.host ?? shortAddress(clean);
+  const discovery = seller ? sellerDiscovery(seller.host, seller.payees) : null;
+  const payeeSource = seller
+    ? payeeSources(seller.host, seller.payees).find((entry) => entry.address === clean)?.sources ?? []
+    : [];
 
   return (
     <main className="board bs-page">
@@ -97,14 +113,14 @@ export default async function SellerPage({ params }: PageProps) {
         <p className="bs-eyebrow">
           <Link href="/sellers">← all sellers</Link>
         </p>
-        <h1>{seller ? seller.host : `Payee ${shortAddress(clean)}`}</h1>
+        <h1>{seller ? seller.host : fleet ? fleet.label : `Payee ${shortAddress(clean)}`}</h1>
         <p>
           {seller ? (
             <>
               A probed x402 seller with {seller.routes} route{seller.routes === 1 ? "" : "s"}, on Base mainnet USDC.{" "}
               {!read.ok ? (
                 <>
-                  The settlement index could not be read this request, so this card cannot say whether a settlement
+                  The settlement index could not be read for this request, so this card cannot say whether a settlement
                   exists. <Link href="/status">Status →</Link>
                 </>
               ) : settlements.length === 0 ? (
@@ -119,11 +135,32 @@ export default async function SellerPage({ params }: PageProps) {
                 </>
               )}
             </>
+          ) : fleet ? (
+            <>
+              This payee is the {fleet.label}: {formatFleetCount(fleet.fleetClaim.products)} products on{" "}
+              {formatFleetCount(fleet.census.hosts)} hosts as two dated lists — the fleet&apos;s own product list dated{" "}
+              {fleet.fleetClaim.measuredOn}, our census dated {fleet.census.measuredOn}. Products and hosts are different
+              units.{" "}
+              {!read.ok
+                ? "The settlement index could not be read this request, so no settlement count is shown."
+                : settlements.length === 0
+                  ? (
+                    <>
+                      This payee reads <strong>{STATUS.noSettlement}</strong> in our index — that is a fact about our
+                      instrumentation, not about the seller.
+                    </>
+                  )
+                  : (
+                    <>
+                      {settlements.length} settlement{settlements.length === 1 ? "" : "s"} recorded to this payee.
+                    </>
+                  )}
+            </>
           ) : (
             <>
               This address is not in our checked-seller liveness and price monitor, so no listing can be attributed to it.{" "}
               {!read.ok
-                ? "The settlement index could not be read this request, so no count is shown."
+                ? "The settlement index could not be read for this request, so no count is shown."
                 : settlements.length > 0
                   ? "Payments to it are still counted as settlements and shown below, unattributed."
                   : "We recorded no settlement to it in the index."}
@@ -133,6 +170,8 @@ export default async function SellerPage({ params }: PageProps) {
       </header>
 
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
+
+      {fleet ? <FleetSellerCard fleet={fleet} /> : null}
 
       <div className="bs-seller-card">
         <section className="bs-section" aria-labelledby="facts-heading">
@@ -144,6 +183,9 @@ export default async function SellerPage({ params }: PageProps) {
                 <a href={BASESCAN_ADDRESS(clean)} target="_blank" rel="noopener noreferrer">
                   {clean}
                 </a>
+                {payeeSource.length > 0 ? (
+                  <span className="bs-payee-source">named by {payeeSource.join(", ")}</span>
+                ) : null}
               </dd>
             </div>
             {seller ? (
@@ -164,7 +206,7 @@ export default async function SellerPage({ params }: PageProps) {
                   <dt>On the board</dt>
                   <dd>
                     {!read.ok
-                      ? "not measurable this request — the index could not be read"
+                      ? "not measurable for this request — the index could not be read"
                       : ranked
                         ? `#${ranked.rank} in the last 24 hours (${ranked.settlements} settlements, ${ranked.buyers} wallets)`
                         : `${STATUS.noSettlement} in the last 24 hours, so no board row — a row must link to a settlement`}
@@ -177,6 +219,18 @@ export default async function SellerPage({ params }: PageProps) {
                 <dd>No checked seller lists this payee. That is a coverage gap, stated rather than filled.</dd>
               </div>
             )}
+            <div>
+              <dt>Refund term</dt>
+              <dd>
+                {refundTerm ? (
+                  <>
+                    <a href="#refund-heading">published — seller-published promise, unsecured</a> (see below)
+                  </>
+                ) : (
+                  "not published"
+                )}
+              </dd>
+            </div>
             <div>
               <dt>Settlements in our index</dt>
               <dd>
@@ -215,11 +269,33 @@ export default async function SellerPage({ params }: PageProps) {
         </section>
       </div>
 
+      <RefundTermSection term={refundTerm} host={refundHost} checkedOn={REFUND_TERMS.generatedAt.slice(0, 10)} />
+
+      <section className="bs-section" aria-labelledby="discovery-heading">
+        <h2 id="discovery-heading">Discovery files</h2>
+        {discovery ? (
+          <>
+            <SellerDiscovery view={discovery} showFilesLabel={false} />
+            <p className="bs-prose">
+              Probed <span className="bs-nowrap">{discovery.measuredOn}</span>. A file the host did not return as itself is shown as{" "}
+              <strong>not published</strong>. A payee is a <code>0x</code> address in a payee field that is not a known
+              token contract (USDC on Base, WETH on Base, zero address). Price and payee are separate facts about each
+              file, not a payability score, and the payee column names every source that produced an address.
+            </p>
+          </>
+        ) : (
+          <p className="bs-prose">
+            No discovery snapshot entry for this host — it is not one of the probed sellers, so no discovery files are
+            shown rather than claiming any is <strong>not published</strong>.
+          </p>
+        )}
+      </section>
+
       <section className="bs-section" aria-labelledby="evidence-heading">
         <h2 id="evidence-heading">Settlement evidence</h2>
         {!read.ok ? (
           <p className="bs-callout">
-            The index could not be read this request, so this section is unavailable rather than empty.{" "}
+            The index could not be read for this request, so this section is unavailable rather than empty.{" "}
             <Link href="/status">Status →</Link>
           </p>
         ) : shown.length === 0 ? (

@@ -15,19 +15,26 @@
  *   5. the three prices are 2¢ / 3¢ / 1¢ and each route page states its own price;
  *   6. sitemap.xml, robots.txt, llms.txt and .well-known/security.txt agree with the pages;
  *   7. no external font, CDN or script is loaded, and the CSS is responsive at the widths
- *      the row names (fluid grids plus a narrow-screen block).
+ *      the row names (fluid grids plus a narrow-screen block);
+ *   8. the missing-API page (#1018) lists all 106 rows, every rendered row carries the date it
+ *      was read and one of `found` / `not found at these paths on <date>` / `unknown`, every
+ *      401/403 row says `unknown`, a zero demand is printed as `0`, and "no API" never appears
+ *      without the four-path qualifier.
  *
- *   node scripts/check-intel402-site.mjs
+ *   node scripts/check-intel402-site.mjs [--site <dir>]
  *
  * Exit 0 every page and machine surface agrees · 1 a problem · 2 the site directory is unreadable.
- * No network, so it runs in `ci-local` and in CI.
+ * No network, so it runs in `ci-local` and in CI. `--site` exists so a mutated copy can prove
+ * each failure mode without editing the real site.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SITE = join(ROOT, "apps/intel402");
+const siteArg = process.argv.indexOf("--site");
+const SITE =
+  siteArg >= 0 && process.argv[siteArg + 1] ? resolve(process.argv[siteArg + 1]) : join(ROOT, "apps/intel402");
 const HOST = "https://intel402.xyz";
 
 /** Human pages the row requires, and the file that serves each clean URL. */
@@ -39,6 +46,7 @@ const REQUIRED = new Map([
   ["/pricing", "pricing.html"],
   ["/quickstart", "quickstart.html"],
   ["/method", "method.html"],
+  ["/missing-api", "missing-api.html"],
   ["/status", "status.html"],
   ["/terms", "terms.html"],
   ["/privacy", "privacy.html"],
@@ -377,6 +385,79 @@ if (!existsSync(cssPath)) {
   if (html.has("pricing.html") && !/class="tier-table"/.test(html.get("pricing.html"))) {
     fail('pricing.html: the three-tier table does not use class="tier-table"');
   }
+}
+
+// 9. The missing-API page (#1018). Static HTML, so these are properties of the rendered page:
+//    the row count, a date on every row, an answer in the allowed set, unknown on a 401/403 row,
+//    a printed zero, and no unqualified "no API".
+const MISSING_API_FILE = "missing-api.html";
+const MISSING_API_URL = `${HOST}/missing-api`;
+const FOUR_PATHS = ["/api", "/api/v1", "/openapi.json", "/swagger.json"];
+const ANSWER_RE = /^(?:found|unknown|not found at these paths on \d{4}-\d{2}-\d{2})$/;
+
+if (html.has(MISSING_API_FILE)) {
+  const source = html.get(MISSING_API_FILE);
+  const renderedRows = [
+    ...source.matchAll(/<tr class="missing-api-row"([^>]*)>([\s\S]*?)<\/tr>/g),
+  ];
+  if (renderedRows.length !== 106) {
+    fail(`${MISSING_API_FILE}: renders ${renderedRows.length} rows, expected all 106`);
+  }
+  for (const [, attrs, body] of renderedRows) {
+    const rank = attrs.match(/data-rank="(\d+)"/)?.[1] ?? "?";
+    const label = `${MISSING_API_FILE} row ${rank}`;
+    const date = attrs.match(/data-read-date="([^"]+)"/)?.[1];
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      fail(`${label}: rendered row lacks its date read`);
+    } else if (!body.includes(`datetime="${date}"`) || !body.includes(`>${date}<`)) {
+      fail(`${label}: date ${date} is in an attribute but not rendered in the row`);
+    }
+    const answer = attrs.match(/data-answer="([^"]*)"/)?.[1];
+    if (!answer || !ANSWER_RE.test(answer)) {
+      fail(`${label}: answer "${answer ?? ""}" is not found / not found at these paths on <date> / unknown`);
+    }
+    const status = attrs.match(/data-status="(\d+)"/)?.[1] ?? "";
+    if ((status === "401" || status === "403") && answer !== "unknown") {
+      fail(`${label}: HTTP ${status} gate must render unknown, not "${answer ?? ""}"`);
+    }
+    for (const path of FOUR_PATHS) {
+      if (!body.includes(`<code>${path}</code>`)) fail(`${label}: does not name the probed path ${path}`);
+    }
+    const demand = attrs.match(/data-demand="(\d+)"/)?.[1];
+    if (demand === undefined) fail(`${label}: demand is not a number`);
+    else if (!body.includes(`>${demand}<`)) fail(`${label}: demand ${demand} is not printed as ${demand}`);
+  }
+  if (!/domain-payer proxy/i.test(source)) fail(`${MISSING_API_FILE}: demand column is not labelled a domain-payer proxy`);
+  if (/\bno demand\b/i.test(source)) fail(`${MISSING_API_FILE}: says "no demand"; a zero must be printed as zero`);
+
+  // "no API" must be qualified in the same block (paragraph, list item, table cell or meta
+  // value) by the word "four" and all four paths. A row answer or a sentence that drops the
+  // qualifier fails; "no API key" is a different phrase and is not a claim of absence.
+  const stripText = (value) => value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const checkNoApi = (blockText, where) => {
+    for (const match of blockText.matchAll(/\bno\s+API\b(?!\s+key)/gi)) {
+      const qualified = /\bfour\b/i.test(blockText) && FOUR_PATHS.every((path) => blockText.includes(path));
+      if (!qualified) {
+        fail(`${MISSING_API_FILE}: ${where} says "no API" without the four-path qualifier near "${blockText.slice(match.index, match.index + 80).trim()}..."`);
+      }
+    }
+  };
+  for (const match of source.matchAll(/<(p|li|td|th|h1|h2|h3)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    checkNoApi(stripText(match[2]), `<${match[1].toLowerCase()}>`);
+  }
+  for (const match of source.matchAll(/<meta\b[^>]*content="([^"]*)"/gi)) {
+    checkNoApi(match[1].replace(/&[^;]+;/g, " "), "meta");
+  }
+}
+const sitemapSource = existsSync(join(SITE, "sitemap.xml")) ? read("sitemap.xml") : "";
+if (!/<loc>https:\/\/intel402\.xyz\/missing-api<\/loc>/.test(sitemapSource)) {
+  fail(`sitemap.xml: does not list ${MISSING_API_URL}`);
+}
+if (!existsSync(join(SITE, "llms.txt")) || !read("llms.txt").includes(MISSING_API_URL)) {
+  fail(`llms.txt: does not list ${MISSING_API_URL}`);
+}
+if (!existsSync(join(SITE, "404.html")) || !/href="\/missing-api"/.test(read("404.html"))) {
+  fail("404.html: does not link /missing-api");
 }
 
 // Report.

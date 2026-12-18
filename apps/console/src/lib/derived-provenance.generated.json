@@ -3,7 +3,7 @@
   "endpoints": {
     "/api/provider-resources": {
       "source": "apps/console/src/lib/provider-resources.generated.json",
-      "version": "0363f7fe4f19",
+      "version": "0d2f8cd7aef7",
       "readDate": "2026-12-04",
       "readDateField": "source.detailReadOn"
     },

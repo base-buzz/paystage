@@ -47,26 +47,26 @@
   <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. A call with no key gets up to 20 free preview answers per day per IP; after that, an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge. The prices below are the prices the challenge carries.</p>
 </div>
 
-<div class="table-wrap">
+<div class="table-wrap" data-stack>
 <table>
   <thead><tr><th>Route</th><th>The question</th><th class="num">Price per call</th></tr></thead>
   <tbody>
-    <tr><td><a href="/seller"><code>POST /v1/intel402/seller</code></a></td><td>What is this seller?</td><td class="num"><strong>$0.02</strong> · 2¢</td></tr>
-    <tr><td><a href="/category"><code>POST /v1/intel402/category</code></a></td><td>What does this category cost, and is it alive?</td><td class="num"><strong>$0.03</strong> · 3¢</td></tr>
-    <tr><td><a href="/cost"><code>POST /v1/intel402/cost</code></a></td><td>What will N calls cost here versus the category median?</td><td class="num"><strong>$0.01</strong> · 1¢</td></tr>
+    <tr><td data-label="Route"><a href="/seller"><code>POST /v1/intel402/seller</code></a></td><td data-label="The question">What is this seller?</td><td data-label="Price per call" class="num"><strong>$0.02</strong> · 2¢</td></tr>
+    <tr><td data-label="Route"><a href="/category"><code>POST /v1/intel402/category</code></a></td><td data-label="The question">What does this category cost, and is it alive?</td><td data-label="Price per call" class="num"><strong>$0.03</strong> · 3¢</td></tr>
+    <tr><td data-label="Route"><a href="/cost"><code>POST /v1/intel402/cost</code></a></td><td data-label="The question">What will N calls cost here versus the category median?</td><td data-label="Price per call" class="num"><strong>$0.01</strong> · 1¢</td></tr>
   </tbody>
 </table>
 </div>
 
 <h2>What a call costs at volume</h2>
 <p>The price is flat per call, with no volume tiers. These totals are arithmetic on that price, not a discount.</p>
-<div class="table-wrap">
+<div class="table-wrap" data-stack>
 <table>
   <thead><tr><th>Calls</th><th class="num">Seller at $0.02</th><th class="num">Category at $0.03</th><th class="num">Cost at $0.01</th></tr></thead>
   <tbody>
-    <tr><td>100</td><td class="num">$2.00</td><td class="num">$3.00</td><td class="num">$1.00</td></tr>
-    <tr><td>1,000</td><td class="num">$20.00</td><td class="num">$30.00</td><td class="num">$10.00</td></tr>
-    <tr><td>10,000</td><td class="num">$200.00</td><td class="num">$300.00</td><td class="num">$100.00</td></tr>
+    <tr><td data-label="Calls">100</td><td data-label="Seller at $0.02" class="num">$2.00</td><td data-label="Category at $0.03" class="num">$3.00</td><td data-label="Cost at $0.01" class="num">$1.00</td></tr>
+    <tr><td data-label="Calls">1,000</td><td data-label="Seller at $0.02" class="num">$20.00</td><td data-label="Category at $0.03" class="num">$30.00</td><td data-label="Cost at $0.01" class="num">$10.00</td></tr>
+    <tr><td data-label="Calls">10,000</td><td data-label="Seller at $0.02" class="num">$200.00</td><td data-label="Category at $0.03" class="num">$300.00</td><td data-label="Cost at $0.01" class="num">$100.00</td></tr>
   </tbody>
 </table>
 </div>
@@ -103,15 +103,14 @@
 </div>
 <p class="muted">The free preview is a real answer, not a rate limit on a teaser: it returns the same record a paid call returns, plus the <code>free_preview</code> block and without a settlement receipt. Call a live tier yourself before paying anything.</p>
 <div class="code"><code># free preview — no key, 20 calls per window
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"
 
 # paid x402 per call — seller $0.02
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"
 # category $0.03
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/category?c=search"
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>category?c=search"
 # cost $0.01
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp;calls=100"</code></div>
-
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.com&amp;calls=100"</code></div>
 <h2>How you pay</h2>
 <ol>
   <li>Call the route. It returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header.</li>

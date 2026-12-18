@@ -60,14 +60,15 @@
     {
       "domain": "sift402.com",
       "hash": "01f7ffb27da946f4",
-      "state": "planned",
+      "state": "no-site",
       "audience": "the operator only — private, behind a login",
       "oneSentence": "The operator can see what is being prospected, what the ETL is doing, and where every record came from.",
       "nextRow": null,
       "blocking": [
         "planned"
       ],
-      "openRows": 0
+      "openRows": 0,
+      "declaredState": "planned"
     },
     {
       "domain": "the402pump.fun",
@@ -96,5 +97,6 @@
       "openRows": 8
     }
   ],
+  "statusSource": "build-time HTTPS probe (200 → live, DNS refusal → no-site, other → down)",
   "publishedFrom": "docs/state/profile-projects.json"
 }

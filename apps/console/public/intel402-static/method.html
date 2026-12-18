@@ -64,30 +64,31 @@
 <p>The routes are live; the external-caller count is still zero because no outside wallet has settled a paid call yet, which is a measured zero, not an unmeasured one.</p>
 
 <h2>The populations</h2>
-<div class="table-wrap">
+<div class="table-wrap" data-stack>
 <table>
   <thead><tr><th>Population</th><th>What it counts</th><th>Latest</th><th>Network coverage</th></tr></thead>
   <tbody>
-    <tr><td>Origins covered</td><td>x402 origins in the last sweep</td><td><strong>1,239</strong> (sweep 2026-11-29)</td><td data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated — the sweep applies no network filter</td></tr>
-    <tr><td>Liveness sample</td><td>origins that answered a v2 challenge, per 100 tried</td><td><strong>96 of 100</strong></td><td data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated — a challenge sample, not a chain count</td></tr>
-    <tr><td>External callers</td><td>payer addresses not on our published own-traffic list</td><td><strong>0</strong> as of 2026-11-29</td><td data-network-coverage="intel402.callers" data-coverage-kind="base-only">Base only (eip155:8453) — payments to us settle in USDC on Base</td></tr>
-    <tr><td>Route prices</td><td>USDC per paid call</td><td><strong>$0.02 / $0.03 / $0.01</strong></td><td data-network-coverage="intel402.prices" data-coverage-kind="base-only">Base only (eip155:8453)</td></tr>
+    <tr><td data-label="Population">Host listings in the census</td><td data-label="What it counts">distinct host listings in the current census snapshot</td><td data-label="Latest"><strong>5,705</strong> (captured 2026-12-01)</td><td data-label="Network coverage" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated — the census applies no network filter</td></tr>
+    <tr><td data-label="Population">Tools atlas origins and routes</td><td data-label="What it counts">origins the atlas crawled, and the routes it recorded for them</td><td data-label="Latest"><strong>2,350</strong> origins · <strong>399,638</strong> routes (2026-11-29)</td><td data-label="Network coverage" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated — the atlas applies no network filter</td></tr>
+    <tr><td data-label="Population">Liveness sample</td><td data-label="What it counts">hosts called by the checked-sellers probe, and resources that answered a v2 challenge per 100 tried</td><td data-label="Latest"><strong>30</strong> hosts probed · <strong>96 of 100</strong> resources answered (2026-11-27)</td><td data-label="Network coverage" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated — a challenge sample, not a chain count</td></tr>
+    <tr><td data-label="Population">External callers</td><td data-label="What it counts">payer addresses not on our published own-traffic list</td><td data-label="Latest"><strong>0</strong> as of 2026-11-29</td><td data-label="Network coverage" data-network-coverage="intel402.callers" data-coverage-kind="base-only">Base only (eip155:8453) — payments to us settle in USDC on Base</td></tr>
+    <tr><td data-label="Population">Route prices</td><td data-label="What it counts">USDC per paid call</td><td data-label="Latest"><strong>$0.02 / $0.03 / $0.01</strong></td><td data-label="Network coverage" data-network-coverage="intel402.prices" data-coverage-kind="base-only">Base only (eip155:8453)</td></tr>
   </tbody>
 </table>
 </div>
-<p>The first two populations describe origins we probed. The third describes wallets that paid us. They are different populations and are never added together.</p>
+<p>The first two populations describe listings and published routes, not liveness. Only a host the probe called can be called live; a census host it did not call is answered as <em>in the census, not probed</em>. The external-caller population describes wallets that paid us. They are different populations and are never added together.</p>
 
 <h2>What the numbers do not mean</h2>
 <ul>
   <li><strong>Not demand.</strong> Zero external callers today is a level on a date, not a verdict: the routes are live and the free preview is answering, so it is not evidence anyone wants this and not evidence they do not.</li>
   <li><strong>Not quality.</strong> An origin answering a challenge says it is alive and which dialect it speaks. It says nothing about whether its output is correct.</li>
-  <li><strong>Not the whole market.</strong> 1,239 origins is the population we probed, not every x402 seller. A category median describes that sample and no more.</li>
+  <li><strong>Not the whole market.</strong> 5,705 host listings in the census and 2,350 origins in the tools atlas are our snapshot, not every x402 seller; the liveness probe called only 30 hosts. A category median describes the snapshot and no more.</li>
   <li><strong>Not a forecast or advice.</strong> A price band measures observed challenges; it is not a recommendation to pay or not to pay.</li>
   <li><strong>Not a safety verdict.</strong> intel402 describes a counterparty's surface. It does not certify that paying that counterparty is safe.</li>
 </ul>
 
 <h2>Staleness</h2>
-<p>Every answer carries the date it was last verified. A sweep that stops is visible as an old date rather than hidden as a fresh answer. If a figure on this page disagrees with its source, this page is wrong and is corrected.</p>
+<p>Every answer carries the date of its snapshot and of the source behind each field: <code>snapshot.date</code> for the census, the atlas date beside <code>route_count</code> and <code>price_band</code>, and the probe date beside <code>live</code>. A sweep that stops is visible as an old date rather than hidden as a fresh answer. If a figure on this page disagrees with its source, this page is wrong and is corrected.</p>
 
 <h2>The one number we watch</h2>
 <p>The launch test is external payers only, with our own loadgen and probes excluded by address and the exclusion published. Zero external payers in 14 days would mean the data belongs back in the free lab. That is a stated test, not a promise about the outcome.</p>
