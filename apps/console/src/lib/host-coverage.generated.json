@@ -113,6 +113,6 @@
     "hosts": 7449,
     "hostsOutsideCensus": 1738
   },
-  "method": "Hosts are distinct URL hostnames from each source's own records (base_url or website_url for x402-list.com, origin for the tools atlas, resource URL hostname for the discovery indexes), counted against the 2026-12-15 census of 5,711 hosts. The union is the census plus the hosts the sources carry that the census does not; it is not a count of live, paid or settled sellers.",
+  "method": "Hosts are distinct URL hostnames from each source's own records (base_url or website_url for x402-list.com, origin for the tools atlas, resource URL hostname for the discovery indexes), counted against the 2026-12-15 census of 5,711 hosts. The union is the census plus the hosts the sources carry that the census does not; it is not a count of live, paid or settled host listings; the unit is hostnames.",
   "note": "This is the union of the sources we fetch, not a market total \u2014 x402 is early and the discoverable supply is larger than any union we can fetch."
 }
