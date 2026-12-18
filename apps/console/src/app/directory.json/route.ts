@@ -14,9 +14,7 @@ import { consoleBoardFeedDeps } from "@/lib/board-feed-deps";
  */
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  request: Request = new Request("https://402board.com/directory.json"),
-): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   return handleBoardFeed(
     request,
     { resource: "directory", payload: directoryPayload() },

@@ -11,8 +11,6 @@ import { consoleBoardFeedDeps } from "@/lib/board-feed-deps";
  */
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  request: Request = new Request("https://402board.com/api/board/changes"),
-): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   return handleBoardChanges(request, consoleBoardFeedDeps);
 }
