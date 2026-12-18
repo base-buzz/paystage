@@ -10,5 +10,5 @@ content does.
 
 | File | Size (bytes) | mtime (UTC) | sha256 |
 | --- | ---: | --- | --- |
-| [`SECURITY.md`](SECURITY.md) | 34095 | 2026-12-15T02:30:04Z | `3a3ba758884d6d2d675670d4113df07cfc3560b5a5cde714b61d4dd13980aa4f` |
+| [`SECURITY.md`](SECURITY.md) | 35814 | 2026-12-18T09:48:55Z | `f60002d38a0dbd914a0194e44ab58c983ec8a56e3d1f1768ea74f0b40ea09122` |
 | [`packages/preflight/KNOWN_DRAINERS.md`](packages/preflight/KNOWN_DRAINERS.md) | 6496 | 2026-12-14T23:19:14Z | `fcfe0cc88f5f6fe60faf08a768034e23e4b6ea8d52367e3261f233273e93ec96` |

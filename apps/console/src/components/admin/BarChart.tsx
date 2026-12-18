@@ -12,6 +12,8 @@ export function BarChart({
   bare = false,
   emptyText = "No rows.",
   formatValue,
+  labelWidth,
+  valueWidth,
 }: {
   title: string;
   data: readonly { key: string; count: number; display?: string }[];
@@ -21,6 +23,9 @@ export function BarChart({
   emptyText?: string;
   /** Render a row's number as text (e.g. money). The bar itself still compares the raw count. */
   formatValue?: (value: number) => string;
+  /** Optional CSS track widths, so multi-row charts share one bar scale and one right-aligned number column. */
+  labelWidth?: string;
+  valueWidth?: string;
 }) {
   const top = max || Math.max(1, ...data.map((d) => d.count));
   const body = (
@@ -33,7 +38,7 @@ export function BarChart({
       {data.length === 0 && <p className="admin-meta">{emptyText}</p>}
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
         {data.map((d) => (
-          <li key={d.key} style={{ display: "grid", gridTemplateColumns: "minmax(6rem, 10rem) 1fr auto", gap: 8, alignItems: "center" }}>
+          <li key={d.key} style={{ display: "grid", gridTemplateColumns: `${labelWidth ?? "minmax(6rem, 10rem)"} 1fr ${valueWidth ?? "auto"}`, gap: 8, alignItems: "center" }}>
             <span className="admin-meta" style={{ margin: 0 }}>
               {d.key}
             </span>
@@ -53,7 +58,7 @@ export function BarChart({
               // A zero row gets no mark: a two-percent stub is still a bar, and "none" must not look like a value.
               <span aria-hidden />
             )}
-            <span data-figure data-value={d.display ?? (formatValue ? formatValue(d.count) : d.count)} style={{ fontSize: "var(--admin-fs-label)", color: "var(--muted)", textAlign: "right" }}>
+            <span data-figure data-value={d.display ?? (formatValue ? formatValue(d.count) : d.count)} style={{ fontSize: "var(--admin-fs-label)", color: "var(--muted)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
               {d.display ?? (formatValue ? formatValue(d.count) : d.count)}
             </span>
           </li>

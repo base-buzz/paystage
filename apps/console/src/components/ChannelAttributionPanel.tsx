@@ -23,7 +23,7 @@ export function ChannelAttributionPanel({
   const total = counts?.total ?? 0;
 
   return (
-    <section style={{ marginTop: 28, padding: 18, borderRadius: 12, border: "1px solid var(--lp-line, #6b7280)" }}>
+    <section style={{ marginTop: 28, padding: 18, borderRadius: 12, border: "1px solid var(--lp-line, #6b7280)" }} data-figure="lab.channel.attribution">
       <h2 style={{ fontSize: 15, margin: 0, textTransform: "uppercase", letterSpacing: "0.1em", opacity: 0.65 }}>
         Which channel sent anyone
       </h2>

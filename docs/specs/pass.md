@@ -45,6 +45,15 @@ The archive is written in this order, and the order is asserted by a test:
 brand. The QR `message` is `https://paystage.xyz/m/<serial>` and `altText` is the short code
 (`vch-<last three>`), matching `scripts/lib/pass-face.mjs`.
 
+### The stored VouchGuard pass (#1079)
+
+A pass built from a `vouchguard_passes` row uses the same `storeCard` but a different source object
+(`PassRecord`, not a signed mandate). Its native fields add the envelope's lifetime cap
+(`LIFETIME CAP`, e.g. `$50.00 per 30d`), the 24-hour window (`DAILY CAP`), the network when the row names
+one (`NETWORKS`, e.g. `Base`), and the named payees on the back (`ALLOWED PAYEES`). The card and the
+dashboard both render the row through `apps/vouchguard/src/lib/pass-limits.ts`, so the same numbers cannot
+be formatted two ways.
+
 ### Why `pkijs`
 
 Node's standard library can read an X.509 certificate and import PKCS#8, but it cannot parse a PKCS#12
