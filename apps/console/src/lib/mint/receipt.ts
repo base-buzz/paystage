@@ -8,6 +8,14 @@
  */
 import { parseChallenge, type ChallengeFacts } from "./challenge";
 import type { MintKind } from "./kind";
+import {
+  composeSuspensionNotice,
+  isActiveTakedown,
+  publicSuspension,
+  suspensionFromResponseBody,
+  type PublicSuspension,
+  type TakedownRecord,
+} from "./takedown";
 
 /** The row persisted by `POST /api/mint`, as the receipt page reads it. */
 export interface MintRequestRow {
@@ -35,7 +43,17 @@ export interface MintRequestRow {
   first_challenge_at: string | null;
 }
 
-export type ReceiptFailureReason = "unreachable" | "no_challenge" | "unreadable_challenge";
+export type ReceiptFailureReason =
+  | "unreachable"
+  | "no_challenge"
+  | "unreadable_challenge"
+  | "suspended"
+  | "suspension_unreadable";
+
+/** The takedown lookup as the receipt page sees it. Omitted in tests that exercise the wire path only. */
+export type TakedownLookup =
+  | { ok: true; takedown: TakedownRecord | null }
+  | { ok: false; reason: "not_configured" | "unreadable" };
 
 export type ReceiptOutcome =
   | {
@@ -58,6 +76,8 @@ export type ReceiptOutcome =
       detail: string;
       status: number | null;
       checkedAt: string;
+      /** Present when the endpoint is suspended (#1243): the public projection shown to the seller. */
+      suspension?: PublicSuspension;
     };
 
 export interface ReceiptDeps {
@@ -68,6 +88,12 @@ export interface ReceiptDeps {
    * page supplies this in production; tests omit it when they are exercising the wire path only.
    */
   rebuild?: (row: MintRequestRow) => Promise<ChallengeFacts | null>;
+  /**
+   * The active takedown lookup for this endpoint (#1243). Supplied by the receipt page; omitted in tests that
+   * exercise the wire path only. A suspension stops the live check and the registry rebuild alike, and an unreadable
+   * register refuses the receipt rather than risking a challenge for a suspended endpoint.
+   */
+  takedown?: TakedownLookup;
 }
 
 /** Cloudflare's own connection failures for a same-worker subrequest (522/523/530) and origin timeouts (524). */
@@ -101,6 +127,31 @@ function storedFirstChallenge(row: MintRequestRow): ChallengeFacts | null {
  */
 export async function evaluateReceipt(row: MintRequestRow, deps: ReceiptDeps): Promise<ReceiptOutcome> {
   const checkedAt = new Date().toISOString();
+
+  if (deps.takedown) {
+    if (!deps.takedown.ok) {
+      return {
+        ok: false,
+        reason: "suspension_unreadable",
+        detail:
+          "the takedown register could not be read, so this page cannot say whether the endpoint is suspended — no receipt is issued",
+        status: null,
+        checkedAt,
+      };
+    }
+    if (deps.takedown.takedown && isActiveTakedown(deps.takedown.takedown)) {
+      const takedown = deps.takedown.takedown;
+      return {
+        ok: false,
+        reason: "suspended",
+        detail: composeSuspensionNotice(takedown),
+        status: 451,
+        checkedAt,
+        suspension: publicSuspension(takedown),
+      };
+    }
+  }
+
   let response: Response;
   try {
     response = await deps.fetch(row.endpoint_url, {
@@ -129,6 +180,26 @@ export async function evaluateReceipt(row: MintRequestRow, deps: ReceiptDeps): P
     body = "";
   }
   const live = parseChallenge(response.status, response.headers, body, checkedAt);
+
+  if (response.status === 451) {
+    let suspended: ReturnType<typeof suspensionFromResponseBody> = null;
+    try {
+      suspended = suspensionFromResponseBody(JSON.parse(body), checkedAt);
+    } catch {
+      suspended = null;
+    }
+    if (suspended) {
+      const { detail, ...projection } = suspended;
+      return {
+        ok: false,
+        reason: "suspended",
+        detail,
+        status: 451,
+        checkedAt,
+        suspension: projection,
+      };
+    }
+  }
 
   if (response.status !== 402) {
     /**
