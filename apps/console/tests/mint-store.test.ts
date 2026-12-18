@@ -29,6 +29,7 @@ const INSPECT = {
   contentType: "application/json",
   title: null,
   bytes: 120,
+  rows: null,
   bodyKind: "json" as const,
   redirects: [],
   surfaces: [],

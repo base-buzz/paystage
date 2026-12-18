@@ -37,6 +37,27 @@ create table if not exists public.vouchguard_passes (
 
 create index if not exists vouchguard_passes_owner_created_idx
   on public.vouchguard_passes (owner_id, created_at desc);
+
+-- The per-pass spend ledger (#997 / #1319). One row per attempt; `outcome='allowed'` rows are
+-- summed by the guard against max_per_day_usdc / max_total_usdc, and `refused` rows carry the
+-- rule that refused them for the detail page. Applied by hand with apps/vouchguard/sql/pass_enforcement.sql.
+create table if not exists public.vouchguard_pass_ledger (
+  id            bigserial primary key,
+  pass_id       uuid not null references public.vouchguard_passes (id) on delete cascade,
+  at            timestamptz not null,
+  amount_atomic numeric(38, 0) not null check (amount_atomic >= 0),
+  outcome       text not null check (outcome in ('allowed', 'refused')),
+  payee         text,
+  network       text,
+  asset         text,
+  rule          text,
+  request_id    text,
+  tx            text,
+  created_at    timestamptz not null default now()
+);
+
+create index if not exists vouchguard_pass_ledger_pass_at_idx
+  on public.vouchguard_pass_ledger (pass_id, at asc);
 ```
 
 ## Row-level security
@@ -238,6 +259,40 @@ the hosted evaluator are the live answer; the card itself says so.
 - It does not apply the #1079/#937 SQL; the operator applies `pass_limits.sql` and `pass_mandate.sql` by hand. The
   pipeline records a row's `mandate_serial`, but a dashboard revoke still uses the pass's own signed statement rather
   than `POST /v1/mandate/:serial/revoke`.
+
+## The enforcement point (#1319)
+
+**A pass is displayed; the guard is the gate.** The guard that reads a pass at payment time is
+`@paystage/x402-guard` (`guardFetch`, `paystageClientHook`, `evaluateBeforeCreation`, and the
+`@paystage/x402-guarded-client` wrapper), which evaluates the pass **before** a payment payload
+is signed. Nothing in `vouchguard.app` or the hosted mandate read claims enforcement on its own.
+
+The guard reads a pass row/object (or a resolver returning one) through its `pass` option and
+applies its limits beside the policy:
+
+| Envelope field | Pass field / guard rule |
+|---|---|
+| `c_tx` | `max_per_call_usdc`, compared in exact atomic units (BigInt), so one base unit over the cap is refused |
+| `c_cum` | `max_per_day_usdc` over the fixed UTC day, plus optional `max_total_usdc` for a never-renewing lifetime cap |
+| `M` | `payees[]` (EVM addresses case-insensitive; hosts lowercase) |
+| `W` | `expires_at`; **W-03** refuses a 402 whose `maxTimeoutSeconds` would settle after `expires_at` |
+| `W-02` | optional `validFrom` when present; the general policy window is #1323 |
+| `theta` | the guard policy's `require_human_above` returns `review` (the suite's ESCALATE) |
+| `K`, `A`, `S` | not expressible on the pass today; the guard policy fields are #1323 |
+
+**The ledger survives a restart.** The guard takes an injected `PassLedger`. `createFilePassLedger(path)`
+appends one JSONL line per attempt and reads the whole file on every decision, so a new guard
+process over the same file still sees `45c + 45c` already spent and refuses the next `45c` against
+a `$1.00` lifetime cap (`c_cum-03`). `createMemoryPassLedger()` is for tests and one-shot processes
+only. A ledger that cannot be read or written fails closed (`pass.ledger_unavailable`) — the guard
+never treats a missing spend record as zero.
+
+**The mandate link (#1111).** A pass row carries the signed mandate serial it was issued against,
+or `null` when the dashboard form named none (`mandateSerialOf` treats the legacy `no-mandate`
+spelling as no mandate too). `apps/vouchguard/src/lib/pass-artifacts.ts → getPassArtifact()`
+reads the row and, when linked, the hosted mandate's live state: a hosted `mandates.state='revoked'`
+makes the next pass fetch return `voided: 1`, while a pass with no mandate is unaffected and its
+mandate is never fetched.
 
 ## Wallet holder binding and the SIWE lookup (#1256)
 

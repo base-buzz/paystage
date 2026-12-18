@@ -52,7 +52,7 @@ describe("mint402's byte caps are stated from the constants", () => {
   it("the mint page renders both caps with the constants' numbers", () => {
     const text = plain(renderToStaticMarkup(createElement(MintHomePage)));
     expect(capsFrom(text)).toEqual(EXPECTED);
-    expect(text).toContain("a larger dataset needs a size tier, which is not built yet.");
+    expect(text).toContain("a larger dataset can be minted as a snapshot in a size tier.");
   });
 
   it("the mint's llms.txt carries the same sentence and numbers", async () => {
