@@ -42,7 +42,8 @@ html {
   top: 0;
   z-index: 20;
   border-bottom: 1px solid var(--lp-line);
-  background: color-mix(in srgb, var(--lp-bg) 92%, transparent);
+  /* Opaque, not translucent: at 92% the page text behind the sticky bar ghosted through under the logo. */
+  background: var(--lp-bg);
   backdrop-filter: blur(10px);
 }
 
@@ -131,10 +132,12 @@ html {
 }
 
 .bs-footer-method {
-  max-width: 88ch;
+  /* Full width of the footer: an 88ch cap left the sentence wrapping in a narrow left column on desktop. */
+  max-width: none;
   margin: 0 0 12px;
   color: var(--lp-dim);
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .bs-footer-method strong {
@@ -166,6 +169,53 @@ html {
   margin-left: auto;
   color: var(--lp-dim);
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .bs-footer-method {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .bs-footer-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px 16px;
+  }
+
+  .bs-footer-links a:last-of-type,
+  .bs-footer-links span {
+    grid-column: 1 / -1;
+  }
+
+  .bs-footer-links span {
+    margin-left: 0;
+  }
+}
+
+.board-method-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.board-method-links a {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.4;
+}
+
+/* The method note is prose, not the full-width ranked table: align it with the same 1120px column as the
+   header and footer so the page does not switch measure halfway down. */
+.board-method-page {
+  max-width: var(--bs-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--bs-gutter);
+  padding-right: var(--bs-gutter);
 }
 
 /* Existing board chrome reads a touch brighter on the dark site: the vision review flagged the
@@ -426,6 +476,8 @@ html {
   color: var(--lp-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   font-size: 0.88em;
+  /* Keep a status token such as "no settlement attributed" on one line instead of splitting it mid-phrase. */
+  white-space: nowrap;
 }
 
 .bs-prose ul,

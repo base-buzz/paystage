@@ -101,6 +101,12 @@ export default async function SellersPage() {
         not a payability score.
       </p>
 
+      <p className="bs-prose">
+        This directory is also an API: <a href="/directory.json">/directory.json</a> serves the same rows as JSON
+        (schema <code>x402-merchant-directory/v1</code>). Each row is a host listing, not an API call — the two are
+        different units.
+      </p>
+
       {!read.ok ? (
         <p className="bs-callout">
           The settlement index could not be read for this request, so the settlement columns below are unavailable rather
