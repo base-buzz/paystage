@@ -565,6 +565,17 @@ export default function LandingPage() {
                 </tr>
                 <tr>
                   <td>
+                    <a href="/agents.md">
+                      <code>/agents.md</code>
+                    </a>
+                  </td>
+                  <td>
+                    Drop-in <code>AGENTS.md</code> block: route every HTTP 402 to the
+                    evaluator; sign only on <code>pay</code>, stop on <code>review</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <td>
                     <code>/llms-full.txt</code>
                   </td>
                   <td>
@@ -942,6 +953,7 @@ export default function LandingPage() {
                 npm
               </a>
               <a href="/llms.txt">llms.txt</a>
+              <a href="/agents.md">agents.md</a>
               <a href="/console">Console</a>
               <a href="/state-of-x402">State of x402</a> · <a href="/lists">Deny lists</a> · <a href="/unclaimed">Unclaimed screening</a> · <a href="/compare">Compare</a> · <a href="/glossary">Glossary</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a> · <a href="/contact">Contact</a>
               <a href="https://github.com/base-buzz/paystage/security/advisories/new" rel="noopener">
