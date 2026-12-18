@@ -128,7 +128,7 @@ export const NOTES: readonly NoteEntry[] = [
       {
         heading: "How the margin is kept checkable",
         paragraphs: [
-          "The $0.00124 settlement observation is quoted from its dated source rather than typed into the page. The net margin on every resellable row is derived from our price minus the third-party price minus that fee, and the test recomputes each rendered margin from the same inputs.",
+          "The $0.00124 per-settlement observation is quoted from its dated source (PayAI, read 2026-12-07) rather than typed into the page. The net margin on every resellable row is derived from our price minus the third-party price minus that fee, and the test recomputes each rendered margin from the same inputs.",
           "Raising a fourth candidate waits for a vendor's resale terms and a per-document price, both read.",
         ],
       },
@@ -146,7 +146,7 @@ export const NOTES: readonly NoteEntry[] = [
       },
       {
         statement:
-          "Every rendered margin is recomputed from our price, the third-party price and the $0.00124 settlement cost, never from a stored percentage or a typed dollar figure.",
+          "Every rendered margin is recomputed from our price, the third-party price and the $0.00124 settlement cost (PayAI, read 2026-12-07), never from a stored percentage or a typed dollar figure.",
         boundTo: { kind: "file", path: "apps/console/src/lib/human-services.ts" },
       },
       {
