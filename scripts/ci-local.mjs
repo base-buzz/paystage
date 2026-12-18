@@ -473,6 +473,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        row, and no row presented as publicly redistributable without its sentence, URL and date.
        Offline, and it negates its own rules on a copy of the committed payload. */
     "check-alpha-manifest.mjs",
+    /* #1321: one dated line per day for the x402helper listing — no duplicate date, and
+       firstAppearance matches the append-only history. Offline, no network. */
+    "check-x402helper-discovery.mjs --check",
     /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
        includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
        host list, and the status stays x402-list.com's own field. Static, no network. */
@@ -544,6 +547,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-profile-probes", "node", ["--test", "scripts/check-profile-probes.test.mjs"], ROOT);
   /* #1117: "1,310 sellers" fails while "1,310 identical-figure groups" passes; a percentile without a population fails. */
   runFast("test scripts/check-market-count-units", "node", ["--test", "scripts/check-market-count-units.test.mjs"], ROOT);
+  /* #1321: once a day, one query + manifest grep, first appearance recorded, and a 429
+     waits for `until` rather than retrying immediately. Offline fixtures, no socket. */
+  runFast("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
@@ -879,6 +885,8 @@ try {
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
+  // #1321: the daily x402helper log's guard — same-day rerun is a no-op, a 429 waits for `until`, first appearance is dated.
+  run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
   // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
   run("test scripts/check-agents-md", "node", ["--test", "scripts/check-agents-md.test.mjs"], worktree);
 
@@ -1165,6 +1173,8 @@ try {
     "check-deps-budget.mjs",
     "check-pypi-package.mjs",
     "check-registry-namespace.mjs --accept-retired",
+    /* #1321: the daily x402helper line — one per UTC date and a consistent first-appearance record. */
+    "check-x402helper-discovery.mjs --check",
   ]) {
     const [script, ...scriptArgs] = check.split(" ");
     if (!existsSync(join(worktree, "scripts", script))) continue;
