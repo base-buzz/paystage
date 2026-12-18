@@ -80,6 +80,12 @@ export default function PrivacyPage() {
           read from the payment receipt
         </li>
         <li>
+          <strong>batch settlement fields</strong> — <code>channel_id</code> (the batch-settlement channel id, bytes32),
+          <code>settlement_kind</code> (<code>voucher</code> for a batched call; absent on per-call payments) and{" "}
+          <code>settlement_statement</code> (a human-readable settlement statement for batch rows). These describe the
+          settlement on chain, not the person: no IP address or user-agent string is stored with them.
+        </li>
+        <li>
           <strong>caller provenance</strong> — one of <code>own-ci</code>, <code>own-loadgen</code>,{" "}
           <code>own-probe</code> or <code>unknown</code>. It says whether a caller proved it was our own test or probe
           traffic, by sending a header signed with our key; a caller that does not prove it is stored as{" "}
