@@ -332,3 +332,97 @@ describe("a signed mandate is immutably signed, and replacement is the only writ
     expect(unknown).not.toContain(TERMS_ARE_IMMUTABLE);
   });
 });
+
+describe("a VouchGuard pass id resolves on /m/<id>", () => {
+  const UUID = "5b686237-80a6-4f53-8c4c-3f8b01e6f818";
+
+  it("reads the pass row with the service key and renders its limits, expiry and holder", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.test");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-key-for-test");
+    const fetchSpy = vi.fn(async () =>
+      jsonResponse([
+        {
+          id: UUID,
+          max_per_call_usdc: "0.50",
+          max_per_day_usdc: "5.00",
+          expires_at: "2027-01-14T23:59:59.999Z",
+          revoked_at: null,
+          holder_address: "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e",
+          created_at: "2026-12-15T02:46:58.865Z",
+        },
+      ]),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const html = await renderPage(UUID);
+
+    expect(html).not.toContain("not a serial");
+    expect(html).toContain("$0.50");
+    expect(html).toContain("each purchase · $5.00 per 24h");
+    expect(html).toContain("0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e");
+    expect(html).toContain(`Pass ${UUID}`);
+    expect(html).toContain("VouchGuard pass record");
+    const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain("https://project.supabase.test/rest/v1/vouchguard_passes?id=eq.5b686237");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer service-key-for-test");
+    expect(init.cache).toBe("no-store");
+  });
+
+  it("says no pass on record for an id the store does not have, and marks a revoked row revoked", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.test");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-key-for-test");
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse([])));
+    expect(await renderPage(UUID)).toContain("No pass on record");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse([
+          {
+            id: UUID,
+            max_per_call_usdc: "0.50",
+            max_per_day_usdc: "5.00",
+            expires_at: "2027-01-14T23:59:59.999Z",
+            revoked_at: "2026-12-15T03:00:00.000Z",
+            holder_address: "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e",
+            created_at: "2026-12-15T02:46:58.865Z",
+          },
+        ]),
+      ),
+    );
+    const revoked = await renderPage(UUID);
+    expect(revoked).toContain("ended — do not trust");
+  });
+
+  it("refuses by name when the pass record store is not configured, without fetching", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const html = await renderPage(UUID);
+    expect(html).toContain("Could not read the record — do not trust this pass.");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("the pass row from PostgREST may carry numeric limits as numbers", () => {
+  it("renders a pass whose max_per_call/max_per_day are JSON numbers", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.test");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-key-for-test");
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse([
+      {
+        id: "5b686237-80a6-4f53-8c4c-3f8b01e6f818",
+        max_per_call_usdc: 0.5,
+        max_per_day_usdc: 5,
+        expires_at: "2027-01-14T23:59:59.999Z",
+        revoked_at: null,
+        holder_address: "0x9cf6c7eba6546998afa1c1d8a9b124193a7cbe1e",
+        created_at: "2026-12-15T02:46:58.865Z",
+      },
+    ])));
+    const html = await renderPage("5b686237-80a6-4f53-8c4c-3f8b01e6f818");
+    expect(html).toContain("$0.5");
+    expect(html).toContain("each purchase · $5 per 24h");
+    expect(html).not.toContain("Could not read the record");
+  });
+});

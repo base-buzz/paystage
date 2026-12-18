@@ -13,7 +13,7 @@
  * `badgeKey` is the semantic key into `TabBar`'s badge map. A tab without news simply has no key.
  */
 
-export const TAB_IDS = ["now", "traffic", "machine", "queue", "research", "market", "money", "spend"] as const;
+export const TAB_IDS = ["now", "traffic", "machine", "queue", "research", "market", "money", "spend", "properties"] as const;
 
 export type TabId = (typeof TAB_IDS)[number];
 
@@ -37,6 +37,7 @@ export const TABS: readonly Tab[] = [
   { id: "market", label: "Market", href: "?tab=market" },
   { id: "money", label: "Money", href: "?tab=money" },
   { id: "spend", label: "Spend", href: "?tab=spend" },
+  { id: "properties", label: "Properties", href: "?tab=properties" },
 ];
 
 /**

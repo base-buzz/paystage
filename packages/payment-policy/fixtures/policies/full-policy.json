@@ -51,6 +51,11 @@
     "asset": "USDC",
     "decimals": 6
   },
+  "allowed_categories": [
+    "data",
+    "verification"
+  ],
+  "category_action": "review",
   "step_up": {
     "amount_above": {
       "value": "0.02",

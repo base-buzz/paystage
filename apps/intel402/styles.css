@@ -254,7 +254,7 @@ td code {
 
 .code {
   margin: 16px 0 20px;
-  padding: 16px 18px;
+  padding: 16px 22px;
   overflow-x: auto;
   background: var(--code-bg);
   color: var(--code-ink);
@@ -268,7 +268,9 @@ td code {
   border: 0;
   padding: 0;
   color: inherit;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 /* Cards */
@@ -944,10 +946,13 @@ body {
 
 .cert-data dd {
   margin: 0;
+  min-width: 0;
+  padding-right: 4px;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .cert-stamp {
@@ -1304,7 +1309,20 @@ body {
   }
 }
 
+@media (max-width: 600px) {
+  h1 {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
+
 @media (max-width: 430px) {
+  .site-nav {
+    gap: 2px 6px;
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+  }
+
   .figures {
     grid-template-columns: 1fr;
   }
@@ -1338,11 +1356,6 @@ body {
 @media (max-width: 430px) {
   .footer-grid {
     grid-template-columns: 1fr;
-  }
-
-  .site-nav {
-    font-size: 0.7rem;
-    gap: 2px 10px;
   }
 
   .machine-list {
@@ -1380,5 +1393,192 @@ body {
 
   .table-wrap td {
     overflow-wrap: anywhere;
+  }
+}
+
+/* On a phone a three-column table either overflows or breaks code paths mid-word; stack the
+   labelled rows instead (status and method tables carry data-stack + data-label). */
+@media (max-width: 600px) {
+  .table-wrap[data-stack] {
+    border: 0;
+    overflow-x: visible;
+  }
+
+  .table-wrap[data-stack] table {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .table-wrap[data-stack] thead {
+    display: none;
+  }
+
+  .table-wrap[data-stack] tbody,
+  .table-wrap[data-stack] tr,
+  .table-wrap[data-stack] td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-wrap[data-stack] tr {
+    border-bottom: 1px solid var(--line);
+    padding: 8px 0;
+  }
+
+  .table-wrap[data-stack] tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table-wrap[data-stack] td {
+    border: 0;
+    padding: 4px 12px;
+  }
+
+  .table-wrap[data-stack] td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}
+
+@media (max-width: 430px) {
+  .site-nav {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 6px 12px;
+    justify-content: start;
+    font-size: 0.62rem;
+  }
+
+  .not-live code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
+
+
+/* The missing-API table (#1018): fits the desktop wrap without a horizontal scrollbar and
+   keeps the four paths, date and answer columns readable at every width. */
+.missing-api-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 1055px;
+  font-size: 0.86rem;
+}
+
+.missing-api-table th {
+  white-space: normal;
+}
+
+.missing-api-table .col-rank { width: 44px; }
+.missing-api-table .col-host { width: 218px; }
+.missing-api-table .col-dataset { width: 192px; }
+.missing-api-table .col-paths { width: 180px; }
+.missing-api-table .col-date { width: 112px; }
+.missing-api-table .col-answer { width: 180px; }
+.missing-api-table .col-demand { width: 132px; }
+
+.missing-api-table td:nth-child(2) a {
+  overflow-wrap: anywhere;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Keep the date column and the answer date on one line, and compact the header so it does not
+   stretch the row above the table. */
+.missing-api-table thead th {
+  font-size: 0.7rem;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+
+.missing-api-table td:nth-child(5),
+.missing-api-table td:nth-child(5) time {
+  white-space: nowrap;
+}
+
+/* On a phone, a seven-column table scrolls sideways and clips the columns after Host. Stack
+   each row as a labelled card instead so every field is readable without horizontal scroll. */
+@media (max-width: 980px) {
+  .missing-api-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+    font-size: 0.9rem;
+  }
+
+  .missing-api-table colgroup {
+    display: none;
+  }
+
+  .missing-api-table thead {
+    display: none;
+  }
+
+  .missing-api-table tbody,
+  .missing-api-table tr,
+  .missing-api-table td {
+    display: block;
+    width: auto;
+  }
+
+  .missing-api-table tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .missing-api-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .missing-api-table td {
+    border: 0;
+    padding: 4px 0;
+    line-height: 1.55;
+  }
+
+  .missing-api-table td code {
+    display: inline-block;
+    margin: 1px 3px 1px 0;
+  }
+
+  .missing-api-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .missing-api-table td.num {
+    text-align: left;
+  }
+}
+/* The missing-API prose carries several inline code answers; keep a split pill rounded on both
+   fragments and close the visual gap before the punctuation that follows it. */
+.missing-api-page p code,
+.missing-api-page li code {
+  padding: 0.06em 0.22em;
+  margin-right: -0.1em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@media (min-width: 360px) and (max-width: 600px) {
+  .missing-api-page .lead code {
+    white-space: nowrap;
   }
 }

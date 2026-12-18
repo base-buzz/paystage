@@ -34,7 +34,7 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/sellers", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
+const REQUIRED = ["/", "/scan", "/sellers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
 const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
@@ -71,7 +71,8 @@ export function loadSite(root = ROOT) {
   }
   const config = readFileSync(join(root, "apps/console/next.config.ts"), "utf8");
   const middleware = readFileSync(join(root, "apps/console/src/middleware.ts"), "utf8");
-  return { root, files, inventory, brand, config, middleware };
+  const listsPage = readFileSync(join(root, "apps/console/src/app/lists/page.tsx"), "utf8");
+  return { root, files, inventory, brand, config, middleware, listsPage };
 }
 
 /** Failures, as sentences a reader can act on. Pure over the loaded site. */
@@ -91,6 +92,7 @@ export function evaluate(site) {
     if (!declared.has(path)) fail(`required page ${path} is not in board-site.json`);
   }
   if (!inventory.sellerPattern || !inventory.sellerFile) fail("sellerPattern/sellerFile is missing from the inventory");
+  if (!inventory.payeePattern || !inventory.payeeFile) fail("payeePattern/payeeFile is missing from the inventory");
 
   // 1. Every page and machine file exists, and every page is advertised with metadata and a canonical URL.
   for (const entry of inventory.pages) {
@@ -108,6 +110,10 @@ export function evaluate(site) {
   if (inventory.sellerPattern && inventory.sellerFile) {
     const full = join(APP, inventory.sellerFile);
     if (!existsSync(full)) fail(`seller page ${inventory.sellerPattern} has no route file at ${inventory.sellerFile}`);
+  }
+  if (inventory.payeePattern && inventory.payeeFile) {
+    const full = join(APP, inventory.payeeFile);
+    if (!existsSync(full)) fail(`payee page ${inventory.payeePattern} has no route file at ${inventory.payeeFile}`);
   }
 
   // #606: every seller's page advertises a share card, and the card route really serves a PNG.
@@ -167,6 +173,18 @@ export function evaluate(site) {
         fail(`${rel}: seller link does not resolve -> ${target}`);
         continue;
       }
+      if (target.startsWith("/p/")) {
+        const rest = target.slice("/p/".length);
+        if (
+          rest === "[payee]" ||
+          /^0x[0-9a-fA-F]{40}$/.test(rest) ||
+          /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rest)
+        ) {
+          continue;
+        }
+        fail(`${rel}: payee link does not resolve -> ${target}`);
+        continue;
+      }
       if (!knownPages.has(target)) fail(`${rel}: dead internal link -> ${target}`);
     }
   }
@@ -196,6 +214,35 @@ export function evaluate(site) {
   if (/\baction\s*=/.test(`${listPage}\n${listForm}`)) fail("/list has a form action — it must not post to a backend");
   if (/\bfetch\s*\(/.test(`${listPage}\n${listForm}`)) fail("/list calls fetch() — there is no backend");
   if (!/issueTemplate/.test(listForm)) fail("the list form does not prefill from the issue template constant");
+
+  // 5b. #1157: the deny-list page is PayStage's, not the board's. The board must not advertise or link it, the old
+  // board URL must permanently redirect to the page on paystage.xyz, and that destination must link back to the board.
+  if (declared.has("/lists")) fail("board-site.json still lists /lists — the deny-list page belongs on paystage.xyz");
+  for (const entry of inventory.pages) {
+    if (entry.path === "/lists" || (entry.navLabel && /\blists\b/i.test(entry.navLabel))) {
+      fail(`the board inventory still advertises /lists as ${entry.path} (${entry.navLabel ?? "unlabelled"})`);
+    }
+  }
+  for (const [rel, source] of site.files) {
+    if (/\.(?:tsx?|json)$/.test(rel) && /href=["']\/lists(?:[/"'])/.test(source)) {
+      fail(`${rel}: links to /lists, which now belongs on paystage.xyz`);
+    }
+  }
+  const listsRedirect = site.config.match(/source:\s*"\/lists"[\s\S]{0,400}?statusCode:\s*301/)?.[0] ?? "";
+  if (!listsRedirect) {
+    fail("next.config.ts has no 402board.com /lists redirect — the board host still renders the PayStage page");
+  } else {
+    if (!/has:\s*\[\s*\{\s*type:\s*"host",\s*value:\s*BOARD_HOST\s*\}\s*\]/.test(listsRedirect)) {
+      fail("the /lists redirect is not scoped to the 402board.com host");
+    }
+    if (!/destination:\s*"https:\/\/paystage\.xyz\/lists"/.test(listsRedirect)) {
+      fail("the /lists redirect does not point at https://paystage.xyz/lists");
+    }
+    if (!/statusCode:\s*301/.test(listsRedirect)) fail("the /lists redirect is not a 301");
+  }
+  if (!/href=["']https:\/\/402board\.com\/?"/.test(site.listsPage ?? "")) {
+    fail("paystage.xyz/lists does not link back to 402board.com");
+  }
 
   // 6. Machine files agree on one host and one page inventory.
   const robot = page("robots.txt/route.ts") ?? "";
@@ -227,6 +274,9 @@ export function evaluate(site) {
   if (!site.config.includes("boardRewrite(\"/seller/:address\"")) {
     fail("next.config.ts has no 402board.com rewrite for seller cards");
   }
+  if (!site.config.includes("boardRewrite(\"/p/:payee\"")) {
+    fail("next.config.ts has no 402board.com rewrite for payee pages");
+  }
   for (const machine of MACHINE) {
     if (!site.config.includes(`boardRewrite("${machine}"`)) {
       fail(`next.config.ts has no 402board.com rewrite for ${machine}`);
@@ -256,12 +306,38 @@ export function evaluate(site) {
   for (const token of ["KingCard", "SprintCard", "BoardTable", "Ticker", "BoardMethodNote", "Coverage"]) {
     if (!home.includes(token)) fail(`the board page does not render ${token}`);
   }
+  // #1158: the Season 1 header block closed with no ranked seller and was removed from the board; the game keeps its
+  // own host (the402pump.fun), so an empty season must not hold the board's most valuable space again.
+  if (/<SeasonCard\b/.test(home) || /\bboard-season\b/.test(home)) {
+    fail("the board page renders the season/arena block — the game lives on its own host");
+  }
   if (!/since 00:00 UTC/.test(sections)) fail("the Daily Sprint does not state its 00:00 UTC window");
   if (!/HEATING UP/.test(sections) || !/PARABOLIC/.test(sections)) fail("the heat badges are missing");
   if (!/BASESCAN_TX\(row\.lastTx\)/.test(sections)) fail("a ranked row is not linked to its own settlement on Basescan");
+  // #1074: the doorway must be one click from the landing page, and it must not replace the ranking.
+  if (!home.includes('href="/scan"')) fail("the board landing page does not link to /scan");
   if (!/@media \(max-width: 860px\)/.test(stylesheet) || !/@media \(max-width: 560px\)/.test(stylesheet)) {
     fail("board-site.css has no narrow-screen blocks for the 375/768 widths");
   }
+
+  // 9. Every seller row shows the three discovery files, their separate price/payee facts, an explicit
+  //    "not published" state, and a payee source (#1165).
+  const sellersPage = page("sellers/page.tsx") ?? "";
+  const sellerCardPage = page(inventory.sellerFile ?? "") ?? "";
+  const discovery = page("SellerDiscovery.tsx") ?? "";
+  if (!/<\s*SellerDiscovery\b/.test(sellersPage) || !/sellerDiscovery\(/.test(sellersPage)) {
+    fail("the seller list does not render SellerDiscovery for each row");
+  }
+  if (!/not published/.test(sellersPage) || !/NOT_PUBLISHED_LABEL/.test(discovery)) {
+    fail("a missing discovery file is not shown as `not published`");
+  }
+  for (const token of ["numeric price:", "payee:", "Payee (source)"]) {
+    if (!discovery.includes(token)) fail(`SellerDiscovery.tsx is missing ${token}`);
+  }
+  if (!/SellerDiscovery/.test(sellerCardPage) || !/discovery-heading/.test(sellerCardPage)) {
+    fail("the seller card does not show the discovery files section");
+  }
+  if (!/\.bs-discovery/.test(stylesheet)) fail("board-site.css has no discovery-row styles");
 
   return problems;
 }
