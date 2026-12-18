@@ -19,8 +19,9 @@ describe("operator, not hostname (#625)", () => {
     const summary = summariseOperators(hosts);
     expect(summary.hostnames).toBe(6);
     /**
-     * Five, and the fifth is the honest one: `baz.co.uk` collapses to `co.uk` under the two-label rule. That is a known crudeness of this implementation, not a
-     * property of the data — the fixture pins it so nobody discovers it in a published figure.
+     * Five, and the fifth is the honest one: `baz.co.uk` collapses to `co.uk` under the two-label rule. That is a real defect in the committed data, not a
+     * hypothetical: six public-suffix labels cover 35 hosts on 29 three-label domains (0.14% of the 4,276 operators, #1347). The fixture pins the rule so nobody
+     * mistakes the mis-grouping for a property of the market.
      */
     expect(summary.operators).toBe(5);
     expect(operatorOf("baz.co.uk")).toBe("co.uk");

@@ -37,6 +37,7 @@
 import { Hono } from "hono";
 import { authenticatePassRequest } from "../pass-auth.js";
 import type { PassRegistration, PassRegistrationStore } from "../pass-registration-store.js";
+import { recordConversion } from "../../../console/src/lib/property-conversions.js";
 
 /** The signed `.pkpass` for one serial, and the tag that becomes `Last-Modified`. */
 export interface PassArtifact {
@@ -210,8 +211,34 @@ export function createPassWebServiceRoutes(options: PassWebServiceOptions): Hono
       : await Promise.resolve(options.artifacts.get(passTypeIdentifier, serialNumber));
     if (artifact === null) {
       // 404 for a serial this service has no pass for; the body says why so an operator can tell the
-      // signer gap from a typo. Wallet sees only the code.
+      // signer gap from a typo. Wallet sees only the code. Nothing is counted: a pass that was not
+      // served was not used, and a retry loop for a deleted serial must not inflate `passes_used`.
       return c.json({ error: "pass_not_stored", detail: "This deployment has no signed pass for that serial.", is_retriable: false }, 404, CACHE);
+    }
+    /**
+     * A pass has authenticated and its artifact is about to be served — the one point in the pass-auth path where a
+     * pass is used (#1008). The conversion is fire-and-forget with `waitUntil`: a counter must never delay or fail
+     * Wallet's fetch, and the pass response is the contract. The console's writer is imported rather than copied so
+     * the two apps cannot drift on the row shape; it is dependency-free for exactly that reason.
+     */
+    const conversion = recordConversion(
+      {
+        property: "vouchguard.app",
+        metric: "passes_used",
+        value: 1,
+        at: options.now?.() ?? new Date(),
+        evidence: `pass:${serialNumber}`,
+      },
+      (() => {
+        const env = c.env as { SUPABASE_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string } | undefined;
+        return { url: env?.SUPABASE_URL, key: env?.SUPABASE_SERVICE_ROLE_KEY };
+      })(),
+    );
+    try {
+      c.executionCtx?.waitUntil?.(conversion);
+    } catch {
+      // Not running on a Worker (tests, Node): the promise still settles and never rejects.
+      void conversion;
     }
 
     const lastModifiedMs = Date.parse(artifact.lastModified);

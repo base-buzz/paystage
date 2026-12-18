@@ -39,6 +39,22 @@ export interface PayeeSweepRow {
   acceptCount: number;
   failure: string | null;
   noAddressCause: string | null;
+  /** #1357: the NZ date this row's no-status probe was re-run, when it was. */
+  reprobedOn?: string;
+  errorCode?: string | null;
+  errorAddress?: string | null;
+}
+
+/** #1357 / R436: the dated re-probe of the rows that had given no HTTP status. */
+export interface NoAnswerReprobe {
+  on: string;
+  at: string;
+  source: string;
+  rowsProbed: number;
+  answered: number;
+  noAnswer: number;
+  answerRate: number;
+  note: string;
 }
 
 export interface PayeeSweepSummary {
@@ -55,6 +71,9 @@ export interface PayeeSweepSummary {
   noAddress: number;
   closes: boolean;
   noAddressCause: Record<string, number>;
+  /** #1357: the date the `no_answer` count belongs to ("no answer on <date>"). */
+  noAnswerOn: string;
+  noAnswerLabel?: string;
   largestPayee: { address: string; hosts: number } | null;
   hostsPerPayee: number | null;
   payees: { address: string; hosts: number }[];
@@ -77,6 +96,8 @@ export interface PayeeSweepRecord {
   };
   sweepWindow: { startedAt: string; finishedAt: string };
   summary: PayeeSweepSummary;
+  /** #1357: dated re-probe record for the rows that had status null (absent before the re-probe). */
+  reprobe?: NoAnswerReprobe;
   rows: PayeeSweepRow[];
   /** #745 provenance: what the sweep covered, and whether it closed. */
   at: string;
@@ -90,23 +111,43 @@ export const PAYEE_SWEEP = generated as unknown as PayeeSweepRecord;
 
 const count = new Intl.NumberFormat("en-US");
 
+/** Dates are one unit: non-breaking hyphens stop `2026-12-16` splitting across a line. */
+const noBreakDate = (value: string): string => String(value).replace(/-/g, "\u2011");
+
 /** How a `no address` cause reads in the sentence; the machine key stays in the artefact. */
 const CAUSE_LABELS: Record<string, string> = {
   missing_payee: "named no payee in a readable challenge",
   parse_failure: "answered 402 without a readable accepts[] block",
   stale_path: "answered 404 at the listed path",
-  unreachable: "gave no HTTP answer",
   wrong_state: "answered without a 402 challenge",
   zero_address: "published only the zero address",
 };
 
-function causesSentence(summary: PayeeSweepSummary): string {
+function causesSentence(summary: PayeeSweepSummary, record: PayeeSweepRecord): string {
   const entries = Object.entries(summary.noAddressCause).filter(([, value]) => value > 0);
   if (entries.length === 0) return "no cause to name, because no host was in that line";
   return entries
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([cause, value]) => `${value} ${CAUSE_LABELS[cause] ?? cause}`)
+    .map(([cause, value]) => {
+      /** #1357: no bare "unreachable" — the count is dated: "no answer on <date>". */
+      if (cause === "no_answer" || cause === "unreachable") return `${value} no answer on ${noBreakDate(summary.noAnswerOn ?? record.sweepDate)}`;
+      return `${value} ${CAUSE_LABELS[cause] ?? cause}`;
+    })
     .join(", ");
+}
+
+/** #1357: the answer rate of the dated no-status re-probe, never a bare unreachable count. */
+export function noAnswerReprobeSentence(record: PayeeSweepRecord = PAYEE_SWEEP): string {
+  const reprobe = record.reprobe;
+  if (!reprobe) {
+    return `No re-probe of the no-answer rows is recorded; the no-answer count is dated to the ${noBreakDate(record.sweepDate)} sweep.`;
+  }
+  const rate = `${(reprobe.answerRate * 100).toFixed(1)}%`;
+  return (
+    `No answer on ${noBreakDate(reprobe.on)}: ${count.format(reprobe.rowsProbed)} rows of the ${noBreakDate(record.sweepDate)} sweep had given no HTTP status; ` +
+    `re-probed with a 2\u2011second per-address budget, ${count.format(reprobe.answered)} answered (${rate}) and ` +
+    `${count.format(reprobe.noAnswer)} gave no answer on ${noBreakDate(reprobe.on)}.`
+  );
 }
 
 /**
@@ -164,7 +205,8 @@ export function noAddressSentence(record: PayeeSweepRecord = PAYEE_SWEEP): strin
     return "No address: no swept host lacked a readable payTo, so the no address line is zero.";
   }
   return (
-    `No address: ${noAddress} of the ${count.format(summary.hostsSwept)} swept hosts carried no readable payTo, and each is counted here rather than in the payee count (${causesSentence(summary)}).`
+    `No address: ${noAddress} of the ${count.format(summary.hostsSwept)} swept hosts carried no readable payTo, and each is counted here rather than in the payee count (${causesSentence(summary, record)}). ` +
+    noAnswerReprobeSentence(record)
   );
 }
 
@@ -177,6 +219,6 @@ export function largestPayeeSentence(record: PayeeSweepRecord = PAYEE_SWEEP): st
 
 export const PAYEE_LIMITS = [
   "A payee is an address, not a host. Distinct payees are counted from the payTo the challenge advertises; the host count is a diagnostic and is never published as a seller count.",
-  "A host with no readable payTo — unreachable, not a 402, unparseable, or publishing only the zero address — is counted in the no address line and never in the payee count.",
+  "A host with no readable payTo — no answer on the dated probe, not a 402, unparseable, or publishing only the zero address — is counted in the no address line and never in the payee count.",
   "The sample size is printed with the count. A labelled sample is a measurement of the hosts swept, not a statement about the unswept remainder.",
 ] as const;

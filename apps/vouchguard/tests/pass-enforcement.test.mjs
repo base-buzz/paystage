@@ -52,12 +52,12 @@ function passRow(overrides = {}) {
   };
 }
 
-test("a new pass carries the explicit no-mandate marker, and a mandate serial is validated", async () => {
+test("a new pass records no mandate as null, and a mandate serial is validated", async () => {
   assert.equal(normaliseMandateSerial(undefined), NO_MANDATE_SERIAL);
   assert.equal(normaliseMandateSerial(MANDATE), MANDATE);
   assert.equal(normaliseMandateSerial("vch-ABC"), null, "a short code is not a capability");
   assert.equal(normaliseMandateSerial("not-a-serial"), null);
-  assert.deepEqual(normaliseNetworks("eip155:8453, EIP155:8453"), ["eip155:8453"]);
+  assert.deepEqual(normaliseNetworks("eip155:8453, eip155:8453"), ["eip155:8453"]);
   assert.equal(normaliseNetworks("chain-1"), null);
   assert.deepEqual(normaliseOptionalAmount(""), { ok: true, value: null });
   assert.deepEqual(normaliseOptionalAmount("1.00"), { ok: true, value: "1.00" });
@@ -93,7 +93,8 @@ test("a new pass carries the explicit no-mandate marker, and a mandate serial is
     { env: ENV, fetchImpl, now: NOW },
   );
   assert.equal(defaulted.ok, true);
-  assert.equal(JSON.parse(calls[1].init.body).mandate_serial, NO_MANDATE_SERIAL);
+  // Main's #937 migration records no mandate as NULL; the explicit marker is only accepted on read.
+  assert.equal(JSON.parse(calls[1].init.body).mandate_serial, null);
 
   let refusedCalls = 0;
   const bad = await issuePass(

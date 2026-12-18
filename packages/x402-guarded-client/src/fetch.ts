@@ -53,6 +53,7 @@ export function guardedFetch(input: RequestInfo | URL, init: GuardedFetchInit): 
     decimals,
     requestId,
     onReview,
+    stepUpInstruments,
     onVerdict,
     timeoutMs,
     check,
@@ -67,11 +68,12 @@ export function guardedFetch(input: RequestInfo | URL, init: GuardedFetchInit): 
     ...(now === undefined ? {} : { now }),
     ...(decimals === undefined ? {} : { decimals }),
     ...(requestId === undefined ? {} : { requestId }),
-    ...(onReview === undefined ? {} : { onReview }),
-    ...(onVerdict === undefined ? {} : { onVerdict }),
-    ...(timeoutMs === undefined ? {} : { timeoutMs }),
-    ...(check === undefined ? {} : { check }),
-    ...(fetchImpl === undefined ? {} : { fetchImpl }),
+    onReview,
+    stepUpInstruments,
+    onVerdict,
+    timeoutMs,
+    check,
+    fetchImpl,
   });
   return run(input, requestInit);
 }

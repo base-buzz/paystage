@@ -232,5 +232,8 @@ describe("#708 the two market figures", () => {
     expect(text).toContain(figures.window.label);
     expect(text).toContain("chains are not measured at all");
     expect(text).toContain("No unmeasured chain is counted as zero");
+    expect(text).toContain("income is all USDC received by its payout address on Base, whatever the source");
+    for (const chain of ["Ethereum", "eip155:5042", "eip155:4663", "Solana"]) expect(text).toContain(chain);
+    expect(text).not.toMatch(/all[- ]networks/i);
   });
 });

@@ -8,27 +8,12 @@ alter table public.vouchguard_passes
 alter table public.vouchguard_passes
   add column if not exists allowed_networks text[] not null default '{}';
 
+-- `mandate_serial` is added by pass_mandate.sql (#937) with its unique index and stays NULL for
+-- a dashboard-issued row; do not rewrite existing NULLs to a marker, which would collide on that
+-- index. A row's mandate link is read by `mandateSerialOf`, which treats NULL and the legacy
+-- `no-mandate` spelling alike.
 alter table public.vouchguard_passes
   add column if not exists mandate_serial text;
-
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint where conname = 'vouchguard_passes_mandate_serial_shape'
-  ) then
-    alter table public.vouchguard_passes
-      add constraint vouchguard_passes_mandate_serial_shape check (
-        mandate_serial is null
-        or mandate_serial = 'no-mandate'
-        or mandate_serial ~ '^vch_[A-Za-z0-9_-]{22,64}$'
-      );
-  end if;
-end $$;
-
--- Existing rows are explicitly no-mandate rather than an ambiguous null.
-update public.vouchguard_passes
-  set mandate_serial = 'no-mandate'
-  where mandate_serial is null;
 
 create table if not exists public.vouchguard_pass_ledger (
   id            bigserial primary key,

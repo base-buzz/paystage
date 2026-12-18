@@ -3,6 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 
 import type { ExternalEndpoint } from "./mint/external";
+import { asCount } from "./numeric";
 import { isSupabaseConfigured, selectRows, upsertRow } from "./supabase";
 
 /**
@@ -22,7 +23,7 @@ const FIELDS = [
   "service_name",
   "endpoint_url",
   "method",
-  "price_micro_usd",
+  "price_micro_usd::text",
   "pay_to",
   "networks",
   "tags",
@@ -34,7 +35,7 @@ const FIELDS = [
   "rate_limit",
   "source_url",
   "created_at",
-  "probe_status",
+  "probe_status::text",
   "probe_at",
   "probe_challenged",
   "probe_pay_to",
@@ -76,12 +77,6 @@ function optionalText(raw: unknown): string | null {
   return typeof raw === "string" && raw.trim() ? raw.trim() : null;
 }
 
-function nullableInt(raw: unknown): number | null {
-  if (typeof raw === "number" && Number.isInteger(raw)) return raw;
-  if (typeof raw === "string" && /^\d+$/.test(raw.trim())) return Number(raw);
-  return null;
-}
-
 function normaliseRow(raw: unknown): ExternalEndpoint | null {
   if (raw === null || typeof raw !== "object") return null;
   const row = raw as Record<string, unknown>;
@@ -89,20 +84,15 @@ function normaliseRow(raw: unknown): ExternalEndpoint | null {
   if (!/^[a-z0-9](?:[a-z0-9-]{1,62}[a-z0-9])$/.test(slug)) return null;
   const endpointUrl = typeof row.endpoint_url === "string" ? row.endpoint_url.trim() : "";
   if (!/^https?:\/\//i.test(endpointUrl)) return null;
-  const price =
-    typeof row.price_micro_usd === "number"
-      ? row.price_micro_usd
-      : typeof row.price_micro_usd === "string"
-        ? Number(row.price_micro_usd)
-        : NaN;
-  if (!Number.isSafeInteger(price) || price <= 0) return null;
+  const price = asCount(row.price_micro_usd);
+  if (price === null || price <= 0) return null;
   const payTo = typeof row.pay_to === "string" ? row.pay_to.trim() : "";
   if (!payTo) return null;
   const networks = stringList(row.networks);
   if (networks.length === 0) return null;
   const methodRaw = typeof row.method === "string" ? row.method.trim().toUpperCase() : "GET";
   const method = ["GET", "POST", "PUT", "PATCH", "DELETE"].includes(methodRaw) ? methodRaw : "GET";
-  const probeStatus = nullableInt(row.probe_status);
+  const probeStatus = asCount(row.probe_status);
   return {
     slug,
     service_name: optionalText(row.service_name),

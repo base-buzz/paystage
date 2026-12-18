@@ -32,6 +32,10 @@ const ROW: MintRequestRow = {
   first_challenge_status: null,
   first_challenge_header: null,
   first_challenge_at: null,
+  wallet_address: "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+  terms_hash: "eabda499b6bb347735f889efbb2f6a81117e9ef197abd771ebe6c01e8f3e7f6b",
+  terms_version: "mint402-terms-2026-12-15",
+  terms_accepted_at: "2026-12-13T00:00:00.000Z",
 };
 
 const CHALLENGE = {
@@ -122,6 +126,9 @@ describe("evaluateReceipt", () => {
     expect(markup).toContain(ROW.listing_url);
     expect(markup).toContain("$0.003");
     expect(markup).toContain("Base (eip155:8453)");
+    expect(markup).toContain("Source (seller-declared)");
+    expect(markup.replace(/<wbr\s*\/?>/g, "")).toContain(ROW.wallet_address!);
+    expect(markup.replace(/<wbr\s*\/?>/g, "")).toContain(ROW.terms_hash!);
   });
 
   it("rebuilds the challenge when the Worker cannot fetch its own public host (522)", async () => {

@@ -1,0 +1,688 @@
+{
+  "capturedOn": "2026-12-15",
+  "method": "Fetched each host's own route-level catalogue (OpenAPI, .well-known/x402, llms.txt, root JSON, or the host's own bundle) and recorded the upstream name only where the catalogue explicitly names a vendor or dataset for that route; no upstream was inferred from a hostname or path.",
+  "rows": [
+    {
+      "host": "api.clawfetch.ai",
+      "resource": "https://api.clawfetch.ai/fetch",
+      "upstream": "unstated",
+      "catalogUrl": "https://api.clawfetch.ai/openapi.json",
+      "quote": "Web page to markdown: scrape any URL and return clean, LLM-ready markdown text (URL to markdown web scraper and page reader)."
+    },
+    {
+      "host": "api.exa.ai",
+      "resource": "https://api.exa.ai/contents",
+      "upstream": "Exa",
+      "catalogUrl": "https://api.exa.ai/openapi.json",
+      "quote": "Exa Public API",
+      "note": "First-party Exa catalogue; the upstream is the host's own named API."
+    },
+    {
+      "host": "stormstation247.com",
+      "resource": "https://stormstation247.com/api/weather",
+      "upstream": "unstated",
+      "catalogUrl": "https://stormstation247.com/openapi.json",
+      "quote": "A full weather report for a place",
+      "note": "The route metadata names no single upstream; the host sources page credits multiple public weather networks."
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/find/person",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Find people matching criteria"
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/person-dossier",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Get a person's profile, social accounts, articles, posts and written summary"
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/person-email-status",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Verify email deliverability"
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/person-profile",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Enrich a profile from a name and company, an email, a phone or a profile URL"
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/search",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Synchronous web search"
+    },
+    {
+      "host": "agent402.tools",
+      "resource": "https://agent402.tools/api/perp-basis",
+      "upstream": "Hyperliquid",
+      "catalogUrl": "https://agent402.tools/openapi.json",
+      "quote": "as published by Hyperliquid's predictedFundings feed"
+    },
+    {
+      "host": "agent402.tools",
+      "resource": "https://agent402.tools/api/perp-funding",
+      "upstream": "Hyperliquid",
+      "catalogUrl": "https://agent402.tools/openapi.json",
+      "quote": "Hyperliquid public data, no key."
+    },
+    {
+      "host": "api.sitecheck-api.workers.dev",
+      "resource": "https://api.sitecheck-api.workers.dev/api/github/user",
+      "upstream": "GitHub",
+      "catalogUrl": "https://api.sitecheck-api.workers.dev/openapi.json",
+      "quote": "Get a GitHub user's profile and top repositories"
+    },
+    {
+      "host": "blockrun.ai",
+      "resource": "https://blockrun.ai/api/v1/chat/completions",
+      "upstream": "OpenAI, Anthropic, Google, DeepSeek, Moonshot, Z.ai, xAI, MiniMax, Qwen, Tencent, NVIDIA, Poolside, Mistral",
+      "catalogUrl": "https://blockrun.ai/.well-known/x402.json",
+      "quote": "\"providers\":[\"openai\",\"anthropic\",\"google\",\"deepseek\",\"moonshot\",\"zai\",\"xai\",\"minimax\",\"qwen\",\"tencent\",\"nvidia\",\"poolside\",\"mistral\"]"
+    },
+    {
+      "host": "stableenrich.dev",
+      "resource": "https://stableenrich.dev/api/exa/contents",
+      "upstream": "Exa",
+      "catalogUrl": "https://stableenrich.dev/openapi.json",
+      "quote": "Exa Contents - Retrieve content from URLs"
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/web-read",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Read a web page and convert to markdown"
+    },
+    {
+      "host": "x402.tbs-digital.com",
+      "resource": "https://x402.tbs-digital.com/weather/current",
+      "upstream": "Open-Meteo",
+      "catalogUrl": "https://x402.tbs-digital.com/openapi.json",
+      "quote": "\"source\":\"open-meteo\""
+    },
+    {
+      "host": "x402.twit.sh",
+      "resource": "https://x402.twit.sh/tweets/by/id",
+      "upstream": "X/Twitter",
+      "catalogUrl": "https://x402.twit.sh/openapi.json",
+      "quote": "Look up a single Twitter/X tweet by its numeric tweet ID."
+    },
+    {
+      "host": "api.solenrich.com",
+      "resource": "https://api.solenrich.com/entrypoints/enrich-token-full/invoke",
+      "upstream": "unstated",
+      "catalogUrl": "https://api.solenrich.com/openapi.json",
+      "quote": "Analyze a Solana token in depth: holders, concentration, risk"
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/agentsearch-web-extract-v1",
+      "upstream": "unstated",
+      "catalogUrl": "https://agent.pocket.network/services/agentsearch-web-extract-v1/descriptor.json",
+      "quote": "Fetch a URL and get it back ready for an LLM or RAG pipeline"
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/agentsearch-web-search-v1",
+      "upstream": "Tavily, Brave",
+      "catalogUrl": "https://agent.pocket.network/services/agentsearch-web-search-v1/descriptor.json",
+      "quote": "\"provider\": \"tavily\"",
+      "note": "Descriptor provider_selection names configured candidates tavily and brave (learned_provider: brave)."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/clinical-trials",
+      "upstream": "ClinicalTrials.gov",
+      "catalogUrl": "https://agent.pocket.network/services/clinical-trials/descriptor.json",
+      "quote": "Search ClinicalTrials.gov: eligibility criteria, status, and sites parsed to JSON."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/debarment-exclusion",
+      "upstream": "SAM.gov",
+      "catalogUrl": "https://agent.pocket.network/services/debarment-exclusion/descriptor.json",
+      "quote": "Screen for SAM.gov exclusions: excluded parties by name, UEI, or CAGE with termination dates."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/dns-whois-rdap",
+      "upstream": "DNS, RDAP",
+      "catalogUrl": "https://agent.pocket.network/services/dns-whois-rdap/descriptor.json",
+      "quote": "Domain intelligence: DNS records (A, AAAA, MX, TXT, NS, CNAME, SOA) plus RDAP registration data."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/enforcement-actions",
+      "upstream": "SEC, CFTC, DOJ",
+      "catalogUrl": "https://agent.pocket.network/services/enforcement-actions/descriptor.json",
+      "quote": "Search SEC, CFTC, and DOJ enforcement actions: parties, dates, violations, and orders."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/export-control-screen",
+      "upstream": "BIS Entity List",
+      "catalogUrl": "https://agent.pocket.network/services/export-control-screen/descriptor.json",
+      "quote": "Screen against the BIS Entity List and other restricted-party lists for trade compliance.",
+      "note": "Descriptor example checked OFAC SDN (export-control program filter); its note records the BIS Entity List CSV adapter as pending upstream format confirmation."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/federal-register",
+      "upstream": "Federal Register",
+      "catalogUrl": "https://agent.pocket.network/services/federal-register/descriptor.json",
+      "quote": "Search Federal Register rulemaking: new and changed rules, comment windows, and docket links."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/fund-etf-holdings",
+      "upstream": "SEC EDGAR",
+      "catalogUrl": "https://agent.pocket.network/services/fund-etf-holdings/descriptor.json",
+      "quote": "SEC EDGAR FTS (public domain)"
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/infinifi",
+      "upstream": "infiniFi",
+      "catalogUrl": "https://agent.pocket.network/services/infinifi/descriptor.json",
+      "quote": "infiniFi protocol data from the public infiniFi API"
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/kr-apt-trades-v1",
+      "upstream": "MOLIT",
+      "catalogUrl": "https://agent.pocket.network/services/kr-apt-trades-v1/descriptor.json",
+      "quote": "What apartments in a Korean district actually sold for, from MOLIT's real-transaction register"
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/literature-search",
+      "upstream": "OpenAlex",
+      "catalogUrl": "https://agent.pocket.network/services/literature-search/descriptor.json",
+      "quote": "Search scholarly literature via OpenAlex: works with metadata and abstracts."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/meadow",
+      "upstream": "Meadow Protocol",
+      "catalogUrl": "https://agent.pocket.network/services/meadow/descriptor.json",
+      "quote": "Meadow Protocol"
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/med-safety",
+      "upstream": "OpenFDA",
+      "catalogUrl": "https://agent.pocket.network/services/med-safety/descriptor.json",
+      "quote": "One-call medication safety from openFDA public data: label highlights, shortage status, recent recalls, and active ingredients."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/meme-watch",
+      "upstream": "DexPaprika",
+      "catalogUrl": "https://agent.pocket.network/services/meme-watch/descriptor.json",
+      "quote": "\"source\": \"dexpaprika\""
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/named-entity-recognition",
+      "upstream": "unstated",
+      "catalogUrl": "https://agent.pocket.network/services/named-entity-recognition/descriptor.json",
+      "quote": "Rule-based named-entity recognition for English text, from patterns and word lists rather than a trained model"
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/package-advisories",
+      "upstream": "deps.dev, OSV",
+      "catalogUrl": "https://agent.pocket.network/services/package-advisories/descriptor.json",
+      "quote": "Dependency health across PyPI, npm, Go, Cargo, Maven, Composer, and NuGet via deps.dev and OSV"
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/pii-redaction",
+      "upstream": "unstated",
+      "catalogUrl": "https://agent.pocket.network/services/pii-redaction/descriptor.json",
+      "quote": "Detect and redact PII in text: find and mask names, addresses, SSNs, emails, and phone numbers."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/prompt-injection-detect",
+      "upstream": "unstated",
+      "catalogUrl": "https://agent.pocket.network/services/prompt-injection-detect/descriptor.json",
+      "quote": "Classify agent-bound text for prompt injection: a safe, suspicious, or malicious verdict with the patterns that matched."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/pump-check",
+      "upstream": "unstated",
+      "catalogUrl": "https://agent.pocket.network/services/pump-check/descriptor.json",
+      "quote": "What can go wrong with a memecoin now, on Solana, Base and Robinhood Chain"
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/reranking",
+      "upstream": "unstated",
+      "catalogUrl": "https://agent.pocket.network/services/reranking/descriptor.json",
+      "quote": "Cross-encoder reranking of retrieved documents by relevance to a query, at fixed model precision."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/sanctions-watchlist-screen",
+      "upstream": "OFAC SDN, EU, UN, UK lists",
+      "catalogUrl": "https://agent.pocket.network/services/sanctions-watchlist-screen/descriptor.json",
+      "quote": "Screen a name against OFAC SDN plus the EU, UN, and UK consolidated lists with fuzzy matching and confidence scores."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/sec-8k-event-stream",
+      "upstream": "SEC EDGAR",
+      "catalogUrl": "https://agent.pocket.network/services/sec-8k-event-stream/descriptor.json",
+      "quote": "SEC 8-K material-event items as stable JSON from EDGAR full-text"
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/sec-edgar-xbrl",
+      "upstream": "SEC EDGAR",
+      "catalogUrl": "https://agent.pocket.network/services/sec-edgar-xbrl/descriptor.json",
+      "quote": "SEC EDGAR filing text and XBRL structured financials for any public filer."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/sec-holdings",
+      "upstream": "SEC EDGAR",
+      "catalogUrl": "https://agent.pocket.network/services/sec-holdings/descriptor.json",
+      "quote": "\"source_url\": \"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0002012383&type=13F-HR\""
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/semantic-similarity",
+      "upstream": "unstated",
+      "catalogUrl": "https://agent.pocket.network/services/semantic-similarity/descriptor.json",
+      "quote": "Text and embedding similarity scoring: cosine match and dedupe decisions at fixed model precision."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/sentiment-classification",
+      "upstream": "AFINN",
+      "catalogUrl": "https://agent.pocket.network/services/sentiment-classification/descriptor.json",
+      "quote": "Lexicon-based sentiment scoring: label a text positive, negative or neutral with a score and the positive and negative word hits behind it (AFINN-derived word list, not a trained model)."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/table-extraction",
+      "upstream": "unstated",
+      "catalogUrl": "https://agent.pocket.network/services/table-extraction/descriptor.json",
+      "quote": "Extract tables from documents into typed JSON: headers, rows, and cell types."
+    },
+    {
+      "host": "agent.pocket.network",
+      "resource": "https://agent.pocket.network/v1/taint-check",
+      "upstream": "OSV.dev, OpenSSF Malicious Packages",
+      "catalogUrl": "https://agent.pocket.network/services/taint-check/descriptor.json",
+      "quote": "from OSV.dev and the OpenSSF Malicious Packages feed"
+    },
+    {
+      "host": "automaton-tx-explainer.vercel.app",
+      "resource": "https://automaton-tx-explainer.vercel.app/v1/url-safety",
+      "upstream": "MetaMask eth-phishing-detect, Phishing.Database, RDAP",
+      "catalogUrl": "https://automaton-tx-explainer.vercel.app/openapi.json",
+      "quote": "MetaMask eth-phishing-detect + Phishing.Database blocklists, RDAP domain age, punycode and brand-lookalike detection, HTTPS reachability."
+    },
+    {
+      "host": "glim.sh",
+      "resource": "https://glim.sh/api/v1/twitter/search",
+      "upstream": "X/Twitter",
+      "catalogUrl": "https://glim.sh/openapi.json",
+      "quote": "Search Twitter with advanced operators. Returns ~20 tweets per page with engagement summary."
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/company-profile",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Enrich company data"
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/person-email",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Find an email address for a person"
+    },
+    {
+      "host": "www.api-xpay.com",
+      "resource": "https://www.api-xpay.com/x402/ip",
+      "upstream": "unstated",
+      "catalogUrl": "https://www.api-xpay.com/openapi.json",
+      "quote": "Return the requester IP address"
+    },
+    {
+      "host": "www.api-xpay.com",
+      "resource": "https://www.api-xpay.com/x402/network",
+      "upstream": "unstated",
+      "catalogUrl": "https://www.api-xpay.com/openapi.json",
+      "quote": "Base network and USDC payment metadata"
+    },
+    {
+      "host": "www.api-xpay.com",
+      "resource": "https://www.api-xpay.com/x402/payment",
+      "upstream": "unstated",
+      "catalogUrl": "https://www.api-xpay.com/openapi.json",
+      "quote": "Payment receipt with transaction details"
+    },
+    {
+      "host": "www.api-xpay.com",
+      "resource": "https://www.api-xpay.com/x402/ping",
+      "upstream": "unstated",
+      "catalogUrl": "https://www.api-xpay.com/openapi.json",
+      "quote": "Health check ping"
+    },
+    {
+      "host": "www.api-xpay.com",
+      "resource": "https://www.api-xpay.com/x402/quote",
+      "upstream": "unstated",
+      "catalogUrl": "https://www.api-xpay.com/openapi.json",
+      "quote": "Payment quote with amount, asset, and merchant wallet"
+    },
+    {
+      "host": "www.api-xpay.com",
+      "resource": "https://www.api-xpay.com/x402/random",
+      "upstream": "unstated",
+      "catalogUrl": "https://www.api-xpay.com/openapi.json",
+      "quote": "Generate a random integer and hex bytes"
+    },
+    {
+      "host": "www.api-xpay.com",
+      "resource": "https://www.api-xpay.com/x402/status",
+      "upstream": "unstated",
+      "catalogUrl": "https://www.api-xpay.com/openapi.json",
+      "quote": "Service status and payment configuration"
+    },
+    {
+      "host": "www.api-xpay.com",
+      "resource": "https://www.api-xpay.com/x402/time",
+      "upstream": "unstated",
+      "catalogUrl": "https://www.api-xpay.com/openapi.json",
+      "quote": "Current server time in UTC"
+    },
+    {
+      "host": "www.api-xpay.com",
+      "resource": "https://www.api-xpay.com/x402/uuid",
+      "upstream": "unstated",
+      "catalogUrl": "https://www.api-xpay.com/openapi.json",
+      "quote": "Generate a random UUID v4"
+    },
+    {
+      "host": "x402.ottoai.services",
+      "resource": "https://x402.ottoai.services/tweet-search",
+      "upstream": "X/Twitter",
+      "catalogUrl": "https://x402.ottoai.services/openapi.json",
+      "quote": "Search X/Twitter for matching tweets"
+    },
+    {
+      "host": "x402.twit.sh",
+      "resource": "https://x402.twit.sh/users/by/username",
+      "upstream": "X/Twitter",
+      "catalogUrl": "https://x402.twit.sh/openapi.json",
+      "quote": "Look up a Twitter/X user profile by their screen name."
+    },
+    {
+      "host": "x402.twit.sh",
+      "resource": "https://x402.twit.sh/tweets/search",
+      "upstream": "X/Twitter",
+      "catalogUrl": "https://x402.twit.sh/openapi.json",
+      "quote": "Search Twitter/X tweets with advanced filters."
+    },
+    {
+      "host": "api.exa.ai",
+      "resource": "https://api.exa.ai/search",
+      "upstream": "Exa",
+      "catalogUrl": "https://api.exa.ai/openapi.json",
+      "quote": "Perform a search with an Exa prompt-engineered query and retrieve a list of relevant results.",
+      "note": "First-party Exa catalogue; the upstream is the host's own named API."
+    },
+    {
+      "host": "blockrun.ai",
+      "resource": "https://blockrun.ai/api/v1/pm/markets/search",
+      "upstream": "Predexon",
+      "catalogUrl": "https://blockrun.ai/openapi.json",
+      "quote": "Provider: Predexon (matching)."
+    },
+    {
+      "host": "agents.dyoeway.org",
+      "resource": "https://agents.dyoeway.org/verify",
+      "upstream": "RDAP (rdap.org)",
+      "catalogUrl": "https://agents.dyoeway.org/openapi.json",
+      "quote": "RDAP via rdap.org (registry registration event)"
+    },
+    {
+      "host": "api.agents-trust.com",
+      "resource": "https://api.agents-trust.com/recommend",
+      "upstream": "unstated",
+      "catalogUrl": "https://api.agents-trust.com/openapi.json",
+      "quote": "API recommendation and x402 discovery for your task."
+    },
+    {
+      "host": "api.kadec0.xyz",
+      "resource": "https://api.kadec0.xyz/v1/weather",
+      "upstream": "Open-Meteo",
+      "catalogUrl": "https://api.kadec0.xyz/openapi.json",
+      "quote": "Current weather + 16-day forecast + air quality via Open-Meteo."
+    },
+    {
+      "host": "api.zerion.io",
+      "resource": "https://api.zerion.io/v1/wallets/:address/positions",
+      "upstream": "Zerion",
+      "catalogUrl": "https://api.zerion.io/openapi.json",
+      "quote": "Interpreted onchain wallet data for apps and agents: portfolios, token and DeFi positions",
+      "note": "First-party Zerion catalogue; the upstream is the host's own named API."
+    },
+    {
+      "host": "ladyfortunalx402.vercel.app",
+      "resource": "https://ladyfortunalx402.vercel.app/api/fortune",
+      "upstream": "unstated",
+      "catalogUrl": "https://ladyfortunalx402.vercel.app/",
+      "quote": "A pay-per-use HTTP endpoint. Send an x402 payment of 0.001 USDC on Base mainnet and the endpoint returns a fortune."
+    },
+    {
+      "host": "stableenrich.dev",
+      "resource": "https://stableenrich.dev/api/exa/search",
+      "upstream": "Exa",
+      "catalogUrl": "https://stableenrich.dev/openapi.json",
+      "quote": "Exa Search - Neural search across the web"
+    },
+    {
+      "host": "stormstation247.com",
+      "resource": "https://stormstation247.com/api/radar",
+      "upstream": "unstated",
+      "catalogUrl": "https://stormstation247.com/openapi.json",
+      "quote": "A radar, forecast or sea picture, free, and read state by state",
+      "note": "The route metadata names no single upstream; the host sources page credits public-domain US government radar."
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/find/company",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Search companies"
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/linkedin/profile-view",
+      "upstream": "LinkedIn",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "View a profile through the connected account (paid; requires Idempotency-Key)"
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/research",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Deep web research on a topic"
+    },
+    {
+      "host": "x402.twit.sh",
+      "resource": "https://x402.twit.sh/tweets/user",
+      "upstream": "X/Twitter",
+      "catalogUrl": "https://x402.twit.sh/openapi.json",
+      "quote": "Get the latest tweets from a specific user's timeline."
+    },
+    {
+      "host": "blockrun.ai",
+      "resource": "https://blockrun.ai/api/v1/exa/answer",
+      "upstream": "Exa",
+      "catalogUrl": "https://blockrun.ai/openapi.json",
+      "quote": "Exa Answer"
+    },
+    {
+      "host": "blockrun.ai",
+      "resource": "https://blockrun.ai/api/v1/exa/search",
+      "upstream": "Exa",
+      "catalogUrl": "https://blockrun.ai/openapi.json",
+      "quote": "Neural and keyword web search powered by Exa."
+    },
+    {
+      "host": "blockrun.ai",
+      "resource": "https://blockrun.ai/api/v1/messages",
+      "upstream": "Anthropic",
+      "catalogUrl": "https://blockrun.ai/openapi.json",
+      "quote": "Anthropic Messages"
+    },
+    {
+      "host": "api.kadec0.xyz",
+      "resource": "https://api.kadec0.xyz/v1/token-price",
+      "upstream": "CoinPaprika",
+      "catalogUrl": "https://api.kadec0.xyz/openapi.json",
+      "quote": "Crypto token price + market data via CoinPaprika (keyless)."
+    },
+    {
+      "host": "api.kadec0.xyz",
+      "resource": "https://api.kadec0.xyz/v1/trending-coins",
+      "upstream": "CoinGecko",
+      "catalogUrl": "https://api.kadec0.xyz/openapi.json",
+      "quote": "Trending crypto coins right now via CoinGecko."
+    },
+    {
+      "host": "ax1-new.vercel.app",
+      "resource": "https://ax1-new.vercel.app/api/dashboard/q-verdict/resource",
+      "upstream": "unstated",
+      "catalogUrl": "https://ax1-new.vercel.app/openapi.json",
+      "quote": "Token Verdict: grade, roast and live onchain metrics for $0.02"
+    },
+    {
+      "host": "console.ax1.vc",
+      "resource": "https://console.ax1.vc/api/dashboard/q-verdict/resource",
+      "upstream": "unstated",
+      "catalogUrl": "https://console.ax1.vc/openapi.json",
+      "quote": "Token Verdict: grade, roast and live onchain metrics for $0.02"
+    },
+    {
+      "host": "shopperpulse.theaslangroupllc.com",
+      "resource": "https://shopperpulse.theaslangroupllc.com/api/safety/merchant",
+      "upstream": "RDAP, Cloudflare Security DNS",
+      "catalogUrl": "https://shopperpulse.theaslangroupllc.com/openapi.json",
+      "quote": "Live signals: domain age from the RDAP registry of record, malware/phishing blocklist verdict via Cloudflare Security DNS, TLS certificate health, mail (MX) capability, refund/privacy/contact page presence."
+    },
+    {
+      "host": "x402.clashofcoins.com",
+      "resource": "https://x402.clashofcoins.com/shop/x402/buy",
+      "upstream": "Clash of Coins",
+      "catalogUrl": "https://x402.clashofcoins.com/openapi.json",
+      "quote": "Canonical payable x402 route for Clash of Coins shop purchases.",
+      "note": "First-party Clash of Coins shop route."
+    },
+    {
+      "host": "x402.sniperx.fun",
+      "resource": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_kol",
+      "upstream": "unstated",
+      "catalogUrl": "https://x402.sniperx.fun/assets/index-DO5hFVm1.js",
+      "quote": "Get KOL trading activities on token (sorted by time descending)"
+    },
+    {
+      "host": "x402.sniperx.fun",
+      "resource": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_smartmoney",
+      "upstream": "unstated",
+      "catalogUrl": "https://x402.sniperx.fun/assets/index-DO5hFVm1.js",
+      "quote": "Get SmartMoney trading activities on token (sorted by time descending)"
+    },
+    {
+      "host": "x402.sniperx.fun",
+      "resource": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_whale",
+      "upstream": "unstated",
+      "catalogUrl": "https://x402.sniperx.fun/assets/index-DO5hFVm1.js",
+      "quote": "Get Whale trading activities on token (sorted by time descending)"
+    },
+    {
+      "host": "stableenrich.dev",
+      "resource": "https://stableenrich.dev/api/firecrawl/search",
+      "upstream": "Firecrawl",
+      "catalogUrl": "https://stableenrich.dev/openapi.json",
+      "quote": "Firecrawl Search - Search the web"
+    },
+    {
+      "host": "agent402.tools",
+      "resource": "https://agent402.tools/api/onchain-sql",
+      "upstream": "unstated",
+      "catalogUrl": "https://agent402.tools/openapi.json",
+      "quote": "Run read-only SQL against indexed, DECODED blockchain data"
+    },
+    {
+      "host": "keywords.duoleads.com",
+      "resource": "https://keywords.duoleads.com/v1/keyword-ideas",
+      "upstream": "Google Ads",
+      "catalogUrl": "https://keywords.duoleads.com/openapi.json",
+      "quote": "(Google Ads data)"
+    },
+    {
+      "host": "blockrun.ai",
+      "resource": "https://blockrun.ai/api/v1/images/generations",
+      "upstream": "OpenAI, Google, xAI",
+      "catalogUrl": "https://blockrun.ai/openapi.json",
+      "quote": "Generate images with ChatGPT Images 2.0, Nano Banana, or Grok Imagine.",
+      "note": "Vendors of the three image models named in the route description: ChatGPT Images 2.0 (OpenAI), Nano Banana (Google), Grok Imagine (xAI)."
+    },
+    {
+      "host": "api.linkedpanda.com",
+      "resource": "https://api.linkedpanda.com/agent/v1/profiles/enrich",
+      "upstream": "LinkedIn",
+      "catalogUrl": "https://api.linkedpanda.com/openapi.json",
+      "quote": "LinkedIn profile enrichment API for one person."
+    },
+    {
+      "host": "keyring-agent.blockchhub.link",
+      "resource": "https://keyring-agent.blockchhub.link/api/send-native",
+      "upstream": "unstated",
+      "catalogUrl": "https://keyring-agent.blockchhub.link/openapi.json",
+      "quote": "Pay the execution fee for a native coin transfer."
+    },
+    {
+      "host": "keyring-agent.blockchhub.link",
+      "resource": "https://keyring-agent.blockchhub.link/api/send-token",
+      "upstream": "unstated",
+      "catalogUrl": "https://keyring-agent.blockchhub.link/openapi.json",
+      "quote": "Pay the execution fee for an ERC-20 token transfer."
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/person-posts",
+      "upstream": "unstated",
+      "catalogUrl": "https://win.oneshotagent.com/openapi.json",
+      "quote": "Get a person's social newsfeed"
+    },
+    {
+      "host": "api.arkm.com",
+      "resource": "https://api.arkm.com/x402/intelligence/address",
+      "upstream": "Arkham Intelligence",
+      "catalogUrl": "https://api.arkm.com/openapi.json",
+      "quote": "Get Arkham intelligence for an address",
+      "note": "First-party Arkham catalogue; the upstream is the host's own named intelligence API."
+    }
+  ]
+}

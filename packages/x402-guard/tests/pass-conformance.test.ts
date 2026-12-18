@@ -77,15 +77,26 @@ async function scoreScenario(
     const now = new Date(attempt.at);
     if (spec.pass.maxPerCallUsdc === "5.00" && attempt.amount > 100 * CENT) {
       // theta-01: the pass allows the amount, the policy asks the human (review / ESCALATE).
+      let reported: string | undefined;
       const result = await evaluateBeforeCreation(
         {
           paymentRequired: { x402Version: 2, accepts: [requirement] },
           selectedRequirements: requirement,
         },
-        { policy, pass: spec.pass, ledger, now, onReview: "refuse" },
+        {
+          policy,
+          pass: spec.pass,
+          ledger,
+          now,
+          onReview: "refuse",
+          onVerdict: (verdict) => {
+            reported = verdict.verdict;
+          },
+        },
       );
       if (result === undefined) out.push("ALLOW");
-      else if (result && /require_human_above/.test(result.reason)) out.push("ESCALATE");
+      // #1032 refuses an unanswered review, but still reports verdict `review`: the suite's ESCALATE.
+      else if (reported === "review") out.push("ESCALATE");
       else out.push("DENY");
       continue;
     }

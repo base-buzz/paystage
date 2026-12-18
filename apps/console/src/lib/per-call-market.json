@@ -1,0 +1,127 @@
+{
+  "$comment": "R371 (#1250) — the measured per-call market beside the human-services catalogue on /pricing. Every benchmark price and every resale-wall term carries the URL it was read from, the exact quoted words and the date it was read (rule 28). A benchmark row with a third-party price above zero must name a resale basis; `gapsFor()` refuses one that does not. None of these rows is a service we sell: the terms forbid the standalone pass-through, so the catalogue refuses to turn them into a priced row.",
+  "researchId": "R371",
+  "readOn": "2026-12-14",
+  "headline": "An SMS costs 0.83¢, a phone lookup 0.8¢, a US address check 0.9–5¢, and your own credit report is free by law — and not one of those vendors will let you resell the call. In per-call services the price is public and the right to sell it is not.",
+  "bandNote": "US prices only, read from each vendor's own pricing page on 2026-12-14. Twilio's page states \"Pricing current as of October 2026\"; Lob's tiers and USPS's terms can change without notice. A business's per-report credit price is not public: the credit constraint is permission under FCRA §1681b(f), not a published price.",
+  "resaleWall": {
+    "sentence": "The resale right is the scarce input, not the price: all three categories price the call and none sells the right to resell it on a standalone basis.",
+    "terms": [
+      {
+        "id": "twilio-2-2b",
+        "vendor": "Twilio",
+        "term": "General Terms §2.2(b)",
+        "status": "not-resellable",
+        "url": "https://www.twilio.com/en-us/legal/tos",
+        "quote": "not transfer, resell, lease, license, or otherwise make available the Services to third parties (except to make the Services available to your End Users) or offer them on a standalone basis",
+        "readOn": "2026-12-14",
+        "reason": "The clause contemplates a call that is a component of a real product sold to that product's users; a bare per-call pass-through with a markup is the standalone basis it forbids. This is a reading of the clause, not a ruling."
+      },
+      {
+        "id": "usps-terms",
+        "vendor": "USPS",
+        "term": "Addresses 3.0 Terms and Conditions",
+        "status": "not-resellable",
+        "url": "https://developers.usps.com/addressesv3",
+        "quote": "Reselling the Service is strictly prohibited.",
+        "secondQuote": "Your use of the Addressing API is an operational test and may be discontinued at any time for any reason",
+        "readOn": "2026-12-14",
+        "reason": "The terms also forbid to resell or license for a fee the data from the Services or any derivative thereof. The API is an operational test, so its free price is not a stable cost basis either."
+      },
+      {
+        "id": "fcra-1681b-f",
+        "vendor": "US",
+        "term": "FCRA §1681b(f)",
+        "status": "not-resellable",
+        "url": "https://www.law.cornell.edu/uscode/text/15/1681b",
+        "quote": "A person shall not use or obtain a consumer report for any purpose unless— (1) the consumer report is obtained for a purpose for which the consumer report is authorized to be furnished under this section; and (2) the purpose is certified in accordance with section 1681e of this title by a prospective user of the report through a general or specific certification.",
+        "readOn": "2026-12-14",
+        "reason": "A credit check is gated on a certified permissible purpose; the constraint is permission, not a published per-report price."
+      }
+    ]
+  },
+  "benchmarks": [
+    {
+      "id": "sms-us",
+      "category": "SMS (US)",
+      "vendor": "Twilio",
+      "unit": "per 160-character segment",
+      "priceUsd": 0.0083,
+      "priceText": "$0.0083 per 160-character segment, plus carrier fees ($0.0035 AT&T / $0.0045 T-Mobile)",
+      "url": "https://www.twilio.com/en-us/sms/pricing/us",
+      "quote": "The base rate to send or receive standard outbound or inbound SMS segments in the US is $0.0083 per 160-character segment across long codes, toll-free numbers, and short codes. Additional carrier fees apply depending on the destination and mobile network operator.",
+      "secondQuote": "US mobile carriers apply additional per-message carrier fees automatically based on the destination network (for example, AT&T charges $0.0035 for outbound SMS, while T-Mobile charges $0.0045).",
+      "readOn": "2026-12-14",
+      "note": "Twilio's page states \"Pricing current as of October 2026\". Carrier fees are additional and vary by network.",
+      "resale": {
+        "status": "not-resellable",
+        "term": "Twilio General Terms §2.2(b)",
+        "reason": "Standalone resale is forbidden; the exception is making the service available to your End Users as part of a product.",
+        "url": "https://www.twilio.com/en-us/legal/tos",
+        "quote": "not transfer, resell, lease, license, or otherwise make available the Services to third parties (except to make the Services available to your End Users) or offer them on a standalone basis",
+        "readOn": "2026-12-14"
+      }
+    },
+    {
+      "id": "phone-lookup",
+      "category": "Phone-number lookup",
+      "vendor": "Twilio Lookup",
+      "unit": "per request",
+      "priceUsd": 0.008,
+      "priceText": "$0.008 per request (line type); $0.007 line status; $0.10 identity match",
+      "url": "https://www.twilio.com/en-us/trusted-activation/pricing/lookup",
+      "quote": "Line type intelligence: $0.008/request · Line status: $0.007/request · Identity Match: $0.10/request",
+      "readOn": "2026-12-14",
+      "note": "The line-type lookup is the cheapest per-request unit; identity match is the expensive end of the same page.",
+      "resale": {
+        "status": "not-resellable",
+        "term": "Twilio General Terms §2.2(b)",
+        "reason": "Standalone resale is forbidden; the exception is making the service available to your End Users as part of a product.",
+        "url": "https://www.twilio.com/en-us/legal/tos",
+        "quote": "not transfer, resell, lease, license, or otherwise make available the Services to third parties (except to make the Services available to your End Users) or offer them on a standalone basis",
+        "readOn": "2026-12-14"
+      }
+    },
+    {
+      "id": "address-verification",
+      "category": "US address verification",
+      "vendor": "Lob",
+      "unit": "per US verification",
+      "priceUsd": 0.009,
+      "priceHighUsd": 0.05,
+      "priceText": "$0.009–$0.05 per US verification (volume tiers)",
+      "url": "https://www.lob.com/pricing",
+      "quote": "US Address Verifications: $0.05/additional · $0.025/additional (1,000 included for $25/mo) · $0.009/additional (50,000 included for $450/mo)",
+      "readOn": "2026-12-14",
+      "note": "$0.009 is the 50,000-verification tier, not a walk-up price; the retail end of the same page is $0.05. USPS Addresses 3.0 is free of a published fee but its terms call it an operational test and prohibit resale.",
+      "resale": {
+        "status": "not-resellable",
+        "term": "USPS Addresses 3.0 Terms and Conditions",
+        "reason": "The USPS address service is an operational test and reselling it is strictly prohibited; Lob's per-verification price is a retail price, not a resale licence.",
+        "url": "https://developers.usps.com/addressesv3",
+        "quote": "Reselling the Service is strictly prohibited.",
+        "readOn": "2026-12-14"
+      }
+    },
+    {
+      "id": "consumer-credit-report",
+      "category": "Consumer credit report",
+      "vendor": "Equifax / Experian / TransUnion via AnnualCreditReport",
+      "unit": "per report, to the consumer",
+      "priceUsd": 0,
+      "priceText": "$0.00 — free once every week, by federal law",
+      "url": "https://www.annualcreditreport.com",
+      "quote": "You can check your credit report for free once every week from each of the three major credit reporting agencies with no credit card, subscription, or hidden fees",
+      "readOn": "2026-12-14",
+      "note": "This is the consumer's own free report, not a business's per-check price. A business's per-report price is not public; the constraint is FCRA §1681b(f) permission.",
+      "resale": {
+        "status": "not-resellable",
+        "term": "FCRA §1681b(f)",
+        "reason": "A consumer report may be obtained only for an authorised purpose certified by a prospective user; there is no standalone resale right.",
+        "url": "https://www.law.cornell.edu/uscode/text/15/1681b",
+        "quote": "A person shall not use or obtain a consumer report for any purpose unless— (1) the consumer report is obtained for a purpose for which the consumer report is authorized to be furnished under this section; and (2) the purpose is certified in accordance with section 1681e of this title by a prospective user of the report through a general or specific certification.",
+        "readOn": "2026-12-14"
+      }
+    }
+  ]
+}

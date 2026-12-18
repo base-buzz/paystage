@@ -299,15 +299,22 @@ describe("VouchGuard pass is the gate before a signature (#1319)", () => {
     });
     expect(small).toBeUndefined();
 
+    let reported: string | undefined;
     const escalated = await evaluateBeforeCreation(largeCtx, {
       policy: approvalPolicy,
       pass: large,
       ledger: createMemoryPassLedger(),
       now: new Date(T0 + 120_000),
       onReview: "refuse",
+      onVerdict: (verdict) => {
+        reported = verdict.verdict;
+      },
     });
+    // Main's #1032 turns a review into a refusal unless a step-up instrument answers it; the verdict
+    // reported is still `review` (the suite's ESCALATE), never a silent pay or a policy deny.
     expect(escalated).toMatchObject({ abort: true });
-    if (escalated && "reason" in escalated) expect(String(escalated.reason)).toMatch(/require_human_above/);
+    expect(reported).toBe("review");
+    if (escalated && "reason" in escalated) expect(String(escalated.reason)).toMatch(/stepup_absent|require_human_above/);
   });
 
   it("fails closed when the ledger is unreadable or cannot record the spend", async () => {

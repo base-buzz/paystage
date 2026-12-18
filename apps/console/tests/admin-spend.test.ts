@@ -21,8 +21,8 @@ function row(overrides: Partial<SpendRow> = {}): SpendRow {
     at: "2026-12-14T08:12:00.000Z",
     provider: "openai",
     model: "o4-mini",
-    tokens_in: 1000,
-    tokens_out: 20,
+    tokens_in: "1000",
+    tokens_out: "20",
     usd: "0.000081",
     source: "lane",
     session_id: "lane/admin-spend-panel",
@@ -103,7 +103,7 @@ describe("summariseSpend reports the floor with its coverage", () => {
   });
 
   it("a quoted-free row sums to $0.00, which is a measurement", () => {
-    const data = summariseSpend(read([row({ usd: 0 })]), NOW);
+    const data = summariseSpend(read([row({ usd: "0" })]), NOW);
     expect(data.today.calls).toBe(1);
     expect(data.today.usd).toBe(0);
     expect(formatSpendUsd(data.today.usd)).toBe("$0.00");
@@ -126,9 +126,9 @@ describe("summariseSpend reports the floor with its coverage", () => {
   it("groups tokens by provider/model and sorts by priced money", () => {
     const data = summariseSpend(
       read([
-        row({ id: 1, provider: "openai", model: "o4-mini", tokens_in: 1000, tokens_out: 20, usd: "0.000081" }),
-        row({ id: 2, provider: "openai", model: "o4-mini", tokens_in: 500, tokens_out: 10, usd: "0.000012" }),
-        row({ id: 3, provider: "google", model: "gemini-3-flash-preview", tokens_in: 200, tokens_out: 5, usd: "0.000027" }),
+        row({ id: 1, provider: "openai", model: "o4-mini", tokens_in: "1000", tokens_out: "20", usd: "0.000081" }),
+        row({ id: 2, provider: "openai", model: "o4-mini", tokens_in: "500", tokens_out: "10", usd: "0.000012" }),
+        row({ id: 3, provider: "google", model: "gemini-3-flash-preview", tokens_in: "200", tokens_out: "5", usd: "0.000027" }),
       ]),
       NOW,
     );
