@@ -3560,3 +3560,427 @@ a.scan-result-title:hover {
     border-left: 1px solid var(--lp-line);
   }
 }
+
+/* ---------- /mcp — the MCP x402 superset (#1293) ---------- */
+
+.mcp-page {
+  max-width: var(--bs-max);
+  margin: 0 auto;
+}
+
+.mcp-page .bs-page-head p {
+  max-width: 82ch;
+  line-height: 1.65;
+}
+
+.mcp-page .bs-eyebrow {
+  color: var(--lp-dim);
+  font-weight: 600;
+}
+
+.mcp-page code {
+  overflow-wrap: anywhere;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.mcp-row,
+.mcp-section {
+  scroll-margin-top: 84px;
+}
+
+.mcp-source-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  align-items: stretch;
+}
+
+.mcp-source-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  background: var(--lp-panel);
+  min-width: 0;
+}
+
+.mcp-source-card h3 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--lp-text);
+  overflow-wrap: anywhere;
+  /* Three lines at 14px/1.35 — enough for the longest source label, so the key/value rows and dividers line up
+     across the five cards instead of stair-stepping with the title length. */
+  min-height: 57px;
+}
+
+.mcp-kv {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.mcp-kv > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--lp-line-soft);
+}
+
+.mcp-kv dt {
+  color: var(--lp-dim);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mcp-kv dd {
+  margin: 0;
+  color: var(--lp-text);
+  font-size: 13px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
+.mcp-source-note {
+  margin: auto 0 0;
+  padding-top: 4px;
+  color: var(--lp-dim);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.mcp-source-note code {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.mcp-overlap {
+  margin-top: 20px;
+}
+
+.mcp-combos {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mcp-combos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--lp-line);
+  border-radius: 8px;
+  background: var(--lp-panel-2);
+}
+
+.mcp-combo-count {
+  min-width: 34px;
+  color: var(--lp-mint);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mcp-combo-sources {
+  color: var(--lp-dim);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.mcp-highlight {
+  padding: 16px 18px;
+  border: 1px solid var(--lp-line);
+  border-left: 3px solid var(--lp-mint);
+  border-radius: 10px;
+  background: var(--lp-panel);
+  color: var(--lp-dim);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.mcp-highlight p {
+  margin: 0;
+}
+
+.mcp-highlight strong {
+  color: var(--lp-text);
+}
+
+.mcp-highlight-url {
+  color: var(--lp-mint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.mcp-list {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mcp-row {
+  display: grid;
+  gap: 8px;
+  padding: 13px 15px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-panel);
+  min-width: 0;
+}
+
+.mcp-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.mcp-row-server {
+  color: var(--lp-text);
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.mcp-row-sources {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mcp-chip {
+  padding: 2px 7px;
+  border: 1px solid #2a303d;
+  border-radius: 999px;
+  background: var(--lp-panel-2);
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.mcp-row-url {
+  display: block;
+  color: var(--lp-mint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.mcp-row-meta {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+
+.mcp-row-meta > div {
+  min-width: 0;
+}
+
+.mcp-row-meta dt {
+  color: var(--lp-dim);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.mcp-row-meta dd {
+  margin: 1px 0 0;
+  color: var(--lp-dim);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.mcp-accepts {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mcp-accepts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--lp-line-soft);
+  border-radius: 7px;
+  background: var(--lp-bg);
+  font-size: 12px;
+  line-height: 1.45;
+  min-width: 0;
+}
+
+.mcp-accept-network {
+  color: var(--lp-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mcp-accept-amount {
+  color: var(--lp-mint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mcp-accept-scheme {
+  padding: 1px 6px;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  color: var(--lp-dim);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+}
+
+.mcp-accept-payto {
+  color: var(--lp-faint);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.mcp-accept-payto code {
+  color: var(--lp-dim);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.95em;
+  word-break: break-all;
+}
+
+.mcp-row-note {
+  margin: 0;
+  color: var(--lp-dim);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .mcp-source-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mcp-row-meta {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .mcp-source-card h3 {
+    min-height: 0;
+  }
+
+  .mcp-row {
+    padding: 12px;
+  }
+
+  .mcp-row-head {
+    align-items: flex-start;
+  }
+
+  .mcp-row-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mcp-source-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  /* With the main-branch nav additions the rail is nine links, wider than 390px. Let it wrap instead of hiding the
+     last links off the right edge; the five-link header that motivated the single rail is gone. */
+  .bs-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 2px;
+  }
+
+  .bs-nav a {
+    padding: 5px 7px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .bs-cta {
+    align-self: center;
+  }
+}
+
+@media (max-width: 560px) {
+  .board-pipeline-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+
+  .board-pipeline-amount {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .board-pipeline-time {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .board-pipeline-seller {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .board-pipeline-meta {
+    display: block;
+  }
+
+  .board-pipeline-counts {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px 6px;
+  }
+
+  .board-pipeline-counts div {
+    flex-direction: column;
+    gap: 1px;
+  }
+}
+
+/* #1185: the 404-class section names class tokens and header names; keep an inline code
+   token whole on a phone instead of breaking it mid-word at a hyphen. */
+[data-dead-path-section] code {
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
