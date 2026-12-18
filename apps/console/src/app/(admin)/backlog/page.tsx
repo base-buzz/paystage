@@ -82,6 +82,11 @@ export default async function BacklogPage() {
           Read {DATE.format(generated)} from <code>backlog_rows</code>, the table the queue writes to. Each row carries its claim,
           the condition that closes it, and what gates it; the working notes stay in the queue.
         </p>
+        <p className="lp-note">
+          A closed row carries its <strong>PIR</strong> — the review that re-read the done-when, linked the evidence and gave a
+          pass/fail verdict. A closed row with no readable PIR says <em>no PIR</em> rather than rendering blank; the check that
+          makes that a failure is <code>scripts/check-closure-pir.mjs</code>.
+        </p>
       </div>
 
       <section aria-labelledby="business-ideas">

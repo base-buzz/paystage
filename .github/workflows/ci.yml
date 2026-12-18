@@ -122,6 +122,10 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
+      # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
+      - run: node --test scripts/check-closure-pir.test.mjs
+      - run: node --test bin/close-shipped.test.mjs
       # #1245: the profile's status comes from a build-time probe, and a 200 property cannot render as "no site".
       - run: node --test scripts/check-profile-probes.test.mjs
       # #1117: the four market counts carry their units and windows; a "sellers" count without a unit and a
