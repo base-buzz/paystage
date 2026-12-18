@@ -4,6 +4,7 @@ import Link from "next/link";
 import "../landing.css";
 import { HolderPricingSection } from "@/components/HolderPricingSection";
 import { HumanServicesPricingSection } from "@/components/HumanServicesPricingSection";
+import { PerCallMarketSection } from "@/components/PerCallMarketSection";
 import { SPEND } from "@/lib/loadgen-spend";
 import { INCOMING, assertClassified, formatSentence } from "@/lib/payments-incoming";
 
@@ -131,6 +132,9 @@ export default function PricingPage() {
 
       {/* #965: three per-call services, each with its source cost, our price and a net margin — or the reason we may not resell it. */}
       <HumanServicesPricingSection />
+
+      {/* #1250: the measured per-call market band beside the human-services catalogue, with the resale wall quoted. */}
+      <PerCallMarketSection />
 
       <section className="mt-10 rounded-lg border border-ink/10 bg-ink/[0.02] p-5" aria-labelledby="paid-us">
         <h2 id="paid-us" className="text-lg font-semibold text-ink">

@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import "server-only";
 
 import { buildHostedChallenge } from "@/lib/hosted-challenge";
-import { HOSTED_NETWORK, type HostedEndpoint } from "@/lib/hosted-endpoints";
+import { HOSTED_NETWORK, SOURCE_PROVENANCE_LABEL, type HostedEndpoint } from "@/lib/hosted-endpoints";
 import { isSupabaseConfigured, insertRow, selectRowsStrict, upsertRow } from "@/lib/supabase";
 
 import { parseChallenge } from "./challenge";
@@ -25,10 +25,18 @@ import type { InspectResult } from "./inspect";
 import type { MintPrice } from "./pricing";
 import type { MintRequestRow } from "./receipt";
 
+export interface MintAcceptance {
+  wallet: string;
+  termsHash: string;
+  termsVersion: string;
+}
+
 export interface CreateMintInput {
   inspect: InspectResult;
   price: MintPrice;
   origin: string;
+  /** Validated by `checkMintAcceptance` in the route; recorded verbatim on the mint row (#1258). */
+  acceptance: MintAcceptance;
   /** Raw seller-supplied `pay_to` from the request; absent or blank keeps the deployment default. */
   payTo?: unknown;
 }
@@ -72,6 +80,7 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
   const endpointPath = `/api/hosted/${slug}`;
   const endpointUrl = new URL(endpointPath, input.origin).href;
   const listingUrl = new URL(`/operators#endpoint-${slug}`, input.origin).href;
+  const acceptedAt = new Date().toISOString();
 
   const endpoint = await upsertRow<HostedEndpoint>(
     "hosted_endpoints",
@@ -83,6 +92,9 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
       price_micro_usd: input.price.priceMicroUsd,
       pay_to: payTo,
       network: HOSTED_NETWORK,
+      // The buyer-visible provenance (#1258): the URL the seller gave us, labelled as a declaration not a check.
+      source_url: input.inspect.requestedUrl,
+      source_provenance: SOURCE_PROVENANCE_LABEL,
       data_kind: input.price.kind,
       price_basis: input.price.basis,
     },
@@ -125,13 +137,17 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
 
   const row: MintRequestRow = {
     id,
-    created_at: new Date().toISOString(),
+    created_at: acceptedAt,
     source_url: input.inspect.requestedUrl,
     final_url: input.inspect.finalUrl,
     status_code: input.inspect.status,
     content_type: input.inspect.contentType,
     title: input.inspect.title,
     bytes: input.inspect.bytes,
+    wallet_address: input.acceptance.wallet,
+    terms_hash: input.acceptance.termsHash,
+    terms_version: input.acceptance.termsVersion,
+    terms_accepted_at: acceptedAt,
     endpoint_slug: slug,
     endpoint_url: endpointUrl,
     listing_url: listingUrl,

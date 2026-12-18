@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createApp } from "../src/app.js";
 import { handleFaucet, hoursUntil, normaliseAddress, DRIP_USDC, WINDOW_HOURS } from "../src/faucet.js";
 
 /**
@@ -85,5 +86,82 @@ describe("hoursUntil", () => {
   });
   it("is zero once the window has passed", () => {
     expect(hoursUntil(new Date(Date.now() - 25 * 3_600_000).toISOString())).toBe(0);
+  });
+});
+
+
+/**
+ * #1162: the drip request records `x-paystage-client`.
+ *
+ * The MCP `request_testnet_funds` tool has sent the header since #52, but the hosted faucet path was not in
+ * telemetry's tool allowlist, so the header was dropped on arrival. A caller's build is attributed by the
+ * package and version parsed from that header — never by IP or user agent.
+ */
+describe("faucet client attribution", () => {
+  it("records x-paystage-client on a drip request as client_package and client_version", async () => {
+    const eventPosts: Array<Record<string, unknown>> = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/rest/v1/events")) {
+        eventPosts.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        return new Response(null, { status: 201 });
+      }
+      return new Response("[]", { status: 201 });
+    }) as typeof fetch;
+    try {
+      const app = createApp(
+        {
+          PAYSTAGE_PAYTO: "0x0000000000000000000000000000000000000001",
+          PAYSTAGE_NETWORK: "eip155:84532",
+          SUPABASE_URL: "https://example.supabase.co",
+          SUPABASE_SERVICE_ROLE_KEY: "service-role",
+        },
+        {},
+      );
+      const res = await app.request("/faucet", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-paystage-client": "@paystage/mcp/0.8.19",
+        },
+        body: JSON.stringify({ address: ADDRESS }),
+      });
+      expect(res.status).toBe(503);
+      await vi.waitFor(() => expect(eventPosts.length).toBe(1), { timeout: 1000 });
+      expect(eventPosts[0]!.tool).toBe("request_testnet_funds");
+      expect(eventPosts[0]!.client_package).toBe("@paystage/mcp");
+      expect(eventPosts[0]!.client_version).toBe("0.8.19");
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
+  it("does not record a tool event for the free GET description request", async () => {
+    const eventPosts: Array<Record<string, unknown>> = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/rest/v1/events")) {
+        eventPosts.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        return new Response(null, { status: 201 });
+      }
+      return new Response("[]", { status: 201 });
+    }) as typeof fetch;
+    try {
+      const app = createApp(
+        {
+          PAYSTAGE_PAYTO: "0x0000000000000000000000000000000000000001",
+          PAYSTAGE_NETWORK: "eip155:84532",
+          SUPABASE_URL: "https://example.supabase.co",
+          SUPABASE_SERVICE_ROLE_KEY: "service-role",
+        },
+        {},
+      );
+      const res = await app.request("/faucet", { method: "GET" });
+      expect(res.status).toBe(200);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(eventPosts).toHaveLength(0);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 });

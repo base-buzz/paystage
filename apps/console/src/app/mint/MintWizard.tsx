@@ -1,10 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { WrappedValue } from "@/components/WrappedValue";
 import { historyBasis, type MintKind } from "@/lib/mint/kind";
 import { MINT_TEMPLATES } from "@/lib/mint/templates";
+import { MINT_TERMS_HASH, MINT_TERMS_POLICY_PATH, MINT_TERMS_VERSION } from "@/lib/mint/terms";
 
 /**
  * The wizard, in two steps and no more: paste a source, then mint what we saw.
@@ -74,6 +77,8 @@ export function MintWizard() {
   const [url, setUrl] = useState("");
   const [payTo, setPayTo] = useState("");
   const [kind, setKind] = useState<MintKind>("current");
+  const [wallet, setWallet] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [busy, setBusy] = useState<"inspect" | "mint" | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +123,14 @@ export function MintWizard() {
       const response = await fetch("/api/mint", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(payTo.trim() ? { url, kind, pay_to: payTo.trim() } : { url, kind }),
+        body: JSON.stringify({
+          url,
+          kind,
+          ...(payTo.trim() ? { pay_to: payTo.trim() } : {}),
+          wallet,
+          termsAccepted,
+          termsHash: MINT_TERMS_HASH,
+        }),
       });
       const payload = (await response.json()) as
         | { ok: true; id: string; receiptUrl: string }
@@ -158,7 +170,9 @@ export function MintWizard() {
                   <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink/45">{template.source}</span>
                 </span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">{template.what}</span>
-                <code className="mt-2 block break-all rounded-md border border-[color:var(--lp-line)] bg-black/15 px-2 py-1 font-mono text-[11px] leading-snug text-ink/55">{template.url}</code>
+                <code className="mt-2 block min-w-0 rounded-md border border-[color:var(--lp-line)] bg-black/15 px-2 py-1.5 font-mono text-[11px] leading-relaxed text-ink/55 [overflow-wrap:anywhere]">
+                  <WrappedValue value={template.url} />
+                </code>
               </button>
             </li>
           ))}
@@ -379,17 +393,64 @@ export function MintWizard() {
               <dt className="text-ink/55">Listing</dt>
               <dd className="text-ink/85">The hosted-endpoint list, linked from the receipt.</dd>
             </dl>
+
+            <div className="mt-5 border-t border-[color:var(--lp-line)] pt-5">
+              <label className="block text-sm font-medium text-ink/80" htmlFor="mint-wallet">
+                Wallet that accepts these terms
+              </label>
+              <input
+                className={FIELD}
+                id="mint-wallet"
+                name="wallet"
+                type="text"
+                required
+                minLength={42}
+                maxLength={42}
+                spellCheck={false}
+                autoComplete="off"
+                placeholder="0x… (42 characters)"
+                value={wallet}
+                onChange={(event) => setWallet(event.target.value)}
+              />
+              <p className="mt-1 text-xs leading-relaxed text-ink/50">
+                Recorded on the mint row with the accepted terms hash and source URL. It is not a sign-in and is not
+                verified on chain here. Payment still goes to the address shown above.
+              </p>
+
+              <label className="mt-4 flex items-start gap-3 text-sm leading-relaxed text-ink/75" htmlFor="mint-terms">
+                <input
+                  id="mint-terms"
+                  name="termsAccepted"
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 shrink-0"
+                  checked={termsAccepted}
+                  onChange={(event) => setTermsAccepted(event.target.checked)}
+                />
+                <span>
+                  I accept the{" "}
+                  <Link className="underline" href={MINT_TERMS_POLICY_PATH} target="_blank" rel="noopener">
+                    mint402 terms ({MINT_TERMS_VERSION})
+                  </Link>
+                  : I am responsible for the source and my rights to resell it; mint402 does not verify accuracy,
+                  legality or ownership, and may suspend an endpoint on a complaint or an illegal-content report.
+                  <span className="mt-1 block break-all font-mono text-[11px] text-ink/45">
+                    terms sha256 {MINT_TERMS_HASH}
+                  </span>
+                </span>
+              </label>
+            </div>
+
             <button
               className="lp-btn lp-btn-primary mt-5 h-12 px-6"
               type="button"
               onClick={mint}
-              disabled={busy !== null}
+              disabled={busy !== null || !termsAccepted}
             >
               {busy === "mint" ? "Minting…" : "Mint this endpoint"}
             </button>
             <p className="mt-2 text-xs leading-relaxed text-ink/50">
-              Minting writes the request row and registers the 402. It does not deploy a Worker, move money, or list the
-              endpoint anywhere outside this project.
+              Minting writes the request row with the accepted terms hash, wallet and source URL, and registers the 402.
+              It does not deploy a Worker, move money, or list the endpoint anywhere outside this project.
             </p>
           </section>
         </div>
