@@ -1274,6 +1274,13 @@ html[data-admin] select:focus-visible {
   margin: 0 0 var(--admin-gap-1);
 }
 
+@media (max-width: 759px) {
+  /* Two narrow columns broke project identifiers mid-word on a phone; read as one column there. */
+  .admin-doc-toc-list {
+    columns: 1;
+  }
+}
+
 /* The heading's target sits inside preformatted text, so the scroll offset is set on the anchor itself. */
 .admin-doc-anchor {
   scroll-margin-top: 5rem;

@@ -1,29 +1,36 @@
 import "server-only";
 
+import { selectRowsStrict, type SelectResult } from "@/lib/supabase";
+
 /**
- * The loop's strategy documents, read through the host's loop API.
+ * The strategy documents in the loop store, read from Supabase through the `public.admin_documents` view (#1639).
  *
- * `loop.documents` is not exposed through PostgREST (the `loop` schema stays unexposed — see `docs/decisions.md`), so the console reads the
- * host's API with a bearer token, exactly as `properties-query.ts` does for `/telemetry`. Two endpoints, per the contract in
- * `bin/loop-api.mjs`:
+ * `loop.documents` is not exposed through PostgREST (the `loop` schema stays unexposed — `docs/decisions.md`), so the console reads the
+ * narrow read view over `loop.documents` / `loop.document_revisions`. Its DDL is `apps/console/sql/admin_documents.sql`, and it is
+ * granted to `service_role` only. The Worker reaches it with the same Supabase helper the rest of the admin uses, no host tunnel.
  *
- *   GET /documents?q=<text>&section=<prefix>  → { generated_at, count, documents: [{ slug, title, bytes, updated_at, revisions, section }] }
- *   GET /documents/<url-encoded slug>         → { slug, title, body, updated_at, revisions }
+ * Two reads:
  *
- * `q` is matched against title and body by Postgres, and `section` is a slug prefix. The list is metadata only; a body is fetched only
+ *   list:   select slug,title,bytes,updated_at,revisions [&or=(title.ilike."*q*",body.ilike."*q*")]
+ *   detail: select slug,title,body,updated_at,revisions &slug=eq.<slug>
+ *
+ * `q` is matched against title and body by Postgres, and `section` narrows by slug. The list is metadata only; a body is fetched only
  * when a document is opened.
  *
- * The failure mode is the one the rest of the admin refuses: a missing credential or a failed fetch is a named state, never an empty list
+ * The failure mode is the one the rest of the admin refuses: a missing credential or a failed read is a named state, never an empty list
  * that would read as "there are no documents". The page renders each state differently — `not_configured` says what is missing,
- * `failed` carries the reason, `empty` is a real answer from the API, and `rows` is the reading surface.
+ * `failed` carries the reason, `empty` is a real answer from a working store, and `rows` is the reading surface.
  *
  * Everything in this module below the read path is pure: URL-param parsing, section matching, markdown-heading extraction and
- * `resolveDocLink` are functions of their arguments, so the page's rules can be tested without a fetch or a browser.
+ * `resolveDocLink` are functions of their arguments, so the page's rules can be tested without a database or a browser.
  */
 
-export const DOCUMENTS_NOT_CONFIGURED = "loop API not configured";
+export const DOCUMENTS_NOT_CONFIGURED = "document store not configured";
 
-const LOOP_TIMEOUT_MS = 5_000;
+/** The public read view. The loop schema itself stays off PostgREST. */
+const DOCUMENTS_VIEW = "admin_documents";
+const METADATA_COLUMNS = "slug,title,bytes,updated_at,revisions";
+const PAGE_SIZE = 1_000;
 
 /**
  * The store's sections, as the filter offers them.
@@ -184,108 +191,95 @@ function asSummary(value: unknown): DocumentSummary | null {
   };
 }
 
-function endpoint(base: string, path: string): string {
-  return `${base.replace(/\/+$/, "")}${path}`;
-}
-
-function credentials(): { base: string; token: string } | null {
-  const base = process.env.LOOP_API_URL?.trim();
-  const token = process.env.LOOP_API_TOKEN?.trim();
-  return base && token ? { base, token } : null;
+/** Encode one PostgREST filter value, including the characters encodeURIComponent leaves for URL syntax. */
+function encodeFilterValue(value: string): string {
+  return encodeURIComponent(value).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
 }
 
 /**
- * The index, as the API returned it: updated-descending, optionally filtered server-side by `q` and `section`.
+ * A quoted PostgREST ilike value. `*` is the wildcard PostgREST turns into `%`; wrapping the pattern in double quotes keeps commas,
+ * parentheses and other logic-tree syntax inside a search term literal instead of breaking the `or=(…)` filter.
+ */
+function quoteFilterValue(value: string): string {
+  const escaped = value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  return encodeURIComponent(`"${escaped}"`);
+}
+
+function searchFilter(q: string): string {
+  if (!q) return "";
+  const quoted = quoteFilterValue(`*${q}*`);
+  return `&or=(title.ilike.${quoted},body.ilike.${quoted})`;
+}
+
+/** Map the strict Supabase read's failure to the page's two failure states. */
+function storeFailure(result: Extract<SelectResult<unknown>, { ok: false }>): { state: "not_configured" } | { state: "failed"; reason: string } {
+  if (result.reason === "not_configured" || result.reason === "no_service_key") return { state: "not_configured" };
+  if (result.reason === "forbidden") {
+    return { state: "failed", reason: `the document store refused the read (HTTP ${result.status ?? 403})` };
+  }
+  if (result.status === 404) {
+    return { state: "failed", reason: "the document store view admin_documents is not installed (HTTP 404)" };
+  }
+  return {
+    state: "failed",
+    reason: result.status ? `the document store answered HTTP ${result.status}` : "the document store could not be reached",
+  };
+}
+
+/**
+ * The index, read from the `admin_documents` view: metadata only, updated-descending, optionally filtered by `q` and section.
  *
  * The page fetches the whole (search-filtered) corpus once and narrows sections with `matchesSection`, because the section labels need
- * counts and a count cannot come from a request that already excluded the other sections. That is one metadata request for the index,
- * never one per section, and no body is shipped.
+ * counts and a count cannot come from a request that already excluded the other sections. That is one metadata read per page of
+ * results, never one per section, and no body is shipped.
  *
- * Sorting is the page's job: the API returns updated-descending and the page re-sorts for title.
+ * Sorting is the page's job: the view returns updated-descending and the page re-sorts for title.
  */
 export async function listDocuments(input: { q?: string | null; section?: string | null } = {}): Promise<DocumentListResult> {
-  const auth = credentials();
-  if (!auth) return { state: "not_configured" };
-
   const q = (input.q ?? "").trim();
   const section = parseSection(input.section ?? "");
-  const prefix = sectionPrefix(section);
-
-  const params = new URLSearchParams();
-  if (q) params.set("q", q);
-  if (prefix) params.set("section", prefix);
-  const search = params.toString();
-  const query = search ? `?${search}` : "";
-
-  let payload: unknown;
-  try {
-    const response = await fetch(endpoint(auth.base, `/documents${query}`), {
-      headers: {
-        Authorization: `Bearer ${auth.token}`,
-        Accept: "application/json",
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(LOOP_TIMEOUT_MS),
-    });
-    if (!response.ok) return { state: "failed", reason: `the document API answered HTTP ${response.status}` };
-    payload = await response.json();
-  } catch {
-    // A missing host, a refused token, a timeout, invalid JSON — one failed state, with its reason on the page.
-    return { state: "failed", reason: "the document API could not be reached or did not return JSON" };
-  }
-
-  if (!payload || typeof payload !== "object") {
-    return { state: "failed", reason: "the document API returned an unexpected payload" };
-  }
-  const record = payload as Record<string, unknown>;
-  if (!Array.isArray(record.documents)) {
-    return { state: "failed", reason: "the document API returned an unexpected payload" };
-  }
-
   const documents: DocumentSummary[] = [];
-  for (const entry of record.documents) {
-    const summary = asSummary(entry);
-    if (summary) documents.push(summary);
+
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const query =
+      `select=${METADATA_COLUMNS}` +
+      "&order=updated_at.desc,slug.asc" +
+      `&limit=${PAGE_SIZE}&offset=${offset}` +
+      searchFilter(q);
+    const result = await selectRowsStrict<unknown>(DOCUMENTS_VIEW, query);
+    if (!result.ok) return storeFailure(result);
+
+    for (const entry of result.rows) {
+      const summary = asSummary(entry);
+      if (summary && (!section || matchesSection(summary.slug, section))) documents.push(summary);
+    }
+    if (result.rows.length < PAGE_SIZE) break;
   }
 
-  const generatedAt = isoTimestamp(record.generated_at);
+  const generatedAt = new Date().toISOString();
   if (documents.length === 0) return { state: "empty", generatedAt };
   return { state: "rows", generatedAt, documents };
 }
 
-/** One document's body. `404` is its own state: a stale link should say "no such document", not "the API is down". */
+/** One document's body. An absent row is not_found: a stale link should say "no such document", not "the store is down". */
 export async function getDocument(slug: string): Promise<DocumentResult> {
-  const auth = credentials();
-  if (!auth) return { state: "not_configured" };
-
   const target = slug.trim();
   if (!target) return { state: "not_found" };
 
-  let payload: unknown;
-  try {
-    const response = await fetch(endpoint(auth.base, `/documents/${encodeURIComponent(target)}`), {
-      headers: {
-        Authorization: `Bearer ${auth.token}`,
-        Accept: "application/json",
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(LOOP_TIMEOUT_MS),
-    });
-    if (response.status === 404) return { state: "not_found" };
-    if (!response.ok) return { state: "failed", reason: `the document API answered HTTP ${response.status}` };
-    payload = await response.json();
-  } catch {
-    return { state: "failed", reason: "the document API could not be reached or did not return JSON" };
-  }
+  const result = await selectRowsStrict<unknown>(
+    DOCUMENTS_VIEW,
+    `select=slug,title,body,updated_at,revisions&slug=eq.${encodeFilterValue(target)}&limit=1`,
+  );
+  if (!result.ok) return storeFailure(result);
 
-  if (!payload || typeof payload !== "object") {
-    return { state: "failed", reason: "the document API returned an unexpected payload" };
-  }
-  const record = payload as Record<string, unknown>;
+  const row = result.rows[0];
+  if (!row || typeof row !== "object") return { state: "not_found" };
+
+  const record = row as Record<string, unknown>;
   const body = typeof record.body === "string" ? record.body : null;
   const returnedSlug = typeof record.slug === "string" && record.slug.trim() ? record.slug.trim() : target;
   if (body === null) {
-    return { state: "failed", reason: "the document API returned an unexpected payload" };
+    return { state: "failed", reason: "the document store returned an unexpected payload" };
   }
 
   return {

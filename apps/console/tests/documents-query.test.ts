@@ -1,7 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `documents-query.ts` is server-only; the guard is dissolved here exactly as the other query tests do.
 vi.mock("server-only", () => ({}));
+
+const store = vi.hoisted(() => ({ selectRowsStrict: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({ selectRowsStrict: store.selectRowsStrict }));
 
 import {
   countDocumentsBySection,
@@ -20,114 +24,79 @@ import {
  * The reading surface's read path and its pure rules.
  *
  * The page can render four states — not configured, failed, empty, rows — and the difference between them is the whole point of the
- * module: a missing credential or a dead API must never look like "no documents". The URL params, the section matching and the link
- * resolver are pure, so they are tested here rather than through a browser.
+ * module: a missing credential or a failed read must never look like "no documents". The URL params, the section matching and the link
+ * resolver are pure, so they are tested here rather than through a browser. The Supabase read is stubbed at `selectRowsStrict`, so the
+ * query strings and state mapping are checked without a database.
  */
 
-const ORIGINAL_URL = process.env.LOOP_API_URL;
-const ORIGINAL_TOKEN = process.env.LOOP_API_TOKEN;
+const METADATA_SELECT = "select=slug,title,bytes,updated_at,revisions";
+const LIST_ORDER = "order=updated_at.desc,slug.asc";
 
-function stubFetch(response: { ok?: boolean; status?: number; body?: unknown; reject?: boolean }) {
-  const mock = vi.fn(async () => {
-    if (response.reject) throw new Error("connection refused");
-    return {
-      ok: response.ok ?? true,
-      status: response.status ?? 200,
-      json: async () => response.body,
-    };
-  });
-  vi.stubGlobal("fetch", mock);
-  return mock;
-}
-
-const SUMMARY = {
-  generated_at: "2026-12-12T03:20:00.000Z",
-  count: 2,
-  documents: [
-    {
-      slug: "docs/research/r1.md",
-      title: "Research one",
-      bytes: 41,
-      updated_at: "2026-12-11T22:00:00.000Z",
-      revisions: 2,
-      section: "research",
-    },
-    {
-      slug: "docs/decisions.md",
-      title: "Decisions",
-      bytes: 54,
-      updated_at: "2026-12-12T03:16:17.757Z",
-      revisions: 1,
-      section: "decisions.md",
-    },
-  ],
-};
+const SUMMARY_ROWS = [
+  {
+    slug: "docs/research/r1.md",
+    title: "Research one",
+    bytes: 41,
+    updated_at: "2026-12-11T22:00:00.000Z",
+    revisions: 2,
+  },
+  {
+    slug: "docs/decisions.md",
+    title: "Decisions",
+    bytes: 54,
+    updated_at: "2026-12-12T03:16:17.757Z",
+    revisions: 1,
+  },
+];
 
 beforeEach(() => {
-  process.env.LOOP_API_URL = "http://loop.test";
-  process.env.LOOP_API_TOKEN = "test-token";
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  if (ORIGINAL_URL === undefined) delete process.env.LOOP_API_URL;
-  else process.env.LOOP_API_URL = ORIGINAL_URL;
-  if (ORIGINAL_TOKEN === undefined) delete process.env.LOOP_API_TOKEN;
-  else process.env.LOOP_API_TOKEN = ORIGINAL_TOKEN;
+  store.selectRowsStrict.mockReset();
 });
 
 describe("listDocuments", () => {
-  it("reports not_configured without a request when the credential is missing", async () => {
-    delete process.env.LOOP_API_URL;
-    const fetchMock = stubFetch({ body: SUMMARY });
+  it("reads metadata from the admin_documents view and maps the rows", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: true, rows: SUMMARY_ROWS });
 
-    await expect(listDocuments()).resolves.toEqual({ state: "not_configured" });
-    await expect(listDocuments({ q: "agents", section: "research" })).resolves.toEqual({ state: "not_configured" });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("reports not_configured when the token is missing", async () => {
-    delete process.env.LOOP_API_TOKEN;
-    const fetchMock = stubFetch({ body: SUMMARY });
-    await expect(listDocuments()).resolves.toEqual({ state: "not_configured" });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("sends q and the section's slug prefix to the API and maps the rows", async () => {
-    const fetchMock = stubFetch({ body: SUMMARY });
-    const result = await listDocuments({ q: "  agents  ", section: "research" });
+    const result = await listDocuments();
 
     expect(result.state).toBe("rows");
     if (result.state !== "rows") throw new Error("unreachable");
-    expect(result.generatedAt).toBe("2026-12-12T03:20:00.000Z");
+    expect(Number.isFinite(Date.parse(result.generatedAt ?? ""))).toBe(true);
     expect(result.documents.map((document) => document.slug)).toEqual(["docs/research/r1.md", "docs/decisions.md"]);
-
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("http://loop.test/documents?q=agents&section=docs%2Fresearch%2F");
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer test-token");
-  });
-
-  it("sends the docs/ prefix for the decisions section", async () => {
-    const fetchMock = stubFetch({ body: SUMMARY });
-    await listDocuments({ section: "decisions" });
-    expect((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[0]).toBe(
-      "http://loop.test/documents?section=docs%2F",
+    expect(result.documents[0]).toMatchObject({ section: "research", bytes: 41, revisions: 2 });
+    expect(store.selectRowsStrict).toHaveBeenCalledWith(
+      "admin_documents",
+      `${METADATA_SELECT}&${LIST_ORDER}&limit=1000&offset=0`,
     );
   });
 
-  it("treats a garbage section as All rather than passing it through", async () => {
-    const fetchMock = stubFetch({ body: SUMMARY });
-    await listDocuments({ section: "not-a-section" });
-    expect((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[0]).toBe("http://loop.test/documents");
+  it("sends the search as a title/body ilike OR filter and URL-encodes filter syntax", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: true, rows: SUMMARY_ROWS });
+
+    await listDocuments({ q: "  a,b(c)*  " });
+
+    expect(store.selectRowsStrict).toHaveBeenCalledWith(
+      "admin_documents",
+      `${METADATA_SELECT}&${LIST_ORDER}&limit=1000&offset=0&or=(title.ilike.%22*a%2Cb(c)**%22,body.ilike.%22*a%2Cb(c)**%22)`,
+    );
+  });
+
+  it("filters a section on the slug after the one read, so counts and rows share the same answer", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: true, rows: SUMMARY_ROWS });
+
+    const result = await listDocuments({ section: "research" });
+
+    expect(result.state).toBe("rows");
+    if (result.state !== "rows") throw new Error("unreachable");
+    expect(result.documents.map((document) => document.slug)).toEqual(["docs/research/r1.md"]);
+    expect(store.selectRowsStrict).toHaveBeenCalledTimes(1);
+    expect(store.selectRowsStrict.mock.calls[0][1]).not.toContain("slug=like");
   });
 
   it("does not read a missing number as zero", async () => {
-    stubFetch({
-      body: {
-        generated_at: "2026-12-12T03:20:00.000Z",
-        count: 1,
-        documents: [{ slug: "docs/research/r1.md", title: "Research one", updated_at: "not-a-date" }],
-      },
+    store.selectRowsStrict.mockResolvedValue({
+      ok: true,
+      rows: [{ slug: "docs/research/r1.md", title: "Research one", updated_at: "not-a-date" }],
     });
     const result = await listDocuments();
     expect(result.state).toBe("rows");
@@ -136,44 +105,58 @@ describe("listDocuments", () => {
   });
 
   it("distinguishes an empty answer from a failed read", async () => {
-    stubFetch({ body: { generated_at: "2026-12-12T03:20:00.000Z", count: 0, documents: [] } });
-    await expect(listDocuments({ q: "nothing" })).resolves.toEqual({
-      state: "empty",
-      generatedAt: "2026-12-12T03:20:00.000Z",
+    store.selectRowsStrict.mockResolvedValue({ ok: true, rows: [] });
+    const result = await listDocuments({ q: "nothing" });
+    expect(result.state).toBe("empty");
+    if (result.state !== "empty") throw new Error("unreachable");
+    expect(Number.isFinite(Date.parse(result.generatedAt ?? ""))).toBe(true);
+  });
+
+  it.each(["not_configured", "no_service_key"] as const)(
+    "reports not_configured when Supabase answers %s",
+    async (reason) => {
+      store.selectRowsStrict.mockResolvedValue({ ok: false, reason });
+      await expect(listDocuments()).resolves.toEqual({ state: "not_configured" });
+    },
+  );
+
+  it("reports failed with the HTTP status when the view refuses the read", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: false, reason: "forbidden", status: 403 });
+    await expect(listDocuments()).resolves.toEqual({
+      state: "failed",
+      reason: "the document store refused the read (HTTP 403)",
     });
   });
 
-  it("reports failed, with the HTTP status, when the API answers an error", async () => {
-    stubFetch({ ok: false, status: 503, body: {} });
-    await expect(listDocuments()).resolves.toEqual({ state: "failed", reason: "the document API answered HTTP 503" });
-  });
-
-  it("reports failed when the fetch rejects", async () => {
-    stubFetch({ reject: true });
-    const result = await listDocuments();
-    expect(result.state).toBe("failed");
-  });
-
-  it("reports failed when the payload carries no documents array", async () => {
-    stubFetch({ body: { generated_at: "2026-12-12T03:20:00.000Z" } });
+  it("names a missing view as not installed rather than unreachable", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: false, reason: "unreachable", status: 404 });
     await expect(listDocuments()).resolves.toEqual({
       state: "failed",
-      reason: "the document API returned an unexpected payload",
+      reason: "the document store view admin_documents is not installed (HTTP 404)",
+    });
+  });
+
+  it("reports failed when the store cannot be reached", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: false, reason: "unreachable" });
+    await expect(listDocuments()).resolves.toEqual({
+      state: "failed",
+      reason: "the document store could not be reached",
     });
   });
 });
 
 describe("getDocument", () => {
-  it("encodes the whole slug so the slash is part of the path segment", async () => {
-    const fetchMock = stubFetch({
-      body: {
-        slug: "docs/plan/property-value.md",
-        title: "Property value",
-        body: "# Property value\n",
-        updated_at: "2026-12-12T03:16:21.164Z",
-        revisions: 3,
-      },
-    });
+  const BODY = {
+    slug: "docs/plan/property-value.md",
+    title: "Property value",
+    body: "# Property value\n",
+    updated_at: "2026-12-12T03:16:21.164Z",
+    revisions: 3,
+  };
+
+  it("queries by the encoded slug and maps the body", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: true, rows: [BODY] });
+
     const result = await getDocument("docs/plan/property-value.md");
 
     expect(result.state).toBe("found");
@@ -185,27 +168,43 @@ describe("getDocument", () => {
       updatedAt: "2026-12-12T03:16:21.164Z",
       revisions: 3,
     });
-    expect((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[0]).toBe(
-      "http://loop.test/documents/docs%2Fplan%2Fproperty-value.md",
+    expect(store.selectRowsStrict).toHaveBeenCalledWith(
+      "admin_documents",
+      "select=slug,title,body,updated_at,revisions&slug=eq.docs%2Fplan%2Fproperty-value.md&limit=1",
     );
   });
 
-  it("keeps a 404 as not_found rather than failed", async () => {
-    stubFetch({ ok: false, status: 404, body: { error: "no such document" } });
+  it("keeps an absent row as not_found rather than failed", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: true, rows: [] });
     await expect(getDocument("docs/nope.md")).resolves.toEqual({ state: "not_found" });
   });
 
-  it("reports not_configured without a request", async () => {
-    process.env.LOOP_API_URL = "";
-    const fetchMock = stubFetch({ body: {} });
-    await expect(getDocument("docs/decisions.md")).resolves.toEqual({ state: "not_configured" });
-    expect(fetchMock).not.toHaveBeenCalled();
+  it("does not query when the slug is empty", async () => {
+    await expect(getDocument("   ")).resolves.toEqual({ state: "not_found" });
+    expect(store.selectRowsStrict).not.toHaveBeenCalled();
   });
 
-  it("reports failed when the body is not a string", async () => {
-    stubFetch({ body: { slug: "docs/decisions.md", title: "Decisions" } });
+  it("reports not_configured when Supabase has no service key", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: false, reason: "no_service_key" });
+    await expect(getDocument("docs/decisions.md")).resolves.toEqual({ state: "not_configured" });
+  });
+
+  it("reports failed when the row has no string body", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: true, rows: [{ slug: "docs/decisions.md", title: "Decisions" }] });
     const result = await getDocument("docs/decisions.md");
     expect(result.state).toBe("failed");
+  });
+});
+
+describe("the admin_documents view DDL", () => {
+  it("reads loop.documents for the page and exposes it to service_role only", () => {
+    const sql = readFileSync(new URL("../sql/admin_documents.sql", import.meta.url), "utf8");
+    expect(sql).toContain("create or replace view public.admin_documents as");
+    expect(sql).toContain("from loop.documents d");
+    expect(sql).toContain("loop.document_revisions");
+    expect(sql).toContain("revoke all on public.admin_documents from anon, authenticated");
+    expect(sql).toContain("grant select on public.admin_documents to service_role");
+    expect(sql).not.toMatch(/grant[^;]*to\s+(anon|authenticated)/i);
   });
 });
 

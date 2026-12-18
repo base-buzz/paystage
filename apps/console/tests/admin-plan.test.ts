@@ -1,8 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The page and the plan module import `server-only` through the properties query; the test needs neither a server nor a database.
 vi.mock("server-only", () => ({}));
+
+const store = vi.hoisted(() => ({ selectRowsStrict: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({ selectRowsStrict: store.selectRowsStrict }));
 
 import PlanPage from "@/app/(admin)/plan/page";
 import {
@@ -18,26 +21,13 @@ import { PROPERTIES } from "@/lib/properties-query";
  * `/plan` is the page that is allowed to disagree with nobody: its tables are a typed constant copied from the master plan, and the same
  * module compares its seven properties against `/properties`' seven rows on every render.
  *
- * The test pins the copy it can pin in one place (the module), renders the page with the loop API unset — CI's normal case, where it must
- * render both tables and a caption rather than throw — and then renders it once with a stored document to prove the prose is sliced from below
- * the property table and shipped as `<pre>`.
+ * The test pins the copy it can pin in one place (the module), renders the page with the document store unconfigured — CI's normal case,
+ * where it must render both tables and a caption rather than throw — and then renders it once with a stored document to prove the prose
+ * is sliced from below the property table and shipped as `<pre>`.
  */
 
-const ORIGINAL_URL = process.env.LOOP_API_URL;
-const ORIGINAL_TOKEN = process.env.LOOP_API_TOKEN;
-
 beforeEach(() => {
-  delete process.env.LOOP_API_URL;
-  delete process.env.LOOP_API_TOKEN;
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-  if (ORIGINAL_URL === undefined) delete process.env.LOOP_API_URL;
-  else process.env.LOOP_API_URL = ORIGINAL_URL;
-  if (ORIGINAL_TOKEN === undefined) delete process.env.LOOP_API_TOKEN;
-  else process.env.LOOP_API_TOKEN = ORIGINAL_TOKEN;
+  store.selectRowsStrict.mockReset();
 });
 
 async function renderPage(): Promise<string> {
@@ -133,7 +123,8 @@ describe("the drift check (#737)", () => {
 });
 
 describe("the page", () => {
-  it("renders both tables and a named caption when the loop API is unset", async () => {
+  it("renders both tables and a named caption when the document store is not configured", async () => {
+    store.selectRowsStrict.mockResolvedValue({ ok: false, reason: "not_configured" });
     const html = await renderPage();
 
     // The tables are the constant, so an unconfigured store cannot empty the page.
@@ -147,14 +138,12 @@ describe("the page", () => {
 
     // The prose path is named, and no document body is invented in its place.
     expect(html).toContain('data-plan-prose="not-loaded"');
-    expect(html).toContain("LOOP_API_URL");
+    expect(html).toContain("NEXT_PUBLIC_SUPABASE_URL");
     expect(html).not.toContain('data-document-body="docs/plan/MASTER-PLAN.md">\n');
     expect(html).toContain('data-plan-drift="agrees"');
   });
 
   it("renders the prose as <pre> when the document store answers", async () => {
-    process.env.LOOP_API_URL = "http://loop.test";
-    process.env.LOOP_API_TOKEN = "test-token";
     const body = [
       "# Master plan",
       "",
@@ -166,20 +155,18 @@ describe("the page", () => {
       "",
       "The loop is the product.",
     ].join("\n");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => ({
+    store.selectRowsStrict.mockResolvedValue({
+      ok: true,
+      rows: [
+        {
           slug: "docs/plan/MASTER-PLAN.md",
           title: "Master plan",
           body,
           updated_at: "2026-12-12T04:00:00.000Z",
           revisions: 3,
-        }),
-      })),
-    );
+        },
+      ],
+    });
 
     const html = await renderPage();
     expect(html).toContain('data-plan-prose="loaded"');

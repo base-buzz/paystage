@@ -101,6 +101,10 @@ describe("the operator gate", () => {
     expect(isSiftPath("/products/anything")).toBe(true);
     expect(isSiftPath("/sellers")).toBe(true);
     expect(isSiftPath("/costs")).toBe(true);
+    expect(isSiftPath("/documents")).toBe(true);
+    expect(isSiftPath("/documents/docs/plan/loop-architecture.md")).toBe(true);
+    expect(isSiftPath("/plan")).toBe(true);
+    expect(isSiftPath("/documentsish")).toBe(false);
     expect(isSiftPath("/prospectsish")).toBe(false);
     expect(isSiftPath("/productsite")).toBe(false);
     expect(isSiftPath("/console")).toBe(false);
@@ -159,6 +163,28 @@ describe("the middleware refuses before the page renders", () => {
     const token = await seal(OPERATOR, 3600);
     const ok = await middleware(
       new NextRequest("https://admin.paystage.xyz/products", {
+        headers: { host: "admin.paystage.xyz", cookie: `${SIWE_SESSION_COOKIE}=${token}` },
+      }),
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("gates the admin Documents and Plan pages before their store reads run", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    for (const path of ["/documents", "/documents/docs/plan/loop-architecture.md", "/plan"]) {
+      const unauth = await middleware(
+        new NextRequest(`https://admin.paystage.xyz${path}`, { headers: { host: "admin.paystage.xyz" } }),
+      );
+      expect(unauth.status).toBe(401);
+      expect(await unauth.text()).toContain("/signin");
+    }
+
+    const token = await seal(OPERATOR, 3600);
+    const ok = await middleware(
+      new NextRequest("https://admin.paystage.xyz/documents", {
         headers: { host: "admin.paystage.xyz", cookie: `${SIWE_SESSION_COOKIE}=${token}` },
       }),
     );
