@@ -242,6 +242,13 @@ if (resolve(OUT) === resolve("apps/console/public/pass")) {
     copyFileSync(join(OUT, name), join(pkgAssets, name));
     written.push(`${name} → ${pkgAssets}/${name} (the @paystage/pass copy)`);
   }
+  // The Wallet header is white, so the package carries the **deep-ink** wordmark, not the paper variant the tinted
+  // poster uses. Generating it here keeps the pass's logo from drifting into the old PayStage block again.
+  const walletLogo = await sharp(Buffer.from(passLogoSvg({ width: 160, height: 50, ink: "deep" })))
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+  writeFileSync(join(pkgAssets, "logo.png"), walletLogo);
+  written.push(`logo.png → ${pkgAssets}/logo.png (the Wallet deep-ink wordmark)`);
 }
 
 console.log(`render-pass-assets: ${written.length} asset(s) + the source SVG in ${OUT} (state ${STATE}, font ${fontDir})`);

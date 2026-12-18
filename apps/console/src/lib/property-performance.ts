@@ -10,6 +10,7 @@ import { readTraffic, type TrafficData } from "@/lib/admin-traffic";
 import { PAYEE_SWEEP } from "@/lib/payee-sweep";
 import { SEASON } from "@/lib/season";
 import { countRows, selectRowsStrict } from "@/lib/supabase";
+import { asAmount } from "@/lib/numeric";
 
 /**
  * The property performance tab (#1175): every property's key numbers in one screen.
@@ -72,6 +73,18 @@ export type CountRead =
 
 export type PropertyMetricState = "measured" | "not_measured";
 
+/**
+ * A metric that is not measured because its source could not be read. The failure is printed once in
+ * the tab's banner (`propertyAbsenceBanners`), and the metric itself only names its source, so the
+ * same absence sentence never repeats in every field of every row (#1222).
+ */
+export interface PropertyMetricFailure {
+  source: string;
+  reason: SourceFailureReason;
+  /** Optional source-specific sentence; defaults to the shared reason sentence. */
+  detail?: string;
+}
+
 export interface PropertyPerformanceMetric {
   id: string;
   label: string;
@@ -84,6 +97,8 @@ export interface PropertyPerformanceMetric {
   note: string;
   /** False for a state fact (e.g. "live"); a state fact is not a measured number. */
   numeric: boolean;
+  /** Set when the metric is missing because a source read failed. */
+  failure?: PropertyMetricFailure;
 }
 
 export interface PropertyPerformanceRow {
@@ -124,10 +139,6 @@ const FAILURE_TEXT: Record<SourceFailureReason, string> = {
   too_large: "the read exceeded its row cap",
 };
 
-export function failureNote(reason: SourceFailureReason, source: string): string {
-  return `${source}: ${FAILURE_TEXT[reason] ?? FAILURE_TEXT.unreachable}`;
-}
-
 function validIso(value: unknown): string | null {
   if (typeof value !== "string" || value.trim() === "") return null;
   const at = Date.parse(value);
@@ -164,7 +175,12 @@ export function measuredMetric(input: {
   };
 }
 
-export function notMeasuredMetric(input: { id: string; label: string; reason: string }): PropertyPerformanceMetric {
+export function notMeasuredMetric(input: {
+  id: string;
+  label: string;
+  reason: string;
+  failure?: PropertyMetricFailure;
+}): PropertyPerformanceMetric {
   return {
     id: input.id,
     label: input.label,
@@ -173,7 +189,67 @@ export function notMeasuredMetric(input: { id: string; label: string; reason: st
     asOf: null,
     note: input.reason,
     numeric: true,
+    ...(input.failure ? { failure: input.failure } : {}),
   };
+}
+
+/** A field whose source failed: the metric names its source, and the sentence is hoisted into one banner. */
+function failureMetric(input: {
+  id: string;
+  label: string;
+  source: string;
+  reason: SourceFailureReason;
+  detail?: string;
+}): PropertyPerformanceMetric {
+  return notMeasuredMetric({
+    id: input.id,
+    label: input.label,
+    reason: input.source,
+    failure: { source: input.source, reason: input.reason, detail: input.detail },
+  });
+}
+
+const SUPABASE_TABLES = new Set(["events", "faucet_drips", "vouchguard_passes", "mint_requests"]);
+
+export interface PropertyAbsenceBanner {
+  source: string;
+  what: string;
+  sentence: string;
+  sources: string[];
+  fields: string[];
+}
+
+/**
+ * One banner per distinct absence sentence: every failed metric contributes its source and field,
+ * so a missing Supabase key reads as one banner naming the four tables and the fields they power,
+ * not the same sentence six times down six property rows.
+ */
+export function propertyAbsenceBanners(rows: readonly PropertyPerformanceRow[]): PropertyAbsenceBanner[] {
+  const groups = new Map<string, { sources: string[]; fields: string[] }>();
+  for (const row of rows) {
+    for (const metric of row.metrics) {
+      const failure = metric.failure;
+      if (!failure) continue;
+      const sentence = failure.detail ?? FAILURE_TEXT[failure.reason] ?? FAILURE_TEXT.unreachable;
+      const group = groups.get(sentence) ?? { sources: [], fields: [] };
+      if (!group.sources.includes(failure.source)) group.sources.push(failure.source);
+      const field = metric.label;
+      if (!group.fields.includes(field)) group.fields.push(field);
+      groups.set(sentence, group);
+    }
+  }
+  return [...groups.entries()].map(([sentence, group]) => {
+    const supabaseOnly = group.sources.every((source) => SUPABASE_TABLES.has(source));
+    const source = supabaseOnly
+      ? `Supabase · ${group.sources.join(", ")}`
+      : group.sources.join(", ");
+    const fieldText =
+      group.fields.length <= 2
+        ? group.fields.join(" and ")
+        : `${group.fields.slice(0, -1).join(", ")} and ${group.fields[group.fields.length - 1]}`;
+    const what = `${sentence}. ${fieldText} ${group.fields.length === 1 ? "is" : "are"} not measured; the coverage count excludes ${group.fields.length === 1 ? "it" : "them"}.`;
+    return { source, what, sentence, sources: group.sources, fields: group.fields };
+  });
 }
 
 /** Build a row and derive its as-of and instrumented flag from its fields. */
@@ -318,10 +394,11 @@ export function paystageRow(
           asOf: validIso(traffic?.read.asOf) ?? readAt,
           note: "all events rows, 7 days, all four provenance labels",
         })
-      : notMeasuredMetric({
+      : failureMetric({
           id: "api_calls",
           label: "API calls · 7d",
-          reason: failureNote(trafficState, "events"),
+          source: "events",
+          reason: trafficState,
         });
 
   const downloads = traffic?.downloads ?? null;
@@ -334,14 +411,16 @@ export function paystageRow(
           asOf: validIso(downloads.readAt) ?? readAt,
           note: `includes our own CI; ${downloads.measured} of ${downloads.packages.length} packages answered`,
         })
-      : notMeasuredMetric({
+      : failureMetric({
           id: "npm_installs",
           label: "npm installs · 7d",
-          reason: downloads
+          source: "npm downloads",
+          reason: "unreachable",
+          detail: downloads
             ? downloads.unreachable > 0
               ? `npm downloads: ${downloads.unreachable} of ${downloads.packages.length} package reads failed and none answered`
               : "npm downloads: no package returned a download count"
-            : failureNote("unreachable", "npm downloads"),
+            : `${FAILURE_TEXT.unreachable} (npm downloads)`,
         });
 
   const dripMetric: PropertyPerformanceMetric = faucet.ok
@@ -355,10 +434,11 @@ export function paystageRow(
             ? "first 5,000 faucet_drips rows (read cap; count is a floor)"
             : "testnet drips recorded in faucet_drips",
       })
-    : notMeasuredMetric({
+    : failureMetric({
         id: "faucet_drips",
         label: "faucet drips",
-        reason: failureNote(faucet.reason, "faucet_drips"),
+        source: "faucet_drips",
+        reason: faucet.reason,
       });
 
   return makePropertyRow("paystage.xyz", [npmMetric, dripMetric, apiMetric], readAt);
@@ -377,10 +457,11 @@ export function vouchguardRow(
         asOf: (latest.ok ? newestIso(latest.rows, "created_at") : null) ?? readAt,
         note: "rows in vouchguard_passes (service role)",
       })
-    : notMeasuredMetric({
+    : failureMetric({
         id: "passes_issued",
         label: "passes issued",
-        reason: failureNote(count.reason, "vouchguard_passes"),
+        source: "vouchguard_passes",
+        reason: count.reason,
       });
 
   const used = notMeasuredMetric({
@@ -396,7 +477,7 @@ interface Intel402EventRow {
   ts?: string | null;
   tool?: string | null;
   decision?: string | null;
-  amount_usdc?: string | number | null;
+  amount_usdc?: string | null;
 }
 
 export function intel402Row(
@@ -404,12 +485,11 @@ export function intel402Row(
   events: RowsRead<Intel402EventRow>,
 ): PropertyPerformanceRow {
   if (!events.ok) {
-    const reason = failureNote(events.reason, "events");
     return makePropertyRow(
       "intel402.xyz",
       [
-        notMeasuredMetric({ id: "paid_calls", label: "paid calls", reason }),
-        notMeasuredMetric({ id: "revenue", label: "revenue", reason }),
+        failureMetric({ id: "paid_calls", label: "paid calls", source: "events", reason: events.reason }),
+        failureMetric({ id: "revenue", label: "revenue", source: "events", reason: events.reason }),
       ],
       readAt,
     );
@@ -422,8 +502,8 @@ export function intel402Row(
   });
   let revenue = 0;
   for (const row of rows) {
-    const raw = typeof row.amount_usdc === "string" ? Number(row.amount_usdc) : row.amount_usdc;
-    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) revenue += raw;
+    const amount = asAmount(row.amount_usdc);
+    if (amount !== null && amount > 0) revenue += amount;
   }
   const asOf = newestIso(rows, "ts") ?? readAt;
   return makePropertyRow(
@@ -524,10 +604,11 @@ export function mint402Row(
         asOf: (latest.ok ? newestIso(latest.rows, "created_at") : null) ?? readAt,
         note: "mint_requests rows (one per minted listing)",
       })
-    : notMeasuredMetric({
+    : failureMetric({
         id: "listings",
         label: "listings",
-        reason: failureNote(count.reason, "mint_requests"),
+        source: "mint_requests",
+        reason: count.reason,
       });
 
   return makePropertyRow("mint402.xyz", [listings, mintProfileState(readAt)], readAt);
@@ -557,7 +638,7 @@ export async function readPropertyPerformance(
     ),
     selectRowsStrict<Intel402EventRow>(
       "events",
-      "select=ts,tool,decision,amount_usdc&tool=like.intel402*&decision=in.(settled,pay)" +
+      "select=ts,tool,decision,amount_usdc::text&tool=like.intel402*&decision=in.(settled,pay)" +
         `&order=ts.desc&limit=${INTEL402_EVENT_CAP}`,
     ),
     countRows("mint_requests", "id=not.is.null"),

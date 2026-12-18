@@ -95,9 +95,23 @@ export function EventFeed({ events }: { events: TelemetryEvent[] }) {
               >
                 {e.route ?? e.message ?? "—"}
               </div>
-              <div style={{ display: "flex", gap: 10, color: "var(--muted)" }}>
+              <div
+                style={{
+                  display: "flex",
+                  gap: 10,
+                  color: "var(--muted)",
+                  // Right-anchored and tabular so the time is the same column on every row;
+                  // the vision review read the ragged right edge as misaligned data.
+                  justifyContent: "flex-end",
+                  flexWrap: "wrap",
+                  rowGap: 2,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
                 <span
                   style={{
+                    minWidth: 78,
+                    textAlign: "right",
                     color:
                       e.status === "ok" || e.status === "success"
                         ? "var(--good)"
@@ -108,19 +122,27 @@ export function EventFeed({ events }: { events: TelemetryEvent[] }) {
                 >
                   {e.status}
                 </span>
-                <span>{e.latency_ms != null ? `${e.latency_ms}ms` : "—"}</span>
+                <span style={{ minWidth: 48, textAlign: "right" }}>
+                  {e.latency_ms != null ? `${e.latency_ms}ms` : "—"}
+                </span>
                 {e.tx_hash ? (
                   <a
                     className="link"
                     href={basescanUrl(e.route, e.tx_hash)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ minHeight: "auto", fontSize: 12 }}
+                    style={{ minHeight: "auto", fontSize: 12, minWidth: 20, textAlign: "right" }}
                   >
                     tx
                   </a>
-                ) : null}
-                <span>{new Date(e.created_at).toISOString().slice(11, 19)}</span>
+                ) : (
+                  <span aria-hidden style={{ minWidth: 20, textAlign: "right" }}>
+                    —
+                  </span>
+                )}
+                <span style={{ minWidth: 64, textAlign: "right" }}>
+                  {new Date(e.created_at).toISOString().slice(11, 19)}
+                </span>
               </div>
             </li>
           ))}

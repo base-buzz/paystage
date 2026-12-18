@@ -1,8 +1,9 @@
-import { Panel, PanelGrid } from "@/components/admin/tabs/parts";
+import { AbsenceBanner, Panel, PanelGrid } from "@/components/admin/tabs/parts";
 import { formatNzt } from "@/lib/admin-format";
 import { adminFixtureMode, fixturePropertyPerformance } from "@/lib/admin-fixtures";
 import {
   assertPropertyRowsCarryAsOf,
+  propertyAbsenceBanners,
   readPropertyPerformance,
   type PropertyPerformanceData,
   type PropertyPerformanceRow,
@@ -103,37 +104,43 @@ function PropertyRow({ row }: { row: PropertyPerformanceRow }) {
 export function PropertiesView({ data }: { data: PropertyPerformanceData }) {
   // A row without an as-of is a contract violation, not a cosmetic gap: refuse to render it.
   assertPropertyRowsCarryAsOf(data.rows);
+  const banners = propertyAbsenceBanners(data.rows);
 
   return (
-    <PanelGrid>
-      <Panel
-        id="property-performance"
-        wide
-        title="Property performance"
-        meaning="Every property's key numbers in one screen — one row per property, its as-of, and one link to the property's own screen. A field with no instrumentation says not measured; a property with no measured number says no measurement, never 0."
-        source="committed sweeps · events · npm · Supabase tables"
-        meta={{
-          asOf: data.readAt,
-          window: "current read",
-          n: data.rows.length,
-          nLabel: "properties",
-        }}
-        note={`${data.measuredNumbers} measured numbers · ${data.notMeasuredFields} not measured · state facts do not count`}
-      >
-        <p className="admin-property-coverage" data-property-coverage={`${data.instrumented}/${data.total}`}>
-          <strong>{data.coverageLine}</strong>
-          <span className="admin-cell-sub">
-            {data.total - data.instrumented} with no measurement · measured numbers only
-          </span>
-        </p>
+    <>
+      {banners.map((banner) => (
+        <AbsenceBanner key={banner.source} source={banner.source} what={banner.what} />
+      ))}
+      <PanelGrid>
+        <Panel
+          id="property-performance"
+          wide
+          title="Property performance"
+          meaning="Every property's key numbers in one screen — one row per property, its as-of, and one link to the property's own screen. A field with no instrumentation says not measured; a property with no measured number says no measurement, never 0."
+          source="committed sweeps · events · npm · Supabase tables"
+          meta={{
+            asOf: data.readAt,
+            window: "current read",
+            n: data.rows.length,
+            nLabel: "properties",
+          }}
+          note={`${data.measuredNumbers} measured numbers · ${data.notMeasuredFields} not measured · state facts do not count`}
+        >
+          <p className="admin-property-coverage" data-property-coverage={`${data.instrumented}/${data.total}`}>
+            <strong>{data.coverageLine}</strong>
+            <span className="admin-cell-sub">
+              {data.total - data.instrumented} with no measurement · measured numbers only
+            </span>
+          </p>
 
-        <ul className="admin-property-list">
-          {data.rows.map((row) => (
-            <PropertyRow key={row.domain} row={row} />
-          ))}
-        </ul>
-      </Panel>
-    </PanelGrid>
+          <ul className="admin-property-list">
+            {data.rows.map((row) => (
+              <PropertyRow key={row.domain} row={row} />
+            ))}
+          </ul>
+        </Panel>
+      </PanelGrid>
+    </>
   );
 }
 

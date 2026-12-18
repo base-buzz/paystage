@@ -76,12 +76,16 @@ const PUBLIC_API_PREFIXES = [
   "/api/provider-resources",
   /** #691: the committed weekly per-chain split, served beside the public /market/chain-split page. */
   "/api/market/chain-split",
+  /** #1178: the committed append-only shape curve, served for the board sparklines. */
+  "/api/market/shape",
   /** #669: the public served record — a dated snapshot row with its snapshot_id, alongside /history. */
   "/api/history",
   /** #960: the seller-facing endpoint registry — a public write path and its public schema. */
   "/api/endpoints",
   /** #1171: developer program join, membership status and the caller's own app records. */
   "/api/developers",
+  /** #1202: the public weekly reliability-vs-throughput series that /loop and the board read. */
+  "/api/loop-series",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

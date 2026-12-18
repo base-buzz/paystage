@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { devUnauthorized, isDevSurfacePath } from "@/lib/dev-surface";
+import { wantsListsJson } from "@/lib/lists-negotiation";
 import { authorizeSiftRequest, isSiftPath, siftUnauthorized } from "@/lib/sift-auth";
 
 /**
@@ -67,7 +68,7 @@ const ARENA_PREFIX = "/arena";
 const SIFT_HOSTS = new Set(["sift402.com", "www.sift402.com"]);
 
 /**
- * The admin host is Sift and the sign-in surface, nothing else.
+ * The admin host is the operator dashboard (Sift pages, the sign-in surface and the ops flight deck), nothing else.
  *
  * `admin.paystage.xyz` is a custom domain on the same Worker, so without a rule it would mirror the whole public site on a second
  * name. Two behaviours, both deliberate: `/` goes to `/sift` (an operator opening the admin name wants the dashboard, not the market),
@@ -83,7 +84,7 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/properties", "/documents", "/plan", "/prospects", "/sellers", "/costs", "/api/siwe", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg"];
+const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/admin/packages", "/api/siwe", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
 const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
 
 function acceptsMarkdown(request: NextRequest): boolean {
@@ -100,6 +101,17 @@ export async function middleware(request: NextRequest) {
    * request gets 401 before any page component or database read runs. Unknown hosts still reach the app routes so
    * the build can be checked on localhost, but they do not get past the gate either.
    */
+  /**
+   * The ops flight deck is an admin-host page and nothing else (#1088).
+   *
+   * It lives at `/ops` so the admin host can address it beside `/prospects` and `/costs`, but the route group alone would also answer on
+   * paystage.xyz. This guard is the "nowhere else": the public site 404s the path before the session gate can turn it into a 401 that
+   * advertises a private page. On the admin host the ordinary dashboard gate below still applies.
+   */
+  if (request.nextUrl.pathname === "/ops" && host !== ADMIN_HOST) {
+    return new NextResponse(null, { status: 404 });
+  }
+
   /**
    * The admin host, first — before the dev-surface gate and before any rewrite. It is first because it is a *host* rule: on this name the
    * only things that exist are the dashboard and its door, so `/backlog` must 404 rather than reach the dev gate and answer 401 (which
@@ -122,6 +134,15 @@ export async function middleware(request: NextRequest) {
   }
 
   /**
+   * 402board's own `/sellers` list is public, while the Sift dashboard's `/sellers` is private (#1165).
+   * The host-scoped rewrite in `next.config.ts` serves the board page on 402board.com; the Sift gate below
+   * must not catch it first. Other hosts keep the private gate for the dashboard path.
+   */
+  if (BOARD_HOSTS.has(host) && request.nextUrl.pathname.replace(/\/+$/, "") === "/sellers") {
+    return NextResponse.next();
+  }
+
+  /**
    * The dev pages are private (#682), on every host. This is the same session and the same
    * operator allowlist as Sift: one SIWE cookie, one `SIFT_OPERATOR_ADDRESSES`, one fail-closed
    * check. The branch sits before every rewrite and before any page or data route runs, so an
@@ -141,7 +162,18 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (isSiftPath(request.nextUrl.pathname) || (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))) {
+  /**
+   * 402board's `/sellers` page shares its path with the private Sift sellers tab. The board host has its own
+   * `beforeFiles` rewrite for that one path, so the Sift gate must not intercept it; `/prospects` and `/costs` stay
+   * gated everywhere, and any `/sellers/*` subpath stays gated too. This is one exact path on one host, not a
+   * host-wide bypass.
+   */
+  const boardPublicSellers =
+    BOARD_HOSTS.has(host) && (request.nextUrl.pathname === "/sellers" || request.nextUrl.pathname === "/sellers/");
+  if (
+    (isSiftPath(request.nextUrl.pathname) && !boardPublicSellers) ||
+    (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))
+  ) {
     const auth = await authorizeSiftRequest(request);
     if (!auth.ok) {
       const unauthorized = siftUnauthorized(auth);
@@ -193,6 +225,34 @@ export async function middleware(request: NextRequest) {
     return new NextResponse("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   }
 
+  if (host === "www.paystage.xyz") {
+    const url = request.nextUrl.clone();
+    url.host = "paystage.xyz";
+    url.protocol = "https:";
+    return NextResponse.redirect(url, 308);
+  }
+
+  /**
+   * `/lists` is both a page and an API (#1173): `Accept: application/json` (or `?format=json`) serves the same deny
+   * lists as JSON from `/lists.json`, while a browser keeps the HTML page. The rewrite runs before the board-host
+   * fallthrough because `402board.com/lists` is one of the two addresses the board advertises.
+   */
+  if (wantsListsJson({
+    pathname: request.nextUrl.pathname,
+    method: request.method,
+    accept: request.headers.get("accept"),
+    format: request.nextUrl.searchParams.get("format"),
+  })) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/lists.json";
+    return NextResponse.rewrite(url);
+  }
+  if (request.nextUrl.pathname === "/lists" && (request.method === "GET" || request.method === "HEAD")) {
+    const response = NextResponse.next();
+    response.headers.set("Vary", "Accept");
+    return response;
+  }
+
   /**
    * 402board.com is a different property on the same Worker (#562).
    *
@@ -201,13 +261,6 @@ export async function middleware(request: NextRequest) {
    * the host-scoped redirects/rewrites in `next.config.ts` decide the page.
    */
   if (BOARD_HOSTS.has(host)) return NextResponse.next();
-
-  if (host === "www.paystage.xyz") {
-    const url = request.nextUrl.clone();
-    url.host = "paystage.xyz";
-    url.protocol = "https:";
-    return NextResponse.redirect(url, 308);
-  }
 
   if (
     request.nextUrl.pathname === "/" &&

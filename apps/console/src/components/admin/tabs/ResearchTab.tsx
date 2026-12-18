@@ -30,6 +30,7 @@ export function ResearchView({ data }: { data: ResearchData }) {
   const { window, read } = data;
   const source = "research_seeds";
   const openedCount = data.openedPerWeek.reduce((sum, row) => sum + row.count, 0);
+  const windowEmpty = openedCount === 0 && data.closedInWindow === 0;
 
   if (read.state !== "ok") {
     return (
@@ -71,55 +72,71 @@ export function ResearchView({ data }: { data: ResearchData }) {
         </FigureGrid>
       </Panel>
 
-      <Panel
-        id="research-opened"
-        title="Subjects opened per week"
-        meaning="New research subjects per week, from each subject's creation date."
-        source={source}
-        meta={{ asOf: data.asOf, window, n: openedCount, nLabel: "opened in window" }}
-      >
-        <BarChart
-          title="Subjects opened per week"
-          bare
-          data={openedCount === 0 ? [] : data.openedPerWeek}
-          emptyText="no subject was opened in this window"
-        />
-      </Panel>
-
-      <Panel
-        id="research-closed"
-        title="Subjects closed per week"
-        meaning="Subjects that reached a decision (answered or rejected) each week."
-        source={source}
-        meta={{ asOf: data.asOf, window, n: data.closedInWindow, nLabel: "closed in window" }}
-      >
-        <BarChart
-          title="Subjects closed per week"
-          bare
-          data={data.closedInWindow === 0 ? [] : data.closedPerWeek}
-          emptyText="no subject was closed in this window"
-        />
-      </Panel>
-
-      <Panel
-        id="research-conversion"
-        title="Findings with rows vs rows filed"
-        meaning="Closed findings that produced at least one backlog row, and how many rows in all."
-        source={source}
-        meta={{ asOf: data.asOf, window, n: data.closedInWindow, nLabel: "closed subjects" }}
-        note="A finding is a closed subject whose produced_rows is non-empty; rows filed is the length of those arrays. This is the table's own record of what a subject produced, not a count of backlog ids that still exist."
-      >
-        {data.closedInWindow === 0 ? (
-          <p className="admin-meta" style={{ margin: 0 }}>
-            no subject was closed in this window, so the findings-to-rows conversion is not measured here
+      {windowEmpty ? (
+        <Panel
+          id="research-window-empty"
+          title="No research activity in this window"
+          meaning="No subject was opened or closed in this window, so the weekly opened/closed charts and findings-to-rows conversion are not drawn as three empty cards."
+          source={source}
+          meta={{ asOf: data.asOf, window, n: 0, nLabel: "subjects opened or closed" }}
+        >
+          <p className="admin-meta" data-count-state="zero" style={{ margin: 0 }}>
+            a measured zero for this window — the seed table has {data.n} subjects in all; widen the window to see them.
           </p>
-        ) : (
-          <FigureGrid>
-            <Figure value={String(data.findingsWithRows ?? 0)} label="findings with at least one row" />
-            <Figure value={String(data.rowsFiled ?? 0)} label="backlog rows filed by those findings" />
-          </FigureGrid>
-        )}
-      </Panel>
+        </Panel>
+      ) : (
+        <>
+          <Panel
+            id="research-opened"
+            title="Subjects opened per week"
+            meaning="New research subjects per week, from each subject's creation date."
+            source={source}
+            meta={{ asOf: data.asOf, window, n: openedCount, nLabel: "opened in window" }}
+          >
+            <BarChart
+              title="Subjects opened per week"
+              bare
+              data={openedCount === 0 ? [] : data.openedPerWeek}
+              emptyText="no subject was opened in this window"
+            />
+          </Panel>
+
+          <Panel
+            id="research-closed"
+            title="Subjects closed per week"
+            meaning="Subjects that reached a decision (answered or rejected) each week."
+            source={source}
+            meta={{ asOf: data.asOf, window, n: data.closedInWindow, nLabel: "closed in window" }}
+          >
+            <BarChart
+              title="Subjects closed per week"
+              bare
+              data={data.closedInWindow === 0 ? [] : data.closedPerWeek}
+              emptyText="no subject was closed in this window"
+            />
+          </Panel>
+
+          <Panel
+            id="research-conversion"
+            title="Findings with rows vs rows filed"
+            meaning="Closed findings that produced at least one backlog row, and how many rows in all."
+            source={source}
+            meta={{ asOf: data.asOf, window, n: data.closedInWindow, nLabel: "closed subjects" }}
+            note="A finding is a closed subject whose produced_rows is non-empty; rows filed is the length of those arrays. This is the table's own record of what a subject produced, not a count of backlog ids that still exist."
+          >
+            {data.closedInWindow === 0 ? (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                no subject was closed in this window, so the findings-to-rows conversion is not measured here
+              </p>
+            ) : (
+              <FigureGrid>
+                <Figure value={String(data.findingsWithRows ?? 0)} label="findings with at least one row" />
+                <Figure value={String(data.rowsFiled ?? 0)} label="backlog rows filed by those findings" />
+              </FigureGrid>
+            )}
+          </Panel>
+        </>
+      )}
 
       <Panel
         id="research-oldest-open"
@@ -149,7 +166,7 @@ export function ResearchView({ data }: { data: ResearchData }) {
 }
 
 export async function ResearchTab({ window }: { window: OverviewWindow }) {
-  if (adminFixtureMode()) return <ResearchView data={{ ...fixtureResearch(), window }} />;
+  if (adminFixtureMode()) return <ResearchView data={fixtureResearch(window)} />;
   const data = await readResearch(window);
   return <ResearchView data={data} />;
 }

@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Bucket } from "@/lib/admin-format";
+import { asAmount, asCount } from "@/lib/numeric";
 import { selectRowsStrict } from "@/lib/supabase";
 
 /**
@@ -45,9 +46,11 @@ export interface SpendRow {
   at: string;
   provider: string;
   model: string;
-  tokens_in: number | null;
-  tokens_out: number | null;
-  usd: string | number | null;
+  /** Selected `::text`: a count decoded at the query boundary, not a JSON number. */
+  tokens_in: string | null;
+  tokens_out: string | null;
+  /** Selected `::text`: a `numeric(12,6)`, decoded by `asAmount`. */
+  usd: string | null;
   source: string | null;
   session_id: string | null;
   row_id: number | null;
@@ -89,12 +92,28 @@ export interface SpendModelRow {
   usd: number | null;
 }
 
+export interface SpendDayModel {
+  key: string;
+  provider: string;
+  model: string;
+  calls: number;
+  /** Priced money for this model on this day; null when every call that day was unpriced. */
+  usd: number | null;
+}
+
+export interface SpendDayModels {
+  day: string;
+  models: SpendDayModel[];
+}
+
 export interface SpendData {
   readAt: string;
   read: SpendRead;
   today: SpendDay;
   days: SpendDay[];
   models: SpendModelRow[];
+  /** Per-day model totals from the same rows as `days` and `models`. Empty when the read failed. */
+  dailyModels: SpendDayModels[];
   /** Every allowed source, including the ones with zero rows, so "included" is a statement with a denominator. */
   bySource: Bucket[];
   totalCalls: number;
@@ -128,10 +147,9 @@ export function utcDayKey(at: string | number): string {
  * A numeric(12,6) string to integer millionths. Integer arithmetic keeps "5 rows total 0.000153"
  * exactly 153, rather than 0.00015299999999999998 when the rows are added as floats.
  */
-function toMicros(value: string | number | null | undefined): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const n = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(n) || n < 0) return null;
+function toMicros(value: unknown): number | null {
+  const n = asAmount(value);
+  if (n === null) return null;
   return Math.round(n * 1_000_000);
 }
 
@@ -164,6 +182,7 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
       today,
       days,
       models: [],
+      dailyModels: [],
       bySource: SPEND_SOURCES.map((source) => ({ key: source, count: 0 })),
       totalCalls: 0,
       totalUsd: null,
@@ -175,6 +194,7 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
 
   const dayMicros = new Map<string, number>();
   const modelMap = new Map<string, SpendModelRow>();
+  const dayModelMap = new Map<string, Map<string, { provider: string; model: string; calls: number; micros: number | null }>>();
   const sourceCounts = new Map<string, number>(SPEND_SOURCES.map((source) => [source, 0]));
   let totalMicros = 0;
   let pricedCalls = 0;
@@ -190,6 +210,18 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
 
     if (day) day.calls += 1;
     if (isToday) today.calls += 1;
+
+    if (day) {
+      const map = dayModelMap.get(key) ?? new Map<string, { provider: string; model: string; calls: number; micros: number | null }>();
+      const dayKey = `${row.provider}/${row.model}`;
+      const entry = map.get(dayKey) ?? { provider: row.provider, model: row.model, calls: 0, micros: null };
+      entry.calls += 1;
+      if (priced) {
+        entry.micros = (entry.micros ?? 0) + micros;
+      }
+      map.set(dayKey, entry);
+      dayModelMap.set(key, map);
+    }
 
     if (priced) {
       totalMicros += micros;
@@ -229,8 +261,9 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
     } else {
       modelRow.unpriced += 1;
     }
-    modelRow.tokensIn += Math.max(0, Number(row.tokens_in ?? 0) || 0);
-    modelRow.tokensOut += Math.max(0, Number(row.tokens_out ?? 0) || 0);
+    /* A missing token count adds nothing; an unreadable one is not a measured zero, so it is skipped. */
+    modelRow.tokensIn += asCount(row.tokens_in) ?? 0;
+    modelRow.tokensOut += asCount(row.tokens_out) ?? 0;
     modelMap.set(modelKey, modelRow);
 
     if (row.pricing_read_at) {
@@ -251,6 +284,19 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
   const pricingStale =
     newestPricing !== null && now - new Date(newestPricing).getTime() > SPEND_STALE_AFTER_HOURS * 60 * 60 * 1_000;
 
+  const dailyModels: SpendDayModels[] = days.map((day) => ({
+    day: day.day,
+    models: [...(dayModelMap.get(day.day)?.entries() ?? [])]
+      .map(([key, entry]) => ({
+        key,
+        provider: entry.provider,
+        model: entry.model,
+        calls: entry.calls,
+        usd: entry.micros === null ? null : fromMicros(entry.micros),
+      }))
+      .sort((a, b) => (b.usd ?? -1) - (a.usd ?? -1) || b.calls - a.calls || a.key.localeCompare(b.key)),
+  }));
+
   return {
     ...base,
     today,
@@ -258,6 +304,7 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
     models: [...modelMap.values()].sort(
       (a, b) => (b.usd ?? -1) - (a.usd ?? -1) || b.calls - a.calls || `${a.provider}/${a.model}`.localeCompare(`${b.provider}/${b.model}`),
     ),
+    dailyModels,
     bySource: [...sourceCounts.entries()].map(([key, count]) => ({ key, count })),
     totalCalls: read.rows.length,
     totalUsd: pricedCalls === 0 ? null : fromMicros(totalMicros),
@@ -270,7 +317,7 @@ export function summariseSpend(read: SpendRead, now: number): SpendData {
 /** One page of rows for the seven-day window. `at` is bounded on both ends so a future clock cannot leak in. */
 export function spendQuery(from: string, to: string, offset: number): string {
   return (
-    "select=id,at,provider,model,tokens_in,tokens_out,usd,source,session_id,row_id,note,pricing_source,pricing_read_at" +
+    "select=id,at,provider,model,tokens_in::text,tokens_out::text,usd::text,source,session_id,row_id,note,pricing_source,pricing_read_at" +
     `&at=gte.${encodeURIComponent(from)}` +
     `&at=lt.${encodeURIComponent(to)}` +
     "&order=at.asc,id.asc" +

@@ -45,7 +45,9 @@ export function IncidentFeed({ incidents }: { incidents: Incident[] }) {
                 padding: "8px 10px",
                 borderRadius: 8,
                 background: "var(--panel-2)",
-                borderLeft: `3px solid ${severityColor[i.severity]}`,
+                // A resolved row keeps a neutral/green edge: the severity colour belongs to an
+                // open risk, and an orange edge beside a green RESOLVED badge reads as a bug.
+                borderLeft: `3px solid ${i.status === "resolved" ? "var(--good)" : severityColor[i.severity]}`,
               }}
             >
               <div
@@ -56,7 +58,17 @@ export function IncidentFeed({ incidents }: { incidents: Incident[] }) {
                 }}
               >
                 <span style={{ fontSize: 13, fontWeight: 600 }}>{i.title}</span>
-                <span className="badge">{i.status}</span>
+                <span
+                  className={
+                    i.status === "resolved"
+                      ? "badge badge-real"
+                      : i.status === "monitoring"
+                        ? "badge badge-test"
+                        : "badge badge-bad"
+                  }
+                >
+                  {i.status}
+                </span>
               </div>
               {i.summary ? (
                 <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
