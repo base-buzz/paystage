@@ -8,6 +8,7 @@ import {
 } from "@/lib/mandate";
 import { PassHead, stateTint } from "@/components/PassHead";
 import { REPLACEMENT_PAGE_LIMIT } from "@/lib/mandate-replace";
+import type { VouchPassRecord } from "@/lib/vouchguard-pass";
 import { PASS_TOKEN_CSS } from "@/lib/pass-token-css";
 
 /**
@@ -95,7 +96,11 @@ function ReplacementBlock({ serial }: { serial: string }) {
   );
 }
 
-export type MandateViewState = MandateRead | { kind: "malformed"; serial: string };
+export type MandateViewState =
+  | MandateRead
+  | { kind: "malformed"; serial: string }
+  | { kind: "unknown"; serial: string }
+  | { kind: "pass"; record: VouchPassRecord; readAt: string };
 
 function WriteNote() {
   return (
@@ -115,6 +120,57 @@ function FieldRow({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function MandateCard({ state }: { state: MandateViewState }) {
+  if (state.kind === "unknown") {
+    return (
+      <main className="mandate-page">
+        <style>{PASS_TOKEN_CSS}</style>
+        <article className="mandate-card mandate-plain">
+          <section className="mandate-fields">
+            <p className="mandate-label">Vouch pass</p>
+            <p className="mandate-record">{state.serial}</p>
+            <h1 className="mandate-title">No pass on record.</h1>
+            <p className="mandate-copy">
+              No VouchGuard pass has that id. It may have been mistyped, or the pass belongs to another system. Nothing
+              else was read.
+            </p>
+          </section>
+        </article>
+      </main>
+    );
+  }
+
+  if (state.kind === "pass") {
+    const record = state.record;
+    const copy = STATUS_COPY[record.status];
+    return (
+      <main className="mandate-page">
+        <style>{PASS_TOKEN_CSS}</style>
+        <article className="mandate-card" style={{ "--pass-tint": stateTint(record.status) } as React.CSSProperties}>
+          <PassHead status={record.status} />
+          <section className="mandate-fields" aria-label="Caps">
+            <p className="mandate-label">UP TO</p>
+            <p className="mandate-limit">${record.perPayment}</p>
+            <p className="mandate-caption">each purchase · ${record.windowAmount} per 24h</p>
+            <div className="mandate-field-row">
+              <FieldRow label="EXPIRES" value={formatInstant(record.expiresAt)} />
+              <FieldRow label="HELD BY" value={record.holderAddress ?? "not bound to a wallet"} />
+            </div>
+          </section>
+          <section className="mandate-state">
+            <p className="mandate-meaning">{copy.meaning}</p>
+            <p className="mandate-record">Pass {record.id}</p>
+            <p className="mandate-record">Record read {formatInstant(state.readAt)}.</p>
+            <hr className="mandate-rule" />
+            <p className="mandate-note">
+              This is the VouchGuard pass record, not a signed hosted mandate; the limits are what the pass was issued
+              with.
+            </p>
+          </section>
+        </article>
+      </main>
+    );
+  }
+
   if (state.kind === "malformed") {
     return (
       <main className="mandate-page">

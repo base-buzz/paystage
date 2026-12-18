@@ -22,6 +22,19 @@ import {
   zeroAddressSentence,
 } from "@/lib/market-payees";
 import { MARKET_PAYEES } from "@/lib/payee-figures";
+import {
+  PAYEE_SPLIT,
+  formatSplitCount,
+  formatSplitUsd,
+  splitChainScopeSentence,
+  splitDatesLabel,
+  splitExposureSentence,
+  splitHeadlineSentence,
+  splitOtherChainSentence,
+  splitReceiptsSentence,
+  splitUnreadChains,
+  splitZeroFieldSentence,
+} from "@/lib/market-payee-split";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, payeeMarketCoverage, payeeMarketRepeatRows } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_RANGE, TRANSFERS_INDEX_UNIT } from "@/lib/transfers-index";
 import {
@@ -60,7 +73,7 @@ export default function PayeeMarketPage() {
   const repeatCoverage = payeeMarketCoverage(market);
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-16">
+    <main className="mx-auto max-w-6xl break-words px-6 py-16">
       <p className="text-xs uppercase tracking-wide text-ink/40">The x402 market · per payee</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">The market, counted per seller</h1>
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink/70">
@@ -80,6 +93,7 @@ export default function PayeeMarketPage() {
             className="mt-1 text-3xl font-bold text-ink"
             data-market-payee-total={MARKET_PAYEES.count}
             data-market-payee-total-date={MARKET_PAYEES.date}
+            data-figure="market.payees.count"
           >
             {formatCount(MARKET_PAYEES.count)}
           </p>
@@ -92,14 +106,14 @@ export default function PayeeMarketPage() {
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
           <p className="text-xs uppercase tracking-wide text-ink/40">{TRANSFERS_INDEX_LABEL}</p>
-          <p className="mt-1 text-3xl font-bold text-ink">{formatCount(market.totals.transfers7d)}</p>
+          <p className="mt-1 text-3xl font-bold text-ink" data-figure="market.payees.transfers7d">{formatCount(market.totals.transfers7d)}</p>
           <p className="mt-1 text-xs text-ink/55">
             de-duplicated per payee, 7-day observatory window · {TRANSFERS_INDEX_RANGE}; {TRANSFERS_INDEX_UNIT}
           </p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
           <p className="text-xs uppercase tracking-wide text-ink/40">reported income · relative index</p>
-          <p className="mt-1 text-3xl font-bold text-ink">{formatUsd(market.totals.incomeUsd)}</p>
+          <p className="mt-1 text-3xl font-bold text-ink" data-figure="market.payees.income">{formatUsd(market.totals.incomeUsd)}</p>
           <p className="mt-1 text-xs text-ink/55">after the no-address block leaves the total</p>
         </div>
       </section>
@@ -117,6 +131,102 @@ export default function PayeeMarketPage() {
         reproduced from the USDC transfers it describes (R169, 2026-12-06). The ranking below is still a fair comparison —
         one measure applied to every payee — but a dollar figure here is not money that settled.
       </p>
+
+      {/*
+        * #1557 / R452: the outside-cohort split from the later captures (sweep 2026-12-14, volume
+        * 2026-12-16). It is a separate measurement from the 2026-12-05/06 market above; every sentence
+        * carries its chain scope and both dates, and the zero field is a Base-USDC statement, not
+        * "no payment anywhere".
+        */}
+      <section
+        id="payee-split"
+        className="mt-10 rounded border border-amber-600/30 bg-amber-500/[0.06] p-5"
+        data-payee-split
+      >
+        <p className="text-xs uppercase tracking-wide text-ink/40">R452 · the paid/tail split and its chain scope</p>
+        <h2 className="mt-1 text-lg font-bold tracking-tight text-ink" data-payee-split-headline>
+          {splitHeadlineSentence()}
+        </h2>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-split-dates={splitDatesLabel()}>
+          <strong>{splitDatesLabel()}</strong> — a separate measurement from the 2026-12-05/06 market above: the split
+          reproduces R168 from the 2026-12-14 host sweep joined to the 2026-12-16 observatory volume capture.
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-split-zero-field>
+          {splitZeroFieldSentence()}
+        </p>
+        <p
+          className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70"
+          data-payee-split-chain-scope={splitChainScopeSentence()}
+        >
+          {splitChainScopeSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-split-exposure>
+          {splitExposureSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-split-other-chain>
+          {splitOtherChainSentence()}
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <caption className="pb-3 text-left text-xs text-ink/50">
+              The {formatSplitCount(PAYEE_SPLIT.otherChainRead.payeesWithReceipt)} of{" "}
+              {formatSplitCount(PAYEE_SPLIT.population.outsideUnpaid)} unpaid-tail payees with a USDC receipt on{" "}
+              {PAYEE_SPLIT.otherChainRead.chainsRead.map((row) => row.name).join(", ")} in the same 7-day window. The
+              observatory&apos;s field reports 0 on all four host rows; the receipts are address inflows, not proof of
+              x402 revenue unless the listed price matches.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">host</th>
+                <th className="py-2 pr-4 font-normal">chain</th>
+                <th className="py-2 pr-4 font-normal">transfers</th>
+                <th className="py-2 pr-4 font-normal">amount</th>
+                <th className="py-2 pr-4 font-normal">listed price</th>
+                <th className="py-2 pr-4 font-normal">shape</th>
+                <th className="py-2 font-normal">listed price matched</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PAYEE_SPLIT.otherChainRead.receipts.map((receipt) => (
+                <tr key={receipt.payee} className="border-t border-ink/10" data-payee-split-receipt={receipt.host ?? receipt.payee}>
+                  <td className="py-2 pr-4">
+                    <strong>{receipt.host}</strong>
+                    <br />
+                    <span className="font-mono text-xs text-ink/50" title={receipt.payee}>
+                      {shortAddress(receipt.payee)}
+                    </span>
+                  </td>
+                  <td className="py-2 pr-4">{receipt.chains.join(", ")}</td>
+                  <td className="py-2 pr-4">{formatSplitCount(receipt.transfers)}</td>
+                  <td className="py-2 pr-4">{formatSplitUsd(receipt.amountUsd)}</td>
+                  <td className="py-2 pr-4">{formatSplitUsd(receipt.listedPriceUsd)}</td>
+                  <td className="py-2 pr-4 text-xs leading-relaxed">{receipt.shape}</td>
+                  <td className="py-2">{receipt.atListedPrice ? "yes" : "no"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-split-caveat>
+          {splitReceiptsSentence()}
+        </p>
+        <div className="mt-3 max-w-4xl text-xs leading-relaxed text-ink/60" data-payee-split-unread>
+          <strong>Unread chains:</strong> {splitUnreadChains()}.{" "}
+          {PAYEE_SPLIT.otherChainRead.unreadChains.map((row, index) => (
+            <span key={row.chain}>
+              {index > 0 ? " · " : ""}
+              <strong>{row.label}</strong> ({row.reason})
+            </span>
+          ))}
+          .
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50">
+          Derived by <span className="font-mono">scripts/gen-market-payee-split.mjs</span> from the committed{" "}
+          <span className="font-mono">{PAYEE_SPLIT.sources.research.file}</span> (
+          <span className="font-mono">{PAYEE_SPLIT.sources.research.sha256.slice(0, 12)}</span>); the guard re-derives
+          the split, its dates and its chain scope.
+        </p>
+      </section>
 
       {/*
         * #813 / R148: the income column is the payee's total repeated on each hostname. This note is
@@ -138,7 +248,7 @@ export default function PayeeMarketPage() {
 
       <section className="mt-10 rounded border border-ink/15 bg-ink/[0.03] p-5" data-payee-market-concentration>
         <h2 className="text-sm font-bold text-ink">The concentration, stated explicitly</h2>
-        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-ink/70" data-top-two>
+        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-ink/70" data-top-two data-figure="market.payees.concentration.topTwo">
           {topTwoSentence()}
         </p>
         <p className="mt-3 max-w-4xl border-l-2 border-ink/20 pl-4 text-base font-semibold leading-relaxed text-ink" data-largest-payee>
@@ -178,12 +288,12 @@ export default function PayeeMarketPage() {
                 <th className="py-2 pr-4 font-normal">payee cut</th>
                 <th className="py-2 pr-4 font-normal">payees</th>
                 <th className="py-2 pr-4 font-normal">accepts</th>
-                <th className="py-2 font-normal">share of accepts</th>
+                <th className="py-2 font-normal" data-figure="market.payees.catalogue.concentration">share of accepts</th>
               </tr>
             </thead>
             <tbody>
               {PAYEE_VIEW.concentration.cuts.map((cut) => (
-                <tr key={cut.requested} className="border-t border-ink/10" data-payee-view-cut={cut.requested}>
+                <tr key={cut.requested} className="border-t border-ink/10" data-payee-view-cut={cut.requested} data-row-key={cut.requested}>
                   <td className="py-2 pr-4">top {formatCount(cut.requested)}</td>
                   <td className="py-2 pr-4">{formatCount(cut.payees)}</td>
                   <td className="py-2 pr-4">{formatCount(cut.accepts)}</td>

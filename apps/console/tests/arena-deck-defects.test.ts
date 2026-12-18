@@ -198,3 +198,51 @@ describe("5 — a truncated seller name still carries its full host", () => {
     expect(rule(".deck-row-figures")).not.toContain("margin-left: auto");
   });
 });
+
+describe("6 — the seller header fits the 1624px column and the deck reflows at 390px", () => {
+  it("does not restore the 8px control gaps until four columns are wide enough", () => {
+    // At 1624x1050 the Sellers header is 371px wide; restoring gap 8 at 1500px made its content 385px and clipped
+    // the kebab. The compressed gap holds 325px of content in 328px; the reference geometry returns at 1800px.
+    const header = rule(".deck-column-header");
+    expect(header).toContain("gap: 6px");
+    expect(header).toContain("padding: 12px 14px");
+    expect(rule(".deck-column-controls")).toContain("gap: 2px");
+    expect(CSS).not.toContain("@media (min-width: 1500px)");
+    const wide = CSS.slice(CSS.indexOf("@media (min-width: 1800px)"));
+    expect(wide).toContain(".deck-column-header");
+    expect(wide).toContain("padding: 12px 20px");
+    expect(wide).toContain("gap: 8px");
+  });
+
+  it("stacks the four columns and lets the top bar and footer wrap below 900px", () => {
+    const start = CSS.indexOf("@media (max-width: 900px)");
+    expect(start).toBeGreaterThan(-1);
+    const block = CSS.slice(start, CSS.indexOf("\n}\n", start) + 3);
+    expect(block).toContain(".deck-shell {\n    height: auto;\n    min-height: 100dvh;\n    overflow: visible;\n  }");
+    expect(block).toContain(".deck-container {\n    flex-direction: column;");
+    expect(block).toContain(".deck-column {\n    flex: none;\n    width: 100%;\n    min-width: 0;");
+    expect(block).toContain(".deck-footer {\n    flex-wrap: wrap;\n    height: auto;");
+    expect(block).toContain(".deck-footer-left,\n  .deck-footer-right {\n    flex-wrap: wrap;\n    gap: 2px 8px;\n    white-space: normal;");
+    expect(block).toContain(".deck-topbar {\n    flex-wrap: wrap;");
+    expect(block).toContain(".deck-nav {\n    flex: 1 1 100%;\n    flex-wrap: wrap;\n    overflow: visible;");
+    expect(block).toContain(".deck-ticker .arena-livebar-head {\n    flex: 1 1 100%;");
+    expect(block).toContain(".deck-ticker .arena-livestrip-track {\n    display: none;");
+    expect(rule(".deck-ticker .arena-livestrip-track")).toContain("mask-image: linear-gradient(to right");
+  });
+
+  it("gives the empty settlement rail a bounded plate instead of a blank panel", () => {
+    const html = renderToStaticMarkup(
+      createElement(StocksColumn, {
+        ledger: { settlements: null, grossUsd: null, externalUsd: null, selfFundedUsd: null, unknownUsd: null, tape: [] },
+        now: NOW,
+        unavailable: false,
+      }),
+    );
+    expect(html).toContain('class="deck-stocks-empty"');
+    expect(html).toContain("No tape");
+    expect(html).toContain("no USDC settlement in the window");
+    expect(html).not.toContain("data-tape-tail");
+    expect(CSS).toContain(".deck-stocks-empty .deck-empty");
+    expect(CSS).toMatch(/\.deck-stocks-empty \.deck-empty\s*\{[^}]*border:\s*1px dashed/);
+  });
+});
