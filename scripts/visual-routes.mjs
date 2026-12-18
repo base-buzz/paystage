@@ -42,6 +42,7 @@ function samplePath(path) {
     .replace(/\[host\]/g, "example.com")
     .replace(/\[address\]/g, "0x1111111111111111111111111111111111111111")
     .replace(/\[id\]/g, "11111111-1111-4111-8111-111111111111")
+    .replace(/\[slug\]/g, "before-you-pay-an-x402-seller")
     .replace(/\[\.\.\.[^\]]+\]/g, "docs/plan/master-plan.md");
 }
 
