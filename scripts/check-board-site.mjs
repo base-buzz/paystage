@@ -71,14 +71,27 @@ export function loadSite(root = ROOT) {
   }
   const config = readFileSync(join(root, "apps/console/next.config.ts"), "utf8");
   const middleware = readFileSync(join(root, "apps/console/src/middleware.ts"), "utf8");
-  const listsPage = readFileSync(join(root, "apps/console/src/app/lists/page.tsx"), "utf8");
-  /**
-   * #1156: the window the default board ranks lives in two artefacts, and the meta description is a third copy of
-   * it. The guard compares all three rather than trusting the sentence.
-   */
   const observatory = JSON.parse(readFileSync(join(lib, "market-observatory.generated.json"), "utf8"));
-  const listings = readFileSync(join(lib, "listings.ts"), "utf8");
-  return { root, files, inventory, brand, config, middleware, listsPage, observatory, listings };
+  const listingsSource = readFileSync(join(lib, "listings.ts"), "utf8");
+  const listsPage = readFileSync(join(root, "apps/console/src/app/lists/page.tsx"), "utf8");
+  return { root, files, inventory, brand, config, middleware, observatory, listingsSource, listsPage };
+}
+
+/**
+ * The window phrases a description states, in days. A description that says "24 hours" is a
+ * one-day window — not a phrase to ignore — and a bare "7d" or "7-day" is the seven-day window.
+ * Exported so the negative test pins the comparison rather than trusting a regex in place.
+ */
+export function descriptionWindowDays(text) {
+  const windows = new Set();
+  const title = typeof text === "string" ? text : "";
+  for (const match of title.matchAll(/(\d+)\s*[- ]?\s*(?:day|days|d)\b/gi)) windows.add(Number(match[1]));
+  for (const match of title.matchAll(/(\d+)\s*[- ]?\s*(?:hour|hours|hr|hrs|h)\b/gi)) {
+    const hours = Number(match[1]);
+    if (hours % 24 === 0) windows.add(hours / 24);
+    else windows.add(`${hours}-hour`);
+  }
+  return [...windows];
 }
 
 /** Failures, as sentences a reader can act on. Pure over the loaded site. */
@@ -96,60 +109,6 @@ export function evaluate(site) {
   const declared = new Set(inventory.pages.map((entry) => entry.path));
   for (const path of REQUIRED) {
     if (!declared.has(path)) fail(`required page ${path} is not in board-site.json`);
-  }
-
-  // #1156: the home meta description and the ranked page must state the same window.
-  const homeEntry = inventory.pages.find((entry) => entry.path === "/");
-  const rankedWindowDays = Number(String(site.observatory?.window ?? "").match(/\d+/)?.[0] ?? NaN);
-  if (!Number.isFinite(rankedWindowDays) || rankedWindowDays <= 0) {
-    fail("market-observatory.generated.json states no window — the meta-description window guard cannot compare");
-  } else {
-    const listingWindowDays = Number(site.listings?.match(/windowDays:\s*(\d+)/)?.[1] ?? NaN);
-    if (listingWindowDays !== rankedWindowDays) {
-      fail(
-        `listings.ts ranks a ${listingWindowDays}-day window while the observatory capture states ${rankedWindowDays} days`,
-      );
-    }
-    const description = homeEntry?.description ?? "";
-    const stated = [...description.matchAll(/(\d+)[- ](day|hour)s?\b/gi)].map((match) => ({
-      text: match[0],
-      hours: Number(match[1]) * (match[2].toLowerCase().startsWith("day") ? 24 : 1),
-    }));
-    if (stated.length === 0) {
-      fail(
-        `the home meta description states no window — it must name the ${rankedWindowDays}-day window the board ranks`,
-      );
-    }
-    for (const window of stated) {
-      if (window.hours !== rankedWindowDays * 24) {
-        fail(
-          `the home meta description states "${window.text}" (${window.hours}h) but the board ranks a ${rankedWindowDays}-day window`,
-        );
-      }
-    }
-  }
-  const homeSource = page("page.tsx") ?? "";
-  if (!/\bMarketHeadline\b/.test(homeSource)) {
-    fail("the board home does not render the MarketHeadline figure (#1156)");
-  }
-  const marketSectionsSource = page("MarketSections.tsx") ?? "";
-  const headlineSource = marketSectionsSource.match(/export function MarketHeadline[\s\S]*?\n}/)?.[0] ?? "";
-  if (!headlineSource) {
-    fail("MarketSections.tsx has no MarketHeadline function — the board home cannot render a derived figure");
-  } else {
-    for (const token of [
-      "data-board-headline",
-      "PAYABLE_INCOME.countedUsd",
-      "SNAPSHOT.at",
-      "market.source.windowDays",
-      "summary.withKnownPayee",
-    ]) {
-      if (!headlineSource.includes(token)) {
-        fail(
-          `MarketHeadline is missing ${token} — the figure must carry its as-of, window, n and coverage from artefacts`,
-        );
-      }
-    }
   }
   if (!inventory.sellerPattern || !inventory.sellerFile) fail("sellerPattern/sellerFile is missing from the inventory");
   if (!inventory.payeePattern || !inventory.payeeFile) fail("payeePattern/payeeFile is missing from the inventory");
@@ -174,6 +133,49 @@ export function evaluate(site) {
   if (inventory.payeePattern && inventory.payeeFile) {
     const full = join(APP, inventory.payeeFile);
     if (!existsSync(full)) fail(`payee page ${inventory.payeePattern} has no route file at ${inventory.payeeFile}`);
+  }
+
+  // 1b. The home meta description states the same window the market tab ranks (#1156).
+  // The page's window is one constant (MARKET_WINDOW_DAYS) and the capture's own window must agree;
+  // the description is read from the inventory the page's metadata actually renders.
+  const homeEntry = inventory.pages.find((entry) => entry.path === "/");
+  const homeSource = page("page.tsx") ?? "";
+  if (!/description:\s*page\.description/.test(homeSource)) {
+    fail("the home page metadata does not render the inventory description (page.description)");
+  }
+  const pageWindowMatch = String(site.listingsSource ?? "").match(/export const MARKET_WINDOW_DAYS\s*=\s*(\d+)/);
+  const pageWindowDays = pageWindowMatch ? Number(pageWindowMatch[1]) : NaN;
+  const observatoryWindow = String(site.observatory?.window ?? "");
+  const observatoryWindowDays = Number(observatoryWindow.match(/\d+/)?.[0]);
+  if (!Number.isFinite(pageWindowDays)) {
+    fail("cannot read the page's ranking window from MARKET_WINDOW_DAYS in listings.ts");
+  }
+  if (!Number.isFinite(observatoryWindowDays)) {
+    fail(`the observatory capture does not state a readable window: "${observatoryWindow}"`);
+  }
+  if (
+    Number.isFinite(pageWindowDays) &&
+    Number.isFinite(observatoryWindowDays) &&
+    pageWindowDays !== observatoryWindowDays
+  ) {
+    fail(
+      `the page ranks a ${pageWindowDays}-day window but the observatory capture states "${observatoryWindow}"`,
+    );
+  }
+  const description = String(homeEntry?.description ?? "");
+  const descriptionWindows = descriptionWindowDays(description);
+  if (!description) {
+    fail("the home page has no meta description in board-site.json");
+  } else if (descriptionWindows.length === 0) {
+    fail(`the home meta description states no window; the page ranks a ${pageWindowDays}-day window`);
+  } else if (descriptionWindows.length > 1) {
+    fail(
+      `the home meta description states more than one window (${descriptionWindows.join(", ")}); it must match the page's ${pageWindowDays}-day window`,
+    );
+  } else if (Number.isFinite(pageWindowDays) && descriptionWindows[0] !== pageWindowDays) {
+    fail(
+      `the home meta description states a ${descriptionWindows[0]}-day window but the page ranks a ${pageWindowDays}-day window`,
+    );
   }
 
   // #606: every seller's page advertises a share card, and the card route really serves a PNG.
@@ -380,7 +382,26 @@ export function evaluate(site) {
     fail("board-site.css has no narrow-screen blocks for the 375/768 widths");
   }
 
-  // 9. Every seller row shows the three discovery files, their separate price/payee facts, an explicit
+  // 9. The header carries one quotable figure with its as-of, window, n and coverage (#1156).
+  const headers = [...homeSource.matchAll(/<header[\s\S]*?<\/header>/g)].map((match) => match[0]);
+  if (!headers.some((header) => /<HeadlineFigure\b/.test(header))) {
+    fail("the home page header does not render HeadlineFigure — the one figure is not at the top");
+  }
+  const headline = page("HeadlineFigure.tsx") ?? "";
+  if (!headline) fail("the board-site HeadlineFigure component is missing");
+  for (const token of [
+    "data-headline-figure",
+    "income7dUsd.countedUsd",
+    "snapshot.at",
+    "snapshot.window",
+    "snapshot.withTransfer",
+    "snapshot.providers",
+    "market.summary.withKnownPayee",
+    "market.summary.ranked",
+  ]) {
+    if (!headline.includes(token)) fail(`HeadlineFigure.tsx is missing ${token}`);
+  }
+  // 10. Every seller row shows the three discovery files, their separate price/payee facts, an explicit
   //    "not published" state, and a payee source (#1165).
   const sellersPage = page("sellers/page.tsx") ?? "";
   const sellerCardPage = page(inventory.sellerFile ?? "") ?? "";

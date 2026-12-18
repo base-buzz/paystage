@@ -17,7 +17,6 @@ import { marketSources } from "@/lib/listings";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
-import { PAYABLE_INCOME, RANKING_POPULATION } from "@/lib/market-rankings";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   OBSERVATORY_INCOME_SOURCE_SENTENCE,
@@ -41,74 +40,6 @@ function count(value: number | null): string {
 function share(part: number, whole: number): string {
   if (!Number.isFinite(part) || !Number.isFinite(whole) || whole <= 0) return "not measured";
   return `${((part / whole) * 100).toFixed(1)}%`;
-}
-
-/**
- * **#1156: the one figure at the top of 402board.com a visitor can quote.**
- *
- * The page used to open on four populations and no single number. This is the payable-only countable income from the
- * committed observatory capture, with its own as-of date, window and population, and the board's own payee-join
- * coverage beside it. Every value is read from an artefact the market tab already loads — nothing here is typed:
- *
- *  - income, as-of, window and n come from `market-observatory.generated.json` / `market-rankings.ts`;
- *  - the coverage line is the same `withKnownPayee / ranked` join `MarketCoverage` publishes, because the board's
- *    sub-1% join is the reason a figure without its coverage is not quotable.
- *
- * The detailed caveats stay in the method note and `MarketCoverage` below the header: the number leads and the
- * limits follow it rather than replacing it.
- */
-export function MarketHeadline({ market }: { market: MarketView }) {
-  const { summary } = market;
-  const joinCoverage = share(summary.withKnownPayee, summary.ranked);
-  return (
-    <section
-      className="board-headline"
-      aria-labelledby="market-headline-heading"
-      data-board-headline
-      data-figure="board.countableIncome"
-      data-capture={SNAPSHOT.at}
-      data-window-days={market.source.windowDays}
-      data-n={RANKING_POPULATION.payableProviders}
-      data-coverage={joinCoverage}
-    >
-      <div className="board-headline-lead">
-        <h2 id="market-headline-heading" className="board-headline-kicker">
-          Countable income
-        </h2>
-        <strong className="board-headline-number">
-          ${Math.round(PAYABLE_INCOME.countedUsd).toLocaleString("en-US")}
-        </strong>
-        <span className="board-headline-caption">
-          as of {SNAPSHOT.at} · reported by the {market.source.source} for payable x402 challenges
-        </span>
-      </div>
-      <dl className="board-headline-facts">
-        <div>
-          <dt>Window</dt>
-          <dd>{market.source.windowDays} days</dd>
-        </div>
-        <div>
-          <dt>n</dt>
-          <dd>
-            {RANKING_POPULATION.payableProviders.toLocaleString("en-US")} payable providers (
-            {RANKING_POPULATION.payableWithTransfer.toLocaleString("en-US")} with a transfer)
-          </dd>
-        </div>
-        <div>
-          <dt>Coverage</dt>
-          <dd>
-            {joinCoverage} of {summary.ranked.toLocaleString("en-US")} ranked host listings joinable to our index (
-            {summary.withKnownPayee.toLocaleString("en-US")}) · listings captured {market.source.capturedOn}, probe payee map{" "}
-            {PROBE_SNAPSHOT_DATE}
-          </dd>
-        </div>
-      </dl>
-      <p className="board-note board-headline-note">
-        The income is source-reported and chain undocumented — not a chain-complete market total. The coverage is our
-        probe&apos;s payee join, not the market&apos;s. The full method and limits are below.
-      </p>
-    </section>
-  );
 }
 
 /**
@@ -404,7 +335,7 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
   const showTestnet = typeof testnetSettled === "number" && testnetSettled > 0;
   return (
     <>
-      <p className="board-summary" data-market-scope>
+      <p className="board-summary" data-market-scope id="market-scope">
         This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
         {counts.total.toLocaleString("en-US")} merged host listings in our {market.source.capturedOn} listings snapshot,
         of which <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> came from the{" "}

@@ -20,31 +20,6 @@ test("the real 402board site passes the guard", () => {
   assert.deepEqual(problems(), []);
 });
 
-test("a home meta description that names a different window than the board ranks is caught (#1156)", () => {
-  const broken = fresh();
-  const home = broken.inventory.pages.find((page) => page.path === "/");
-  assert.ok(home, "the home page must be in the inventory");
-  const before = home.description;
-  home.description = before.replace("7-day window", "last 24 hours");
-  assert.notEqual(home.description, before, "the fixture mutation must change the description");
-  assert.match(evaluate(broken).join("\n"), /meta description states "24 hours".*ranks a 7-day window/);
-});
-
-test("a home meta description with no window is caught (#1156)", () => {
-  const broken = fresh();
-  const home = broken.inventory.pages.find((page) => page.path === "/");
-  assert.ok(home, "the home page must be in the inventory");
-  home.description = home.description.replace("the x402 Observatory's 7-day window", "the x402 Observatory");
-  assert.match(evaluate(broken).join("\n"), /meta description states no window/);
-});
-
-test("a headline that drops the payee-join coverage is caught (#1156)", () => {
-  const broken = fresh();
-  const key = "apps/console/src/components/board-site/MarketSections.tsx";
-  broken.files.set(key, broken.files.get(key).replaceAll("summary.withKnownPayee", "summary.ranked"));
-  assert.match(evaluate(broken).join("\n"), /MarketHeadline is missing summary\.withKnownPayee/);
-});
-
 test("a /list page that loses the issue template is caught", () => {
   const broken = fresh();
   const key = "apps/console/src/app/board-site/list/page.tsx";
@@ -73,6 +48,28 @@ test("a page removed from the inventory is caught even if its file exists", () =
   const broken = fresh();
   broken.inventory.pages = broken.inventory.pages.filter((page) => page.path !== "/terms");
   assert.match(evaluate(broken).join("\n"), /required page \/terms is not in board-site\.json/);
+});
+
+test("a meta description whose window diverges from the page's ranking window is caught", () => {
+  const broken = fresh();
+  const home = broken.inventory.pages.find((page) => page.path === "/");
+  assert.ok(home, "the inventory must keep its home page");
+  home.description = home.description.replace(/7-day/, "last 24 hours");
+  assert.match(evaluate(broken).join("\n"), /meta description states a 1-day window but the page ranks a 7-day window/);
+});
+
+test("a meta description that states no window is caught", () => {
+  const broken = fresh();
+  const home = broken.inventory.pages.find((page) => page.path === "/");
+  home.description = "x402 host listings ranked by USDC transfers, with coverage on the page. Settlements, not HTTP calls.";
+  assert.match(evaluate(broken).join("\n"), /states no window; the page ranks a 7-day window/);
+});
+
+test("a header that drops the one quotable figure is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  broken.files.set(key, broken.files.get(key).replace("<HeadlineFigure market={market} />", ""));
+  assert.match(evaluate(broken).join("\n"), /header does not render HeadlineFigure/);
 });
 
 test("a landing page that loses the /scan doorway is caught", () => {

@@ -9,7 +9,7 @@ import {
   SprintCard,
   Ticker,
 } from "@/components/board-site/BoardSections";
-import { LastHourStrip, MarketCoverage, MarketHeadline, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
+import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
@@ -19,6 +19,7 @@ import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { BoardArena } from "@/components/board-site/BoardArena";
+import { HeadlineFigure } from "@/components/board-site/HeadlineFigure";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { latestSettlementAt, selectReplay } from "@/lib/board-arena";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
@@ -117,14 +118,8 @@ export default async function BoardSiteHome({
           <span className="board-net">our index: Base mainnet · USDC</span>
         </div>
         <BoardRefresh asOf={asOf} />
+        <HeadlineFigure market={market} />
       </header>
-
-      {/*
-        #1156: the one quotable figure leads the default (market) view, with its as-of, window, n and the board's
-        payee-join coverage. The method note and the limits stay below it; the number is not replaced by its caveats.
-        The probe and arena tabs rank different populations/windows, so the market headline stays on the market tab.
-      */}
-      {tab === "market" ? <MarketHeadline market={market} /> : null}
 
       <nav className="board-tabs" aria-label="Populations">
         <Link className={tab === "market" ? "board-tab board-tab-active" : "board-tab"} href="/">
