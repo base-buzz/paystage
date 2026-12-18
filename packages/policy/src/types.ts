@@ -1,5 +1,8 @@
 export type UnknownPayee = "review" | "deny";
 
+/** The configured outcome when a category is undeclared, unattested or not allowed (#1325). */
+export type CategoryAction = "review" | "deny";
+
 export interface AmountSpec {
   value: string;
   asset: string;
@@ -101,6 +104,16 @@ export interface Policy {
   allowed_networks: string[];
   max_timeout_seconds: number;
   require_human_above?: AmountSpec;
+  /**
+   * Categories the principal allows a purchase to be in (#1325), e.g. `["data", "verification"]`.
+   *
+   * The 402 challenge carries no category, so a category only exists when a party attests it —
+   * in this project a seller-declared category from a manifest or directory record, recorded
+   * as `seller-declared` and never labelled verified.
+   */
+  allowed_categories?: string[];
+  /** `deny` (default) or `review` for an undeclared, unattested or disallowed category (#1325). */
+  category_action?: CategoryAction;
   /**
    * Optional risk-based friction (#414). Each configured threshold turns a would-be `pay` into a `review` whose
    * reason names the threshold, and whose requirement lists the principal's non-interactive answers.

@@ -195,7 +195,10 @@ this record or `/verify`. Only the statement above does.
 3. **The clock.** `verify()` checks `expires_at` against *your* clock, not the issuer's.
 4. **The payment against the scope.** Use [`evaluateMandate()`](../../packages/mandate/src/evaluate.ts)
    with the payment amount in atomic units, the payee and the asset's decimals. Feed it the payments
-   already settled inside the window. A refusal names the rule that failed — `per-payment`, `window`,
+   already settled inside the window. If the principal has more than one mandate for the same agent,
+   use [`evaluateMandateGroup()`](../../packages/mandate/src/evaluate.ts) with the sibling mandates and
+   their serial-tagged spend ledger so the per-day cap is shared across them instead of doubled per
+   serial (#1180). A refusal names the rule that failed — `per-payment`, `window`,
    `payee`, `expiry` or `revoked` — and quotes the numbers, so it is actionable.
 5. **The asset and network.** The mandate does not name them. A "2.00" cap is meaningless if you
    read it against a token with different decimals or a different asset.

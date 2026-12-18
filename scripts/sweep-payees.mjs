@@ -15,6 +15,7 @@
  *   node scripts/sweep-payees.mjs --hosts 300        # a stated, labelled offset-stride sample (never the first N)
  *   node scripts/sweep-payees.mjs --check            # offline: re-derive every count, refuse a mislabelled artefact
  *   node scripts/sweep-payees.mjs --recount          # offline: re-derive the payee columns from the committed rows
+ *   node scripts/sweep-payees.mjs --reprobe-no-status # re-probe only the rows whose status is null (#1357)
  *   node scripts/sweep-payees.mjs --dry-run          # sweep, print the numbers, write nothing
  *
  * **A partial capture is never published as complete.** `--hosts N` (or an interrupted run) writes
@@ -31,7 +32,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
+import { PROBE_ATTEMPT_TIMEOUT_MS, fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 import { classifyChallenge, readChallenge } from "./lib/challenge-reader.mjs";
 import { sampleRows } from "./lib/api-sample.mjs";
 import {
@@ -49,6 +50,7 @@ const PROVIDERS = join(ROOT, "apps/console/src/lib/provider-resources.generated.
 const OUT = join(ROOT, "apps/console/src/lib/payee-sweep.generated.json");
 const CHECK = process.argv.includes("--check");
 const RECOUNT = process.argv.includes("--recount");
+const REPROBE = process.argv.includes("--reprobe-no-status");
 const DRY_RUN = process.argv.includes("--dry-run");
 
 const argValue = (name, fallback) => {
@@ -113,6 +115,7 @@ function deriveTargets(providers) {
 /** One request through #788's recorder; #790's reader names what came back. */
 async function probe(target) {
   const readAt = new Date().toISOString();
+  const readOn = todayNz();
   const isPost = target.method === "POST";
   const result = await fetchRecorded(target.url, {
     method: isPost ? "POST" : "GET",
@@ -139,9 +142,15 @@ async function probe(target) {
 
   let failure = null;
   if (result.outcome === "not_found") failure = "page-listed path answered HTTP 404 — stale path, not a payee failure";
-  else if (result.outcome === "timeout") failure = `no answer within ${TIMEOUT_MS} ms after ${result.attempts} attempt(s)`;
-  else if (result.status === null) failure = `no HTTP status (${result.error ?? result.outcome})`;
-  else if (result.status !== 402) failure = `answered HTTP ${result.status} with ${result.bytes} bytes, not a 402 challenge`;
+  else if (result.status === null) {
+    /** #1357 / R436: no HTTP answer is dated, and its per-address cause is kept beside it. */
+    const cause = [result.errorCode, result.errorAddress].filter(Boolean).join(" ");
+    const detail =
+      result.outcome === "timeout"
+        ? `timeout after ${result.attempts} attempt(s)${cause ? ` (${cause})` : ""}`
+        : `${result.error ?? result.outcome}${cause ? ` (${cause})` : ""}`;
+    failure = `no answer on ${readOn} — ${detail}`;
+  } else if (result.status !== 402) failure = `answered HTTP ${result.status} with ${result.bytes} bytes, not a 402 challenge`;
   else if (parsed.accepts.length === 0) failure = `answered 402 without a readable accepts[] block (${result.bytes} bytes)`;
   else if (result.outcome !== "ok") failure = `${result.outcome}: ${result.error} (HTTP ${result.status}, ${result.bytes} bytes)`;
 
@@ -152,7 +161,14 @@ async function probe(target) {
     method: target.method,
     priceUsd: target.priceUsd,
     readAt,
+    readOn,
     ...recordOf(result),
+    error: result.error ?? null,
+    errorCode: result.errorCode ?? null,
+    errorAddress: result.errorAddress ?? null,
+    cause: result.cause ?? null,
+    causes: result.causes ?? [],
+    attemptCauses: result.attemptCauses ?? [],
     challengeClass: classification.class,
     x402Version: parsed.version ?? null,
     challengeSource: parsed.source,
@@ -196,11 +212,12 @@ const todayNz = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Auckland", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 function buildArtefact(rows, startedAt, finishedAt, sampleSize) {
-  const summary = derivePayeeSummary(rows);
+  const sweepDate = todayNz();
+  const summary = { ...derivePayeeSummary(rows), noAnswerOn: sweepDate, noAnswerLabel: `no answer on ${sweepDate}` };
   const sampled = rows.length < targets.length;
   return {
     schema: "paystage-payee-sweep/v1",
-    sweepDate: todayNz(),
+    sweepDate,
     timeZone: "Pacific/Auckland",
     method:
       "One fetch per priced host at the first path its provider record lists, through #788 fetchRecorded (status, bytes, attempts, outcome) and #790 challenge-reader (x402 v1 and v2, header and body). " +
@@ -256,7 +273,7 @@ if (CHECK) {
     `payee-sweep: in step — ${derived.distinctPayees} distinct payees from ${derived.distinctPayeeStrings} raw payee strings ` +
       `(${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero address) across ${derived.hostsWithPayTo} hosts with a payTo, ` +
       `from a ${derived.hostsSwept}-host ${artefact.population.sampled ? "sample" : "sweep"}; ${derived.noAddress} no address; ` +
-      `sweep date ${artefact.sweepDate}`,
+      `sweep date ${artefact.sweepDate}` + (artefact.reprobe ? `; re-probed ${artefact.reprobe.rowsProbed} no-status rows on ${artefact.reprobe.on} (${artefact.reprobe.answered} answered)` : ""),
   );
   process.exit(0);
 }
@@ -272,7 +289,8 @@ if (RECOUNT) {
   const artefact = readJson(OUT, "committed payee sweep");
   if (!Array.isArray(artefact?.rows)) fail(2, "payee-sweep: the committed artefact has no rows to recount");
   const rows = artefact.rows.map((row) => ({ ...row, payeeCount: payeeCountOf(row) }));
-  const summary = derivePayeeSummary(rows);
+  const noAnswerOn = artefact.reprobe?.on ?? artefact.sweepDate;
+  const summary = { ...derivePayeeSummary(rows), noAnswerOn, noAnswerLabel: `no answer on ${noAnswerOn}` };
   if (summary.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");
   const method = String(artefact.method ?? "");
   const payload = {
@@ -297,6 +315,78 @@ if (RECOUNT) {
     `payee-sweep: recounted offline from the committed rows — ${summary.distinctPayeeStrings} raw payee strings → ` +
       `${summary.distinctPayees} distinct payees (${summary.caseOnlyDuplicates} case-only duplicates, ${summary.zeroAddressStrings} zero address); ` +
       `the network probe was not re-run`,
+  );
+  process.exit(0);
+}
+
+/**
+ * #1357 / R436: re-probe only the rows that gave no HTTP status in the committed sweep, using the
+ * shared 2 s per-address budget in `fetch-recording.mjs`. The other rows keep their bytes; the
+ * merged rows carry `reprobedOn` and the summary carries the answer rate for that dated re-probe.
+ */
+if (REPROBE) {
+  if (!existsSync(OUT)) fail(1, `payee-sweep: ${OUT} is missing — run node scripts/sweep-payees.mjs first`);
+  const artefact = readJson(OUT, "committed payee sweep");
+  if (!Array.isArray(artefact?.rows)) fail(2, "payee-sweep: the committed artefact has no rows to re-probe");
+  const noStatus = artefact.rows.filter((row) => row && row.status === null);
+  if (noStatus.length === 0) {
+    console.error("payee-sweep: no no-status row to re-probe — the artefact is unchanged");
+    process.exit(0);
+  }
+  const reprobeTargets = noStatus.map((row) => ({
+    host: row.host,
+    url: row.url,
+    path: row.path,
+    method: String(row.method || "GET").toUpperCase(),
+    priceUsd: row.priceUsd ?? null,
+  }));
+  console.error(
+    `payee-sweep: re-probing ${reprobeTargets.length} no-status row(s) of the ${artefact.sweepDate} sweep with the ${PROBE_ATTEMPT_TIMEOUT_MS} ms per-address budget`,
+  );
+  const probed = await runPool(reprobeTargets, probe, CONCURRENCY);
+  const finishedAt = new Date().toISOString();
+  for (const row of probed) {
+    if (!row || typeof row !== "object" || typeof row.host !== "string") fail(1, "payee-sweep: a re-probe returned no record");
+  }
+  const byHost = new Map(probed.map((row) => [row.host, row]));
+  const reprobedOn = todayNz();
+  const rows = artefact.rows.map((row) => (byHost.has(row.host) ? { ...byHost.get(row.host), reprobedOn } : row));
+  const answered = probed.filter((row) => Number.isInteger(row.status)).length;
+  const reprobe = {
+    on: reprobedOn,
+    at: finishedAt,
+    source: `the ${probed.length} rows of the ${artefact.sweepDate} sweep whose status was null; every other row is unchanged`,
+    rowsProbed: probed.length,
+    answered,
+    noAnswer: probed.length - answered,
+    answerRate: probed.length === 0 ? 0 : answered / probed.length,
+    note:
+      "Re-probed with scripts/lib/fetch-recording.mjs at the shared 2 s per-address happy-eyeballs budget; " +
+      "err.cause.address is kept on every attempt. An answer here is an HTTP status on this date, not a verdict before it.",
+  };
+  const summary = { ...derivePayeeSummary(rows), noAnswerOn: reprobedOn, noAnswerLabel: `no answer on ${reprobedOn}` };
+  if (summary.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");
+  const payload = { ...artefact, rows, summary, reprobe };
+  if (DRY_RUN) {
+    console.log(
+      `payee-sweep: re-probed ${probed.length} no-status rows on ${reprobedOn} · ${answered} answered (${((answered / probed.length) * 100).toFixed(1)}%) · ` +
+        `${probed.length - answered} no answer on ${reprobedOn} — dry run, nothing written`,
+    );
+    process.exit(0);
+  }
+  writeProvenArtefact({
+    path: OUT,
+    payload,
+    at: artefact.at,
+    sourceTotal: artefact.sourceTotal,
+    fetched: artefact.fetched,
+    allowPartial: artefact?.population?.sampled === true,
+    reason: artefact?.population?.sampled === true ? artefact.reason : undefined,
+    label: "payee-sweep",
+  });
+  console.log(
+    `payee-sweep: re-probed ${probed.length} no-status rows on ${reprobedOn} · ${answered} answered (${((answered / probed.length) * 100).toFixed(1)}%) · ` +
+      `${probed.length - answered} no answer on ${reprobedOn} · wrote ${OUT}`,
   );
   process.exit(0);
 }
@@ -331,7 +421,7 @@ const headline =
   `payee-sweep: ${derived.hostsSwept} hosts swept · ${derived.distinctPayees} distinct payees (${derived.distinctPayeeStrings} raw strings, ` +
   `${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero) · ` +
   `${derived.hostsWithPayTo} hosts with a payTo (${derived.hostsPerPayee} hosts/payee) · ` +
-  `${derived.noAddress} no address (${Object.entries(derived.noAddressCause).map(([cause, count]) => `${count} ${cause}`).join(" · ") || "none"}) · ` +
+  `${derived.noAddress} no address (${Object.entries(derived.noAddressCause).map(([cause, count]) => `${count} ${cause === "no_answer" ? `no answer on ${payload.summary.noAnswerOn}` : cause}`).join(" · ") || "none"}) · ` +
   `${payload.population.sampled ? `SAMPLE ${rows.length}/${targets.length}` : "full sweep"} · ${payload.sweepDate}`;
 
 if (DRY_RUN) {

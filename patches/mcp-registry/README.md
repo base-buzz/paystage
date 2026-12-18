@@ -1,9 +1,12 @@
 # Publish to the official MCP registry on release
 
 > **Historical — retired namespace.** This patch record describes the DNS-claimed
-> `xyz.paystage` namespace used in 2026-11. That namespace is frozen and is no longer
-> cited as current; `release.yml` publishes `io.github.base-buzz/*` with GitHub OIDC.
-> The versions quoted below were correct when the patch was written, not now.
+> `xyz.paystage` namespace used in 2026-11. `release.yml` publishes `io.github.base-buzz/*`
+> with GitHub OIDC and that namespace is canonical. On 2026-12-15 `xyz.paystage/mcp` was
+> republished as a remote-only compatibility entry via `registry-xyz.yml` using the
+> existing `MCP_REGISTRY_KEY` repository secret; the other `xyz.paystage/*` entries remain
+> frozen retired state. The versions quoted below were correct when the patch was written,
+> not now.
 
 The official registry (`registry.modelcontextprotocol.io`) is what MCP clients resolve
 against, and it was **stale**: `xyz.paystage/mcp` is at **0.2.2** while npm is 0.3.1,

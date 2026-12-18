@@ -266,7 +266,7 @@ export function seriesPriceDateSentence(
       ? `${series.firstPriceDate} to ${series.latestPriceDate}`
       : series.latestPriceDate;
   return (
-    `Each median and p90 above is dated by the capture it was read in — ${span}, ${series.capturesWithPrices} ` +
+    `Each median and p90 above, over the priced host listings in each capture, is dated by the capture it was read in — ${span}, ${series.capturesWithPrices} ` +
     `capture${series.capturesWithPrices === 1 ? "" : "s"} — because the price is observed at capture time, and the date ` +
     `advances whenever a capture records a price. The per-row checkedAt (${freshness.rowDate ?? "no single date"}) is the ` +
     `observatory's last check and moved on ${number.format(checked.moved)} of ${number.format(checked.comparable)} hosts ` +

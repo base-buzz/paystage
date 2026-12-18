@@ -45,6 +45,17 @@
   text-decoration: none;
 }
 
+/* Inside a landing paragraph, the shared `.link` class was overridden by `.lp a:not(.lp-btn)`
+   (color inherit, no underline), so "Verify a pass" read as body text. Make the inline action a
+   link again without the 44px control height the generic class carries. */
+.lp a.link {
+  color: var(--lp-mint);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  display: inline;
+  min-height: 0;
+}
+
 .lp-wrap {
   width: 100%;
   max-width: 1080px;
@@ -2176,6 +2187,7 @@ html[data-theme="light"] .lp-aurora span,
 
 .site-nav {
   display: flex;
+  align-items: center;
   gap: 18px;
   margin-left: 8px;
   font-size: 13.5px;
@@ -2277,7 +2289,10 @@ html[data-theme="light"] .lp-aurora span,
   padding: 7px 12px;
   border-radius: 8px;
   border: 1px solid var(--lp-mint-dim);
-  background: color-mix(in srgb, var(--lp-mint) 12%, transparent);
+  /* A hairline, not a fill: the wallet is a site action, and a tinted pill beside the try-it CTA
+     read as a second primary button in both vision reviews (2026-12-14). It keeps the mint border
+     so it is still findable; the fill arrives on hover. */
+  background: transparent;
   color: var(--lp-text);
   font: inherit;
   font-size: 13px;
