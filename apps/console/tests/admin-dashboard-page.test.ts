@@ -66,8 +66,8 @@ function resetReaders(): void {
 }
 
 describe("signed out, no tab queries", () => {
-  it("does not call any tab reader or the queue badge, for any of the eight tabs", async () => {
-    for (const tab of ["now", "traffic", "queue", "machine", "research", "market", "money", "spend"]) {
+  it("does not call any tab reader or the queue badge, for any of the nine tabs", async () => {
+    for (const tab of ["now", "traffic", "queue", "machine", "research", "market", "money", "spend", "properties"]) {
       resetReaders();
       const markup = await render(tab);
       for (const [name, reader] of Object.entries(readers)) {

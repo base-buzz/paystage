@@ -35,8 +35,8 @@ function card(over: Partial<ArenaCard> & Pick<ArenaCard, "rank" | "host">): Aren
 
 function standings(): Standing[] {
   return [
-    { rank: 1, host: "one.example", split: { external: 1, selfFunded: 0, unknown: 0 }, deltaPct: 12.5 },
-    { rank: 2, host: "two.example", split: { external: 0, selfFunded: 1, unknown: 0 }, deltaPct: -4.2 },
+    { rank: 1, host: "one.example", split: { external: 1, selfFunded: 0, unknown: 0 }, settlements7d: 1, usd7d: 1.5, deltaPct: 12.5 },
+    { rank: 2, host: "two.example", split: { external: 0, selfFunded: 1, unknown: 0 }, settlements7d: 1, usd7d: 0.5, deltaPct: -4.2 },
   ];
 }
 
@@ -142,8 +142,10 @@ describe("our content replaces the reference's, and HOT is defined", () => {
     expect(html).toContain("HOT");
     expect(html).toContain("3×");
     expect(html).toContain("aria-label=");
-    // No invented price or ticker: the row says the same `pts unknown` the page already stands behind.
-    expect(html).toContain("pts unknown");
+    // No invented price or ticker: the row explains the Season 1 points rule instead of printing an unknown.
+    expect(html).not.toContain("pts unknown");
+    expect(html).toContain("no pts");
+    expect(html).toContain("Season 1 points");
     expect(html).not.toMatch(/\$\d/);
   });
 });
