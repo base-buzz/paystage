@@ -3917,9 +3917,11 @@ a.scan-result-title:hover {
 }
 
 @media (max-width: 560px) {
-  /* The five links fit on one row at 390px with the smaller type; below that they wrap onto a second row rather
-     than overflowing the header. */
+  /* With the main-branch nav additions the rail is nine links, wider than 390px. Let it wrap instead of hiding the
+     last links off the right edge; the five-link header that motivated the single rail is gone. */
   .bs-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
     gap: 2px;
   }
 
