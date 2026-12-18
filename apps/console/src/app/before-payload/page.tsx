@@ -557,7 +557,7 @@ export default function BeforePayloadPage() {
           </thead>
           <tbody>
             <tr>
-              <td>x402stats raw and organic volume, sellers and median</td>
+              <td>x402stats volume, sellers, median</td>
               <td>
                 <a href={BEFORE_PAYLOAD.x402stats.sourceUrl} target="_blank" rel="noreferrer">
                   x402stats.io/api/stats
@@ -572,10 +572,10 @@ export default function BeforePayloadPage() {
               </td>
             </tr>
             <tr>
-              <td>Our 7-day counted income, providers, transfers and payer addresses</td>
+              <td>Our 7-day income, providers, payers</td>
               <td>
                 <a href={observatory.sourceUrl} target="_blank" rel="noreferrer">
-                  logicnodes.io/v1/observatory/providers
+                  logicnodes.io/observatory
                 </a>{" "}
                 · row <code>{observatory.at}</code> in <code>{BEFORE_PAYLOAD.observatory.sourceFile}</code>
               </td>
@@ -584,7 +584,7 @@ export default function BeforePayloadPage() {
               </td>
             </tr>
             <tr>
-              <td>Operator tenants (4,367) and distinct payees (2,260)</td>
+              <td>Operator tenants, distinct payees</td>
               <td>
                 <code>{operators.sourceFile}</code> · {operators.research}
               </td>
@@ -593,7 +593,7 @@ export default function BeforePayloadPage() {
               </td>
             </tr>
             <tr>
-              <td>Map coverage (2,304 payees; 1,588 beyond the 826 map)</td>
+              <td>Map coverage (2,304 payees)</td>
               <td>
                 <code>{mapCoverage.sourceFile}</code> · {mapCoverage.research}
               </td>
@@ -609,7 +609,7 @@ export default function BeforePayloadPage() {
                 </a>{" "}
                 and{" "}
                 <a href={parity.source.x402stats.sourceUrl} target="_blank" rel="noreferrer">
-                  x402stats.io/api/stats
+                  x402stats.io
                 </a>{" "}
                 · {parity.source.research}
               </td>
@@ -618,16 +618,16 @@ export default function BeforePayloadPage() {
               </td>
             </tr>
             <tr>
-              <td>Facilitator share snapshots (Nov, Dec, live 12-17)</td>
+              <td>Facilitator share snapshots</td>
               <td>
                 <a href={facilitators.reports.nov2026.url} target="_blank" rel="noreferrer">
-                  x402stats.io/reports/2026-11
+                  Nov report
                 </a>{" "}
                 ·{" "}
                 <a href={facilitators.reports.dec2026.url} target="_blank" rel="noreferrer">
-                  /reports/2026-12
+                  Dec report
                 </a>{" "}
-                · <a href={facilitators.sourceUrl} target="_blank" rel="noreferrer">/api/stats</a> ·{" "}
+                · <a href={facilitators.sourceUrl} target="_blank" rel="noreferrer">stats</a> ·{" "}
                 <code>{facilitators.ourAttribution.sourceFile}</code>
               </td>
               <td>
@@ -644,9 +644,9 @@ export default function BeforePayloadPage() {
               </td>
             </tr>
             <tr>
-              <td>Top-100 endpoint liveness and price probe</td>
+              <td>Top-100 liveness and price probe</td>
               <td>
-                <Link href="/lists#checked-sellers-heading">paystage.xyz/lists#checked-sellers-heading</Link> ·{" "}
+                <Link href="/lists#checked-sellers-heading">paystage.xyz/lists</Link> ·{" "}
                 <code>{probe.sourceFile}</code>
               </td>
               <td>
@@ -656,8 +656,8 @@ export default function BeforePayloadPage() {
             <tr>
               <td>The event this record precedes</td>
               <td>
-                <a href={event.url} target="_blank" rel="noreferrer">
-                  events.linuxfoundation.org/x402-payload-north-america
+                <a href={event.url} target="_blank" rel="noreferrer" title={event.url}>
+                  Linux Foundation event
                 </a>
               </td>
               <td>

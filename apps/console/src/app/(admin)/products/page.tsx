@@ -89,6 +89,7 @@ export default async function ProductsPage() {
       </p>
 
       <section className="admin-card admin-card-pad" aria-label="Pipeline" data-pipeline style={{ marginBottom: "var(--admin-gap-4)" }}>
+        <h2 className="admin-section">Pipeline counts</h2>
         <ol
           style={{
             display: "flex",
@@ -132,8 +133,9 @@ export default async function ProductsPage() {
         </p>
       </section>
 
-      <h2 className="admin-section">The four products</h2>
       <section id="products" className="admin-card" style={{ overflowX: "auto" }}>
+        <h2 className="admin-section">The four products</h2>
+        <p className="admin-meta">Four planned endpoints; calls and paying agents stay — until live.</p>
         <table className="admin-table" data-mobile-card>
           <caption className="visually-hidden">
             The four planned x402 data endpoints: path, buyer, input and output, price, state, source-category chips, datasets with licences,
@@ -226,25 +228,25 @@ export default async function ProductsPage() {
         </table>
       </section>
 
-      <h2 className="admin-section" id="datasets">
-        Datasets on disk ({DATASET_COUNT})
-      </h2>
-      <p className="admin-meta">
-        {PLAN_SOURCE.onDisk.items} manifest items, {PLAN_SOURCE.onDisk.raw} on disk (all 16 downloaded, 2026-12-15). Licences are the
-        plan&apos;s own reads; 13 of 16 are still <strong>unknown</strong>, which is the plan&apos;s blocking gate. OpenSanctions is CC BY-NC
-        4.0 and excluded from paid products; CourtListener bulk is Public Domain Mark 1.0; AISHub allows derived commercial work with credit
-        but forbids raw AIS redistribution.
-      </p>
       <section className="admin-card" style={{ overflowX: "auto" }}>
+        <h2 className="admin-section" id="datasets">
+          Datasets on disk ({DATASET_COUNT})
+        </h2>
+        <p className="admin-meta">
+          {PLAN_SOURCE.onDisk.items} manifest items, {PLAN_SOURCE.onDisk.raw} on disk (all 16 downloaded, 2026-12-15). Licences are the
+          plan&apos;s own reads; 13 of 16 are still <strong>unknown</strong>, which is the plan&apos;s blocking gate. OpenSanctions is CC BY-NC
+          4.0 and excluded from paid products; CourtListener bulk is Public Domain Mark 1.0; AISHub allows derived commercial work with credit
+          but forbids raw AIS redistribution.
+        </p>
         <table className="admin-table" data-mobile-card>
-          <caption className="visually-hidden">The 16 manifest datasets on disk with size, licence and status</caption>
+          <caption className="visually-hidden">The 16 manifest datasets on disk with size, licence and note</caption>
           <thead>
             <tr>
               <th scope="col" style={{ minWidth: "14rem" }}>Dataset</th>
               <th scope="col" style={{ minWidth: "5rem" }}>Kind</th>
               <th scope="col" style={{ minWidth: "10rem" }}>Volume</th>
               <th scope="col" style={{ minWidth: "13rem" }}>Licence / terms</th>
-              <th scope="col" style={{ minWidth: "12rem" }}>Status</th>
+              <th scope="col" style={{ minWidth: "14rem" }}>Note</th>
             </tr>
           </thead>
           <tbody>
@@ -257,7 +259,7 @@ export default async function ProductsPage() {
                 <td data-label="Kind">{dataset.kind}</td>
                 <td data-label="Volume">{dataset.volume}</td>
                 <td data-label="Licence / terms">{dataset.licence}</td>
-                <td data-label="Status">{dataset.note}</td>
+                <td data-label="Note">{dataset.note}</td>
               </tr>
             ))}
           </tbody>

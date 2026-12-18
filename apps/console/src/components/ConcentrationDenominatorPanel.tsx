@@ -29,7 +29,7 @@ const CARD_STYLE: CSSProperties = {
 
 const SMALL_STYLE: CSSProperties = {
   margin: "6px 0 0",
-  fontSize: 11.5,
+  fontSize: 12,
   lineHeight: 1.55,
   opacity: 0.75,
 };
@@ -124,7 +124,7 @@ export function ConcentrationDenominatorPanel() {
         <h3 style={{ fontSize: 13, margin: 0, textTransform: "uppercase", letterSpacing: "0.08em", opacity: 0.65 }}>
           Concentration denominators
         </h3>
-        <span style={{ fontSize: 11.5, opacity: 0.55 }}>
+        <span style={{ fontSize: 12, opacity: 0.55 }}>
           two different measures, not one trend
         </span>
       </div>
@@ -184,7 +184,7 @@ export function ConcentrationDenominatorPanel() {
           <h4 style={{ fontSize: 12.5, margin: 0, textTransform: "uppercase", letterSpacing: "0.08em", opacity: 0.7 }}>
             x402stats organic sellers · {sellerTrend.direction === "falling" ? "falling" : sellerTrend.direction}
           </h4>
-          <span style={{ fontSize: 11.5, opacity: 0.55 }}>seller count, not volume</span>
+          <span style={{ fontSize: 12, opacity: 0.55 }}>seller count, not volume</span>
         </div>
         <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.6 }} data-organic-sellers-line="true">
           <strong>{sellerTrend.first?.organicSellers}</strong> ({sellerTrend.first?.date}) →{" "}
@@ -202,7 +202,7 @@ export function ConcentrationDenominatorPanel() {
         </p>
       </div>
 
-      <p style={{ margin: "10px 0 0", fontSize: 11.5, lineHeight: 1.6, opacity: 0.72, overflowWrap: "anywhere" }} data-x402stats-provenance="true">
+      <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.72, overflowWrap: "anywhere" }} data-x402stats-provenance="true">
         <strong>x402stats provenance.</strong> {x402statsProvenanceLine()} Source:{" "}
         <a href={x.source} rel="noreferrer">{x.source}</a> · methodology{" "}
         <a href={x.methodologyUrl} rel="noreferrer">{x.methodologyVersion}</a> · x402stats&apos; own text: &ldquo;{x.apiQuote}&rdquo;.

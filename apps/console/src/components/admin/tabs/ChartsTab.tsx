@@ -30,7 +30,7 @@ export function Scorecard({ card }: { card: ScorecardSpec }) {
       data-n={card.n === null ? "unknown" : String(card.n)}
       data-scorecard-unavailable={card.unavailable ? "true" : undefined}
     >
-      <div className="admin-label">{card.label}</div>
+      <div className="admin-label" data-card-title>{card.label}</div>
       <strong className="admin-scorecard-value" data-figure data-value={card.value}>
         {card.value}
       </strong>
@@ -160,7 +160,7 @@ export function ChartsTab({ charts }: { charts: TabCharts }) {
 export function ChartsSignedOut({ label }: { label: string }) {
   return (
     <section className="admin-card admin-card-pad" data-charts-signed-out="true">
-      <div className="admin-label">{label}</div>
+      <div className="admin-label" data-card-title>{label}</div>
       <strong style={{ fontSize: "var(--admin-fs-body)" }}>Sign in to load the scorecards and charts.</strong>
       <p className="admin-meta" style={{ margin: "var(--admin-gap-2) 0 0" }}>
         Nothing on this page is read until the operator session exists. No figure, no source line and no

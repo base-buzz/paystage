@@ -174,25 +174,33 @@ export default async function PackagesPage() {
 
       {!readable ? (
         <div className="admin-card admin-card-pad" role="alert" data-packages-unreadable={calls.reason} style={{ marginBottom: 16 }}>
-          <strong>The call columns could not be read.</strong> The reason is <code>{calls.reason}</code>. This is a failed
-          read, not a quiet week: a missing service key, a forbidden table or an unreachable project is shown as{" "}
-          <code>unknown</code>, never as <code>never</code> or <code>0</code>. The npm numbers below are independent and
-          may still be measured.
+          <h2 className="admin-section">The call columns could not be read.</h2>
+          <p className="admin-meta">A failed read, not a quiet week.</p>
+          <p>
+            The reason is <code>{calls.reason}</code>. A missing service key, a forbidden table or an unreachable project is shown as{" "}
+            <code>unknown</code>, never as <code>never</code> or <code>0</code>. The npm numbers below are independent and
+            may still be measured.
+          </p>
         </div>
       ) : null}
 
       {readable && calls.view.truncated ? (
         <div className="admin-card admin-card-pad" role="status" data-packages-truncated="1" style={{ marginBottom: 16 }}>
-          This page reads the most recent 20,000 attributed rows. The earliest date below is therefore the earliest
-          within that set, not necessarily the first call ever.
+          <h2 className="admin-section">Window truncated</h2>
+          <p className="admin-meta">Most recent 20,000 attributed rows</p>
+          <p>
+            The earliest date below is therefore the earliest within that set, not necessarily the first call ever.
+          </p>
         </div>
       ) : null}
 
       {readable && calls.view.externalCalls === 0 ? (
         <div className="admin-card admin-card-pad" role="status" data-packages-no-external="1" style={{ marginBottom: 16 }}>
-          <strong>No package has an external call in this window.</strong> The npm installs are not demand: they include
-          our own CI, and an install is not a call. The first row whose earliest date stops saying <code>never</code> is
-          the one that matters.
+          <h2 className="admin-section">No package has an external call in this window.</h2>
+          <p className="admin-meta">Installs include our own CI; an install is not a call.</p>
+          <p>
+            The first row whose earliest date stops saying <code>never</code> is the one that matters.
+          </p>
         </div>
       ) : null}
 

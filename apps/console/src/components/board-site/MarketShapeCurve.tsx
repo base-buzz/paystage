@@ -67,7 +67,7 @@ export function MarketShapeCurve() {
           const [lastX, lastY] = (lastPoint ?? "").split(",");
           return (
             <article className="board-shape-card" key={threshold} data-shape-threshold={threshold}>
-              <div className="board-shape-card-head">
+              <div className="board-shape-card-head" data-card-title>
                 <span className="board-shape-threshold">
                   {label}
                   <span> / week</span>
