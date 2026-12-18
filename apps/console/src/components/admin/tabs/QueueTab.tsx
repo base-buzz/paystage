@@ -198,7 +198,7 @@ export function QueueView({ data }: { data: QueueData }) {
 }
 
 export async function QueueTab({ window }: { window: OverviewWindow }) {
-  if (adminFixtureMode()) return <QueueView data={{ ...fixtureQueue(), window }} />;
+  if (adminFixtureMode()) return <QueueView data={fixtureQueue(window)} />;
   const data = await readQueue(window);
   return <QueueView data={data} />;
 }

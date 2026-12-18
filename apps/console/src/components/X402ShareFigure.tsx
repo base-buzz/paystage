@@ -83,14 +83,16 @@ function FractionFigure({
   window: windowText,
   confidence,
   concentration,
+  figureId,
 }: {
   fraction: ShareFraction;
   window: string;
   confidence: number;
   concentration: string;
+  figureId: string;
 }) {
   return (
-    <div data-x402-share-fraction={fraction.kind}>
+    <div data-x402-share-fraction={fraction.kind} data-figure={figureId}>
       <div style={LABEL_STYLE}>{fraction.kind === "count" ? "By count" : "By value"}</div>
       <div style={FRACTION_STYLE}>{fraction.text}</div>
       <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.85, color: "#ffffff", overflowWrap: "break-word" }}>
@@ -171,12 +173,14 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
           window={provenance.window}
           confidence={confidence}
           concentration={concentrationClause(windowA, "count")}
+          figureId="x402share.count"
         />
         <FractionFigure
           fraction={valueFraction}
           window={provenance.window}
           confidence={confidence}
           concentration={concentrationClause(windowA, "value")}
+          figureId="x402share.value"
         />
         <div>
           <div style={LABEL_STYLE}>Population seen</div>

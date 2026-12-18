@@ -10,6 +10,7 @@ import { readTraffic, type TrafficData } from "@/lib/admin-traffic";
 import { PAYEE_SWEEP } from "@/lib/payee-sweep";
 import { SEASON } from "@/lib/season";
 import { countRows, selectRowsStrict } from "@/lib/supabase";
+import { asAmount } from "@/lib/numeric";
 
 /**
  * The property performance tab (#1175): every property's key numbers in one screen.
@@ -476,7 +477,7 @@ interface Intel402EventRow {
   ts?: string | null;
   tool?: string | null;
   decision?: string | null;
-  amount_usdc?: string | number | null;
+  amount_usdc?: string | null;
 }
 
 export function intel402Row(
@@ -501,8 +502,8 @@ export function intel402Row(
   });
   let revenue = 0;
   for (const row of rows) {
-    const raw = typeof row.amount_usdc === "string" ? Number(row.amount_usdc) : row.amount_usdc;
-    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) revenue += raw;
+    const amount = asAmount(row.amount_usdc);
+    if (amount !== null && amount > 0) revenue += amount;
   }
   const asOf = newestIso(rows, "ts") ?? readAt;
   return makePropertyRow(
@@ -637,7 +638,7 @@ export async function readPropertyPerformance(
     ),
     selectRowsStrict<Intel402EventRow>(
       "events",
-      "select=ts,tool,decision,amount_usdc&tool=like.intel402*&decision=in.(settled,pay)" +
+      "select=ts,tool,decision,amount_usdc::text&tool=like.intel402*&decision=in.(settled,pay)" +
         `&order=ts.desc&limit=${INTEL402_EVENT_CAP}`,
     ),
     countRows("mint_requests", "id=not.is.null"),

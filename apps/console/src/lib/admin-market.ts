@@ -26,12 +26,33 @@ const OBSERVATORY = SNAPSHOT as {
   providers: number;
   withTransfer: number;
   withTransferShare?: number;
+  history?: Array<{
+    at: string;
+    window: string | null;
+    providers: number | null;
+    withTransfer: number | null;
+    transfers7d?: number | null;
+    payerAddresses7d?: number | null;
+    top10Share?: number | null;
+    incomeCountedUsd: number | null;
+    incomeNaiveUsd: number | null;
+  }>;
 };
 
 export interface MarketFigure {
   value: number | null;
   asOf: string | null;
   n: number | null;
+}
+
+export interface MarketSeriesPoint {
+  at: string;
+  providers: number | null;
+  payers: number | null;
+  transfers7d: number | null;
+  incomeCountedUsd: number | null;
+  incomeNaiveUsd: number | null;
+  top10Share: number | null;
 }
 
 export interface MarketData {
@@ -45,6 +66,23 @@ export interface MarketData {
     window: string;
     n: number | null;
   };
+  /** The committed observatory series (oldest first) behind the Market tab's capture figures. */
+  series: MarketSeriesPoint[];
+}
+
+/** The committed capture series, ordered oldest first, with unreadable fields left null. */
+export function marketSeriesHistory(snapshot: typeof OBSERVATORY = OBSERVATORY): MarketSeriesPoint[] {
+  return (snapshot.history ?? [])
+    .map((row) => ({
+      at: row.at,
+      providers: typeof row.providers === "number" && Number.isFinite(row.providers) ? row.providers : null,
+      payers: typeof row.payerAddresses7d === "number" && Number.isFinite(row.payerAddresses7d) ? row.payerAddresses7d : null,
+      transfers7d: typeof row.transfers7d === "number" && Number.isFinite(row.transfers7d) ? row.transfers7d : null,
+      incomeCountedUsd: typeof row.incomeCountedUsd === "number" && Number.isFinite(row.incomeCountedUsd) ? row.incomeCountedUsd : null,
+      incomeNaiveUsd: typeof row.incomeNaiveUsd === "number" && Number.isFinite(row.incomeNaiveUsd) ? row.incomeNaiveUsd : null,
+      top10Share: typeof row.top10Share === "number" && Number.isFinite(row.top10Share) ? row.top10Share : null,
+    }))
+    .sort((a, b) => a.at.localeCompare(b.at));
 }
 
 /**
@@ -81,6 +119,7 @@ export function buildMarket(now: number = Date.now()): MarketData {
       n: PROVIDER_RESOURCES.distribution.pricedSellers,
     },
     windowSpread: observatoryWindowSpread(),
+    series: marketSeriesHistory(),
   };
 }
 

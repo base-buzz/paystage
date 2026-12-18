@@ -126,6 +126,24 @@ const nextConfig: NextConfig = {
       { source: "/board/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
       { source: "/board-site/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
 
+      /**
+       * #1157: the deny-list page is PayStage's guard evidence, not the board's index of sellers. It used to answer 200
+       * on 402board.com because the route also lives on PayStage and board hosts fall through the middleware. One domain
+       * has one job: the old board URL permanently redirects to the destination page instead of rendering a second copy.
+       */
+      {
+        source: "/lists",
+        has: [{ type: "host", value: BOARD_HOST }],
+        destination: "https://paystage.xyz/lists",
+        statusCode: 301,
+      },
+      {
+        source: "/lists/:path*",
+        has: [{ type: "host", value: BOARD_HOST }],
+        destination: "https://paystage.xyz/lists",
+        statusCode: 301,
+      },
+
       // `www` and the `.xyz` alias are the same site; the canonical host is 402board.com.
       {
         source: "/:path*",
@@ -152,6 +170,8 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         mintRewrite("/", MINT_PREFIX),
+        /* #1303: the corpus licence page lives at `/mint/corpus` on any host; mint402.xyz gets the clean `/corpus`. */
+        mintRewrite("/corpus", `${MINT_PREFIX}/corpus`),
 
         siftRewrite("/", "/sift/prospects"),
         siftRewrite("/prospects", "/sift/prospects"),
@@ -160,9 +180,15 @@ const nextConfig: NextConfig = {
         boardRewrite("/", BOARD_PREFIX),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
         boardRewrite("/seller/:address", `${BOARD_PREFIX}/seller/:address`),
+        boardRewrite("/scan", `${BOARD_PREFIX}/scan`),
+        boardRewrite("/p/:payee", `${BOARD_PREFIX}/p/:payee`),
+        boardRewrite("/x402helper", `${BOARD_PREFIX}/x402helper`),
+        boardRewrite("/liveness", `${BOARD_PREFIX}/liveness`),
         boardRewrite("/method", `${BOARD_PREFIX}/method`),
+        boardRewrite("/citations", `${BOARD_PREFIX}/citations`),
         boardRewrite("/about", `${BOARD_PREFIX}/about`),
         boardRewrite("/status", `${BOARD_PREFIX}/status`),
+        boardRewrite("/measurements", `${BOARD_PREFIX}/measurements`),
         boardRewrite("/terms", `${BOARD_PREFIX}/terms`),
         boardRewrite("/privacy", `${BOARD_PREFIX}/privacy`),
         boardRewrite("/list", `${BOARD_PREFIX}/list`),
@@ -183,6 +209,7 @@ const nextConfig: NextConfig = {
         intelRewrite("/cost", `${INTEL_PREFIX}/cost.html`),
         intelRewrite("/category", `${INTEL_PREFIX}/category.html`),
         intelRewrite("/method", `${INTEL_PREFIX}/method.html`),
+        intelRewrite("/missing-api", `${INTEL_PREFIX}/missing-api.html`),
         intelRewrite("/pricing", `${INTEL_PREFIX}/pricing.html`),
         intelRewrite("/quickstart", `${INTEL_PREFIX}/quickstart.html`),
         intelRewrite("/terms", `${INTEL_PREFIX}/terms.html`),
