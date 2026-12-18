@@ -20,6 +20,31 @@ test("the real 402board site passes the guard", () => {
   assert.deepEqual(problems(), []);
 });
 
+test("a home meta description that names a different window than the board ranks is caught (#1156)", () => {
+  const broken = fresh();
+  const home = broken.inventory.pages.find((page) => page.path === "/");
+  assert.ok(home, "the home page must be in the inventory");
+  const before = home.description;
+  home.description = before.replace("7-day window", "last 24 hours");
+  assert.notEqual(home.description, before, "the fixture mutation must change the description");
+  assert.match(evaluate(broken).join("\n"), /meta description states "24 hours".*ranks a 7-day window/);
+});
+
+test("a home meta description with no window is caught (#1156)", () => {
+  const broken = fresh();
+  const home = broken.inventory.pages.find((page) => page.path === "/");
+  assert.ok(home, "the home page must be in the inventory");
+  home.description = home.description.replace("the x402 Observatory's 7-day window", "the x402 Observatory");
+  assert.match(evaluate(broken).join("\n"), /meta description states no window/);
+});
+
+test("a headline that drops the payee-join coverage is caught (#1156)", () => {
+  const broken = fresh();
+  const key = "apps/console/src/components/board-site/MarketSections.tsx";
+  broken.files.set(key, broken.files.get(key).replaceAll("summary.withKnownPayee", "summary.ranked"));
+  assert.match(evaluate(broken).join("\n"), /MarketHeadline is missing summary\.withKnownPayee/);
+});
+
 test("a /list page that loses the issue template is caught", () => {
   const broken = fresh();
   const key = "apps/console/src/app/board-site/list/page.tsx";

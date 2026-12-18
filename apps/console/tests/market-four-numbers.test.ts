@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   LastHourStrip,
   MarketCoverage,
+  MarketHeadline,
   MarketMethodNote,
   RaceStrip,
 } from "@/components/board-site/MarketSections";
@@ -12,6 +13,7 @@ import { MarketRankings } from "@/components/board-site/MarketRankings";
 import type { MarketView } from "@/lib/board-model";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
+import { PAYABLE_INCOME, RANKING_POPULATION } from "@/lib/market-rankings";
 
 /**
  * #939 — the market tab publishes **four counted numbers**, each from a committed artefact and each with that
@@ -128,5 +130,29 @@ describe("#939 every plural 'sellers' on the market tab names its population", (
     // R152 itself records 2,361 distinct payees; the block must say so rather than print "2,361 sellers".
     expect(coverageText).toContain("2,361 distinct payees");
     expect(coverageText).not.toMatch(/2,361 sellers/i);
+  });
+});
+
+describe("#1156 the quotable headline figure", () => {
+  const html = renderToStaticMarkup(createElement(MarketHeadline, { market: marketStub() }));
+  const text = textOf(html);
+
+  it("carries the derived income number with its as-of, window, n and coverage", () => {
+    expect(html).toContain("data-board-headline");
+    expect(html).toContain(`data-window-days="${marketStub().source.windowDays}"`);
+    expect(text).toContain(`$${Math.round(PAYABLE_INCOME.countedUsd).toLocaleString("en-US")}`);
+    expect(text).toContain(`as of ${SNAPSHOT.at}`);
+    expect(text).toContain(`${marketStub().source.windowDays} days`);
+    expect(text).toContain(RANKING_POPULATION.payableProviders.toLocaleString("en-US"));
+    expect(text).toContain(`${((1200 / 3787) * 100).toFixed(1)}%`);
+    expect(text).toContain(`${RANKING_POPULATION.payableWithTransfer.toLocaleString("en-US")} with a transfer`);
+  });
+
+  it("derives the coverage line from the join, so a changed join changes the headline", () => {
+    const other = marketStub();
+    other.summary.withKnownPayee = 1893;
+    const otherText = textOf(renderToStaticMarkup(createElement(MarketHeadline, { market: other })));
+    expect(otherText).toContain(`${((1893 / 3787) * 100).toFixed(1)}%`);
+    expect(otherText).not.toContain(`${((1200 / 3787) * 100).toFixed(1)}%`);
   });
 });

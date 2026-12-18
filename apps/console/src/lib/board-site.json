@@ -9,7 +9,7 @@
       "path": "/",
       "file": "page.tsx",
       "title": "402board \u2014 x402 sellers ranked by attributed settlements on Base",
-      "description": "x402 sellers ranked by USDC settlements we can attribute on Base mainnet in the last 24 hours, with every row one click from its settlement on Basescan. Settlements, not HTTP calls.",
+      "description": "x402 host listings ranked by USDC transfers in the x402 Observatory's 7-day window, with the capture date, population and our payee-join coverage beside the figures. Settlements, not HTTP calls.",
       "priority": "1.0",
       "changeFrequency": "hourly",
       "navLabel": "Board"

@@ -72,7 +72,13 @@ export function loadSite(root = ROOT) {
   const config = readFileSync(join(root, "apps/console/next.config.ts"), "utf8");
   const middleware = readFileSync(join(root, "apps/console/src/middleware.ts"), "utf8");
   const listsPage = readFileSync(join(root, "apps/console/src/app/lists/page.tsx"), "utf8");
-  return { root, files, inventory, brand, config, middleware, listsPage };
+  /**
+   * #1156: the window the default board ranks lives in two artefacts, and the meta description is a third copy of
+   * it. The guard compares all three rather than trusting the sentence.
+   */
+  const observatory = JSON.parse(readFileSync(join(lib, "market-observatory.generated.json"), "utf8"));
+  const listings = readFileSync(join(lib, "listings.ts"), "utf8");
+  return { root, files, inventory, brand, config, middleware, listsPage, observatory, listings };
 }
 
 /** Failures, as sentences a reader can act on. Pure over the loaded site. */
@@ -90,6 +96,60 @@ export function evaluate(site) {
   const declared = new Set(inventory.pages.map((entry) => entry.path));
   for (const path of REQUIRED) {
     if (!declared.has(path)) fail(`required page ${path} is not in board-site.json`);
+  }
+
+  // #1156: the home meta description and the ranked page must state the same window.
+  const homeEntry = inventory.pages.find((entry) => entry.path === "/");
+  const rankedWindowDays = Number(String(site.observatory?.window ?? "").match(/\d+/)?.[0] ?? NaN);
+  if (!Number.isFinite(rankedWindowDays) || rankedWindowDays <= 0) {
+    fail("market-observatory.generated.json states no window — the meta-description window guard cannot compare");
+  } else {
+    const listingWindowDays = Number(site.listings?.match(/windowDays:\s*(\d+)/)?.[1] ?? NaN);
+    if (listingWindowDays !== rankedWindowDays) {
+      fail(
+        `listings.ts ranks a ${listingWindowDays}-day window while the observatory capture states ${rankedWindowDays} days`,
+      );
+    }
+    const description = homeEntry?.description ?? "";
+    const stated = [...description.matchAll(/(\d+)[- ](day|hour)s?\b/gi)].map((match) => ({
+      text: match[0],
+      hours: Number(match[1]) * (match[2].toLowerCase().startsWith("day") ? 24 : 1),
+    }));
+    if (stated.length === 0) {
+      fail(
+        `the home meta description states no window — it must name the ${rankedWindowDays}-day window the board ranks`,
+      );
+    }
+    for (const window of stated) {
+      if (window.hours !== rankedWindowDays * 24) {
+        fail(
+          `the home meta description states "${window.text}" (${window.hours}h) but the board ranks a ${rankedWindowDays}-day window`,
+        );
+      }
+    }
+  }
+  const homeSource = page("page.tsx") ?? "";
+  if (!/\bMarketHeadline\b/.test(homeSource)) {
+    fail("the board home does not render the MarketHeadline figure (#1156)");
+  }
+  const marketSectionsSource = page("MarketSections.tsx") ?? "";
+  const headlineSource = marketSectionsSource.match(/export function MarketHeadline[\s\S]*?\n}/)?.[0] ?? "";
+  if (!headlineSource) {
+    fail("MarketSections.tsx has no MarketHeadline function — the board home cannot render a derived figure");
+  } else {
+    for (const token of [
+      "data-board-headline",
+      "PAYABLE_INCOME.countedUsd",
+      "SNAPSHOT.at",
+      "market.source.windowDays",
+      "summary.withKnownPayee",
+    ]) {
+      if (!headlineSource.includes(token)) {
+        fail(
+          `MarketHeadline is missing ${token} — the figure must carry its as-of, window, n and coverage from artefacts`,
+        );
+      }
+    }
   }
   if (!inventory.sellerPattern || !inventory.sellerFile) fail("sellerPattern/sellerFile is missing from the inventory");
   if (!inventory.payeePattern || !inventory.payeeFile) fail("payeePattern/payeeFile is missing from the inventory");
