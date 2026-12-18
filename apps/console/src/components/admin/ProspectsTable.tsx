@@ -11,11 +11,29 @@
  * reader aim. A chip inside a row stops propagation: it opens its product, not the prospect detail.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { PRODUCTS, productsForCategory } from "@/lib/product-sources";
 
-interface Row {
+export type ConversionState = "never_minted" | "minted_never_called" | "converted" | "unknown";
+export type EndpointProbeState = "live" | "unreachable" | "not_probed" | "not_minted" | "unknown";
+
+/** The conversion fields every row carries; exported so a render test can exercise the cells without a fetch. */
+export interface ConversionFields {
+  /** Mint-conversion state (#1244): reported as state, never sorted or ranked. */
+  state: ConversionState;
+  minted: boolean | null;
+  mint_kind: "wrapped" | "uploaded" | null;
+  minted_at: string | null;
+  mint_count: number | null;
+  endpoint_url: string | null;
+  endpoint_probe: EndpointProbeState;
+  endpoint_status: number | null;
+  external_paid_calls: number | null;
+  last_external_call: string | null;
+}
+
+interface Row extends ConversionFields {
   host: string;
   name: string;
   category: string;
@@ -33,6 +51,83 @@ interface Row {
   http_status: number | null;
   evidence_date: string | null;
   canonical_publisher: boolean | null;
+}
+
+function formatUtc(iso: string | null): string {
+  if (!iso) return "—";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return iso;
+  const text = new Date(ms).toISOString();
+  return `${text.slice(0, 10)} ${text.slice(11, 16)} UTC`;
+}
+
+function mintCell(r: ConversionFields): ReactNode {
+  if (r.state === "unknown") {
+    return r.minted === true ? (
+      <>
+        <strong>minted</strong>
+        <div className="admin-cell-sub">{(r.mint_kind ?? "wrapped") + " · calls not read"}</div>
+      </>
+    ) : (
+      <span className="admin-meta">mint state not read</span>
+    );
+  }
+  if (r.state === "never_minted") return <span className="admin-meta">never minted</span>;
+  return (
+    <>
+      <strong>minted</strong>
+      <div className="admin-cell-sub">
+        {(r.mint_kind ?? "wrapped") + " · " + (r.state === "converted" ? "converted" : "never called")}
+      </div>
+    </>
+  );
+}
+
+function probeCell(r: ConversionFields): ReactNode {
+  switch (r.endpoint_probe) {
+    case "live":
+      return <span className="badge">live · 402</span>;
+    case "unreachable":
+      return (
+        <>
+          <span className="badge badge-bad">unreachable</span>
+          <div className="admin-cell-sub" style={{ overflowWrap: "normal" }}>
+            {r.endpoint_status !== null ? `HTTP ${r.endpoint_status}` : "no answer"}
+          </div>
+        </>
+      );
+    case "not_probed":
+      return <span className="admin-meta">not probed</span>;
+    case "not_minted":
+      return <span className="admin-meta">—</span>;
+    case "unknown":
+      return <span className="admin-meta">not read</span>;
+  }
+}
+
+function externalCallsCell(r: ConversionFields): ReactNode {
+  if (r.external_paid_calls === null) return <span className="admin-meta">not read</span>;
+  if (r.state === "never_minted") return <span className="admin-meta">—</span>;
+  return <strong>{r.external_paid_calls}</strong>;
+}
+
+function lastExternalCell(r: ConversionFields): ReactNode {
+  if (r.external_paid_calls === null) return <span className="admin-meta">not read</span>;
+  if (r.last_external_call) return <span style={{ whiteSpace: "nowrap" }}>{formatUtc(r.last_external_call)}</span>;
+  if (r.state === "minted_never_called") return <span className="admin-meta">never</span>;
+  return <span className="admin-meta">—</span>;
+}
+
+/** The four conversion cells, as a fragment so the table and a render test share one implementation. */
+export function ProspectConversionCells({ row }: { row: ConversionFields }): ReactNode {
+  return (
+    <>
+      <td data-label="Minted" data-conversion-state={row.state}>{mintCell(row)}</td>
+      <td data-label="Endpoint live (probe)" data-endpoint-probe={row.endpoint_probe}>{probeCell(row)}</td>
+      <td data-label="External paid calls">{externalCallsCell(row)}</td>
+      <td data-label="Last external call">{lastExternalCell(row)}</td>
+    </>
+  );
 }
 
 const PAGE = 100;
@@ -300,6 +395,10 @@ export function ProspectsTable({
                 <th scope="col" style={{ minWidth: "8rem" }}>Time to monetise</th>
                 <th scope="col" style={{ minWidth: "5rem" }}>Ease</th>
                 <th scope="col" style={{ minWidth: "8rem" }}>Demand (proxy)</th>
+                <th scope="col" style={{ minWidth: 90 }}>Minted</th>
+                <th scope="col">Endpoint live (probe)</th>
+                <th scope="col">External paid calls</th>
+                <th scope="col">Last external call</th>
                 <th scope="col" style={{ minWidth: "6.5rem" }}>Verdict</th>
               </tr>
             </thead>
@@ -327,7 +426,7 @@ export function ProspectsTable({
                     <FeedsCell category={r.category} />
                   </td>
                   <td data-label="Location">
-                    {r.region ?? (r.jurisdiction_level === "federal" ? "federal" : "—")}
+                    <span style={{ whiteSpace: "nowrap" }}>{r.region ?? (r.jurisdiction_level === "federal" ? "federal" : "—")}</span>
                     <div className="admin-cell-sub">{r.country ?? "unverified"}{r.region_basis ? ` · ${r.region_basis}` : ""}</div>
                   </td>
                   <td data-label="Route to data">
@@ -340,6 +439,7 @@ export function ProspectsTable({
                     {r.domain_payers_7d ?? "—"}
                     {r.hits_are_proxy && <div className="admin-cell-sub">domain proxy</div>}
                   </td>
+                  <ProspectConversionCells row={r} />
                   <td data-label="Verdict" style={{ whiteSpace: "nowrap" }}>{r.verdict ? <span className="badge">{r.verdict}</span> : <span className="admin-meta">unreviewed</span>}</td>
                 </tr>
               ))}

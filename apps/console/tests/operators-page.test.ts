@@ -4,7 +4,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { OperatorsView } from "@/app/operators/OperatorsView";
-import { HOSTED_BY_LABEL, HOSTED_NETWORK, type HostedEndpoint } from "@/lib/hosted-endpoints";
+import {
+  HOSTED_BY_LABEL,
+  HOSTED_NETWORK,
+  SOURCE_PROVENANCE_LABEL,
+  declaredSource,
+  type HostedEndpoint,
+} from "@/lib/hosted-endpoints";
 import { historyBasis } from "@/lib/mint/kind";
 
 /**
@@ -29,6 +35,8 @@ const ROWS: HostedEndpoint[] = [
     pay_to: "0x2222222222222222222222222222222222222222",
     network: HOSTED_NETWORK,
     created_at: null,
+    source_url: "https://example.com/declared-source",
+    source_provenance: SOURCE_PROVENANCE_LABEL,
   },
 ];
 
@@ -48,6 +56,28 @@ describe("hosted endpoint listings", () => {
     expect(html).toContain("$0.01");
     expect(html).toContain("$2");
     expect(html).toContain("registration date unknown");
+  });
+
+  it("shows the buyer the declared source URL and its provenance label on the listing", () => {
+    const html = renderToStaticMarkup(createElement(OperatorsView, { rows: ROWS }));
+    expect(html).toContain("source:");
+    expect(html).toContain(SOURCE_PROVENANCE_LABEL);
+    expect(html.replace(/<wbr\s*\/?>/g, "")).toContain("https://example.com/declared-source");
+    expect(html).toContain('data-source-provenance="declared"');
+    // The static echo handler has no upstream URL, so the listing says so instead of inventing one.
+    expect(html).toContain("not declared");
+  });
+
+  it("falls back to the fetch handler's URL for an older row with no source columns", () => {
+    expect(
+      declaredSource({ handler: "fetch:https://example.com/old", source_url: null, source_provenance: null }),
+    ).toEqual({ kind: "declared", label: SOURCE_PROVENANCE_LABEL, url: "https://example.com/old" });
+    expect(declaredSource({ handler: "echo" })).toEqual({
+      kind: "none",
+      label: "not declared",
+      url: null,
+    });
+    expect(declaredSource({ handler: "fetch:javascript:alert(1)" }).kind).toBe("none");
   });
 
   it("says the list is empty in a sentence, not with a fake row", () => {

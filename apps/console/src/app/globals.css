@@ -920,6 +920,47 @@ html[data-admin] .lp-wide {
   background: var(--admin-hover);
 }
 
+/*
+ * The Prospects table carries twelve columns; tighter gutters and wrapped labels keep it inside the content
+ * width at 1624px instead of pushing the Verdict column off the card into a hidden horizontal scroll.
+ */
+html[data-admin] [data-prospects-table] th,
+html[data-admin] [data-prospects-table] td {
+  padding-left: var(--admin-gap-2);
+  padding-right: var(--admin-gap-2);
+}
+
+/*
+ * The base table sets `overflow-wrap: anywhere`, which makes a column shrink to one character and splits host names
+ * ("www.cookcountyclerk.c / om") and badges ("UNREACHABL / E"). Break long words only when a whole one cannot fit,
+ * and keep the small status badges on one line.
+ */
+html[data-admin] [data-prospects-table] td {
+  overflow-wrap: break-word;
+}
+
+html[data-admin] [data-prospects-table] .badge {
+  white-space: nowrap;
+}
+
+html[data-admin] [data-prospects-table] th {
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  vertical-align: bottom;
+}
+
+/* Keep the table's first/last text on the same inset as the cards above it, even with the tighter gutters. */
+html[data-admin] [data-prospects-table] th:first-child,
+html[data-admin] [data-prospects-table] td:first-child {
+  padding-left: var(--admin-gap-3);
+}
+
+html[data-admin] [data-prospects-table] th:last-child,
+html[data-admin] [data-prospects-table] td:last-child {
+  padding-right: var(--admin-gap-3);
+}
+
 .admin-cell-sub {
   font-size: var(--admin-fs-label);
   color: var(--muted);
