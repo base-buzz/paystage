@@ -146,66 +146,55 @@ type BazaarOutputSchema = { name: string; example: Record<string, unknown> } & R
  */
 function bazaarExtension(input: {
   method: "GET" | "POST";
-  infoInput: Record<string, unknown>;
-  inputSchemaProperties: Record<string, unknown>;
-  inputSchemaRequired: string[];
   outputSchema?: BazaarOutputSchema;
 }) {
   const output = input.outputSchema;
+  const inputProperties: Record<string, Record<string, unknown>> =
+    input.method === "GET" ? { queryParams: {} } : { body: {} };
   return {
     info: {
-      input: input.infoInput,
+      input: {
+        type: "http",
+        method: input.method,
+        ...(input.method === "POST" ? { bodyType: "json" } : {}),
+      },
       ...(output
-        ? { output: { type: "json", outputSchemaUrl: `${schemaBase}/schema/${output.name}`, example: output.example } }
+        ? { output: { outputSchemaUrl: `${schemaBase}/schema/${output.name}`, example: output.example } }
         : {}),
     },
+    /**
+     * Only the properties the discovery audit reads are inlined. `PAYMENT-REQUIRED` is base64 in
+     * a header and #1283's second accept (batch-settlement) shares the 2,304-byte ceiling
+     * (#484/#494), so the request body lives at OpenAPI and the answer shape at `outputSchemaUrl`.
+     * The output example stays because the CDP validator's preflight requires it (#1542).
+     */
     schema: {
-      type: "object",
       properties: {
         input: {
-          type: "object",
-          properties: {
-            type: { const: "http" },
-            method: { enum: [input.method] },
-            ...input.inputSchemaProperties,
-          },
-          required: ["type", "method", ...input.inputSchemaRequired],
+          properties: inputProperties,
         },
         ...(output
           ? {
               output: {
                 properties: {
-                  example: { type: "object" },
+                  example: {},
                 },
               },
             }
-          : {}),      },
+          : {}),
+      },
     },
   };
 }
 
 function bazaarInfo(
-  summary: string,
-  bodyExample: Record<string, unknown>,
-  bodySchema: Record<string, unknown>,
+  _summary: string,
+  _bodyExample: Record<string, unknown>,
+  _bodySchema: Record<string, unknown>,
   outputSchema?: BazaarOutputSchema,
 ) {
   return {
-    bazaar: bazaarExtension({
-      method: "POST",
-      infoInput: {
-        type: "http",
-        method: "POST",
-        bodyType: "json",
-        body: bodyExample,
-      },
-      inputSchemaProperties: {
-        bodyType: { const: "json" },
-        body: bodySchema,
-      },
-      inputSchemaRequired: ["bodyType", "body"],
-      outputSchema,
-    }),
+    bazaar: bazaarExtension({ method: "POST", outputSchema }),
     /**
      * The payment-identifier extension (#327), declared so a buyer knows a retry with the same
      * id is safe. Kept to the minimum fields the protocol needs: the description and ttl live in
@@ -244,7 +233,7 @@ const PAYMENT_BODY_SCHEMA = {
  */
 const VERDICT_OUTPUT_SCHEMA = {
   name: "verdict",
-  example: { verdict: "trust", reasons: [] },
+  example: { v: 1 },
   type: "object",
   required: ["verdict", "reasons"],
   properties: {
@@ -258,7 +247,7 @@ const VERDICT_OUTPUT_SCHEMA = {
 
 const INTEL_OUTPUT_SCHEMA = {
   name: "intel402",
-  example: { notes: [], in_census: true, probed: false },
+  example: { notes: [] },
   type: "object",
   required: ["notes"],
   properties: {
@@ -291,7 +280,7 @@ const INTEL_OUTPUT_SCHEMA = {
  */
 const NZ_ENTITY_OUTPUT_SCHEMA = {
   name: "nz-entity",
-  example: { identity: {}, freshness: {}, licence: {} },
+  example: { identity: {} },
   type: "object",
   required: ["identity", "freshness", "licence"],
   properties: {
@@ -320,12 +309,6 @@ const GLEIF_ENTITY_OUTPUT_SCHEMA = {
   name: "gleif-entity",
   example: {
     lei: "00000000000000000000",
-    legalName: "Example Ltd",
-    jurisdiction: "NZ",
-    registrationStatus: "ISSUED",
-    ultimateParent: null,
-    source: {},
-    fetchedAt: "2026-12-17T00:00:00Z",
   },
   type: "object",
   required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
@@ -354,7 +337,7 @@ const GLEIF_ENTITY_OUTPUT_SCHEMA = {
  */
 const OUTSTANDING_OUTPUT_SCHEMA = {
   name: "outstanding-auths",
-  example: { listed: {}, evaluated: {} },
+  example: { listed: {} },
   type: "object",
   required: ["listed", "evaluated"],
   properties: {
@@ -368,20 +351,14 @@ const OUTSTANDING_OUTPUT_SCHEMA = {
  * the indexer audit sees the query parameters instead of an empty schema.
  */
 function bazaarGetInfo(
-  summary: string,
-  queryExample: Record<string, unknown>,
-  querySchema: { properties: Record<string, unknown>; required?: string[] },
+  _summary: string,
+  _queryExample: Record<string, unknown>,
+  _querySchema: { properties: Record<string, unknown>; required?: string[] },
   outputSchema: BazaarOutputSchema,
 ) {
   return {
-    bazaar: bazaarExtension({
-      method: "GET",
-      infoInput: { type: "http", method: "GET", queryParams: queryExample },
-      inputSchemaProperties: { queryParams: { type: "object", ...querySchema } },
-      inputSchemaRequired: ["queryParams"],
-      outputSchema,
-    }),
-    summary,  };
+    bazaar: bazaarExtension({ method: "GET", outputSchema }),
+  };
 }
 
 const NZ_ENTITY_QUERY = {
@@ -434,7 +411,7 @@ export const VERIFIER_STATEMENT = {
   terms: "https://paystage.xyz/docs#verify",
   recheck: "https://api.paystage.xyz/runs/{id}?format=receipt",
   covers:
-    "authority, not delivery or quality: checks authorisation, not quality",
+    "authority not delivery or quality",
 } as const;
 
 /**
@@ -519,7 +496,6 @@ export function buildRoutesConfig(cfg: X402Config) {
   return {
     [`POST ${PAID_ALIAS}`]: {
       accepts: paymentOptions(cfg, cfg.price, "upfront"),      description: "Paid-only alias",
-      mimeType: "application/json",
       extensions: bazaarInfo(
         "Sign this payment?",
         { payment_required: {}, policy: {} },
@@ -528,8 +504,7 @@ export function buildRoutesConfig(cfg: X402Config) {
       ),
     },
     "POST /v1/evaluate_mcp_payment": {
-      accepts: paymentOptions(cfg, cfg.price, "upfront"),      description: "Evaluate an MCP payment",
-      mimeType: "application/json",
+      accepts: paymentOptions(cfg, cfg.price, "upfront"),      description: "Evaluate MCP payment",
       extensions: bazaarInfo(
         "Sign this payment?",
         { payment_required: {}, policy: {} },
@@ -551,14 +526,12 @@ export function buildRoutesConfig(cfg: X402Config) {
      * through the gate, which is what lets a settled call index the route while the preview runs.
      */
     "POST /v1/intel402/seller": {
-      accepts: paymentOptions(cfg, "$0.02", "upfront"),      description: "What is this seller?",
-      mimeType: "application/json",
+      accepts: paymentOptions(cfg, "$0.02", "upfront"),      description: "Seller lookup",
       extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY_EXAMPLE, QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
     },
     "POST /v1/intel402/category": {
       accepts: paymentOptions(cfg, "$0.03"),
       description: "What does this category cost?",
-      mimeType: "application/json",
       extensions: bazaarInfo(
         "What does this category cost, and is it alive?",
         QUERY_ONLY_BODY_EXAMPLE,
@@ -569,7 +542,6 @@ export function buildRoutesConfig(cfg: X402Config) {
     "POST /v1/intel402/cost": {
       accepts: paymentOptions(cfg, "$0.01"),
       description: "What will N calls cost?",
-      mimeType: "application/json",
       extensions: bazaarInfo(
         "What will N calls cost here versus the category median?",
         QUERY_ONLY_BODY_EXAMPLE,
@@ -585,7 +557,6 @@ export function buildRoutesConfig(cfg: X402Config) {
     "GET /v1/nz/entity": {
       accepts: paymentOptions(cfg, "$0.05"),
       description: "One MBIE-derived NZ business entity record",
-      mimeType: "application/json",
       extensions: bazaarGetInfo(
         "What is this NZ business?",
         NZ_ENTITY_QUERY_EXAMPLE,
@@ -603,7 +574,6 @@ export function buildRoutesConfig(cfg: X402Config) {
     "GET /v1/gleif/entity": {
       accepts: paymentOptions(cfg, "$0.05"),
       description: "Resolve a company name to its LEI",
-      mimeType: "application/json",
       extensions: bazaarGetInfo(
         "Who is this legal entity?",
         GLEIF_ENTITY_QUERY_EXAMPLE,
@@ -614,7 +584,6 @@ export function buildRoutesConfig(cfg: X402Config) {
     "POST /v1/evaluate_outstanding_auths": {
       accepts: paymentOptions(cfg),
       description: "Evaluate EIP-3009 auths",
-      mimeType: "application/json",
       extensions: bazaarInfo(
         "Which outstanding EIP-3009 authorisations need attention?",
         { auths: [], policy: {} },
