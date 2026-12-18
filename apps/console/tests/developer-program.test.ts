@@ -14,12 +14,14 @@ const db = vi.hoisted(() => ({
   members: [] as Array<{ address: string; created_at: string }>,
   apps: [] as Array<{
     id: string;
-    address: string;
+    owner_address: string | null;
     property: string;
     name: string;
     key_prefix: string;
     key_hash: string;
     created_at: string;
+    claimed_at: string | null;
+    rotated_at: string | null;
     revoked_at: string | null;
   }>,
 }));
@@ -54,6 +56,8 @@ import { POST as verifyPost } from "@/app/api/siwe/verify/route";
 import DeveloperResourcesPage from "@/app/developers/resources/page";
 import { GET as appsGet, POST as appsPost } from "@/app/api/developers/apps/route";
 import { POST as revokePost } from "@/app/api/developers/apps/[id]/revoke/route";
+import { POST as rotatePost } from "@/app/api/developers/apps/[id]/rotate/route";
+import { POST as claimPost } from "@/app/api/developers/apps/[id]/claim/route";
 import { DELETE as appDelete } from "@/app/api/developers/apps/[id]/route";
 import { derivePublicRoutes } from "../../../scripts/check-route-docs.mjs";
 
@@ -86,11 +90,17 @@ beforeEach(() => {
       const address = parseEq(query, "address");
       return { ok: true, rows: db.members.filter((row) => row.address === address) };
     }
-    if (table === "developer_apps") {
-      const address = parseEq(query, "address");
+    if (table === "developer_accounts") {
+      const owner = parseEq(query, "owner_address");
       const id = parseEq(query, "id");
+      const keyHash = parseEq(query, "key_hash");
       const rows = db.apps
-        .filter((row) => (address === undefined || row.address === address) && (id === undefined || row.id === id))
+        .filter(
+          (row) =>
+            (owner === undefined || row.owner_address === owner) &&
+            (id === undefined || row.id === id) &&
+            (keyHash === undefined || row.key_hash === keyHash),
+        )
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map((row) => ({ ...row }));
       return { ok: true, rows: /limit=1/.test(query) ? rows.slice(0, 1) : rows };
@@ -111,7 +121,7 @@ beforeEach(() => {
   );
 
   supa.insertRow.mockImplementation(async (table: string, row: Record<string, unknown>) => {
-    if (table !== "developer_apps") return { ok: false, reason: "unreachable" };
+    if (table !== "developer_accounts") return { ok: false, reason: "unreachable" };
     if (db.apps.some((candidate) => candidate.id === row.id)) return { ok: false, reason: "conflict" };
     const saved = { ...(row as (typeof db.apps)[number]) };
     db.apps.push(saved);
@@ -120,10 +130,16 @@ beforeEach(() => {
 
   supa.updateRows.mockImplementation(
     async (table: string, patch: Record<string, unknown>, filter: string) => {
-      if (table !== "developer_apps") return { ok: false, reason: "unreachable" };
+      if (table !== "developer_accounts") return { ok: false, reason: "unreachable" };
       const id = parseEq(filter, "id");
-      const address = parseEq(filter, "address");
-      const index = db.apps.findIndex((row) => row.id === id && row.address === address);
+      const owner = parseEq(filter, "owner_address");
+      const onlyAnonymous = /owner_address=is\.null/.test(filter);
+      const index = db.apps.findIndex(
+        (row) =>
+          row.id === id &&
+          (owner === undefined || row.owner_address === owner) &&
+          (!onlyAnonymous || row.owner_address === null),
+      );
       if (index === -1) return { ok: false, reason: "not_found" };
       db.apps[index] = { ...db.apps[index]!, ...(patch as Partial<(typeof db.apps)[number]>) };
       return { ok: true, row: { ...db.apps[index]! } };
@@ -143,15 +159,17 @@ async function cookieFor(address: string): Promise<string> {
 
 function request(
   path: string,
-  options: { method?: string; cookie?: string; body?: unknown } = {},
+  options: { method?: string; cookie?: string; body?: unknown; authorization?: string; headers?: Record<string, string> } = {},
 ): Request {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...(options.headers ?? {}) };
   if (options.cookie) headers.cookie = `${SIWE_SESSION_COOKIE}=${options.cookie}`;
+  if (options.authorization) headers.authorization = options.authorization;
   if (options.body !== undefined) headers["content-type"] = "application/json";
+  const body = options.body === undefined ? undefined : JSON.stringify(options.body);
   return new Request(`https://paystage.xyz${path}`, {
     method: options.method ?? "GET",
     headers,
-    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+    ...(body !== undefined ? { body } : {}),
   });
 }
 
@@ -423,7 +441,6 @@ describe("app records are created, shown and revoked per property", () => {
       { property: "evil.example", name: "app" },
       { property: "paystage.xyz", name: "" },
       { property: "paystage.xyz", name: "x".repeat(61) },
-      { property: "paystage.xyz" },
     ]) {
       const res = await appsPost(request("/api/developers/apps", { method: "POST", cookie, body }));
       expect(res.status).toBe(400);
@@ -490,6 +507,199 @@ describe("app records are created, shown and revoked per property", () => {
   });
 });
 
+describe("a key is an account created with no session (#1631)", () => {
+  it("creates a key with no cookie and no body; owner_address stays null", async () => {
+    const created = await appsPost(
+      request("/api/developers/apps", {
+        method: "POST",
+        body: { owner_address: BOB },
+      }),
+    );
+    expect(created.status).toBe(201);
+    const body = await json(created);
+    const key = body.key as string;
+    const app = body.app as DeveloperApp;
+    expect(key).toMatch(/^psk_[0-9a-f]{48}$/);
+    expect(app).toMatchObject({
+      property: "paystage.xyz",
+      name: "api-key",
+      key_prefix: key.slice(0, 12),
+      owner_address: null,
+      claimed: false,
+      revoked_at: null,
+    });
+    // A body cannot set the owner: only a signed SIWE claim can.
+    expect(db.apps).toHaveLength(1);
+    expect(db.apps[0]!.owner_address).toBeNull();
+    expect(db.apps[0]!.claimed_at).toBeNull();
+    expect(db.apps[0]!.key_hash).toBe(createHash("sha256").update(key).digest("hex"));
+    expect(JSON.stringify(body)).not.toContain(db.apps[0]!.key_hash);
+
+    const listed = await appsGet(
+      request("/api/developers/apps", { authorization: `Bearer ${key}` }),
+    );
+    expect(listed.status).toBe(200);
+    expect(((await json(listed)).apps as DeveloperApp[])[0]!.id).toBe(app.id);
+
+    const bad = await appsGet(
+      request("/api/developers/apps", { authorization: "Bearer psk_" + "0".repeat(48) }),
+    );
+    expect(bad.status).toBe(401);
+    expect(await json(bad)).toMatchObject({ error: "invalid_api_key" });
+
+    const malformed = await appsGet(
+      request("/api/developers/apps", { authorization: "Bearer psk_not-a-key" }),
+    );
+    expect(malformed.status).toBe(401);
+  });
+
+  it("claims an anonymous key only with a signed SIWE session and the key itself", async () => {
+    const created = await appsPost(request("/api/developers/apps", { method: "POST", body: {} }));
+    const body = await json(created);
+    const app = body.app as DeveloperApp;
+    const key = body.key as string;
+    const cookie = await cookieFor(ALICE);
+
+    const noSession = await claimPost(
+      request(`/api/developers/apps/${app.id}/claim`, {
+        method: "POST",
+        authorization: `Bearer ${key}`,
+      }),
+      { params: Promise.resolve({ id: app.id }) },
+    );
+    expect(noSession.status).toBe(401);
+
+    const wrongKey = await claimPost(
+      request(`/api/developers/apps/${app.id}/claim`, {
+        method: "POST",
+        cookie,
+        authorization: "Bearer psk_" + "f".repeat(48),
+      }),
+      { params: Promise.resolve({ id: app.id }) },
+    );
+    expect(wrongKey.status).toBe(404);
+
+    const claimed = await claimPost(
+      request(`/api/developers/apps/${app.id}/claim`, {
+        method: "POST",
+        cookie,
+        authorization: `Bearer ${key}`,
+        body: { owner_address: BOB },
+      }),
+      { params: Promise.resolve({ id: app.id }) },
+    );
+    expect(claimed.status).toBe(200);
+    const claimedApp = (await json(claimed)).app as DeveloperApp;
+    expect(claimedApp.owner_address).toBe(ALICE);
+    expect(claimedApp.claimed).toBe(true);
+    expect(db.apps[0]!.owner_address).toBe(ALICE);
+    expect(db.apps[0]!.claimed_at).toBeTruthy();
+
+    // Idempotent for the same wallet; another wallet conflicts.
+    const again = await claimPost(
+      request(`/api/developers/apps/${app.id}/claim`, {
+        method: "POST",
+        cookie: await cookieFor(ALICE),
+        authorization: `Bearer ${key}`,
+      }),
+      { params: Promise.resolve({ id: app.id }) },
+    );
+    expect(again.status).toBe(200);
+
+    const bob = await claimPost(
+      request(`/api/developers/apps/${app.id}/claim`, {
+        method: "POST",
+        cookie: await cookieFor(BOB),
+        authorization: `Bearer ${key}`,
+      }),
+      { params: Promise.resolve({ id: app.id }) },
+    );
+    expect(bob.status).toBe(409);
+    expect(db.apps[0]!.owner_address).toBe(ALICE);
+  });
+
+  it("rotates the key and invalidates the old one immediately", async () => {
+    const created = await appsPost(request("/api/developers/apps", { method: "POST", body: {} }));
+    const body = await json(created);
+    const app = body.app as DeveloperApp;
+    const oldKey = body.key as string;
+
+    const rotated = await rotatePost(
+      request(`/api/developers/apps/${app.id}/rotate`, {
+        method: "POST",
+        authorization: `Bearer ${oldKey}`,
+      }),
+      { params: Promise.resolve({ id: app.id }) },
+    );
+    expect(rotated.status).toBe(200);
+    const rotatedBody = await json(rotated);
+    const newKey = rotatedBody.key as string;
+    expect(newKey).toMatch(/^psk_[0-9a-f]{48}$/);
+    expect(newKey).not.toBe(oldKey);
+    expect(db.apps[0]!.key_hash).toBe(createHash("sha256").update(newKey).digest("hex"));
+    expect(db.apps[0]!.key_prefix).toBe(newKey.slice(0, 12));
+    expect(db.apps[0]!.rotated_at).toBeTruthy();
+
+    const oldList = await appsGet(
+      request("/api/developers/apps", { authorization: `Bearer ${oldKey}` }),
+    );
+    expect(oldList.status).toBe(401);
+    const newList = await appsGet(
+      request("/api/developers/apps", { authorization: `Bearer ${newKey}` }),
+    );
+    expect(newList.status).toBe(200);
+  });
+
+  it("revokes and rotates a claimed account from the owner session, and an anonymous key by itself", async () => {
+    const created = await appsPost(request("/api/developers/apps", { method: "POST", body: {} }));
+    const body = await json(created);
+    const app = body.app as DeveloperApp;
+    const key = body.key as string;
+    const registered = await appsPost(
+      request("/api/developers/apps", {
+        method: "POST",
+        cookie: await cookieFor(ALICE),
+      }),
+    );
+    expect(registered.status).toBe(403); // membership row still required for the session path
+    const cookie = await cookieFor(ALICE);
+    await membershipPost(request("/api/developers/membership", { method: "POST", cookie }));
+
+    const claimed = await claimPost(
+      request(`/api/developers/apps/${app.id}/claim`, {
+        method: "POST",
+        cookie,
+        authorization: `Bearer ${key}`,
+      }),
+      { params: Promise.resolve({ id: app.id }) },
+    );
+    expect(claimed.status).toBe(200);
+
+    const rotated = await rotatePost(
+      request(`/api/developers/apps/${app.id}/rotate`, { method: "POST", cookie }),
+      { params: Promise.resolve({ id: app.id }) },
+    );
+    expect(rotated.status).toBe(200);
+    const newKey = (await json(rotated)).key as string;
+
+    const revoked = await revokePost(
+      request(`/api/developers/apps/${app.id}/revoke`, {
+        method: "POST",
+        authorization: `Bearer ${newKey}`,
+      }),
+      { params: Promise.resolve({ id: app.id }) },
+    );
+    expect(revoked.status).toBe(200);
+    expect(((await json(revoked)).app as DeveloperApp).revoked_at).toBeTruthy();
+
+    const after = await appsGet(
+      request("/api/developers/apps", { authorization: `Bearer ${newKey}` }),
+    );
+    expect(after.status).toBe(401);
+    expect(await json(after)).toMatchObject({ error: "revoked_api_key" });
+  });
+});
+
 describe("the resources list covers every hosted endpoint", () => {
   it("includes every public hosted route derived from app.ts", () => {
     const hosted = derivePublicRoutes();
@@ -548,7 +758,7 @@ describe("the resources list covers every hosted endpoint", () => {
     expect(html).toContain("Every PayStage resource");
     expect(html).toContain("/v1/evaluate_mcp_payment");
     expect(html).toContain("$0.002 USDC per call");
-    expect(html).toContain("1,000 calls/day per Worker instance");
+    expect(html).toContain("1,000 calls/day per key account per Worker instance");
     expect(html).toContain("curl -s -X POST https://api.paystage.xyz/v1/evaluate_mcp_payment");
     expect(html).toContain("Every PayStage resource");
   });

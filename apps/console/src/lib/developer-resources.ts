@@ -65,9 +65,9 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     path: "/v1/evaluate_mcp_payment",
     title: "Evaluate an x402 payment",
     description:
-      "Judge one decoded x402 challenge against your policy before signing. Answers pay, review or do_not_pay with the rule that fired; never signs or moves funds.",
+      "Judge one decoded x402 challenge against your policy before signing. Answers pay, review or do_not_pay with the rule that fired; never signs or moves funds. Send `Authorization: Bearer psk_…` to count the free tier against your account and record usage per key; the key never bypasses x402.",
     price: "$0.002 USDC per call",
-    freeAllowance: "1,000 calls/day per Worker instance (counted per caller IP inside isolate memory), then x402",
+    freeAllowance: "1,000 calls/day per key account per Worker instance (or per caller IP per instance with no key), then x402",
     category: "evaluate",
     curl: CURL_EVALUATE,
   }),
@@ -103,7 +103,7 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     description:
       "One x402 seller from the checked-sellers snapshot: liveness, verified date, price, category median and attributed settlements. Query: ?host=<seller host>.",
     price: "$0.02 USDC per call",
-    freeAllowance: "20 calls/day per IP across the three intel402 routes while the free preview is on; otherwise x402",
+    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; otherwise x402",
     category: "intel402",
     curl: `curl -s -X POST '${API}/v1/intel402/seller?host=example.com'`,
   }),
@@ -115,7 +115,7 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     description:
       "Seller count and price distribution (p50 and p90) for one category, plus the three sellers x402scan attributes the most payments to. Query: ?c=<category slug>.",
     price: "$0.03 USDC per call",
-    freeAllowance: "20 calls/day per IP across the three intel402 routes while the free preview is on; otherwise x402",
+    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; otherwise x402",
     category: "intel402",
     curl: `curl -s -X POST '${API}/v1/intel402/category?c=data'`,
   }),
@@ -127,7 +127,7 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     description:
       "Arithmetic from one seller's advertised price: total for N calls, per-call price, the category median and the percentage difference. Query: ?host=<seller host>&calls=100.",
     price: "$0.01 USDC per call",
-    freeAllowance: "20 calls/day per IP across the three intel402 routes while the free preview is on; otherwise x402",
+    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; otherwise x402",
     category: "intel402",
     curl: `curl -s -X POST '${API}/v1/intel402/cost?host=example.com&calls=100'`,
   }),
@@ -139,7 +139,7 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     description:
       "The seller's advertised price for one exact resource row, echoed back with its request. Free and before payment. Query: ?host=<seller host>&resource=<path>.",
     price: "Free",
-    freeAllowance: "Free; shares the 20/day preview counter when the free preview is on",
+    freeAllowance: "Free; shares the 20/day key-account or per-IP preview counter when the free preview is on",
     category: "intel402",
     curl: `curl -s '${API}/v1/intel402/cost?host=example.com&resource=/fetch'`,
   }),
@@ -178,7 +178,7 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     description:
       "The read-only payment tools (gate, decode, verify) over streamable HTTP, for ChatGPT clients that cannot pay in-chat. The faucet writer and trade preflight stay on /mcp.",
     price: "Free",
-    freeAllowance: "1,000 calls/day per Worker instance, counted per caller IP inside isolate memory; past the cap it answers 429 naming the reset",
+    freeAllowance: "1,000 calls/day per key account per Worker instance, or per caller IP with no key; past the cap it answers 429 naming the reset",
     category: "mcp",
     curl: `curl -s -X POST ${API}/mcp/chatgpt \\
   -H 'content-type: application/json' \\

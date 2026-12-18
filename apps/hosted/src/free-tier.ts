@@ -14,6 +14,7 @@
  */
 
 import type { MiddlewareHandler } from "hono";
+import { API_KEY_ACCOUNT_VAR, type ApiKeyAccount } from "./api-keys.js";
 import { provenanceFromHeaders, provenanceKeyFrom, recordEvent, sourceFromHeaders } from "./telemetry.js";
 
 const DAY_MS = 86_400_000;
@@ -42,7 +43,10 @@ export const NZ_ENTITY_FREE_DAILY_LIMIT = 100;
 
 type Bucket = { day: number; used: number };
 
-/** Per-isolate counters. Keyed by client IP. */
+/** The account fields the free tier needs to count an allowance. */
+type CallerAccount = Pick<ApiKeyAccount, "id" | "owner_address">;
+
+/** Per-isolate counters. Keyed by client IP, or by account id when a key authenticates the call. */
 const buckets = new Map<string, Bucket>();
 
 export type FreeTierConfig = {
@@ -74,40 +78,78 @@ function callerKey(req: Request): string {
  * `scope` keeps the evaluation allowance and the data product's 100/day allowance in separate
  * buckets: two products with different limits must not drain each other.
  */
-function consumeAllowance(req: Request, limit: number, scope: string): FreeTierCall {
-  const key = `${scope}:${callerKey(req)}`;
-  const today = Math.floor(Date.now() / DAY_MS);
+function usedToday(key: string, today: number): number {
   const bucket = buckets.get(key);
-  const used = bucket && bucket.day === today ? bucket.used : 0;
+  return bucket && bucket.day === today ? bucket.used : 0;
+}
 
-  if (used >= limit) return { allowed: false, reason: "exhausted", limit };
-
+function bump(key: string, today: number, used: number): void {
   buckets.set(key, { day: today, used: used + 1 });
+}
+
+/**
+ * Consume one call from an allowance.
+ *
+ * A request carrying an API key counts against its **account** bucket (`scope:acct:<id>`), so
+ * every key on the account shares one daily allowance. An unclaimed key (`owner_address` null)
+ * is additionally floored by the caller-IP bucket: generating more keys from one IP must not
+ * multiply the free tier. A claimed key skips the IP floor and counts only against its account.
+ * A request with no key keeps the original per-IP counter untouched.
+ */
+function consumeAllowance(req: Request, limit: number, scope: string, account?: CallerAccount | null): FreeTierCall {
+  const today = Math.floor(Date.now() / DAY_MS);
+  if (account) {
+    const accountKey = `${scope}:acct:${account.id}`;
+    const accountUsed = usedToday(accountKey, today);
+    if (accountUsed >= limit) return { allowed: false, reason: "exhausted", limit };
+
+    if (account.owner_address === null || account.owner_address === undefined) {
+      const ipKey = `${scope}:${callerKey(req)}`;
+      const ipUsed = usedToday(ipKey, today);
+      if (ipUsed >= limit) return { allowed: false, reason: "exhausted", limit };
+      bump(accountKey, today, accountUsed);
+      bump(ipKey, today, ipUsed);
+      return {
+        allowed: true,
+        counted: true,
+        limit,
+        remaining: Math.min(limit - accountUsed - 1, limit - ipUsed - 1),
+      };
+    }
+
+    bump(accountKey, today, accountUsed);
+    return { allowed: true, counted: true, limit, remaining: limit - accountUsed - 1 };
+  }
+
+  const key = `${scope}:${callerKey(req)}`;
+  const used = usedToday(key, today);
+  if (used >= limit) return { allowed: false, reason: "exhausted", limit };
+  bump(key, today, used);
   return { allowed: true, counted: true, limit, remaining: limit - used - 1 };
 }
 
-export function consumeFreeTierCall(req: Request, cfg: FreeTierConfig = {}): FreeTierCall {
+export function consumeFreeTierCall(req: Request, cfg: FreeTierConfig = {}, account?: CallerAccount | null): FreeTierCall {
   const limit = cfg.dailyLimit ?? 1000;
   if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
   if (req.method !== "POST") return { allowed: true, counted: false, limit, remaining: -1 };
-  return consumeAllowance(req, limit, "eval");
+  return consumeAllowance(req, limit, "eval", account);
 }
 
 /**
  * The data product's GET allowance. A GET takes a method check of its own because the evaluation
  * helper deliberately treats every non-POST request as uncounted.
  */
-export function consumeNzEntityFreeCall(req: Request, cfg: FreeTierConfig = {}): FreeTierCall {
+export function consumeNzEntityFreeCall(req: Request, cfg: FreeTierConfig = {}, account?: CallerAccount | null): FreeTierCall {
   const limit = cfg.dailyLimit ?? NZ_ENTITY_FREE_DAILY_LIMIT;
   if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
-  return consumeAllowance(req, limit, "nz-entity");
+  return consumeAllowance(req, limit, "nz-entity", account);
 }
 
 /** The intel402 allowance. One bucket for all three routes: a caller who has spent the day's twenty does not get sixty. */
-export function consumeIntel402FreeCall(req: Request, cfg: FreeTierConfig = {}): FreeTierCall {
+export function consumeIntel402FreeCall(req: Request, cfg: FreeTierConfig = {}, account?: CallerAccount | null): FreeTierCall {
   const limit = cfg.dailyLimit ?? INTEL402_FREE_DAILY_LIMIT;
   if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
-  return consumeAllowance(req, limit, "intel402");
+  return consumeAllowance(req, limit, "intel402", account);
 }
 
 /** Seconds until the per-instance daily allowance resets at 00:00 UTC. */
@@ -121,6 +163,7 @@ export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler 
   const limit = cfg.dailyLimit ?? 1000;
 
   return async (c, next) => {
+    const account = (c.get(API_KEY_ACCOUNT_VAR as never) ?? null) as CallerAccount | null;
     const isNzEntity = c.req.method === "GET" && c.req.path === NZ_ENTITY_FREE_PATH;
     if (!enabled || (!isNzEntity && (c.req.method !== "POST" || !FREE_PATHS.has(c.req.path)))) return next();
 
@@ -155,7 +198,7 @@ export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler 
       const call = consumeNzEntityFreeCall(c.req.raw, {
         enabled: true,
         dailyLimit: NZ_ENTITY_FREE_DAILY_LIMIT,
-      });
+      }, account);
       if (!call.allowed) {
         c.header("x-paystage-free-tier", "exhausted");
         return next();
@@ -193,7 +236,7 @@ export function freeTierMiddleware(cfg: FreeTierConfig = {}): MiddlewareHandler 
       }
     }
 
-    const call = consumeFreeTierCall(c.req.raw, { enabled: true, dailyLimit: limit });
+    const call = consumeFreeTierCall(c.req.raw, { enabled: true, dailyLimit: limit }, account);
     if (!call.allowed) {
       // Out of free calls: fall through to the paid path, which answers 402 with the
       // challenge. A caller that cannot pay gets a clear reason rather than a hard block.

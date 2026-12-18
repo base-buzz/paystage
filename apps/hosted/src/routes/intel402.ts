@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 
+import { API_KEY_ACCOUNT_VAR, type ApiKeyAccount } from "../api-keys.js";
 import { consumeIntel402FreeCall, secondsUntilFreeTierReset } from "../free-tier.js";
 import { decodeSettlement } from "../settlement.js";
 import type { PassAuthorisation } from "../pass-authorisation.js";
@@ -411,11 +412,20 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
     if (hasPaymentSignature(c)) return next();
     if (!isWellFormedPreviewRequest(c)) return next();
 
-    const call = consumeIntel402FreeCall(c.req.raw);
+    const account = (c.get(API_KEY_ACCOUNT_VAR as never) ?? null) as Pick<ApiKeyAccount, "id" | "owner_address"> | null;
+    const call = consumeIntel402FreeCall(c.req.raw, {}, account);
     if (!call.allowed) {
       const resetsInSeconds = secondsUntilFreeTierReset();
-      c.header("x-intel402-mode", "free");
       c.header("x-intel402-cap", String(call.limit));
+      if (account) {
+        /**
+         * A keyed call over its per-account allowance goes to x402, never to a keyed bypass (#1631):
+         * the key is identity + allowance; above the allowance the paid route is the answer.
+         */
+        c.header("x-paystage-free-tier", "exhausted");
+        return next();
+      }
+      c.header("x-intel402-mode", "free");
       c.header("retry-after", String(resetsInSeconds));
       return c.json(
         {

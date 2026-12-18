@@ -51,6 +51,13 @@ import { clientFromHeaders, provenanceFromHeaders, provenanceKeyFrom, recordEven
 import { payerFromPaymentHeader } from "./paid-quota.js";
 import { channelMiddleware } from "./channel.js";
 import { consumeFreeTierCall, freeTierMiddleware, NZ_ENTITY_FREE_DAILY_LIMIT, secondsUntilFreeTierReset } from "./free-tier.js";
+import {
+  API_KEY_ACCOUNT_VAR,
+  apiKeyMiddleware,
+  supabaseApiKeyStore,
+  type ApiKeyAccount,
+  type ApiKeyStore,
+} from "./api-keys.js";
 import { paidQuotaMiddleware, paidQuotaState } from "./paid-quota.js";
 import { settlementCaptureMiddleware } from "./settlement.js";
 import { curatedOverCapBody, mcpHandler } from "./mcp.js";
@@ -263,6 +270,12 @@ export interface CreateAppOptions {
   passSource?: PassSource | null;
   /** Test/deployment seam for the batch-settlement channel store. Defaults to per-app in-memory. */
   channelStorage?: ChannelStorage;
+  /**
+   * Test/deployment seam for API-key accounts (#1631). `undefined` reads the same Supabase
+   * bindings the other hosted stores use; `null` means no key store, so any `Bearer psk_…`
+   * request answers 503 instead of being treated as anonymous.
+   */
+  apiKeyStore?: ApiKeyStore | null;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -274,6 +287,7 @@ function nonEmpty(v: string | undefined): v is string {
 const CORS_ALLOW_HEADERS = [
   "Content-Type",
   "Accept",
+  "Authorization",
   "Payment-Signature",
   "PAYMENT-SIGNATURE",
   "payment-signature",
@@ -285,6 +299,8 @@ const CORS_ALLOW_HEADERS = [
   "x-paystage-request-id",
   "X-Paystage-Source",
   "x-paystage-source",
+  "X-Paystage-Key-Prefix",
+  "x-paystage-key-prefix",
   // #430: a browser-based caller must be able to send its signed provenance without a failed preflight.
   "X-Paystage-Provenance",
   "x-paystage-provenance",
@@ -570,6 +586,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // explicit no-store value that refuses every pass call rather than letting one through.
   const passSource =
     opts.passSource !== undefined ? opts.passSource : supabasePassSource(env);
+  // #1631: the key account store. `undefined` uses Supabase from env; `null` refuses keyed calls.
+  const apiKeyStore = opts.apiKeyStore !== undefined ? opts.apiKeyStore : supabaseApiKeyStore(env);
   app.use("*", async (c, next) => {
     c.set(BUNDLE_STORE_VAR, bundleStore);
     await next();
@@ -750,6 +768,15 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
 
   // Short-circuit OPTIONS in case payment middleware would otherwise run.
   app.options("*", (c) => c.body(null, 204));
+
+  /**
+   * API-key authentication (#1631). `Authorization: Bearer psk_…` identifies the account and
+   * records one usage row per keyed call. A request without a psk_ key passes through unchanged,
+   * so the per-IP free tier and x402 keep working exactly as before. Mounted before the routes so
+   * a malformed, unknown or revoked key answers 401 everywhere rather than falling back to an
+   * anonymous call.
+   */
+  app.use("*", apiKeyMiddleware({ store: apiKeyStore }));
 
   app.route("/", healthRoutes);
 
@@ -1071,10 +1098,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // cannot pay in-chat and a bare 402 reads as an outage to its user.
   const curatedMcp = mcpHandler(env, { bundleStore, surface: "curated" });
   app.all("/mcp/chatgpt", async (c) => {
+    const account = (c.get(API_KEY_ACCOUNT_VAR as never) ?? null) as Pick<ApiKeyAccount, "id" | "owner_address"> | null;
     const gate = consumeFreeTierCall(c.req.raw, {
       enabled: env.FREE_TIER_ENABLED !== "false",
       dailyLimit: Number(env.FREE_TIER_DAILY_LIMIT ?? 1000),
-    });
+    }, account);
     if (!gate.allowed) {
       const retryAfter = secondsUntilFreeTierReset();
       c.header("retry-after", String(retryAfter));

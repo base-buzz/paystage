@@ -224,10 +224,13 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        App records you create add a row in <code>developer_apps</code>: an app id, the owning wallet address, the
-        property it belongs to, the app name you choose, the displayed key prefix, a SHA-256 hash of the full app
-        key (never the full key), a created timestamp and a revoke timestamp when you revoke it. There is no email
-        field, no password and no second account system; revoking an app keeps the record with its revoke date.
+        Creating an API key adds a row in <code>developer_accounts</code>: an account id, the optional wallet
+        address you later claim it with by signing a SIWE message, the property it belongs to, the name you
+        choose, the displayed key prefix, a SHA-256 hash of the full key (never the full key), and created,
+        claimed, rotated and revoked timestamps. Calls made with a key add a row in <code>developer_usage</code>
+        with the account id, the key prefix, the path, method, status, decision and time — never an IP address,
+        user agent or email. There is no email field, no password and no second account system; revoking keeps
+        the record with its revoke date.
       </p>
 
       <h2>On-chain data is public</h2>
