@@ -1,7 +1,9 @@
+import { endpointProvenance } from "@/lib/derived-provenance";
 import { PROVIDER_PATHS } from "@/lib/provider-paths";
 import {
   PRICED_PROVIDER_CAPTURE_DATE,
   PRICED_PROVIDER_POPULATION,
+  PROVIDER_PAYEE_GROUPS,
   PROVIDER_RESOURCES,
   PROVIDER_VERIFICATION,
 } from "@/lib/provider-resources";
@@ -15,6 +17,10 @@ import {
  *
  * #778: the same response carries the page-derived path list and its path-probe evidence, so the count the
  * observatory publishes can be replaced by the paths a reader can actually call.
+ *
+ * #964: the body also carries `provenance` — the artefact path, the sha256 prefix of its committed bytes and
+ * the read date taken from the artefact. The headers name the source and its dates; the block is what a saved
+ * copy can hash. Additive: no existing field is altered.
  */
 export const dynamic = "force-static";
 
@@ -26,9 +32,8 @@ export function GET(): Response {
     });
   }
   /**
-   * #962: `distribution.pricedSellers` is a count with a population and a capture date. The two fields sit
-   * beside the count in the same object so a consumer cannot read the number without them; the source
-   * object keeps the list capture and detail read dates as before.
+   * #962's labelled `distribution` and #964's `provenance` both ship: the row predates #962, so taking its side would have dropped a field
+   * that tells a reader the count's population and capture date.
    */
   const body = {
     ...PROVIDER_RESOURCES,
@@ -37,8 +42,11 @@ export function GET(): Response {
       countPopulation: PRICED_PROVIDER_POPULATION,
       captureDate: PRICED_PROVIDER_CAPTURE_DATE,
     },
+    /** #1116: the payee-de-duplicated distribution beside the host-listing one, with its proxy label. */
+    payeeDistribution: PROVIDER_PAYEE_GROUPS,
     verification: PROVIDER_VERIFICATION,
     pathProbe: PROVIDER_PATHS,
+    provenance: endpointProvenance("/api/provider-resources"),
   };
   return new Response(JSON.stringify(body, null, 2), {
     headers: {
@@ -48,6 +56,7 @@ export function GET(): Response {
       "x-provider-capture": PROVIDER_RESOURCES.source.capturedOn ?? "unknown",
       "x-provider-detail-read": PROVIDER_RESOURCES.source.detailReadOn ?? "unknown",
       "x-provider-paths-sampled": `${PROVIDER_PATHS.population.pathsRead} paths on ${PROVIDER_PATHS.population.providersSampled} pages, ${PROVIDER_PATHS.sampledOn}`,
+      "x-provider-payee-snapshot": PROVIDER_PAYEE_GROUPS.source.capturedOn ?? "unknown",
     },
   });
 }

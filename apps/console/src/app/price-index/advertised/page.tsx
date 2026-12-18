@@ -84,9 +84,10 @@ export default function AdvertisedPricesPage() {
         {versionSplitSentence(summary)}
       </p>
       <p className="mt-2 text-xs leading-relaxed text-ink/50">
-        Capture window: <strong>{capture.window.from ?? "undated"}</strong> to{" "}
-        <strong>{capture.window.to ?? "undated"}</strong>. Every row below carries the date its own challenge was read,
-        from {new Date(capture.startedAt).toISOString()} to {new Date(capture.finishedAt).toISOString()}.
+        Capture window: <strong className="whitespace-nowrap">{capture.window.from ?? "undated"}</strong> to{" "}
+        <strong className="whitespace-nowrap">{capture.window.to ?? "undated"}</strong>. Every row below carries the date its own challenge was read,
+        from <span className="whitespace-nowrap">{new Date(capture.startedAt).toISOString()}</span> to{" "}
+        <span className="whitespace-nowrap">{new Date(capture.finishedAt).toISOString()}</span>.
       </p>
 
       <section className="mt-10 rounded border border-ink/15 bg-ink/[0.03] p-5">

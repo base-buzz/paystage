@@ -16,6 +16,11 @@ export interface BoardSitePage {
   changeFrequency: string;
   navLabel: string | null;
   cta?: boolean;
+  /**
+   * `false` means the page is real but must not be offered to a crawler — it answers 401, or it is a private surface. Absent
+   * means indexable. Used for pages that are genuinely private; `/sellers` is the public seller table on the board host (#1159).
+   */
+  indexable?: boolean;
 }
 
 export interface BoardSite {

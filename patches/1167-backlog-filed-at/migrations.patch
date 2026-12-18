@@ -1,0 +1,22 @@
+--- a/docs/state/migrations.md
++++ b/docs/state/migrations.md
+@@ -24,3 +24,19 @@
+ 
+ **Process note:** a lane applied a live schema change. It was additive and reversible, and it is recorded — but the boundary is the Master's, and a lane
+ should have surfaced the constraint rather than altering it. The lane did surface it; the ordering is what to fix next time.
++
++
++## 2026-12-14 — `backlog_rows.filed_at`, backfilled from the earliest import (#1167)
++
++Applied to the live database from the paystage #1167 lane; additive and reversible.
++
++```sql
++alter table public.backlog_rows add column if not exists filed_at timestamptz default now();
++-- backfilled for the 1,038 rows present on 2026-12-14: each row's earliest commit in the first-parent
++-- history of `docs/backlog.md` that carries its row block (`^<id>. `), using the commit time.
++-- Three ids whose block disappeared and returned as a different row (#2, #783, #927) use the start of
++-- their current run; #104 and #527 were temporarily absent during same-row rewrites, so they keep
++-- their first appearance. Full VALUES list is in the #1167 commit message.
++alter table public.backlog_rows alter column filed_at set default now();
++alter table public.backlog_rows alter column filed_at set not null;
++```

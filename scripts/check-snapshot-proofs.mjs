@@ -27,6 +27,7 @@ const PROVEN = [
   "market-observatory.generated.json",
   "census.generated.json",
   "directory.generated.json",
+  "discovery-index.generated.json",
 ];
 
 /**

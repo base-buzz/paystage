@@ -1,45 +1,27 @@
 import type { Metadata } from "next";
-import "./arena.css";
-import { readBoard, unavailableReason } from "@/lib/board";
+
+import { ArenaDeck } from "@/components/deck/ArenaDeck";
+import { ARENA_ACHIEVEMENT_AWARDS } from "@/lib/arena-achievements";
 import { currentSeasonId } from "@/lib/arena-social";
 import { readArenaSocial } from "@/lib/arena-social-source";
-import { ARENA_ACHIEVEMENT_AWARDS } from "@/lib/arena-achievements";
-import {
-  ARENA_HOST,
-  ARENA_NAME,
-  ARENA_SEASON,
-  deriveCards,
-  deriveChains,
-  deriveLedger,
-  deriveStandings,
-} from "@/lib/arena";
-import { ArenaPulse } from "@/components/arena/ArenaPulse";
-import { ArenaSocial } from "@/components/arena/ArenaSocialPanels";
-import {
-  ArenaFooter,
-  ArenaHeader,
-  ArenaPurpose,
-  ChainsPanel,
-  CoinsPanel,
-  LedgerPanel,
-  StandingsPanel,
-} from "@/components/arena/ArenaPanels";
+import { ARENA_HOST, ARENA_NAME, ARENA_SEASON, deriveLedger, deriveStandings } from "@/lib/arena";
+import { readBoard } from "@/lib/board";
 
 /**
- * the402pump — the arena. **Not PayStage and not 402board.**
+ * the402pump — the deck.
  *
- * The operator split the properties on 2026-12-02: `402board.com` is the index of sellers, and the game lives on
- * `the402pump.fun` alone. So this route is host-scoped (see `middleware.ts` and the `the402pump.fun` rewrite in
- * `next.config.ts`), every canonical URL below is on the game's own host, and nothing on the page links to another
- * property's home.
+ * Four columns with the reference's chrome, in the reference's order: Sellers (the `Coins` slot), Callouts, the
+ * Leaderboard, and the Stocks settlement rail. The shell around them — promo bar, top bar, ticker, footer — is
+ * `app/arena/layout.tsx`.
  *
- * The layout is the point: full-bleed, four equal panels, 8px gutters, 1px borders — no centred column anywhere. The
- * tokens, the four type sizes and the motion inventory come from `docs/plan/pumpfun-reference.md` as measured on the
- * live page, and `docs/specs/arena-spec.json` is the machine-readable half of the same document.
+ * **The rail and the standings ladder are real; the seller rows, callouts and leaderboard header remain Lane A
+ * samples.** This page reads the settlement tape through the same cached `readBoard()` the board and `/arena/tape`
+ * use, derives the ledger and the standings, and passes both to the deck. The remaining sample content is behind
+ * `data-mock="true"`, listed in `app/arena/MOCKS.md` with the work package that replaces it.
  *
- * Data discipline: the page reads settlements. It never counts HTTP calls, and a figure it cannot derive reads
- * `unknown` rather than `0` — an unreadable index is not an empty one. Season 1 is points only, with no prize pool and
- * no payout, so there is no bounty or prize UI here to get wrong.
+ * Data discipline, restated so the shell cannot quietly lose it: the page reads settlements, never HTTP calls; a
+ * figure it cannot derive reads `unknown` rather than `0`; every aggregate carries as-of, window and n; and Season 1
+ * is points only — no prize pool, no payout and no countdown, so there is no money UI here to get wrong.
  */
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -63,49 +45,29 @@ export const metadata: Metadata = {
 };
 
 export default async function ArenaPage() {
-  const read = await readBoard();
   const now = Date.now();
-  const market = read.ok ? read.market : null;
-  const settlements = read.ok ? read.settlements : null;
-  const unavailable = !read.ok;
-
-  const cards = deriveCards(market, settlements, now);
-  const ledger = deriveLedger(settlements, market, now);
-  const standings = deriveStandings(settlements, market, now);
-  const chains = deriveChains(market);
-  // #677: the crown is read from the same settlement window as the ladders, on every request.
+  const read = await readBoard(now);
+  const ledger = deriveLedger(read.ok ? read.settlements : null, read.ok ? read.market : null, now);
+  const standings = deriveStandings(read.ok ? read.settlements : null, read.ok ? read.market : null, now);
+  // The social layer is the same read the old panel used (#636/#645/#677/#718); a failed read is an absence, not a zero.
   const today = new Date(now).toISOString().slice(0, 10);
   const social = await readArenaSocial(today);
   const seasons = social.ok ? social.seasons : [];
-  const seasonId = currentSeasonId(seasons, today);
-  const socialReason = social.ok ? null : social.reason;
-  const crown = social.ok ? social.crown : null;
 
   return (
-    <main className="arena" data-arena="pump">
-      <ArenaPulse />
-      <ArenaHeader now={now} />
-      <ArenaPurpose />
-      <div className="arena-grid">
-        <CoinsPanel cards={cards} now={now} unavailable={unavailable} />
-        <LedgerPanel
-          ledger={ledger}
-          now={now}
-          unavailable={unavailable}
-          reason={read.ok ? null : unavailableReason(read.reason)}
-        />
-        <StandingsPanel standings={standings} now={now} unavailable={unavailable} />
-        <ChainsPanel chains={chains} now={now} />
-      </div>
-      <ArenaSocial
-        seasons={seasons}
-        currentSeasonId={seasonId}
-        unavailable={!social.ok}
-        reason={socialReason}
-        crown={crown}
-        awards={ARENA_ACHIEVEMENT_AWARDS}
-      />
-      <ArenaFooter now={now} />
-    </main>
+    <ArenaDeck
+      ledger={ledger}
+      standings={standings}
+      now={now}
+      unavailable={!read.ok}
+      social={{
+        seasons,
+        currentSeasonId: currentSeasonId(seasons, today),
+        unavailable: !social.ok,
+        reason: social.ok ? null : social.reason,
+        crown: social.ok ? social.crown : null,
+        awards: ARENA_ACHIEVEMENT_AWARDS,
+      }}
+    />
   );
 }

@@ -63,6 +63,48 @@ const chain = await verifyChain({ receipt }, refundStatements, { keys: published
 if (!chain.ok) console.log(chain.status, chain.reason); // never throws
 ```
 
+## Refund promise convention (#1163)
+
+A seller may publish a signed promise of what a buyer can ask for after an x402 payment at
+`https://<host>/.well-known/x402-refund`, with its key set at `/.well-known/x402-refund-keys.json`.
+`verifyRefundPromise()` checks the schema, ES256 signature, scope and clock and returns named failures
+(`unsigned`, `tampered`, `malformed`, `unverified`, `expired`, `scope-mismatch`) rather than throwing.
+It is a convention, not custody: nothing is held, and a verified signature proves who signed the promise,
+not that the seller will pay. The draft and schema are in
+[`docs/specs/refund-convention.md`](../../docs/specs/refund-convention.md) and
+[`docs/specs/refund-convention.schema.json`](../../docs/specs/refund-convention.schema.json); the CLI
+checker is `scripts/check-refund-convention.mjs`.
+
+```js
+import { verifyRefundPromise } from "@paystage/receipt-verify";
+const checked = await verifyRefundPromise(promise, {
+  keyUrl: "https://api.example.com/.well-known/x402-refund-keys.json",
+  expectedHost: "api.example.com",
+  expectedPayee: "0x…",
+});
+```
+
+## Portable receipt artifact — `receipt.v1.json`
+
+A receipt that needs this package to read does not travel. `emitReceiptArtifact()` builds
+a self-contained hand-off document: the signed payload, the signature, the embedded public
+JWK, the verdict and payment facts, optional settlement fields, and a `verify` command that
+runs with Node 20+ alone — no `@paystage/*` package installed.
+
+```js
+import { emitReceiptArtifact, renderReceiptArtifactMarkdown } from "@paystage/receipt-verify";
+
+const artifact = await emitReceiptArtifact(receipt, { jwk: publishedJwk });
+console.log(JSON.stringify(artifact, null, 2));       // receipt.v1.json
+console.log(renderReceiptArtifactMarkdown(artifact)); // Markdown for hand-off
+```
+
+The schema is [`receipt.v1.schema.json`](receipt.v1.schema.json) and the full field reference,
+the standalone algorithm and its limits are in [`RECEIPT-V1.md`](RECEIPT-V1.md). The short
+version: the artifact proves the **verdict and the payment terms**; it does **not** certify
+the seller's identity, and `txHash`/`block` are only settlement evidence if you check them on
+chain. The emitted `verify.command` fails on any tampered field, not only on a broken signature.
+
 ## Tests
 
 ```sh

@@ -119,6 +119,37 @@ if (stated.total !== hostCount) fail(`the artefact states ${stated.total} hosts,
 if (stated.closes !== true) fail("the artefact does not say its three buckets close");
 if (artefact?.population?.hostCount !== hostCount) fail(`the population host count ${artefact?.population?.hostCount} is not the row count ${hostCount}`);
 if (!isDate(artefact?.probeDate)) fail("the artefact has no probe date");
+const reprobe = artefact?.reprobe ?? null;
+if (reprobe !== null) {
+  if (!isDate(reprobe.on)) fail("the artefact's reprobe record has no `on` date");
+  const reprobed = rows.filter((row) => row?.probe && row.probe.reprobedOn === reprobe.on);
+  const answered = reprobed.filter((row) => Number.isInteger(row.probe.status)).length;
+  const noAnswer = reprobed.length - answered;
+  if (reprobe.rowsProbed !== reprobed.length || reprobe.answered !== answered || reprobe.noAnswer !== noAnswer) {
+    fail(
+      `the reprobe record says ${reprobe.rowsProbed}/${reprobe.answered}/${reprobe.noAnswer} probed/answered/no-answer, ` +
+        `the rows carry ${reprobed.length}/${answered}/${noAnswer}`,
+    );
+  }
+  const rate = reprobed.length === 0 ? 0 : answered / reprobed.length;
+  if (typeof reprobe.answerRate !== "number" || Math.abs(reprobe.answerRate - rate) > 1e-12) {
+    fail(`the reprobe answerRate ${String(reprobe.answerRate)} does not re-derive from ${answered}/${reprobed.length}`);
+  }
+}
+const probeSummary = artefact?.probeSummary ?? {};
+if (Object.hasOwn(probeSummary, "unreachable")) {
+  fail("a bare `unreachable` count is refused — label it `noAnswer` with `noAnswerOn`");
+}
+if (probeSummary.noAnswerOn !== (reprobe?.on ?? artefact?.probeDate)) {
+  fail(`probeSummary.noAnswerOn is ${String(probeSummary.noAnswerOn)}, expected ${String(reprobe?.on ?? artefact?.probeDate)}`);
+}
+if (probeSummary.noAnswerLabel !== `no answer on ${probeSummary.noAnswerOn}`) {
+  fail(`probeSummary.noAnswerLabel is ${String(probeSummary.noAnswerLabel)}, expected "no answer on ${String(probeSummary.noAnswerOn)}"`);
+}
+const noAnswerRows = rows.filter((row) => row?.probe && row.probe.status === null).length;
+if (probeSummary.noAnswer !== noAnswerRows) {
+  fail(`probeSummary.noAnswer is ${String(probeSummary.noAnswer)}, the rows carry ${noAnswerRows} no-answer probes`);
+}
 
 /** 4–5. Every never-checked host has a probe, and its outcome is the bucket. */
 const rowByHost = new Map(rows.map((row) => [row.host, row]));
@@ -129,7 +160,10 @@ for (const target of neverChecked) {
     fail(`${target.host} was never checked before this pass but carries no probe record — the unmeasured tail was dropped`);
     continue;
   }
-  if (row.probe.readOn !== artefact.probeDate) fail(`${target.host} was probed on ${row.probe.readOn}, not the stated probe date ${artefact.probeDate}`);
+  const reprobedThisDate = reprobe !== null && row.probe.reprobedOn === reprobe.on && row.probe.readOn === reprobe.on;
+  if (row.probe.readOn !== artefact.probeDate && !reprobedThisDate) {
+    fail(`${target.host} was probed on ${row.probe.readOn}, neither the stated probe date ${artefact.probeDate} nor the reprobe date ${reprobe?.on ?? "none"}`);
+  }
   if (row.probe.status === 402) {
     if (row.bucket !== "sampled-reachable") fail(`${target.host} answered 402 but is bucketed ${row.bucket}`);
   } else if (row.bucket === "sampled-reachable") {
@@ -169,5 +203,6 @@ if (problems.length > 0) {
 console.log(
   `unvisited-probe: ${hostCount} priced hosts with a listed path = ${counts.priced} priced + ` +
     `${counts["sampled-reachable"]} sampled-reachable + ${counts["checked-not-reachable"]} checked-not-reachable; ` +
-    `${neverChecked.length} never-checked hosts all carry a probe dated ${artefact.probeDate}`,
+    `${neverChecked.length} never-checked hosts all carry a probe dated ${artefact.probeDate}` +
+    (reprobe ? `; ${reprobe.rowsProbed} no-status rows re-probed on ${reprobe.on} (${reprobe.answered} answered)` : ""),
 );
