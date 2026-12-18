@@ -206,6 +206,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #1120/R327: the price-tier histogram carries both populations per tier and the active definition, and
+       a rendered tier row that drops host listings or payee groups is red here. Static, no network. */
+    "gen-price-tiers.mjs --check",
+    "check-price-tiers.mjs",
     /* #964: both derived JSON endpoints serve a {source, version, readDate} block. The version is the
        sha256 of the artefact's committed bytes and the date comes from the artefact's own field, so a
        hand-typed or stale block is red here; the fetch half is the named test below, which calls each
@@ -895,6 +899,10 @@ try {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #1120/R327: the price-tier histogram carries both populations per tier and the active definition, and
+       a rendered tier row that drops host listings or payee groups is red here. Static, no network. */
+    "gen-price-tiers.mjs --check",
+    "check-price-tiers.mjs",
     /* #964: both derived JSON endpoints serve a {source, version, readDate} block. The version is the
        sha256 of the artefact's committed bytes and the date comes from the artefact's own field, so a
        hand-typed or stale block is red here; the fetch half is the named test below, which calls each
