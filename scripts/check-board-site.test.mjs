@@ -50,6 +50,28 @@ test("a page removed from the inventory is caught even if its file exists", () =
   assert.match(evaluate(broken).join("\n"), /required page \/terms is not in board-site\.json/);
 });
 
+test("a meta description whose window diverges from the page's ranking window is caught", () => {
+  const broken = fresh();
+  const home = broken.inventory.pages.find((page) => page.path === "/");
+  assert.ok(home, "the inventory must keep its home page");
+  home.description = home.description.replace(/7-day/, "last 24 hours");
+  assert.match(evaluate(broken).join("\n"), /meta description states a 1-day window but the page ranks a 7-day window/);
+});
+
+test("a meta description that states no window is caught", () => {
+  const broken = fresh();
+  const home = broken.inventory.pages.find((page) => page.path === "/");
+  home.description = "x402 host listings ranked by USDC transfers, with coverage on the page. Settlements, not HTTP calls.";
+  assert.match(evaluate(broken).join("\n"), /states no window; the page ranks a 7-day window/);
+});
+
+test("a header that drops the one quotable figure is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/page.tsx";
+  broken.files.set(key, broken.files.get(key).replace("<HeadlineFigure market={market} />", ""));
+  assert.match(evaluate(broken).join("\n"), /header does not render HeadlineFigure/);
+});
+
 test("a landing page that loses the /scan doorway is caught", () => {
   const broken = fresh();
   const key = "apps/console/src/app/board-site/page.tsx";

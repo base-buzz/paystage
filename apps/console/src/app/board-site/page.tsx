@@ -19,6 +19,7 @@ import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { BoardArena } from "@/components/board-site/BoardArena";
+import { HeadlineFigure } from "@/components/board-site/HeadlineFigure";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { latestSettlementAt, selectReplay } from "@/lib/board-arena";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
@@ -117,6 +118,7 @@ export default async function BoardSiteHome({
           <span className="board-net">our index: Base mainnet · USDC</span>
         </div>
         <BoardRefresh asOf={asOf} />
+        <HeadlineFigure market={market} />
       </header>
 
       <nav className="board-tabs" aria-label="Populations">
