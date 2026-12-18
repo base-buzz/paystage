@@ -191,6 +191,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
     "check-market-chain-split.mjs",
+    /* #1178: the weekly shape curve is append-only, re-derives its five threshold counts from the
+       stored capture, names the capture date and the excluded outlier, and the board renders five
+       sparklines with `of N sellers, M clear $X per week`. Static, no network. */
+    "gen-market-shape.mjs --check",
+    "check-market-shape.mjs",
     /* #702: /categories publishes R63's guarded ratios, sample sizes, buyers and routes. The transcription is
        committed because R63 is a research markdown only; the ratio must re-derive from the counts on every row, and a
        category with no buyer must keep its `no identified buyer` label. Static, no network. */
@@ -587,6 +592,8 @@ const runFast = (label, command, commandArgs, cwd) => {
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
   runFast("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], ROOT);
+  /* #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures. */
+  runFast("test scripts/market-shape", "node", ["--test", "scripts/market-shape.test.mjs"], ROOT);
   runFast("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], ROOT);
   /* #685: the two new axes, the 10:1 combination bound, the resale rules and the manifest guard's
      negative cases — fixtures only, no network. */
@@ -792,6 +799,8 @@ try {
   run("test scripts/check-admin-tables", "node", ["--test", "scripts/check-admin-tables.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
+  // #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures.
+  run("test scripts/market-shape", "node", ["--test", "scripts/market-shape.test.mjs"], worktree);
   run("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
   run("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], worktree);
@@ -899,6 +908,11 @@ try {
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
     "check-market-chain-split.mjs",
+    /* #1178: the weekly shape curve is append-only, re-derives its five threshold counts from the
+       stored capture, names the capture date and the excluded outlier, and the board renders five
+       sparklines with `of N sellers, M clear $X per week`. Static, no network. */
+    "gen-market-shape.mjs --check",
+    "check-market-shape.mjs",
     /* #702: /categories publishes R63's guarded ratios, sample sizes, buyers and routes. The transcription is
        committed because R63 is a research markdown only; the ratio must re-derive from the counts on every row, and a
        category with no buyer must keep its `no identified buyer` label. Static, no network. */
