@@ -161,8 +161,9 @@ describe("guarded x402 provider", () => {
     expect(signCount).toBe(0);
   });
 
-  it("review is refused by default and can be opted into", async () => {
-    // A policy that asks for review on an unknown payee — the one verdict where `onReview` matters.
+  it("never lets a blanket onReview: pay authorise a review (#1032)", async () => {
+    // A policy that asks for review on an unknown payee. A review is a question, and this provider holds
+    // no pre-authorised instrument, so both the default and an explicit "pay" refuse before signing.
     const reviewPolicy = { ...policy, unknown_payee: "review" as const };
 
     const byDefault = await clientFor({ policy: reviewPolicy });
@@ -172,7 +173,9 @@ describe("guarded x402 provider", () => {
     expect(signCount).toBe(0);
 
     const optedIn = await clientFor({ policy: reviewPolicy, onReview: "pay" });
-    await optedIn.createPaymentPayload(paymentRequired("10000", UNKNOWN_PAYEE));
-    expect(signCount).toBe(1);
+    await expect(optedIn.createPaymentPayload(paymentRequired("10000", UNKNOWN_PAYEE))).rejects.toThrow(
+      /Payment creation aborted/,
+    );
+    expect(signCount).toBe(0);
   });
 });

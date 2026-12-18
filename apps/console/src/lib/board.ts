@@ -28,7 +28,7 @@ import { countRows, selectRowsStrict } from "@/lib/supabase";
 export const SETTLEMENTS_LIMIT = 5000;
 
 export const SETTLEMENTS_QUERY =
-  "select=tx_hash,ts,pay_to,payer,amount_usdc,source" +
+  "select=tx_hash,ts,pay_to,payer,amount_usdc::text,source" +
   "&network=eq.eip155:8453" +
   "&tx_hash=not.is.null" +
   "&pay_to=not.is.null" +

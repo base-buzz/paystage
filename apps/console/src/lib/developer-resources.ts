@@ -262,6 +262,18 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     curl: `curl -s ${API}/v1/public/chain.json`,
   }),
   api({
+    id: "deny-list",
+    method: "GET",
+    path: "/v1/deny-list",
+    title: "Deny list with per-entry provenance",
+    description:
+      "Every OFAC, known-drainer, protocol-sink and Circle-blacklisted address with its list, source, retrievedAt and lastChangedAt, plus generatedAt. Same rows and provenance as 402board.com/lists.",
+    price: "Free",
+    freeAllowance: "120 requests per 60 seconds per IP per Worker instance (in-memory; limit and reset in headers)",
+    category: "data",
+    curl: `curl -s ${API}/v1/deny-list`,
+  }),
+  api({
     id: "public-example-receipt",
     method: "GET",
     path: "/v1/public/example-receipt.json",
