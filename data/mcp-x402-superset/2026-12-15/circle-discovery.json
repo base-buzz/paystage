@@ -1,0 +1,12 @@
+{
+ "source": "circle-discovery",
+ "label": "Circle x402 discovery — type=mcp",
+ "file": "circle-discovery.json",
+ "url": "https://api.circle.com/v2/x402/discovery/resources?type=mcp",
+ "readAt": "2026-12-15T10:41:04.944Z",
+ "readable": true,
+ "pages": 1,
+ "paginationTotal": 0,
+ "resources": 0,
+ "endpoints": []
+}

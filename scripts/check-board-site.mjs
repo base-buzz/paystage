@@ -34,8 +34,8 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/scan", "/sellers", "/liveness", "/x402helper", "/routes", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
-const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt"];
+const REQUIRED = ["/", "/scan", "/sellers", "/liveness", "/x402helper", "/routes", "/method", "/about", "/status", "/terms", "/privacy", "/list", "/mcp"];
+const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/mcp-x402.json"];
 /**
  * The free APIs the row names (#1173): the directory JSON (linked on the board and named in llms.txt) and /lists
  * (named in llms.txt and served as JSON on Accept; the board redirects /lists to paystage.xyz since #1157).
@@ -227,6 +227,7 @@ export function evaluate(site) {
     "robots.txt/route.ts",
     "llms.txt/route.ts",
     ".well-known/security.txt/route.ts",
+    "mcp-x402.json/route.ts",
   ]) {
     if (!existsSync(join(APP, route))) fail(`machine file route is missing: ${route}`);
   }
