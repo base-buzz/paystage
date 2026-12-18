@@ -329,6 +329,10 @@ jobs:
       - run: node scripts/check-openapi-parity.mjs
       - run: node scripts/check-openapi-contract.mjs
       - run: node scripts/check-agent-discovery.mjs
+      # #1275: the drop-in AGENTS.md block is one block in docs/, @paystage/skill and /agents.md, names the
+      # evaluator and the rule, and says it is a routing instruction, not a guarantee. Static, no network.
+      - run: node scripts/check-agents-md.mjs
+      - run: node --test scripts/check-agents-md.test.mjs
       - run: node scripts/check-security.mjs
       - run: node scripts/check-hosted-deps.mjs
       - run: node scripts/check-staged-secrets.mjs --all

@@ -145,6 +145,7 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 
 ## Machine-readable
 
+- \`/agents.md\` — a drop-in \`AGENTS.md\` block: before any HTTP 402, call the evaluator; sign only on \`pay\`, stop and ask the human on \`review\`. A routing instruction, not a guarantee.
 - \`/directory\` — a dated catalogue of x402 sellers: what each sells, its price, method, chain and when we last checked. A listing
   means the host answered a payment challenge; it does not mean anybody paid it. \`/directory.json\` is the same data for machines.
 - \`/lists\` — the deny lists the preflight evaluator enforces (OFAC SDN, known drainers, non-receivable sinks, Circle's on-chain

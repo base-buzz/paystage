@@ -249,6 +249,23 @@ export async function middleware(request: NextRequest) {
    */
   if (BOARD_HOSTS.has(host)) return NextResponse.next();
 
+  /**
+   * mint402.xyz publishes its own `/.well-known/x402` (#1242). The generic rewrite below sends that path to the
+   * PayStage discovery document, which would describe the wrong property; on mint402 it must answer with the 402
+   * contract, schema ids and per-endpoint uptime.
+   */
+  if (MINT_HOSTS.has(host) && request.nextUrl.pathname === WELL_KNOWN_X402) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/api/mint/contract";
+    return NextResponse.rewrite(url);
+  }
+
+  if (request.nextUrl.pathname === "/.well-known/mint402.json") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/api/mint/contract";
+    return NextResponse.rewrite(url);
+  }
+
   if (
     request.nextUrl.pathname === "/" &&
     (request.method === "GET" || request.method === "HEAD") &&

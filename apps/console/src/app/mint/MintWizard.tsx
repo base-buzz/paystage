@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { WrappedValue } from "@/components/WrappedValue";
 import { historyBasis, type MintKind } from "@/lib/mint/kind";
+import { MINT_BYTE_CAPS_COPY } from "@/lib/mint/limits";
 import { MINT_TEMPLATES } from "@/lib/mint/templates";
 import { MINT_TERMS_HASH, MINT_TERMS_POLICY_PATH, MINT_TERMS_VERSION } from "@/lib/mint/terms";
 
@@ -288,7 +289,7 @@ export function MintWizard() {
         </fieldset>
         <p className="mt-4 max-w-2xl text-xs leading-relaxed text-ink/55">
           We fetch it from our server once: http(s) only, public addresses only, no redirects off the public internet,
-          a 5-second timeout and a 256 KB body cap.
+          and a 5-second timeout. {MINT_BYTE_CAPS_COPY}
         </p>
       </form>
 
