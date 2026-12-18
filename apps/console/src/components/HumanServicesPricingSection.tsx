@@ -30,7 +30,7 @@ import {
 assertHumanServices();
 
 function Provenance({ children }: { children: ReactNode }) {
-  return <p className="mt-1 text-xs leading-relaxed text-ink/50">{children}</p>;
+  return <p className="mt-1 break-words text-xs leading-relaxed text-ink/70">{children}</p>;
 }
 
 function ServiceCard({ row }: { row: ServiceRow }) {
@@ -55,47 +55,52 @@ function ServiceCard({ row }: { row: ServiceRow }) {
         <span
           className={
             priced
-              ? "rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
-              : "rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800"
+              ? "rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-950"
+              : "rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-950"
           }
         >
           {priced ? "resellable" : "not resellable"}
         </span>
       </div>
-      <p className="mt-1 text-sm text-ink/60">
+      <p className="mt-1 text-sm text-ink/70">
         {row.provider} · {row.unit}
       </p>
 
       {priced ? (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-ink/50">
-                <th className="py-1 pr-3 font-normal">third party</th>
-                <th className="py-1 pr-3 font-normal">their price</th>
-                <th className="py-1 pr-3 font-normal">our price</th>
-                <th className="py-1 pr-3 font-normal">gross</th>
-                <th className="py-1 pr-3 font-normal">settlement</th>
-                <th className="py-1 font-normal">net margin</th>
-              </tr>
-            </thead>
-            <tbody className="text-ink/80">
-              {row.thirdParty.flatMap((thirdParty) =>
-                lines
-                  .filter((line) => line.thirdPartyUsd === thirdParty.priceUsd)
-                  .map((line) => (
-                    <tr key={`${thirdParty.name}-${line.ourUsd}`} className="border-t border-ink/10">
-                      <td className="py-1 pr-3">{thirdParty.name}</td>
-                      <td className="py-1 pr-3 tabular-nums">{money(thirdParty.priceUsd)}</td>
-                      <td className="py-1 pr-3 tabular-nums">{money(line.ourUsd)}</td>
-                      <td className="py-1 pr-3 tabular-nums">{signedMoney(line.grossUsd)}</td>
-                      <td className="py-1 pr-3 tabular-nums">{money(line.settlementUsd)}</td>
-                      <td className="py-1 tabular-nums font-medium text-ink">{marginLabel(line)}</td>
-                    </tr>
-                  )),
-              )}
-            </tbody>
-          </table>
+        <div className="mt-3 space-y-2">
+          {row.thirdParty.flatMap((thirdParty) =>
+            lines
+              .filter((line) => line.thirdPartyUsd === thirdParty.priceUsd)
+              .map((line) => (
+                <div
+                  key={`${thirdParty.name}-${line.ourUsd}`}
+                  className="rounded-md border border-ink/10 bg-white/60 p-3 text-sm"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="min-w-0 break-words font-medium text-ink/80">{thirdParty.name}</span>
+                    <span className="tabular-nums font-medium text-ink">net margin {marginLabel(line)}</span>
+                  </div>
+                  <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-ink/70 sm:grid-cols-4">
+                    <div>
+                      <dt className="text-ink/60">third party</dt>
+                      <dd className="tabular-nums">{money(thirdParty.priceUsd)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink/60">our price</dt>
+                      <dd className="tabular-nums">{money(line.ourUsd)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink/60">gross</dt>
+                      <dd className="tabular-nums">{signedMoney(line.grossUsd)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink/60">settlement</dt>
+                      <dd className="tabular-nums">{money(line.settlementUsd)}</dd>
+                    </div>
+                  </dl>
+                </div>
+              )),
+          )}
         </div>
       ) : (
         <div className="mt-3 text-sm leading-relaxed text-ink/80">
@@ -120,7 +125,7 @@ function ServiceCard({ row }: { row: ServiceRow }) {
         {row.thirdParty.map((price) => (
           <Provenance key={`${price.name}-source`}>
             <strong className="text-ink/70">{price.name}:</strong> <em>&ldquo;{price.quote}&rdquo;</em>{" "}
-            <a className="underline decoration-ink/20 underline-offset-2" href={price.url}>
+            <a className="break-words underline decoration-ink/20 underline-offset-2" href={price.url}>
               {price.url}
             </a>
             , read {price.readOn}.{price.note ? ` ${price.note}` : ""}
@@ -137,7 +142,7 @@ function ServiceCard({ row }: { row: ServiceRow }) {
           <strong className="text-ink/70">Resale basis:</strong>{" "}
           {priced && row.resale.basis ? <>{row.resale.basis} </> : null}
           <em>&ldquo;{row.resale.quote}&rdquo;</em>{" "}
-          <a className="underline decoration-ink/20 underline-offset-2" href={row.resale.url}>
+          <a className="break-words underline decoration-ink/20 underline-offset-2" href={row.resale.url}>
             {row.resale.url}
           </a>
           , read {row.resale.readOn}.
@@ -145,7 +150,7 @@ function ServiceCard({ row }: { row: ServiceRow }) {
             <>
               {" "}
               <em>&ldquo;{row.resale.secondQuote}&rdquo;</em>{" "}
-              <a className="underline decoration-ink/20 underline-offset-2" href={row.resale.secondUrl}>
+              <a className="break-words underline decoration-ink/20 underline-offset-2" href={row.resale.secondUrl}>
                 {row.resale.secondUrl}
               </a>
               , read {row.resale.secondReadOn}.

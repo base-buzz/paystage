@@ -20,11 +20,14 @@ import { COIN_PROVENANCE, coinFor, NO_COIN_REASON, type SellerCoin } from "@/lib
 import {
   ARENA_CAPTURE_DATES,
   ARENA_CAPTURE_DEFINITION,
+  ARENA_CAPTURE_WINDOW_GROUPS_LINE,
+  ARENA_CAPTURE_WINDOW_NOTE,
   ARENA_HOST,
   ARENA_NAME,
   ARENA_PURPOSE,
   ARENA_SEASON,
   ARENA_SOURCE_URL,
+  arenaSellerPath,
   BOARD_QUERY_SOURCE_URL,
   CARD_COUNT_PROVENANCE,
   CARD_COUNT_UNIT,
@@ -302,7 +305,8 @@ export function CoinsPanel({
     >
       <p className="arena-panel-note">
         Endpoints, not tokens — one row per x402 seller. Counts are <b>{CARD_COUNT_UNIT}</b>; the change is the
-        observatory&apos;s same 7-day count, <b>{ARENA_CAPTURE_DATES.from} → {ARENA_CAPTURE_DATES.to}</b>.{" "}
+        observatory&apos;s same 7-day count, <b>{ARENA_CAPTURE_DATES.from} → {ARENA_CAPTURE_DATES.to}</b>, quoted
+        only where the two captures share the same <code>checkedAt</code> window end date.{" "}
         <a href={BOARD_QUERY_SOURCE_URL} target="_blank" rel="noopener noreferrer">
           Source: board query →
         </a>{" "}
@@ -379,7 +383,10 @@ export function CoinsPanel({
                   ) : (
                     <span
                       className="arena-card-delta arena-delta-flat"
-                      title="No count for this host in both observatory captures; a change needs two, so the cell stays empty."
+                      title={
+                        card?.deltaNote ??
+                        "No count for this host in both observatory captures; a change needs two, so the cell stays empty."
+                      }
                     >
                       —
                     </span>
@@ -398,6 +405,9 @@ export function CoinsPanel({
           ))}
         </ol>
       )}
+      <p className="arena-panel-note" data-window-groups>
+        {ARENA_CAPTURE_WINDOW_NOTE}
+      </p>
     </PanelChrome>
   );
 }
@@ -409,24 +419,40 @@ function StandingRow({ row, index }: { row: Standing; index: number }) {
       <span className="arena-avatar arena-avatar-sm" style={{ backgroundColor: TINTS[index % TINTS.length] }} aria-hidden="true">
         {initials(row.host)}
       </span>
-      <span className="arena-standing-host">{row.host}</span>
-      <span
-        className={
-          row.deltaPct === null
-            ? "arena-standing-delta"
-            : `arena-standing-delta ${deltaClass(row.deltaPct)}`
-        }
-        data-figure="standing-delta"
-        data-window={`${ARENA_CAPTURE_DATES.from}→${ARENA_CAPTURE_DATES.to}`}
-        title={
-          row.deltaPct === null
-            ? "No count for this host in both observatory captures; a change needs two, so the slot stays empty."
-            : `${ARENA_CAPTURE_DEFINITION} ${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}: ${formatDelta(row.deltaPct)}`
-        }
-      >
-        {row.deltaPct === null ? "—" : formatDelta(row.deltaPct)}
+      <span className="arena-standing-id">
+        <a
+          className="arena-standing-host"
+          href={arenaSellerPath(row.host)}
+          data-arena-seller={row.host}
+          title={`Open the ${row.host} settlement tape`}
+        >
+          {row.host}
+        </a>
+        <span className="arena-standing-value">
+          {row.settlements7d} settlement{row.settlements7d === 1 ? "" : "s"} · {usd(row.usd7d)} · 7d
+        </span>
       </span>
-      <span className="arena-standing-spark" aria-hidden="true" title="A sparkline needs a series; the series job is not shipped" />
+      <span className="arena-standing-meta">
+        <span className="arena-standing-split">{splitLabel(row.split)}</span>
+        <span
+          className={
+            row.deltaPct === null
+              ? "arena-standing-delta"
+              : `arena-standing-delta ${deltaClass(row.deltaPct)}`
+          }
+          data-figure="standing-delta"
+          data-window={`${ARENA_CAPTURE_DATES.from}→${ARENA_CAPTURE_DATES.to}`}
+          title={
+            row.deltaPct === null
+              ? (row.deltaNote ??
+                "No count for this host in both observatory captures; a change needs two, so the slot stays empty.")
+              : `${ARENA_CAPTURE_DEFINITION} ${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}: ${formatDelta(row.deltaPct)}`
+          }
+        >
+          {row.deltaPct === null ? "—" : formatDelta(row.deltaPct)}
+        </span>
+        <span className="arena-standing-spark" aria-hidden="true" title="A sparkline needs a series; the series job is not shipped" />
+      </span>
       <span
         className="arena-standing-points"
         data-figure="points"
@@ -518,6 +544,9 @@ export function StandingsPanel({
             <a href={ARENA_SOURCE_URL} target="_blank" rel="noopener noreferrer">
               How a row is derived →
             </a>
+          </p>
+          <p className="arena-panel-note" data-window-groups>
+            {ARENA_CAPTURE_WINDOW_GROUPS_LINE}
           </p>
           {ledger ? (
             <p className="arena-panel-meta" data-window="7d">

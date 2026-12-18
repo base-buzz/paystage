@@ -147,8 +147,11 @@ describe("3 — a short settlement tape ends in a plate, not in a void", () => {
   it("makes the tail fill the body, so three rows cannot leave ~600px of nothing", () => {
     expect(rule(".deck-column--stocks .deck-column-body")).toContain("display: flex");
     expect(rule(".deck-column--stocks .deck-column-body")).toContain("flex-direction: column");
-    expect(rule(".deck-tape-tail")).toContain("flex: 1 1 auto");
-    expect(rule(".deck-tape-tail")).toContain("align-items: center");
+    const tail = rule(".deck-tape-tail");
+    expect(tail).toContain("flex: 1 1 auto");
+    expect(tail).toContain("align-items: center");
+    // The tail owns every pixel below the rows; the dashed end plate sits inside it, not in a void.
+    expect(tail).toContain("min-height: 96px");
   });
 });
 
@@ -242,7 +245,23 @@ describe("6 — the seller header fits the 1624px column and the deck reflows at
     expect(html).toContain("No tape");
     expect(html).toContain("no USDC settlement in the window");
     expect(html).not.toContain("data-tape-tail");
-    expect(CSS).toContain(".deck-stocks-empty .deck-empty");
-    expect(CSS).toMatch(/\.deck-stocks-empty \.deck-empty\s*\{[^}]*border:\s*1px dashed/);
+    // The empty state is a flex child filling the body, so the panel states why it is short instead of ending in a void.
+    expect(rule(".deck-stocks-empty")).toContain("flex: 1 1 auto");
+    expect(rule(".deck-stocks-empty")).toContain("justify-content: center");
+    expect(rule(".deck-stocks-empty .deck-empty")).toContain("border: 1px dashed var(--deck-border)");
+  });
+});
+
+describe("7 — the 1624px width budget behind the five measurements", () => {
+  it("pins the container, column and comp-card geometry the DOM numbers were measured against", () => {
+    const container = rule(".deck-container");
+    expect(container).toContain("gap: 4px");
+    expect(container).toContain("padding: 4px 16px");
+    expect(rule(".deck-column")).toContain("min-width: 360px");
+    expect(rule(".deck-column--leaderboard")).toContain("flex-basis: 360px");
+    expect(rule(".deck-column--callouts")).toContain("flex-basis: 450px");
+    const boost = rule(".deck-boost");
+    expect(boost).toContain("margin: 12px 12px 8px");
+    expect(boost).toContain("padding: 20px 24px");
   });
 });

@@ -1,0 +1,17 @@
+{
+  "note": "#1103 fixture: a unit the map does not know. It is published as \"not published as one unit\" and kept, never dropped. Must pass (exit 0).",
+  "figures": [
+    {
+      "id": "fixture.unknown",
+      "label": "Price in an unclassified unit",
+      "population": "one vendor price whose unit the register cannot classify",
+      "unit": "not published as one unit",
+      "unitId": "unknown",
+      "unitLabel": "not published as one unit",
+      "unitSource": "furlongs per fortnight",
+      "rows": [
+        { "key": "row-unknown", "unitId": "unknown", "unitLabel": "not published as one unit" }
+      ]
+    }
+  ]
+}

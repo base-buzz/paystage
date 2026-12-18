@@ -36,6 +36,8 @@ export interface DeckRowProps {
   external?: boolean;
   /** Panel-specific avatar shape: Sellers and Stocks are square, Standings are circles. */
   shape?: DeckAvatarShape;
+  /** True for Lane A sample rows; a real settlement row removes the mock marker. */
+  mock?: boolean;
 }
 
 export { avatarTint };
@@ -53,12 +55,13 @@ export function DeckRow({
   label,
   external = false,
   shape = "circle",
+  mock = true,
 }: DeckRowProps) {
   const target = external ? "_blank" : undefined;
   const rel = external ? "noopener noreferrer" : undefined;
   return (
-    <li className="deck-row" data-mock="true" data-row-host={avatar}>
-      <a className="deck-row-cover" href={href} aria-label={label ?? `${primary} (sample row)`} target={target} rel={rel}>
+    <li className="deck-row" data-mock={mock ? "true" : undefined} data-row-host={avatar}>
+      <a className="deck-row-cover" href={href} aria-label={label ?? (mock ? `${primary} (sample row)` : primary)} target={target} rel={rel}>
         <span className="deck-sr-only">{primary}</span>
       </a>
       {rank ? <span className={`deck-rank${rank === "1" || rank === "2" || rank === "3" ? " deck-rank-top" : ""}`}>{rank}</span> : null}

@@ -13,7 +13,11 @@ import {
   type BoardRow,
 } from "@/lib/board-model";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
+import { RefundTermInline } from "@/components/board-site/RefundTerm";
+import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
+import { sellerDiscovery } from "@/lib/seller-discovery";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
+import { refundProbeSentence, refundTermForHost } from "@/lib/refund-terms";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -72,7 +76,7 @@ export default async function SellersPage() {
             </>
           ) : (
             <>
-              The settlement index could not be read this request, so no seller is labelled{" "}
+              The settlement index could not be read for this request, so no seller is labelled{" "}
               <strong>{STATUS.noSettlement}</strong> — that state is only claimed when the query answered and found
               none.
             </>
@@ -81,10 +85,31 @@ export default async function SellersPage() {
       </header>
 
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
+      <p className="bs-callout" data-refund-probe>
+        {refundProbeSentence()}
+      </p>
+
+      <p className="bs-prose">
+        Each row also shows the three discovery files we asked the host for —{" "}
+        <code className="bs-nowrap">/openapi.json</code>,{" "}
+        <code className="bs-nowrap">/.well-known/x402</code> and{" "}
+        <code className="bs-nowrap">/llms.txt</code> — and, separately for each file, whether it was
+        published, whether it states a numeric price and whether it names a payee. A payee is a <code>0x</code> address
+        in a payee field that is not a known token contract (USDC on Base, WETH on Base, zero address). A file the host
+        did not return is shown as <strong>not published</strong>, never blank. The payee column names the source of
+        each address because the 402 challenge and a metadata file can name different payees. These are separate facts,
+        not a payability score.
+      </p>
+
+      <p className="bs-prose">
+        This directory is also an API: <a href="/directory.json">/directory.json</a> serves the same rows as JSON
+        (schema <code>x402-merchant-directory/v1</code>). Each row is a host listing, not an API call — the two are
+        different units.
+      </p>
 
       {!read.ok ? (
         <p className="bs-callout">
-          The settlement index could not be read this request, so the settlement columns below are unavailable rather
+          The settlement index could not be read for this request, so the settlement columns below are unavailable rather
           than zero. <Link href="/status">Status →</Link>
         </p>
       ) : null}
@@ -104,8 +129,12 @@ export default async function SellersPage() {
                     <span className="bs-seller-meta"> · {seller.routes} route{seller.routes === 1 ? "" : "s"}</span>
                   </span>
                   <span className="bs-seller-meta">
-                    {priceBand(seller)} · {seller.probeStatus}
-                    {seller.verifiedOn ? ` ${seller.verifiedOn}` : ""}
+                    <span className="bs-seller-meta-line">{priceBand(seller)}</span>
+                    <span className="bs-seller-meta-line">
+                      · {seller.probeStatus}
+                      {seller.verifiedOn ? ` ${seller.verifiedOn}` : ""}
+                    </span>
+                    <RefundTermInline term={refundTermForHost(seller.host)} host={seller.host} />
                   </span>
                   {row ? (
                     <>
@@ -143,6 +172,7 @@ export default async function SellersPage() {
                       </span>
                     </>
                   )}
+                  <SellerDiscovery view={sellerDiscovery(seller.host, seller.payees)} compact />
                 </li>
               );
             })}
@@ -165,7 +195,10 @@ export default async function SellersPage() {
                     {entry.host}
                   </a>
                 </span>
-                <span className="bs-seller-meta">{entry.reason}</span>
+                <span className="bs-seller-meta">
+                  {entry.reason}
+                  <RefundTermInline term={refundTermForHost(entry.host)} host={entry.host} />
+                </span>
                 <span className="bs-seller-none">not on this board</span>
                 <span />
               </li>

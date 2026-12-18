@@ -92,6 +92,13 @@ describe("known-drainers", () => {
     expect(result.reasons.join(" ")).toMatch(/non-receivable/i);
     expect(result.reasons.join(" ")).not.toMatch(/known drainer/i);
   });
+
+  it("refuses an accepts[] entry whose payTo is the zero address", () => {
+    const result = evaluatePayment(req("0x0000000000000000000000000000000000000000"), policy);
+    expect(result.decision).toBe("do_not_pay");
+    expect(result.reasons.join(" ")).toMatch(/non-receivable/i);
+    expect(result.reasons.join(" ")).not.toMatch(/known drainer/i);
+  });
 });
 
 describe("known-drainers 2026-11-02 + 2026-11-05 + 2026-11-07 refresh", () => {

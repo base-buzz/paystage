@@ -44,7 +44,7 @@
 </section>
 
 <div class="warn-note">
-  <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. Every route answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge when unpaid, and the body when paid.</p>
+  <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. A call with no key gets up to 20 free preview answers per day per IP (<code>x-intel402-mode: free</code>); after that, an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and the body arrives when paid.</p>
 </div>
 
 <h2>Surfaces</h2>
@@ -54,11 +54,12 @@
   <tbody>
     <tr><td data-label="Surface">The static pages</td><td data-label="State">Static HTML, no build step</td><td data-label="What a caller sees">The copy, prices and shapes on this site.</td></tr>
     <tr><td data-label="Surface"><code>/llms.txt</code></td><td data-label="State">Static text</td><td data-label="What a caller sees">The three routes and their prices.</td></tr>
-    <tr><td data-label="Surface"><code>POST /v1/intel402/seller</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">A 402 challenge unpaid; the certificate paid.</td></tr>
-    <tr><td data-label="Surface"><code>POST /v1/intel402/category</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">A 402 challenge unpaid; the category body paid.</td></tr>
-    <tr><td data-label="Surface"><code>POST /v1/intel402/cost</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">A 402 challenge unpaid; the cost body paid.</td></tr>
-    <tr><td data-label="Surface">Payments</td><td data-label="State">Open</td><td data-label="What a caller sees">USDC on Base only (eip155:8453) via x402; the challenge carries price, payee and network.</td></tr>
-  </tbody>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/seller</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">A free preview answer (20 calls/day per IP) with no key, then a 402 challenge; the certificate paid.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/category</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">A free preview answer (20 calls/day per IP) with no key, then a 402 challenge; the category body paid.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/cost</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">A free preview answer (20 calls/day per IP) with no key, then a 402 challenge; the cost body paid.</td></tr>
+    <tr><td data-label="Surface">Free preview</td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">20 calls per day per IP, no key; labelled <code>x-intel402-mode: free</code> and returns the real record with <code>free_preview</code>.</td></tr>
+    <tr><td data-label="Surface">Free key</td><td data-label="State">Planned, not yet open</td><td data-label="What a caller sees">300 calls/month, no payment method; no key can be issued yet.</td></tr>
+    <tr><td data-label="Surface">Payments</td><td data-label="State">Open</td><td data-label="What a caller sees">USDC on Base only (eip155:8453) via x402; the challenge carries price, payee and network.</td></tr>  </tbody>
 </table>
 </div>
 
@@ -82,8 +83,7 @@
 
 <h2>How to check for yourself</h2>
 <div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"</code></div>
-<p>That returns a <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge. If it returns something else, this page is stale and must be updated.</p>
-
+<p>Within the free preview that returns <code>200</code> with <code>x-intel402-mode: free</code> and a real record; after 20 calls per day per IP it returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge. If it returns something else, this page is stale and must be updated.</p>
 <div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. The line changes when the number does, in both directions.</p></div>
 </main>
 <footer class="site-footer">
