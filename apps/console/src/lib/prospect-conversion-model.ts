@@ -110,7 +110,6 @@ export interface HostedPaidEventLike {
   tool?: string | null;
   decision?: string | null;
   source?: string | null;
-  amount_usdc?: number | string | null;
 }
 
 /** The `events.tool` value a hosted paid call writes; one namespace links an event back to its minted slug. */
