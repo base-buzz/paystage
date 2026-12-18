@@ -60,6 +60,12 @@ const INTERNAL = new Set([
    */
   "HOSTED_ENDPOINTS_FILE",
   /**
+   * #1243 takedown-register test/ops override: points the takedown reads at a JSON file instead of Supabase, so the
+   * route test can prove one endpoint answers 451 while another still answers 402. Like HOSTED_ENDPOINTS_FILE it is a
+   * local seam only; the deployed app never sets it and a reader cannot supply it to a production process.
+   */
+  "MINT_TAKEDOWNS_FILE",
+  /**
    * #1296 external-endpoint registry test/ops override: renders `/operators` with example registered (BYO) rows
    * without a database. Read-only and never set by the deployed app; a reader cannot supply it to production.
    */

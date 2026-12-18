@@ -235,6 +235,10 @@ jobs:
       # filter. Static, no network; the four fixtures prove each rule trips and the dated allowlist stays visible.
       - run: node scripts/check-admin-tables.mjs
       - run: node --test scripts/check-admin-tables.test.mjs
+      # #1211: the Machine surface's merge-health snapshot names its origin/main base ref, re-derives the
+      # abandoned split and sole-blocker table, and refuses a merge figure rendered without its base ref.
+      - run: node scripts/check-admin-merge-health.mjs
+      - run: node --test scripts/check-admin-merge-health.test.mjs
       # #1328: the admin_daily writer refuses a historical queue snapshot, and its RPC payloads carry the day.
       - run: node --test scripts/admin-daily.test.mjs
       # #922: glass is for actions, never for data. Red when it lands in a data route, a server component,
