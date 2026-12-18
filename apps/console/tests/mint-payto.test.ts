@@ -33,6 +33,7 @@ const INSPECT: InspectResult = {
   contentType: "application/json",
   title: "Example data",
   bytes: 120,
+  rows: null,
   bodyKind: "json",
   redirects: [],
   surfaces: [],
