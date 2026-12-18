@@ -31,5 +31,8 @@
   },
   "@paystage/eliza-plugin@0.1.0": {
     "reason": "published 2026-12-13 by `npm stage publish` from the container and approved by the operator with a security key \u2014 the bootstrap path for a NEW package name. npm provenance is an OIDC attestation only a CI runner can produce, so a staged bootstrap can never carry one, and nothing can be backfilled onto a published version. Every later version goes through release.yml with its Trusted Publisher and is attested."
+  },
+  "@paystage/ask@0.0.0-stage": {
+    "reason": "npm stage publish placeholder for the first publish of a new scoped name (staged 2026-12-19 09:03 NZDT, id 91f90bcc-12db-4653-a0b9-0a483b3badbc, operator approval pending); the approved 0.1.0 will be published by release.yml with a Trusted Publisher and provenance"
   }
 }
