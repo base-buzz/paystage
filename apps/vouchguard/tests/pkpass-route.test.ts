@@ -50,6 +50,7 @@ function pass(overrides: Partial<OwnedPass> = {}): OwnedPass {
     maxPerDayUsdc: "5.00",
     expiresAt: "2027-01-12T00:00:00.000Z",
     payees: ["api.vendor-a.example"],
+    mandateSerial: null,
     createdAt: "2026-12-13T00:00:00.000Z",
     revokedAt: null,
     status: "active",
@@ -147,4 +148,22 @@ test("a revoked stored pass is still downloadable, but the card is voided", asyn
     assert.equal(passJson.voided, true);
     assert.equal(passJson.expirationDate, revoked.expiresAt);
   }
+});
+
+test("a mandate-backed row puts that mandate's serial in the QR, not the row uuid", async () => {
+  const mandateSerial = "vch_0123456789abcdefghijkl";
+  const built = await buildPkpass(pass({ id: SERIAL, mandateSerial }), { env: SIGNING_ENV });
+  assert.equal(built.ok, true);
+  if (!built.ok) return;
+  const { readZipEntry } = await import("@paystage/pass");
+  const passJson = JSON.parse(readZipEntry(built.bytes, "pass.json").toString("utf8"));
+  assert.equal(passJson.serialNumber, mandateSerial);
+  assert.equal(passJson.barcodes[0].message, `https://paystage.xyz/m/${mandateSerial}`);
+  assert.equal(passJson.barcodes[0].altText, mandateSerial);
+  // The back carries the same verification URL and serial as the QR (#937).
+  const back = Object.fromEntries(
+    (passJson.storeCard?.backFields ?? []).map((field: { key: string; value: string }) => [field.key, field.value]),
+  ) as Record<string, string>;
+  assert.equal(back.verify, `https://paystage.xyz/m/${mandateSerial}`);
+  assert.equal(back.mandate, mandateSerial);
 });
