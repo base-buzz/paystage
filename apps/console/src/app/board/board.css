@@ -446,6 +446,15 @@
   line-height: 1.45;
 }
 
+/* #1289: on a narrow viewport the host cell holds the host and the published-route source; the table is
+   already horizontally scrollable, so give the cell a floor rather than crushing it and breaking hostnames
+   and source URLs mid-word. */
+@media (max-width: 640px) {
+  .board-table td:nth-child(2) {
+    min-width: 220px;
+  }
+}
+
 .board-num {
   font-variant-numeric: tabular-nums;
   font-weight: 650;
