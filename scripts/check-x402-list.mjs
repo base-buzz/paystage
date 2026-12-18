@@ -19,8 +19,12 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import {
+  ASSESSMENT_EXCLUDED_FAMILIES,
+  ASSESSMENT_FAMILIES,
+  ASSESSMENT_NOTE,
   CENSUS_HOSTS_SCHEMA,
   SUMMARY_SCHEMA,
+  TRACTION_MEASURE_FIELDS,
   SERIES_SCHEMA,
   X402_LIST_ATTRIBUTION,
   X402_LIST_HOST_SOURCE,
@@ -111,6 +115,9 @@ if (!Array.isArray(snapshot.services) || !Array.isArray(snapshot.hosts) || !Arra
 }
 
 // 2. Attribution, licence and source are present and exact.
+if (snapshot.assessmentNote !== ASSESSMENT_NOTE) {
+  fail("snapshot assessmentNote is missing or stale");
+}
 if (snapshot.attribution !== X402_LIST_ATTRIBUTION) {
   fail(`snapshot attribution is ${JSON.stringify(snapshot.attribution)}, expected ${JSON.stringify(X402_LIST_ATTRIBUTION)}`);
 }
@@ -163,6 +170,59 @@ for (const service of services) {
   }
   if (Object.hasOwn(service, "live") || Object.hasOwn(service, "alive")) {
     fail(`service ${String(service.slug)} carries a live/alive flag — status must stay x402-list.com's status field`);
+  }
+
+  // The five list-exposed assessment families carry source x402-list and the read date;
+  // synthesis/summary is not a stored measured family, site/domain were not fetched.
+  const assessment = service.assessment;
+  if (!assessment || typeof assessment !== "object" || Array.isArray(assessment)) {
+    fail(`service ${String(service.slug)} has no assessment object`);
+    continue;
+  }
+  if (canonical(assessment.families) !== canonical(ASSESSMENT_FAMILIES)) {
+    fail(`service ${String(service.slug)} assessment families ${JSON.stringify(assessment.families)} != ${JSON.stringify(ASSESSMENT_FAMILIES)}`);
+  }
+  for (const excluded of ASSESSMENT_EXCLUDED_FAMILIES) {
+    if (Object.hasOwn(assessment, excluded)) {
+      fail(`service ${String(service.slug)} stores ${excluded} as a measured assessment family`);
+    }
+  }
+  if (Object.hasOwn(assessment, "summary")) {
+    fail(`service ${String(service.slug)} stores summary/synthesis as a measured assessment family`);
+  }
+  if (Object.hasOwn(assessment, "site") || Object.hasOwn(assessment, "domain")) {
+    fail(`service ${String(service.slug)} stores a site/domain family without the metered detail read`);
+  }
+  for (const family of ASSESSMENT_FAMILIES) {
+    const value = assessment[family];
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      fail(`service ${String(service.slug)} is missing assessment family ${family}`);
+      continue;
+    }
+    if (value.source !== X402_LIST_HOST_SOURCE) {
+      fail(`service ${String(service.slug)} assessment.${family}.source is ${JSON.stringify(value.source)}, expected ${X402_LIST_HOST_SOURCE}`);
+    }
+    if (typeof value.readAt !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value.readAt)) {
+      fail(`service ${String(service.slug)} assessment.${family} has no read date`);
+    }
+    if (value.readDate !== String(value.readAt).slice(0, 10)) {
+      fail(`service ${String(service.slug)} assessment.${family}.readDate does not match readAt`);
+    }
+  }
+  const traction = assessment.traction;
+  if (traction && typeof traction === "object") {
+    if (typeof traction.status !== "string" || traction.status.trim() === "") {
+      fail(`service ${String(service.slug)} assessment.traction has no status`);
+    } else if (traction.status !== "measured") {
+      for (const field of TRACTION_MEASURE_FIELDS) {
+        if (traction[field] !== null && traction[field] !== undefined) {
+          fail(`service ${String(service.slug)} unmeasured traction (${traction.status}) stores ${field}=${JSON.stringify(traction[field])} instead of null`);
+        }
+      }
+    }
+  }
+  if (assessment.risk && typeof assessment.risk === "object" && !/not a PayStage verdict/i.test(String(assessment.risk.note ?? ""))) {
+    fail(`service ${String(service.slug)} assessment.risk does not say the directory flag is not a PayStage verdict`);
   }
 }
 const derivedHosts = deriveHosts(services);
@@ -247,6 +307,9 @@ if (derived && generated) {
   if (generated.schema !== SUMMARY_SCHEMA) fail(`generated schema is ${String(generated.schema)}`);
   if (generated.at !== snapshot.at) fail(`generated at ${generated.at} != snapshot at ${snapshot.at}`);
   if (generated.attribution !== X402_LIST_ATTRIBUTION) fail("generated summary attribution is not the CC BY 4.0 line");
+  if (generated.assessmentNote !== ASSESSMENT_NOTE) fail("generated summary assessmentNote is missing or stale");
+  if (generated.assessments?.source !== X402_LIST_HOST_SOURCE) fail("generated assessments.source is not x402-list");
+  if (!generated.assessments?.readAt) fail("generated assessments has no read date");
   if (generated.license !== X402_LIST_LICENSE) fail("generated summary license is not CC-BY-4.0");
   if (!String(generated.statusNote ?? "").match(/not a liveness/i)) fail("generated summary statusNote does not deny liveness");
   if (generated.sourceTotal !== snapshot.sourceTotal || generated.fetched !== snapshot.fetched || generated.complete !== true) {
@@ -327,5 +390,6 @@ console.log(
   `check-x402-list: ${newestDay} — ${snapshot.fetched} services, ${endpointCount} endpoints, ${snapshot.hosts.length} hosts ` +
     `(${snapshot.census.hostsOutsideCensus} outside the ${snapshot.census.hosts}-host census), ` +
     `status ${JSON.stringify(derived.counts.status)} carried as x402-list.com's own field, ` +
+    `assessments ${JSON.stringify(derived.assessments.tractionStatuses)} traction / ${JSON.stringify(derived.assessments.complianceGrades)} compliance (source x402-list, read ${derived.assessments.readAt}), ` +
     `attribution "${snapshot.attribution}" · daily schedule present`,
 );

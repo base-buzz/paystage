@@ -18,6 +18,8 @@ export const X402_LIST_SOURCE_URL = "https://x402-list.com/api/v1/services";
 export const X402_LIST_SITE_URL = "https://x402-list.com";
 export const X402_LIST_STATUS_NOTE =
   "status is x402-list.com's own third-party status field, carried as published; it is not a liveness or payment claim by PayStage.";
+export const X402_LIST_ASSESSMENT_NOTE =
+  "x402-list.com's five list-exposed assessment families (reliability, compliance, economics, risk, traction) are stored with source x402-list and the read date. synthesis/summary is AI-labelled and not stored as a measured family; site and domain require the metered detail record and are not fetched. risk 'clean' is x402-list.com's own flag, not a PayStage verdict; an unmeasured traction status carries null measures, never zero.";
 
 export interface X402ListSource {
   name: string;
@@ -51,6 +53,20 @@ export interface X402ListCounts {
   status: Record<string, number>;
 }
 
+export interface X402ListAssessmentCounts {
+  source: string;
+  readAt: string | null;
+  readDate: string | null;
+  servicesWithAssessment: number;
+  families: string[];
+  excludedFamilies: string[];
+  reliabilityMeasured: number;
+  economicsMeasured: number;
+  complianceGrades: Record<string, number>;
+  riskLevels: Record<string, number>;
+  tractionStatuses: Record<string, number>;
+}
+
 export interface X402ListSummary {
   schema: string;
   at: string;
@@ -60,7 +76,9 @@ export interface X402ListSummary {
   license: string;
   attributionRequired: boolean;
   statusNote: string;
+  assessmentNote: string;
   units: string;
+  assessments: X402ListAssessmentCounts;
   counts: X402ListCounts;
   census: {
     at: string;

@@ -1,9 +1,11 @@
 # #1298 — the daily x402-list.com capture.
 #
 # Why a schedule: the directory moves every day, and a capture that only runs when someone
-# remembers is a snapshot, not a series. Eighteen pages of 100 services are fetched once a day,
-# paced, with a hard request budget; the dated snapshot, the generated summary and the series
-# line are committed through a reviewable PR (this workflow never pushes main).
+# remembers is a snapshot, not a series. Every list page (100 services each) is fetched once a
+# day, paced, with a hard request budget; the dated snapshot (including the five list-exposed
+# assessment families), the generated summary and the series line are committed through a
+# reviewable PR (this workflow never pushes main). Detail records (site/domain) are not fetched:
+# the list API's metered quota is finite and the list pages carry the five families we store.
 #
 # Why there is no `continue-on-error` on the capture: an unreachable source, a short page, a
 # moving total or a changed CC BY 4.0 attribution must turn the run red. The final step records

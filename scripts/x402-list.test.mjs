@@ -9,6 +9,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  ASSESSMENT_EXCLUDED_FAMILIES,
+  ASSESSMENT_FAMILIES,
+  ASSESSMENT_NOTE,
+  AssessmentError,
   PartialPageError,
   ProvenanceError,
   RequestBudgetError,
@@ -35,7 +39,57 @@ const PROVENANCE = {
   source: "https://x402-list.com",
 };
 
-function rawService(n, { host = `api${n}.example.com`, website = null, status = "online" } = {}) {
+function rawAssessment(n, { tractionStatus = "measured", volume = 0, tx = 0 } = {}) {
+  const measured = tractionStatus === "measured";
+  return {
+    compliance_grade: n % 3 === 0 ? "C" : "A",
+    compliance_passed: 14,
+    compliance_total: 14,
+    compliance_failed_checks: [],
+    compliance_staleness: { probe_failing: false, last_success_at: "2026-12-15T00:00:00.000Z", envelope_captured_at: "2026-12-15T00:00:00.000Z" },
+    reliability_uptime_30d: 99.5,
+    response_p95_ms: 110,
+    price_usd: 0.01,
+    category_percentile: 40,
+    price_stability: 1,
+    price_max_usd: 0.01,
+    category_percentile_max: 20,
+    endpoint_count: 3,
+    distinct_price_count: 1,
+    risk_level: "clean",
+    capability_tags: null,
+    // AI-labelled synthesis — must never be stored as a measured family.
+    summary: "AI-written synthesis that must be dropped",
+    traction: {
+      status: tractionStatus,
+      volume_usd_30d: measured ? volume : 0,
+      tx_count_30d: measured ? tx : 0,
+      unique_buyers_30d: measured ? 1 : 0,
+      last_settlement_at: measured ? "2026-12-14T00:00:00.000Z" : null,
+      top_buyer_share_30d: measured ? 1 : 0,
+      top_3_buyers_share_30d: measured ? 1 : 0,
+      concentrated_volume: false,
+      trend_7d_vs_30d: null,
+      shared_payout: false,
+      shared_with: 0,
+      measured_networks: measured ? ["eip155:8453"] : [],
+      first_settlement_at: measured ? "2026-12-01T00:00:00.000Z" : null,
+      volume_usd_all_time: measured ? volume : 0,
+      tx_count_all_time: measured ? tx : 0,
+      median_settlement_usd_30d: null,
+      max_settlement_usd_30d: null,
+      settled_via: [],
+      settled_via_detail: [],
+      shared_with_services: [],
+      pro_quota_share: 1,
+      caveat: "Conservative undercount.",
+      all_time_caveat: "All-time is floored at the start of our harvest window.",
+    },
+    updated_at: "2026-12-15T00:10:00.000Z",
+  };
+}
+
+function rawService(n, { host = `api${n}.example.com`, website = null, status = "online", assessment = {} } = {}) {
   return {
     slug: `svc-${n}`,
     name: `Service ${n}`,
@@ -55,6 +109,7 @@ function rawService(n, { host = `api${n}.example.com`, website = null, status = 
     avg_response_time_ms: 120,
     last_checked_at: "2026-12-15T00:00:00.000Z",
     created_at: "2026-12-01T00:00:00.000Z",
+    assessment: rawAssessment(n, assessment),
   };
 }
 
@@ -228,6 +283,66 @@ test("normalisation keeps both URL hosts, the verbatim status and the x402-list 
   assert.equal(Object.hasOwn(host, "live"), false);
 });
 
+test("the five list-exposed assessment families carry source x402-list and the read date; synthesis is not stored", () => {
+  const row = normalizeService(rawService(1), { fetchedAt: "2026-12-15T10:21:17.186Z" });
+  const assessment = row.assessment;
+  assert.ok(assessment, "assessment must be stored on the row");
+  assert.deepEqual(assessment.families, [...ASSESSMENT_FAMILIES]);
+  assert.deepEqual(assessment.families, ["reliability", "compliance", "economics", "risk", "traction"]);
+  assert.deepEqual(assessment.excludedFamilies, [...ASSESSMENT_EXCLUDED_FAMILIES]);
+  assert.equal(assessment.note, ASSESSMENT_NOTE);
+  for (const family of ["reliability", "compliance", "economics", "risk", "traction"]) {
+    assert.equal(assessment[family].source, "x402-list", `${family} source`);
+    assert.equal(assessment[family].readAt, "2026-12-15T10:21:17.186Z", `${family} readAt`);
+    assert.equal(assessment[family].readDate, "2026-12-15", `${family} readDate`);
+  }
+  assert.equal(assessment.reliability.uptime30d, 99.5);
+  assert.equal(assessment.compliance.grade, "A");
+  assert.equal(assessment.economics.priceUsd, 0.01);
+  assert.equal(assessment.risk.level, "clean");
+  assert.match(assessment.risk.note, /not a PayStage verdict/i);
+  assert.equal(assessment.synthesis, undefined, "synthesis is not stored as a measured family");
+  assert.equal(assessment.summary, undefined, "AI summary is not stored as a measured family");
+  assert.equal(assessment.site, undefined, "site is not stored without the metered detail read");
+  assert.equal(assessment.domain, undefined, "domain is not stored without the metered detail read");
+});
+
+test("an unmeasured traction status is stored as its status and never as zero", () => {
+  for (const status of ["no-payto", "unmeasured-network", "unresponsive"]) {
+    const row = normalizeService(rawService(2, { assessment: { tractionStatus: status, volume: 0, tx: 0 } }), {
+      fetchedAt: "2026-12-15T10:21:17.186Z",
+    });
+    const traction = row.assessment.traction;
+    assert.equal(traction.status, status);
+    assert.equal(traction.measured, false);
+    for (const field of ["volumeUsd30d", "txCount30d", "uniqueBuyers30d", "volumeUsdAllTime", "txCountAllTime", "proQuotaShare"]) {
+      assert.equal(traction[field], null, `${status} ${field} must be null, never zero`);
+    }
+  }
+  const measured = normalizeService(rawService(3, { assessment: { tractionStatus: "measured", volume: 0, tx: 0 } }), {
+    fetchedAt: "2026-12-15T10:21:17.186Z",
+  }).assessment.traction;
+  assert.equal(measured.status, "measured");
+  assert.equal(measured.measured, true);
+  assert.equal(measured.volumeUsd30d, 0, "a measured zero is a real measured zero");
+  assert.equal(measured.txCount30d, 0);
+});
+
+test("a list row missing an assessment family fails the capture loudly", () => {
+  const withoutTraction = rawService(1);
+  delete withoutTraction.assessment.traction;
+  assert.throws(
+    () => normalizeService(withoutTraction, { fetchedAt: "2026-12-15T00:00:00.000Z" }),
+    (error) => error instanceof AssessmentError && /traction/.test(error.message),
+  );
+  const withoutAssessment = rawService(2);
+  delete withoutAssessment.assessment;
+  assert.throws(
+    () => normalizeService(withoutAssessment, { fetchedAt: "2026-12-15T00:00:00.000Z" }),
+    (error) => error instanceof AssessmentError && /missing/.test(error.message),
+  );
+});
+
 test("the census diff names the hosts outside the census and keeps the source tag on every host", () => {
   const services = ["a.example.com", "b.example.com", "C.EXAMPLE.COM"].map((host, i) =>
     normalizeService(rawService(i + 1, { host }), { fetchedAt: "2026-12-15T00:00:00.000Z" }),
@@ -269,6 +384,11 @@ test("a snapshot closes its proof, re-derives its summary and diffs the outside-
     assert.equal(summary.counts.hosts, 2);
     assert.deepEqual(summary.counts.status, { offline: 1, online: 1 });
     assert.equal(summary.attribution, X402_LIST_ATTRIBUTION);
+    assert.equal(summary.assessmentNote, ASSESSMENT_NOTE);
+    assert.equal(summary.assessments.source, "x402-list");
+    assert.equal(summary.assessments.servicesWithAssessment, 2);
+    assert.equal(summary.assessments.readAt, "2026-12-15T00:00:00.000Z");
+    assert.deepEqual(summary.assessments.tractionStatuses, { measured: 2 });
     assert.deepEqual(summary.outsideCensus, ["b.example.com"]);
     for (const host of summary.hosts) assert.ok(host.source.includes("x402-list"));
     assert.match(summary.statusNote, /not a liveness/i);

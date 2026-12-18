@@ -46,6 +46,28 @@ export const UNITS_SENTENCE =
 export const STATUS_NOTE =
   "status is x402-list.com's own third-party status field, carried as published; it is not a liveness or payment claim by PayStage.";
 
+export const ASSESSMENT_NOTE =
+  "x402-list.com's five list-exposed assessment families (reliability, compliance, economics, risk, traction) are stored with source x402-list and the read date. synthesis/summary is AI-labelled and not stored as a measured family; site and domain require the metered detail record and are not fetched. risk 'clean' is x402-list.com's own flag, not a PayStage verdict; an unmeasured traction status carries null measures, never zero.";
+
+export const ASSESSMENT_FAMILIES = Object.freeze(["reliability", "compliance", "economics", "risk", "traction"]);
+export const ASSESSMENT_EXCLUDED_FAMILIES = Object.freeze(["synthesis"]);
+
+/** Traction measures that must stay null (never zero) while the traction status is not `measured`. */
+export const TRACTION_MEASURE_FIELDS = Object.freeze([
+  "volumeUsd30d",
+  "txCount30d",
+  "uniqueBuyers30d",
+  "topBuyerShare30d",
+  "top3BuyersShare30d",
+  "concentratedVolume",
+  "trend7dVs30d",
+  "proQuotaShare",
+  "volumeUsdAllTime",
+  "txCountAllTime",
+  "medianSettlementUsd30d",
+  "maxSettlementUsd30d",
+]);
+
 export class X402ListError extends Error {
   constructor(name, message, details = {}) {
     super(message);
@@ -113,6 +135,12 @@ export class RequestBudgetError extends X402ListError {
       `x402-list: REQUEST BUDGET — ${needed} request(s) needed, budget allows ${Math.max(0, max - used)} of ${max} total from ${url}`,
       { used, max, needed, url },
     );
+  }
+}
+
+export class AssessmentError extends X402ListError {
+  constructor({ slug, message, field, raw }) {
+    super("AssessmentError", `x402-list: assessment ${message} on ${slug ?? "unknown service"}`, { slug, field, raw });
   }
 }
 
@@ -339,6 +367,106 @@ function hostOf(url) {
   }
 }
 
+const finiteOrNull = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+const integerOrNull = (value) => (Number.isInteger(value) && value >= 0 ? value : null);
+const recordOrNull = (value) =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, entry]))
+    : null;
+
+/**
+ * Normalise the five list-exposed assessment families x402-list.com attaches to each list row.
+ * Reliability, compliance, economics, risk and traction are stored with `source: "x402-list"`
+ * and the read date. `synthesis`/`summary` is AI-labelled and deliberately dropped rather than
+ * stored as a measured family; site and domain live only in the metered detail record and are
+ * not fetched here. An unmeasured traction status (no-payto / unmeasured-network / unresponsive)
+ * keeps its `status` and stores every measure as null — never zero.
+ */
+export function normalizeAssessment(raw, { slug, fetchedAt } = {}) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new AssessmentError({ slug, message: "block is missing from the service list row", raw: raw ?? null });
+  }
+  const readAt = text(fetchedAt);
+  if (!readAt || !/^\d{4}-\d{2}-\d{2}T/.test(readAt)) {
+    throw new AssessmentError({ slug, message: "has no ISO read date to store with its families", field: "fetchedAt", raw: null });
+  }
+  const readDate = readAt.slice(0, 10);
+  const basis = { source: X402_LIST_HOST_SOURCE, readAt, readDate };
+
+  const tractionRaw = raw.traction;
+  if (!tractionRaw || typeof tractionRaw !== "object" || Array.isArray(tractionRaw)) {
+    throw new AssessmentError({ slug, message: "is missing its traction family", field: "traction", raw: raw.traction ?? null });
+  }
+  const tractionStatus = text(tractionRaw.status);
+  if (!tractionStatus) {
+    throw new AssessmentError({ slug, message: "has a traction family with no status", field: "traction.status", raw: tractionRaw });
+  }
+  const tractionMeasured = tractionStatus === "measured";
+  const measure = (value) => (tractionMeasured ? finiteOrNull(value) : null);
+
+  const complianceStaleness = recordOrNull(raw.compliance_staleness);
+
+  return {
+    note: ASSESSMENT_NOTE,
+    families: [...ASSESSMENT_FAMILIES],
+    excludedFamilies: [...ASSESSMENT_EXCLUDED_FAMILIES],
+    reliability: {
+      ...basis,
+      uptime30d: finiteOrNull(raw.reliability_uptime_30d),
+      responseP95Ms: finiteOrNull(raw.response_p95_ms),
+    },
+    compliance: {
+      ...basis,
+      grade: text(raw.compliance_grade) ?? "unknown",
+      passed: integerOrNull(raw.compliance_passed),
+      total: integerOrNull(raw.compliance_total),
+      failedChecks: Array.isArray(raw.compliance_failed_checks) ? raw.compliance_failed_checks.map(String) : [],
+      staleness: complianceStaleness,
+    },
+    economics: {
+      ...basis,
+      priceUsd: finiteOrNull(raw.price_usd),
+      categoryPercentile: finiteOrNull(raw.category_percentile),
+      priceStability: finiteOrNull(raw.price_stability),
+      priceMaxUsd: finiteOrNull(raw.price_max_usd),
+      categoryPercentileMax: finiteOrNull(raw.category_percentile_max),
+      endpointCount: integerOrNull(raw.endpoint_count),
+      distinctPriceCount: integerOrNull(raw.distinct_price_count),
+    },
+    risk: {
+      ...basis,
+      level: text(raw.risk_level) ?? "unknown",
+      note: "x402-list.com's own risk_level flag, carried as the directory's status, not a PayStage verdict.",
+    },
+    traction: {
+      ...basis,
+      status: tractionStatus,
+      measured: tractionMeasured,
+      volumeUsd30d: measure(tractionRaw.volume_usd_30d),
+      txCount30d: measure(tractionRaw.tx_count_30d),
+      uniqueBuyers30d: measure(tractionRaw.unique_buyers_30d),
+      lastSettlementAt: text(tractionRaw.last_settlement_at),
+      topBuyerShare30d: measure(tractionRaw.top_buyer_share_30d),
+      top3BuyersShare30d: measure(tractionRaw.top_3_buyers_share_30d),
+      concentratedVolume: tractionMeasured ? (typeof tractionRaw.concentrated_volume === "boolean" ? tractionRaw.concentrated_volume : null) : null,
+      trend7dVs30d: measure(tractionRaw.trend_7d_vs_30d),
+      sharedPayout: typeof tractionRaw.shared_payout === "boolean" ? tractionRaw.shared_payout : null,
+      sharedWith: integerOrNull(tractionRaw.shared_with),
+      measuredNetworks: Array.isArray(tractionRaw.measured_networks) ? tractionRaw.measured_networks.map(String) : [],
+      firstSettlementAt: text(tractionRaw.first_settlement_at),
+      volumeUsdAllTime: measure(tractionRaw.volume_usd_all_time),
+      txCountAllTime: measure(tractionRaw.tx_count_all_time),
+      medianSettlementUsd30d: measure(tractionRaw.median_settlement_usd_30d),
+      maxSettlementUsd30d: measure(tractionRaw.max_settlement_usd_30d),
+      settledVia: Array.isArray(tractionRaw.settled_via) ? tractionRaw.settled_via.map(String) : [],
+      sharedWithServices: Array.isArray(tractionRaw.shared_with_services) ? tractionRaw.shared_with_services.map(String) : [],
+      proQuotaShare: measure(tractionRaw.pro_quota_share),
+      caveat: text(tractionRaw.caveat),
+      allTimeCaveat: text(tractionRaw.all_time_caveat),
+    },
+  };
+}
+
 /** One list row -> the compact service record. Status is carried verbatim, never mapped to liveness. */
 export function normalizeService(raw, { fetchedAt } = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new TypeError("x402-list: service row is not an object");
@@ -372,6 +500,8 @@ export function normalizeService(raw, { fetchedAt } = {}) {
     /** Our provenance tag; every row carries it and every host row's `source` includes it. */
     source: [X402_LIST_HOST_SOURCE],
     fetchedAt: text(fetchedAt),
+    /** Five list-exposed assessment families, sourced and dated; synthesis is not stored. */
+    assessment: normalizeAssessment(raw.assessment, { slug: text(raw.slug), fetchedAt }),
   };
 }
 
@@ -536,6 +666,7 @@ export function buildX402ListSnapshot({ at, fetchedAt, walk, census }) {
     },
     units: UNITS_SENTENCE,
     statusNote: STATUS_NOTE,
+    assessmentNote: ASSESSMENT_NOTE,
     census: censusDiff,
     diff: diffOutsideCensus(null, censusDiff.outsideCensus),
     pages: walk.pages,
@@ -583,6 +714,20 @@ export function deriveSummaryFromSnapshot(snapshot, census) {
     throw new Error("x402-list: snapshot outsideCensus does not re-derive from its rows and the census input");
   }
   const endpoints = services.reduce((sum, service) => sum + (Number.isInteger(service.endpointCount) ? service.endpointCount : 0), 0);
+  const assessmentServices = services.filter((service) => service.assessment && typeof service.assessment === "object");
+  const assessmentCounts = {
+    source: X402_LIST_HOST_SOURCE,
+    readAt: snapshot.fetchedAt ?? null,
+    readDate: typeof snapshot.fetchedAt === "string" ? snapshot.fetchedAt.slice(0, 10) : snapshot.at ?? null,
+    servicesWithAssessment: assessmentServices.length,
+    families: [...ASSESSMENT_FAMILIES],
+    excludedFamilies: [...ASSESSMENT_EXCLUDED_FAMILIES],
+    reliabilityMeasured: assessmentServices.filter((service) => service.assessment.reliability?.uptime30d !== null && service.assessment.reliability?.uptime30d !== undefined).length,
+    economicsMeasured: assessmentServices.filter((service) => service.assessment.economics?.priceUsd !== null && service.assessment.economics?.priceUsd !== undefined).length,
+    complianceGrades: countBy(assessmentServices, (service) => service.assessment.compliance?.grade ?? "unknown"),
+    riskLevels: countBy(assessmentServices, (service) => service.assessment.risk?.level ?? "unknown"),
+    tractionStatuses: countBy(assessmentServices, (service) => service.assessment.traction?.status ?? "unknown"),
+  };
   const networks = new Set();
   for (const service of services) for (const network of service.networksCaip2 ?? []) networks.add(network);
   return {
@@ -595,7 +740,9 @@ export function deriveSummaryFromSnapshot(snapshot, census) {
     license: snapshot.license ?? X402_LIST_LICENSE,
     attributionRequired: true,
     statusNote: snapshot.statusNote ?? STATUS_NOTE,
+    assessmentNote: snapshot.assessmentNote ?? ASSESSMENT_NOTE,
     units: snapshot.units ?? UNITS_SENTENCE,
+    assessments: assessmentCounts,
     counts: {
       services: services.length,
       endpoints,
@@ -644,6 +791,12 @@ export function seriesLineFromSummary(summary) {
       previousAt: summary.diff?.previousAt ?? null,
       added: summary.diff?.added?.length ?? 0,
       removed: summary.diff?.removed?.length ?? 0,
+    },
+    assessments: {
+      source: summary.assessments?.source ?? X402_LIST_HOST_SOURCE,
+      readAt: summary.assessments?.readAt ?? summary.fetchedAt ?? null,
+      tractionStatuses: summary.assessments?.tractionStatuses ?? {},
+      complianceGrades: summary.assessments?.complianceGrades ?? {},
     },
   };
 }

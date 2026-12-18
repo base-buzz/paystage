@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   X402_LIST,
+  X402_LIST_ASSESSMENT_NOTE,
   X402_LIST_ATTRIBUTION,
   X402_LIST_LICENSE,
   X402_LIST_SOURCE_URL,
@@ -44,11 +45,29 @@ describe("the x402-list.com capture", () => {
     expect(X402_LIST.census.hostsOutsideCensus + X402_LIST.census.hostsInCensus).toBe(X402_LIST.counts.hosts);
     const hostSet = new Set(X402_LIST.hosts.map((row) => row.host));
     for (const host of X402_LIST.outsideCensus) expect(hostSet.has(host)).toBe(true);
-    expect(X402_LIST.diff.added.length).toBe(0);
-    expect(X402_LIST.diff.removed.length).toBe(0);
-    expect(X402_LIST.diff.previousAt).toBeNull();
+    expect(Array.isArray(X402_LIST.diff.added)).toBe(true);
+    expect(Array.isArray(X402_LIST.diff.removed)).toBe(true);
+    for (const host of X402_LIST.diff.added) expect(X402_LIST.outsideCensus).toContain(host);
+    expect(X402_LIST.diff.previousAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(x402ListCensusSentence()).toContain(`${X402_LIST.census.hostsOutsideCensus} outside it`);
     expect(x402ListCensusSentence()).toContain(X402_LIST.census.at);
+  });
+
+  it("stores the five list-exposed assessment families with source x402-list and the read date, never synthesis or zeroed traction", () => {
+    expect(X402_LIST.assessmentNote).toBe(X402_LIST_ASSESSMENT_NOTE);
+    expect(X402_LIST.assessments.source).toBe("x402-list");
+    expect(X402_LIST.assessments.readAt).toBe(X402_LIST.fetchedAt);
+    expect(X402_LIST.assessments.readDate).toBe(X402_LIST.at);
+    expect(X402_LIST.assessments.families).toEqual(["reliability", "compliance", "economics", "risk", "traction"]);
+    expect(X402_LIST.assessments.excludedFamilies).toContain("synthesis");
+    expect(X402_LIST.assessments.servicesWithAssessment).toBe(X402_LIST.fetched);
+    const tractionTotal = Object.values(X402_LIST.assessments.tractionStatuses).reduce((a, b) => a + b, 0);
+    const complianceTotal = Object.values(X402_LIST.assessments.complianceGrades).reduce((a, b) => a + b, 0);
+    expect(tractionTotal).toBe(X402_LIST.fetched);
+    expect(complianceTotal).toBe(X402_LIST.fetched);
+    expect(X402_LIST.assessments.riskLevels).toEqual({ clean: X402_LIST.fetched });
+    // The generated summary must not present synthesis as a measured family.
+    expect(Object.hasOwn(X402_LIST.assessments, "synthesis")).toBe(false);
   });
 
   it("keeps status as x402-list.com's own status field, not a liveness claim", () => {

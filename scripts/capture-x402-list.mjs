@@ -3,14 +3,16 @@
  * Capture every page of x402-list.com's public service list into a dated snapshot, a series line
  * and the generated summary, joined to our census host list (#1298).
  *
- *   node scripts/capture-x402-list.mjs                  # live capture (18 pages, paced)
+ *   node scripts/capture-x402-list.mjs                  # live capture (every list page, paced)
  *   node scripts/capture-x402-list.mjs --dry            # walk and verify, write nothing
  *   node scripts/capture-x402-list.mjs --date 2026-12-15 --delay-ms 500 --max-requests 30
  *
  * A page that is short, a total that moves, a page count that disagrees, a changed licence or
- * attribution, or an unreachable endpoint fails the **run** with a named error and stores no
- * snapshot. Only a walk where every page matched `meta.total` and the CC BY 4.0 provenance block
- * writes anything.
+ * attribution, a row missing one of the five list-exposed assessment families, or an unreachable
+ * endpoint fails the **run** with a named error and stores no snapshot. Only a walk where every
+ * page matched `meta.total` and the CC BY 4.0 provenance block writes anything. The capture reads
+ * the list pages only; detail records (site/domain) are not fetched, so the metered quota is not
+ * spent on them.
  *
  * Data: x402-list.com (CC BY 4.0) — https://x402-list.com/api/v1/services
  *
